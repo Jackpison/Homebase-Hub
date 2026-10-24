@@ -21,7 +21,7 @@ if (PHP_SAPI !== 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && @realpath($_SERV
  */
 
 if (defined('HUB')) return;
-define('HUB', '1.44.2');
+define('HUB', '1.45.0');
 const HUB_MIN_PHP = '8.3';   // the oldest PHP this version supports and is tested on; an update zip carries it as "minPhp" in its file list
 
 /** When each PHP branch stops getting security fixes (https://www.php.net/supported-versions, checked 2026-10-23). Branches not listed are newer than this table. Add a row each November. */
@@ -213,6 +213,15 @@ function hub_version_path(string $dir, string $prefix = '', ?int $now = null): s
     $p = $base . '.php';
     for ($i = 2; is_file($p) && $i < 1000; $i++) $p = $base . '-' . $i . '.php';
     return $p;
+}
+
+/**
+ * Links keeps an earlier version of its data before a save at most every $every seconds (10 minutes), and always when
+ * asked: a restore, a rollback, and a save the page marks with "keep" (Import Bookmarks, so the import can be undone from
+ * Backup & Restore > Earlier Versions). $newest is the time of the newest kept version, null when there is none.
+ */
+function hub_links_keep_due(?int $newest, bool $force, int $every, ?int $now = null): bool {
+    return $force || $newest === null || ($now ?? time()) - $newest >= $every;
 }
 
 /* ======================= login lockout ======================= */
