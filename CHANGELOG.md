@@ -17,6 +17,9 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.44.2 | PDF to Text works in Safari; Earlier Versions never overwrites the version being restored; no stale "ready to apply" update after a refused upload; many more tests, now also in Firefox and WebKit |
+| 1.44.1 | Cleaner padlock pictures for private and encrypted tabs; Server Check rows laid out properly, and no false warning for the favicon service; a more compact Tools start box |
+| 1.44.0 | Telegram: Snooze buttons under Due Now messages and a `/snooze` command; a slightly smaller update zip; more tests behind the scenes |
 | 1.43.1 | Tools loads its code once (the React error in the console is gone); pages pre-load when you hover over their link in the bar |
 | 1.43.0 | Newer, safer PDF reader in Tools (pdf.js 6.4.299); Excel export without an outside library; easier to read in light and dark mode |
 | 1.42.0 | Tools > Favicon: a 512 × 512 size, and downloads save right there instead of opening a new tab; the website uses clean addresses |
@@ -60,6 +63,53 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.44.2
+
+### Fixes
+
+- **PDF to Text works in Safari.** Since 1.43.0, PDF to Text failed in Safari and other browsers built on WebKit: the PDF reader used a way of reading text those browsers do not have. Tools now adds it where it is missing.
+- **Earlier Versions no longer loses the version you pick.** Restoring a version made in the same second as the restore (for example, undoing a restore straight away) could overwrite that version first. A kept copy now always gets a name of its own; Links' own backups do the same.
+- **Updates: no stale "ready to apply".** If a checked update was waiting and you then uploaded a zip that was refused, Settings still showed the first update as ready, and Apply failed with a server error. The waiting update is now cleared, and Apply or Go Back with nothing ready says so plainly.
+
+### Behind the scenes
+
+- **Stricter upload pieces.** An update upload now refuses piece numbers that are not plain whole numbers.
+- **More tests, more browsers.** New tests cover backup and restore, two-step login, Start Over, the login lockout and the security token on every action (`tests/core_test.py`), and 65 kinds of damaged or hostile update zips (`tests/update_attack_test.py`). The page and Tools tests now also run in Firefox and WebKit, which is how the Safari problem was found.
+- **Upkeep.** A weekly security check of the bundled libraries, a yearly reminder to check PHP's support dates, `tools/release.py` for the version bump, ESLint, and a security policy (SECURITY.md).
+
+---
+
+## 1.44.1
+
+### Easier to read
+
+- **New padlocks.** Private tabs now show a gold padlock and encrypted tabs a green padlock with a tick, drawn as sharp vector pictures that look the same on every screen, in Info and Links. The old picture files are gone.
+- **Health checks line up.** In Settings, the Site Checks and Server Check rows now have proper spacing, with the tick or warning circle inside the card instead of touching its edge.
+- **Tools start box.** The "What do you want to do?" box at the top of Tools is smaller, so the tools show sooner.
+
+### Fix
+
+- **Server Check no longer warns about the favicon service.** Google's favicon service answers "404" for the test site it has no icon for. That means the service was reached, so it now counts as a pass.
+
+---
+
+## 1.44.0
+
+### Telegram: Snooze
+
+- A Due Now message in Telegram now has **1 Hour**, **3 Hours** and **Tomorrow** buttons next to Done and Skip. Tap one and the reminder waits.
+- Send `/snooze Netflix 2h` to do the same from the chat. You can write `30m`, `2h`, `1d` or `tomorrow`; with no time it is one hour. Settings > Telegram lists the new command.
+- A snoozed task stays out of the daily digest. When a snooze of an hour or three ends, the Due Now message of a task that has a time comes once more. A task snoozed until tomorrow comes back in the morning digest.
+- Snoozing never changes the task or its due date. It only holds back the messages.
+
+### Smaller and tidier
+
+- The update zip no longer carries a second copy of the changelog for sites older than 1.39.0. **Nothing to do:** the first update to this version removes the leftover copy by itself.
+- Setting up two-step login no longer relies on a variable PHP could not prove was set. It behaved correctly before; the code is now easier to check.
+- Behind the scenes: PHP unit tests for the new Snooze, task parsing, repeat dates, update file names and backup encryption; a static code check (PHPStan); build tools are pinned with a lock file.
 
 ---
 

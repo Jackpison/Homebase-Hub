@@ -21,7 +21,7 @@ if (PHP_SAPI !== 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && @realpath($_SERV
  */
 
 if (defined('HUB')) return;
-define('HUB', '1.43.1');
+define('HUB', '1.44.2');
 const HUB_MIN_PHP = '8.3';   // the oldest PHP this version supports and is tested on; an update zip carries it as "minPhp" in its file list
 
 /** When each PHP branch stops getting security fixes (https://www.php.net/supported-versions, checked 2026-10-23). Branches not listed are newer than this table. Add a row each November. */
@@ -137,7 +137,7 @@ function hub_jput(string $f, string $json): bool {
 
 /* ======================= requests ======================= */
 
-function hub_json($code, $arr): void {
+function hub_json($code, $arr): never {
     if (!headers_sent()) { http_response_code($code); header('Content-Type: application/json; charset=utf-8'); }
     echo json_encode($arr, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
@@ -201,6 +201,18 @@ function hub_ip(): string {
     $cf = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '';
     if ($cf !== '' && filter_var($cf, FILTER_VALIDATE_IP) && hub_from_cloudflare()) return $cf;
     return $r;
+}
+
+/**
+ * A free file name for an earlier version, made from the current second: "<dir>/<prefix>20261024-090702.php", or with -2, -3...
+ * when that name is taken (two saves in one second must not overwrite each other, and restoring a version made in the same
+ * second must not overwrite the version being restored).
+ */
+function hub_version_path(string $dir, string $prefix = '', ?int $now = null): string {
+    $base = $dir . '/' . $prefix . date('Ymd-His', $now ?? time());
+    $p = $base . '.php';
+    for ($i = 2; is_file($p) && $i < 1000; $i++) $p = $base . '-' . $i . '.php';
+    return $p;
 }
 
 /* ======================= login lockout ======================= */

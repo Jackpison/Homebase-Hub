@@ -2,12 +2,37 @@
 
 These run on your own computer. Nothing here is part of the update zip.
 
+## Unit tests (PHP, no browser)
+
+`php tests/unit/run.php` runs every `tests/unit/*_test.php` on its own fresh copy of `src/`. Telegram is replaced by `telegram_stub.php`, a local stand-in, through `NT_TEST_API`, which only the tests define. It takes a few seconds and needs only PHP 8.3 with openssl and curl.
+
+- `snooze_test.php`: the Snooze buttons, `/snooze`, the daily digest and the Due Now card.
+- `logic_test.php`: `/add` parsing, money, repeat dates, completing tasks, the Favicon helpers, the PHP support notice, safe names in an update zip, backup encryption, and a check that no PHP file defines a test shortcut.
+
+Add a new `*_test.php` next to them. `lib.php` gives you `t('what should happen', $ok)`.
+
+## Static analysis
+
+`phpstan.neon` (level 1) is run by CI with a pinned PHPStan, and CI checks the download's SHA-256 before it runs it. See AGENTS.md for the command. To raise the PHPStan version, change the version and the checksum in both `.github/workflows/ci.yml` and `AGENTS.md` (get the new checksum with `sha256sum phpstan.phar`). The checksum is pinned when you first download a version, so it guards against the file changing later, not against a bad first download. `tests/phpstan-bootstrap.php` only tells it the folder constants that `boot.php` defines at run time.
+
+## Python packages
+
+`pip install -r tests/requirements.txt`, then `python3 -m playwright install chromium`. Every package is pinned to the version the tests pass with; Dependabot proposes the bumps each week (for these, the npm build tools and the GitHub Actions).
+
+The libraries bundled inside the site (pdf.js, JSZip, libheif, ONNX Runtime Web, jsPDF, pdf-lib, React in Tools) are copied files, not npm packages, so Dependabot does not see them. `check_libraries.py` and the weekly security check (`.github/workflows/weekly-check.yml`, which runs `check_libraries.py --audit` and `npm audit` every Monday and opens an issue labelled `security` on a failure) cover them.
+
+## Release script and lint
+
+- `python3 tools/release.py --check`: `HUB`, every `?v=` on the pages, the newest changelog heading, the top Version Map row and the root `CHANGELOG.md` agree, no `TODO` marker is left, `src/site-data` does not exist, and the Tools fingerprint is current.
+- `python3 tests/release_test.py`: tests `release.py` itself on a temporary copy of the repo (a bump, then each thing broken in turn must fail the check). Needs git.
+- `npx eslint src`: `no-undef`, `no-redeclare`, `no-dupe-keys`, `no-unreachable` and `no-const-assign` on the readable scripts in `src/web` (not Tools, not `vendor/`). `eslint.config.js` lists each page's real globals and says why.
+
 ## Update tests
 
 `update_test.py` installs real zips into temporary folders, runs each site with PHP's built-in server, and checks updating from GitHub and by upload against a local stand-in for GitHub. It covers the full update, a wrong checksum, a wrong size, damaged and cut-off downloads, a wrong version, a broken `latest.json`, the API fallback (asked at most once a day), redirects to other hosts, the security token, the daily check switch, upgrading from the previous release, the notes preview, and Go Back.
 
 ```
-npm i --no-save esbuild
+npm ci
 python3 tools/build.py                        # CURRENT
 python3 tests/update_test.py build/site-update-1.40.0.zip site-update-1.39.0.zip site-update-1.37.0.zip
 ```
@@ -20,13 +45,43 @@ PHP's built-in server ignores `.htaccess`, so the browser blocks on `site-data`,
 
 `prepend.php` is loaded only by these tests (`php -d auto_prepend_file=...`). It points the site at the stand-in. The site itself never defines those constants.
 
+## CI annotations
+
+`annotate.py` passes a test's output through and turns each FAIL line (and a crash's last line) into a GitHub annotation, so failures show on the run page without opening the log.
+
+## Shared helper
+
+`helpers.py` holds what the tests that run a real site share: `Site(zip, port)` installs a zip into `/tmp/site<port>`, starts PHP's built-in server, sets the site up and logs in; `site.get()` and `site.post()` call the API as that browser (cookies, User-Agent, security token); `site.client('other/1.0')` is a second browser on the same site; `site.chunks()` uploads a zip in pieces; `mutate_zip()` makes a copy of a release with another version or PHP minimum; `Checks()` prints PASS or FAIL and the total. It also has `--browser` handling for the browser tests.
+
+## Core features
+
+`python3 tests/core_test.py build/site-update-X.Y.Z.zip` (no browser, about a minute, ports 8700 to 8760):
+
+- **Backup and restore:** with demo data, a full backup, a change, a restore (whole and one part), a one-tab backup merged back, Earlier Versions undoing a restore, and a file that is not a backup refused. An encrypted backup opens with the right passphrase (the same PBKDF2 and AES-GCM steps the browser uses) and not with a wrong one. A backup never holds the password, its hash, the two-step secret, recovery codes, the passphrase or the backup key.
+- **Two-step login:** turned on with a code computed in the test (RFC 6238), then the password alone is not enough, a wrong code and a reused code are refused, a recovery code works once, New Recovery Codes replaces the old ones, a trusted browser skips the code but never the password, and Log Out Other Devices, one device from the Devices list, and a password change each end the other sessions.
+- **Start Over:** needs ERASE and the password; afterwards pages, media, settings, Telegram, the watch list and the passphrase are gone, and the password and two-step login remain.
+- **Login lockout:** five wrong passwords pause logins for 15 minutes, then 30, never more than a day. The test moves the clock by editing the rate-limit file in its own copy instead of waiting. The limit is per address: another browser at the same address shares the pause, a second address (127.0.0.2) does not. A right password clears the count for that address.
+- **Security token:** every action in `api.php` that changes something (found by reading the file) refuses a request without the token, with a wrong one, and from a visitor who is not logged in.
+
+## Hostile update zips
+
+`python3 tests/update_attack_test.py build/site-update-X.Y.Z.zip` (about a minute, ports 8800 to 8810, a few hundred MB in `/tmp`). Each zip goes through the real upload and check and must be refused with a sentence (never a PHP error, a blank page or a 500), and afterwards the version, `files_scan`, `site-data` and the code are unchanged and nothing was written outside the site. Cases: `../` and `..\` paths, absolute paths and drive letters, a null byte, names over 200 characters, 120 folders deep, duplicates and names that differ only in case, non-ASCII names, symlinks, files outside `web/` and `index.php`, `site-data`, `config.php`, the pictures folder, PHP files in the wrong place, a fingerprint that does not match, files missing from or extra to the list, a list naming a path outside the site, a missing or broken `manifest.json`, a PHP syntax error, no updater, a version mismatch, an older version, `minPhp` 99.0, a declared size of 2 GB, a zip bomb (60 MB of zeros declared as 1 KB), 474 MB unpacked, an upload over 128 MB, files that are not zips, the zip cut at 50 places and 200 random bit flips (fixed seed), and the chunk upload abused (bad id, n or i, out of order, twice, no token, a second upload while one is staged).
+
+Two cases are by design, not refusals: the **same version** is accepted as a repair of the installed files (the screen says so), and a **bit flip in a field no file depends on** (a date or an attribute) can still give a valid zip; the test then checks that every file matched its fingerprint. Many cases use a smaller but valid update (the release without the Tools files) so that 250 uploads take seconds, not minutes.
+
 ## Library check
 
 `python3 tests/check_libraries.py` checks that the two known problems in bundled libraries (pdf.js in Tools and SheetJS in Cards) cannot be reached: every place that opens a PDF sets `isEvalSupported:false`, and no code reads Excel files. With `--audit` it also asks npm for advisories on the exact versions and fails on any new one. CI runs the offline part on every push.
 
 ## Browser tests
 
-Need Playwright with Chromium (`pip install playwright openpyxl pypdf`, then `python3 -m playwright install chromium`).
+Need Playwright with Chromium (`pip install -r tests/requirements.txt`, then `python3 -m playwright install chromium`). `pages_test.py`, `tools_test.py` and `a11y_test.py` take `--browser chromium|firefox|webkit` (default Chromium; install the engine first with `python3 -m playwright install firefox webkit`). CI runs the page and Tools tests on Firefox and WebKit, and the accessibility check on Firefox, in the jobs `browser (firefox)` and `browser (webkit)`.
+
+Checks skipped in an engine: none. A check that cannot work in an engine is skipped by name, with the reason written here.
+
+One difference in how the test runs: `pages_test.py` adds each page's `.htaccess` security policy (the header Apache sends) by fetching the page itself and handing it to the browser. WebKit then fails every request that page makes (the browser stays logged out), so in WebKit the pages keep only their own `<meta>` policy, and P4 checks against that. The full header policies are checked in Chromium, Firefox and the Apache job. P7 logs in without any of this, in every engine.
+
+Refused content is found in every engine through the standard `securitypolicyviolation` event (`CSP_REPORTER` in `helpers.py`); each engine words its own console message differently.
 
 - `python3 tests/tools_test.py build/site-update-X.Y.Z.zip`: every tool opens without an error, and real PDFs and images go through the main tools (convert, compress, merge, text, resize, QR, and the PDF tools with page previews).
 - `python3 tests/pages_test.py build/site-update-X.Y.Z.zip`: every page and every Settings section loads with no error and no broken request, and the Cards Excel export opens.

@@ -1,5 +1,14 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+# A branch with an open pull request used to run twice per push (once as a push, once as the pull request), and an older run kept going after a newer push.
+# Now it runs once, and a newer push cancels the older run on the same branch.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -15,13 +24,25 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: '${{ matrix.php }}' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: '24' }
+        with: { node-version: '24', cache: npm }
       - name: PHP lint
         run: find src -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Unit tests (Telegram snooze, /add, dates, update names, backup encryption)
+        run: php tests/unit/run.php
+      - name: PHPStan (static analysis)
+        if: matrix.php == '8.3'
+        run: |
+          curl -fsSL -o phpstan.phar https://github.com/phpstan/phpstan/releases/download/2.1.33/phpstan.phar
+          echo "48caad125554d6b416159db71dd7fd890295ba1a24b3650b49e32752e24fd6a0  phpstan.phar" | sha256sum -c -
+          php -d memory_limit=1G phpstan.phar analyse --no-progress
       - name: Library safety check
         run: python3 tests/check_libraries.py
+      - name: Version agrees everywhere (tools/release.py --check) and its own test
+        run: python3 tools/release.py --check && python3 tests/release_test.py
       - name: Build
-        run: npm i --no-save esbuild && python3 tools/build.py
+        run: npm ci && python3 tools/build.py
+      - name: ESLint (undefined names, redeclarations, duplicate keys, unreachable code)
+        run: npx eslint src
       - name: Check zip name and changelog
         run: |
           ls build/site-update-*.zip
@@ -37,13 +58,13 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: '8.3', extensions: 'curl, zip, mbstring' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: '24' }
+        with: { node-version: '24', cache: npm }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: { python-version: '3.12' }
+        with: { python-version: '3.12', cache: pip, cache-dependency-path: tests/requirements.txt }
       - name: Tools for the tests
         run: |
-          npm i --no-save esbuild axe-core
-          pip install playwright==1.56.0 openpyxl pypdf pillow reportlab
+          npm ci
+          pip install -r tests/requirements.txt
           python -m playwright install --with-deps chromium
       - name: Build the zip and the website
         run: python3 tools/build.py && python3 tools/make-site.py --no-guide
@@ -63,13 +84,89 @@ jobs:
           gh release download "$PREV" -p 'site-update-*.zip' -D rel-prev
           gh release download v1.37.0 -p 'site-update-*.zip' -D rel-old
       - name: Update tests
-        run: python3 tests/update_test.py build/site-update-*.zip rel-prev/site-update-*.zip rel-old/site-update-*.zip
+        run: |
+          set -o pipefail
+          python3 tests/update_test.py build/site-update-*.zip rel-prev/site-update-*.zip rel-old/site-update-*.zip 2>&1 | python3 tests/annotate.py "updates"
+      - name: Hostile update zips
+        run: |
+          set -o pipefail
+          python3 tests/update_attack_test.py build/site-update-*.zip 2>&1 | python3 tests/annotate.py "hostile zips"
+      - name: Core features (backup, two-step login, Start Over, lockout, security token)
+        run: |
+          set -o pipefail
+          python3 tests/core_test.py build/site-update-*.zip 2>&1 | python3 tests/annotate.py "core"
       - name: Tools in a browser
-        run: python3 tests/tools_test.py build/site-update-*.zip
+        run: |
+          set -o pipefail
+          python3 tests/tools_test.py build/site-update-*.zip 2>&1 | python3 tests/annotate.py "tools chromium"
       - name: Pages in a browser
-        run: python3 tests/pages_test.py build/site-update-*.zip
+        run: |
+          set -o pipefail
+          python3 tests/pages_test.py build/site-update-*.zip 2>&1 | python3 tests/annotate.py "pages chromium"
       - name: Accessibility
-        run: python3 tests/a11y_test.py build/site-update-*.zip build/site
+        run: |
+          set -o pipefail
+          python3 tests/a11y_test.py build/site-update-*.zip build/site 2>&1 | python3 tests/annotate.py "a11y chromium"
+
+  browsers:
+    # The page and Tools tests (and accessibility on Firefox) in the other two engines, one job each so they run side by side
+    # and a failure names the browser.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    name: browser (${{ matrix.browser }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with: { php-version: '8.3', extensions: 'curl, zip, mbstring' }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: '24', cache: npm }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: '3.12', cache: pip, cache-dependency-path: tests/requirements.txt }
+      - name: Tools for the tests
+        run: |
+          npm ci
+          pip install -r tests/requirements.txt
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Build the zip and the website
+        run: python3 tools/build.py && python3 tools/make-site.py --no-guide
+      - name: Pages in ${{ matrix.browser }}
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          python3 tests/pages_test.py build/site-update-*.zip --browser ${{ matrix.browser }} 2>&1 | python3 tests/annotate.py "pages ${{ matrix.browser }}"
+      - name: Tools in ${{ matrix.browser }}
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          python3 tests/tools_test.py build/site-update-*.zip --browser ${{ matrix.browser }} 2>&1 | python3 tests/annotate.py "tools ${{ matrix.browser }}"
+      - name: Accessibility in ${{ matrix.browser }}
+        if: matrix.browser == 'firefox' && (success() || failure())
+        run: |
+          set -o pipefail
+          python3 tests/a11y_test.py build/site-update-*.zip build/site --browser ${{ matrix.browser }} 2>&1 | python3 tests/annotate.py "a11y ${{ matrix.browser }}"
+
+  apache:
+    # Installing Apache takes about five minutes on a fresh runner, so it runs beside the other tests instead of after them.
+    runs-on: ubuntu-latest
+    name: apache (the .htaccess files)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with: { php-version: '8.3', extensions: 'curl, zip, mbstring' }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: '24', cache: npm }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: '3.12', cache: pip, cache-dependency-path: tests/requirements.txt }
+      - name: Tools for the test
+        run: |
+          npm ci
+          pip install -r tests/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Build the zip
+        run: python3 tools/build.py
       - name: On real Apache (the .htaccess files)
         run: |
           sudo sh tests/apache_setup.sh build/site-update-*.zip

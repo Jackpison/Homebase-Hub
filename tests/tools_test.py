@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Tools in a real browser: every tool opens without an error, and the main PDF and image tools turn real files into real downloads.
   python3 tests/tools_test.py build/site-update-X.Y.Z.zip
-Needs PHP 8.3+ and Playwright with Chromium (pip install playwright; python3 -m playwright install chromium).
+Needs PHP 8.3+ and Playwright with Chromium (or --browser firefox|webkit) (pip install playwright; python3 -m playwright install chromium).
 Nothing leaves this computer: every request to another site is blocked."""
 import io, os, re, shutil, subprocess, sys, tempfile, time, zipfile
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from helpers import browser_name, launch, CSP_REPORTER
+BROWSER = browser_name()
 if len(sys.argv) < 2: sys.exit(__doc__)
 ZIP = sys.argv[1]; PORT = 8190; B = 'http://127.0.0.1:%d' % PORT
 D = tempfile.mkdtemp(); zipfile.ZipFile(ZIP).extractall(D)
@@ -14,7 +17,7 @@ php = subprocess.Popen(['php', '-S', '127.0.0.1:%d' % PORT, '-t', D], env=dict(o
 time.sleep(1)
 res = []
 def check(name, ok, extra=''):
-    res.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + ('' if ok or not extra else '  -> ' + str(extra)[:240]))
+    res.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + ('' if ok or not extra else '  -> ' + str(extra)[:1500]))
 
 # the tool list comes from the Tools code itself, so a new tool is covered without editing this file
 bundle = zipfile.ZipFile(ZIP).read('web/tools/assets/index-ToolsAll.js').decode('utf-8', 'replace')
@@ -40,11 +43,13 @@ def body(dl):
 
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(args=['--no-sandbox'])
+        b = launch(p, BROWSER); print('browser: %s %s' % (BROWSER, b.version))
         ctx = b.new_context(viewport={'width': 1280, 'height': 900}, accept_downloads=True)
         ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(B) or r.request.url.startswith(('data:', 'blob:')) else r.abort())
         pg = ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+        cons = []   # console errors and warnings, shown when a check fails (helps find engine differences in CI)
+        pg.on('console', lambda m: cons.append(m.type + ': ' + m.text[:200]) if m.type in ('error', 'warning') else None)
 
         # 1. every tool opens
         broken = []
@@ -69,9 +74,12 @@ try:
         except ImportError:
             pages = 5 if data[:5] == b'%PDF-' else 0; print('  (pypdf is not installed, so the page count was not checked)')
         check('T4 Merge PDF joins 3 + 2 pages into one 5-page PDF', data[:5] == b'%PDF-' and pages == 5, (pages, errs))
-        tool('pdf-text', [F('fixture-3pages.pdf')]); act(pg, 'Text Layer Only', download=False); act(pg, 'Get the Text', download=False); pg.wait_for_timeout(4000)
+        tool('pdf-text', [F('fixture-3pages.pdf')]); act(pg, 'Text Layer Only', download=False); act(pg, 'Get the Text', download=False)
+        for _ in range(40):   # up to 20 s: the text appears when the reader is done (slower in some engines)
+            if 'quick brown fox' in ' '.join(pg.locator('main textarea').nth(i).input_value() for i in range(pg.locator('main textarea').count())) + pg.locator('main').inner_text(): break
+            pg.wait_for_timeout(500)
         txt = ' '.join(pg.locator('main textarea').nth(i).input_value() for i in range(pg.locator('main textarea').count())) + pg.locator('main').inner_text()
-        check('T5 PDF to Text reads the text layer', 'quick brown fox' in txt and not errs, (txt[-200:], errs))
+        check('T5 PDF to Text reads the text layer', 'quick brown fox' in txt and not errs, (txt[-200:], errs, cons[-6:]))
 
         # PDF tools that show page previews (pdf.js) after a PDF is chosen
         bad = []
@@ -94,6 +102,20 @@ try:
         pg.locator('main textarea, main input[type=text], main input[type=url]').first.fill('https://example.com')
         pg.wait_for_timeout(600); d = act(pg, 'Download PNG'); data = body(d)
         check('T8 QR Code Generator downloads a PNG', data[:8] == b'\x89PNG\r\n\x1a\n' and not errs, (data[:8], errs))
+        # 10. a browser that cannot loop over a ReadableStream with for await (Safari, WebKit): pdf.js reads text that way,
+        # so Tools adds it. Here the browser's own version is removed first, to prove the added one works everywhere.
+        ctx2 = b.new_context(viewport={'width': 1280, 'height': 900})
+        ctx2.add_init_script("try{delete ReadableStream.prototype[Symbol.asyncIterator]}catch(e){}")
+        ctx2.route('**/*', lambda r: r.continue_() if r.request.url.startswith(B) or r.request.url.startswith(('data:', 'blob:')) else r.abort())
+        main_pg = pg; pg = ctx2.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+        tool('pdf-text', [F('fixture-3pages.pdf')]); act(pg, 'Text Layer Only', download=False); act(pg, 'Get the Text', download=False)
+        txt = ''
+        for _ in range(40):
+            txt = ' '.join(pg.locator('main textarea').nth(i).input_value() for i in range(pg.locator('main textarea').count())) + pg.locator('main').inner_text()
+            if 'quick brown fox' in txt: break
+            pg.wait_for_timeout(500)
+        check('T10 PDF to Text works in a browser without for await over streams (Safari, WebKit)', 'quick brown fox' in txt and not errs, (txt[-200:], errs))
+        pg = main_pg; ctx2.close()
         b.close()
 finally:
     php.terminate(); shutil.rmtree(D, ignore_errors=True)
