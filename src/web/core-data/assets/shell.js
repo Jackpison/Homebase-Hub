@@ -7,7 +7,7 @@
  * See the GNU General Public License (the LICENSE file) for more details.
  */
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../core-data/assets/shell.js?v=1.46.0" data-app="links"></script>
+ *   <script src="../core-data/assets/shell.js?v=1.47.1" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
@@ -110,11 +110,6 @@
   /* Every page remembers its theme under its own key; write them all so each page's own early script agrees. */
   function syncThemeKeys(t) {
     ls.set('bm-theme', t); ls.set('info3-theme', t); ls.set('theme4', t);
-    try {   // Tools keeps its theme inside tools.settings.v2
-      var o = JSON.parse(ls.get('tools.settings.v2') || '{}') || {};
-      o.appearance = o.appearance || {};
-      if (o.appearance.theme !== t) { o.appearance.theme = t; ls.set('tools.settings.v2', JSON.stringify(o)); }
-    } catch (e) {}
   }
   function applyAttrs() {
     H.setAttribute('data-ix-app', APP);
@@ -260,11 +255,11 @@
   function sameSite(u) { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } }
   /* only web addresses become links; anything like javascript: turns into a harmless "#" */
   function safeHref(u) { u = String(u || '').trim(); if (/^(https?:|mailto:|\/|\.\/|#)/i.test(u)) return u; return /^[a-z][a-z0-9+.-]*:/i.test(u) ? '#' : (u ? 'https://' + u : '#'); }
-  function api(action, body, method) {
+  function api(action, body, method, wait) {   // wait: {timeout: ms} for the few jobs that take a while (hubFetch gives up after 30 s otherwise)
     var o = { method: method || (body ? 'POST' : 'GET'), headers: {}, credentials: 'same-origin', cache: 'no-store' };
     if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
     if (S.csrf) o.headers['X-Hub-CSRF'] = S.csrf;
-    return hubFetch(CORE + 'api.php?action=' + action, o).then(function (r) {
+    return hubFetch(CORE + 'api.php?action=' + action, o, wait).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; });
     });
   }
@@ -466,7 +461,6 @@
   function applyTheme(t, preview) {
     if (!preview) { ls.set('hub-theme', t); syncThemeKeys(t); }
     H.setAttribute('data-theme', t);
-    if (APP === 'tools' && !preview) window.dispatchEvent(new CustomEvent('tools:storage', { detail: 'tools.settings.v2' }));   // Tools' own React state follows
     document.dispatchEvent(new CustomEvent('hub:theme', { detail: t }));   // pages that recolour themselves listen to this
     var m = document.querySelector('meta[name="theme-color"]'); if (m && APP !== 'tools') m.setAttribute('content', t === 'light' ? '#f6f5f1' : '#000000');
     drawBar();
