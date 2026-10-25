@@ -47,8 +47,8 @@ function safeUrl(u) {
   if (/^[a-z][a-z0-9+.-]*:/i.test(u)) return '#';
   return 'https://' + u;
 }
-// Saved icons are stored as "icons/…" and live in web/core-data/media/links (before 1.29.3: next to this page). Only the address shown changes.
-const mediaUrl = u => /^icons\//i.test(u) ? '../core-data/media/links/' + u : u;
+// Saved icons are stored as "icons/…" and live in web/hub/media/links (before 1.29.3: next to this page). Only the address shown changes.
+const mediaUrl = u => /^icons\//i.test(u) ? '../hub/media/links/' + u : u;
 function host(u) { try { return new URL(safeUrl(u), location.href).hostname; } catch { return ''; } }
 const uid = () => Math.random().toString(36).slice(2, 9);
 const isWeb = u => /^https?:/i.test(u || '');
@@ -614,7 +614,7 @@ function openImport() {
   if (!S.auth) return toast('Log in to import bookmarks.', true);
   importer ||= new Promise((ok, no) => {
     const s = document.createElement('script');
-    s.src = 'assets/links-import.js?v=1.49.0';
+    s.src = 'assets/links-import.js?v=1.50.0';
     s.onload = () => window.LinksImport ? ok(window.LinksImport) : no(new Error('The importer did not start.'));
     s.onerror = () => no(new Error('Could not load the importer. Check your connection and try again.'));
     document.head.append(s);

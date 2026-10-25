@@ -64,7 +64,7 @@ def rate_reset(s):
 def login_from(s, source, pw):
     """A login from another address on this computer (127.0.0.2): the lockout counts each address on its own."""
     c = http.client.HTTPConnection('127.0.0.1', s.port, timeout=30, source_address=(source, 0))
-    c.request('POST', '/web/core-data/api.php?action=login', body=json.dumps({'password': pw}), headers={'Content-Type': 'application/json', 'User-Agent': 'third-browser/3.0'})
+    c.request('POST', '/web/hub/core/api.php?action=login', body=json.dumps({'password': pw}), headers={'Content-Type': 'application/json', 'User-Agent': 'third-browser/3.0'})
     r = c.getresponse(); st = r.status; r.read(); c.close(); return st
 
 
@@ -193,7 +193,7 @@ try:
     s.post('pp_set', {'password': PW, 'passphrase': PP})
     s.php("""hub_jput(hub_dir('core') . '/notify.json', json_encode(['token' => '1:test', 'chat' => '1']));
       hub_jput(hub_dir('core') . '/watch.json', json_encode(['domains' => [['d' => 'example.com']]]));
-      @mkdir(HUB_CORE . '/media/home/uploads', 0755, true); file_put_contents(HUB_CORE . '/media/home/uploads/a.jpg', 'x');
+      @mkdir(HUB_MEDIA . '/home/uploads', 0755, true); file_put_contents(HUB_MEDIA . '/home/uploads/a.jpg', 'x');
       $st = hub_settings(); $st['siteName'] = 'Before Start Over'; hub_settings_save($st);""")
     full = snap(s)
     r = s.post('reset_all', {'confirm': 'erase', 'password': PW})
@@ -204,7 +204,7 @@ try:
     r = s.post('reset_all', {'confirm': 'ERASE', 'password': PW})
     gone = snap(s)
     left = s.php("""echo json_encode(['notify' => is_file(hub_jpath(hub_dir('core') . '/notify.json')), 'watch' => is_file(hub_jpath(hub_dir('core') . '/watch.json')),
-      'pp' => hub_pp_on(), 'key' => is_file(hub_jpath(hub_dir('core') . '/backup-key.json')), 'media' => is_file(HUB_CORE . '/media/home/uploads/a.jpg'),
+      'pp' => hub_pp_on(), 'key' => is_file(hub_jpath(hub_dir('core') . '/backup-key.json')), 'media' => is_file(HUB_MEDIA . '/home/uploads/a.jpg'),
       'name' => hub_settings()['siteName'], 'totp' => !empty(hub_auth()['totp']['on'])]);""")
     left = json.loads(left)
     check('C3 ERASE and the password erase every page', r.get('ok') and not gone['info'] and not gone['cards'] and not gone['links'] and not gone['tasks'], (r, gone))
@@ -250,7 +250,7 @@ try:
 
     # ===== E. The security token on every changing action =====
     s = Site(ZIP, 8740)
-    src = open(s.dir + '/web/core-data/api.php').read()
+    src = open(s.dir + '/web/hub/core/api.php').read()
     blocks = re.split(r'\n(?=case \')', src)
     acts = []
     for bl in blocks:
