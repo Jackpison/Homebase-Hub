@@ -35,7 +35,7 @@ $videos = array_values(array_filter($all, fn($i) => $i['type'] === 'video'));
 $images = array_values(array_filter($all, fn($i) => $i['type'] !== 'video'));
 $first = null;
 if ($site['bg']['own']) {
-    // a theme (Starter or your own): its backgrounds take turns; on Starter a browser that has never been here starts with the first one (Black Hole)
+    // a theme (Starter or your own): its backgrounds take turns; on Starter a browser that has never been here starts with the first one
     $first = !$seen && $site['bg']['theme'] === 'starter' ? $site['bg']['own'][0] : $pickFrom($site['bg']['own']);
 }
 if (!$first && $site['uploads'] && ($rand() < $site['bg']['uploadChance'] || !$all)) $first = $pickFrom($site['uploads']);
@@ -67,8 +67,8 @@ $favicon = $iconPath ? $iconPath . '?v=' . (is_file($iconFile) ? filemtime($icon
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title><?= $h($site['title']) ?></title>
-<link rel="stylesheet" href="../core-data/assets/shell.css?v=1.48.9">
-<script src="../core-data/assets/shell.js?v=1.48.9" data-app="home"></script>
+<link rel="stylesheet" href="../core-data/assets/shell.css?v=1.49.0">
+<script src="../core-data/assets/shell.js?v=1.49.0" data-app="home"></script>
 <link rel="icon" id="favicon" href="<?= $h($favicon) ?>" type="<?= $iconType ?>" sizes="any">
 <?php if ($iconPath): ?><link rel="apple-touch-icon" href="<?= $h($favicon) ?>"><?php else: ?><link rel="apple-touch-icon" href="../core-data/assets/brand/apple-touch-icon.png"><?php endif; ?>
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->

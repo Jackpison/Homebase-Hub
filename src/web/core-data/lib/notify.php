@@ -79,7 +79,7 @@ function nt_tg(string $token, string $method, array $params = []): array {
 /** Sends a file (multipart upload; bots may send up to 50 MB). */
 function nt_tg_file(string $token, string $chat, string $path, string $name, string $caption): array {
     if (!nt_token_ok($token)) return ['ok' => false, 'description' => 'The bot token is missing or not valid.'];
-    $url = 'https://api.telegram.org/bot' . $token . '/sendDocument';
+    $url = (defined('NT_TEST_API') ? NT_TEST_API : 'https://api.telegram.org') . '/bot' . $token . '/sendDocument';   // the same test stand-in as nt_tg()
     $fields = ['chat_id' => $chat, 'caption' => mb_substr($caption, 0, 1000), 'parse_mode' => 'HTML'];
     $raw = false; $err = '';
     if (function_exists('curl_init')) {
@@ -127,7 +127,7 @@ function nt_day(string $ymd): string { return date('D, j M', strtotime($ymd)); }
 function nt_site_url(): string {
     $host = (string)($_SERVER['HTTP_HOST'] ?? '');
     if ($host === '' || !preg_match('/^[A-Za-z0-9.:\[\]-]+$/', $host)) return '';
-    $path = rtrim(preg_replace('#/web/[^/]+/[^/]*$#', '', str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '/web/core-data/api.php'))), '/');   // the site's folder, whichever page is asking
+    $path = rtrim(preg_replace('#/web/(?:hub/)?[^/]+/[^/]*$#', '', str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '/web/core-data/api.php'))), '/');   // the site's folder, whichever page is asking
     return (hub_https() ? 'https' : 'http') . '://' . $host . $path . '/';
 }
 

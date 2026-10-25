@@ -1,7 +1,7 @@
 {
   "name": "homebase-hub-tools",
   "private": true,
-  "description": "Source of the Tools page (web/tools). Built with esbuild by tools/build-tools.py; the output goes into src/web/tools/.",
+  "description": "Source of the Tools page (web/tools). Built with esbuild by scripts/build-tools.py; the output goes into src/web/tools/.",
   "license": "GPL-3.0-only",
   "type": "module",
   "dependencies": {
@@ -9,7 +9,7 @@
     "@neslinesli93/qpdf-wasm": "0.3.0",
     "@noble/hashes": "2.4.0",
     "exifr": "7.1.3",
-    "fflate": "0.7.5",
+    "fflate": "0.8.3",
     "libheif-js": "1.23.5",
     "onnxruntime-web": "1.30.0",
     "pdf-lib": "1.17.1",

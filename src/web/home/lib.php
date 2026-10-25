@@ -18,9 +18,9 @@ const SITE_FILE  = DATA_DIR . '/site.json';
 const POOL_FILE  = DATA_DIR . '/photos.json';
 const CACHE_DIR  = DATA_DIR . '/cache';
 const LOCK_FILE  = DATA_DIR . '/refill.lock';
-const UPLOAD_DIR = HUB_CORE . '/media/home/uploads';   // your own pictures and videos live in web/core-data/media (before 1.29.3 they sat next to the page)
-const ICON_DIR   = HUB_CORE . '/media/home/icons';
-const PHOTO_DIR  = HUB_CORE . '/media/home/photos';
+const UPLOAD_DIR = HUB_MEDIA . '/home/uploads';   // your own pictures and videos live in web/core-data/media (before 1.29.3 they sat next to the page)
+const ICON_DIR   = HUB_MEDIA . '/home/icons';
+const PHOTO_DIR  = HUB_MEDIA . '/home/photos';
 /** An address, from the start page, for a saved file: "photos/x.jpg" is stored that way, the page finds it in web/core-data/media/home. */
 function media_url(string $u): string { return preg_match('~^(photos|uploads|icons)/~', $u) ? '../core-data/media/home/' . $u : $u; }
 
@@ -52,11 +52,9 @@ const API_KEYS = [
 const ROTATE_CHOICES = [0, 1, 5, 15, 30];
 const BG_REMEMBER = 30;   // each browser remembers this many backgrounds it showed last, and shows them again only when nothing else is left
 const WELCOME_DEFAULT = 'Welcome Home';
-/* The Starter theme: backgrounds that come with the app (web/home/starter/), in the order a new site shows them (Black Hole first).
-   A video's poster is shown at once and wherever the video can't play (AV1 needs a fairly new browser; older Safari shows the poster). */
+/* The Starter theme: backgrounds that come with the app (web/home/starter/), in the order a new site shows them.
+   An entry may be a video with a 'poster' (its still picture); the owner chose photos only, to keep updates small (25 Oct 2026). */
 const STARTER = [
-    ['file' => 'black-hole.mp4',     'type' => 'video', 'poster' => 'black-hole.jpg',     'credit' => 'Black Hole'],
-    ['file' => 'luminous-fluid.mp4', 'type' => 'video', 'poster' => 'luminous-fluid.jpg', 'credit' => 'Luminous Glowing Fluid'],
     ['file' => 'mountains.jpg',      'type' => 'image', 'credit' => 'Photo from Unsplash'],
     ['file' => 'abstract.webp',      'type' => 'image', 'credit' => 'Photo from Unsplash'],
     ['file' => 'forest-lake.jpg',    'type' => 'image', 'credit' => 'Photo from Unsplash'],
