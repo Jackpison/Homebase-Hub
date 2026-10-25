@@ -78,9 +78,19 @@ Keep these folders if you replace files by hand: web/core-data/media (home/photo
 
 THE BAR
 -------
-Left: logo and site name, then Home, Links, Info, Cards, Tasks, Tools (rename, reorder or hide them in
-Settings > General > Navigation > Tabs). Middle: search. Right, icons only (Backup is green, red while a backup is due):
-  Theme (one icon on every page) / Edit (pencil) / Backup / Settings (gear: Settings and Log out; a key when logged out).
+Three styles (Settings > Appearance > Look), each with its own layout. The pages are Home, Links, Info, Cards, Tasks
+and Tools (rename, reorder or hide them in Settings > General > Tabs).
+  Top Bar (the default): logo, pages, search, then Theme / Edit (pencil) / Backup / Settings (gear). It slides away while you
+    scroll down and comes back on any scroll up, at the top of the page, when you press / or move the mouse to the top
+    edge. Phones: a menu button opens the pages; search, pencil, Backup and the gear stay in the bar.
+  Sidebar: an 80 px rail: logo, search, the pages with small labels, then Theme / Edit / Backup / gear. It never hides.
+    Phones: a floating button at the bottom left (or a swipe from the left edge) opens it as a panel.
+  Bottom Dock: one floating pill: the pages (the current one shows its name), search, Edit, Backup and the gear. It gets a
+    little smaller while you scroll. Phones: one row; the round button beside the pill opens search, Edit, Light/Dark,
+    Backup, Settings and Log Out.
+  Backup is green, red with a dot while a backup is due. The gear opens the Settings page (Log Out is in its menu).
+  Logged out, a key takes the place of both. The current page's pill glides to its new place when you change
+  page (Chrome, Edge, Safari).
 - The pencil holds each page's edit options: "Edit this page" (becomes "Done editing"), then the page's own options such as
   Fetch icons, Column colors, Text sizes, Export, Add card, Background, and Page settings at the bottom.
   Links > Import Bookmarks reads the .html file any browser exports (Chrome, Edge, Firefox, Brave, Opera, Safari) in your
@@ -92,8 +102,8 @@ Settings > General > Navigation > Tabs). Middle: search. Right, icons only (Back
   Tools > Organise: star favourites, drag tools to reorder them or move them to another section, reorder sections, hide tools.
   Heavy engines live in web/tools/assets/vendor/ (OCR, background removal, PDF encryption) and load only when a tool needs them.
 - Search covers Links, Info, Tasks (while logged in) and Tools; Cards keeps its own search. Press / or Ctrl+K anywhere. The sliders button in
-  the search box sets the options: Everything or only Links / Info / Tools, one tab, which fields (names, web
-  addresses, note text) and whole words. Shortcut: type  links: text  or  info: text.
+  the search box chooses where to look: Everything or only Links / Info / Tasks / Tools, and one tab. Names, web addresses
+  and note text are always searched. Shortcut: type  links: text  or  info: text.
 - Settings is a page of its own (web/settings/, the gear in the bar). A menu on the left in three groups: Site (General: Basics,
   Navigation, Pages; Appearance: Look, Presets, Colors), Protection & Data (Security, Telegram, Backup & Restore) and System
   (Updates, Health, Changelog). A search box at the top of the menu jumps to any setting (press /). Overview › Guided Setup walks through the protection steps in order. Overview comes first: how things stand and what to look at next. Security, Telegram and Backup &
@@ -104,19 +114,19 @@ Settings > General > Navigation > Tabs). Middle: search. Right, icons only (Back
 - Settings > Appearance > Colors: one mode at a time (Dark or Light), in groups: Menu Bar (bar background, tabs and icons), Page
   (background, boxes, menus, borders) and Text. Presets (166 looks, a search box, a Surprise Me button, and your own saved looks that can be exported and imported) fill a whole mode in one click; Colors also holds a separate accent for each page; the arrow next to a color puts it
   back to the default. Page Backgrounds gives one page its own background. Tab colors in Links and Info are set on each tab.
-- Text sizes: Links, Info and Cards each have "Text sizes" under their pencil menu (tabs, box titles, box text...).
+- Text sizes: Links, Info and Cards each have "Change Text Sizes" inside their own Page Settings (pencil menu > Page Settings).
 - Install on Your Phone (Settings > General > Basics): add the site to the home screen of a phone or computer and it opens
-  like an app (its own icon, no browser bars). iPhone: Safari, Share, Add to Home Screen. Android: Chrome menu, Install App.
+  like an app (its own icon, no browser bars). The steps are under "How?". iPhone: Safari, Share, Add to Home Screen. Android: Chrome menu, Install App.
   Computer: the install icon in Chrome's or Edge's address bar. The site describes itself to the phone through
   web/core-data/api.php?action=manifest (public: the site name, icons, colours and the pages' names). There is no offline
   mode: pages and data always come from your server.
-- Start page without the bar (Settings > General > Navigation): a gear button in its corner opens editing, the other
+- Start page without the bar (Settings > Appearance > Look): a gear button in its corner opens editing, the other
   sections and Settings once you are logged in.
 
 
 BACKUP
 ------
-The Backup icon opens the only Backup, Import and Earlier versions screen:
+Round menu > Backup opens the only Backup, Import and Earlier versions screen:
 - At the top: when the last full backup was, the reminder interval, and whether Telegram sends backups for you.
 - Export (open): one file for everything, or untick parts, or "Choose Tabs" for single Links / Info tabs.
 - Import (click to open): drop or choose a .json or .json.gz file. Choose "Replace everything" or "Add or update these

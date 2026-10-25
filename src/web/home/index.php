@@ -24,18 +24,21 @@ if (hub_https()) header('Strict-Transport-Security: max-age=31536000');
 $site = public_payload();
 
 // Choose the first background on the server so the browser can start loading it immediately.
-$last = (string) ($_COOKIE['hl_last'] ?? '');
-$pickFrom = function (array $list) use ($last) {
-    $fresh = array_values(array_filter($list, fn($i) => $i['url'] !== $last));
-    $list = $fresh ?: $list;
-    return $list ? $list[array_rand($list)] : null;
-};
+// Each browser remembers the backgrounds it showed last (hl_seen), so one comes back only when the others have had their turn.
+$seen = bg_seen_list((string) ($_COOKIE['hl_seen'] ?? ''));
+$last = (string) ($_COOKIE['hl_last'] ?? '');   // the one cookie of 1.48 and earlier
+if ($last !== '') $seen[] = bg_tag($last);
+$pickFrom = fn(array $list) => bg_pick_fresh($list, $seen);
 $rand = fn() => mt_rand() / mt_getrandmax();
 $all    = $site['bg']['photos'];
 $videos = array_values(array_filter($all, fn($i) => $i['type'] === 'video'));
 $images = array_values(array_filter($all, fn($i) => $i['type'] !== 'video'));
 $first = null;
-if ($site['uploads'] && ($rand() < $site['bg']['uploadChance'] || !$all)) $first = $pickFrom($site['uploads']);
+if ($site['bg']['own']) {
+    // a theme (Starter or your own): its backgrounds take turns; on Starter a browser that has never been here starts with the first one (Black Hole)
+    $first = !$seen && $site['bg']['theme'] === 'starter' ? $site['bg']['own'][0] : $pickFrom($site['bg']['own']);
+}
+if (!$first && $site['uploads'] && ($rand() < $site['bg']['uploadChance'] || !$all)) $first = $pickFrom($site['uploads']);
 if (!$first && $videos && ($rand() < $site['bg']['videoChance'] || !$images)) $first = $pickFrom($videos);
 if (!$first && $images) {
     // choose a source first, so a source with more saved photos isn't favoured
@@ -64,8 +67,8 @@ $favicon = $iconPath ? $iconPath . '?v=' . (is_file($iconFile) ? filemtime($icon
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title><?= $h($site['title']) ?></title>
-<link rel="stylesheet" href="../core-data/assets/shell.css?v=1.47.1">
-<script src="../core-data/assets/shell.js?v=1.47.1" data-app="home"></script>
+<link rel="stylesheet" href="../core-data/assets/shell.css?v=1.48.9">
+<script src="../core-data/assets/shell.js?v=1.48.9" data-app="home"></script>
 <link rel="icon" id="favicon" href="<?= $h($favicon) ?>" type="<?= $iconType ?>" sizes="any">
 <?php if ($iconPath): ?><link rel="apple-touch-icon" href="<?= $h($favicon) ?>"><?php else: ?><link rel="apple-touch-icon" href="../core-data/assets/brand/apple-touch-icon.png"><?php endif; ?>
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
@@ -74,6 +77,9 @@ $favicon = $iconPath ? $iconPath . '?v=' . (is_file($iconFile) ? filemtime($icon
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<?php if ($first && !empty($first['poster'])): ?>
+<link rel="preload" as="image" href="<?= $h($first['poster']) ?>">
+<?php endif; ?>
 <?php if ($first && ($first['type'] ?? 'image') === 'image'): ?>
 <?php if (!empty($first['p'])): ?>
 <link rel="preload" as="image" href="<?= $h(media_url(photo_portrait_name($first['url']))) ?>" media="(max-aspect-ratio: 3/4)" fetchpriority="low">
@@ -89,13 +95,14 @@ $favicon = $iconPath ? $iconPath . '?v=' . (is_file($iconFile) ? filemtime($icon
 
 <div id="bg" aria-hidden="true"></div>
 <div id="scrim"></div>
+<p id="welcome" aria-hidden="true" hidden></p>
 
 <!-- Edit-mode toolbar -->
 <div class="toolbar" id="toolbar" hidden>
   <p class="tb-hint">Drag links to reorder, or move them between columns.</p>
   <div class="tb-actions">
     <button class="tb-btn" data-open="bgSheet" data-hub="item" data-hub-label="Background" data-hub-icon="image" data-hub-order="3">Background</button>
-    <button class="tb-btn" data-open="settingsSheet" data-hub="item" data-hub-label="Page Settings" data-hub-icon="gear" data-hub-order="8" data-hub-sep>Settings</button>
+    <button class="tb-btn" data-open="settingsSheet" data-hub="item" data-hub-label="Home Settings" data-hub-icon="gear" data-hub-order="8" data-hub-sep>Settings</button>
     <button class="tb-btn" id="logoutBtn" data-hub="logout">Log Out</button>
     <button class="tb-btn tb-done" id="doneBtn" data-hub="done">Done</button>
   </div>
@@ -170,13 +177,15 @@ $favicon = $iconPath ? $iconPath . '?v=' . (is_file($iconFile) ? filemtime($icon
 
 <dialog class="sheet" id="settingsSheet">
   <div class="sheet-in">
-    <header class="sh"><h2>Settings</h2><button type="button" class="x" data-close aria-label="Close">✕</button></header>
+    <header class="sh"><h2>Home Settings</h2><button type="button" class="x" data-close aria-label="Close">✕</button></header>
     <div class="sb">
       <section>
         <h3>Page</h3>
         <div class="group">
           <label class="g-row stack"><span class="g-label">Site Title<small>Shown in the browser tab. The logo comes from the main Settings.</small></span>
             <input type="text" id="sTitle" maxlength="80"></label>
+          <label class="g-row stack"><span class="g-label">Welcome Text<small>Fades in the middle of the screen when Home opens, then slowly fades away. Leave it empty for none.</small></span>
+            <input type="text" id="sWelcome" maxlength="80" placeholder="Welcome Home"></label>
         </div>
       </section>
       <section>
@@ -200,6 +209,11 @@ $favicon = $iconPath ? $iconPath . '?v=' . (is_file($iconFile) ? filemtime($icon
   <div class="sheet-in">
     <header class="sh"><h2>Background</h2><button type="button" class="x" data-close aria-label="Close">✕</button></header>
     <div class="sb">
+      <section>
+        <h3>Theme</h3>
+        <p class="hint">A theme is the set of backgrounds Home takes turns with. Your uploads also join Starter; your own themes use the uploads you choose.</p>
+        <div class="themes" id="themeRows"></div>
+      </section>
       <section>
         <h3>Photo Sources</h3>
         <p class="hint">Photos and videos are saved on your server so they load fast. Up to <?= PHOTOS_PER_SOURCE ?> photos (<?= VIDEOS_PER_SOURCE ?> videos) per source are kept. Each is deleted after it's been shown <?= MAX_VIEWS ?> times and a new one is downloaded.</p>
@@ -259,6 +273,26 @@ $favicon = $iconPath ? $iconPath . '?v=' . (is_file($iconFile) ? filemtime($icon
   </div>
 </dialog>
 
+
+<dialog class="sheet wide" id="themeSheet">
+  <form method="dialog" class="sheet-in" id="themeForm">
+    <header class="sh"><h2 id="themeTitle">New Theme</h2><button type="button" class="x" data-close aria-label="Close">✕</button></header>
+    <div class="sb">
+      <label class="field"><span>Name</span><input type="text" id="tName" maxlength="40" placeholder="My Theme" required></label>
+      <div class="field"><span>Backgrounds <b id="tCount"></b></span>
+        <small class="hint">Tick the uploads this theme takes turns with. To add pictures or videos, drop them under Your Uploads first.</small>
+        <div class="thumbs pick" id="tPick"></div></div>
+    </div>
+    <footer class="sf">
+      <button type="button" class="btn danger" id="tDelete">Delete Theme</button>
+      <div class="sf-r">
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Done</button>
+      </div>
+    </footer>
+  </form>
+</dialog>
+<input type="file" id="themeFile" accept=".zip,application/zip" hidden>
 
 <dialog class="sheet wide" id="customSheet">
   <form method="dialog" class="sheet-in" id="customForm">

@@ -17,6 +17,11 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.48.9 | Home themes (a Starter theme and your own, with export and import), a welcome text, and no background repeats until the others had their turn |
+| 1.48.5 | A new Cards page (a cleaner table, or grouped by holder), Settings regrouped into Web, Data and System Setting, and tidier pencil menus |
+| 1.48.2 | The Settings menu as before 1.48, the Backup icon and gear back, a sun and moon theme button, a softer look for new sites, and fixes for the Settings cards and the Tools tab icon |
+| 1.48.1 | Fix: the Security and Telegram cards in Settings look right again |
+| 1.48.0 | Navigation and fluidity: three redesigned bar styles, a Top Bar that hides while you scroll, a round menu, and a simpler Settings |
 | 1.47.1 | Small fixes: the Telegram backup button no longer sticks, Tools has its section colours back, Home uploads up to 128 MB, a GitHub link in Updates |
 | 1.47.0 | Tools rebuilt from source: all 36 tools, the same addresses and favourites, newer engines (ONNX Runtime 1.30, Tesseract 7), AVIF saving, and fixes |
 | 1.46.0 | Install on Your Phone: the site on a phone's or computer's home screen, opening like an app with its own icon and page shortcuts; Settings descriptions no longer shown twice |
@@ -67,6 +72,108 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.48.9
+
+### Home
+
+- **Themes.** Background › Theme chooses the set of backgrounds Home takes turns with:
+  - **Starter** comes with the app: three photos from Unsplash. New sites start with it. Its two videos (Black Hole and Luminous Glowing Fluid) arrive in the next update, because sites before this one do not accept video files in an update. **Remove** hides Starter; **Bring Back Starter** shows it again.
+  - **Online Photos** is how Home worked before (Picsum, Bing, Wikimedia, Wallhaven and your other sources). Sites that already exist keep it.
+  - **Your own themes:** **Make a Theme** from your uploads, give it a name, and **Use** it. **Export** saves it as one file with its pictures and videos; **Import** adds it on another Homebase Hub site.
+  - While Starter or your own theme is in use, nothing is downloaded from other sites.
+- **No repeats.** Each browser remembers the last 30 backgrounds it showed, and one comes back only after the others have had their turn. Before, only the last picture was avoided.
+- **Welcome Text** (Home Settings › Page): words that fade in the middle of the screen when Home opens, once per visit, then slowly fade away while the links appear. It starts as "Welcome Home"; leave it empty for none.
+- **Videos** start on a still picture, so the screen is never black, and keep it where the video cannot play (older browsers, data saver, Reduce Motion). Background videos pause while the tab is hidden.
+- **Page Settings is now Home Settings**, like the other pages.
+
+### Updates
+
+- The updater accepts video files (`.mp4`) in an update, so the next update can bring the Starter videos.
+
+---
+
+## 1.48.5
+
+### Cards
+
+- **A cleaner table, or your cards grouped by holder.** **Table** (the default) shows every card with a Holder column. **By Holder** gives each person a section with their number of cards, total limit and yearly charges; click a heading to fold it, and it stays folded.
+- **Four bold colour boxes at the top:** Cards (credit and debit), Lifetime Free (how many of your cards, plus FD and Paid), Charges a Year, and Expiring Soon (red once a card has expired). They follow the search and filters.
+- **Six columns instead of eleven:** the card with its bank and remark under it, Limit, Charges, Expiry and Details (network, variant and base as small labels). On a phone each card takes two lines.
+- **Colour now means something:** a yearly fee and a card that expires within 3 months are amber; an expired card is red.
+- **Filters:** a search box, **All Cards** and a button for each holder, and **More Filters** for bank, network and type. **Clear** shows only when a filter is on.
+- Click anywhere on a card's row to edit it, or use the pencil at the end of the row.
+- **The pencil menu is simpler:** Add Card, Add Holder, Edit Holders, Edit Banks, Export and Cards Settings. **Column Order** (for Excel and PDF) is inside Cards Settings.
+
+### Settings
+
+- **The menu groups are now Web Setting** (General, Appearance), **Data Setting** (Security, Telegram, Backup & Restore) and **System Setting** (Health, Updates, Changelog).
+- **Navigation Style** (Top Bar, Sidebar or Bottom Dock) and **Show the Bar on the Start Page** moved to Appearance > Look.
+- General has Basics and **Tabs** (rename, reorder or hide the pages in the bar). The Pages tab was removed; links to it open Tabs.
+
+### Pencil Menus
+
+- **Links:** Edit This Page, Colors, Fetch Icons, then Import Bookmarks and Links Settings.
+- **Page Settings is renamed** Links Settings, Info Settings, Tasks Settings and Cards Settings, and each settings window has the same name.
+
+---
+
+## 1.48.2
+
+### Changed
+
+- **The Settings menu is back to how it was before 1.48:** Site (General, Appearance), Protection & Data (Security, Telegram, Backup & Restore), then System (Updates, Health, Changelog). General has Basics, Navigation (where you choose Top Bar, Sidebar or Bottom Dock) and Pages; Appearance has Look, Presets and Colors, and Look shows the Font, Theme, Accent Color and Same Look on Every Page. Links to the System section of 1.48 open Updates.
+- **The Backup icon and the gear are back** in every bar style, in place of the round menu: Backup is green, red with a dot while a backup is due, and the gear opens the Settings page.
+- **The theme button shows a sun in dark mode and a moon in light mode,** in the app and on the website.
+- **A new site starts with a softer look:** a deep grey instead of pure black, warm off-white in light mode, and a lighter gold accent. Existing sites keep their colors.
+- Light mode: the green "good" labels and the Images teal and Photos blue in Tools are a little darker, so they stay easy to read.
+
+### Fix
+
+- **The cards in Settings > Security and Telegram look right again.** Since 1.48.0 they were squashed, with their icons above the card.
+- **Tools shows your logo in the browser tab** like every other page (it showed a blank globe since 1.47.0).
+---
+
+## 1.48.1
+
+### Fix
+
+- **The cards in Settings > Security and Telegram look right again.** Since 1.48.0 they were squashed, with their icons above the card, because the new phone menu of the Bottom Dock shared their style.
+
+---
+
+## 1.48.0
+
+### The Bar
+
+- Three styles, each with its own layout (Settings > Look > Navigation Style).
+- Top Bar: slides away while you scroll down and comes back as soon as you scroll up, press / or reach the top of the page.
+- Sidebar: now a slim rail with icons and small labels. On a phone, a floating button (or a swipe from the left edge) opens it as a panel.
+- Bottom Dock: one floating pill instead of two rows; the current page shows its name. On a phone, the round button beside it opens search, Edit, the theme, Backup and Settings.
+- A round menu holds Settings, Backup and Log Out. A red dot on it means a backup is due (it replaces the Backup and gear icons).
+- The current page's highlight glides to the next page when you move between pages (Chrome, Edge and Safari).
+
+### Settings
+
+- Fewer sections: Updates, Health and Changelog are now one System section with tabs. Old links still open the right place.
+- Look shows Theme, Accent Color and Navigation Style. Font, Same Look on Every Page, Presets (all 166) and Colors are under More Options.
+- General > Pages is gone (the pencil in the bar does the same). Install on Your Phone shows its steps under "How?".
+- A new site starts with your browser's time zone and a theme that follows your device. Existing sites keep their settings.
+
+### Search and Pages
+
+- Search chooses where to look and one tab; names, web addresses and note text are always searched.
+- Text Sizes for Links, Info and Cards is now inside each page's Page Settings.
+
+### Website
+
+- Pages fade into each other (Chrome, Edge and Safari) and the header hides while you scroll down.
+
+### For developers
+
+- `tests/nav_test.py` (56 checks) covers the three bar styles on a computer and a phone, in Chromium, Firefox and WebKit; `tests/unit/nav_settings_test.php` covers the new-site defaults. The settings, app, pages, accessibility and website tests check the rest.
 
 ---
 

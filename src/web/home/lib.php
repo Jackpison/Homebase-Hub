@@ -50,6 +50,20 @@ const API_KEYS = [
     'pixabay'  => ['name' => 'Pixabay',  'url' => 'https://pixabay.com/api/docs/',          'help' => 'Log in; your key is shown on that page. Used for photos and videos.'],
 ];
 const ROTATE_CHOICES = [0, 1, 5, 15, 30];
+const BG_REMEMBER = 30;   // each browser remembers this many backgrounds it showed last, and shows them again only when nothing else is left
+const WELCOME_DEFAULT = 'Welcome Home';
+/* The Starter theme: backgrounds that come with the app (web/home/starter/), in the order a new site shows them (Black Hole first).
+   A video's poster is shown at once and wherever the video can't play (AV1 needs a fairly new browser; older Safari shows the poster). */
+const STARTER = [
+    ['file' => 'black-hole.mp4',     'type' => 'video', 'poster' => 'black-hole.jpg',     'credit' => 'Black Hole'],
+    ['file' => 'luminous-fluid.mp4', 'type' => 'video', 'poster' => 'luminous-fluid.jpg', 'credit' => 'Luminous Glowing Fluid'],
+    ['file' => 'mountains.jpg',      'type' => 'image', 'credit' => 'Photo from Unsplash'],
+    ['file' => 'abstract.webp',      'type' => 'image', 'credit' => 'Photo from Unsplash'],
+    ['file' => 'forest-lake.jpg',    'type' => 'image', 'credit' => 'Photo from Unsplash'],
+];
+const THEMES = ['starter', 'online'];   // and "t:<id>" for a theme you made from your uploads
+const MAX_THEMES = 8;
+const MAX_THEME_ITEMS = 60;
 
 /* ================= storage ================= */
 
@@ -102,8 +116,12 @@ function default_site(): array
             'motion'       => true,
             'rotate'       => 0,
             'custom'       => [],
+            'theme'        => 'starter',   // a new site starts with the Starter theme; sites from before 1.48.9 keep Online Photos
+            'starterOff'   => false,
+            'themes'       => [],          // your own themes: [{id, name, items: ['uploads/…']}]
         ],
         'panel' => ['opacity' => 0.40, 'blur' => 22],
+        'welcome' => WELCOME_DEFAULT,
     ];
 }
 function load_site(): array
@@ -206,11 +224,16 @@ function clean_site(array $in): array
             'motion'       => (bool) ($b['motion'] ?? true),
             'rotate'       => in_array($rotate, ROTATE_CHOICES, true) ? $rotate : 0,
             'custom'       => $custom,
+            'starterOff'   => $starterOff = (bool) ($b['starterOff'] ?? false),
+            'themes'       => $themes = clean_themes($b['themes'] ?? []),
+            'theme'        => theme_ok((string) ($b['theme'] ?? ''), $starterOff, $themes) ? (string) $b['theme'] : 'online',
         ],
         'panel' => [
             'opacity' => max(0, min(1, (float) ($pn['opacity'] ?? $def['panel']['opacity']))),
             'blur'    => max(0, min(40, (int) ($pn['blur'] ?? $def['panel']['blur']))),
         ],
+        // the words that fade in the middle when Home opens; empty = none (a site saved before 1.49 gets the default)
+        'welcome' => array_key_exists('welcome', $in) ? str_clip($in['welcome'], 80) : WELCOME_DEFAULT,
     ];
 }
 
@@ -316,23 +339,104 @@ function public_payload(): array
         if (count($mine) < source_target($src, $s) && (!$e || ($e['time'] ?? 0) < time() - 1800)) $need = true;
         foreach ($mine as $i) $photos[] = pool_public($i);
     }
+    $theme = $s['bg']['theme'] ?? 'online';
+    $uploads = array_map(fn($u) => ['url' => $u['url'], 'type' => $u['type'], 'credit' => 'Your upload', 'own' => true], list_uploads());
+    $own = theme_items($theme, $s['bg']['themes'] ?? [], $uploads);
+    if ($theme !== 'online') { $photos = []; $need = false; }   // Starter and your own themes use only their own backgrounds: nothing is downloaded
     return [
         'title'   => $s['title'],
         'icon'    => '',   // no separate start page icon: the site logo is used
         'columns' => $s['columns'],
         'panel'   => $s['panel'],
+        'welcome' => $s['welcome'] ?? WELCOME_DEFAULT,
         'bg'      => [
             'uploadChance' => $s['bg']['uploadChance'],
             'videoChance'  => $s['bg']['videoChance'],
             'dim'          => $s['bg']['dim'],
             'motion'       => $s['bg']['motion'],
             'rotate'       => $s['bg']['rotate'],
+            'theme'        => $theme,
+            'own'          => $own,   // the theme's backgrounds, in order (empty for Online Photos)
             'photos'       => $photos,
             'refill'       => $need,
         ],
-        'uploads'     => array_map(fn($u) => ['url' => $u['url'], 'type' => $u['type'], 'credit' => 'Your upload', 'own' => true], list_uploads()),
+        'uploads'     => $uploads,
         'hasPassword' => hub_auth() !== null,
     ];
+}
+
+/* ================= which background next ================= */
+
+/** Your own themes, cleaned: an id, a name, and uploads that still exist (a deleted upload drops out of every theme). */
+function clean_themes($in): array
+{
+    $out = []; $ids = [];
+    foreach (is_array($in) ? array_slice($in, 0, MAX_THEMES) : [] as $t) {
+        if (!is_array($t) || !preg_match('/^[a-f0-9]{8}$/', (string) ($t['id'] ?? '')) || isset($ids[$t['id']])) continue;
+        $items = [];
+        foreach (is_array($t['items'] ?? null) ? $t['items'] : [] as $u) {
+            if (is_string($u) && preg_match('~^uploads/[a-f0-9]{16}\.(jpg|png|webp|gif|avif|mp4|webm)$~', $u) && is_file(UPLOAD_DIR . '/' . substr($u, 8)) && !in_array($u, $items, true)) $items[] = $u;
+            if (count($items) >= MAX_THEME_ITEMS) break;
+        }
+        $ids[$t['id']] = true;
+        $out[] = ['id' => $t['id'], 'name' => str_clip($t['name'] ?? '', 40) ?: 'My Theme', 'items' => $items];
+    }
+    return $out;
+}
+/** Whether a theme value names one that exists: Starter (unless removed), Online Photos, or one of your own ("t:<id>"). */
+function theme_ok(string $theme, bool $starterOff, array $themes): bool
+{
+    if ($theme === 'starter') return !$starterOff;
+    if ($theme === 'online') return true;
+    return str_starts_with($theme, 't:') && in_array(substr($theme, 2), array_column($themes, 'id'), true);
+}
+/** The backgrounds of the theme in use: Starter's own plus your uploads, or the uploads you chose for your theme. */
+function theme_items(string $theme, array $themes, array $uploads): array
+{
+    if ($theme === 'starter') return array_merge(starter_list(), $uploads);
+    if (!str_starts_with($theme, 't:')) return [];
+    foreach ($themes as $t) if ('t:' . $t['id'] === $theme) {
+        $byUrl = array_column($uploads, null, 'url');
+        return array_values(array_filter(array_map(fn($u) => $byUrl[$u] ?? null, $t['items'])));
+    }
+    return [];
+}
+
+/** The Starter theme's backgrounds whose files are here (a video arrives one release after its still picture). */
+function starter_list(): array
+{
+    $out = [];
+    foreach (STARTER as $i) {
+        if (!is_file(__DIR__ . '/starter/' . $i['file'])) continue;
+        $o = ['url' => 'starter/' . $i['file'], 'type' => $i['type'], 'credit' => $i['credit'], 'link' => '', 'src' => 'starter'];
+        if (!empty($i['poster']) && is_file(__DIR__ . '/starter/' . $i['poster'])) $o['poster'] = 'starter/' . $i['poster'];
+        $out[] = $o;
+    }
+    return $out;
+}
+
+/** A short tag for a background's address (FNV-1a, 32 bits, hex). app.js has the same one (bgTag), so both remember the same pictures. */
+function bg_tag(string $url): string
+{
+    $h = 0x811c9dc5;
+    foreach (unpack('C*', $url) ?: [] as $b) { $h ^= $b; $h = ($h * 0x01000193) & 0xFFFFFFFF; }
+    return dechex($h);
+}
+/** The tags in the hl_seen cookie (oldest first, newest last), at most BG_REMEMBER. */
+function bg_seen_list(string $cookie): array
+{
+    $t = array_values(array_filter(explode('.', $cookie), fn($x) => (bool) preg_match('/^[0-9a-f]{1,8}$/', $x)));
+    return array_slice($t, -BG_REMEMBER);
+}
+/** A background from $list this browser has not seen lately; when it has seen them all, the one it saw longest ago. */
+function bg_pick_fresh(array $list, array $seen): ?array
+{
+    if (!$list) return null;
+    $pos = array_flip($seen);
+    $fresh = array_values(array_filter($list, fn($i) => !isset($pos[bg_tag((string) $i['url'])])));
+    if ($fresh) return $fresh[array_rand($fresh)];
+    usort($list, fn($a, $b) => $pos[bg_tag((string) $a['url'])] <=> $pos[bg_tag((string) $b['url'])]);
+    return $list[0];
 }
 
 /* ================= files ================= */

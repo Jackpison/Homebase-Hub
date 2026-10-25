@@ -8,9 +8,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Tasks</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M8.5 15.5l2.2 2.2 4.8-4.8'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../core-data/assets/shell.css?v=1.47.1">
-<script src="../core-data/assets/shell.js?v=1.47.1" data-app="tasks"></script>
-<link rel="stylesheet" href="assets/tasks.css?v=1.47.1">
+<link rel="stylesheet" href="../core-data/assets/shell.css?v=1.48.9">
+<script src="../core-data/assets/shell.js?v=1.48.9" data-app="tasks"></script>
+<link rel="stylesheet" href="assets/tasks.css?v=1.48.9">
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
 <link rel="manifest" href="../core-data/api.php?action=manifest">
 <meta name="theme-color" content="#1a1a1a">
@@ -53,7 +53,7 @@
       <button type="button" id="xcsv" data-hub="item" data-hub-label="Spreadsheet (CSV)" data-hub-group="Export" data-hub-icon="file" data-hub-order="20" data-hub-sep></button>
       <button type="button" id="xics" data-hub="item" data-hub-label="Calendar File (.ics)" data-hub-group="Export" data-hub-icon="file" data-hub-order="21"></button>
       <button type="button" id="xprint" data-hub="item" data-hub-label="Print or PDF" data-hub-group="Export" data-hub-icon="file" data-hub-order="22"></button>
-      <button type="button" id="psets" data-hub="item" data-hub-label="Page Settings" data-hub-icon="gear" data-hub-order="40"></button>
+      <button type="button" id="psets" data-hub="item" data-hub-label="Tasks Settings" data-hub-icon="gear" data-hub-order="40"></button>
     </span>
   </div>
 
@@ -160,7 +160,7 @@
 
 <dialog id="sdlg" aria-labelledby="sdlgt">
   <form method="dialog" id="sform">
-    <div class="dh"><h2 id="sdlgt">Page Settings</h2><button type="button" class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="dh"><h2 id="sdlgt">Tasks Settings</h2><button type="button" class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="db">
       <label class="fl">Default Currency<select id="s-cur"></select></label>
       <p class="hint">Used for tasks that don't pick their own currency.</p>
@@ -193,6 +193,6 @@
   <div class="df"><button type="button" class="btn" data-close>Close</button><button type="button" class="btn pri" id="ygo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download PDF</button></div>
 </dialog>
 <datalist id="cats"></datalist>
-<script src="assets/tasks.js?v=1.47.1"></script>
+<script src="assets/tasks.js?v=1.48.9"></script>
 </body>
 </html>

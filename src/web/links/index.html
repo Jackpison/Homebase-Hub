@@ -6,12 +6,12 @@
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Bookmarks</title>
-<link rel="stylesheet" href="../core-data/assets/shell.css?v=1.47.1">
-<script src="assets/links-early.js?v=1.47.1"></script>
-<script src="../core-data/assets/shell.js?v=1.47.1" data-app="links"></script>
+<link rel="stylesheet" href="../core-data/assets/shell.css?v=1.48.9">
+<script src="assets/links-early.js?v=1.48.9"></script>
+<script src="../core-data/assets/shell.js?v=1.48.9" data-app="links"></script>
 <link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🔖%3C/text%3E%3C/svg%3E">
-<script src="assets/links-boot.js?v=1.47.1"></script>
-<link rel="stylesheet" href="assets/links.css?v=1.47.1">
+<script src="assets/links-boot.js?v=1.48.9"></script>
+<link rel="stylesheet" href="assets/links.css?v=1.48.9">
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
 <link rel="manifest" href="../core-data/api.php?action=manifest">
 <meta name="theme-color" content="#1a1a1a">
@@ -38,10 +38,10 @@
 <div class="editbar" role="toolbar" aria-label="Edit Tools">
   <span class="note"><b>Editing.</b> Drag categories and links, even onto another tab.</span>
   <button class="btn" id="colorsBtn" data-hub="item" data-hub-label="Colors" data-hub-icon="palette" data-hub-order="4">Colors</button>
-  <button class="btn" id="textBtn" data-hub="item" data-hub-label="Text Sizes" data-hub-icon="type" data-hub-order="5">Text Sizes</button>
-  <button class="btn" id="importBmBtn" data-hub="item" data-hub-label="Import Bookmarks" data-hub-icon="up" data-hub-order="6">Import Bookmarks</button>
-  <button class="btn" id="iconsBtn" data-hub="item" data-hub-label="Fetch Icons" data-hub-icon="image" data-hub-order="7" data-hub-sep>Fetch Icons</button>
-  <button class="btn" id="settingsBtn" data-hub="item" data-hub-label="Page Settings" data-hub-icon="gear" data-hub-order="8">Settings</button>
+  <button class="btn" id="textBtn" data-hub="hide">Text Sizes</button>
+  <button class="btn" id="iconsBtn" data-hub="item" data-hub-label="Fetch Icons" data-hub-icon="image" data-hub-order="5">Fetch Icons</button>
+  <button class="btn" id="importBmBtn" data-hub="item" data-hub-label="Import Bookmarks" data-hub-icon="up" data-hub-order="6" data-hub-sep>Import Bookmarks</button>
+  <button class="btn" id="settingsBtn" data-hub="item" data-hub-label="Links Settings" data-hub-icon="gear" data-hub-order="8">Settings</button>
   <button class="btn" id="logoutBtn" data-hub="logout">Log Out</button>
   <button class="btn primary" id="doneBtn" data-hub="done">Done</button>
 </div>
@@ -76,11 +76,14 @@
 </form></dialog>
 
 <dialog id="setDlg"><form method="dialog">
-  <h3>Settings</h3>
+  <h3>Links Settings</h3>
   <div class="field"><label for="sTitle">Site Title</label><input id="sTitle" maxlength="60" placeholder="Bookmarks"><span class="hint">Shown in the browser tab.</span></div>
 
   <h4>Privacy</h4>
   <label class="check" style="margin-bottom:12px"><input type="checkbox" id="sPrivate"><span>Only Show Bookmarks After Logging In<small>Visitors see a login screen and receive no bookmarks at all. You can also make single tabs private when editing a tab.</small></span></label>
+
+  <h4>Text Sizes</h4>
+  <button class="btn" type="button" id="sTextBtn" style="margin-bottom:12px">Change Text Sizes</button>
 
   <div class="split" data-hub="hide">
     <button class="btn" type="button" id="versionsBtn">Restore Earlier Version</button>
@@ -90,7 +93,7 @@
     <button class="btn" type="button" id="importBtn">Import Backup</button>
     <input type="file" id="importFile" accept=".json,application/json" hidden>
   </div>
-  <p class="hint" style="font-size:12.5px;color:var(--faint);margin:8px 0 0">Backup, import and earlier versions: use the Backup icon in the bar at the top.</p>
+  <p class="hint" style="font-size:12.5px;color:var(--faint);margin:8px 0 0">Backup, import and earlier versions: use the Backup icon in the bar.</p>
 
   <p class="err" id="setErr" style="margin-top:14px"></p>
   <div class="actions"><button class="btn primary" id="setSave">Save Settings</button><button class="btn" value="cancel" formnovalidate>Cancel</button></div>
@@ -165,6 +168,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/links.js?v=1.47.1"></script>
+<script src="assets/links.js?v=1.48.9"></script>
 </body>
 </html>

@@ -614,7 +614,7 @@ function openImport() {
   if (!S.auth) return toast('Log in to import bookmarks.', true);
   importer ||= new Promise((ok, no) => {
     const s = document.createElement('script');
-    s.src = 'assets/links-import.js?v=1.47.1';
+    s.src = 'assets/links-import.js?v=1.48.9';
     s.onload = () => window.LinksImport ? ok(window.LinksImport) : no(new Error('The importer did not start.'));
     s.onerror = () => no(new Error('Could not load the importer. Check your connection and try again.'));
     document.head.append(s);
@@ -1207,6 +1207,8 @@ function readSettingsForm() {
   draft.private = $('#sPrivate').checked;
   applyLook(draft);
 }
+// Text Sizes lives inside Settings: close it, then open the sizes
+$('#sTextBtn').onclick = () => { $('#setDlg').close(); $('#textBtn').click(); };
 $('#settingsBtn').onclick = () => {
   openDraft();
   $('#sTitle').value = draft.title || '';

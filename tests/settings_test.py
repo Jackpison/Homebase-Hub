@@ -5,6 +5,8 @@
   * Settings > Updates has a link to the project on GitHub
   * Home takes uploads of up to 128 MB
   * the first request after an update removes the old Tools config.json
+  * the Settings menu and its groups, every address opening the right section and tab, Appearance with all 166 presets,
+    a chosen font surviving a later save, the Security and Telegram cards, and the site search without field checkboxes
     python3 tests/settings_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8970)"""
 import os, sys, glob, re, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -57,6 +59,62 @@ try:
         open_backups(); pg.click('#nt-bknow'); wait_js(pg, "((document.getElementById('ix-toast') || {}).textContent || '').includes('did not answer in time')", 20000)   # the helper retries a dropped connection twice first
         state = pg.evaluate("(() => { const b = document.querySelector('#nt-bknow'); return [!!b, b && !b.disabled, b && b.textContent, (document.querySelector('#ix-pc .ix-err') || {}).textContent.includes('look there before you try again')]; })()")
         check('S7 with no answer, the button is free again, and a message (and the Status tab) say the backup may still arrive in Telegram', state == [True, True, 'Send Backup Now', True], state)
+        # Security > Overview: each card keeps its icon inside the card (the phone sheet's tiles once shared the class name and squashed them)
+        pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-tile').length >= 6", 15000); pg.wait_for_timeout(300)
+        bad = pg.evaluate("""[...document.querySelectorAll('#ix-pc .ix-tile')].filter(t => t.getBoundingClientRect().width > 0).map(t => {
+            const r = t.getBoundingClientRect(), i = t.querySelector('.ix-tile-i').getBoundingClientRect();
+            return i.top >= r.top - 1 && i.bottom <= r.bottom + 1 && r.height >= 90 ? '' : t.textContent.slice(0, 30); }).filter(Boolean)""")
+        check('S19 Security > Overview: every card holds its icon and text (nothing spills out)', not bad, bad)
+        pg.goto(s.base + '/web/settings/#telegram/overview'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-tile').length >= 4", 15000); pg.wait_for_timeout(300)
+        bad = pg.evaluate("""[...document.querySelectorAll('#ix-pc .ix-tile')].filter(t => t.getBoundingClientRect().width > 0).map(t => {
+            const r = t.getBoundingClientRect(), i = t.querySelector('.ix-tile-i').getBoundingClientRect();
+            return i.top >= r.top - 1 && i.bottom <= r.bottom + 1 && r.height >= 80 ? '' : t.textContent.slice(0, 30); }).filter(Boolean)""")
+        check('S20 Telegram > Status: every card holds its icon and text', not bad, bad)
+        # the Settings menu of 1.48.5: Web Setting, Data Setting, System Setting (Health first)
+        pg.goto(s.base + '/web/settings/#overview'); wait_js(pg, "document.querySelectorAll('#ix-page .ix-snav [data-sec]').length > 0", 20000)
+        menu = pg.evaluate("[...document.querySelectorAll('#ix-page .ix-snav [data-sec] span')].map(e => e.textContent)")
+        groups = pg.evaluate("[...document.querySelectorAll('#ix-page .ix-snav .ix-sgl')].map(e => e.textContent)")
+        check('S9 the Settings menu: Web Setting (General, Appearance), Data Setting (Security, Telegram, Backup & Restore), System Setting (Health, Updates, Changelog)',
+              menu == ['Overview', 'General', 'Appearance', 'Security', 'Telegram', 'Backup & Restore', 'Health', 'Updates', 'Changelog'] and groups == ['Web Setting', 'Data Setting', 'System Setting'], (menu, groups))
+        def at(h, expr):
+            pg.goto(s.base + '/web/settings/' + h); pg.wait_for_timeout(150)
+            try: wait_js(pg, expr, 10000); return True
+            except Exception: return False
+        tabs = "[...document.querySelectorAll('#ix-pane .ix-subt [role=tab]')].map(e => e.textContent).join('|')"
+        sel = "(document.querySelector('#ix-pane .ix-subt [aria-selected=true]') || {}).textContent"
+        h2 = "(document.querySelector('#ix-pane .ix-ph h2') || {}).textContent"
+        places = [('#updates', 'Updates', 'Update'), ('#files', 'Updates', 'Files'), ('#health', 'Health', 'Overview'), ('#domains', 'Health', 'Domains and Uptime'), ('#check', 'Health', 'Server Check'),
+                  ('#changelog', 'Changelog', 'Versions'), ('#chmap', 'Changelog', 'Version Map'), ('#system', 'Updates', 'Update'), ('#look', 'Appearance', 'Look'), ('#themes', 'Appearance', 'Presets'),
+                  ('#colors', 'Appearance', 'Colors'), ('#nav', 'General', 'Tabs'), ('#pages', 'General', 'Tabs')]
+        bad = [h for h, t, u in places if not at(h, h2 + " === %s && %s === %s" % (json.dumps(t), sel, json.dumps(u)))]
+        check('S10 every address opens its section and tab (#system, from 1.48, opens Updates; #pages, removed in 1.48.5, opens Tabs)', not bad, bad)
+        ok = at('#nav', tabs + " === 'Basics|Tabs' && !!document.querySelector('#ix-pc #ix-pgl .ix-pgr') && !document.querySelector('#ix-pc .ix-navpick')")
+        check('S11 General has Basics and Tabs; Tabs holds the tab list and no longer the Navigation Style', ok, pg.evaluate(tabs))
+        ok = at('#look', tabs + " === 'Look|Presets|Colors' && !!document.querySelector('#ix-font')")
+        cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent)")
+        check('S13 Appearance has Look, Presets and Colors; Look shows Font, Theme, Navigation Style (with the start-page bar switch) and Accent Color, and Same Look on Every Page',
+              ok and cards == ['Font', 'Theme', 'Navigation Style', 'Accent Color'] and pg.evaluate("!!document.querySelector('#ix-pc .ix-navpick') && !!document.querySelector('#ix-hb')") and pg.evaluate("document.querySelector('#ix-look').checkVisibility()"), (pg.evaluate(tabs), cards))
+        check('S14 Look offers 8 accent colors and your own', pg.evaluate("document.querySelectorAll('#ix-pc .ix-sw [data-c]').length") == 8 and pg.evaluate("!!document.querySelector('#ix-acc')"))
+        pg.click('#ix-pane .ix-subt [data-grp="themes"]')
+        wait_js(pg, "document.querySelectorAll('#ix-pc .ix-preset').length > 0", 10000)
+        n = pg.evaluate("document.querySelectorAll('#ix-pc .ix-preset').length")   # the dark-mode list
+        pg.click('#ix-pc [data-seg="cmode"] [data-v="light"]'); pg.wait_for_timeout(300)
+        n += pg.evaluate("document.querySelectorAll('#ix-pc .ix-preset').length")   # and the light-mode list
+        pg.click('#ix-pc [data-seg="cmode"] [data-v="dark"]'); pg.wait_for_timeout(200)
+        check('S15 Appearance > Presets has all 166 presets (dark and light together)', n == 166, n)
+        # a font chosen in Look survives a later save made after changing only the accent
+        at('#look', "!!document.querySelector('#ix-font')")
+        pg.select_option('#ix-font', 'georgia'); pg.click('#ix-save'); pg.wait_for_timeout(800)
+        at('#look', "!!document.querySelector('#ix-font')")
+        pg.click('#ix-pc .ix-sw [data-c="#4cc9f0"]'); pg.click('#ix-save'); pg.wait_for_timeout(800)
+        st = s.get('state')
+        check('S16 a later save keeps the font chosen earlier', st.get('font') == 'georgia' and st.get('accent') == '#4cc9f0', (st.get('font'), st.get('accent')))
+        s.post('settings', {'settings': {'font': 'default', 'accent': '#ffc21a'}})
+        # the site search: where to look, and one tab; no field checkboxes or "Whole Words Only"
+        pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.querySelector('#ix-q')", 15000)
+        pg.click('#ix-sbox .ix-fbtn'); wait_js(pg, "!!document.querySelector('#ix-sres .ix-chips')", 10000)
+        txt = pg.inner_text('#ix-sres')
+        check('S17 the search panel keeps "search in" and has no field checkboxes or Whole Words Only', 'Everything' in txt and 'Whole Words' not in txt and not pg.evaluate("!!document.querySelector('#ix-sres input[type=checkbox]')"), txt[:200])
         check('S8 no page error', not errs, errs)
         b.close()
 finally:

@@ -109,10 +109,11 @@ story += chapter('1', 'Welcome', 'Homebase Hub puts the small things you open ev
  table(['Page', 'What it is for'], [['Home', 'Your start page, with background photos that change.'], ['Links', 'Bookmarks in tabs and categories.'], ['Info', 'Notes in tabs, arranged as boxes or written as a document.'],
    ['Cards', 'Your cards in one table you can search.'], ['Tasks', 'Bills, renewals and chores with due dates.'], ['Tools', 'Image, PDF and text tools that run in your browser.'], ['Settings', 'Everything about the site: look, security, Telegram, backups, updates, health.']]),
  *sub('The bar'),
- P('On the left are the logo and the site name, then the pages. In the middle is search. On the right are four icons: %s (dark or light), %s (the pencil, with the edit options of the page you are on), %s and %s (the gear).' % (C('Theme'), C('Edit'), C('Backup'), C('Settings'))),
+ P('On the left are the logo and the site name, then the pages. In the middle is search. On the right are %s (dark or light), %s (the pencil, with the edit options of the page you are on), %s (green, red while a backup is due) and %s (the gear).' % (C('Theme'), C('Edit'), C('Backup'), C('Settings'))),
+ P('The bar comes in three styles (%s): the %s, which slides away while you scroll down and comes back as soon as you scroll up; the %s, a slim rail on the left; and the %s, one floating pill at the bottom. On a phone the Sidebar opens from a floating button and the Bottom Dock keeps everything in one row.' % (C('Settings › Appearance › Look'), C('Top Bar'), C('Sidebar'), C('Bottom Dock'))),
  shot('links-crop', 'The bar is the same on every page. Here it sits above Links.'),
  *sub('Search'),
- P('Search covers Links, Info, Tasks and Tools; Cards has its own search box. The sliders button in the search box chooses where to look: everything, one page, one tab, which fields, and whole words only.'),
+ P('Search covers Links, Info, Tasks and Tools; Cards has its own search box. The sliders button in the search box chooses where to look: everything, one page, or one tab. Names, web addresses and note text are always searched.'),
  table(['To do this', 'Press or type'], [['Open search from anywhere', '<font name="M-Bold">/</font> or <font name="M-Bold">Ctrl+K</font>'], ['Search only Links', '<font name="M-Bold">links:</font> followed by your words'], ['Search only Info', '<font name="M-Bold">info:</font> followed by your words']]))
 
 story += chapter('2', 'Install', 'You need web hosting with PHP 8.3 or newer and a file manager or FTP. HTTPS is recommended.',
@@ -152,7 +153,7 @@ story += chapter('5', 'Links', 'Bookmarks in tabs, each with categories of links
  shot('links-crop', 'Links with six categories. Each link shows its saved icon.'),
  *sub('Edit your bookmarks'),
  steps(['Open the pencil menu in the bar and choose %s.' % C('Edit This Page'), 'Add, rename, reorder or remove tabs, categories and links.', 'Press %s when you are finished.' % C('Done Editing')]),
- P('The pencil menu also has %s, %s (saves each link\'s icon on your server), %s, %s and %s.' % (C('Import Bookmarks'), C('Fetch Icons'), C('Colors'), C('Text Sizes'), C('Page Settings'))),
+ P('The pencil menu also has %s, %s (saves each link\'s icon on your server), %s and %s. %s is in the Links Settings window.' % (C('Colors'), C('Fetch Icons'), C('Import Bookmarks'), C('Links Settings'), C('Text Sizes'))),
  *sub('Import from your browser'),
  steps(['In your browser, open the bookmarks manager and choose %s. Chrome, Edge, Firefox, Brave, Opera and Safari all save an .html file.' % C('Export Bookmarks'),
         'In Links, open the pencil menu and choose %s, then pick that file.' % C('Import Bookmarks'),
@@ -178,11 +179,12 @@ story += chapter('6', 'Info', 'Notes in tabs. Each tab holds from 1 to 12 boxes.
  P('On a phone every box is full width. Tabs can be encrypted like Links tabs. %s saves the current tab or all tabs as PDF or text.' % C('Export')),
  Tip('The PDF export uses a built-in font. For text in non-Latin scripts, export as text instead.'))
 
-story += chapter('7', 'Cards', 'Your cards in one table you can search and filter.',
- shot('cards-crop', 'Cards with example data. The boxes at the top count cards and add up yearly charges.'),
- table(['Column', 'What it shows'], [['Bank and Card', 'The bank and the card\'s name, linked to their pages where known.'], ['Network', 'Visa, Mastercard, RuPay and so on.'], ['Variant', 'For example Platinum or Signature.'],
-   ['Limit', 'The credit limit.'], ['Holder', 'Whose card it is.'], ['Type and Base', 'Credit or debit, and what it is based on.'], ['Charges', 'The yearly fee, or Free.'], ['Expiry', 'Month and year.'], ['Remark', 'Your own note.']]),
- P('Filter by bank, network, type and holder, or type in the search box. Hover over a row to show its Edit button.'),
+story += chapter('7', 'Cards', 'Your cards in one table, or grouped by holder, with the totals worked out.',
+ shot('cards-crop', 'Cards with example data. The coloured boxes at the top count cards and Lifetime Free cards, add up yearly charges, and count cards that expire soon.'),
+ table(['Column', 'What it shows'], [['Card', 'The card\'s name, with its bank and your remark under it. Both are linked to their pages where known.'], ['Holder', 'Whose card it is (in Table).'],
+   ['Limit', 'The credit limit.'], ['Charges', 'The yearly fee, or Free. A fee is amber.'], ['Expiry', 'Month and year. Amber when it expires within 3 months, red once it has expired.'], ['Details', 'Network and variant, the base (LTF, FD or Paid), and Debit for a debit card.']]),
+ P('%s (the default) shows every card together. %s gives each person a section with their totals; click a heading to fold it. Use the search box, the holder buttons, or %s for bank, network and type. Click a row to edit the card.' % (C('Table'), C('By Holder'), C('More Filters'))),
+ P('The pencil menu has %s, %s, %s, %s, %s and %s. %s (for Excel and PDF) is inside Cards Settings.' % (C('Add Card'), C('Add Holder'), C('Edit Holders'), C('Edit Banks'), C('Export'), C('Cards Settings'), C('Column Order'))),
  Note('No card data is sent to a browser until you are logged in. Deleting cards always keeps an earlier version first, so a delete can be undone from Backup and Restore.'))
 
 story += chapter('8', 'Tasks', 'Bills, renewals and chores: anything with a due date.',
@@ -206,13 +208,13 @@ story += chapter('9', 'Tools', 'Small tools that run in your browser.',
  Tip('Heavy engines, such as OCR and background removal, only load when a tool needs them.'))
 
 story += chapter('10', 'Settings', 'Everything about the site, in one page.',
- P('The menu on the left has three groups: %s (General, Appearance), %s (Security, Telegram, Backup and Restore) and %s (Updates, Health, Changelog). The search box at the top of the menu jumps to any setting.' % (C('Site'), C('Protection and Data'), C('System'))),
+ P('The menu on the left has three groups: %s (General, Appearance), %s (Security, Telegram, Backup and Restore) and %s (Health, Updates, Changelog). The search box at the top of the menu jumps to any setting.' % (C('Web Setting'), C('Data Setting'), C('System Setting'))),
  Note('General and Appearance show changes as you make them and are kept with %s; a bar appears at the bottom while something is unsaved. Every other section saves each change at once.' % C('Save Settings')),
  *sub('General'),
- table(['Tab', 'What it holds'], [['Basics', 'Site name, logo and time zone. One logo is used everywhere; until you choose one, Homebase Hub\'s gold house is used.'], ['Navigation', 'Rename, reorder or hide the pages in the bar. The start page can run without the bar.'], ['Pages', 'The site\'s pages.']]),
+ table(['Tab', 'What it holds'], [['Basics', 'Site name, logo and time zone. One logo is used everywhere; until you choose one, Homebase Hub\'s gold house is used.'], ['Tabs', 'Rename, reorder or hide the pages in the bar.']]),
  shot('s-general', 'Settings, General.'),
  *sub('Appearance'),
- table(['Tab', 'What it holds'], [['Look', 'Where the bar sits, the font and the default theme.'], ['Presets', '166 looks with a search box and Surprise Me. Save your own and export or import them.'], ['Colors', 'Colours for Dark and Light separately, and a separate accent for each page.']]),
+ table(['Tab', 'What it holds'], [['Look', 'The font, the default theme (Follow Device, Dark or Light), where the bar sits (Top Bar, Sidebar or Bottom Dock) and whether the start page shows it, the accent color and Same Look on Every Page.'], ['Presets', '166 looks with a search box and Surprise Me. Save your own and export or import them.'], ['Colors', 'Colours for Dark and Light separately, and a separate accent for each page.']]),
  shot('s-presets', 'Appearance, Presets.'),
  *sub('Security'),
  table(['Tab', 'What it holds'], [['Password', 'Change your password, with a strength meter.'], ['Two-Step Login', 'An authenticator app and recovery codes.'], ['Login Approval', 'Approve each login in Telegram.'],

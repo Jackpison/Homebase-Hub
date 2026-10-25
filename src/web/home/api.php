@@ -50,6 +50,7 @@ function admin_payload(): array
     $s['sourceInfo'] = all_sources($s);
     $s['keyInfo'] = API_KEYS;
     $s['poolStats'] = pool_stats($s);
+    $s['starterInfo'] = starter_list();   // for the Theme cards, also while Online Photos is in use
     $s['limits'] = ['perColumn' => LINKS_PER_COLUMN, 'maxKeywords' => MAX_KEYWORDS, 'maxViews' => MAX_VIEWS, 'maxCustom' => MAX_CUSTOM_SOURCES,
                     'maxUploadMB' => MAX_UPLOAD_MB, 'piece' => upload_piece_bytes()];
     return $s;
@@ -237,7 +238,7 @@ switch ($action) {
             out(['error' => 'Couldn\'t save the file. Set the uploads folder permissions to 755.'], 500);
         }
         chmod(UPLOAD_DIR . '/' . $name, 0644);
-        out(['ok' => true, 'uploads' => list_uploads()]);
+        out(['ok' => true, 'uploads' => list_uploads(), 'file' => 'uploads/' . $name]);
 
     /* Big files arrive in pieces (each under the host's limit), are joined here, then checked like a normal upload.
        Fields: id (16 hex), index (0..), total (pieces), size (bytes of the whole file); the piece is the file field "piece". */
@@ -270,7 +271,7 @@ switch ($action) {
         $name = bin2hex(random_bytes(8)) . '.' . BG_TYPES[$mime];
         if (!@rename($part, UPLOAD_DIR . '/' . $name)) { @unlink($part); out(['error' => 'Couldn\'t save the file. Set the uploads folder permissions to 755.'], 500); }
         @chmod(UPLOAD_DIR . '/' . $name, 0644);
-        out(['ok' => true, 'uploads' => list_uploads()]);
+        out(['ok' => true, 'uploads' => list_uploads(), 'file' => 'uploads/' . $name]);
 
     case 'delete_upload':
         require_admin();

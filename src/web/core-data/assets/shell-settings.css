@@ -86,7 +86,7 @@
 @media (prefers-reduced-motion:reduce){#ix-page .ix-tg input[type=checkbox]::after{transition:none}}
 #ix-page input.ix-hex{width:92px;height:34px;padding:0 8px;border-radius:8px;font:13px ui-monospace,Menlo,Consolas,monospace;text-align:center}
 #ix-page input.ix-hex.bad{border-color:var(--ix-err)}
-/* ---------- Settings > Navigation > Tabs ---------- */
+/* ---------- Settings > General > Tabs ---------- */
 #ix-page .ix-pgl{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
 #ix-page .ix-pgr{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--ix-line);border-radius:12px;background:var(--ix-s1);cursor:grab}
 #ix-page .ix-pgr.drag{opacity:.45}
@@ -262,7 +262,7 @@
 #ix-page .ix-danger summary span{color:#e5484d}
 #ix-page.ix-pg{display:grid;grid-template-columns:268px minmax(0,1fr);gap:40px;align-items:start;position:relative;font:15px/1.5 var(--ix-font);color:var(--ix-tx)}
 #ix-page.ix-pg *{box-sizing:border-box}
-#ix-page .ix-snav{position:sticky;top:76px;width:auto;flex:none;padding:0;border:0;display:flex;flex-direction:column;gap:2px;overflow:visible}
+#ix-page .ix-snav{position:sticky;top:24px;width:auto;flex:none;padding:0;border:0;display:flex;flex-direction:column;gap:2px;overflow:visible}
 #ix-page .ix-snh{font-size:13px;color:var(--ix-mu);padding:0 12px 8px}
 #ix-page .ix-sgl{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ix-mu);padding:18px 12px 6px}
 #ix-page .ix-snav button{height:42px;padding:0 12px;border-radius:12px;gap:12px;color:var(--ix-mu);font-size:14.5px;font-weight:600;transition:background-color .15s,color .15s}
@@ -342,7 +342,6 @@
 #ix-page .ix-chr.new span{color:var(--ix-ok)}
 #ix-page .ix-chr.removed span{color:var(--ix-err)}
 #ix-page .ix-chr code,#ix-page .ix-fr code{overflow-wrap:anywhere}
-#ix-page .ix-more summary{cursor:pointer;color:var(--ix-accent-tx);margin:6px 0;font-weight:600}
 #ix-page .ix-fr{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--ix-line);cursor:pointer}
 #ix-page .ix-fr input{width:18px;height:18px;flex:none}
 #ix-page .ix-frp{flex:1;min-width:0}
@@ -578,3 +577,18 @@
 #ix-page .ix-steps{margin:0 0 12px}
 #ix-page .ix-steps h4{margin:10px 0 2px;font-size:13.5px;color:var(--ix-tx)}
 #ix-page .ix-steps h4+p{margin:0 0 4px}
+
+/* the menu follows the top bar as it hides and comes back; the save bar sits above the dock */
+html[data-ix-bar][data-ix-nav="top"] #ix-page .ix-snav{top:calc(var(--ix-top-now) + 24px);transition:top .26s cubic-bezier(.2,.8,.2,1)}
+html[data-ix-bar][data-ix-nav="dock"] #ix-page .ix-sf{bottom:calc(var(--ix-dock) + 30px)}
+/* ---------- the second row of tabs, the accent picker, the Install card's "How?" ---------- */
+#ix-page .ix-swc{position:relative;width:34px;height:34px;border-radius:50%;overflow:hidden;cursor:pointer;background:conic-gradient(#ff6b6b,#ffc21a,#5fd68a,#4cc9f0,#2d8cff,#b392f0,#ff2d95,#ff6b6b);border:2px solid var(--ix-line2)}
+#ix-page .ix-sw .ix-swc input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+#ix-page .ix-subseg{display:flex;width:max-content;max-width:100%;margin:12px 0 0;border-radius:999px;padding:3px;background:var(--ix-s2);border:0;gap:2px;overflow-x:auto;flex-wrap:nowrap}
+#ix-page .ix-subseg button{border-radius:999px;padding:7px 14px;font-size:13.5px;white-space:nowrap}
+#ix-page .ix-subseg button[aria-selected="true"]{background:var(--ix-accent);color:var(--ix-ink);font-weight:700}
+#ix-page .ix-how{margin:4px 0 10px}
+#ix-page .ix-how>summary{display:inline-flex;cursor:pointer;color:var(--ix-accent-tx);font-weight:700;font-size:14px;list-style:none}
+#ix-page .ix-how>summary::-webkit-details-marker{display:none}
+#ix-page .ix-how .ix-steps{display:block;padding:0;margin:10px 0 0}
+@media (max-width:600px){#ix-page .ix-ec .ix-seg{display:flex;width:100%;flex-wrap:nowrap}#ix-page .ix-ec .ix-seg button{flex:1;padding:10px 4px;font-size:13px;white-space:nowrap}}
