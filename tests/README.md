@@ -2,14 +2,16 @@
 
 These run on your own computer. Nothing here is part of the update zip.
 
+**All at once:** `python3 tests/run_all.py build/site-update-X.Y.Z.zip` runs every check below in order and prints one table (check, result, passed, seconds). `--quick` runs only lint, unit, repo and server checks (about 2 minutes); `--browser firefox|webkit` runs the browser tests in another engine; `--apache` adds the Apache test (needs sudo); `--prev` and `--old` give the update test its zips (otherwise they are downloaded and checked against their `.sha256`).
+
 | Folder | What is in it |
 |---|---|
 | `unit/` | PHP unit tests (`php tests/unit/run.php`) |
 | `browser/` | Tests in a real browser: `pages_test`, `nav_test`, `settings_test`, `tools_test`, `import_test`, `a11y_test`, `app_test`, `website_test` |
 | `server/` | Tests of the server side: `update_test`, `update_attack_test`, `core_test`, and Apache (`apache_setup.sh`, `apache_test.py`) |
-| `repo/` | Checks of the repository itself: `release_test`, `check_libraries` |
+| `repo/` | Checks of the repository itself: `release_test`, `check_libraries`, `workflows_test`, `ci_status_test`, `ci_changes_test`, `releases_test` |
 | `fixtures/` | Files the tests open: PDFs, pictures, a HEIC photo, the favicon stand-in, bookmark exports |
-| `lib/` | Shared helpers: `helpers.py` (sites, logins, paths), `annotate.py` (CI annotations), `prepend.php` (test-only shortcuts), `seed_demo.php` (demo data), `phpstan-bootstrap.php` |
+| `lib/` | Shared helpers: `helpers.py` (sites, logins, paths), `releases.py` (the previous release and its zip), `annotate.py` (CI annotations), `prepend.php` (test-only shortcuts), `seed_demo.php` (demo data), `phpstan-bootstrap.php` |
 
 `requirements.txt` stays here (Dependabot and the pip cache look for it in `tests/`).
 
@@ -27,7 +29,7 @@ Add a new `*_test.php` next to them. `lib.php` gives you `t('what should happen'
 
 ## Visual changes
 
-`python3 tests/browser/visual_compare.py build/site-update-X.Y.Z.zip previous.zip OUTDIR` installs both zips with the same demo data, photographs ten views (Home, Links, Info, Cards, Tasks, Tools, Settings, Look, and Cards and Links on a phone) in Chromium, and writes `OUTDIR/<view>-before.png`, `-after.png`, `-diff.png` (changed pixels in red) and `summary.md` (how much of each view changed). It is a report, not a test: it fails only when a view cannot be shown or is not logged in. CI runs it against the last release on every push (job "visual changes since the last release"): the table is in the job summary and the pictures in the `visual-changes` artifact. Look at it before a release, together with the screenshots the owner asked for.
+`python3 tests/browser/visual_compare.py build/site-update-X.Y.Z.zip previous.zip OUTDIR` installs both zips with the same demo data, photographs ten views (Home, Links, Info, Cards, Tasks, Tools, Settings, Look, and Cards and Links on a phone) in Chromium, and writes `OUTDIR/<view>-before.png`, `-after.png`, `-diff.png` (changed pixels in red) and `summary.md` (how much of each view changed). It is a report, not a test: it fails only when a view cannot be shown or is not logged in. CI runs it against the last release whenever the site, Tools or the build changed (job "visual changes since the last release"): the table is in the job summary and the pictures in the `visual-changes` artifact. Look at it before a release, together with the screenshots the owner asked for.
 
 ## Static analysis
 
@@ -42,15 +44,20 @@ The libraries bundled inside the site (pdf.js, JSZip, libheif, ONNX Runtime Web,
 ## Release script and lint
 
 - `python3 scripts/release.py --check`: `HUB`, every `?v=` on the pages, the newest changelog heading, the top Version Map row and the root `CHANGELOG.md` agree, no `TODO` marker is left, `src/site-data` does not exist, and the Tools fingerprint is current.
+- `zizmor --offline --persona=auditor .github/workflows/` (zizmor 1.30.1 from pip): Trail of Bits' checker for workflow files, at its strictest setting. Fix what it finds; never silence it.
+- `python3 tests/repo/ci_changes_test.py`: which changes count as docs only (`scripts/ci_changes.py`): then CI's slow jobs (server, visual, browsers, apache) skip themselves and the `ci-ok` job still passes; any doubt runs everything.
+- `python3 tests/repo/ci_status_test.py`: the release waits for CI on the tagged commit (`scripts/ci_status.py`, up to 20 minutes) and refuses to build unless every job passed; this tests that decision with made-up check runs.
+- `python3 tests/repo/releases_test.py`: `tests/lib/releases.py` picks the previous release (the newest one older than the build, compared as numbers); CI uses `python3 tests/lib/releases.py previous` and `download TAG DIR` (checked against the release's `.sha256`).
+- `python3 tests/repo/workflows_test.py`: the workflow files keep their safety settings: every outside Action pinned to a full commit SHA, `persist-credentials: false` on every checkout, a time limit on every job, `npm ci --ignore-scripts` everywhere (also in `build-tools.py`), CI checks the committed Tools against a fresh build, the release checks CI before it builds, `ci-ok` needs every other job, and only the slow jobs skip on a docs-only change.
 - `python3 tests/repo/release_test.py`: tests `release.py` itself on a temporary copy of the repo (a bump, then each thing broken in turn must fail the check). Needs git.
-- `npx eslint src`: `no-undef`, `no-redeclare`, `no-dupe-keys`, `no-unreachable` and `no-const-assign` on the readable scripts in `src/web` (not Tools, not `vendor/`). `eslint.config.js` lists each page's real globals and says why.
+- `npx eslint src tools-app`: `no-undef`, `no-redeclare`, `no-dupe-keys`, `no-unreachable` and `no-const-assign` on the readable scripts in `src/web` and the Tools source in `tools-app/` (not the built Tools files, not `vendor/`). `eslint.config.js` lists each page's real globals and says why.
 
 ## Update tests
 
 `update_test.py` installs real zips into temporary folders, runs each site with PHP's built-in server, and checks updating from GitHub and by upload against a local stand-in for GitHub. It covers the full update, a wrong checksum, a wrong size, damaged and cut-off downloads, a wrong version, a broken `latest.json`, the API fallback (asked at most once a day), redirects to other hosts, the security token, the daily check switch, upgrading from the previous release, the notes preview, and Go Back.
 
 ```
-npm ci
+npm ci --ignore-scripts
 python3 scripts/build.py                        # CURRENT
 python3 tests/server/update_test.py build/site-update-1.40.0.zip site-update-1.39.0.zip site-update-1.37.0.zip
 ```
@@ -97,7 +104,7 @@ Two cases are by design, not refusals: the **same version** is accepted as a rep
 
 ## Settings and Home
 
-`python3 tests/browser/settings_test.py build/site-update-X.Y.Z.zip [--browser ...]` (port 8970): Telegram > Backups > Send Backup Now waits as long as the server may take (4 minutes) and is never left stuck on "Sending..." when no answer comes; Settings > System > Updates links to the project on GitHub; Home accepts uploads of up to 128 MB; the first request after an update removes the old Tools `config.json`; and the simpler Settings: the menu in its groups Site, Protection & Data and System, Appearance with Look, Presets and Colors (all 166 presets still there), the 1.48 address `#system` still working, a font chosen in Look surviving a save made after changing the accent, the Security cards keeping their icons inside, and a site search without field checkboxes.
+`python3 tests/browser/settings_test.py build/site-update-X.Y.Z.zip [--browser ...]` (port 8970): Telegram > Backups > Send Backup Now waits as long as the server may take (4 minutes) and is never left stuck on "Sending..." when no answer comes; Settings > System > Updates links to the project on GitHub; Home accepts uploads of up to 128 MB; the first request after an update removes the old Tools `config.json`; and the simpler Settings: the menu in its groups Web Setting, Data Setting and System Setting, Appearance with Look, Presets and Colors (all 166 presets still there), the 1.48 address `#system` still working, a font chosen in Look surviving a save made after changing the accent, the Security cards keeping their icons inside, and a site search without field checkboxes.
 
 `python3 tests/browser/nav_test.py build/site-update-X.Y.Z.zip [--browser ...] [--shots DIR]` (port 8231): the bar in all three styles (Top Bar, Sidebar, Bottom Dock) at 1280 and 390 pixels: the pages listed and the current one marked, no sideways scroll, Backup and the gear (Settings) in every style, the Top Bar sliding away on scroll down and back on scroll up or `/`, the phone panel and sheet opening and closing with Escape, the dock never covering the end of a page, the red Backup icon, and no movement with reduced motion. `--shots DIR` also saves screenshots of each style, including Home, Tools and Settings.
 
@@ -123,7 +130,7 @@ Colours are CSS `light-dark()` values, so one set follows the device; `theme.js`
 
 ## Browser tests
 
-Need Playwright with Chromium (`pip install -r tests/requirements.txt`, then `python3 -m playwright install chromium`). `pages_test.py`, `nav_test.py`, `tools_test.py` and `a11y_test.py` take `--browser chromium|firefox|webkit` (default Chromium; install the engine first with `python3 -m playwright install firefox webkit`). CI runs the page, bar and Tools tests on Firefox and WebKit, and the accessibility check on Firefox, in the jobs `browser (firefox)` and `browser (webkit)`.
+Need Playwright with Chromium (`pip install -r tests/requirements.txt`, then `python3 -m playwright install chromium`). `pages_test.py`, `nav_test.py`, `tools_test.py` and `a11y_test.py` take `--browser chromium|firefox|webkit` (default Chromium; install the engine first with `python3 -m playwright install firefox webkit`). CI runs the browser tests in one job per engine, `browser (chromium|firefox|webkit)`: Import Bookmarks, pages, the bar, Tools and the website in all three, install and Settings in Chromium, accessibility in Chromium and Firefox. The tests run only when the zip was built, so a failed install shows as that one step.
 
 Checks skipped in an engine: none. A check that cannot work in an engine is skipped by name, with the reason written here.
 

@@ -12,6 +12,25 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  changes:
+    # Lists what this push or pull request changed. On a docs-only change (scripts/ci_changes.py says which files count)
+    # the slow jobs below skip themselves; any doubt (a new branch, a manual run, no base) runs everything.
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.c.outputs.code }}
+      app: ${{ steps.c.outputs.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - id: c
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/ci_changes.py >> "$GITHUB_OUTPUT"
+
   build:
     runs-on: ubuntu-latest
     strategy:
@@ -22,9 +41,11 @@ jobs:
     name: build (PHP ${{ matrix.php }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: '${{ matrix.php }}' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: matrix.php == '8.3'
         with: { node-version: '24', cache: npm }
       - name: PHP lint
         run: find src -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
@@ -37,26 +58,43 @@ jobs:
           echo "48caad125554d6b416159db71dd7fd890295ba1a24b3650b49e32752e24fd6a0  phpstan.phar" | sha256sum -c -
           php -d memory_limit=1G phpstan.phar analyse -c tests/repo/phpstan.neon --no-progress
       - name: Library safety check
+        if: matrix.php == '8.3'   # the same answer on any PHP: 8.4 and 8.5 run only lint and the unit tests
         run: python3 tests/repo/check_libraries.py
+      - name: Workflow files keep their safety settings (pinned Actions, no kept token, time limits)
+        if: matrix.php == '8.3'
+        run: python3 tests/repo/workflows_test.py && python3 tests/repo/ci_status_test.py && python3 tests/repo/ci_changes_test.py && python3 tests/repo/releases_test.py
+      - name: Workflow check (zizmor, strictest setting)
+        if: matrix.php == '8.3'
+        run: python3 -m venv /tmp/zz && /tmp/zz/bin/pip install -q zizmor==1.30.1 && /tmp/zz/bin/zizmor --offline --persona=auditor .github/workflows/
       - name: Version agrees everywhere (scripts/release.py --check) and its own test
+        if: matrix.php == '8.3'
         run: python3 scripts/release.py --check && python3 tests/repo/release_test.py
       - name: Build
-        run: npm ci && python3 scripts/build.py
+        if: matrix.php == '8.3'
+        run: npm ci --ignore-scripts && python3 scripts/build.py
+      - name: Tools is exactly what tools-app builds (no stale library in the committed files)
+        if: matrix.php == '8.3'
+        run: python3 scripts/build-tools.py --check
       - name: ESLint (undefined names, redeclarations, duplicate keys, unreachable code)
-        run: npx eslint src
+        if: matrix.php == '8.3'
+        run: npx eslint src tools-app
       - name: Check zip name and changelog
+        if: matrix.php == '8.3'
         run: |
           ls build/site-update-*.zip
           unzip -l build/site-update-*.zip | grep -q 'web/hub/docs/CHANGELOG.md'
           ! ls build/site-update-*.zip | grep -q '_'
 
   server:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'   # skipped on a docs-only change
     # Updates, hostile zips and the core features: PHP and Python only, no browser to install. Runs beside the browser jobs.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     name: server (updates, hostile zips, core)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: '8.3', extensions: 'curl, zip, mbstring' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -65,25 +103,19 @@ jobs:
         with: { python-version: '3.12', cache: pip, cache-dependency-path: tests/requirements.txt }
       - name: Tools for the tests
         run: |
-          npm ci
+          npm ci --ignore-scripts
           pip install -r tests/requirements.txt
       - name: Build the zip
         run: python3 scripts/build.py
-      - name: Get the previous and an older release
+      - name: Get the previous and an older release (checked against their SHA-256)
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          PREV=$(python3 - <<'PY'
-          import json, re, subprocess
-          cur = re.search(r"define\('HUB', '([^']+)'\)", open('src/web/hub/core/lib/boot.php').read()).group(1)
-          v = lambda s: tuple(int(x) for x in s.split('.'))
-          tags = [t['tagName'] for t in json.loads(subprocess.check_output(['gh', 'release', 'list', '--limit', '100', '--json', 'tagName']))]
-          print(max((t for t in tags if re.match(r'^v\d+\.\d+\.\d+$', t) and v(t[1:]) < v(cur)), key=lambda t: v(t[1:])))
-          PY
-          )
+          PREV=$(python3 tests/lib/releases.py previous)
           echo "previous release: $PREV"
-          gh release download "$PREV" -p 'site-update-*.zip' -D rel-prev
-          gh release download v1.37.0 -p 'site-update-*.zip' -D rel-old
+          python3 tests/lib/releases.py download "$PREV" rel-prev
+          python3 tests/lib/releases.py download v1.37.0 rel-old
       - name: Update tests
         if: success() || failure()
         run: |
@@ -100,73 +132,9 @@ jobs:
           set -o pipefail
           python3 tests/server/core_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "core"
 
-  tests:
-    # Every page in a real browser (Chromium), the accessibility check and the website, on every push.
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    name: tests (browser, accessibility, website)
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-        with: { php-version: '8.3', extensions: 'curl, zip, mbstring' }
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: '24', cache: npm }
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: { python-version: '3.12', cache: pip, cache-dependency-path: tests/requirements.txt }
-      - name: Keep the downloaded browser between runs
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('tests/requirements.txt') }}
-      - name: Tools for the tests
-        run: |
-          npm ci
-          pip install -r tests/requirements.txt
-          python -m playwright install --with-deps chromium
-      - name: Build the zip and the website
-        run: python3 scripts/build.py && python3 scripts/make-site.py --no-guide
-      - name: Install on a phone (manifest, icons, head tags, Settings card, Chromium installability)
-        if: success() || failure()
-        run: |
-          set -o pipefail
-          python3 tests/browser/app_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "app"
-      - name: Settings and Home (Telegram backup button, GitHub link, upload limit, config.json clean-up)
-        if: success() || failure()
-        run: |
-          set -o pipefail
-          python3 tests/browser/settings_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "settings"
-      - name: Links Import Bookmarks
-        if: success() || failure()
-        run: |
-          set -o pipefail
-          python3 tests/browser/import_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "import chromium"
-      - name: Tools in a browser
-        if: success() || failure()
-        run: |
-          set -o pipefail
-          python3 tests/browser/tools_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "tools chromium"
-      - name: Pages in a browser
-        if: success() || failure()
-        run: |
-          set -o pipefail
-          python3 tests/browser/pages_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "pages chromium"
-      - name: The bar in all three styles (computer and phone)
-        if: success() || failure()
-        run: |
-          set -o pipefail
-          python3 tests/browser/nav_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "nav chromium"
-      - name: Accessibility
-        if: success() || failure()
-        run: |
-          set -o pipefail
-          python3 tests/browser/a11y_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "a11y chromium"
-      - name: Website (links, security policy, interactions, phone layout, accessibility in dark and light)
-        if: success() || failure()
-        run: |
-          set -o pipefail
-          python3 tests/browser/website_test.py build/site 2>&1 | python3 tests/lib/annotate.py "website chromium"
-
   visual:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'   # only when the site, Tools or the build changed (scripts/ci_changes.py)
     # What changed on screen since the last release: the same pages from both zips, photographed on this machine and compared.
     # A report (job summary and the visual-changes artifact), not a gate: it fails only when a page cannot be shown.
     runs-on: ubuntu-latest
@@ -174,6 +142,7 @@ jobs:
     name: visual changes since the last release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: '8.3', extensions: 'curl, zip, mbstring' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -185,28 +154,32 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ hashFiles('tests/requirements.txt') }}
-      - name: Tools for the comparison
+      - name: npm packages
+        run: npm ci --ignore-scripts
+      - name: Python packages
+        run: pip install -r tests/requirements.txt
+      - name: Browser system packages from Ubuntu (up to 3 tries of 2 minutes; a good install takes under a minute, a stuck one used to hold a job for 20)
+        timeout-minutes: 8
         run: |
-          npm ci
-          pip install -r tests/requirements.txt
-          python -m playwright install --with-deps chromium
+          for i in 1 2 3; do
+            sudo timeout -k 15 120 "$(command -v python)" -m playwright install-deps chromium && exit 0
+            echo "::warning::try $i to install the browser's system packages failed or took over 2 minutes"
+            sudo killall -q apt-get dpkg || true; sleep 10
+          done
+          exit 1
+      - name: The browser
+        timeout-minutes: 10
+        run: python -m playwright install chromium
       - name: Build the zip
         run: python3 scripts/build.py
-      - name: Get the previous and an older release
+      - name: Get the previous release (checked against its SHA-256)
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          PREV=$(python3 - <<'PY'
-          import json, re, subprocess
-          cur = re.search(r"define\('HUB', '([^']+)'\)", open('src/web/hub/core/lib/boot.php').read()).group(1)
-          v = lambda s: tuple(int(x) for x in s.split('.'))
-          tags = [t['tagName'] for t in json.loads(subprocess.check_output(['gh', 'release', 'list', '--limit', '100', '--json', 'tagName']))]
-          print(max((t for t in tags if re.match(r'^v\d+\.\d+\.\d+$', t) and v(t[1:]) < v(cur)), key=lambda t: v(t[1:])))
-          PY
-          )
+          PREV=$(python3 tests/lib/releases.py previous)
           echo "previous release: $PREV"
-          gh release download "$PREV" -p 'site-update-*.zip' -D rel-prev
-          gh release download v1.37.0 -p 'site-update-*.zip' -D rel-old
+          python3 tests/lib/releases.py download "$PREV" rel-prev
       - name: Photograph and compare
         run: python3 tests/browser/visual_compare.py build/site-update-*.zip rel-prev/site-update-*.zip build/visual
       - name: Keep the pictures
@@ -215,17 +188,22 @@ jobs:
         with: { name: visual-changes, path: build/visual, retention-days: 14, if-no-files-found: ignore }
 
   browsers:
-    # The page and Tools tests (and accessibility on Firefox) in the other two engines, one job each so they run side by side
-    # and a failure names the browser.
+    needs: changes
+    if: needs.changes.outputs.code == 'true'   # skipped on a docs-only change
+    # Every page in a real browser: Chromium, Firefox and WebKit, one job each (a failure names the browser).
+    # Split in two halves once (step 6); merged back, because each job's Ubuntu download can hang and more jobs hung more often.
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        browser: [firefox, webkit]
+        browser: [chromium, firefox, webkit]
     timeout-minutes: 25
     name: browser (${{ matrix.browser }})
+    env:
+      BROWSER: ${{ matrix.browser }}   # scripts read it from here, never pasted into the script text
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: '8.3', extensions: 'curl, zip, mbstring' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -237,65 +215,118 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ matrix.browser }}-${{ runner.os }}-${{ hashFiles('tests/requirements.txt') }}
-      - name: Tools for the tests
+      - name: npm packages
+        run: npm ci --ignore-scripts
+      - name: Python packages
+        run: pip install -r tests/requirements.txt
+      - name: Browser system packages from Ubuntu (up to 3 tries of 2 minutes; a good install takes under a minute, a stuck one used to hold a job for 20)
+        timeout-minutes: 8
         run: |
-          npm ci
-          pip install -r tests/requirements.txt
-          python -m playwright install --with-deps ${{ matrix.browser }}
+          for i in 1 2 3; do
+            sudo timeout -k 15 120 "$(command -v python)" -m playwright install-deps "$BROWSER" && exit 0
+            echo "::warning::try $i to install the browser's system packages failed or took over 2 minutes"
+            sudo killall -q apt-get dpkg || true; sleep 10
+          done
+          exit 1
+      - name: The browser
+        timeout-minutes: 10
+        run: python -m playwright install "$BROWSER"
       - name: Build the zip and the website
+        id: build
         run: python3 scripts/build.py && python3 scripts/make-site.py --no-guide
-      - name: Pages in ${{ matrix.browser }}
-        if: success() || failure()
+      - name: Install on a phone (manifest, icons, head tags, Settings card, Chromium installability)
+        if: matrix.browser == 'chromium' && (success() || failure()) && steps.build.outcome == 'success'
         run: |
           set -o pipefail
-          python3 tests/browser/pages_test.py build/site-update-*.zip --browser ${{ matrix.browser }} 2>&1 | python3 tests/lib/annotate.py "pages ${{ matrix.browser }}"
-      - name: The bar in ${{ matrix.browser }}
-        if: success() || failure()
+          python3 tests/browser/app_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "app"
+      - name: Settings and Home (Telegram backup button, GitHub link, upload limit, config.json clean-up)
+        if: matrix.browser == 'chromium' && (success() || failure()) && steps.build.outcome == 'success'
         run: |
           set -o pipefail
-          python3 tests/browser/nav_test.py build/site-update-*.zip --browser ${{ matrix.browser }} 2>&1 | python3 tests/lib/annotate.py "nav ${{ matrix.browser }}"
-      - name: Tools in ${{ matrix.browser }}
-        if: success() || failure()
+          python3 tests/browser/settings_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "settings"
+      - name: Import Bookmarks
+        if: (success() || failure()) && steps.build.outcome == 'success'
         run: |
           set -o pipefail
-          python3 tests/browser/tools_test.py build/site-update-*.zip --browser ${{ matrix.browser }} 2>&1 | python3 tests/lib/annotate.py "tools ${{ matrix.browser }}"
-      - name: Import Bookmarks in ${{ matrix.browser }}
-        if: success() || failure()
+          python3 tests/browser/import_test.py build/site-update-*.zip --browser "$BROWSER" 2>&1 | python3 tests/lib/annotate.py "import $BROWSER"
+      - name: Pages
+        if: (success() || failure()) && steps.build.outcome == 'success'
         run: |
           set -o pipefail
-          python3 tests/browser/import_test.py build/site-update-*.zip --browser ${{ matrix.browser }} 2>&1 | python3 tests/lib/annotate.py "import ${{ matrix.browser }}"
-      - name: Accessibility in ${{ matrix.browser }}
-        if: matrix.browser == 'firefox' && (success() || failure())
+          python3 tests/browser/pages_test.py build/site-update-*.zip --browser "$BROWSER" 2>&1 | python3 tests/lib/annotate.py "pages $BROWSER"
+      - name: The bar in all three styles (computer and phone)
+        if: (success() || failure()) && steps.build.outcome == 'success'
         run: |
           set -o pipefail
-          python3 tests/browser/a11y_test.py build/site-update-*.zip --browser ${{ matrix.browser }} 2>&1 | python3 tests/lib/annotate.py "a11y ${{ matrix.browser }}"
-      - name: Website in ${{ matrix.browser }}
-        if: success() || failure()
+          python3 tests/browser/nav_test.py build/site-update-*.zip --browser "$BROWSER" 2>&1 | python3 tests/lib/annotate.py "nav $BROWSER"
+      - name: Tools
+        if: (success() || failure()) && steps.build.outcome == 'success'
         run: |
           set -o pipefail
-          python3 tests/browser/website_test.py build/site --browser ${{ matrix.browser }} 2>&1 | python3 tests/lib/annotate.py "website ${{ matrix.browser }}"
+          python3 tests/browser/tools_test.py build/site-update-*.zip --browser "$BROWSER" 2>&1 | python3 tests/lib/annotate.py "tools $BROWSER"
+      - name: Accessibility (Chromium and Firefox)
+        if: matrix.browser != 'webkit' && (success() || failure()) && steps.build.outcome == 'success'
+        run: |
+          set -o pipefail
+          python3 tests/browser/a11y_test.py build/site-update-*.zip --browser "$BROWSER" 2>&1 | python3 tests/lib/annotate.py "a11y $BROWSER"
+      - name: Website (links, security policy, interactions, phone layout, accessibility in dark and light)
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        run: |
+          set -o pipefail
+          python3 tests/browser/website_test.py build/site --browser "$BROWSER" 2>&1 | python3 tests/lib/annotate.py "website $BROWSER"
 
   apache:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'   # skipped on a docs-only change
     # Installing Apache takes about five minutes on a fresh runner, so it runs beside the other tests instead of after them.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     name: apache (the .htaccess files)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: '8.3', extensions: 'curl, zip, mbstring' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: '24', cache: npm }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: '3.12', cache: pip, cache-dependency-path: tests/requirements.txt }
-      - name: Tools for the test
+      - name: npm packages
+        run: npm ci --ignore-scripts
+      - name: Python packages
+        run: pip install -r tests/requirements.txt
+      - name: Browser system packages from Ubuntu (up to 3 tries of 2 minutes; a good install takes under a minute, a stuck one used to hold a job for 20)
+        timeout-minutes: 8
         run: |
-          npm ci
-          pip install -r tests/requirements.txt
-          python -m playwright install --with-deps chromium
+          for i in 1 2 3; do
+            sudo timeout -k 15 120 "$(command -v python)" -m playwright install-deps chromium && exit 0
+            echo "::warning::try $i to install the browser's system packages failed or took over 2 minutes"
+            sudo killall -q apt-get dpkg || true; sleep 10
+          done
+          exit 1
+      - name: The browser
+        timeout-minutes: 10
+        run: python -m playwright install chromium
       - name: Build the zip
         run: python3 scripts/build.py
       - name: On real Apache (the .htaccess files)
         run: |
           sudo sh tests/server/apache_setup.sh build/site-update-*.zip
           python3 tests/server/apache_test.py
+
+  ci-ok:
+    # The one check that sums up CI: it fails when any job failed or was cancelled, and passes when every job passed
+    # or was skipped (a docs-only change). The check to require on main if required checks are ever turned on.
+    name: ci-ok
+    needs: [changes, build, server, visual, browsers, apache]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            case "$r" in success|skipped) ;; *) echo "A job ended as: $r"; exit 1 ;; esac
+          done

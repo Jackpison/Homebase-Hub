@@ -31,11 +31,16 @@ This file is for anyone changing the code, people and AI tools alike. Read it be
 ## Checks before a pull request
 
 ```
-npm ci
-npx eslint src
+npm ci --ignore-scripts
+npx eslint src tools-app
 php tests/unit/run.php
 python3 scripts/release.py --check
 python3 tests/repo/release_test.py
+python3 tests/repo/workflows_test.py
+python3 tests/repo/ci_status_test.py
+python3 tests/repo/ci_changes_test.py
+python3 tests/repo/releases_test.py
+pip install zizmor==1.30.1 && zizmor --offline --persona=auditor .github/workflows/
 curl -fsSL -o phpstan.phar https://github.com/phpstan/phpstan/releases/download/2.1.33/phpstan.phar
 echo "48caad125554d6b416159db71dd7fd890295ba1a24b3650b49e32752e24fd6a0  phpstan.phar" | sha256sum -c -
 php -d memory_limit=1G phpstan.phar analyse -c tests/repo/phpstan.neon --no-progress
@@ -56,7 +61,7 @@ python3 tests/browser/visual_compare.py build/site-update-X.Y.Z.zip <previous re
 sudo sh tests/server/apache_setup.sh build/site-update-X.Y.Z.zip && python3 tests/server/apache_test.py
 ```
 
-All of them must pass. CI runs the same checks on every pull request and on every push to `main`, and also runs the page and Tools tests on Firefox and WebKit (`--browser firefox|webkit`) and the accessibility check on Firefox.
+All of them must pass. `python3 tests/run_all.py build/site-update-X.Y.Z.zip` runs them one after another with one summary table (`--quick`: lint, unit, repo and server checks only, for small changes; `--apache` adds the Apache test). CI runs the same checks on every pull request and on every push to `main`, the browser tests also on Firefox and WebKit (`--browser firefox|webkit`), and the accessibility check also on Firefox. On a docs-only change CI skips the slow jobs; `ci-ok` sums up every job.
 
 ## Release checklist
 

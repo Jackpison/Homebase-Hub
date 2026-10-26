@@ -12,15 +12,16 @@ require __DIR__ . '/lib.php';
 header('Cache-Control: no-cache, must-revalidate');
 $nonce = rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=');   // lets our own two data scripts run; any other inline script is blocked
 // Same protection as the other pages: only this site's scripts, no plugins, no framing from elsewhere, no sending data out.
-// Images may come from https (link icons are loaded from the sites and favicon services); backgrounds are local.
+// Images come only from this site (since 1.51 Home has no link icons from other sites); backgrounds are saved on your server.
 header('Speculation-Rules: "' . (defined('HOME_BASE') ? '' : '../../') . 'web/hub/core/assets/speculation-rules.json"');   // pre-load a page when you hover over its link in the bar
-header("Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-$nonce'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self'; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
+header("Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-$nonce'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header('Cross-Origin-Opener-Policy: same-origin');
 header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()');
 header('X-Robots-Tag: noindex, nofollow');
 if (hub_https()) header('Strict-Transport-Security: max-age=31536000');
+home_move_links();   // 1.51: Home's links move to Links, once (see lib.php)
 $site = public_payload();
 
 // Choose the first background on the server so the browser can start loading it immediately.
@@ -60,15 +61,15 @@ $iconType = ['ico' => 'image/x-icon', 'png' => 'image/png', 'jpg' => 'image/jpeg
 $favicon = $iconPath ? $iconPath . '?v=' . (is_file($iconFile) ? filemtime($iconFile) : 0) : "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='26' fill='%23111827'/><circle cx='50' cy='50' r='20' fill='%23A8D8FF'/></svg>";
 
 ?><!doctype html>
-<html lang="en">
+<html lang="en" data-glass="<?= $h($site['panel']['tint']) ?>">
 <head>
 <meta charset="utf-8">
 <?php if (defined('HOME_BASE')): ?><base href="<?= $h(HOME_BASE) ?>"><?php endif; ?>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title><?= $h($site['title']) ?></title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.50.0">
-<script src="../hub/core/assets/shell.js?v=1.50.0" data-app="home"></script>
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.51.3">
+<script src="../hub/core/assets/shell.js?v=1.51.3" data-app="home"></script>
 <link rel="icon" id="favicon" href="<?= $h($favicon) ?>" type="<?= $iconType ?>" sizes="any">
 <?php if ($iconPath): ?><link rel="apple-touch-icon" href="<?= $h($favicon) ?>"><?php else: ?><link rel="apple-touch-icon" href="../hub/core/assets/brand/apple-touch-icon.png"><?php endif; ?>
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
@@ -97,23 +98,32 @@ $favicon = $iconPath ? $iconPath . '?v=' . (is_file($iconFile) ? filemtime($icon
 <div id="scrim"></div>
 <p id="welcome" aria-hidden="true" hidden></p>
 
-<!-- Edit-mode toolbar -->
-<div class="toolbar" id="toolbar" hidden>
-  <p class="tb-hint">Drag links to reorder, or move them between columns.</p>
-  <div class="tb-actions">
-    <button class="tb-btn" data-open="bgSheet" data-hub="item" data-hub-label="Background" data-hub-icon="image" data-hub-order="3">Background</button>
-    <button class="tb-btn" data-open="settingsSheet" data-hub="item" data-hub-label="Home Settings" data-hub-icon="gear" data-hub-order="8" data-hub-sep>Settings</button>
-    <button class="tb-btn" id="logoutBtn" data-hub="logout">Log Out</button>
-    <button class="tb-btn tb-done" id="doneBtn" data-hub="done">Done</button>
-  </div>
+<!-- While editing: one pill of icons (like the bar's dock). Home Settings is also in the site menu (the hidden item below). -->
+<div class="toolbar" id="toolbar" role="toolbar" aria-label="Edit Home" hidden>
+  <button type="button" class="tb-ib" data-open="bgSheet" aria-label="Background" title="Background"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></button>
+  <button type="button" class="tb-ib" data-open="widgetsSheet" aria-label="Widgets" title="Widgets"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></button>
+  <button type="button" class="tb-ib" data-open="settingsSheet" aria-label="Home Settings" title="Home Settings"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  <span class="tb-sep" aria-hidden="true"></span>
+  <button type="button" class="tb-ib tb-done" id="doneBtn" data-hub="done" aria-label="Done" title="Done"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></button>
 </div>
+<button type="button" hidden data-open="settingsSheet" data-hub="item" data-hub-label="Home Settings" data-hub-icon="gear" data-hub-order="8"></button>
 
-<main class="stage">
-  <nav class="board" id="board" aria-label="My Websites">
-    <ul class="col" data-col="0"></ul>
-    <ul class="col" data-col="1"></ul>
-  </nav>
+<!-- The clock is for everyone. The widgets (1.51) appear only while you are logged in: their data never reaches a visitor. -->
+<main class="stage" id="stage">
+  <div class="clock" id="clock"<?= $site['clock'] ? '' : ' hidden' ?>>
+    <p class="greet" id="greet"></p>
+    <p class="time" id="time"></p>
+    <p class="date" id="date"></p>
+  </div>
+  <div class="chips" id="wChips" hidden></div>
 </main>
+
+<section class="lg wpanel" id="wPanel" aria-labelledby="wPanelTitle" hidden>
+  <header class="wph"><h2 id="wPanelTitle"></h2><button type="button" class="wx" id="wClose" aria-label="Close">✕</button></header>
+  <div class="wbody" id="wBody"></div>
+</section>
+<div class="lg wdock" id="wDock" role="toolbar" aria-label="Widgets" hidden></div>
+<div class="wcards" id="wCards" role="group" aria-label="Widgets" hidden></div>
 
 <div class="corner">
   <a class="credit-text" id="creditText" target="_blank" rel="noopener"></a>
@@ -126,54 +136,6 @@ $favicon = $iconPath ? $iconPath . '?v=' . (is_file($iconFile) ? filemtime($icon
 <!-- ============ SHEETS ============ -->
 
 
-
-<dialog class="sheet" id="linkSheet">
-  <form method="dialog" class="sheet-in" id="linkForm">
-    <header class="sh"><h2 id="linkSheetTitle">Add Link</h2><button type="button" class="x" data-close aria-label="Close">✕</button></header>
-    <div class="sb">
-      <label class="field"><span>Web Address</span><input type="text" id="lUrl" inputmode="url" placeholder="https://yoursite.com" required autocomplete="off"></label>
-      <div class="field"><span>Name</span>
-        <div class="inline">
-          <input type="text" id="lName" maxlength="60" placeholder="My Blog" autocomplete="off">
-          <button type="button" class="btn" id="lGetTitle">Get Title</button>
-        </div>
-      </div>
-      <div class="field"><span>Icon</span>
-        <div class="icon-edit">
-          <div class="icon-preview" id="lIconPreview"></div>
-          <div class="icon-controls">
-            <div class="seg" id="lIconType" role="radiogroup">
-              <button type="button" data-v="auto">Automatic</button>
-              <button type="button" data-v="emoji">Emoji</button>
-              <button type="button" data-v="image">Image</button>
-            </div>
-            <div data-pane="auto"><p class="hint">Uses the website's own favicon.</p></div>
-            <div data-pane="emoji" hidden><input type="text" id="lEmoji" maxlength="8" placeholder="Type or paste an emoji" class="emoji-in"></div>
-            <div data-pane="image" hidden class="inline">
-              <button type="button" class="btn" id="lFetchIcon">Fetch from Site</button>
-              <button type="button" class="btn" id="lUploadIcon">Upload</button>
-              <input type="file" id="lIconFile" accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon,.ico" hidden>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="field"><span>Column</span>
-        <div class="seg" id="lCol" role="radiogroup">
-          <button type="button" data-v="0">Left</button>
-          <button type="button" data-v="1">Right</button>
-        </div>
-      </div>
-      <p class="err" id="linkErr"></p>
-    </div>
-    <footer class="sf">
-      <button type="button" class="btn danger" id="lDelete">Delete Link</button>
-      <div class="sf-r">
-        <button type="button" class="btn" data-close>Cancel</button>
-        <button type="submit" class="btn primary">Save Link</button>
-      </div>
-    </footer>
-  </form>
-</dialog>
 
 <dialog class="sheet" id="settingsSheet">
   <div class="sheet-in">
@@ -189,11 +151,20 @@ $favicon = $iconPath ? $iconPath . '?v=' . (is_file($iconFile) ? filemtime($icon
         </div>
       </section>
       <section>
-        <h3>Links Panel</h3>
+        <h3>Bar</h3>
         <div class="group">
-          <div class="g-row stack"><span class="g-label">Opacity <b id="pOpVal"></b><small>0% is fully see-through.</small></span>
+          <label class="g-row"><span class="g-label">Show the Bar on the Home Page<small>Off keeps the home page clean; a corner button opens the menu. The same setting as in Settings › Appearance.</small></span>
+            <input type="checkbox" class="switch" id="sHomeBar"></label>
+        </div>
+      </section>
+      <section>
+        <h3>Glass</h3>
+        <div class="group">
+          <div class="g-row stack"><span class="g-label">Tint<small>Light and Dark are see-through glass. Solid is not see-through: easiest to read on busy photos.</small></span>
+            <div class="seg" id="pTint" role="radiogroup" aria-label="Tint"><button type="button" role="radio" data-v="light">Light</button><button type="button" role="radio" data-v="dark">Dark</button><button type="button" role="radio" data-v="solid">Solid</button></div></div>
+          <div class="g-row stack"><span class="g-label">Opacity <b id="pOpVal"></b><small>How much the widgets tint the photo. 0% is fully see-through.</small></span>
             <input type="range" id="pOpacity" min="0" max="100" step="5"></div>
-          <div class="g-row stack"><span class="g-label">Blur <b id="pBlurVal"></b><small>Frosted-glass effect behind the links.</small></span>
+          <div class="g-row stack"><span class="g-label">Blur <b id="pBlurVal"></b><small>Frosted-glass effect behind the widgets.</small></span>
             <input type="range" id="pBlur" min="0" max="40" step="2"></div>
         </div>
       </section>
@@ -201,6 +172,51 @@ $favicon = $iconPath ? $iconPath . '?v=' . (is_file($iconFile) ? filemtime($icon
     <footer class="sf"><span></span><div class="sf-r">
       <button type="button" class="btn" data-close>Cancel</button>
       <button type="button" class="btn primary" id="saveSettings">Save Settings</button>
+    </div></footer>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="widgetsSheet">
+  <div class="sheet-in">
+    <header class="sh"><h2>Widgets</h2><button type="button" class="x" data-close aria-label="Close">✕</button></header>
+    <div class="sb">
+      <section>
+        <p class="hint">Widgets show only while you are logged in. Visitors see the clock and your background, nothing else.</p>
+        <div class="group">
+          <label class="g-row"><span class="g-label">Show Widgets<small>Off: only the clock and your background, also for you.</small></span>
+            <input type="checkbox" class="switch" id="wShow"></label>
+        </div>
+        <h3>Style</h3>
+        <div class="wstyles" id="wStyle" role="radiogroup" aria-label="Widget Style">
+          <button type="button" role="radio" data-v="dock"><span class="wprev dock" aria-hidden="true"><i></i><i></i><i></i></span><b>Glass Dock</b><small>A few chips under the clock. A dock opens each widget.</small></button>
+          <button type="button" role="radio" data-v="glance"><span class="wprev glance" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Glance and Expand</b><small>Small widgets along the bottom. Click one to open it.</small></button>
+        </div>
+        <div class="group">
+          <label class="g-row"><span class="g-label">Show the Clock<small>The time, the date and a greeting. Visitors see it too.</small></span>
+            <input type="checkbox" class="switch" id="wClock"></label>
+        </div>
+        <h3>Widgets, in This Order</h3>
+        <div class="field">
+          <div class="group" id="wList"></div></div>
+        <div class="group">
+          <div class="g-row stack"><span class="g-label">Countdown<small>The days left until a date you choose.</small></span>
+            <div class="inline"><input type="text" id="wCdName" maxlength="40" placeholder="Goa Trip" aria-label="Countdown Name"><input type="date" id="wCdDate" aria-label="Countdown Date"></div></div>
+          <label class="g-row stack"><span class="g-label">Pinned Note<small>One box from Info. Boxes in encrypted tabs can't be shown here.</small></span>
+            <select id="wNote"><option value="">None</option></select></label>
+        </div>
+        <div class="group">
+          <div class="g-row stack"><span class="g-label">World Clock<small>Up to three places. Type a city's time zone, like Europe/London, and a name if you like.</small></span>
+            <div class="wzedit" id="wZones"></div></div>
+          <div class="g-row stack"><span class="g-label">Weather<small>Weather asks Open-Meteo for your town's forecast, so it stays off until you turn it on above and type the town. Your server asks, at most every 30 minutes. Nothing else on Home contacts another site.</small></span>
+            <div class="inline"><input type="text" id="wTown" maxlength="60" placeholder="Bengaluru" aria-label="Town for Weather" autocomplete="off">
+              <div class="seg" id="wUnit" role="radiogroup" aria-label="Temperature"><button type="button" role="radio" data-v="c">°C</button><button type="button" role="radio" data-v="f">°F</button></div></div></div>
+        </div>
+        <datalist id="tzList"></datalist>
+      </section>
+    </div>
+    <footer class="sf"><span></span><div class="sf-r">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="button" class="btn primary" id="saveWidgets">Save Widgets</button>
     </div></footer>
   </div>
 </dialog>
@@ -253,7 +269,7 @@ $favicon = $iconPath ? $iconPath . '?v=' . (is_file($iconFile) ? filemtime($icon
         <div class="group">
           <label class="g-row"><span class="g-label">Slow Zoom<small>Gently moves the photo.</small></span>
             <input type="checkbox" class="switch" id="bgMotion"></label>
-          <div class="g-row stack"><span class="g-label">Darken <b id="dimVal"></b><small>Keeps your links readable on bright photos.</small></span>
+          <div class="g-row stack"><span class="g-label">Darken <b id="dimVal"></b><small>Keeps the clock and widgets readable on bright photos.</small></span>
             <input type="range" id="bgDim" min="0" max="80" step="5"></div>
           <div class="g-row stack"><span class="g-label">Change Background</span>
             <div class="seg" id="bgRotate">

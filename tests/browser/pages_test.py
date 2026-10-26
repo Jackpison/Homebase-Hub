@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import ROOT, FIX, SEED
-from helpers import browser_name, launch, browser_login, CSP_REPORTER
+from helpers import browser_name, launch, browser_login, CSP_REPORTER, TRACK_REQUESTS, settle, until
 BROWSER = browser_name()
 if len(sys.argv) < 2: sys.exit(__doc__)
 ZIP = sys.argv[1]; PORT = 8195; B = 'http://127.0.0.1:%d' % PORT; UA = 'PagesTest/1.0'; PW = 'correct horse battery staple'
@@ -36,6 +36,7 @@ try:
         ctx = b.new_context(user_agent=UA, accept_downloads=True, viewport={'width': 1280, 'height': 860})
         ctx.add_init_script("try{localStorage.setItem('ix-seen-ver','%s')}catch(e){}" % ver)
         ctx.add_init_script(CSP_REPORTER)
+        ctx.add_init_script(TRACK_REQUESTS)
         # PHP's test server ignores .htaccess, so each page gets the security policy Apache would send, read from its own .htaccess
         CSP = {}
         for app in ('links', 'info', 'cards', 'tasks', 'tools', 'settings'):
@@ -62,7 +63,7 @@ try:
         problems = []; noicon = []
         for name, url in [('Home', '/'), ('Links', '/web/links/'), ('Info', '/web/info/'), ('Cards', '/web/cards/'), ('Tasks', '/web/tasks/'), ('Tools', '/web/tools/'), ('Tools: a tool', '/web/tools/#/tool/image-resize')] + [('Settings ' + s, '/web/settings/#' + s) for s in panes]:
             errs.clear(); bad.clear()
-            pg.goto(B + url, wait_until='domcontentloaded'); pg.wait_for_timeout(1100)
+            pg.goto(B + url, wait_until='domcontentloaded'); settle(pg)   # every request of the page has answered
             if errs or bad: problems.append((name, errs[:1], bad[:2]))
             ic = pg.evaluate("(document.querySelector('link[rel~=icon]') || {}).href || ''")
             if not ic.endswith(('/brand/favicon-64.png', '/brand/logo-192.png')) and '/media/' not in ic: noicon.append((name, ic[:60]))
@@ -70,7 +71,7 @@ try:
         check('P9 every page, Tools included, shows the site logo as its tab icon', not noicon, noicon)
         check('P4 with the real security policies, nothing is refused and React reports no error', len(CSP) >= 5 and not refused, (len(CSP), refused[:3]))
         check('P5 Tools loads its main file once', len(tools_main) == 1, sorted(tools_main))
-        pg.goto(B + '/web/cards/'); pg.wait_for_timeout(1500)
+        pg.goto(B + '/web/cards/'); until(lambda: pg.evaluate("!!(window.HUB && HUB.isAdmin && HUB.isAdmin())"), 10000)
         admin = pg.evaluate("!!(window.HUB && HUB.isAdmin && HUB.isAdmin())")
         diag = '' if admin else (
             [(c['name'], c['domain'], c['path'], c.get('sameSite'), c.get('secure'), c.get('expires')) for c in ctx.cookies()],
@@ -78,8 +79,8 @@ try:
         check('P6 the browser is logged in (the login cookie was accepted)', admin, diag)
         # P7: the same, in a context without the test's request routing (the routing hands each page to the browser with its
         # security policy added). If P7 passes where P6 fails, the difference is in the routing, not in the site.
-        c7 = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 860}); p7 = c7.new_page()
-        why7 = browser_login(p7, B, PW); p7.goto(B + '/web/cards/'); p7.wait_for_timeout(1500)
+        c7 = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 860}); c7.add_init_script(TRACK_REQUESTS); p7 = c7.new_page()
+        why7 = browser_login(p7, B, PW); p7.goto(B + '/web/cards/'); until(lambda: p7.evaluate("!!(window.HUB && HUB.isAdmin && HUB.isAdmin())"), 10000)
         check('P7 logged in on a second page without the test routing', p7.evaluate("!!(window.HUB && HUB.isAdmin && HUB.isAdmin())"), why7)
         c7.close()
         # P8: Text Sizes now opens from each page's own settings dialog, and is no longer its own item in the pencil menu
@@ -87,9 +88,10 @@ try:
         for app, dlg, btn, done in (('links', 'setDlg', 'sTextBtn', "document.getElementById('textDlg').open"),
                                     ('info', 'setdlg', 'setsizes', "!!document.querySelector('#ix-dlg.open #ix-tzs')"),
                                     ('cards', 'tdlg', 'tsizes', "!!document.querySelector('#ix-dlg.open #ix-tzs')")):
-            pg.goto(B + '/web/%s/' % app, wait_until='domcontentloaded'); pg.wait_for_timeout(1200)
+            pg.goto(B + '/web/%s/' % app, wait_until='domcontentloaded'); until(lambda: pg.evaluate("document.querySelectorAll('[data-hub=item]').length > 0"), 10000); settle(pg)
             item = pg.evaluate("document.querySelectorAll('[data-hub=item][data-hub-label=\"Text Sizes\"]').length")
-            pg.evaluate("document.getElementById('%s').showModal(); document.getElementById('%s').click()" % (dlg, btn)); pg.wait_for_timeout(700)
+            pg.evaluate("document.getElementById('%s').showModal(); document.getElementById('%s').click()" % (dlg, btn))
+            until(lambda: pg.evaluate(done) and not pg.evaluate("document.getElementById('%s').open" % dlg), 5000)
             ok = pg.evaluate(done) and not pg.evaluate("document.getElementById('%s').open" % dlg)
             if item or not ok: p8.append((app, item, ok))
         check('P8 Text Sizes opens from the Settings dialog of Links, Info and Cards (and is not a separate pencil-menu item)', not p8, p8)
@@ -112,7 +114,7 @@ try:
         check('P3 Cards exports a real Excel file with numbers and the money format', data[:2] == b'PK' and ok, detail)
         # P10-P16: the 1.48.5 Cards page (Table or By Holder sections, four total boxes, holder chips) and the tidied pencil menus
         def items(app):
-            pg.goto(B + '/web/%s/' % app, wait_until='domcontentloaded'); pg.wait_for_timeout(900)
+            pg.goto(B + '/web/%s/' % app, wait_until='domcontentloaded'); until(lambda: pg.evaluate("document.querySelectorAll('[data-hub=item]').length > 0"), 10000); settle(pg)
             return pg.evaluate("[...document.querySelectorAll('[data-hub=item]')].map((e, i) => [+(e.dataset.hubOrder || 0), i, e.dataset.hubLabel]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2])")
         want = {'links': ['Colors', 'Fetch Icons', 'Import Bookmarks', 'Links Settings'], 'info': ['Export', 'Info Settings'],
                 'tasks': ['Add Task', 'Spreadsheet (CSV)', 'Calendar File (.ics)', 'Print or PDF', 'Tasks Settings'],
@@ -128,20 +130,20 @@ try:
         check('P11 Cards opens as the Table (every card, with a Holder column) under four boxes: Cards, Lifetime Free, Charges a Year, Expiring Soon; the first chip is All Cards',
               first[:3] == (0, 9, 'block') and first[3] == ['Cards=9', 'Lifetime Free=4 of 9', 'Charges a Year=₹8,499', 'Expiring Soon=1'] and pg.evaluate("document.querySelector('#fchips [data-h=All]').textContent") == 'All Cards'
               and pg.evaluate("document.querySelector('#fview [aria-pressed=true]').textContent") == 'Table', first)
-        pg.click('#fview [data-v=holder]'); pg.wait_for_timeout(200)
+        pg.click('#fview [data-v=holder]'); until(lambda: len(grp()) > 0, 5000)
         check('P12 By Holder: one section per holder with its totals, and the choice is kept',
               grp() == ['Alex', 'Sam', 'Jordan'] and rows() == 9 and pg.evaluate("document.querySelector('#list .grp .gh').textContent.includes('4 cards')") and pg.evaluate("localStorage.getItem('cards-view')") == 'holder', grp())
-        pg.click('#list .gh[data-fold="Jordan"]'); pg.wait_for_timeout(200); folded = rows()
+        pg.click('#list .gh[data-fold="Jordan"]'); until(lambda: rows() < 9, 5000); folded = rows()
         pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#list .row.item', timeout=15000)
         check('P13 a holder section folds, and stays folded (and By Holder stays on) after a reload', folded == 7 and rows() == 7 and len(grp()) == 3, (folded, rows()))
-        pg.click('#list .gh[data-fold="Jordan"]'); pg.click('#fview [data-v=list]'); pg.wait_for_timeout(200)
-        pg.click('#fchips [data-h="Sam"]'); pg.wait_for_timeout(200)
+        pg.click('#list .gh[data-fold="Jordan"]'); pg.click('#fview [data-v=list]'); until(lambda: not grp() and rows() == 9, 5000)
+        pg.click('#fchips [data-h="Sam"]'); until(lambda: rows() < 9, 5000)
         sam = (rows(), stat()[0], pg.evaluate("!document.getElementById('fclear').hidden"))
-        pg.click('#fclear'); pg.wait_for_timeout(200)
+        pg.click('#fclear'); until(lambda: rows() == 9, 5000)
         check('P16 a holder chip filters to that holder (the boxes follow), and Clear brings every card back', sam == (3, 'Cards=3', True) and rows() == 9, sam)
-        pg.click('#list .row.item[data-id] .cn small'); pg.wait_for_timeout(300)
+        pg.click('#list .row.item[data-id] .cn small'); until(lambda: pg.evaluate("document.getElementById('dlg').open"), 5000)
         opened = pg.evaluate("document.getElementById('dlg').open"); pg.evaluate("document.getElementById('dlg').close()")
-        pg.evaluate("document.getElementById('tdlg').showModal()"); pg.click('#tcols'); pg.wait_for_timeout(400)
+        pg.evaluate("document.getElementById('tdlg').showModal()"); pg.click('#tcols'); until(lambda: pg.evaluate("document.getElementById('odlg').open && document.querySelectorAll('#olist .orow').length > 0"), 5000)
         cols = pg.evaluate("document.getElementById('odlg').open && document.querySelectorAll('#olist .orow').length"); pg.evaluate("document.getElementById('odlg').close()")
         check('P14 clicking a card row opens Edit Card, and Cards Settings opens Column Order', opened and cols == 11, (opened, cols))
         pctx = b.new_context(user_agent=UA, viewport={'width': 390, 'height': 844}); pctx.add_cookies(cookies); pctx.add_init_script("try{localStorage.setItem('ix-seen-ver','%s')}catch(e){}" % ver)
@@ -151,15 +153,180 @@ try:
         pctx.close()
         # P17: Home's Welcome Text shows once per visit, in the middle, and is gone after about 4.5 seconds
         wctx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); wctx.add_cookies(cookies); wctx.route('**/*', handle)
-        wp = wctx.new_page(); wp.goto(B + '/', wait_until='domcontentloaded'); wp.wait_for_timeout(600)
+        wp = wctx.new_page(); wp.goto(B + '/', wait_until='domcontentloaded'); until(lambda: wp.evaluate("!!document.querySelector('#welcome.in')"), 5000)
         w1 = wp.evaluate("(() => { const e = document.querySelector('#welcome'); return e ? [e.textContent, e.classList.contains('in'), getComputedStyle(document.querySelector('.stage')).opacity] : null })()")
-        wp.wait_for_timeout(4600); gone = wp.evaluate("!document.querySelector('#welcome')")
-        wp.reload(wait_until='domcontentloaded'); wp.wait_for_timeout(600); again = wp.evaluate("!!document.querySelector('#welcome.in')")
-        check('P17 Home shows "Welcome Home" in the middle with the links hidden, it fades away, and not again on a reload', w1 and w1[0] == 'Welcome Home' and w1[1] and float(w1[2]) < 0.2 and gone and not again, (w1, gone, again))
+        until(lambda: wp.evaluate("!document.querySelector('#welcome')"), 8000); gone = wp.evaluate("!document.querySelector('#welcome')")   # it fades away by itself after about 4.5 s
+        wp.reload(wait_until='domcontentloaded'); wp.wait_for_timeout(600)   # on purpose: P17 checks the welcome does NOT come back, so give it the time it took the first time
+        again = wp.evaluate("!!document.querySelector('#welcome.in')")
+        check('P17 Home shows "Welcome Home" in the middle with the clock hidden, it fades away, and not again on a reload', w1 and w1[0] == 'Welcome Home' and w1[1] and float(w1[2]) < 0.2 and gone and not again, (w1, gone, again))
         bgnow = wp.evaluate("(() => { const n = document.querySelector('#bg .on'); return n ? (n.currentSrc || n.src) : '' })()")
         check('P18 a new site shows the Starter theme (its own pictures, nothing downloaded from other sites)', '/web/home/starter/' in bgnow and not wp.evaluate("window.PUB.bg.photos.length") and wp.evaluate("window.PUB.bg.theme") == 'starter', bgnow)
         check('P19 Home names its own settings Home Settings (pencil menu and window), and has the theme editor and Import', wp.evaluate("!!document.querySelector('[data-hub=item][data-hub-label=\"Home Settings\"]') && document.querySelector('#settingsSheet h2').textContent === 'Home Settings' && !!document.getElementById('themeSheet') && !!document.getElementById('themeFile')"))
         wctx.close()
+        # P20-P28: Home's widgets (1.51). Logged in: the Glass Dock, Quick Add, Done, Settings > Widgets, the Scratch Pad, Recent Tools,
+        # the calendar. A visitor gets the clock only, and none of the widgets' data. Home never asks another site for anything.
+        hctx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); hctx.add_cookies(cookies); hctx.route('**/*', handle)
+        hctx.add_init_script("try{sessionStorage.setItem('hl-welcomed','1');localStorage.setItem('tools.v3',JSON.stringify({recent:['pdf-merge','qr-generator','gone-tool']}))}catch(e){}")
+        hctx.add_init_script(TRACK_REQUESTS)
+        outside = []; herr = []
+        hctx.on('request', lambda r: outside.append(r.url) if not r.url.startswith((B, 'data:', 'blob:')) else None)
+        hp = hctx.new_page(); hp.on('pageerror', lambda e: herr.append(str(e)[:200]))
+        hp.goto(B + '/web/home/', wait_until='domcontentloaded'); until(lambda: hp.evaluate("document.querySelectorAll('#wDock .wdb').length > 0"), 10000); settle(hp)
+        dock = hp.evaluate("[...document.querySelectorAll('#wDock .wdb')].map(b => b.dataset.w)")
+        check('P20 logged in, Home shows the clock and the Glass Dock with the six widgets that are on at first (Scratch Pad, World Clock and Weather are off)',
+              dock == ['today', 'countdown', 'note', 'tools', 'calendar', 'quote'] and hp.evaluate("!document.getElementById('clock').hidden && /\\d/.test(document.getElementById('time').textContent) && !document.getElementById('wDock').hidden && document.getElementById('wCards').hidden"), dock)
+        glass = hp.evaluate("[...document.querySelectorAll('.corner button')].filter(b => getComputedStyle(b).display !== 'none').map(b => { const c = getComputedStyle(b); return [b.getAttribute('aria-label') || b.textContent, c.backgroundImage.includes('gradient') && (c.backdropFilter || c.webkitBackdropFilter || 'none') !== 'none'] })")
+        check('P20b the corner buttons, the site menu (gear) included, are glass like the widgets (not a plain white button)', len(glass) >= 2 and all(g[1] for g in glass) and any(g[0] == 'Menu' for g in glass), glass)
+        hp.click('#wDock [data-w=today]'); hp.wait_for_selector('#wQa', timeout=5000)
+        hp.fill('#wQa', 'Pay the gardener today'); hp.press('#wQa', 'Enter')
+        rows = lambda: hp.evaluate("[...document.querySelectorAll('#wBody .wrow .wr-n')].map(e => e.textContent)")
+        until(lambda: 'Pay the gardener' in rows(), 10000); settle(hp)
+        tasks = lambda: hp.evaluate("fetch('../tasks/api.php', {credentials: 'same-origin'}).then(r => r.json()).then(j => j.tasks.map(t => [t.name, t.status]))")
+        check('P21 Quick Add in Today adds the task (read like Telegram\'s /add) and it shows in the list', ['Pay the gardener', 'active'] in tasks() and hp.evaluate("document.getElementById('wQa').value") == '', rows())
+        hp.click('#wBody .wrow:has-text("Pay the gardener") input'); until(lambda: 'Pay the gardener' not in rows(), 10000); settle(hp)
+        check('P22 ticking it in Today marks it done in Tasks', ['Pay the gardener', 'done'] in tasks(), tasks())
+        hp.click('#wDock [data-w=calendar]'); hp.wait_for_selector('#wBody .wcal', timeout=5000)
+        cal = hp.evaluate("(() => { const d = new Date(), n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); return [document.querySelectorAll('#wBody .wcal-d').length === n, document.querySelectorAll('#wBody .wcal-d.now').length] })()")
+        hp.click('#wBody [data-cal=\"1\"]'); nxt = hp.evaluate("document.querySelectorAll('#wBody .wcal-d.now').length")
+        check('P23 Month Calendar shows every day of the month with today marked, and moves to the next month', cal == [True, 1] and nxt == 0, (cal, nxt))
+        hp.click('#wDock [data-w=tools]'); hp.wait_for_selector('#wBody .wtools a, #wBody .wmsg', timeout=5000); settle(hp)
+        tl = hp.evaluate("[...document.querySelectorAll('#wBody .wtools a')].map(a => [a.textContent, a.getAttribute('href')])")
+        check('P24 Recent Tools lists the tools used in this browser by name (a tool that no longer exists is left out), each opening in Tools',
+              tl == [['Merge PDF', '../tools/#/tool/pdf-merge'], ['QR Code Generator', '../tools/#/tool/qr-generator']], tl)
+        hp.keyboard.press('Escape'); until(lambda: hp.evaluate("document.getElementById('wPanel').hidden"), 3000)
+        # Settings > Widgets: Glance and Expand, the Scratch Pad on, a countdown and a pinned note from Info
+        hp.evaluate("document.getElementById('editBtn').click()"); hp.wait_for_selector('#toolbar:not([hidden])', timeout=10000)
+        pill = hp.evaluate("[...document.querySelectorAll('#toolbar button')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.getAttribute('aria-label'))")
+        menu = hp.evaluate("[...document.querySelectorAll('[data-hub=item]')].map(e => e.dataset.hubLabel)")
+        check('P36 editing shows one pill of icons: Background, Widgets, Home Settings and Done (no Log Out); the site menu offers only Home Settings for this page',
+              pill == ['Background', 'Widgets', 'Home Settings', 'Done'] and menu == ['Home Settings'] and not hp.evaluate("!!document.getElementById('logoutBtn')"), (pill, menu))
+        hp.click('#toolbar [data-open=settingsSheet]'); hp.wait_for_selector('#settingsSheet[open]', timeout=5000)
+        hs = hp.evaluate("[!!document.querySelector('#settingsSheet #sHomeBar'), document.querySelector('#settingsSheet').textContent.includes('Show the Bar on the Home Page'), !document.querySelector('#settingsSheet #wStyle')]")
+        check('P37 Home Settings has Show the Bar on the Home Page, and the widgets are no longer in it', hs == [True, True, True], hs)
+        hp.evaluate("document.getElementById('settingsSheet').close()")
+        hp.click('#toolbar [data-open=widgetsSheet]'); hp.wait_for_selector('#widgetsSheet[open]', timeout=5000)
+        until(lambda: hp.evaluate("document.querySelectorAll('#wNote optgroup').length > 0"), 10000)
+        hp.click('#wStyle [data-v=glance]'); hp.check('#wList [data-wl=pad]')
+        hp.fill('#wCdName', 'Lakeside Weekend'); hp.fill('#wCdDate', __import__('datetime').date.fromordinal(__import__('datetime').date.today().toordinal() + 12).isoformat())
+        note = hp.evaluate("(() => { const o = document.querySelector('#wNote optgroup option'); document.getElementById('wNote').value = o.value; return o.textContent })()")
+        enc = hp.evaluate("[...document.querySelectorAll('#wNote optgroup')].map(g => g.label)")
+        hp.click('#wList [data-wmove=\"5\"][data-by=\"-1\"]')   # Scratch Pad one up
+        hp.check('#wList [data-wl=worldclock]'); hp.check('#wList [data-wl=weather]')
+        hp.fill('[data-zt=\"0\"]', 'Mars/Nowhere'); hp.click('#saveWidgets'); until(lambda: 'not a time zone' in hp.evaluate("document.getElementById('toast').textContent"), 5000)
+        badzone = hp.evaluate("[document.getElementById('widgetsSheet').open, document.getElementById('toast').textContent]")
+        hp.fill('[data-zt=\"0\"]', 'Asia/Tokyo'); hp.fill('[data-zn=\"0\"]', 'Aunt Mei'); hp.fill('#wTown', 'Bengaluru')
+        # a forecast already saved on the server, so the test asks Open-Meteo nothing (the server side is tested in home_widgets_test.php)
+        subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; write_json(weather_file(), ['key' => 'bengaluru|c', 'town' => 'bengaluru', 'place' => ['name' => 'Bengaluru, Karnataka', 'lat' => 12.97, 'lon' => 77.59], 'saved' => time(), 'data' => ['temp' => 27, 'text' => 'Partly cloudy', 'pic' => 'partly', 'day' => true, 'days' => [['date' => date('Y-m-d'), 'max' => 29, 'min' => 19, 'text' => 'Rain', 'pic' => 'rain']], 'place' => 'Bengaluru, Karnataka', 'unit' => '°C', 'saved' => time()]]);" % D], check=True)
+        hp.click('#saveWidgets'); until(lambda: not hp.evaluate("document.getElementById('widgetsSheet').open"), 10000)
+        hp.click('#doneBtn'); until(lambda: hp.evaluate("document.querySelectorAll('#wCards .wcard').length") == 9, 10000); settle(hp)
+        cards = hp.evaluate("[...document.querySelectorAll('#wCards .wcard')].map(c => [c.dataset.w, c.querySelector('.wc-h span').textContent])")
+        check('P25 Settings > Widgets switches to Glance and Expand, turns the Scratch Pad on, moves it, and sets the countdown and the note (no encrypted tab offered)',
+              [c[0] for c in cards] == ['today', 'countdown', 'note', 'tools', 'pad', 'calendar', 'quote', 'worldclock', 'weather'] and cards[1][1] == 'Lakeside Weekend' and cards[2][1] == note and hp.evaluate("document.getElementById('wDock').hidden")
+              and 'Trip Notes' in enc, (cards, note, enc))
+        hp.click('#wCards [data-w=countdown]'); hp.wait_for_selector('#wBody .wcount', timeout=5000)
+        check('P26 the countdown opens to the days left', hp.evaluate("document.querySelector('#wBody .wcount b').textContent") == '12', hp.evaluate("document.getElementById('wBody').textContent"))
+        hp.click('#wCards [data-w=pad]'); hp.wait_for_selector('#wPad', timeout=5000)
+        hp.fill('#wPad', 'Buy a spare key'); until(lambda: hp.evaluate("document.getElementById('wPadState').textContent") == 'Saved', 10000)
+        hp.reload(wait_until='domcontentloaded'); until(lambda: hp.evaluate("document.querySelectorAll('#wCards .wcard').length") == 6, 10000); settle(hp)
+        hp.click('#wCards [data-w=pad]'); hp.wait_for_selector('#wPad', timeout=5000)
+        check('P27 the Scratch Pad saves by itself and keeps the text after a reload', hp.evaluate("document.getElementById('wPad').value") == 'Buy a spare key')
+        check('P32 World Clock: a name that is not a time zone is refused (Settings stays open), a real one shows with its name and time',
+              badzone[0] and 'not a time zone' in badzone[1] and hp.evaluate("(() => { const c = document.querySelector('#wCards [data-w=worldclock]'); return c.querySelector('.wc-h span').textContent === 'Aunt Mei' && /\\d:\\d\\d/.test(c.textContent) })()"), badzone)
+        hp.click('#wCards [data-w=weather]'); hp.wait_for_selector('#wBody .wwnow', timeout=5000)
+        check('P33 Weather, once turned on with a town, shows the forecast your server saved (27°C, Bengaluru) and credits Open-Meteo',
+              hp.evaluate("document.querySelector('#wBody .wwnow b').textContent") == '27°C' and 'Bengaluru, Karnataka' in hp.evaluate("document.getElementById('wBody').textContent") and hp.evaluate("!!document.querySelector('#wBody a[href=\"https://open-meteo.com/\"]')"))
+        hp.click('#wCards [data-w=quote]'); hp.wait_for_selector('#wQuoteNext', timeout=5000)
+        q1 = hp.evaluate("document.querySelector('#wBody blockquote').textContent"); hp.click('#wQuoteNext'); q2 = hp.evaluate("document.querySelector('#wBody blockquote').textContent")
+        check('P34 Quote of the Day shows a quote, and Another Quote shows a different one', len(q1) > 5 and q2 != q1 and hp.evaluate("document.activeElement.id") == 'wQuoteNext', (q1, q2))
+        hp.evaluate("document.getElementById('editBtn').click()"); hp.wait_for_selector('#toolbar:not([hidden])', timeout=10000)
+        hp.click('#toolbar [data-open=widgetsSheet]'); hp.wait_for_selector('#widgetsSheet[open]', timeout=5000)
+        hp.uncheck('#wShow'); hp.click('#saveWidgets'); until(lambda: not hp.evaluate("document.getElementById('widgetsSheet').open"), 10000)
+        hp.click('#doneBtn'); settle(hp)
+        off = hp.evaluate("[document.querySelectorAll('#wCards .wcard, #wDock .wdb').length, document.body.classList.contains('has-widgets'), !document.getElementById('clock').hidden]")
+        check('P38 Widgets > Show Widgets off hides every widget (the clock stays)', off == [0, False, True], off)
+        hp.evaluate("document.getElementById('editBtn').click()"); hp.wait_for_selector('#toolbar:not([hidden])', timeout=10000)
+        hp.click('#toolbar [data-open=widgetsSheet]'); hp.wait_for_selector('#widgetsSheet[open]', timeout=5000); hp.check('#wShow'); hp.click('#saveWidgets')
+        until(lambda: not hp.evaluate("document.getElementById('widgetsSheet').open"), 10000); hp.click('#doneBtn')
+        def home_bar(on):
+            hp.evaluate("document.getElementById('editBtn').click()"); hp.wait_for_selector('#toolbar:not([hidden])', timeout=10000)
+            hp.click('#toolbar [data-open=settingsSheet]'); hp.wait_for_selector('#settingsSheet[open]', timeout=5000)
+            (hp.check if on else hp.uncheck)('#sHomeBar')
+            with hp.expect_navigation(timeout=15000): hp.click('#saveSettings')   # the bar comes or goes with a reload
+            until(lambda: hp.evaluate("!!(window.HUB && HUB.state && 'homeBar' in HUB.state())"), 10000); settle(hp)
+            return hp.evaluate("[document.documentElement.hasAttribute('data-ix-bar'), HUB.state().homeBar]")
+        bar_on = home_bar(True); bar_off = home_bar(False)
+        check('P39 Home Settings > Show the Bar on the Home Page turns the bar on and off (the same setting as in Settings)', bar_on == [True, True] and bar_off == [False, False], (bar_on, bar_off))
+        hctx.close()
+        # P41: an open widget never sits on top of the cards (Glance and Expand, nine cards in two rows) or the dock, and the clock
+        # steps aside when there is no room for both (seen on the owner's screen: the panel lay over the cards, unreadable)
+        def placed(style, w, h, wid):
+            subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; $s = load_site(); $s['widgets']['style'] = '%s'; write_json(SITE_FILE, clean_site($s));" % (D, style)], check=True)
+            pc = b.new_context(user_agent=UA, viewport={'width': w, 'height': h}); pc.add_cookies(cookies); pc.route('**/*', handle); pc.add_init_script(TRACK_REQUESTS)
+            pc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}"); pp = pc.new_page(); pp.goto(B + '/web/home/', wait_until='domcontentloaded')
+            sel = '#wCards' if style == 'glance' else '#wDock'
+            until(lambda: pp.evaluate("document.querySelectorAll('%s [data-w]').length") == 9, 10000); settle(pp)
+            out = []
+            for x in wid:
+                pp.click('%s [data-w=%s]' % (sel, x)); pp.wait_for_selector('#wPanel:not([hidden])', timeout=5000); settle(pp)
+                out.append(pp.evaluate("(() => { const p = document.getElementById('wPanel').getBoundingClientRect(), a = document.querySelector('%s').getBoundingClientRect(), c = document.getElementById('clock'); "
+                                       "return (p.bottom <= a.top + 1 ? 1 : 0) + (p.top >= 0 ? 1 : 0) + (getComputedStyle(c).visibility === 'hidden' || c.getBoundingClientRect().bottom <= p.top + 8 ? 1 : 0) })()" % sel))
+                pp.click('#wClose')
+            pc.close(); return out
+        g = placed('glance', 1280, 800, ['quote', 'weather', 'today']); d = placed('dock', 1280, 700, ['weather', 'today'])
+        check('P41 an open widget sits above the cards or the dock (never on them), stays on screen, and the clock makes way when there is no room', g == [3, 3, 3] and d == [3, 3], (g, d))
+        # P40: the glass. The computer's "reduce transparency" (Windows: Transparency effects off) no longer turns it into a dark block;
+        # Home Settings > Glass > Tint decides: Light (see-through, the default), Dark, or Solid.
+        def glass(tint=None, reduce=False):
+            if tint: subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; $s = load_site(); $s['panel']['tint'] = '%s'; write_json(SITE_FILE, clean_site($s));" % (D, tint)], check=True)
+            gc = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); gc.add_cookies(cookies); gc.route('**/*', handle); gc.add_init_script(TRACK_REQUESTS)
+            gc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}"); gp = gc.new_page()
+            if reduce: gc.new_cdp_session(gp).send('Emulation.setEmulatedMedia', {'features': [{'name': 'prefers-reduced-transparency', 'value': 'reduce'}]}) if BROWSER == 'chromium' else None
+            gp.goto(B + '/web/home/', wait_until='domcontentloaded'); until(lambda: gp.evaluate("document.querySelectorAll('.wcard, .wdb').length > 0"), 10000); settle(gp)
+            el = '.wcard' if gp.evaluate("!!document.querySelector('.wcard')") else '#wDock'
+            r = gp.evaluate("(() => { const c = getComputedStyle(document.querySelector('%s')); const m = c.backgroundColor.match(/rgba?\\(([^)]+)\\)/)[1].split(',').map(Number); return [m[0], m[3] === undefined ? 1 : m[3], (c.backdropFilter || c.webkitBackdropFilter || 'none') !== 'none'] })()" % el)
+            gc.close(); return r
+        light_reduce = glass('light', reduce=True); dark = glass('dark'); solid = glass('solid'); glass('light')
+        check('P40 Glass Tint: Light stays see-through and blurred even when the computer asks to reduce transparency; Dark is a dark see-through tint; Solid is not see-through',
+              light_reduce[0] == 255 and light_reduce[1] < 0.5 and light_reduce[2] and dark[0] < 60 and dark[1] < 0.5 and dark[2] and solid[1] > 0.85 and not solid[2], (light_reduce, dark, solid))
+        # P35: a phone, logged in, all nine widgets in the Glass Dock: every dock button fits on the screen, and an open widget
+        # does not sit on top of the chips (on a short screen they make way)
+        subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; $s = load_site(); $s['widgets']['style'] = 'dock'; write_json(SITE_FILE, clean_site($s));" % D], check=True)
+        mctx = b.new_context(user_agent=UA, viewport={'width': 390, 'height': 700}); mctx.add_cookies(cookies); mctx.route('**/*', handle); mctx.add_init_script(TRACK_REQUESTS)
+        mctx.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}")
+        mp = mctx.new_page(); mp.goto(B + '/web/home/', wait_until='domcontentloaded'); until(lambda: mp.evaluate("document.querySelectorAll('#wDock .wdb').length") == 9, 10000); settle(mp)
+        fit = mp.evaluate("(() => { const d = document.getElementById('wDock'); return [d.scrollWidth <= d.clientWidth + 1, [...d.children].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth }) ] })()")
+        mp.click('#wDock [data-w=today]'); mp.wait_for_selector('#wQa', timeout=5000)
+        chips = mp.evaluate("getComputedStyle(document.getElementById('wChips')).visibility")
+        check('P35 on a phone all nine dock buttons fit on the screen, and an open widget does not cover the chips (they make way)', fit == [True, True] and chips == 'hidden', (fit, chips))
+        mctx.close()
+        # a visitor: the clock, no widgets, and nothing private in the page or asked of the server
+        vctx = b.new_context(user_agent=UA, viewport={'width': 390, 'height': 844}); vctx.route('**/*', handle); vctx.add_init_script(TRACK_REQUESTS)
+        vctx.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}")
+        vreq = []; vctx.on('request', lambda r: vreq.append(r.url.replace(B, '')))
+        vctx.on('request', lambda r: outside.append(r.url) if not r.url.startswith((B, 'data:', 'blob:')) else None)
+        vp = vctx.new_page(); vp.on('pageerror', lambda e: herr.append(str(e)[:200])); vp.goto(B + '/web/home/', wait_until='domcontentloaded'); settle(vp)
+        html = vp.content()
+        v = vp.evaluate("[window.PUB.widgets, !document.getElementById('clock').hidden, document.body.classList.contains('has-widgets'), document.documentElement.scrollWidth - innerWidth]")
+        asked = [u for u in vreq if any(k in u for k in ('/tasks/api.php', '/info/api.php', 'action=pad', 'tools-list.json'))]
+        check('P28 a visitor (on a phone) sees the clock and no widgets: no widget settings in the page, no Tasks, Info or Scratch Pad request, nothing scrolls sideways',
+              v[0] is None and v[1] and not v[2] and v[3] <= 1 and 'Lakeside Weekend' not in html and not asked, (v, asked))
+        check('P29 Home asks no other site for anything (logged in or not), with no page error', not outside and not herr, (outside[:3], herr[:2]))
+        vctx.close()
+        # P30-P31: Links Settings > Icons from Google (1.51). Off at first: a link with no icon saved on the server shows its letter,
+        # and the browser asks Google nothing (also not for an old saved service address). On: the browser asks the service.
+        def links_data(web):
+            code = ("require '%s/web/hub/core/lib/boot.php'; hub_write_guarded(hub_dir('links') . '/bookmarks.php', ['settings' => %s, 'tabs' => [['id' => 'daily', 'title' => 'Daily', "
+                    "'categories' => [['id' => 'c1', 'title' => 'News', 'col' => 0, 'links' => [['title' => 'Example', 'url' => 'https://example.org/'], "
+                    "['title' => 'Old Icon', 'url' => 'https://example.net/', 'icon' => 'https://www.google.com/s2/favicons?domain=example.net&sz=64']]]]]]]);") % (D, "['webIcons' => true]" if web else '[]')
+            subprocess.run(['php', '-r', code], check=True)
+        lctx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); lctx.route('**/*', handle); lctx.add_init_script(TRACK_REQUESTS)
+        lout = []; lctx.on('request', lambda r: lout.append(r.url) if not r.url.startswith((B, 'data:', 'blob:')) else None)
+        lp = lctx.new_page(); links_data(False); lp.goto(B + '/web/links/', wait_until='domcontentloaded'); lp.wait_for_selector('.ico', timeout=10000); settle(lp)
+        off = (lp.evaluate("[...document.querySelectorAll('.ico')].map(e => e.textContent + (e.querySelector('img') ? '+img' : ''))"), list(lout))
+        check('P30 Links: Icons from Google is off at first, so links without a saved icon show their letter and the browser asks Google nothing', off[0] == ['E', 'O'] and not off[1], off)
+        links_data(True); lout.clear(); lp.reload(wait_until='domcontentloaded'); lp.wait_for_selector('.ico', timeout=10000); settle(lp)
+        check('P31 ...turned on, the browser asks the favicon service for those icons', len([u for u in lout if u.startswith('https://www.google.com/s2/favicons')]) == 2, lout)
+        lctx.close()
         b.close()
 finally:
     php.terminate(); shutil.rmtree(D, ignore_errors=True)

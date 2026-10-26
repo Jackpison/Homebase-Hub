@@ -23,17 +23,25 @@ const r = await build({
 // WebAssembly that a library loads next to its own script (new URL('x.wasm', import.meta.url)): copied into assets/
 for (const w of ['pdfjs-dist/legacy/build/pdf.worker.min.mjs', '@neslinesli93/qpdf-wasm/dist/qpdf.wasm'])
   fs.copyFileSync(path.join(HERE, 'node_modules', w), path.join(A, path.basename(w)));
-// pdf.js's image decoders (JPEG 2000, JBIG2, colour profiles). Not its character maps (.bcmap) or standard fonts (.pfb): a site update may only
-// hold the file types the updater accepts (UP_EXT in update.php), and older sites refuse anything else. Without them pdf.js uses system fonts.
-// Not quickjs either: it runs scripts inside PDFs, which the tools switch off (isEvalSupported: false). Licence files get a .txt name.
+// pdf.js's image decoders (JPEG 2000, JBIG2, colour profiles), its character maps (.bcmap: Chinese, Japanese and Korean text) and its
+// standard fonts (.pfb, .ttf: PDFs that name a font without carrying it). The updater accepts .bcmap and .pfb since 1.47.1.
+// Not quickjs: it runs scripts inside PDFs, which the tools switch off (isEvalSupported: false). Licence files get a .txt name.
 fs.mkdirSync(path.join(A, 'vendor/pdfjs/wasm'), { recursive: true });
 for (const f of fs.readdirSync(path.join(HERE, 'node_modules/pdfjs-dist/wasm'))) if (!f.startsWith('quickjs-eval')) fs.copyFileSync(path.join(HERE, 'node_modules/pdfjs-dist/wasm', f), path.join(A, 'vendor/pdfjs/wasm', /\./.test(f) ? f : f + '.txt'));
 fs.copyFileSync(path.join(HERE, 'node_modules/pdfjs-dist/LICENSE'), path.join(A, 'vendor/pdfjs/LICENSE.txt'));
+for (const d of ['cmaps', 'standard_fonts']) {
+  fs.mkdirSync(path.join(A, 'vendor/pdfjs', d), { recursive: true });
+  for (const f of fs.readdirSync(path.join(HERE, 'node_modules/pdfjs-dist', d))) fs.copyFileSync(path.join(HERE, 'node_modules/pdfjs-dist', d, f), path.join(A, 'vendor/pdfjs', d, /\.(bcmap|pfb|ttf)$/.test(f) ? f : f + '.txt'));
+}
 fs.mkdirSync(path.join(A, 'vendor/tesseract'), { recursive: true });
 for (const f of ['tesseract.js/dist/worker.min.js', 'tesseract.js-core/tesseract-core-simd-lstm.wasm.js'])   // the SIMD core only: every current browser has WebAssembly SIMD
   fs.copyFileSync(path.join(HERE, 'node_modules', f), path.join(A, 'vendor/tesseract', path.basename(f)));
 for (const w of ['@jsquash/avif/codec/enc/avif_enc.wasm', 'onnxruntime-web/dist/ort-wasm-simd-threaded.wasm']) fs.copyFileSync(path.join(HERE, 'node_modules', w), path.join(A, path.basename(w)));
 for (const d of fs.readdirSync(path.join(HERE, 'static'))) if (d !== 'sw.js' && fs.statSync(path.join(HERE, 'static', d)).isDirectory()) fs.cpSync(path.join(HERE, 'static', d), path.join(A, d), { recursive: true });
+
+// the tool names for Home's Recent Tools widget (Home reads which tools you used from this browser, and their names from here)
+const LIST = JSON.parse(fs.readFileSync(path.join(HERE, 'src', 'tools.json'), 'utf8'));
+fs.writeFileSync(path.join(A, 'tools-list.json'), JSON.stringify({ tools: LIST.tools.map((t) => ({ id: t.id, name: t.name })) }) + '\n');
 
 // fingerprint of every file in assets/
 const files = []; (function walk(d) { for (const f of fs.readdirSync(d).sort()) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else files.push(p); } })(A);

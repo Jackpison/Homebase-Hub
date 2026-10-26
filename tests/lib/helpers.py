@@ -223,6 +223,53 @@ def browser_login(pg, base, pw=PW, timeout=15000):
     return said or 'not logged in'
 
 
+# Counts the page's own requests in flight (fetch and XMLHttpRequest). Add it with context.add_init_script(TRACK_REQUESTS)
+# before the pages load; settle() then knows when the data has arrived.
+TRACK_REQUESTS = """(() => { if (window.__inflightOn) return; window.__inflightOn = true; let n = 0;
+  const f = window.fetch; window.fetch = function () { n++; return f.apply(this, arguments).finally(() => { n--; }); };
+  const send = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send = function () { n++; this.addEventListener('loadend', () => { n--; }); return send.apply(this, arguments); };
+  Object.defineProperty(window, '__inflight', { get: () => n }); })()"""
+SETTLED = ("document.readyState === 'complete' && (window.__inflight || 0) === 0 && document.fonts.status === 'loaded' && "
+           "document.getAnimations().every(a => a.playState !== 'running' || !isFinite(a.effect.getTiming().iterations))")
+
+
+WATCH_DOM = """(() => { if (!window.__mutObs) { window.__lastMut = performance.now();
+  window.__mutObs = new MutationObserver(() => { window.__lastMut = performance.now(); });
+  window.__mutObs.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true }); }
+  window.__mark = performance.now(); })()"""
+
+
+def after(pg, action, quiet=250, timeout=15000):
+    """Does action() and waits until the page has reacted (something on it changed) and then stayed still for `quiet` ms.
+    For steps with no single result to wait for, such as a tool reading the file it was given. Returns False on timeout."""
+    pg.evaluate(WATCH_DOM); action()
+    return bool(until(lambda: pg.evaluate("window.__lastMut > window.__mark && performance.now() - window.__lastMut >= %d" % quiet), timeout, 50))
+
+
+def settle(pg, timeout=10000):
+    """Waits until the page has settled: loaded, no request of its own in flight (needs TRACK_REQUESTS), fonts loaded, and no
+    fade or slide still running (endless spinners do not count). True twice in a row, 150 ms apart. Returns False on timeout."""
+    end = time.time() + timeout / 1000; last = False
+    while time.time() < end:
+        try: ok = bool(pg.evaluate(SETTLED))
+        except Exception: ok = False
+        if ok and last: return True
+        last = ok; time.sleep(0.15)
+    return False
+
+
+def until(fn, timeout=10000, step=100):
+    """Calls fn() until it returns something true (returned) or the time is up (returns the last result). For waits whose
+    result a check reads next: a fixed pause either wastes time or is too short on a slow machine; this is neither."""
+    end = time.time() + timeout / 1000; r = None
+    while True:
+        try: r = fn()
+        except Exception: r = None
+        if r or time.time() > end: return r
+        time.sleep(step / 1000)
+
+
 def wait_js(pg, expr, timeout=15000, step=200):
     """Waits until a JavaScript expression is true in the page. Playwright's wait_for_function with a string runs eval
     inside the page, which the site's security policy refuses; evaluate is not affected. Survives a page reload."""
