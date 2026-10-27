@@ -14,6 +14,13 @@ const OUT = path.resolve(arg('--out', path.join(ROOT, 'build', 'tools-new')));
 const A = path.join(OUT, 'assets');
 fs.rmSync(A, { recursive: true, force: true }); fs.mkdirSync(A, { recursive: true });
 
+// The table of tool modules, from tools.json (1.60): one dynamic import per tool, so each tool stays its own file.
+{
+  const L = JSON.parse(fs.readFileSync(path.join(HERE, 'src', 'tools.json'), 'utf8')).tools, miss = L.filter((t) => !fs.existsSync(path.join(HERE, 'src', 'tools', t.id + '.js')));
+  if (miss.length) { console.error('build.mjs: no file src/tools/<id>.js for: ' + miss.map((t) => t.id).join(', ')); process.exit(1); }
+  fs.writeFileSync(path.join(HERE, 'src', 'load.gen.js'), '// Written by build.mjs from tools.json. Do not edit.\nexport default {\n' +
+    L.map((t) => `  '${t.id}': () => import('./tools/${t.id}.js'),`).join('\n') + '\n};\n');
+}
 const r = await build({
   entryPoints: [path.join(HERE, 'src', 'main.js')], bundle: true, splitting: true, format: 'esm', minify: true, target: ['es2021'],
   outdir: A, entryNames: 'app-[hash]', chunkNames: 't-[name]-[hash]', assetNames: '[name]-[hash]', legalComments: 'eof', metafile: true, logLevel: 'warning',
@@ -36,7 +43,8 @@ for (const d of ['cmaps', 'standard_fonts']) {
 fs.mkdirSync(path.join(A, 'vendor/tesseract'), { recursive: true });
 for (const f of ['tesseract.js/dist/worker.min.js', 'tesseract.js-core/tesseract-core-simd-lstm.wasm.js'])   // the SIMD core only: every current browser has WebAssembly SIMD
   fs.copyFileSync(path.join(HERE, 'node_modules', f), path.join(A, 'vendor/tesseract', path.basename(f)));
-for (const w of ['@jsquash/avif/codec/enc/avif_enc.wasm', 'onnxruntime-web/dist/ort-wasm-simd-threaded.wasm']) fs.copyFileSync(path.join(HERE, 'node_modules', w), path.join(A, path.basename(w)));
+// zxing_reader.wasm: the QR and Barcode Scanner (1.60). The scanner points the library here; by itself it would fetch it from a CDN.
+for (const w of ['@jsquash/avif/codec/enc/avif_enc.wasm', 'onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', 'zxing-wasm/dist/reader/zxing_reader.wasm']) fs.copyFileSync(path.join(HERE, 'node_modules', w), path.join(A, path.basename(w)));
 for (const d of fs.readdirSync(path.join(HERE, 'static'))) if (d !== 'sw.js' && fs.statSync(path.join(HERE, 'static', d)).isDirectory()) fs.cpSync(path.join(HERE, 'static', d), path.join(A, d), { recursive: true });
 
 // the tool names for Home's Recent Tools widget (Home reads which tools you used from this browser, and their names from here)

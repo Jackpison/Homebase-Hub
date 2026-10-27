@@ -1,51 +1,17 @@
 // Tools: the page around the tools. Sections, search, favourites, recently used, your own order, settings.
 // Every tool lives in src/tools/<id>.js and is loaded only when it is opened. The list of tools is src/tools.json, the one list the
 // app, the website's tool finder and the tests all read.
+import { presetsPanel } from './lib/presets.js';
+import LOAD from './load.gen.js';
 import DATA from './tools.json';
 import { icon } from './icons.js';
 import { h, button, seg, check, toast } from './ui.js';
 import * as st from './state.js';
 import './styles.css';
 
-// The tools that are built. Every id in tools.json gets a line here.
-const LOAD = {
-  'qr-generator': () => import('./tools/qr-generator.js'),
-  'favicon': () => import('./tools/favicon.js'),
-  'json-formatter': () => import('./tools/json-formatter.js'),
-  'text-tools': () => import('./tools/text-tools.js'),
-  'generators': () => import('./tools/generators.js'),
-  'hash-generator': () => import('./tools/hash-generator.js'),
-  'zip-creator': () => import('./tools/zip-creator.js'),
-  'img-rotate': () => import('./tools/img-rotate.js'),
-  'img-adjust': () => import('./tools/img-adjust.js'),
-  'img-watermark': () => import('./tools/img-watermark.js'),
-  'img-colors': () => import('./tools/img-colors.js'),
-  'img-beautify': () => import('./tools/img-beautify.js'),
-  'svg-png': () => import('./tools/svg-png.js'),
-  'img-base64': () => import('./tools/img-base64.js'),
-  'image-converter': () => import('./tools/image-converter.js'),
-  'image-compress': () => import('./tools/image-compress.js'),
-  'image-resize': () => import('./tools/image-resize.js'),
-  'bg-remove': () => import('./tools/bg-remove.js'),
-  'img-redact': () => import('./tools/img-redact.js'),
-  'id-photo': () => import('./tools/id-photo.js'),
-  'meme': () => import('./tools/meme.js'),
-  'image-crop': () => import('./tools/image-crop.js'),
-  'circle-crop': () => import('./tools/circle-crop.js'),
-  'collage': () => import('./tools/collage.js'),
-  'image-metadata': () => import('./tools/image-metadata.js'),
-  'pdf-split': () => import('./tools/pdf-split.js'),
-  'pdf-organize': () => import('./tools/pdf-organize.js'),
-  'pdf-sign': () => import('./tools/pdf-sign.js'),
-  'pdf-annotate': () => import('./tools/pdf-annotate.js'),
-  'pdf-protect': () => import('./tools/pdf-protect.js'),
-  'pdf-stamp': () => import('./tools/pdf-stamp.js'),
-  'pdf-text': () => import('./tools/pdf-text.js'),
-  'pdf-compress': () => import('./tools/pdf-compress.js'),
-  'pdf-merge': () => import('./tools/pdf-merge.js'),
-  'images-to-pdf': () => import('./tools/images-to-pdf.js'),
-  'pdf-to-images': () => import('./tools/pdf-to-images.js'),
-};
+// LOAD (each tool's module, loaded when it is opened) is written from tools.json by build.mjs into load.gen.js (1.60): adding a tool
+// is its line in tools.json and its file in tools/ (scripts/new-tool.py does both).
+
 
 const TOOLS = DATA.tools, CATS = DATA.categories;
 const BY = Object.fromEntries(TOOLS.map((t) => [t.id, t]));
@@ -72,9 +38,9 @@ function drawNav(route, cur) {
   const item = (href, ic, label, on, cls, n, open) => h('a', { href, class: 'ni ' + cls + (open ? ' open' : ''), 'aria-current': on ? 'page' : null, title: label },
     h('span', { class: 'nt' }, icon(ic)), h('span', { class: 'nl', text: label }), n != null ? h('span', { class: 'nb', text: String(n) }) : null);
   const sections = CATS.flatMap((c) => {
-    const here = cur && cur.cat === c.id, out = [item('#/s/' + c.id, c.icon, c.name, route === '#/s/' + c.id, 'c-' + c.id, count(c.id), here)];
-    if (here && side && !S.compact) out.push(h('ul', { class: 'nsub c-' + c.id }, visible(st.ordered(c.id, TOOLS.filter((t) => t.cat === c.id))).map((t) => h('li', {}, h('a', { href: '#/tool/' + t.id, class: 'nsi', 'aria-current': cur.id === t.id ? 'page' : null }, icon(t.icon), h('span', { text: t.name }))))));
-    return out;
+    // 1.60: a section is one line; its tools are on the page itself (the menu no longer unfolds a list under it)
+    const here = cur && cur.cat === c.id;
+    return [item('#/s/' + c.id, c.icon, c.name, route === '#/s/' + c.id, 'c-' + c.id, count(c.id), here)];
   });
   const collapse = side ? h('button', { type: 'button', class: 'ncollapse', 'aria-label': S.compact ? 'Expand the menu to show names' : 'Collapse the menu to icons', title: S.compact ? 'Expand the menu' : 'Collapse the menu', onClick: () => { st.setCompact(!S.compact); layout(); drawNav(route, cur); } }, icon('panel')) : null;
   nav.replaceChildren(...[
@@ -168,12 +134,13 @@ function pageSettings() {
   const S = st.state();
   const lay = seg('Layout', [['side', 'Side Menu'], ['tabs', 'Tabs on Top']], S.layout, (v) => { st.setLayout(v); layout(); route(); });
   const comp = check('Show icons only in the side menu', S.compact, (v) => { st.setCompact(v); layout(); drawNav(location.hash || '#/'); });
-  view.replaceChildren(heading('Tools Settings', 'These choices are kept in this browser. Light and dark follow the site.'),
+  view.replaceChildren(heading('Tools Settings', 'Layout and your data are kept in this browser; presets on your server. Light and dark follow the site.'),
     h('section', { class: 'panel' }, h('h2', { text: 'Layout' }), lay.el, comp.el, h('p', { class: 'hint', text: 'Phones always show the sections as tabs.' })),
     h('section', { class: 'panel' }, h('h2', { text: 'Your Data' }),
       h('div', { class: 'row' }, button('Clear Recently Used', { icon: 'clock', onClick: () => { st.clearRecent(); toast('Recently used is empty'); } }),
         button('Reset Tools', { icon: 'refresh', onClick: () => { if (confirm('Reset favourites, your order, hidden tools and the layout?')) { st.resetAll(); layout(); route(); toast('Tools reset'); } } })),
-      h('p', { class: 'hint', text: 'Files you open in a tool stay in your browser. Tools does not keep them.' })));
+      h('p', { class: 'hint', text: 'Files you open in a tool stay in your browser. Tools does not keep them.' })),
+    presetsPanel());
 }
 
 async function pageTool(id) {
