@@ -17,6 +17,12 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.53.8 | A new login window; visit counts at the end of the row, every 30 seconds; one Banks window in Cards; a full app icon |
+| 1.53.6 | No more surprise login box; one Holders window in Cards; tidier Settings windows |
+| 1.53.5 | One edit bar at the bottom on every page; the pencil keeps Edit This Page and Settings |
+| 1.53.2 | Tidier inside: one copy of the encryption and of the code that reaches other websites; nothing new to learn |
+| 1.53.1 | A check-up: security, dead code, speed and small fixes; nothing new to learn |
+| 1.53.0 | Links shows how often each link is opened; Home's refresh button no longer feels stuck; the characters are gone again |
 | 1.52.0 | Characters on Home: 22 little 3D characters that walk about, sit on the clock and do 20 activities and the Power Beam |
 | 1.51.3 | An open widget no longer lies on top of the cards in Glance and Expand |
 | 1.51.2 | Home's glass stays see-through when the computer reduces transparency, and a Tint choice: Light, Dark or Solid |
@@ -79,6 +85,109 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.53.8
+
+### Changed
+
+- **A new login window.** It shows your site's logo and "Log In to" your site's name, has an eye button to show the password while you type, one wide Log In button, and says right under the field when a password is wrong.
+- **Trust This Browser is no longer ticked by itself** (with two-step login, and when you approve a login in Telegram). Tick it when you want this browser remembered for 30 days.
+- **Links:** a link's visit count now sits at the end of its row, so the numbers line up.
+- **Links:** the same browser can count a link again after **30 seconds** (it was 30 minutes). Clicking again and again still adds only one.
+- **Installed app icon:** on a phone (Android and iPhone) the app icon now fills the whole shape with the yellow logo, without a dark border around a small icon.
+- **Cards Settings** looks like Links and Info Settings: Page, then Look with Text Sizes, Edit Bar and Column Order.
+- **Cards: one Banks window,** like Holders. Every bank your cards use, with its name, the link it opens and its number of cards. Renaming a bank moves its cards with it. Banks has its own icon now (it was the same as Add Card).
+
+### Fixed
+
+- **Cards:** the name boxes in Holders showed a cut-off highlight while you typed. They now get a clean border.
+
+---
+
+## 1.53.6
+
+### Fixed
+
+- **No surprise login box.** Pressing the pencil right after a page opened could show the login box although you were logged in (seen on Info). The page now waits a moment for the server's answer and asks for a login only if you are really logged out. This also covers the gear and other buttons.
+- **Cards:** the pencil menu no longer shows a line between Edit This Page and Cards Settings.
+
+### Changed
+
+- **Cards: one Holders window.** Add Holder and Edit Holders are now one button, **Holders**. It lists every holder with their number of cards. Rename one in place, delete one that has no cards, or add a new one at the bottom. Save keeps the changes; Cancel drops them.
+- **Links and Info Settings:** a **Look** section with Text Sizes (a small Change button) and Edit Bar, each with a line of help. Info's fields are a softer grey instead of black.
+- **Tasks Settings:** three sections (General, When the Page Opens, Look), Edit Bar in Look, a short help line under a field, and softer fields.
+
+---
+
+## 1.53.5
+
+### Changed
+
+- **The pencil is simpler.** On Links, Info, Cards and Tasks it now has two items: Edit This Page and the page's Settings. Everything else moved to the edit bar.
+- **One edit bar on every page.** While you edit, the page's tools sit in one bar at the bottom, the same as Home's: Links (Colors, Fetch Icons, Import Bookmarks), Info (Export), Cards (Add Card, Add Holder, Edit Holders, Edit Banks, Export) and Tasks (Add Task, Export), then the page's Settings and the round Done button.
+- **Cards and Tasks:** Edit This Page shows the edit bar. Done hides it again.
+- **Settings:** the pencil is gone from the Settings page, where there was nothing to edit.
+
+### New
+
+- **Edit Bar** in each page's Settings (Home, Links, Info, Cards, Tasks): Icons Only (the name shows when you point at an icon) or Icons and Text. Phones always show icons.
+
+---
+
+## 1.53.2
+
+### Tidier
+
+- **Encrypted tabs:** Links, Info and Settings each carried their own copy of the encryption code. They now share one. Tabs you encrypted before open exactly as they did; a new test opens tabs made by the old code to prove it.
+- **Reaching other websites:** Home (background pictures) and Links (icons and titles) each had their own code for this. They now share one, with the same checks: public internet only, every redirect checked, size limits kept.
+
+### Safer
+
+- **Links:** when a website's https certificate cannot be checked, an icon or title is fetched once more without checking it (some hosts ship no certificate list). That second try is now never made for an address that carries a key or token.
+
+---
+
+## 1.53.1
+
+### Fixed
+
+- **Home:** with no site logo, the icon you get when adding Home to an iPhone's home screen was the small 64 px tab icon. It is the sharp 180 px icon again.
+- **Settings:** "webwebsite password" now reads "website password" (three places).
+- **Links:** when you encrypt a tab, its links' visit counts are removed at once, so their addresses never stay readable on the server.
+
+### Faster
+
+- **Settings opens lighter.** After an update, What's New on the Overview now loads only the new version's notes (about 1.5 KB instead of 150 KB); the full Changelog loads when you open it. Opening Settings also asked for the Overview twice at once; now once.
+
+### Safer
+
+- **Home:** the background's "it was shown" call accepts only the page's own request, so another website cannot send it from a visitor's browser.
+- Checked: every action that changes anything needs your login and the security token; pages escape everything they show; the login cookie is protected; no known problem in any bundled library.
+
+### Under the hood
+
+- Unused code removed from Cards, Home, Info, Links, Settings, the bar and three Tools.
+- Stricter automatic checks, so dead code and some mistakes are caught before a release.
+
+---
+
+## 1.53.0
+
+### Links
+
+- **Visit counts.** Every link shows how often it was opened, as a small number next to its name. Clicks by anyone who opens your Links count; only you see the numbers.
+- **Links Settings > Show Visit Counts** is on at first. Turned off, it only hides the numbers: the clicks are still counted, so they are all there when you turn it back on.
+- One browser counts once per link every 30 minutes, so nobody can push a number up by clicking again and again. Only your own links can be counted.
+- A link keeps its count when you move it; a link whose address you change starts again from 0. Links in encrypted tabs are never counted, and visitors never count the links of private tabs.
+- A backup of the whole of Links includes the counts.
+
+### Home
+
+- **The refresh button no longer feels stuck.** The next background (and a video's still picture) is fetched soon after one appears, so a press usually swaps at once. If the next one is still on its way, the press waits for it instead of starting a new download, and pressing again does not start over. The picture dims a little at once so you see the press took. If nothing arrives, it tries two others and the button is free again within about 18 seconds.
+- **The characters are gone again.** They did not fit the clean dashboard look. Their files are removed when you update; Go Back to 1.52 brings them back.
+- Home's old copy of its links (moved to Links in 1.51) is removed. A site that updates straight from 1.50 still gets its links moved to Links first.
 
 ---
 

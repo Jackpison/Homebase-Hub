@@ -222,68 +222,22 @@ const HF=(u,o)=>window.HUB?HUB.fetch(u,o):fetch(u,o);   // the site's fetch: lon
    browser. The key is random; the server only keeps it wrapped with a key made from your encryption passphrase (PBKDF2-SHA256, 600,000 rounds),
    so the server, its earlier versions and backup files cannot read the tab. The open key lives in this page's memory, and (so a reload
    doesn't ask again) in this browser's IndexedDB under a device key that can't be read out; logging out or Lock deletes it. */
-const ENC = 'enc1:', CAN_ENC = !!(window.isSecureContext && window.crypto && crypto.subtle);
+const V = window.HubVault, CAN_ENC = V.ok();   // the shared encryption (shell.js, section 14)
 const KEEPK = 'links-keep';   // "keep unlocked on this device": on unless turned off in the unlock box
 const keepOn = () => { try { return localStorage.getItem(KEEPK) !== '0'; } catch { return true; } };
 const setKeep = on => { try { on ? localStorage.removeItem(KEEPK) : localStorage.setItem(KEEPK, '0'); } catch {} };
 let KEY = null;
-const te = new TextEncoder(), td = new TextDecoder();
-const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
-const ub64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+const b64 = V.b64;
 const vault = () => (S.data.settings && S.data.settings.vault && S.data.settings.vault.wrap) ? S.data.settings.vault : null;
-async function kek(pass, salt, iter) {
-  const base = await crypto.subtle.importKey('raw', te.encode(pass), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-}
-async function wrapKey(raw, pass) {
-  const salt = rnd(16), iter = 600000, iv = rnd(12), k = await kek(pass, salt, iter);
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, raw));
-  const w = new Uint8Array(12 + ct.length); w.set(iv); w.set(ct, 12);
-  return { v: 1, salt: b64(salt), iter, wrap: b64(w), login: true };
-}
-const normRec = s => String(s).replace(/[\s-]/g, '').toUpperCase();   // a recovery code may be typed with dashes, spaces or small letters
-async function unwrapOne(x, pass) {
-  try {
-    const w = ub64(x.wrap), k = await kek(pass, ub64(x.salt), x.iter);
-    return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: w.subarray(0, 12) }, k, w.subarray(12)));
-  } catch { return null; }
-}
-async function unwrapKey(v, pass) {   // the raw key, or null when the password (or the recovery key) doesn't fit
-  return (await unwrapOne(v, pass)) || (v.rec ? await unwrapOne(v.rec, normRec(pass)) : null);
-}
-const useKey = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);   // not extractable
-async function seal(text) {
-  const iv = rnd(12), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, KEY, te.encode(text)));
-  const w = new Uint8Array(12 + ct.length); w.set(iv); w.set(ct, 12);
-  return ENC + b64(w);
-}
-async function unseal(s) {
-  const w = ub64(s.slice(ENC.length));
-  return td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: w.subarray(0, 12) }, KEY, w.subarray(12)));
-}
+const wrapKey = (raw, pass) => V.wrap(raw, pass, true);
+const unwrapKey = V.unwrap;   // the raw key, or null when the password (or the recovery key) doesn't fit
+const useKey = raw => V.useKey(raw);
+const seal = text => V.seal(KEY, text);
+const unseal = s => V.unseal(KEY, s);
 // "Keep unlocked on this device": the same IndexedDB Info uses (its own record), deleted when you log out or press Lock.
-function devDb() {
-  return new Promise((res, rej) => { const q = indexedDB.open('hub-vault', 1);
-    q.onupgradeneeded = () => q.result.createObjectStore('k'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); q.onblocked = () => rej(0); });
-}
-async function devOp(mode, fn) {
-  const db = await devDb();
-  try { return await new Promise((res, rej) => { const t = db.transaction('k', mode), q = fn(t.objectStore('k')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }); }
-  finally { db.close(); }
-}
-async function devSave(raw) {
-  try {
-    const dk = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']), iv = rnd(12);
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, dk, raw));
-    await devOp('readwrite', st => st.put({ dk, iv, ct }, 'links'));
-  } catch {}
-}
-async function devLoad() {
-  try { const r = await devOp('readonly', st => st.get('links')); if (!r || !r.dk) return null;
-    return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: r.iv }, r.dk, r.ct)); } catch { return null; }
-}
-const devClear = () => devOp('readwrite', st => st.delete('links')).catch(() => {});
+const devSave = raw => V.devSave('links', raw);
+const devLoad = () => V.devLoad('links');
+const devClear = () => V.devForget('links');
 // What the server sent: tabs with "enc" become locked tabs (marked at once, so the page can draw; their text is opened afterwards).
 function markEnc() {
   for (const t of S.data.tabs) {
@@ -458,6 +412,7 @@ async function load() {
   }
   S.auth = !!j.auth; S.setup = !!j.setup; S.locked = !!j.locked; S.rev = j.rev || '';
   S.data = normalize(j.data, !S.auth);
+  S.visits = S.auth && j.visits && typeof j.visits === 'object' ? j.visits : {};   // visit counts: only you get them
   const enc = markEnc(), mine = S.data;
   try {
     if (!S.auth && !S.locked) localStorage.setItem('bm-cache', JSON.stringify(j.data));
@@ -618,7 +573,7 @@ function openImport() {
   if (!S.auth) return toast('Log in to import bookmarks.', true);
   importer ||= new Promise((ok, no) => {
     const s = document.createElement('script');
-    s.src = 'assets/links-import.js?v=1.52.0';
+    s.src = 'assets/links-import.js?v=1.53.8';
     s.onload = () => window.LinksImport ? ok(window.LinksImport) : no(new Error('The importer did not start.'));
     s.onerror = () => no(new Error('Could not load the importer. Check your connection and try again.'));
     document.head.append(s);
@@ -751,9 +706,10 @@ function renderCategory(t, cat, q, multi) {
       continue;
     }
     ul.append(li = h('li', { class: 'row', 'data-i': i }, dragHandle(),
-      h('a', { class: 'main', href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: l.url },
+      h('a', { class: 'main', href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: l.url, 'data-u': t.encrypted ? null : l.url },
         linkIcon(l, t.encrypted), h('span', { class: 't' }, l.title)),
-      (l.extra || []).map(x => h('a', { class: 'extra', href: safeUrl(x.url), target: '_blank', rel: 'noopener noreferrer', title: x.url }, x.title)),
+      (l.extra || []).map(x => h('a', { class: 'extra', href: safeUrl(x.url), target: '_blank', rel: 'noopener noreferrer', title: x.url, 'data-u': t.encrypted ? null : x.url }, x.title)),
+      t.encrypted ? null : visitBadge(l.url),   // at the end of the row, so the numbers line up (1.53.8)
       h('div', { class: 'ctrl' },
         ib('up', 'Move up', () => move(cat.links, i, -1) && persist('Moved')),
         ib('down', 'Move Down', () => move(cat.links, i, 1) && persist('Moved')),
@@ -770,6 +726,34 @@ function renderCategory(t, cat, q, multi) {
   head.addEventListener('pointerdown', e => startDrag(e, t, cat, sec));
   return sec;
 }
+
+/* ---------- visit counts (1.53) ----------
+   Every click on a link counts on your server (also a visitor's, once per browser per link every 30 seconds); only you see
+   the numbers. Links Settings > Show Visit Counts (on at first) only hides them. Links in encrypted tabs are never counted. */
+const showVisits = () => S.auth && (S.data.settings || {}).visitCounts !== false;
+const fmtVisits = n => n >= 10000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n);
+function visitBadge(url) {
+  const n = (S.visits || {})[url] | 0;
+  if (!showVisits() || !n) return null;
+  return h('span', { class: 'vc', 'data-vu': url, title: `Opened ${n} time${n === 1 ? '' : 's'}`, 'aria-label': `${n} visit${n === 1 ? '' : 's'}` }, fmtVisits(n));
+}
+function countVisit(a) {
+  const url = a.dataset.u; if (!url || S.editing) return;
+  // a plain request (the link opens in a new tab, so this page stays): Firefox leaves the login cookie off keep-alive requests,
+  // and the site's own fetch would retry, which counts as a second click
+  fetch(`${API}?action=visit`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'bookmarks' }, body: JSON.stringify({ url }) })
+    .then(r => r.json()).then(j => {
+      if (!j || !j.counted || !S.auth || !j.count) return;
+      S.visits[url] = j.count;
+      document.querySelectorAll('a.main[data-u]').forEach(m => {
+        if (m.dataset.u !== url) return;
+        const row = m.closest('.row'), old = row.querySelector('.vc'), b = visitBadge(url);
+        if (old) old.remove(); if (b) { const c = row.querySelector('.ctrl'); c ? row.insertBefore(b, c) : row.append(b); }
+      });
+    }).catch(() => {});
+}
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('.links a[data-u]'); if (a) countVisit(a); });
+document.addEventListener('auxclick', e => { if (e.button !== 1) return; const a = e.target.closest && e.target.closest('.links a[data-u]'); if (a) countVisit(a); });   // the middle button opens a new tab
 
 function render() {
   if (drag && drag.started && !drag.allowRender) return; // redraw after the drop instead
@@ -1057,7 +1041,7 @@ function openLink(cat, i) {
   S.data.tabs.forEach(t => sel.append(h('optgroup', { label: t.title },
     t.categories.map(c => h('option', { value: c.id, selected: c === cat }, c.title)))));
   $('#linkErr').textContent = '';
-  nameAuto = null; titleSeq++; titleUrl = '';
+  titleSeq++; titleUrl = '';
   $('#lTitleFetch').disabled = false; $('#lTitleFetch').textContent = 'Get Title';
   $('#lTitle').placeholder = 'Filled in from the page title';
   $('#linkDlg').showModal(); (i >= 0 ? $('#lTitle') : $('#lUrl')).focus();
@@ -1066,7 +1050,7 @@ $('#lIcon').addEventListener('change', showIconPreview);
 // Name from the address (instant guess), then the real page title from the server
 const nameGuess = url => { const d = host(url).replace(/^www\./, ''); return d ? d.split('.')[0].replace(/^./, c => c.toUpperCase()) : ''; };
 const fetchTitle = url => api('title', { url: safeUrl(url) }).then(j => j.title);
-let nameAuto = null, titleSeq = 0, titleUrl = ''; // the box stays empty while loading, so your typing is never mixed in
+let titleSeq = 0, titleUrl = ''; // the box stays empty while loading, so your typing is never mixed in
 function autoTitle(force) {
   const url = $('#lUrl').value.trim(), name = $('#lTitle');
   if (!url || !isWeb(safeUrl(url))) return;
@@ -1076,11 +1060,11 @@ function autoTitle(force) {
   name.placeholder = 'Getting the page title…'; btn.disabled = true; btn.textContent = 'Getting…';
   fetchTitle(url).then(t => {
     if (seq !== titleSeq || !$('#linkDlg').open) return;
-    if (force || !name.value.trim()) { name.value = nameAuto = t; if (document.activeElement === name) name.select(); }
+    if (force || !name.value.trim()) { name.value = t; if (document.activeElement === name) name.select(); }
   }).catch(err => {
     if (seq !== titleSeq || !$('#linkDlg').open) return;
     if (force) $('#linkErr').textContent = err.message;
-    else if (!name.value.trim()) name.value = nameAuto = nameGuess(url); // the site hid its title: use the domain
+    else if (!name.value.trim()) name.value = nameGuess(url); // the site hid its title: use the domain
   }).finally(() => {
     if (seq !== titleSeq) return;
     titleUrl = ''; btn.disabled = false; btn.textContent = 'Get Title'; name.placeholder = 'Filled in from the page title';
@@ -1210,6 +1194,7 @@ function readSettingsForm() {
   draft.title = $('#sTitle').value.trim();
   draft.private = $('#sPrivate').checked;
   draft.webIcons = $('#sWebIcons').checked;
+  draft.visitCounts = $('#sVisits').checked;
   applyLook(draft);
 }
 // Text Sizes lives inside Settings: close it, then open the sizes
@@ -1219,6 +1204,7 @@ $('#settingsBtn').onclick = () => {
   $('#sTitle').value = draft.title || '';
   $('#sPrivate').checked = !!draft.private;
   $('#sWebIcons').checked = !!draft.webIcons;
+  $('#sVisits').checked = draft.visitCounts !== false;
   readSettingsForm(); $('#setErr').textContent = '';
   $('#setDlg').showModal();
 };

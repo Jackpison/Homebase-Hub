@@ -7,7 +7,7 @@
  * See the GNU General Public License (the LICENSE file) for more details.
  */
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.52.0" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.53.8" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
@@ -58,6 +58,8 @@
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
     down: 'M12 5v14M6 13l6 6 6-6',
     eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+    eyeoff: 'M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6',
+    bank: 'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18',
     pages: 'M4 5h7v7H4zM13 5h7v4h-7zM13 11h7v8h-7zM4 14h7v5H4z',
     edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
     check: 'M5 12l5 5L20 7',
@@ -70,7 +72,8 @@
     file: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
     user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
     card: 'M3 6h18v13H3zM3 10h18M7 15h4',
-    back: 'M15 6l-6 6 6 6'
+    back: 'M15 6l-6 6 6 6',
+    grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'
   };
   /* the theme button shows what it switches to: a sun in dark mode, a moon in light mode; its tooltip says the same */
   function themeIcon() { return svg(themeNow() === 'light' ? ICON.moon : ICON.sun); }
@@ -273,7 +276,7 @@
     t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 3200);
   }
   function remember(st) {
-    var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'tz'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
+    var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'editBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'tz'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
     keep.adm = !!st.admin;   // only a hint so the bar draws the right icons straight away; the server decides what is allowed
     ls.set('hub-state', JSON.stringify(keep));
   }
@@ -287,22 +290,22 @@
   /* ---------- 3. page contract: the pencil menu is built from what each page marks ----------
      A page marks its own controls with data-hub="toggle | item | done | logout | hide" (see shell.css and README),
      so adding an option to a page never means touching this file. */
-  var HAS_EDIT = true;
+  var HAS_EDIT = APP !== 'settings';   // Settings has nothing to edit: no pencil there (1.53.5)
   /* options a page has no buttons for (Tools is a separate app): [label, icon, action] */
   var EXTRA = { tools: [{ label: 'Tools Settings', icon: ICON.gear, run: function () { location.hash = '#/settings'; } }] }[APP] || [];
   var q1 = function (kind) { return document.querySelector('[data-hub="' + kind + '"]'); };
   function hubItems() {
     return [].slice.call(document.querySelectorAll('[data-hub="item"]')).map(function (el, i) {
       return { el: el, label: el.getAttribute('data-hub-label') || el.textContent.trim(), group: el.getAttribute('data-hub-group') || '', order: +(el.getAttribute('data-hub-order') || 0), i: i,
-               icon: ICON[el.getAttribute('data-hub-icon')] || '', sep: el.hasAttribute('data-hub-sep') };
+               icon: ICON[el.getAttribute('data-hub-icon')] || '', sep: el.hasAttribute('data-hub-sep'), main: el.hasAttribute('data-hub-main') };
     }).sort(function (a, b) { return a.order - b.order || a.i - b.i; });
   }
   /* Menu entries for the page's items. Items sharing a data-hub-group fold into one entry ("Edit...", "Export...") that opens a short list. */
-  function itemEntries(anchor, t) {
+  function itemEntries(anchor, t, mainOnly) {
     var out = [], groups = {};
-    hubItems().forEach(function (it) {
+    hubItems().filter(function (it) { return !mainOnly || it.main; }).forEach(function (it) {
       var run = function () { if (t && !editing()) startEdit(it.label); else it.el.click(); };
-      if (it.sep) out.push({ sep: true });
+      if (it.sep && !mainOnly) out.push({ sep: true });   // the two-item pencil menu has no lines
       if (!it.group) { out.push({ label: it.label, icon: it.icon, run: run }); return; }
       var g = groups[it.group];
       if (!g) {
@@ -319,23 +322,109 @@
     try { sessionStorage.setItem('hub-after', 'edit'); if (thenLabel) sessionStorage.setItem('hub-then', thenLabel); } catch (x) {}
     location.reload();
   }
+  /* Cards and Tasks have no edit mode of their own: there, editing only shows the edit bar */
+  var ownEdit = function () { return !q1('toggle') && hubItems().some(function (it) { return !it.main; }); };
+  var canEdit = function () { return !!q1('toggle') || ownEdit(); };
+  function doneEdit() { var d = q1('done'); if (d) d.click(); else document.body.classList.remove('editing'); }
   function startEdit(thenLabel) {
-    var t = q1('toggle'); if (!t) return;
+    if (S.admin === undefined) return whenKnown(function () { if (S.admin !== undefined) startEdit(thenLabel); });
+    var t = q1('toggle'); if (!canEdit()) return;
     if (!S.admin) { login().then(function () { afterLogin(thenLabel); }, function () {}); return; }
-    if (!editing()) t.click();
+    if (!editing()) { if (t) t.click(); else document.body.classList.add('editing'); }
     if (thenLabel) setTimeout(function () { runItem(thenLabel); }, 450);
   }
   function runItem(label) { hubItems().some(function (it) { if (it.label === label) { it.el.click(); return true; } }); }
+  /* The pencil menu: Edit This Page and the page's own Settings (data-hub-main). Everything else is on the edit bar (3b). */
   function editMenu(anchor) {
     var items = [], t = q1('toggle');
-    if (t) items.push(editing()
-      ? { label: 'Done Editing', icon: ICON.check, accent: true, run: function () { var d = q1('done'); if (d) d.click(); } }
+    if (canEdit()) items.push(editing()
+      ? { label: 'Done Editing', icon: ICON.check, accent: true, run: doneEdit }
       : { label: 'Edit This Page', icon: ICON.edit, run: function () { startEdit(); } });
-    itemEntries(anchor, t).forEach(function (x) { items.push(x); });
+    itemEntries(anchor, t, true).forEach(function (x) { items.push(x); });
     EXTRA.forEach(function (x) { items.push(x); });
     if (!items.length) { toast('There is nothing to edit on this page.'); return; }
     popMenu(anchor, items);
   }
+
+
+  /* ---------- 3b. the edit bar (1.53.5): while a page is being edited, its tools sit in one pill at the bottom, the same on
+     every page (Home's look). The page's own items in order, its Settings last, then Done. A page's old bar is marked
+     data-hub-ebar and hidden (html[data-ix-ebar] in shell.css); its data-hub-hint is said once per visit when editing starts.
+     Each page's Settings chooses Icons Only or Icons and Text: a select marked data-ix-editbar, saved with that dialog's
+     data-ix-save button into the site setting editBar ({links: 'text'}; icons is the default). Phones always show icons. */
+  H.setAttribute('data-ix-ebar', '');
+  var editBarMode = function () { return S.editBar && S.editBar[APP] === 'text' ? 'text' : 'icons'; };
+  var ebarKey = '', ebarEnts = [], ebarWas = false;
+  function barEntries() {
+    var all = hubItems(), out = [], groups = {};
+    all.filter(function (it) { return !it.main; }).concat(all.filter(function (it) { return it.main; })).forEach(function (it) {
+      var run = function () { it.el.click(); };
+      if (!it.group) { out.push({ label: it.label, icon: it.icon, run: run }); return; }
+      var g = groups[it.group];
+      if (!g) { g = groups[it.group] = { label: it.group, icon: it.icon, sub: [] }; g.run = function (btn) { popMenu(btn, g.sub); }; out.push(g); }
+      g.sub.push({ label: it.label, icon: it.icon, run: run });
+    });
+    return out;
+  }
+  function drawEditBar() {
+    var el = document.getElementById('ix-ebar'), on = editing() && HAS_EDIT;
+    if (on && !ebarWas) {   // editing just started: the page's hint, once per visit
+      var hn = document.querySelector('[data-hub-hint]'), hk = 'hub-hint-' + APP;
+      try { if (hn && !sessionStorage.getItem(hk)) { sessionStorage.setItem(hk, '1'); toast(hn.getAttribute('data-hub-hint')); } } catch (e) {}
+    }
+    ebarWas = on;
+    if (!on) { if (el) el.hidden = true; var tp = document.getElementById('ix-ebtip'); if (tp) tp.remove(); return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'ix-ebar'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Edit Tools');
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        if (b.hasAttribute('data-ix-done')) { closePop(); return doneEdit(); }
+        var it = ebarEnts[+b.getAttribute('data-i')]; if (it) it.run(b);
+      });
+      var tip = function (e) {   // the name above a button (Icons Only; with text, only where the text is hidden)
+        var t = document.getElementById('ix-ebtip'), bt = e.type === 'mouseout' || e.type === 'focusout' ? null : e.target.closest('.ix-eb');
+        var lb = bt && bt.querySelector('.ix-ebl');
+        if (!bt || (lb && lb.offsetWidth)) { if (t) t.remove(); return; }
+        if (!t) { t = document.createElement('div'); t.id = 'ix-ebtip'; t.setAttribute('aria-hidden', 'true'); document.body.appendChild(t); }
+        t.textContent = bt.getAttribute('data-tip');
+        var r = bt.getBoundingClientRect();
+        t.style.top = (r.top - t.offsetHeight - 10) + 'px';
+        t.style.left = Math.max(8, Math.min(innerWidth - t.offsetWidth - 8, r.left + r.width / 2 - t.offsetWidth / 2)) + 'px';
+      };
+      ['mouseover', 'mouseout', 'focusin', 'focusout'].forEach(function (k) { el.addEventListener(k, tip); });
+      document.body.appendChild(el);
+    }
+    ebarEnts = barEntries();
+    var mode = editBarMode(), key = mode + '|' + ebarEnts.map(function (x) { return x.label; }).join('|');
+    if (key !== ebarKey) {
+      ebarKey = key; el.className = mode === 'text' ? 'ix-ebar-text' : '';
+      el.innerHTML = ebarEnts.map(function (x, i) {
+        return '<button type="button" class="ix-eb" data-i="' + i + '" aria-label="' + esc(x.label) + '" data-tip="' + esc(x.label) + '">' + svg(x.icon || ICON.edit) +
+          '<span class="ix-ebl">' + esc(x.label) + '</span></button>';
+      }).join('') + (ebarEnts.length ? '<span class="ix-ebsep" aria-hidden="true"></span>' : '') +
+        '<button type="button" class="ix-eb ix-ebdone" data-ix-done aria-label="Done" data-tip="Done">' + svg(ICON.check) + '</button>';
+    }
+    el.hidden = false;
+  }
+  /* the Edit Bar choice in the page's Settings: shown when the dialog opens, saved with its Save button */
+  function editBarPick() { [].forEach.call(document.querySelectorAll('[data-ix-editbar]'), function (s) { s.value = editBarMode(); }); }
+  function watchEditBarPick() {
+    [].forEach.call(document.querySelectorAll('[data-ix-editbar]'), function (s) {
+      var d = s.closest('dialog'); if (!d || d._ixEb) return; d._ixEb = true;
+      new MutationObserver(function () { if (d.open) editBarPick(); }).observe(d, { attributes: true, attributeFilter: ['open'] });
+    });
+    editBarPick();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-ix-save]'), d = b && b.closest('dialog'), sel = d && d.querySelector('[data-ix-editbar]');
+    if (!sel || !S.admin || sel.value === editBarMode()) return;
+    var eb = {}; Object.keys(S.editBar || {}).forEach(function (k) { eb[k] = S.editBar[k]; });
+    if (sel.value === 'text') eb[APP] = 'text'; else delete eb[APP];
+    api('settings', { settings: { editBar: eb } }).then(function (j) {
+      if (!j.ok || !j.state) { toast(j.error || 'The Edit Bar choice could not be saved.'); return; }
+      S.editBar = j.state.editBar; remember(S); ebarKey = ''; drawEditBar();
+    }).catch(function () { toast('The Edit Bar choice could not be saved.'); });
+  }, true);
 
   /* ---------- 4. the bar: three styles, each with its own layout ----------
      top:  logo, pages, search box, theme, pencil, Backup, gear. It slides away while you scroll down (4b).
@@ -409,17 +498,17 @@
     c.appendChild(b);
   }
   function cornerMenu(b) {
-    if (S.admin === undefined) { refresh().then(function () { cornerMenu(b); }); return; }
+    if (S.admin === undefined) return whenKnown(function () { if (S.admin !== undefined) cornerMenu(b); });
     if (!S.admin) { login().then(function () { location.reload(); }, function () {}); return; }
     var t = q1('toggle'), items = [];
-    if (t) items.push(editing() ? { label: 'Done Editing', icon: ICON.check, accent: true, run: function () { var d = q1('done'); if (d) d.click(); } } : { label: 'Edit This Page', icon: ICON.edit, run: function () { startEdit(); } });
-    itemEntries(b, t).forEach(function (x) { items.push(x); });
+    if (canEdit()) items.push(editing() ? { label: 'Done Editing', icon: ICON.check, accent: true, run: doneEdit } : { label: 'Edit This Page', icon: ICON.edit, run: function () { startEdit(); } });
+    itemEntries(b, t, true).forEach(function (x) { items.push(x); });
     items.push({ sep: true });
     pages().filter(function (p) { return p[0] !== APP; }).forEach(function (p) { items.push({ label: p[1], icon: p[3], run: function () { location.href = p[2]; } }); });
     items.push({ sep: true }, { label: 'Settings', icon: ICON.gear, run: function () { settings(); } }, { label: 'Log Out', icon: ICON.out, danger: true, run: logout });
     popMenu(b, items, { corner: true });
   }
-  function markEditing() { var b = document.getElementById('ix-editb'); if (b) b.classList.toggle('on', editing()); }
+  function markEditing() { var b = document.getElementById('ix-editb'); if (b) b.classList.toggle('on', editing()); drawEditBar(); }
   /* The Backup icon is green, and red while a backup is due (Backup > Remind me every). Clicking it turns it green again
      for a day; exporting a full backup starts the countdown over. */
   function backupDue() {
@@ -841,16 +930,30 @@
   var loginWait = null;
   function login(reason) {
     if (S.admin) return Promise.resolve();
+    if (S.admin === undefined) return refresh().then(function () { return S.admin ? undefined : S.admin === undefined ? loginBox(reason) : login(reason); });   // not known yet: ask the server first
+    return loginBox(reason);
+  }
+  function loginBox(reason) {
     return new Promise(function (res, rej) {
       if (loginWait) loginWait.reject();
       loginWait = { resolve: res, reject: rej };
       if (S.setup) return setupForm();
-      openDlg('<div class="ix-ico">' + svg(ICON.lock) + '</div><h2>Welcome!</h2>' +
-        (reason ? '<p>' + esc(reason) + '</p>' : '') +
-        '<form id="ix-lf"><label for="ix-pw">Password</label><input type="password" id="ix-pw" autocomplete="current-password" autofocus>' +
+      /* 1.53.8: the site's logo and name, a password that can be shown, one wide Log In button. Trust This Browser starts off. */
+      openDlg('<div class="ix-lhead"><img class="ix-llogo" alt="" src="' + esc(S.logo ? ROOT + S.logo : CORE + 'assets/brand/logo-192.png') + '">' +
+        '<h2>Log In to ' + esc(S.siteName || 'Homebase Hub') + '</h2><p>' + esc(reason || 'Your website password opens editing and your private pages.') + '</p></div>' +
+        '<form id="ix-lf"><label for="ix-pw">Password</label><div class="ix-pwrap"><input type="password" id="ix-pw" autocomplete="current-password" autofocus>' +
+          '<button type="button" class="ix-eye" id="ix-eye" aria-label="Show Password" aria-pressed="false" title="Show Password">' + svg(ICON.eye) + '</button></div>' +
         '<div id="ix-2s" hidden><label for="ix-code">Code from Your Authenticator App</label><input type="text" id="ix-code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456 or a recovery code">' +
-          '<label class="ix-chk"><input type="checkbox" id="ix-ltrust" checked> Trust this browser for 30 days (no code here next time)</label></div>' +
-        '<p class="ix-err" id="ix-le"></p><div class="ix-acts"><button type="button" class="ix-btn" data-ix="close">Cancel</button><button class="ix-btn pri" id="ix-lg">Log In</button></div></form>');
+          '<label class="ix-chk"><input type="checkbox" id="ix-ltrust"> Trust this browser for 30 days (no code here next time)</label></div>' +
+        '<p class="ix-err" id="ix-le" role="alert"></p><button class="ix-btn pri ix-wide" id="ix-lg">Log In</button>' +
+        '<button type="button" class="ix-btn ix-quiet" data-ix="close">Cancel</button></form>');
+      dlg.querySelector('.ix-box').classList.add('ix-login');
+      $('#ix-eye').onclick = function () {
+        var on = $('#ix-pw').type === 'password';
+        $('#ix-pw').type = on ? 'text' : 'password'; this.innerHTML = svg(on ? ICON.eyeoff : ICON.eye);
+        this.setAttribute('aria-pressed', String(on)); this.setAttribute('aria-label', on ? 'Hide Password' : 'Show Password'); this.title = this.getAttribute('aria-label');
+        $('#ix-pw').focus();
+      };
       $('#ix-lf').onsubmit = function (e) {
         e.preventDefault();
         var b = $('#ix-lg'); b.disabled = true; $('#ix-le').textContent = '';
@@ -858,7 +961,7 @@
         api('login', { password: pw, code: $('#ix-code').value, trust: twoStep && $('#ix-ltrust').checked }).then(function (j) {
           b.disabled = false;
           if (j.ok) return loggedIn(pw);
-          if (j.approval) return approvalWait(j.approval, pw, !twoStep || $('#ix-ltrust').checked, j.recovery);
+          if (j.approval) return approvalWait(j.approval, pw, twoStep && $('#ix-ltrust').checked, j.recovery);
           if (j.setup) { S.setup = true; return setupForm(); }
           if (j.need2fa) { $('#ix-2s').hidden = false; $('#ix-code').focus(); }
           $('#ix-le').textContent = j.error || 'Could not log in.';
@@ -901,7 +1004,7 @@
     openDlg('<div class="ix-ico">' + svg(ICON.lock) + '</div><h2>Approve in Telegram</h2>' +
       '<p>Your bot sent a message. Tap <b>Approve</b> there and this page logs in by itself.</p>' +
       '<div class="ix-apw"><span class="ix-spin" aria-hidden="true"></span><span id="ix-apt" aria-live="polite">Waiting… 5:00</span></div>' +
-      '<label class="ix-chk"><input type="checkbox" id="ix-trust"' + (trust === false ? '' : ' checked') + '> Trust this browser for 30 days (no code or tap here next time)</label>' +
+      '<label class="ix-chk"><input type="checkbox" id="ix-trust"' + (trust === true ? ' checked' : '') + '> Trust this browser for 30 days (no code or tap here next time)</label>' +
       (rc ? '<details class="ix-apc"><summary>No phone? Use a recovery code instead</summary>' +
         '<form id="ix-apf"><label for="ix-apcode">One of your two-step recovery codes</label>' +
         '<input type="text" id="ix-apcode" autocomplete="one-time-code" spellcheck="false" placeholder="ABCDE-FGHJK"><button class="ix-btn" id="ix-apgo">Use Code</button></form></details>' : '') +
@@ -945,7 +1048,7 @@
       // private copies some pages keep in this browser
       ls.set('family4', null); ls.set('cards3', null); ls.set('notes4', null);
       try { sessionStorage.clear(); } catch (e) {}
-      try { indexedDB.deleteDatabase('hub-vault'); } catch (e) {}   // Info's "keep unlocked on this device" key
+      window.HubVault.devDropAll();   // the "keep unlocked on this device" keys of Links and Info
       location.reload();
     });
   }
@@ -967,8 +1070,8 @@
   function afterLoad() {
     var a = null, then = null;
     try { a = sessionStorage.getItem('hub-after'); then = sessionStorage.getItem('hub-then'); sessionStorage.removeItem('hub-after'); sessionStorage.removeItem('hub-then'); } catch (e) {}
-    if (a === 'edit') waitFor(function () { var b = q1('toggle'); return b && !b.disabled && document.readyState === 'complete'; },
-      function () { setTimeout(function () { var t = q1('toggle'); if (t && !editing()) t.click(); if (then) setTimeout(function () { runItem(then); }, 450); }, 250); });
+    if (a === 'edit') waitFor(function () { var b = q1('toggle'); return (b ? !b.disabled : ownEdit()) && document.readyState === 'complete'; },
+      function () { setTimeout(function () { var t = q1('toggle'); if (!editing()) { if (t) t.click(); else document.body.classList.add('editing'); } if (then) setTimeout(function () { runItem(then); }, 450); }, 250); });
     if (/[#&]hub=settings/.test(location.hash) && S.admin) { history.replaceState(null, '', location.pathname + location.search); settings(); }
   }
   function waitFor(test, go) { var n = 0, t = setInterval(function () { if (test()) { clearInterval(t); go(); } else if (++n > 60) clearInterval(t); }, 100); }
@@ -1019,12 +1122,12 @@
   }
 /* Settings is a page of its own (web/settings/). From any other page these just go there; on that page they switch section. */
   function settings(sec) {
+    if (S.admin === undefined) return whenKnown(function () { if (S.admin !== undefined) settings(sec); else login().then(function () { settings(sec); }, function () {}); });
     if (!S.admin) return login().then(function () { settings(sec); }, function () {});
     if (APP === 'settings') return adminJs().then(function (m) { m.settings(sec); }, function () {});
     location.href = ROOT + 'web/settings/' + (sec ? '#' + sec : '');
   }
   function openBackup() { settings('backup'); }
-  function health() { settings('health'); }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-hub-action="sizes"]')) adminJs().then(function (m) { m.textSizes(); }, function () {}); });
   /* Settings previews a draft: the bar and colors are drawn from it for a moment, then the saved state is put back. */
   function previewWith(st) { var keep = S; S = st; applyAttrs(); applyColors(); applyFont(); lastBar = ''; drawBar(); S = keep; }
@@ -1043,7 +1146,7 @@
     if (k === 'filters') return toggleFilters(b);
     if (k === 'backup') { closePanels(); backupSeen(); return openBackup(); }
     if (k === 'corner') return cornerMenu(b);
-    if (k === 'edit') { if (!S.admin && q1('toggle')) { closePanels(); return startEdit(); } return editMenu(b); }
+    if (k === 'edit') return whenKnown(function () { if (!S.admin && canEdit()) { closePanels(); return startEdit(); } editMenu(b); });
     if (k === 'account') { closePanels(); return settings(); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !popEl) closePanels(); });
@@ -1057,7 +1160,18 @@
     previewTheme: previewTheme, restoreTheme: restoreTheme, storeTheme: storeTheme, resolveTheme: resolveTheme };
 
   /* ---------- 13. start ---------- */
+  /* One request at a time: a second caller gets the answer already on its way. */
+  var refreshing = null;
   function refresh() {
+    if (refreshing) return refreshing;
+    refreshing = refreshNow().then(function () { refreshing = null; });
+    return refreshing;
+  }
+  /* Runs fn once the server has said whether you are logged in. Right after a page opens (above all one the browser prepared
+     in the background) that answer may still be on its way; deciding before it came showed the login box to someone already
+     logged in (1.53.6). */
+  function whenKnown(fn) { if (S.admin !== undefined) fn(); else refresh().then(fn); }
+  function refreshNow() {
     return api('state').then(function (st) {
       if (!st || !('admin' in st)) return;
       var changed = st.nav !== S.nav || st.look !== S.look || st.accent !== S.accent || st.homeBar !== S.homeBar || st.font !== S.font || st.fontCustom !== S.fontCustom || JSON.stringify(st.colors) !== JSON.stringify(S.colors);
@@ -1067,11 +1181,11 @@
       Object.keys(S).forEach(function (k) { delete S[k]; }); Object.assign(S, st); remember(st);
       if (changed) applyAttrs();
       applyColors(); applyFont(); applySizes();
-      drawBar(); applyFavicon();
+      drawBar(); applyFavicon(); ebarKey = ''; drawEditBar(); editBarPick();
     }).catch(function () {});
   }
   function start() {
-    drawBar(); watchFavicon();
+    drawBar(); watchFavicon(); watchEditBarPick();
     var go = function () { refresh().then(function () { afterLoad(); openFromHash(); backupReminder(); }); };
     if (document.prerendering) document.addEventListener('prerenderingchange', go, { once: true }); else go();   // a page prepared in the background waits until you open it
     window.addEventListener('hashchange', openFromHash);
@@ -1102,4 +1216,105 @@
     mountSettings: function (host, hash) { return adminJs().then(function (m) { m.mount(host, hash); }); },   // the Settings page hands its element to the admin part
     tz: function () { return S.tz || 'Asia/Kolkata'; }   // the site's time zone (Settings > General)
   };
+})();
+
+/* ---------- 14. HubVault: the encryption of encrypted tabs, shared by Links, Info and Settings (1.53.2) ----------
+   One copy of what those three pages each carried before. Nothing here talks to the server.
+   - A tab key is 32 random bytes. The server keeps it only "wrapped": AES-256-GCM with a key made from your password or
+     passphrase (PBKDF2-SHA256, 600,000 rounds, 16-byte salt). Stored as {v: 1, salt, iter, wrap: base64(iv + ciphertext)},
+     with "login": true when the website password wraps it, and "rec": the same key wrapped with the recovery code.
+   - Text of an encrypted tab is "enc1:" + base64(12-byte iv + AES-256-GCM ciphertext).
+   - "Keep unlocked on this device": the tab key is kept in this browser's IndexedDB ("hub-vault", store "k"), encrypted with a
+     device key that cannot be read out of the browser. Each page keeps its own record (Links "links", Info "dev").
+   The format must never change without a way to open the old one: tests/fixtures/vault-vectors.json was made by the code
+   before this file, and pages_test P49 opens it with this one. */
+(function () {
+  'use strict';
+  var ENC = 'enc1:', ITER = 600000;
+  var te = new TextEncoder(), td = new TextDecoder();
+  var ok = function () { return !!(window.isSecureContext && window.crypto && crypto.subtle); };
+  var b64 = function (u) { var s = ''; for (var i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+  var ub64 = function (s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  var rnd = function (n) { return crypto.getRandomValues(new Uint8Array(n)); };
+  var isEnc = function (s) { return typeof s === 'string' && s.indexOf(ENC) === 0; };
+  /* the key made from a password or passphrase */
+  function kek(pass, salt, iter) {
+    return crypto.subtle.importKey('raw', te.encode(pass), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    });
+  }
+  /* wraps a raw tab key with a password; login: true when it is the website password */
+  function wrap(raw, pass, login) {
+    var salt = rnd(16), iv = rnd(12);
+    return kek(pass, salt, ITER).then(function (k) { return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, raw); }).then(function (ct) {
+      ct = new Uint8Array(ct); var w = new Uint8Array(12 + ct.length); w.set(iv); w.set(ct, 12);
+      var v = { v: 1, salt: b64(salt), iter: ITER, wrap: b64(w) }; if (login) v.login = true; return v;
+    });
+  }
+  /* the raw key from one wrap, or null when the password does not fit (or the wrap is damaged) */
+  function unwrapOne(x, pass) {
+    return Promise.resolve().then(function () {
+      var w = ub64(x.wrap);
+      return kek(pass, ub64(x.salt), x.iter).then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: w.subarray(0, 12) }, k, w.subarray(12)); });
+    }).then(function (r) { return new Uint8Array(r); }, function () { return null; });
+  }
+  var normRec = function (s) { return String(s).replace(/[\s-]/g, '').toUpperCase(); };   // a recovery code may be typed with dashes, spaces or small letters
+  /* the raw key from the password, else from the recovery code; null when neither fits */
+  function unwrap(v, pass) {
+    return unwrapOne(v, pass).then(function (raw) { return raw || (v && v.rec ? unwrapOne(v.rec, normRec(pass)) : null); });
+  }
+  /* the tab key, usable but never readable again; decryptOnly for pages that only open text */
+  function useKey(raw, decryptOnly) { return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, decryptOnly ? ['decrypt'] : ['encrypt', 'decrypt']); }
+  function seal(key, text) {
+    var iv = rnd(12);
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, te.encode(text)).then(function (ct) {
+      ct = new Uint8Array(ct); var w = new Uint8Array(12 + ct.length); w.set(iv); w.set(ct, 12);
+      return ENC + b64(w);
+    });
+  }
+  /* one layer: the text inside "enc1:...". Rejects when the key does not fit. */
+  function unseal(key, s) {
+    return Promise.resolve().then(function () {
+      var w = ub64(s.slice(ENC.length));
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: w.subarray(0, 12) }, key, w.subarray(12));
+    }).then(function (r) { return td.decode(r); });
+  }
+  /* text that may have been encrypted more than once (it happened when a tab lost its encrypted mark): up to 5 layers */
+  function openDeep(key, s) {
+    var n = 0;
+    var step = function (x) {
+      if (!isEnc(x)) return Promise.resolve(x);
+      if (++n > 5) return Promise.reject(new Error('too many layers'));
+      return unseal(key, x).then(step);
+    };
+    return step(s);
+  }
+  /* "keep unlocked on this device" */
+  function devDb() {
+    return new Promise(function (res, rej) { var q = indexedDB.open('hub-vault', 1);
+      q.onupgradeneeded = function () { q.result.createObjectStore('k'); }; q.onsuccess = function () { res(q.result); }; q.onerror = function () { rej(q.error); }; q.onblocked = function () { rej(0); }; });
+  }
+  function devOp(mode, fn) {
+    return devDb().then(function (db) {
+      return new Promise(function (res, rej) { var t = db.transaction('k', mode), q = fn(t.objectStore('k'));
+        t.oncomplete = function () { res(q && q.result); }; t.onerror = t.onabort = function () { rej(t.error); }; })
+        .then(function (r) { db.close(); return r; }, function (e) { db.close(); throw e; });   // closed at once, so a log out elsewhere can delete it
+    });
+  }
+  function devSave(name, raw) {
+    return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']).then(function (dk) {
+      var iv = rnd(12);
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, dk, raw).then(function (ct) { return devOp('readwrite', function (st) { return st.put({ dk: dk, iv: iv, ct: new Uint8Array(ct) }, name); }); });
+    }).then(function () {}, function () {});
+  }
+  function devLoad(name) {
+    return devOp('readonly', function (st) { return st.get(name); }).then(function (r) {
+      if (!r || !r.dk) return null;
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: r.iv }, r.dk, r.ct).then(function (x) { return new Uint8Array(x); });
+    }).catch(function () { return null; });
+  }
+  function devForget(name) { return devOp('readwrite', function (st) { return st.delete(name); }).catch(function () {}); }
+  function devDropAll() { try { indexedDB.deleteDatabase('hub-vault'); } catch (e) {} }
+  window.HubVault = { ENC: ENC, ok: ok, b64: b64, ub64: ub64, rnd: rnd, isEnc: isEnc, kek: kek, wrap: wrap, unwrapOne: unwrapOne, unwrap: unwrap, normRec: normRec,
+    useKey: useKey, seal: seal, unseal: unseal, openDeep: openDeep, devSave: devSave, devLoad: devLoad, devForget: devForget, devDropAll: devDropAll };
 })();

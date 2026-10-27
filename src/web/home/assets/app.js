@@ -13,7 +13,6 @@ const $  = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pick = a => a[Math.floor(Math.random() * a.length)];
-const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let PUB = window.PUB;      // what visitors see
 let ADMIN = null;          // full data while logged in
@@ -63,6 +62,9 @@ const BG = {
   token: 0,
   timer: 0,
   nextUp: null,          // { item, node } preloaded and ready
+  preloading: null,      // { item, promise } the next one, still on its way
+  stepping: false,       // the refresh button is working: another press does not start over
+  cur: '',               // the address on screen
 
   credit(text, link){
     const a = $('#creditText');
@@ -70,8 +72,10 @@ const BG = {
     if (link) a.href = link; else a.removeAttribute('href');
   },
   busy(on){ $('#nextBg').classList.toggle('spin', on); },
+  /* the refresh button reacts at once: the picture on screen dims a little while the next one arrives */
+  wait(on){ this.busy(on); this.el.classList.toggle('wait', on); },
 
-  load(item){
+  load(item, wait = 20000){
     return new Promise((res, rej) => {
       // a video with a still picture: the picture shows at once, and stays where the video can't play (AV1 on an older browser, data saver, Reduce Motion)
       if (item.type === 'video' && item.poster){
@@ -89,7 +93,7 @@ const BG = {
         const v = document.createElement('video');
         Object.assign(v, { muted:true, loop:true, autoplay:true, playsInline:true, preload:'auto' });
         v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-        const t = setTimeout(() => rej(new Error('timeout')), 20000);
+        const t = setTimeout(() => rej(new Error('timeout')), wait);
         v.oncanplay = () => { clearTimeout(t); v.oncanplay = null; res(v); };
         v.onerror = () => { clearTimeout(t); rej(new Error('load')); };
         v.src = media(item.url);
@@ -98,7 +102,7 @@ const BG = {
       const img = new Image();
       img.alt = ''; img.decoding = 'async';
       if (item.p){ img.dataset.u = item.url; img.dataset.p = '1'; }
-      const t = setTimeout(() => rej(new Error('timeout')), 20000);
+      const t = setTimeout(() => rej(new Error('timeout')), wait);
       img.onload = () => { clearTimeout(t); (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => res(img)); };
       img.onerror = () => { clearTimeout(t); rej(new Error('load')); };
       img.src = bgSrc(item);
@@ -116,6 +120,7 @@ const BG = {
       setTimeout(() => old.forEach(n => n.remove()), 1800);
     }));
     this.credit(item.credit, item.link);
+    this.cur = item.url;
     remember(item.url);
   },
 
@@ -150,18 +155,18 @@ const BG = {
     return ups.length ? pick(fresh(ups)) : null;
   },
 
-  async show(item, { count = true } = {}){
+  async show(item, { count = true, wait = 20000 } = {}){
     if (!item) return false;
     const my = ++this.token;
     let node;
     if (this.nextUp && this.nextUp.item.url === item.url){ node = this.nextUp.node; this.nextUp = null; }
     else {
-      this.busy(true);
-      try { node = await this.load(item); }
-      catch { this.busy(false); return false; }
+      if (!this.stepping) this.busy(true);
+      try { node = await this.load(item, wait); }
+      catch { if (!this.stepping) this.busy(false); return false; }
     }
     if (my !== this.token) return false;
-    this.busy(false);
+    if (!this.stepping) this.busy(false);
     this.swap(node, item);
     if (count) this.seen(item);
     this.preloadNext(item);
@@ -180,21 +185,44 @@ const BG = {
       }).catch(() => {});
   },
 
+  /* The next background is fetched soon after one appears (a video: its still picture first), so the refresh button
+     usually swaps at once. */
   preloadNext(current){
-    if (navigator.connection?.saveData){ this.nextUp = null; return; }   // data saver: the next photo is fetched only when asked for
+    this.nextUp = null; this.preloading = null;
+    if (navigator.connection?.saveData) return;   // data saver: the next photo is fetched only when asked for
     const item = this.pick([current.url]);
-    if (!item || item.url === current.url || item.type === 'video'){ this.nextUp = null; return; }
-    const want = item.url;
-    this.nextUp = null;
-    const go = () => this.load(item).then(node => { if (this.el.lastElementChild?.src !== want) this.nextUp = { item, node }; }).catch(() => {});
-    ('requestIdleCallback' in window) ? requestIdleCallback(go, { timeout:3000 }) : setTimeout(go, 1500);
+    if (!item || item.url === current.url) return;
+    setTimeout(() => {
+      if (this.cur !== current.url) return;   // something else is on screen by now
+      const p = this.load(item);
+      this.preloading = { item, promise:p };
+      p.then(node => { if (this.preloading?.promise !== p) return; this.preloading = null; if (this.cur !== item.url) this.nextUp = { item, node }; })
+       .catch(() => { if (this.preloading?.promise === p) this.preloading = null; });
+    }, 600);
   },
 
+  /* The refresh button (and the timer): the ready one at once; the one on its way if it arrives within 6 seconds; otherwise
+     two other backgrounds, 6 seconds each. Pressing again while it works does nothing (it never starts over). */
   async next(){
-    const item = this.nextUp?.item || this.pick();
-    if (await this.show(item)) return;
-    // that one failed: try a couple of others
-    for (let i = 0; i < 3; i++) if (await this.show(this.pick([item?.url]))) return;
+    if (this.stepping) return;
+    this.stepping = true; this.wait(true);
+    try {
+      if (this.nextUp){ const { item } = this.nextUp; if (await this.show(item)) return; }
+      if (this.preloading){
+        const { item, promise } = this.preloading;
+        const node = await Promise.race([promise, new Promise(r => setTimeout(() => r(null), 6000))]).catch(() => null);
+        if (node && node.isConnected === false){
+          this.token++; this.nextUp = null; this.preloading = null;
+          this.swap(node, item); this.seen(item); this.preloadNext(item);
+          return;
+        }
+      }
+      const tried = [this.cur];
+      for (let i = 0; i < 2; i++){   // at most 6 + 2 x 6 = 18 seconds before the button is free again
+        const item = this.pick(tried); if (!item) break; tried.push(item.url);
+        if (await this.show(item, { wait:6000 })) return;
+      }
+    } finally { this.stepping = false; this.wait(false); }
   },
 
   /** Ask the server to download more photos in the background. Visitors never wait for this. */
@@ -374,7 +402,6 @@ let settingsDraft = null;
 function openSheetFor(id){
   if (id === 'settingsSheet') return openSettings();
   if (id === 'widgetsSheet') return openWidgets();
-  if (id === 'castSheet') return openCast();
   if (id === 'bgSheet') return openBg();
   openSheet(id);
 }
@@ -1392,82 +1419,6 @@ function setWidgets(cfg){
 }
 
 /* ======================================================================
-   CHARACTERS (1.52): little 3D characters that live on Home. The engine is in web/hub/animation and loads only when
-   they are on. Home tells it where they can stand: the floor, the top of the clock, the dock, the widget cards.
-   ====================================================================== */
-const castHost = {
-  surfaces(){
-    const out = [];
-    const t = $('#time');
-    if (t && !$('#clock').hidden && !document.body.classList.contains('w-cover') && t.textContent){
-      const r = t.getBoundingClientRect();
-      if (r.width > 40) out.push({ id:'clock', x1:r.left + r.height * .12, x2:r.right - r.height * .12, y:r.top + digitTop(t, r.height) });
-    }
-    for (const [id, sel, inset] of [['dock', '#wDock', 16], ['cards', '#wCards', 14], ['chips', '#wChips', 10]]){
-      const el = $(sel); if (!el || el.hidden) continue;
-      const r = el.getBoundingClientRect(); if (r.width < 60 || r.height < 12) continue;
-      out.push({ id, x1:r.left + inset, x2:r.right - inset, y:r.top });
-    }
-    return out;
-  },
-  interactive:'a,button,input,textarea,select,label,dialog,[role=button],.wpanel,.wdock,.wcards,.chips,.toolbar,.corner',
-  shakeTargets:() => [$('#stage'), $('#wDock'), $('#wCards')],
-};
-/* how far below the top of the clock's line the digits begin, from the font's own measurements */
-const digitTopCache = {};
-function digitTop(el, lineH){
-  const cs = getComputedStyle(el), font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, key = font + lineH;
-  if (digitTopCache[key] == null){
-    const g = document.createElement('canvas').getContext('2d'); g.font = font;
-    const m = g.measureText('0123456789'), fa = m.fontBoundingBoxAscent, fd = m.fontBoundingBoxDescent;
-    digitTopCache[key] = fa != null ? (lineH - (fa + fd)) / 2 + (fa - m.actualBoundingBoxAscent) : lineH * .2;
-  }
-  return digitTopCache[key];
-}
-const CAST_FAMILY = { mini:'Mini', pets:'Cube Pet', blocky:'Blocky', pirates:'Pirate', swimmers:'Pirate', monsters:'Monster', blobs:'Blob', flyers:'Flyer' };
-const castDefault = () => ({ on:true, count:2, ids:[], pace:'lively', beam:true });
-function startCast(cfg, delay){
-  if (!window.HubCast || !cfg) return;
-  setTimeout(() => HubCast.start(cfg, castHost).catch(e => console.warn('Characters:', e)), delay || 0);
-}
-async function openCast(){
-  const c = Object.assign(castDefault(), ADMIN.cast || {});
-  $('#cOn').checked = c.on; seg($('#cCount'), c.count); seg($('#cPace'), c.pace); $('#cBeam').checked = c.beam;
-  $('#cPick').innerHTML = '<p class="hint">Loading the characters…</p>'; $('#cAct').innerHTML = ''; $('#cPlay').disabled = true;
-  openSheet('castSheet');
-  if (!window.HubCast){ $('#cPick').innerHTML = '<p class="hint">The characters could not be loaded. Reload the page.</p>'; return; }
-  try {
-    const cat = await HubCast.catalog();
-    const allowed = c.ids.length ? c.ids : cat.cast.map(d => d.id);
-    $('#cPick').innerHTML = cat.cast.map(d => `<label class="cchip"><input type="checkbox" value="${esc(d.id)}"${allowed.includes(d.id) ? ' checked' : ''}><span><b>${esc(d.name)}</b><small>${esc(CAST_FAMILY[d.family] || d.family)}</small></span></label>`).join('');
-    $('#cAct').innerHTML = cat.activities.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
-    $('#cPlay').disabled = false;
-  } catch (e){ $('#cPick').innerHTML = `<p class="hint">The characters could not be loaded: ${esc(e.message)}</p>`; }
-}
-function castFromSheet(){
-  const boxes = $$('#cPick input'), ids = boxes.filter(b => b.checked).map(b => b.value);
-  return { on:$('#cOn').checked, count:Number($('#cCount [aria-checked="true"]')?.dataset.v || 2),
-    ids:boxes.length && ids.length < boxes.length ? ids : (ADMIN.cast && !boxes.length ? ADMIN.cast.ids : []),
-    pace:$('#cPace [aria-checked="true"]')?.dataset.v === 'calm' ? 'calm' : 'lively', beam:$('#cBeam').checked };
-}
-$('#saveCast').addEventListener('click', e => withBusy(e.currentTarget, async () => {
-  if ($$('#cPick input').length && !$$('#cPick input:checked').length){ toast('Pick at least one character.', true); return; }
-  const prev = ADMIN.cast;
-  ADMIN.cast = castFromSheet();
-  try {
-    await saveAll('Characters saved');
-    closeSheet('castSheet');
-    if (window.HubCast) (ADMIN.cast.on ? HubCast.start(ADMIN.cast, castHost) : HubCast.stop());
-  } catch (err){ ADMIN.cast = prev; toast(err.message, true); }
-}));
-$('#cPlay').addEventListener('click', async () => {
-  const id = $('#cAct').value; if (!id || !window.HubCast) return;
-  closeSheet('castSheet');
-  if (!HubCast.running()) await HubCast.start(Object.assign(castFromSheet(), { on:true }), castHost);
-  if (!await HubCast.play(id)) toast('The characters are busy or still arriving. Try again in a moment.');
-});
-
-/* ======================================================================
    WELCOME TEXT: once per visit, in the middle; the clock and widgets fade in as it slowly fades away (Settings > Page > Welcome Text)
    ====================================================================== */
 function welcome(){
@@ -1497,7 +1448,6 @@ document.addEventListener('visibilitychange', () => {
   if (wOn('today') || wOn('calendar')) loadTasks(); else renderWidgets();
 });
 welcome();
-if (PUB.cast && PUB.cast.on) startCast(PUB.cast, document.documentElement.classList.contains('hl-welcome') ? 1800 : 400);   // after the welcome text
 // ?bg=picsum | bing | wikimedia | wallhaven | artic | unsplash | pixabay | pixabay_video | upload  forces a source (handy for testing)
 BG.start();
 $('#nextBg').addEventListener('click', () => BG.next());

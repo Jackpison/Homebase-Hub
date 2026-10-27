@@ -6,10 +6,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License (the LICENSE file) for more details.
  */
-const mk=(owner,bank,name,network,variant,type,limit,fee)=>({owner,bank,name,network,variant,type,limit,fee,remark:""});
 const SEED=[]; // no built-in cards: data only comes from the server after login
 
-let sort={k:null,d:1},B={},locked=false,pw="",lastAuth=0,pendingFn=null,D=[],P=[],NOTES="",active="All",editing=null,armed=false,server=false,pt,pending=null,hmode="add",hArmed=false;
+let sort={k:null,d:1},B={},pw="",D=[],P=[],NOTES="",active="All",editing=null,armed=false,server=false,pt,pending=null;
 const $=id=>document.getElementById(id),dlg=$("dlg"),hdlg=$("hdlg"),idlg=$("idlg");
 const inr=n=>"₹"+Number(n).toLocaleString("en-IN");
 const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
@@ -42,7 +41,7 @@ function persist(){
       const r=await api({...snap(),pw});
       if(r.status===403){status("You were logged out. Log in again; this change is kept on this device.");if(window.HUB)HUB.login("You were logged out. Log in to save your change.").then(()=>persist(),()=>{});return}
       if(!r.ok)throw 0;
-      lastAuth=Date.now();status(savedMsg());
+      status(savedMsg());
     }catch(e){status("Server save failed. Kept in this browser.")}
   },300);
 }
@@ -71,7 +70,7 @@ async function load(){
     if(!r.ok)throw 0;
     const j=await r.json();
     if(!j||typeof j!=="object")throw 0;
-    server=true;locked=!!j.locked;
+    server=true;
     if(j.private&&!j.auth){privateScreen(j);return}     // visitors: no card data is ever sent
     if(Array.isArray(j.cards)&&Array.isArray(j.people)){apply(j);status(savedMsg())}
     else{apply({cards:[],people:[],notes:""});status(savedMsg())}
@@ -222,7 +221,7 @@ function render(){
   const g=grouped();
   $("list").classList.toggle("grouped",g);
   const head=`<div class="row head">`+HEADS.map(([k,l,c])=>`<span class="h-${k||"d"}${c?" "+c:""}">${k?`<button class="sh" data-k="${k}" data-on="${sort.k===k?1:0}" aria-label="Sort by ${l}">${l}${sort.k===k?(sort.d===1?" ▲":" ▼"):""}</button>`:l}</span>`).join("")+`<span></span></div>`;
-  if(!list.length){$("list").innerHTML=`<div class="empty">${hasF()?"No cards match these filters. Press Clear to show them all.":"No cards here yet. Open the pencil menu in the bar and choose Add Card."}</div>`;return}
+  if(!list.length){$("list").innerHTML=`<div class="empty">${hasF()?"No cards match these filters. Press Clear to show them all.":"No cards here yet. Press the pencil in the bar, choose Edit This Page, then Add Card."}</div>`;return}
   if(!g){$("list").innerHTML=head+list.map(rowHtml).join("");return}
   const owners=[...P,...uniq(list.map(c=>c.owner)).filter(o=>!P.includes(o))];
   $("list").innerHTML=head+owners.map(o=>{
@@ -247,19 +246,25 @@ function openCard(c){
   armed=false;$("del").textContent="Delete";$("del").hidden=!c;
   dlg.showModal();
 }
-function openHolder(mode){
-  if(mode==="edit"&&!P.length)return;
-  hmode=mode;hArmed=false;
-  $("ht").textContent=mode==="add"?"Add holder":"Edit holder";
-  $("hselw").hidden=mode==="add";$("hdel").hidden=mode==="add";
-  $("hlabel").textContent=mode==="add"?"Name":"New name";
-  $("hok").textContent=mode==="add"?"Add holder":"Save name";
-  $("hdel").textContent="Delete holder";$("hmsg").textContent="";
-  if(mode==="edit"){
-    $("hsel").innerHTML=P.map(p=>`<option>${esc(p)}</option>`).join("");
-    $("hsel").value=active!=="All"?active:P[0];$("hname").value=$("hsel").value;
-  }else $("hname").value="";
+/* Holders (1.53.6: adding and editing in one window). Changes are made on a copy and kept only with Save. */
+let HD=[];   // [{was: old name or null for a new one, name}]
+const cardsOf=n=>D.filter(c=>c.owner===n).length;
+function drawHolders(){
+  $("hlist").innerHTML=HD.length?HD.map((h,i)=>{const n=h.was===null?0:cardsOf(h.was);
+    return `<div class="hrow"><input data-hi="${i}" value="${esc(h.name)}" maxlength="60" aria-label="Holder name"><span class="hn">${n===1?"1 card":n+" cards"}</span>`+
+      `<button type="button" class="hdel" data-hd="${i}"${n?` disabled title="Move or delete this holder's cards first"`:""} aria-label="Delete ${esc(h.name)}">Delete</button></div>`}).join("")
+    :`<p class="hnone">No holders yet. Add the first one below.</p>`;
+}
+function openHolders(){
+  HD=P.map(p=>({was:p,name:p}));drawHolders();
+  $("hname").value="";$("hmsg").textContent="";
   hdlg.showModal();
+  if(!P.length)$("hname").focus();
+}
+function addHolderRow(){
+  const n=$("hname").value.trim();if(!n)return;
+  if(HD.some(h=>h.name.trim().toLowerCase()===n.toLowerCase())){$("hmsg").textContent=`${n} is already a holder.`;return}
+  HD.push({was:null,name:n});$("hname").value="";$("hmsg").textContent="";drawHolders();$("hname").focus();
 }
 
 /* menu */
@@ -273,9 +278,8 @@ const onPop=e=>{
   const a=e.target.closest("button");if(!a)return;
   closeMenu();
   const k=a.dataset.a;
-  if(k==="card")guard(()=>{P.length?openCard(null):openHolder("add")});
-  else if(k==="holder")guard(()=>openHolder("add"));
-  else if(k==="editholder")guard(()=>openHolder("edit"));
+  if(k==="card")guard(()=>{P.length?openCard(null):openHolders()});
+  else if(k==="holders")guard(openHolders);
   else if(k==="editbank")guard(()=>openBank());
   else if(k==="reorder")guard(openOrder);
   else if(k==="title")guard(openTitle);
@@ -326,25 +330,23 @@ $("del").onclick=()=>{
   D=D.filter(c=>c!==editing);armed=false;persist();dlg.close();render();
 };
 
-$("hsel").onchange=()=>{$("hname").value=$("hsel").value;hArmed=false;$("hdel").textContent="Delete holder";$("hmsg").textContent=""};
-$("hform").addEventListener("submit",()=>{
-  const n=$("hname").value.trim();if(!n)return;
-  const same=p=>p.toLowerCase()===n.toLowerCase();
-  if(hmode==="add"){const f=P.find(same);if(!f)P.push(n);active=f||n}
-  else{
-    const old=$("hsel").value;
-    if(n!==old&&!P.some(p=>same(p)&&p!==old)){
-      P=P.map(p=>p===old?n:p);D.forEach(c=>{if(c.owner===old)c.owner=n});if(active===old)active=n;
-    }
-  }
+$("hlist").addEventListener("input",e=>{const x=e.target.closest("[data-hi]");if(x){HD[+x.dataset.hi].name=x.value;$("hmsg").textContent=""}});
+$("hlist").addEventListener("click",e=>{const x=e.target.closest("[data-hd]");if(!x||x.disabled)return;HD.splice(+x.dataset.hd,1);drawHolders()});
+$("hadd").onclick=addHolderRow;
+$("hname").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addHolderRow()}});
+$("hform").addEventListener("submit",e=>{
+  if($("hname").value.trim())addHolderRow();   // a name typed but not added yet is added too
+  const names=HD.map(h=>h.name.trim()),low=names.map(n=>n.toLowerCase());
+  const bad=names.findIndex(n=>!n),dup=low.findIndex((n,i)=>low.indexOf(n)!==i);
+  if(bad>=0||dup>=0){e.preventDefault();$("hmsg").textContent=bad>=0?"A holder needs a name.":`${names[dup]} is there twice.`;return}
+  const keep=new Set(HD.filter(h=>h.was!==null).map(h=>h.was));
+  if(P.some(p=>!keep.has(p)&&cardsOf(p))){e.preventDefault();$("hmsg").textContent="A holder with cards cannot be deleted.";return}
+  HD.forEach((h,i)=>{if(h.was!==null&&h.was!==names[i]){D.forEach(c=>{if(c.owner===h.was)c.owner=names[i]});if(active===h.was)active=names[i]}});
+  if(active!=="All"&&!names.includes(active))active="All";
+  const added=HD.length>P.length||HD.some(h=>h.was===null);
+  P=names;if(added&&P.length===1)active=P[0];
   persist();render();
 });
-$("hdel").onclick=()=>{
-  const p=$("hsel").value;
-  if(D.some(c=>c.owner===p)){$("hmsg").textContent=`${p} still has cards. Delete or move them first.`;return}
-  if(!hArmed){hArmed=true;$("hdel").textContent="Tap again to confirm";return}
-  P=P.filter(x=>x!==p);if(active===p)active="All";persist();hdlg.close();render();
-};
 
 /* readable exports */
 const curList=()=>view();
@@ -419,31 +421,34 @@ function exportPdf(){
   window.print();
 }
 
-/* edit bank */
-const bdlg=$("bdlg");
-function fillBank(){
-  const n=$("bsel").value,k=nk(n);
-  $("bname").value=n;$("burl").value=B[k]||"";$("burl").placeholder=BANK_URL[k]||"https://…";
-  $("bmsg").textContent="Leave the link blank to use the default one.";
+/* Banks (1.53.8: one window, like Holders). Banks come from the cards; changes are made on a copy and kept only with Save. */
+const bdlg=$("bdlg");let BD=[];   // [{was, name, url}]
+function drawBanks(){
+  $("blist").innerHTML=BD.map((b,i)=>{const n=D.filter(c=>c.bank===b.was).length;
+    return `<div class="brow"><input data-bi="${i}" data-bf="name" value="${esc(b.name)}" maxlength="60" aria-label="Bank name">`+
+      `<input data-bi="${i}" data-bf="url" value="${esc(b.url)}" inputmode="url" placeholder="${esc(BANK_URL[nk(b.was)]||"https://…")}" aria-label="Website link for ${esc(b.name)}">`+
+      `<span class="hn">${n===1?"1 card":n+" cards"}</span></div>`}).join("");
 }
 function openBank(){
-  const banks=[...new Set(D.map(c=>c.bank))].sort((a,b)=>a.localeCompare(b));
-  if(!banks.length)return;
-  $("bsel").innerHTML=banks.map(b=>`<option>${esc(b)}</option>`).join("");
-  fillBank();bdlg.showModal();
+  const banks=[...new Set(D.map(c=>c.bank).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  if(!banks.length){(window.HUB?HUB.toast:status)("Banks come from your cards. Add a card first.");return}
+  BD=banks.map(b=>({was:b,name:b,url:B[nk(b)]||""}));drawBanks();$("bmsg").textContent="";bdlg.showModal();
 }
-$("bsel").onchange=fillBank;
+$("blist").addEventListener("input",e=>{const x=e.target.closest("[data-bi]");if(x){BD[+x.dataset.bi][x.dataset.bf]=x.value;$("bmsg").textContent=""}});
 $("bcancel").onclick=()=>bdlg.close();
-$("bsave").onclick=()=>{
-  const old=$("bsel").value,nn=$("bname").value.trim(),raw=$("burl").value.trim();
-  if(!nn){$("bmsg").textContent="Enter a bank name.";return}
-  const u=raw?safeUrl(raw):"";
-  if(raw&&!u){$("bmsg").textContent="Enter a full link starting with https://";return}
-  if(nn!==old)D.forEach(c=>{if(c.bank===old)c.bank=nn});
-  delete B[nk(old)];
-  if(u)B[nk(nn)]=u;
-  persist();render();bdlg.close();
-};
+$("bform").addEventListener("submit",e=>{
+  const names=BD.map(b=>b.name.trim()),low=names.map(n=>n.toLowerCase());
+  const bad=names.findIndex(n=>!n),dup=low.findIndex((n,i)=>low.indexOf(n)!==i);
+  if(bad>=0||dup>=0){e.preventDefault();$("bmsg").textContent=bad>=0?"A bank needs a name.":`${names[dup]} is there twice.`;return}
+  const urls=BD.map(b=>b.url.trim()),wrong=urls.findIndex(u=>u&&!safeUrl(u));
+  if(wrong>=0){e.preventDefault();$("bmsg").textContent=`${names[wrong]}: enter a full link starting with https://`;return}
+  BD.forEach((b,i)=>{
+    if(names[i]!==b.was)D.forEach(c=>{if(c.bank===b.was)c.bank=names[i]});
+    delete B[nk(b.was)];
+    if(urls[i])B[nk(names[i])]=safeUrl(urls[i]);
+  });
+  persist();render();
+});
 
 /* reorder columns */
 const odlg=$("odlg");let wo=[];

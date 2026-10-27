@@ -21,7 +21,7 @@ These run on your own computer. Nothing here is part of the update zip.
 
 - `snooze_test.php`: the Snooze buttons, `/snooze`, the daily digest and the Due Now card.
 - `telegram_test.php`: login alerts (off, on, paused logins, a restore), the bot's commands (`/help`, `/add`, `/today`, `/week`, `/done`, `/status`, `/backup`, a message from another chat), the backup file it sends, token checks and device names, and that a task or site name with `<` or `&` can never break a message (Telegram refuses stray HTML).
-- `home_cast_test.php`: the Home characters' settings (on, how many, who, how often, the Power Beam), what visitors receive, and the files in `web/hub/animation` (every character and prop has its model; the scripts name no other server).
+- `links_visits_test.php`: Links' visit counts: once per browser per link every 30 minutes, only real links, never encrypted tabs or (for visitors) private ones; counts follow a moved link and reset on a new address; backups carry them.
 - `home_pick_test.php`: Home's backgrounds (no repeats; the tags match `app.js`), Welcome Text, the Starter theme and your own themes.
 - `nav_settings_test.php`: the bar style is top, side or dock; a new site takes the setup browser's time zone and Follow Device, while existing sites keep theirs.
 - `logic_test.php`: `/add` parsing, money, repeat dates, completing tasks, the Favicon helpers, the PHP support notice, safe names in an update zip, backup encryption, and a check that no PHP file defines a test shortcut.
@@ -34,7 +34,7 @@ Add a new `*_test.php` next to them. `lib.php` gives you `t('what should happen'
 
 ## Static analysis
 
-`tests/repo/phpstan.neon` (level 1) is run by CI with a pinned PHPStan, and CI checks the download's SHA-256 before it runs it. See AGENTS.md for the command. To raise the PHPStan version, change the version and the checksum in both `.github/workflows/ci.yml` and `AGENTS.md` (get the new checksum with `sha256sum phpstan.phar`). The checksum is pinned when you first download a version, so it guards against the file changing later, not against a bad first download. `tests/lib/phpstan-bootstrap.php` only tells it the folder constants that `boot.php` defines at run time.
+`tests/repo/phpstan.neon` (level 3) is run by CI with a pinned PHPStan, and CI checks the download's SHA-256 before it runs it. See AGENTS.md for the command. To raise the PHPStan version, change the version and the checksum in both `.github/workflows/ci.yml` and `AGENTS.md` (get the new checksum with `sha256sum phpstan.phar`). The checksum is pinned when you first download a version, so it guards against the file changing later, not against a bad first download. `tests/lib/phpstan-bootstrap.php` only tells it the folder constants that `boot.php` defines at run time.
 
 ## Python packages
 

@@ -27,7 +27,7 @@
 (function (K) {
   'use strict';
   if (!K || K.impl) return;
-  var S = K.S, esc = K.esc, toast = K.toast, api = K.api, ICON = K.ICON, svg = K.svg, drawBar = K.drawBar, remember = K.remember, applySizes = K.applySizes, APP = K.APP, openDlg = K.openDlg, closeDlg = K.closeDlg, login = K.login, ROOT = K.ROOT, applyFont = K.applyFont, applyColors = K.applyColors, applyAttrs = K.applyAttrs, PG_APPS = K.PG_APPS, CORE = K.CORE, ASSETS = K.ASSETS, COLOR_DEFAULT = K.COLOR_DEFAULT, setTheme = K.setTheme, pageList = K.pageList, applyFavicon = K.applyFavicon, SIZE_SPEC = K.SIZE_SPEC, PAGE_DEF = K.PAGE_DEF, FONTS = K.FONTS, COLOR_KEYS = K.COLOR_KEYS, when = K.when, redraw = K.redraw;
+  var S = K.S, esc = K.esc, toast = K.toast, api = K.api, ICON = K.ICON, svg = K.svg, remember = K.remember, applySizes = K.applySizes, APP = K.APP, openDlg = K.openDlg, closeDlg = K.closeDlg, login = K.login, ROOT = K.ROOT, applyFont = K.applyFont, applyColors = K.applyColors, applyAttrs = K.applyAttrs, PG_APPS = K.PG_APPS, CORE = K.CORE, ASSETS = K.ASSETS, COLOR_DEFAULT = K.COLOR_DEFAULT, pageList = K.pageList, applyFavicon = K.applyFavicon, SIZE_SPEC = K.SIZE_SPEC, PAGE_DEF = K.PAGE_DEF, FONTS = K.FONTS, COLOR_KEYS = K.COLOR_KEYS, when = K.when, redraw = K.redraw;
   function D() { return document.getElementById('ix-dlg'); }
   /* element lookup: inside an open small dialog (Text Sizes) first, otherwise inside the Settings page */
   function $(sel) { var ov = document.getElementById('ix-dlg'), h = ov && ov.classList.contains('open') ? ov : (PAGE || ov); return h ? h.querySelector(sel) : null; }
@@ -62,14 +62,13 @@
   var PANES = { overview: pOverview, setup: pSetup, general: pGeneral, nav: pNav, look: pLook, themes: pThemes, colors: pColors, security: pSecurity, telegram: pRemind, backup: pBackup, updates: pUpdate, files: pFiles, health: pHealth, domains: pDomains, check: pCheck, changelog: pChangelog, chmap: pChMap, chnotes: pChNotes };
   var SUB_OF = {};   // sub-tab -> its section (nav -> general, colors -> look)
   SECTIONS.forEach(function (x) { (x[4] || [[x[0]]]).forEach(function (t) { SUB_OF[t[0]] = x[0]; }); });
-  var DRAFTED = ['general', 'look'];
   var PAGE = null;                       // the page's own element when Settings runs as a page (web/settings/)
   function P() { return PAGE || D(); }
   var OV = null;                         // what the Overview last learned: the little status labels in the menu come from it
   var TABSEL = {};                       // the tab chosen in each tabbed section (kept while it redraws)
   var TABBED = { security: 'Overview', telegram: 'Status', backup: 'Status' };   // sections whose accordions become tabs, and the name of their first tab
   var SAVED_KEYS = ['siteName', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'font', 'fontCustom', 'colors', 'pages', 'tz'];
-  var draft, discardArmed = false, curSec = '';
+  var draft;
   /* what Save Settings would send, written the same way every time (empty color sets and their order don't count) */
   function canonColors(c) {
     c = c || {}; var out = {};
@@ -99,7 +98,7 @@
       host.querySelector('#ix-lg').onclick = function () { K.login().then(function () { location.reload(); }, function () {}); };
       return;
     }
-    draft = JSON.parse(JSON.stringify(S)); discardArmed = false; colorMode = '';
+    draft = JSON.parse(JSON.stringify(S)); colorMode = '';
     var gl = null;
     host.innerHTML = '<aside class="ix-snav" aria-label="Settings Sections"><div class="ix-snh">Settings</div><div class="ix-ssearch"><input type="search" id="ix-ss" placeholder="Search Settings" aria-label="Search settings" autocomplete="off" spellcheck="false"><div class="ix-sres" id="ix-sres" hidden></div></div>' + SECTIONS.map(function (x) {
         var head = x[5] !== gl ? (gl = x[5], x[5] ? '<div class="ix-sgl">' + x[5] + '</div>' : '') : '';
@@ -122,8 +121,11 @@
     if (h) go(h);
     else if (narrow) host.setAttribute('data-view', 'list');
     else { var last = ''; try { last = sessionStorage.getItem('ix-sec') || ''; } catch (e) {} go(SUB_OF[last] ? last : 'overview'); }
-    api('overview').then(function (j) { if (j.ok) { OV = j; decorateNav(); } }).catch(function () {});
+    ovGet().then(function (j) { if (j.ok) { OV = j; decorateNav(); } }).catch(function () {});
   }
+  /* Opening Settings asks for the overview twice at once (the menu badges and the Overview page): one request serves both. */
+  var ovP = null, ovAt = 0;
+  function ovGet() { if (!ovP || Date.now() - ovAt > 3000) { ovAt = Date.now(); ovP = api('overview'); } return ovP; }
   /* Search Settings: type a word ("passphrase", "cron", "font") and jump to the place for it. "/" focuses the box. */
   var SEARCH = [
     ['Site Name', 'general', 'title brand called'], ['Site Logo', 'general', 'icon favicon image picture'], ['Time Zone', 'general', 'timezone clock hour'], ['Install on Your Phone', 'general', 'app home screen phone install add to home screen iphone android'],
@@ -180,7 +182,7 @@
     var subs = s[4] || [[sec, s[1]]], sub = subs.some(function (t) { return t[0] === id; }) ? id : subs[0][0];
     var tabs = subTabs(subs, sub);
     P().querySelectorAll('[data-sec]').forEach(function (b) { if (b.dataset.sec === sec) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    curSec = sec; curSub = sub; P().setAttribute('data-view', 'detail');
+    curSub = sub; P().setAttribute('data-view', 'detail');
     try { sessionStorage.setItem('ix-sec', sub); if (location.hash !== '#' + sub) history.replaceState(null, '', '#' + sub); } catch (e) {}
     var box = $('#ix-pane'); box.scrollTop = 0; window.scrollTo(0, 0);
     box.innerHTML = '<div class="ix-ph"><button type="button" class="ix-back" aria-label="Back to All Settings">‹ Settings</button><h2>' + s[1] + '</h2><p>' + s[3] + '</p>' +
@@ -369,7 +371,7 @@
       '<h3>Accent Color</h3><p>Buttons, the current page, links and highlights.</p><div class="ix-sw">' + sw.map(function (c) { return '<button type="button" data-c="' + c + '" style="background:' + c + '" aria-label="' + c + '" aria-pressed="' + (draft.accent === c) + '"></button>'; }).join('') +
       '<label class="ix-swc" title="Your Own Color"><input type="color" id="ix-acc" value="' + esc(draft.accent) + '" aria-label="Your Own Color"></label><input type="text" class="ix-hex" id="ix-acch" maxlength="7" value="' + esc(draft.accent) + '" aria-label="Accent Color Hex" spellcheck="false"></div>' +
       '<label class="ix-tg"><span>Same Look on Every Page<small>Your colors and accent on every page. Turn off to let each page use its own colors.</small></span><input type="checkbox" id="ix-look"' + (draft.look ? ' checked' : '') + '></label>' +
-      '<p class="ix-note">For the colors of the bar, pages and text, open the Colors tab; for ready-made looks, the Presets tab. Each page\'s own options are under its pencil icon.</p>';
+      '<p class="ix-note">For the colors of the bar, pages and text, open the Colors tab; for ready-made looks, the Presets tab. Each page\'s own options are under its pencil icon: Edit This Page and its Settings.</p>';
     bindSeg(p, function (k, v) { draft[k] = v; if (k === 'theme') K.previewTheme(v); });
     p.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { setAcc(b.dataset.c); }; });
     p.querySelector('#ix-acc').oninput = function (e) { setAcc(e.target.value); };
@@ -679,7 +681,6 @@
         '<input type="text" class="ix-hex" maxlength="7" placeholder="' + shown + '" value="' + (val || '') + '" spellcheck="false" aria-label="' + esc(label) + ', hex code">' +
         '<button type="button" class="ix-ib ix-crx" title="Back to the Default"' + (val ? '' : ' hidden') + ' aria-label="Reset ' + esc(label) + '">↺</button></div>';
     };
-    var same = function (a, b) { return JSON.stringify(Object.keys(a).sort().map(function (k) { return [k, a[k]]; })) === JSON.stringify(Object.keys(b).sort().map(function (k) { return [k, b[k]]; })); };
     p.innerHTML = (draft.look === false ? '<p class="ix-err">"Same Look on Every Page" is off (Appearance tab), so these colors aren\'t used.</p>' : '') +
       '<div class="ix-row" style="justify-content:space-between">' + seg('cmode', [['dark', 'Dark Mode'], ['light', 'Light Mode']], m) +
       '<button type="button" class="ix-btn" id="ix-cres">Reset ' + (m === 'dark' ? 'Dark' : 'Light') + ' Mode</button></div>' +
@@ -752,7 +753,7 @@
     p.querySelector('#ix-cres').onclick = function () { cur[m] = {}; PG_APPS.forEach(function (a) { delete cur.pg[a[0]][m]; }); preview(); pThemes(p); };
     /* My Presets */
     var mpe = p.querySelector('#ix-mpe'), keepScroll = function (fn) { var y = p.closest('.ix-pane').scrollTop; fn(); p.closest('.ix-pane').scrollTop = y; };
-    var again = function () { var op = p.querySelector('#ix-mypre'); keepScroll(function () { pThemes(p); }); var n = p.querySelector('#ix-mypre'); if (n) n.open = true; };
+    var again = function () { keepScroll(function () { pThemes(p); }); var n = p.querySelector('#ix-mypre'); if (n) n.open = true; };
     p.querySelector('#ix-mps').onclick = function () {
       var name = p.querySelector('#ix-mpn').value.trim(); if (!name) { mpe.textContent = 'Give this look a name first.'; return; }
       var mine = (S.myPresets || []).filter(function (x) { return x.n !== name; });
@@ -902,7 +903,7 @@
             seg('nbk', [[0, 'Off'], [1, 'Daily'], [3, 'Every 3 Days'], [7, 'Weekly'], [14, 'Every 2 Weeks'], [30, 'Monthly']], n.bkEvery || 0) +
             '<p class="ix-note">Last backup sent: ' + (n.bkLast ? when(n.bkLast) : 'none yet') + '.' + (n.bkError ? ' <span class="ix-err">Last problem: ' + esc(n.bkError) + '</span>' : '') + '</p>') +
           ecCard(n.encReady ? 'good' : '', ICON.lock, n.encReady ? 'Backup Files Are Encrypted' : 'Backup Files Are Not Encrypted',
-            n.encReady ? 'Files open with your ' + (n.encMode === 'login' ? 'webwebsite password' : 'encryption passphrase') + '. Anyone who gets into your Telegram still cannot read them.' :
+            n.encReady ? 'Files open with your ' + (n.encMode === 'login' ? 'website password' : 'encryption passphrase') + '. Anyone who gets into your Telegram still cannot read them.' :
             'Anyone who gets into your Telegram could open them. <a href="#" id="nt-encgo">Set an encryption passphrase in Settings › Security</a>.', '') +
           ecCard('', ICON.send, 'Send One Now', 'Sends a backup file to your chat right away, without waiting for the schedule.', '<div class="ix-row"><button type="button" class="ix-btn pri" id="nt-bknow"' + (ready ? '' : ' disabled') + '>Send Backup Now</button></div>')) +
 
@@ -1139,7 +1140,7 @@
 
   function pOverview(p) {
     p.innerHTML = '<p class="ix-ld">Checking how things stand…</p>';
-    api('overview').then(function (j) {
+    ovGet().then(function (j) {
       if (!j.ok) { p.innerHTML = '<p class="ix-err">' + esc(j.error || 'Could not load the overview.') + '</p>'; return; }
       OV = j; decorateNav();
       var pr = j.protect, tg = j.telegram, bk = j.backup, up = j.update, fl = j.files, now = Date.now() / 1000;
@@ -1183,7 +1184,8 @@
   /* After an update: once, on the Overview, what the new version changed (from the changelog), until you press Got It. */
   function whatsNew(p, ver) {
     if (lsGet('ix-seen-ver') === ver) return;
-    clLoad().then(function (cl) {
+    // only the newest version's notes (the whole changelog is over 100 KB; Changelog loads it when you open it)
+    (CL && CL.entries ? Promise.resolve(CL) : api('changelog&latest=1').then(function (j) { if (!j || !j.ok) throw new Error('no changelog'); return clParse(j.md); })).then(function (cl) {
       var e = cl.entries[0];
       if (!e || e.ver !== ver) { lsSet('ix-seen-ver', ver); return; }
       var box = document.createElement('section'); box.className = 'ix-ec ix-new';
@@ -1408,7 +1410,6 @@
         ? '<p>Version <b>' + esc(prev.version) + '</b> was saved ' + esc(ago(prev.at)) + ' (' + size(prev.bytes) + '). Going back does not change your data.</p><div class="ix-apl"><label for="ix-bpw">Website Password</label><div class="ix-row"><input type="password" id="ix-bpw" autocomplete="current-password" style="max-width:340px"><button type="button" class="ix-btn" id="ix-ubk">Go Back to ' + esc(prev.version) + '</button></div></div><p class="ix-err" id="ix-be"></p>'
         : '<p>Nothing is saved yet. The first update saves the version you have now, so you can come back to it in one click.</p>') + '</section>';
     if (!staged) ghWire(p, st);
-    var fail = function (m) { var e = p.querySelector('#ix-ue') || p.querySelector('#ix-upm'); if (e) { e.className = 'ix-err'; e.textContent = m; } };
     var dz = p.querySelector('#ix-udz');
     if (dz) {
       var up = function (file) {
@@ -1556,7 +1557,7 @@
       p.querySelector('#ix-sov').innerHTML =
         '<div class="ix-ring ' + (todo ? '' : 'ok') + '" style="--p:' + pct + '"><b>' + count + '</b><small>of ' + total + '</small></div>' +
         '<div class="ix-hero-t"><div class="ix-hero-h">' + (todo ? (count / total < 0.5 ? 'Your Site Needs More Protection' : 'A Good Start, With Room to Grow') : 'Everything Recommended Is On') + '</div>' +
-          '<p>' + (todo ? '<b>Next best step:</b> ' + esc(todo[2]) : 'Your webwebsite password and every extra protection are on. Nothing to do here.') + '</p>' +
+          '<p>' + (todo ? '<b>Next best step:</b> ' + esc(todo[2]) : 'Your website password and every extra protection are on. Nothing to do here.') + '</p>' +
           '<div class="ix-chips" style="margin-top:12px"><span class="ix-chip on"><b>Password</b>on</span>' + have.map(function (x) { return '<span class="ix-chip' + (x[1] ? ' on' : '') + '"><b>' + x[0].replace(/^./, function (c) { return c.toUpperCase(); }) + '</b>' + (x[1] ? 'on' : 'off') + '</span>'; }).join('') + '</div></div>';
       var trN = (a.trusted || []).length;
       p.querySelector('#ix-stiles').innerHTML =
@@ -1635,7 +1636,6 @@
     function drawEnc() {
       var b = body('enc'), bk = st.bk, on = encOn();
       if (!bk.ok) { b.innerHTML = spinRow(); return; }
-      var line = function (k, v) { return '<span><b>' + k + '</b>' + v + '</span>'; };
       var cnt = function (n, has, hint) { return has ? n + ' ' + (n === 1 ? 'tab' : 'tabs') + ' encrypted' : hint; };
       var card = ecCard, chip = ecChip;
       var fd = function (id, label, auto, hint, wrapId) { return ecField(id, label, 'password', auto, hint, wrapId); };
@@ -1816,43 +1816,17 @@
   function infoApi(b) {
     return fetch(ROOT + 'web/info/api.php', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Hub-CSRF': S.csrf || '' }, body: JSON.stringify(b) });
   }
-  /* Info's encrypted-tab key, the same format the Info page uses: a random AES-256-GCM key, wrapped with a key made from
-     the password (PBKDF2-SHA256, 600,000 rounds). Text is "enc1:" + base64(iv + ciphertext). Everything happens here. */
+  /* Info's and Links' encrypted-tab keys: the shared encryption in shell.js (section 14, window.HubVault). Everything happens here. */
   var VK = (function () {
-    var te = new TextEncoder(), td = new TextDecoder();
-    var b64 = function (u) { var x = ''; for (var i = 0; i < u.length; i += 32768) x += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(x); };
-    var kek = function (pass, salt, iter) {
-      return crypto.subtle.importKey('raw', te.encode(pass), 'PBKDF2', false, ['deriveKey']).then(function (base) {
-        return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); });
-    };
+    var V = window.HubVault;
     return {
       unwrap: function (v, pass) {   // the raw key, or null when the password (or the recovery key) doesn't fit
-        if (!window.crypto || !crypto.subtle) return Promise.reject(new Error('Encrypted tabs need a secure (https) connection.'));
-        var one = function (x, p) {
-          var w = b64bytes(x.wrap);
-          return kek(p, b64bytes(x.salt), x.iter).then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: w.subarray(0, 12) }, k, w.subarray(12)); })
-            .then(function (r) { return new Uint8Array(r); }, function () { return null; });
-        };
-        return one(v, pass).then(function (raw) { return raw || (v.rec ? one(v.rec, String(pass).replace(/[\s-]/g, '').toUpperCase()) : null); });
+        if (!V.ok()) return Promise.reject(new Error('Encrypted tabs need a secure (https) connection.'));
+        return V.unwrap(v, pass);
       },
-      wrap: function (raw, pass, login) {
-        var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iter = 600000;
-        return kek(pass, salt, iter).then(function (k) { return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, raw); }).then(function (ct) {
-          ct = new Uint8Array(ct); var out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
-          var v = { v: 1, salt: b64(salt), iter: iter, wrap: b64(out) }; if (login) v.login = true; return v;
-        });
-      },
-      use: function (raw) { return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']); },
-      open: function (s, key) {   // plain text from "enc1:..." (also text that was encrypted more than once)
-        var n = 0;
-        var step = function (x) {
-          if (typeof x !== 'string' || x.indexOf('enc1:') !== 0) return Promise.resolve(x);
-          if (++n > 5) return Promise.reject(new Error('layers'));
-          var w = b64bytes(x.slice(5));
-          return crypto.subtle.decrypt({ name: 'AES-GCM', iv: w.subarray(0, 12) }, key, w.subarray(12)).then(function (r) { return step(td.decode(r)); });
-        };
-        return step(s);
-      }
+      wrap: V.wrap,
+      use: function (raw) { return V.useKey(raw, true); },
+      open: function (s, key) { return V.openDeep(key, s); }   // plain text from "enc1:..." (also text that was encrypted more than once)
     };
   })();
   /* Info's encrypted tabs that use the website password: their key is re-wrapped here, in the browser, with the new password
@@ -1982,7 +1956,7 @@
           });
         });
       }).then(function () { return api('pp_clear', { password: o.site }); })
-        .then(function (j) { if (!j.ok) fail(j.error || 'Could not remove the passphrase.'); try { indexedDB.deleteDatabase('hub-vault'); } catch (x) {} return j; });
+        .then(function (j) { if (!j.ok) fail(j.error || 'Could not remove the passphrase.'); window.HubVault.devDropAll(); return j; });
     }
     /* Recovery key: the same tab keys, wrapped a second time with a random code shown once. It opens Info and Links tabs when the
        passphrase is forgotten (type it where the passphrase goes), and can set a new passphrase. The server never sees the code. */
@@ -2010,7 +1984,6 @@
       var code = newCode(), plain = code.replace(/-/g, '');
       return checkSite(o.site).then(state).then(function (d) {
         if (!d.iv && !d.lv) fail('Set the passphrase first.');
-        var opened = {};
         var open = function (v) {
           if (!v) return Promise.resolve(null);
           return VK.unwrap({ salt: v.salt, iter: v.iter, wrap: v.wrap }, o.pp).then(function (raw) { if (!raw) fail('That isn\'t the passphrase.'); return raw; });   // the passphrase only: never the recovery key itself
@@ -2040,7 +2013,7 @@
     if (S.twoStep) {
       box.innerHTML = head + ecCard('good', ICON.shield, 'Two-Step Login Is On', 'Logins ask for your app\'s 6-digit code (not on trusted browsers). Lost your phone? Use a recovery code.',
           '<div class="ix-chips" style="margin-top:0">' + ecChip('Recovery Codes Left', String(S.recoveryLeft), S.recoveryLeft > 2) + '</div>' + (S.recoveryLeft <= 2 ? '<p class="ix-note">Running low. Make new recovery codes below and keep them somewhere safe.</p>' : '')) +
-        ecCard('', ICON.key, 'Manage', 'Your webwebsite password is needed to change these settings.',
+        ecCard('', ICON.key, 'Manage', 'Your website password is needed to change these settings.',
           ecField('ix-2p', 'Website Password', 'password', 'current-password') +
           '<p class="ix-err" id="ix-2e"></p><div class="ix-row"><button type="button" class="ix-btn" id="ix-rc">New Recovery Codes</button><button type="button" class="ix-btn danger" id="ix-off">Turn Off</button></div>') + '<div id="ix-rcs"></div>';
       box.querySelector('#ix-off').onclick = function () { api('twostep_disable', { password: box.querySelector('#ix-2p').value }).then(function (j) {
@@ -2207,7 +2180,7 @@
         api('reset_all', { confirm: 'ERASE', password: p.querySelector('#ix-rsp').value }).then(function (j) {
           if (!j.ok) { er.textContent = j.error || 'Nothing was erased.'; btn.disabled = false; return; }
           try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}   // this browser's copies too (theme, cached pages, kept keys)
-          try { indexedDB.deleteDatabase('hub-vault'); } catch (e) {}
+          window.HubVault.devDropAll();
           er.className = 'ix-note'; er.textContent = 'Erased: ' + j.erased.join(', ') + '. Reloading…';
           setTimeout(function () { location.reload(); }, 1200);
         }).catch(function () { er.textContent = "Can't reach the server. Nothing was erased."; btn.disabled = false; });

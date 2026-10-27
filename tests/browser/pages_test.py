@@ -118,7 +118,7 @@ try:
             return pg.evaluate("[...document.querySelectorAll('[data-hub=item]')].map((e, i) => [+(e.dataset.hubOrder || 0), i, e.dataset.hubLabel]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2])")
         want = {'links': ['Colors', 'Fetch Icons', 'Import Bookmarks', 'Links Settings'], 'info': ['Export', 'Info Settings'],
                 'tasks': ['Add Task', 'Spreadsheet (CSV)', 'Calendar File (.ics)', 'Print or PDF', 'Tasks Settings'],
-                'cards': ['Add Card', 'Add Holder', 'Edit Holders', 'Edit Banks', 'PDF (print)', 'Excel Spreadsheet', 'Cards Settings']}
+                'cards': ['Add Card', 'Holders', 'Banks', 'PDF (print)', 'Excel Spreadsheet', 'Cards Settings']}
         got = {k: items(k) for k in want}
         check('P10 the pencil menus: Links (Colors, Fetch Icons, Import Bookmarks, Links Settings), Info, Tasks and Cards name their own settings', got == want, got)
         pg.goto(B + '/web/cards/', wait_until='domcontentloaded'); pg.evaluate("localStorage.removeItem('cards-view'); localStorage.removeItem('cards-fold')")
@@ -195,19 +195,19 @@ try:
               tl == [['Merge PDF', '../tools/#/tool/pdf-merge'], ['QR Code Generator', '../tools/#/tool/qr-generator']], tl)
         hp.keyboard.press('Escape'); until(lambda: hp.evaluate("document.getElementById('wPanel').hidden"), 3000)
         # Settings > Widgets: Glance and Expand, the Scratch Pad on, a countdown and a pinned note from Info
-        hp.evaluate("document.getElementById('editBtn').click()"); hp.wait_for_selector('#toolbar:not([hidden])', timeout=10000)
-        pill = hp.evaluate("[...document.querySelectorAll('#toolbar button')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.getAttribute('aria-label'))")
-        menu = hp.evaluate("[...document.querySelectorAll('[data-hub=item]')].map(e => e.dataset.hubLabel)")
-        check('P36 editing shows one pill of icons: Background, Widgets, Characters, Home Settings and Done (no Log Out); the site menu offers only Home Settings for this page',
-              pill == ['Background', 'Widgets', 'Characters', 'Home Settings', 'Done'] and menu == ['Home Settings'] and not hp.evaluate("!!document.getElementById('logoutBtn')"), (pill, menu))
-        hp.click('#toolbar [data-open=settingsSheet]'); hp.wait_for_selector('#settingsSheet[open]', timeout=5000)
+        hp.evaluate("document.getElementById('editBtn').click()"); hp.wait_for_selector('#ix-ebar:not([hidden])', timeout=10000)
+        pill = hp.evaluate("[...document.querySelectorAll('#ix-ebar .ix-eb')].map(b => b.getAttribute('aria-label'))")
+        menu = hp.evaluate("[...document.querySelectorAll('[data-hub=item][data-hub-main]')].map(e => e.dataset.hubLabel)")
+        check('P36 editing shows the shared edit bar: Background, Widgets, Home Settings and Done (no Log Out); the menu offers only Home Settings for this page',
+              pill == ['Background', 'Widgets', 'Home Settings', 'Done'] and menu == ['Home Settings'] and not hp.evaluate("!!document.getElementById('logoutBtn')"), (pill, menu))
+        hp.click('#ix-ebar [data-tip="Home Settings"]'); hp.wait_for_selector('#settingsSheet[open]', timeout=5000)
         hs = hp.evaluate("[!!document.querySelector('#settingsSheet #sHomeBar'), document.querySelector('#settingsSheet').textContent.includes('Show the Bar on the Home Page'), !document.querySelector('#settingsSheet #wStyle')]")
         check('P37 Home Settings has Show the Bar on the Home Page, and the widgets are no longer in it', hs == [True, True, True], hs)
         hp.evaluate("document.getElementById('settingsSheet').close()")
-        hp.click('#toolbar [data-open=widgetsSheet]'); hp.wait_for_selector('#widgetsSheet[open]', timeout=5000)
+        hp.click('#ix-ebar [data-tip="Widgets"]'); hp.wait_for_selector('#widgetsSheet[open]', timeout=5000)
         until(lambda: hp.evaluate("document.querySelectorAll('#wNote optgroup').length > 0"), 10000)
         hp.click('#wStyle [data-v=glance]'); hp.check('#wList [data-wl=pad]')
-        hp.fill('#wCdName', 'Lakeside Weekend'); hp.fill('#wCdDate', __import__('datetime').date.fromordinal(__import__('datetime').date.today().toordinal() + 12).isoformat())
+        hp.fill('#wCdName', 'Lakeside Weekend'); hp.fill('#wCdDate', hp.evaluate("(() => { const tz = (window.HUB && HUB.state && HUB.state().tz) || 'Asia/Kolkata'; const d = new Date(new Intl.DateTimeFormat('en-CA', { timeZone:tz }).format(new Date()) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 12); return d.toISOString().slice(0, 10); })()"))   # 12 days from today in the site's time zone (not this computer's)
         note = hp.evaluate("(() => { const o = document.querySelector('#wNote optgroup option'); document.getElementById('wNote').value = o.value; return o.textContent })()")
         enc = hp.evaluate("[...document.querySelectorAll('#wNote optgroup')].map(g => g.label)")
         hp.click('#wList [data-wmove=\"5\"][data-by=\"-1\"]')   # Scratch Pad one up
@@ -218,7 +218,7 @@ try:
         # a forecast already saved on the server, so the test asks Open-Meteo nothing (the server side is tested in home_widgets_test.php)
         subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; write_json(weather_file(), ['key' => 'bengaluru|c', 'town' => 'bengaluru', 'place' => ['name' => 'Bengaluru, Karnataka', 'lat' => 12.97, 'lon' => 77.59], 'saved' => time(), 'data' => ['temp' => 27, 'text' => 'Partly cloudy', 'pic' => 'partly', 'day' => true, 'days' => [['date' => date('Y-m-d'), 'max' => 29, 'min' => 19, 'text' => 'Rain', 'pic' => 'rain']], 'place' => 'Bengaluru, Karnataka', 'unit' => '°C', 'saved' => time()]]);" % D], check=True)
         hp.click('#saveWidgets'); until(lambda: not hp.evaluate("document.getElementById('widgetsSheet').open"), 10000)
-        hp.click('#doneBtn'); until(lambda: hp.evaluate("document.querySelectorAll('#wCards .wcard').length") == 9, 10000); settle(hp)
+        hp.click('#ix-ebar [data-ix-done]'); until(lambda: hp.evaluate("document.querySelectorAll('#wCards .wcard').length") == 9, 10000); settle(hp)
         cards = hp.evaluate("[...document.querySelectorAll('#wCards .wcard')].map(c => [c.dataset.w, c.querySelector('.wc-h span').textContent])")
         check('P25 Settings > Widgets switches to Glance and Expand, turns the Scratch Pad on, moves it, and sets the countdown and the note (no encrypted tab offered)',
               [c[0] for c in cards] == ['today', 'countdown', 'note', 'tools', 'pad', 'calendar', 'quote', 'worldclock', 'weather'] and cards[1][1] == 'Lakeside Weekend' and cards[2][1] == note and hp.evaluate("document.getElementById('wDock').hidden")
@@ -238,18 +238,18 @@ try:
         hp.click('#wCards [data-w=quote]'); hp.wait_for_selector('#wQuoteNext', timeout=5000)
         q1 = hp.evaluate("document.querySelector('#wBody blockquote').textContent"); hp.click('#wQuoteNext'); q2 = hp.evaluate("document.querySelector('#wBody blockquote').textContent")
         check('P34 Quote of the Day shows a quote, and Another Quote shows a different one', len(q1) > 5 and q2 != q1 and hp.evaluate("document.activeElement.id") == 'wQuoteNext', (q1, q2))
-        hp.evaluate("document.getElementById('editBtn').click()"); hp.wait_for_selector('#toolbar:not([hidden])', timeout=10000)
-        hp.click('#toolbar [data-open=widgetsSheet]'); hp.wait_for_selector('#widgetsSheet[open]', timeout=5000)
+        hp.evaluate("document.getElementById('editBtn').click()"); hp.wait_for_selector('#ix-ebar:not([hidden])', timeout=10000)
+        hp.click('#ix-ebar [data-tip="Widgets"]'); hp.wait_for_selector('#widgetsSheet[open]', timeout=5000)
         hp.uncheck('#wShow'); hp.click('#saveWidgets'); until(lambda: not hp.evaluate("document.getElementById('widgetsSheet').open"), 10000)
-        hp.click('#doneBtn'); settle(hp)
+        hp.click('#ix-ebar [data-ix-done]'); settle(hp)
         off = hp.evaluate("[document.querySelectorAll('#wCards .wcard, #wDock .wdb').length, document.body.classList.contains('has-widgets'), !document.getElementById('clock').hidden]")
         check('P38 Widgets > Show Widgets off hides every widget (the clock stays)', off == [0, False, True], off)
-        hp.evaluate("document.getElementById('editBtn').click()"); hp.wait_for_selector('#toolbar:not([hidden])', timeout=10000)
-        hp.click('#toolbar [data-open=widgetsSheet]'); hp.wait_for_selector('#widgetsSheet[open]', timeout=5000); hp.check('#wShow'); hp.click('#saveWidgets')
-        until(lambda: not hp.evaluate("document.getElementById('widgetsSheet').open"), 10000); hp.click('#doneBtn')
+        hp.evaluate("document.getElementById('editBtn').click()"); hp.wait_for_selector('#ix-ebar:not([hidden])', timeout=10000)
+        hp.click('#ix-ebar [data-tip="Widgets"]'); hp.wait_for_selector('#widgetsSheet[open]', timeout=5000); hp.check('#wShow'); hp.click('#saveWidgets')
+        until(lambda: not hp.evaluate("document.getElementById('widgetsSheet').open"), 10000); hp.click('#ix-ebar [data-ix-done]')
         def home_bar(on):
-            hp.evaluate("document.getElementById('editBtn').click()"); hp.wait_for_selector('#toolbar:not([hidden])', timeout=10000)
-            hp.click('#toolbar [data-open=settingsSheet]'); hp.wait_for_selector('#settingsSheet[open]', timeout=5000)
+            hp.evaluate("document.getElementById('editBtn').click()"); hp.wait_for_selector('#ix-ebar:not([hidden])', timeout=10000)
+            hp.click('#ix-ebar [data-tip="Home Settings"]'); hp.wait_for_selector('#settingsSheet[open]', timeout=5000)
             (hp.check if on else hp.uncheck)('#sHomeBar')
             with hp.expect_navigation(timeout=15000): hp.click('#saveSettings')   # the bar comes or goes with a reload
             until(lambda: hp.evaluate("!!(window.HUB && HUB.state && 'homeBar' in HUB.state())"), 10000); settle(hp)
@@ -288,54 +288,232 @@ try:
         light_reduce = glass('light', reduce=True); dark = glass('dark'); solid = glass('solid'); glass('light')
         check('P40 Glass Tint: Light stays see-through and blurred even when the computer asks to reduce transparency; Dark is a dark see-through tint; Solid is not see-through',
               light_reduce[0] == 255 and light_reduce[1] < 0.5 and light_reduce[2] and dark[0] < 60 and dark[1] < 0.5 and dark[2] and solid[1] > 0.85 and not solid[2], (light_reduce, dark, solid))
-        # P42-P45: the characters (1.52). Chromium draws WebGL in software here (SwiftShader), like a computer without a graphics card;
-        # a browser with no WebGL at all must show none and raise no error.
-        cb = p.chromium.launch(args=['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']) if BROWSER == 'chromium' else b
-        def cast_page(reduce=False):
-            cc = cb.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}, reduced_motion='reduce' if reduce else 'no-preference')
-            cc.add_cookies(cookies); cc.route('**/*', handle); cc.add_init_script(TRACK_REQUESTS); cc.add_init_script(CSP_REPORTER)
-            cc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}")
-            req, err = [], []
-            cc.on('request', lambda r: req.append(r.url))
-            cp = cc.new_page(); cp.on('pageerror', lambda e: err.append(str(e)[:200])); cp.on('console', lambda m: err.append(m.text[:200]) if m.type == 'error' and 'speculation rules' not in m.text.lower() else None)   # WebKit: PHP's test server sends the rules file as plain JSON (Apache sends the right type)
-            cp.goto(B + '/web/home/', wait_until='domcontentloaded')
-            gl = cp.evaluate("(() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })()")
-            if gl: until(lambda: cp.evaluate("!!(window.HubCast && HubCast.running() && HubCast.E && HubCast.E.actors.length === 2 && HubCast.E.actors.every(a => a.ready))"), 60000, 300)
-            else: cp.wait_for_timeout(1500)
-            return cc, cp, gl, req, err
-        cc, cp, gl, creq, cerr = cast_page()
-        st = cp.evaluate("[!!document.querySelector('.hc-canvas'), window.HubCast && HubCast.E ? HubCast.E.actors.length : 0]")
-        away = [u for u in creq if not u.startswith((B, 'data:', 'blob:'))]
-        check('P42 Home: two characters arrive (on at first), loaded only from this site, with no error' + ('' if gl else ' (this browser has no WebGL: none appear)'),
-              (st == [True, 2] if gl else not st[0]) and not away and not cerr, (gl, st, away[:3], cerr[:3]))
-        if gl:
-            # the Power Beam: it darkens the page and shakes the clock while it runs, and leaves nothing behind
-            started = cp.evaluate("HubCast.play('beam')")
-            dimmed = until(lambda: cp.evaluate("!!document.querySelector('.hc-dim')"), 15000, 200)
-            done = until(lambda: cp.evaluate("!HubCast.E.busy"), 60000, 500)
-            after = cp.evaluate("[document.querySelectorAll('.hc-dim, .hc-word, .hc-say').length, document.getElementById('stage').style.translate || '', HubCast.E.actors.length, HubCast.E.guests.length]")
-            check('P43 the Power Beam plays from start to end: the page darkens while it runs, then nothing is left over (no shade, no shake, no guest)',
-                  started and dimmed and done and after[0] == 0 and after[1] in ('', 'none') and after[2] == 2 and after[3] == 0 and not cerr, (started, dimmed, done, after, cerr[:3]))
-        # the Characters window: every character and activity listed; Show Characters off removes them and nothing more is loaded
-        cp.evaluate("document.getElementById('editBtn').click()"); cp.wait_for_selector('#toolbar:not([hidden])', timeout=10000)
-        cp.click('#toolbar [data-open=castSheet]'); cp.wait_for_selector('#castSheet[open]', timeout=5000)
-        until(lambda: cp.evaluate("document.querySelectorAll('#cPick .cchip').length") > 0, 30000, 200)
-        lists = cp.evaluate("[document.querySelectorAll('#cPick .cchip').length, document.querySelectorAll('#cPick input:checked').length, document.querySelectorAll('#cAct option').length]")
-        cp.uncheck('#cOn'); cp.click('#saveCast'); until(lambda: cp.evaluate("!document.getElementById('castSheet').open"), 10000)
-        gone = until(lambda: cp.evaluate("!document.querySelector('.hc-canvas') && !HubCast.running()"), 5000)
-        creq.clear(); cp.reload(wait_until='domcontentloaded'); settle(cp); cp.wait_for_timeout(1500)
-        loaded = [u.replace(B, '') for u in creq if '/hub/animation/' in u]
-        check('P44 Characters window: lists every character (all allowed at first) and every activity; Show Characters off removes them, and after a reload only the small cast.js is loaded',
-              lists[0] >= 20 and lists[1] == lists[0] and lists[2] >= 20 and gone and len(loaded) == 1 and '/cast.js' in loaded[0] and not cp.evaluate("!!document.querySelector('.hc-canvas')"), (lists, gone, loaded))
-        cc.close()
-        subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; $s = load_site(); $s['cast'] = clean_cast([]); write_json(SITE_FILE, clean_site($s));" % D], check=True)
-        if gl:
-            # a device that asks for less motion: the characters stand still and no activity starts
-            rc, rp, _, _, rerr = cast_page(reduce=True)
-            r = rp.evaluate("HubCast.play('boxing')")
-            check('P45 when the device asks for less motion, the characters stand still: no activity starts', r is False and rp.evaluate("HubCast.E.actors.length") == 2 and not rerr, (r, rerr[:3]))
-            rc.close()
-        if cb is not b: cb.close()
+        # P48: Settings > Overview after an update shows What's New from a small answer (the newest version only, 1.53.1)
+        wctx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 860}); wctx.add_cookies(cookies); wctx.route('**/*', handle); wctx.add_init_script(TRACK_REQUESTS)
+        wsz = []; wp = wctx.new_page(); wp.on('requestfinished', lambda r: wsz.append((r.url, len(r.response().body() or b''))) if 'action=changelog' in r.url else None)
+        wp.goto(B + '/web/settings/', wait_until='domcontentloaded'); until(lambda: wp.evaluate("!!document.querySelector('.ix-new')"), 15000, 200)
+        wn = wp.evaluate("(document.querySelector('.ix-new .ix-ec-t') || {}).textContent || ''")
+        wctx.close()
+        check("P48 Settings > Overview shows What's New for this version, loading only its notes (not the whole changelog)",
+              ver in wn and wsz and all('latest=1' in u and n < 20000 for u, n in wsz), (wn, [(u[-40:], n) for u, n in wsz]))
+        # P49: the shared encryption of encrypted tabs (shell.js HubVault, 1.53.2; before, Links, Info and Settings each had a copy).
+        # It opens what the old copies made (tests/fixtures/vault-vectors.json), and what it makes opens with plain WebCrypto
+        # written here, apart from the site's code: so the stored format did not change.
+        vec = json.load(open(os.path.join(ROOT, 'tests', 'fixtures', 'vault-vectors.json'), encoding='utf-8'))
+        xctx = b.new_context(user_agent=UA); xctx.route('**/*', handle); xp = xctx.new_page()
+        xp.goto(B + '/web/links/', wait_until='domcontentloaded'); until(lambda: xp.evaluate("!!window.HubVault"), 10000)
+        vr = xp.evaluate("""async (x) => {
+          const V = HubVault, te = new TextEncoder(), td = new TextDecoder(), same = (a, b) => !!a && a.length === b.length && a.every((n, i) => n === b[i]);
+          const ub = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+          const kek = async (pass, salt, iter) => crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' },
+            await crypto.subtle.importKey('raw', te.encode(pass), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+          const gcm = async (key, b) => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12)));
+          const r = {}, raw = Uint8Array.from(x.raw);
+          r.pass = same(await V.unwrap(x.vault, x.pass), raw);
+          r.rec = same(await V.unwrap(x.vault, ' ' + x.rec.toUpperCase().replace(/-/g, ' ') + ' '), raw);   // typed with spaces and capitals
+          r.wrong = (await V.unwrap(x.vault, 'not it')) === null && (await V.unwrap({ salt: 'AA==', iter: 1, wrap: '!!' }, 'x')) === null;
+          const k = await V.useKey(raw), kd = await V.useKey(raw, true);
+          r.open = (await V.unseal(k, x.sealed)) === x.plain && (await V.openDeep(kd, x.sealed)) === x.plain;
+          r.deep = (await V.openDeep(k, await V.seal(k, await V.seal(k, x.plain)))) === x.plain && (await V.openDeep(k, 'plain')) === 'plain';
+          r.bad = await V.unseal(await V.useKey(new Uint8Array(32)), x.sealed).then(() => false, () => true);
+          r.readOnly = await V.seal(kd, 'x').then(() => false, () => true);
+          const w = await V.wrap(raw, 'New pass 9', true);
+          r.wrapShape = w.v === 1 && w.iter === 600000 && w.login === true && ub(w.salt).length === 16 && !('login' in await V.wrap(raw, 'p', false));
+          r.wrapIndep = same(await gcm(await kek('New pass 9', ub(w.salt), w.iter), ub(w.wrap)), raw);
+          const s = await V.seal(k, x.plain), raw2 = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+          r.sealIndep = s.startsWith('enc1:') && s !== await V.seal(k, x.plain) && td.decode(await gcm(raw2, ub(s.slice(5)))) === x.plain;
+          await V.devSave('p49', raw); const back = await V.devLoad('p49'); await V.devForget('p49');
+          r.device = same(back, raw) && (await V.devLoad('p49')) === null;
+          return r;
+        }""", vec)
+        xctx.close()
+        check('P49 the shared encryption opens tabs made before 1.53.2 (passphrase, recovery key typed loosely, text encrypted twice), refuses a wrong key, and what it makes opens with plain WebCrypto',
+              vr and all(vr.values()), vr)
+        # P50-P54: the edit bar (1.53.5). The pencil menu has only Edit This Page and the page's Settings; while editing, the page's
+        # tools sit in one shared pill at the bottom (Home's look), each page's Settings picks Icons Only or Icons and Text, and
+        # Settings has no pencil at all.
+        ectx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); ectx.add_cookies(cookies); ectx.route('**/*', handle); ectx.add_init_script(TRACK_REQUESTS)
+        ep = ectx.new_page(); eerr = []; ep.on('pageerror', lambda e: eerr.append(str(e)[:200]))
+        def emenu(app):
+            ep.goto(B + '/web/%s/' % app, wait_until='domcontentloaded'); until(lambda: ep.evaluate("!!(window.HUB && HUB.state().admin) && document.readyState === 'complete'"), 15000); settle(ep)
+            ep.click('#ix-editb'); until(lambda: ep.evaluate("!!document.querySelector('#ix-pop')"), 3000)
+            return ep.evaluate("[...document.querySelectorAll('#ix-pop .ix-pl')].map(x => x.textContent)")
+        def ebar(): return ep.evaluate("(() => { const e = document.getElementById('ix-ebar'); return e && !e.hidden ? [...e.querySelectorAll('.ix-eb')].map(b => b.getAttribute('aria-label')) : null })()")
+        want = {'links': ['Colors', 'Fetch Icons', 'Import Bookmarks', 'Links Settings', 'Done'], 'info': ['Export', 'Info Settings', 'Done'],
+                'cards': ['Add Card', 'Holders', 'Banks', 'Export', 'Cards Settings', 'Done'], 'tasks': ['Add Task', 'Export', 'Tasks Settings', 'Done']}
+        menus, bars, old, done = {}, {}, {}, {}
+        for app in want:
+            menus[app] = emenu(app)
+            ep.click('#ix-pop button'); until(lambda: ebar() is not None, 5000)
+            bars[app] = ebar()
+            old[app] = ep.evaluate("[...document.querySelectorAll('[data-hub-ebar]')].every(e => getComputedStyle(e).display === 'none')")
+            ep.click('#ix-ebar [data-ix-done]'); until(lambda: ebar() is None, 5000)
+            done[app] = not ep.evaluate("document.body.classList.contains('editing')")
+        check('P50 the pencil menu offers only Edit This Page and the page\'s own Settings (Links, Info, Cards, Tasks)',
+              all(menus[a] == ['Edit This Page', a.title() + ' Settings'] for a in want), menus)
+        check('P51 Edit This Page shows the shared edit bar with the page\'s tools, its Settings and Done, the old bar is hidden, and Done ends editing (also on Cards and Tasks, which have no edit mode of their own)',
+              bars == want and all(old.values()) and all(done.values()), (bars, old, done))
+        # the bar's buttons do what the old ones did
+        emenu('links'); ep.click('#ix-pop button'); until(lambda: ebar() is not None, 5000)
+        ep.hover('#ix-ebar [data-tip="Colors"]'); until(lambda: ep.evaluate("!!document.getElementById('ix-ebtip')"), 3000)
+        tipname = ep.evaluate("document.getElementById('ix-ebtip').textContent")
+        ep.click('#ix-ebar [data-tip="Colors"]'); until(lambda: ep.evaluate("document.getElementById('colorDlg').open"), 5000)
+        ep.evaluate("document.getElementById('colorDlg').close()")
+        ep.click('#ix-ebar [data-tip="Links Settings"]'); until(lambda: ep.evaluate("document.getElementById('setDlg').open"), 5000)
+        before = ep.evaluate("document.getElementById('sEditBar').value")
+        ep.select_option('#sEditBar', 'text'); ep.click('#setDlg button[value=cancel]'); ep.wait_for_timeout(600)
+        cancelled = ep.evaluate("[document.getElementById('ix-ebar').className, (HUB.state().editBar || {}).links || '']")
+        ep.click('#ix-ebar [data-tip="Links Settings"]'); until(lambda: ep.evaluate("document.getElementById('setDlg').open"), 5000)
+        reopened = ep.evaluate("document.getElementById('sEditBar').value")
+        ep.select_option('#sEditBar', 'text'); ep.click('#setSave'); until(lambda: ep.evaluate("document.getElementById('ix-ebar').classList.contains('ix-ebar-text')"), 8000)
+        labels = ep.evaluate("[...document.querySelectorAll('#ix-ebar .ix-ebl')].filter(l => l.offsetWidth > 0).map(l => l.textContent)")
+        check('P52 Icons Only (the default) shows a button\'s name when you point at it; Links Settings > Edit Bar > Icons and Text writes the names on the bar once saved (Cancel keeps it as it was)',
+              tipname == 'Colors' and before == 'icons' and cancelled == ['', ''] and reopened == 'icons' and labels == ['Colors', 'Fetch Icons', 'Import Bookmarks', 'Links Settings'], (tipname, before, cancelled, reopened, labels))
+        ep.click('#ix-ebar [data-ix-done]')
+        emenu('links'); ep.click('#ix-pop button'); until(lambda: ebar() is not None, 5000)
+        kept = ep.evaluate("document.getElementById('ix-ebar').classList.contains('ix-ebar-text')"); ep.click('#ix-ebar [data-ix-done]')
+        emenu('tasks'); ep.click('#ix-pop button'); until(lambda: ebar() is not None, 5000)
+        other = ep.evaluate("document.getElementById('ix-ebar').className"); ep.click('#ix-ebar [data-ix-done]')
+        emenu('cards'); ep.click('#ix-pop button'); until(lambda: ebar() is not None, 5000)
+        ep.click('#ix-ebar [data-tip="Export"]'); until(lambda: ep.evaluate("!!document.querySelector('#ix-pop')"), 3000)
+        exp = ep.evaluate("[...document.querySelectorAll('#ix-pop .ix-pl')].map(x => x.textContent)"); ep.keyboard.press('Escape'); ep.click('#ix-ebar [data-ix-done]')
+        ep.goto(B + '/web/settings/', wait_until='domcontentloaded'); until(lambda: ep.evaluate("!!(window.HUB && HUB.state().admin)"), 15000); settle(ep)
+        nopen = ep.evaluate("!document.getElementById('ix-editb') && !document.querySelector('[data-ix=edit]')")
+        check('P53 the choice is kept on the server (Links still shows names after a reload) and is per page (Tasks keeps icons); Cards\' Export opens its two exports; Settings has no pencil',
+              kept and other == '' and exp == ['PDF (print)', 'Excel Spreadsheet'] and nopen, (kept, other, exp, nopen))
+        ectx.close()
+        mctx2 = b.new_context(user_agent=UA, viewport={'width': 390, 'height': 780}); mctx2.add_cookies(cookies); mctx2.route('**/*', handle); mctx2.add_init_script(TRACK_REQUESTS)
+        mp2 = mctx2.new_page(); mp2.goto(B + '/web/links/', wait_until='domcontentloaded'); until(lambda: mp2.evaluate("!!(window.HUB && HUB.state().admin) && document.readyState === 'complete'"), 15000); settle(mp2)
+        mp2.evaluate("document.querySelector('[data-hub=toggle]').click()"); until(lambda: mp2.evaluate("!!document.getElementById('ix-ebar') && !document.getElementById('ix-ebar').hidden"), 5000); settle(mp2)
+        ph = mp2.evaluate("(() => { const e = document.getElementById('ix-ebar'), r = e.getBoundingClientRect(); return [r.left >= 0 && r.right <= innerWidth, [...e.querySelectorAll('.ix-ebl')].every(l => l.offsetWidth === 0), e.querySelectorAll('.ix-eb').length] })()")
+        mctx2.close()
+        check('P54 on a phone the edit bar fits the screen and shows icons only (even with Icons and Text chosen), with no page error', ph == [True, True, 5] and not eerr, (ph, eerr))
+        # P55-P58 (1.53.6): no login box for someone logged in who presses the pencil at once; the two-item menu has no line;
+        # Cards' one Holders window; the tidied Settings windows of Links, Info and Tasks
+        rctx2 = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); rctx2.add_cookies(cookies); rctx2.route('**/*', handle)
+        rctx2.add_init_script("(() => { const f = window.fetch; window.fetch = function (u, o) { if (String(u).includes('action=state')) return new Promise(r => setTimeout(r, 2500)).then(() => f(u, o)); return f(u, o) } })()")
+        rp2 = rctx2.new_page(); rp2.goto(B + '/web/info/', wait_until='domcontentloaded'); rp2.wait_for_selector('#ix-editb', timeout=10000)
+        early = rp2.evaluate("HUB.state().admin === undefined"); rp2.click('#ix-editb')
+        until(lambda: rp2.evaluate("!!document.querySelector('#ix-pop') || !!document.querySelector('#ix-dlg.open')"), 8000)
+        race = rp2.evaluate("[!!document.querySelector('#ix-dlg.open'), [...document.querySelectorAll('#ix-pop .ix-pl')].map(x => x.textContent)]"); rctx2.close()
+        check('P55 logged in, pressing the pencil before the page has heard from the server waits for it: the menu opens, no login box', early and race == [False, ['Edit This Page', 'Info Settings']], (early, race))
+        hctx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 860}); hctx.add_cookies(cookies); hctx.route('**/*', handle); hp2 = hctx.new_page(); herr2 = []; hp2.on('pageerror', lambda e: herr2.append(str(e)[:200]))
+        hp2.goto(B + '/web/cards/', wait_until='domcontentloaded'); until(lambda: hp2.evaluate("!!(window.HUB && HUB.state().admin) && document.readyState === 'complete'"), 15000); settle(hp2)
+        hp2.click('#ix-editb'); until(lambda: hp2.evaluate("!!document.querySelector('#ix-pop')"), 3000)
+        lines = hp2.evaluate("document.querySelectorAll('#ix-pop hr').length")
+        check('P56 the pencil menu (Edit This Page, Cards Settings) has no dividing line', lines == 0, lines)
+        hp2.click('#ix-pop button'); until(lambda: hp2.evaluate("!!document.getElementById('ix-ebar') && !document.getElementById('ix-ebar').hidden"), 5000)
+        hrows = lambda: hp2.evaluate("[...document.querySelectorAll('#hlist .hrow')].map(r => [r.querySelector('input').value, r.querySelector('.hn').textContent, r.querySelector('.hdel').disabled])")
+        hp2.click('#ix-ebar [data-tip="Holders"]'); until(lambda: hp2.evaluate("document.getElementById('hdlg').open"), 5000)
+        first = hrows()
+        hp2.fill('#hname', 'Riya'); hp2.click('#hadd'); hp2.click('#hcancel'); hp2.wait_for_timeout(300)
+        hp2.click('#ix-ebar [data-tip="Holders"]'); until(lambda: hp2.evaluate("document.getElementById('hdlg').open"), 5000)
+        cancelled = [r[0] for r in hrows()]
+        who = first[0][0]
+        hp2.fill('#hlist input[data-hi="0"]', who + ' K'); hp2.fill('#hname', 'Riya'); hp2.keyboard.press('Enter'); hp2.fill('#hname', 'riya'); hp2.click('#hadd')
+        dupmsg = hp2.evaluate("document.getElementById('hmsg').textContent")
+        hp2.click('#hok'); until(lambda: not hp2.evaluate("document.getElementById('hdlg').open"), 5000); settle(hp2)
+        hp2.click('#ix-ebar [data-tip="Holders"]'); until(lambda: hp2.evaluate("document.getElementById('hdlg').open"), 5000)
+        after = hrows()
+        hp2.click('#hlist .hrow:last-child .hdel'); hp2.fill('#hlist input[data-hi="0"]', who); hp2.click('#hok'); until(lambda: not hp2.evaluate("document.getElementById('hdlg').open"), 5000); settle(hp2)
+        hp2.click('#ix-ebar [data-tip="Holders"]'); until(lambda: hp2.evaluate("document.getElementById('hdlg').open"), 5000)
+        back = [r[0] for r in hrows()]; hp2.click('#hcancel')
+        check('P57 Cards: one Holders window lists every holder with their cards (a holder with cards cannot be deleted); renaming moves the cards with it, Add Holder adds one (not twice), Delete removes an empty one, Cancel keeps everything as it was',
+              all(r[1].endswith('cards') or r[1] == '1 card' for r in first) and any(r[2] for r in first) and cancelled == [r[0] for r in first]
+              and after[0][0] == who + ' K' and after[0][1] == first[0][1] and after[-1] == ['Riya', '0 cards', False] and 'already' in dupmsg
+              and back == [r[0] for r in first] and not herr2, (first, cancelled, after, dupmsg, back, herr2))
+        def sdlg(app, dlg):
+            hp2.goto(B + '/web/%s/' % app, wait_until='domcontentloaded'); until(lambda: hp2.evaluate("!!(window.HUB && HUB.state().admin) && document.readyState === 'complete'"), 15000); settle(hp2)
+            hp2.click('#ix-editb'); until(lambda: hp2.evaluate("!!document.querySelector('#ix-pop')"), 3000); hp2.click('#ix-pop button:nth-child(2)')
+            until(lambda: hp2.evaluate("document.getElementById('%s').open" % dlg), 8000); settle(hp2)
+            return hp2.evaluate("""(() => { const d = document.getElementById('%s');
+              return [[...d.querySelectorAll('h3, h4')].map(h => h.textContent.trim()), [...d.querySelectorAll('.srow')].map(r => [r.firstElementChild.firstChild.textContent.trim(), r.lastElementChild.tagName, r.lastElementChild.textContent.trim().slice(0, 12), r.getBoundingClientRect().width > 0 ? Math.round(r.lastElementChild.getBoundingClientRect().width) : 0])] })()""" % dlg)
+        ls_, is_ = sdlg('links', 'setDlg'), sdlg('info', 'setdlg')
+        ts_ = sdlg('tasks', 'sdlg'); tl = hp2.evaluate("[...document.querySelectorAll('#sdlg .sh3')].map(h => h.textContent.trim()); ")
+        lookhas = hp2.evaluate("(() => { const h = [...document.querySelectorAll('#sdlg .sh3')].pop(); let n = h.nextElementSibling; return !!n.querySelector('#s-editbar') && !!n.querySelector('#s-week') })()")
+        hctx.close()
+        rows_ok = lambda r: [x[:2] for x in r[1]] == [['Text Sizes', 'BUTTON'], ['Edit Bar', 'SELECT']] and r[1][0][2] == 'Change' and r[1][0][3] < 200
+        check('P58 Links and Info Settings: a Look section with Text Sizes (a small Change button) and Edit Bar side by side with their help; Tasks Settings: General, When the Page Opens and Look, with Edit Bar in Look',
+              rows_ok(ls_) and rows_ok(is_) and 'Look' in ls_[0] and 'Look' in is_[0] and tl == ['General', 'When the Page Opens', 'Look'] and lookhas, (ls_, is_, tl, lookhas))
+        # P60-P62 (1.53.8): the login window; Cards Settings like Links and Info; the Banks window and its own icon
+        lctx2 = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); lctx2.route('**/*', handle)
+        lp2 = lctx2.new_page(); lp2.goto(B + '/web/links/', wait_until='domcontentloaded'); until(lambda: lp2.evaluate("!!(window.HUB && HUB.state().admin === false)"), 15000)
+        lp2.evaluate("setTimeout(() => HUB.login(), 0); 0"); lp2.wait_for_selector('#ix-dlg.open #ix-pw', timeout=5000)
+        lw = lp2.evaluate("""(() => { const d = document.getElementById('ix-dlg'); return [!!d.querySelector('.ix-llogo'), d.querySelector('h2').textContent, !/Welcome!/.test(d.textContent),
+          !document.getElementById('ix-ltrust').checked, document.getElementById('ix-lg').offsetWidth >= document.getElementById('ix-pw').offsetWidth - 2] })()""")
+        lp2.fill('#ix-pw', 'not the password'); lp2.click('#ix-eye'); shownpw = lp2.evaluate("[document.getElementById('ix-pw').type, document.getElementById('ix-eye').getAttribute('aria-pressed')]")
+        lp2.click('#ix-eye'); hiddenpw = lp2.evaluate("document.getElementById('ix-pw').type")
+        lp2.click('#ix-lg'); until(lambda: lp2.evaluate("document.getElementById('ix-le').textContent.length > 0"), 8000)
+        lerr = lp2.evaluate("(() => { const e = document.getElementById('ix-le'), f = document.getElementById('ix-pw'); return [e.textContent, e.getBoundingClientRect().top > f.getBoundingClientRect().bottom, e.getBoundingClientRect().top < document.getElementById('ix-lg').getBoundingClientRect().top] })()")
+        lctx2.close()
+        check('P60 the login window shows the site logo and "Log In to <site name>", a password you can show and hide, a wide Log In button, a wrong password\'s message right under the field, and Trust This Browser not ticked',
+              lw[0] and lw[1].startswith('Log In to ') and lw[2] and lw[3] and lw[4] and shownpw == ['text', 'true'] and hiddenpw == 'password' and lerr[0] and lerr[1] and lerr[2], (lw, shownpw, hiddenpw, lerr))
+        cctx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 860}); cctx.add_cookies(cookies); cctx.route('**/*', handle); cp = cctx.new_page(); cerr = []; cp.on('pageerror', lambda e: cerr.append(str(e)[:200]))
+        cp.goto(B + '/web/cards/', wait_until='domcontentloaded'); cp.wait_for_selector('#list .row.item', timeout=15000); settle(cp)
+        cp.click('#ix-editb'); until(lambda: cp.evaluate("!!document.querySelector('#ix-pop')"), 3000); cp.click('#ix-pop button'); until(lambda: cp.evaluate("!!document.getElementById('ix-ebar') && !document.getElementById('ix-ebar').hidden"), 5000)
+        icons = cp.evaluate("[...document.querySelectorAll('#ix-ebar .ix-eb')].map(b => [b.getAttribute('aria-label'), b.querySelector('path').getAttribute('d')])")
+        idict = dict(icons)
+        cp.click('#ix-ebar [data-tip="Cards Settings"]'); until(lambda: cp.evaluate("document.getElementById('tdlg').open"), 5000)
+        cs = cp.evaluate("[[...document.querySelectorAll('#tdlg h3')].map(h => h.textContent), [...document.querySelectorAll('#tdlg .srow')].map(r => [r.firstElementChild.firstChild.textContent.trim(), r.lastElementChild.tagName])]")
+        cp.evaluate("document.getElementById('tdlg').close()")
+        banks_of = lambda: cp.evaluate("[...new Set([...document.querySelectorAll('#list .row.item')].map(r => r.textContent))].join('|')")
+        cp.click('#ix-ebar [data-tip="Banks"]'); until(lambda: cp.evaluate("document.getElementById('bdlg').open"), 5000)
+        brows = cp.evaluate("[...document.querySelectorAll('#blist .brow')].map(r => [r.querySelector('[data-bf=name]').value, r.querySelector('.hn').textContent])")
+        cp.fill('#blist .brow:first-child [data-bf=name]', 'Lakeside Bank'); cp.click('#bcancel'); cp.wait_for_timeout(300)
+        kept = 'Lakeside Bank' not in banks_of()
+        cp.click('#ix-ebar [data-tip="Banks"]'); until(lambda: cp.evaluate("document.getElementById('bdlg').open"), 5000)
+        old = brows[0][0]
+        cp.fill('#blist .brow:first-child [data-bf=name]', 'Lakeside Bank'); cp.fill('#blist .brow:first-child [data-bf=url]', 'not a link'); cp.click('#bsave'); cp.wait_for_timeout(300)
+        badlink = cp.evaluate("[document.getElementById('bdlg').open, document.getElementById('bmsg').textContent]")
+        cp.fill('#blist .brow:first-child [data-bf=url]', 'https://lakeside.example/'); cp.click('#bsave'); until(lambda: not cp.evaluate("document.getElementById('bdlg').open"), 5000); settle(cp)
+        renamed = banks_of(); link = cp.evaluate("[...document.querySelectorAll('#list a[href]')].some(a => a.href === 'https://lakeside.example/')")
+        cp.click('#ix-ebar [data-tip="Banks"]'); until(lambda: cp.evaluate("document.getElementById('bdlg').open"), 5000)
+        cp.fill('#blist .brow:first-child [data-bf=name]', old); cp.fill('#blist .brow:first-child [data-bf=url]', ''); cp.click('#bsave'); until(lambda: not cp.evaluate("document.getElementById('bdlg').open"), 5000)
+        cp.click('#ix-ebar [data-tip="Holders"]'); until(lambda: cp.evaluate("document.getElementById('hdlg').open"), 5000); cp.focus('#hlist input')
+        ring = cp.evaluate("(() => { const s = getComputedStyle(document.querySelector('#hlist input')); return [s.outlineStyle, s.borderColor] })()"); cp.click('#hcancel')
+        cctx.close()
+        check('P61 Cards Settings looks like Links and Info: Page, then Look with Text Sizes, Edit Bar and Column Order rows',
+              cs == [['Page', 'Look'], [['Text Sizes', 'BUTTON'], ['Edit Bar', 'SELECT'], ['Column Order', 'BUTTON']]], cs)
+        check('P62 Cards: Banks has its own icon (not Add Card\'s) and one window like Holders: every bank with its cards, a rename moves the cards, a link is kept, a wrong link is refused, Cancel changes nothing; a holder\'s name box gets a clean border, not a cut-off outline',
+              idict.get('Banks') and idict.get('Banks') != idict.get('Add Card') and brows and all(x[1].endswith('card') or x[1].endswith('cards') for x in brows) and kept
+              and badlink[0] and 'https://' in badlink[1] and 'Lakeside Bank' in renamed and old not in renamed and link and ring[0] == 'none' and not cerr, (icons, brows, kept, badlink, link, ring, cerr))
+        # P47: Home's refresh button (1.53). The next background is ready, so a press swaps at once; three quick presses on a slow
+        # network give one change (it never starts over); when nothing arrives it gives up within about 20 s and the button works again.
+        rctx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); rctx.route('**/*', handle); rctx.add_init_script(TRACK_REQUESTS)
+        rctx.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}")
+        net = {'delay': 0, 'hang': False}
+        def bg_route(r):
+            if r.request.resource_type in ('image', 'media') and '/hub/media/' not in r.request.url and ('starter' in r.request.url or '/photos/' in r.request.url or '/uploads/' in r.request.url):
+                if net['hang']: return   # never answered
+                if net['delay']: time.sleep(net['delay'])
+            r.fallback()
+        rp = rctx.new_page(); rp.route('**/*', bg_route)
+        rp.goto(B + '/web/home/', wait_until='domcontentloaded')
+        cur = lambda: rp.evaluate("(() => { const n = document.querySelector('#bg > .on'); return n ? (n.currentSrc || n.src || n.poster || '') : '' })()")
+        until(cur, 15000); rp.wait_for_timeout(2500)   # the next one is fetched about 0.6 s after the first appears
+        first = cur(); t0 = time.time(); rp.click('#nextBg'); until(lambda: cur() != first, 5000); quick = time.time() - t0
+        rp.wait_for_timeout(300)
+        net['delay'] = 2.5; second = cur(); t0 = time.time()
+        rp.evaluate("document.getElementById('nextBg').click()")
+        changes = []; rp.wait_for_timeout(150)
+        dimmed = rp.evaluate("document.getElementById('bg').classList.contains('wait') || document.querySelector('#bg > .on') !== null && getComputedStyle(document.querySelector('#bg > .on')).filter !== 'none'") or cur() != second   # (or it swapped at once: that one was ready)
+        rp.evaluate("document.getElementById('nextBg').click(); document.getElementById('nextBg').click()")
+        end = time.time() + 9
+        while time.time() < end:
+            c = cur()
+            if c != second and (not changes or changes[-1] != c): changes.append(c)
+            if changes and time.time() - t0 > 6: break
+            rp.wait_for_timeout(100)
+        slow = time.time() - t0
+        net['delay'] = 0; net['hang'] = True
+        rp.wait_for_timeout(1500); rp.evaluate("document.getElementById('nextBg').click()")   # uses up the one that was ready...
+        until(lambda: not rp.evaluate("document.getElementById('nextBg').classList.contains('spin')"), 20000, 250); rp.wait_for_timeout(1500)   # ...and the next one's download hangs
+        rp.evaluate("document.getElementById('nextBg').click()"); t0 = time.time()
+        freed = until(lambda: not rp.evaluate("document.getElementById('bg').classList.contains('wait') || document.getElementById('nextBg').classList.contains('spin')"), 25000, 250)
+        gave_up = time.time() - t0
+        net['hang'] = False; rctx.close()
+        check('P47 Home refresh: a ready background swaps at once; on a slow network the picture dims (or swaps) at once and three quick presses never stack up; when nothing arrives the button frees itself within about 20 s',
+              first and quick < 1.2 and 1 <= len(changes) <= 2 and dimmed and freed and gave_up < 22 and cur is not None, (first[-30:], round(quick, 2), [c[-25:] for c in changes], round(slow, 1), dimmed, freed, round(gave_up, 1)))
         # P35: a phone, logged in, all nine widgets in the Glass Dock: every dock button fits on the screen, and an open widget
         # does not sit on top of the chips (on a short screen they make way)
         subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; $s = load_site(); $s['widgets']['style'] = 'dock'; write_json(SITE_FILE, clean_site($s));" % D], check=True)
@@ -375,6 +553,31 @@ try:
         links_data(True); lout.clear(); lp.reload(wait_until='domcontentloaded'); lp.wait_for_selector('.ico', timeout=10000); settle(lp)
         check('P31 ...turned on, the browser asks the favicon service for those icons', len([u for u in lout if u.startswith('https://www.google.com/s2/favicons')]) == 2, lout)
         lctx.close()
+        # P46: visit counts (1.53). A visitor's click counts; only the logged-in owner sees the number; Show Visit Counts off
+        # hides it and the clicks still count; an encrypted tab's links are never sent.
+        links_data(False)
+        vctx2 = b.new_context(user_agent='Visitor/2.0', viewport={'width': 1280, 'height': 800}); vctx2.route('**/*', handle); vctx2.add_init_script(TRACK_REQUESTS)
+        vp2 = vctx2.new_page(); vp2.goto(B + '/web/links/', wait_until='domcontentloaded'); vp2.wait_for_selector('a.main[data-u]', timeout=10000); settle(vp2)
+        sent = []; vp2.on('request', lambda r: sent.append(r.post_data or '') if 'action=visit' in r.url else None)
+        vp2.evaluate("document.querySelector('a.main[data-u]').addEventListener('click', e => e.preventDefault(), { once: true })")   # stay on the page
+        vp2.click('a.main[data-u]'); until(lambda: sent, 5000); vp2.wait_for_timeout(300)
+        vis_badge = vp2.evaluate("document.querySelectorAll('.vc').length")
+        vctx2.close()
+        octx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); octx.add_cookies(cookies); octx.route('**/*', handle); octx.add_init_script(TRACK_REQUESTS)
+        op2 = octx.new_page(); op2.goto(B + '/web/links/', wait_until='domcontentloaded'); op2.wait_for_selector('a.main[data-u]', timeout=10000); settle(op2)
+        shown = op2.evaluate("[...document.querySelectorAll('a.main')].map(a => (a.closest('.row').querySelector('.vc') || {}).textContent || '')")
+        vpos = op2.evaluate("[...document.querySelectorAll('.row .vc')].map(v => { const r = v.closest('.row').getBoundingClientRect(), b = v.getBoundingClientRect(); return [v.parentElement.classList.contains('row'), !v.closest('a'), Math.round(r.right - b.right)] })")
+        subprocess.run(['php', '-r', "require '%s/web/hub/core/lib/boot.php'; $f = hub_dir('links') . '/bookmarks.php'; $d = hub_read_guarded($f); $d['settings']['visitCounts'] = false; hub_write_guarded($f, $d);" % D], check=True)
+        op2.reload(wait_until='domcontentloaded'); op2.wait_for_selector('a.main[data-u]', timeout=10000); settle(op2)
+        op2.evaluate("document.querySelector('a.main[data-u]').addEventListener('click', e => e.preventDefault(), { once: true })")
+        with op2.expect_response(lambda r: 'action=visit' in r.url, timeout=5000) as rv: op2.click('a.main[data-u]')
+        after_off = rv.value.json()
+        hidden = op2.evaluate("document.querySelectorAll('.vc').length")
+        octx.close()
+        check('P59 a visit count sits at the end of its row (not inside the link, beside the name), lined up with the others (1.53.8)',
+              vpos and all(x[0] and x[1] and 0 <= x[2] <= 16 for x in vpos), vpos)
+        check('P46 Links visit counts: a visitor\'s click counts (no number shown to them); you see it; Show Visit Counts off hides the numbers and your clicks still count',
+              'example.org' in ''.join(sent) and vis_badge == 0 and shown[:1] == ['1'] and after_off.get('counted') is True and after_off.get('count') == 2 and hidden == 0, (sent[:1], vis_badge, shown, after_off, hidden))
         b.close()
 finally:
     php.terminate(); shutil.rmtree(D, ignore_errors=True)

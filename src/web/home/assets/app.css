@@ -35,8 +35,9 @@ svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 /* ================= background ================= */
 #bg{position:fixed;inset:0;z-index:0;overflow:hidden;
   background:radial-gradient(120% 90% at 20% 10%, #1b2440 0%, #0a0d18 55%, #05060B 100%)}
-#bg > *{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease}
+#bg > *{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease,filter .25s ease}
 #bg > .on{opacity:1}
+#bg.wait > .on{filter:brightness(.8) saturate(.92)}   /* the refresh button was pressed: the next one is on its way */
 #bg > .kb{animation:kenburns 60s ease-in-out infinite alternate}
 @keyframes kenburns{
   0%{transform:scale(1.03) translate3d(0,0,0)}
@@ -175,21 +176,8 @@ html[data-ix-bar][data-ix-nav="dock"] body[data-wstyle="dock"] .wpanel{bottom:ca
 /* while you edit, the toolbar takes the bottom of the screen */
 .editing .wdock,.editing .wcards,.editing .wpanel,.editing .chips{display:none!important}
 
-/* ================= toolbar ================= */
-/* while editing: one pill of icons, like the bar's dock (Background, Widgets, Home Settings | Done) */
-.toolbar{position:fixed;z-index:20;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
-  display:flex;align-items:center;gap:2px;padding:6px;border-radius:999px;
-  background:rgba(14,16,22,.78);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  box-shadow:0 10px 30px rgba(0,0,0,.35);width:max-content;max-width:calc(100% - 24px);animation:drop .35s cubic-bezier(.2,.9,.3,1.2)}
-@keyframes drop{from{opacity:0;transform:translate(-50%,14px)}}
-.tb-ib{width:44px;height:44px;border:0;border-radius:999px;display:grid;place-items:center;background:none;color:rgba(242,242,242,.82);cursor:pointer;
-  transition:color .18s,background-color .18s,transform .18s}
-.tb-ib svg{width:21px;height:21px;stroke-width:1.8}
-.tb-ib:hover{color:#fff;background:rgba(255,255,255,.12)}
-.tb-ib:active{transform:scale(.94)}
-.tb-sep{width:1px;height:24px;margin:0 6px;background:rgba(255,255,255,.18)}
-.tb-done{background:#F6F5F1;color:#0E1018}
-.tb-done:hover{background:#fff;color:#0E1018}
+/* the edit bar is the shared one (shell.js, 1.53.5); #toolbar only holds its buttons */
+#toolbar{display:none}
 
 /* ================= top-right corner ================= */
 .corner{position:fixed;z-index:3;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));
@@ -391,7 +379,7 @@ html.hl-welcome .stage,html.hl-welcome .wdock,html.hl-welcome .wcards{opacity:0}
 @media (prefers-reduced-motion:reduce){
   #welcome,#welcome.out{transform:none;transition:opacity 1s linear}
   #bg > .kb{animation:none}
-  .sheet[open],.toolbar,.wpanel{animation:none}
+  .sheet[open],.wpanel{animation:none}
 }
 
 /* Settings > Widgets */
@@ -413,13 +401,3 @@ html.hl-welcome .stage,html.hl-welcome .wdock,html.hl-welcome .wcards{opacity:0}
 .sheet select:focus,.sheet input[type=date]:focus{outline:none;border-color:var(--accent)}
 .wzedit{display:flex;flex-direction:column;gap:8px}
 .wzedit .inline > input[data-zn]{flex:0 1 170px}
-
-/* Characters window: who can appear (1.52) */
-.cpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:2px 0 4px}
-.cchip{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:14px;background:var(--s-bg2);border:2px solid transparent;cursor:pointer;min-width:0}
-.cchip:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--s-bg2))}
-.cchip input{flex:none;accent-color:var(--accent);width:16px;height:16px;margin:0}
-.cchip span{display:flex;flex-direction:column;min-width:0}
-.cchip b{font-size:.88rem;font-weight:600;color:var(--s-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cchip small{font-size:.74rem;color:var(--s-mute)}
-#castSheet select{flex:1;min-width:160px}

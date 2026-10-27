@@ -51,9 +51,9 @@ const WELCOME_DEFAULT = 'Welcome Home';
 /* The Starter theme: backgrounds that come with the app (web/home/starter/), in the order a new site shows them.
    An entry may be a video with a 'poster' (its still picture); the owner chose photos only, to keep updates small (25 Oct 2026). */
 const STARTER = [
-    ['file' => 'mountains.jpg',      'type' => 'image', 'credit' => 'Photo from Unsplash'],
-    ['file' => 'abstract.webp',      'type' => 'image', 'credit' => 'Photo from Unsplash'],
-    ['file' => 'forest-lake.jpg',    'type' => 'image', 'credit' => 'Photo from Unsplash'],
+    ['file' => 'mountains.jpg',      'type' => 'image', 'credit' => 'Photo from Unsplash', 'poster' => ''],
+    ['file' => 'abstract.webp',      'type' => 'image', 'credit' => 'Photo from Unsplash', 'poster' => ''],
+    ['file' => 'forest-lake.jpg',    'type' => 'image', 'credit' => 'Photo from Unsplash', 'poster' => ''],
 ];
 const THEMES = ['starter', 'online'];   // and "t:<id>" for a theme you made from your uploads
 const MAX_THEMES = 8;
@@ -91,8 +91,7 @@ function default_site(): array
     return [
         'title'   => 'Home',
         'icon'    => '',
-        'columns' => [[], []],   // Home's own links (up to 1.50); since 1.51 they live in Links, and this is only read to copy them there once
-        'linksMoved' => 0,
+        'linksMoved' => 0,   // when Home's old links (up to 1.50) were copied to Links; 1.53 removed Home's own copy
         'bg' => [
             'sources'      => ['picsum' => true, 'bing' => true, 'wikimedia' => true, 'wallhaven' => true, 'unsplash' => false, 'pixabay' => false, 'pixabay_video' => false],
             'keys'         => ['unsplash' => '', 'pixabay' => ''],
@@ -110,7 +109,6 @@ function default_site(): array
         'panel' => ['opacity' => 0.40, 'blur' => 22, 'tint' => 'light'],
         'welcome' => WELCOME_DEFAULT,
         'widgets' => clean_widgets([]),
-        'cast'    => clean_cast([]),
     ];
 }
 function load_site(): array
@@ -154,6 +152,7 @@ function keywords(string $q): array
 
 /* ================= sanitizing the whole site ================= */
 
+/** One of Home's old links (up to 1.50), made safe: only read to copy it to Links once (home_move_links). */
 function clean_link($l): ?array
 {
     if (!is_array($l)) return null;
@@ -175,14 +174,6 @@ function clean_link($l): ?array
 function clean_site(array $in): array
 {
     $def = default_site();
-    $cols = [[], []];
-    $src = is_array($in['columns'] ?? null) ? $in['columns'] : [];
-    for ($c = 0; $c < 2; $c++) {
-        foreach (is_array($src[$c] ?? null) ? $src[$c] : [] as $l) {
-            if (count($cols[$c]) >= LINKS_PER_COLUMN) break;
-            if ($cl = clean_link($l)) $cols[$c][] = $cl;
-        }
-    }
     $b = is_array($in['bg'] ?? null) ? $in['bg'] : [];
     $sources = [];
     foreach (SOURCES as $k => $_) $sources[$k] = (bool) ($b['sources'][$k] ?? $def['bg']['sources'][$k]);
@@ -202,7 +193,6 @@ function clean_site(array $in): array
     return [
         'title'   => str_clip($in['title'] ?? $def['title'], 80) ?: 'Home',
         'icon'    => is_icon_path($in['icon'] ?? '') ? $in['icon'] : '',
-        'columns' => $cols,
         'bg'      => [
             'sources'      => $sources,
             'keys'         => $keys,
@@ -226,14 +216,13 @@ function clean_site(array $in): array
         'welcome' => array_key_exists('welcome', $in) ? str_clip($in['welcome'], 80) : WELCOME_DEFAULT,
         'linksMoved' => max(0, (int) ($in['linksMoved'] ?? 0)),
         'widgets' => clean_widgets($in['widgets'] ?? []),
-        'cast'    => clean_cast($in['cast'] ?? []),
     ];
 }
 
-/** What the page sends when you save, made safe: Home's old links and their "moved" mark always stay as saved on the server. */
+/** What the page sends when you save, made safe: the "moved" mark of Home's old links always stays as saved on the server. */
 function site_from_page(array $in, array $cur): array
 {
-    $in['columns'] = $cur['columns']; $in['linksMoved'] = $cur['linksMoved'];
+    $in['linksMoved'] = $cur['linksMoved'];
     return clean_site($in);
 }
 
@@ -282,30 +271,6 @@ function clean_widgets($in): array
         'note'      => ['tab' => $idOk($nt['tab'] ?? ''), 'box' => $idOk($nt['box'] ?? '')],
         'zones'     => $zones,
         'weather'   => ['town' => str_clip(preg_replace('/\s+/u', ' ', (string) ($we['town'] ?? '')) ?? '', 60), 'unit' => ($we['unit'] ?? '') === 'f' ? 'f' : 'c'],
-    ];
-}
-
-/* ================= characters (1.52) =================
-   Little 3D characters that live on Home (web/hub/animation). They are drawn by the browser from files of this site:
-   nothing is asked from another server. Everyone who opens Home sees them, like the background. */
-const CAST_MAX = 5;                 // at most this many on the screen at once
-const CAST_PACES = ['lively', 'calm'];   // an activity every 2 to 4 minutes, or every 5 to 9
-
-/** Home's character settings, cleaned: on or off, how many at once (1 to 5), which ones may appear (none listed = all),
- *  how often they do an activity, and whether the Power Beam is one of them. */
-function clean_cast($in): array
-{
-    $in = is_array($in) ? $in : [];
-    $ids = [];
-    foreach (is_array($in['ids'] ?? null) ? $in['ids'] : [] as $id) {
-        if (is_string($id) && preg_match('/^[a-z0-9-]{1,30}$/', $id) && !in_array($id, $ids, true) && count($ids) < 60) $ids[] = $id;
-    }
-    return [
-        'on'    => (bool) ($in['on'] ?? true),
-        'count' => max(1, min(CAST_MAX, (int) ($in['count'] ?? 2))),
-        'ids'   => $ids,
-        'pace'  => in_array($in['pace'] ?? '', CAST_PACES, true) ? $in['pace'] : 'lively',
-        'beam'  => (bool) ($in['beam'] ?? true),
     ];
 }
 
@@ -397,17 +362,24 @@ function pad_write(string $text): array
 /**
  * Home's links move to Links (1.51): the first time Home loads after the update, every link of Home's two columns is copied once
  * into a "From Home" category at the top of the first tab of Links that is not encrypted (a new tab "From Home" when there is
- * none). Links keeps an earlier version first; uploaded icons are copied to Links' icons; Home's own copy stays in site.json
- * (marked linksMoved) until the version after. Nothing is lost if anything goes wrong: then nothing is written and it tries again.
+ * none). Links keeps an earlier version first; uploaded icons are copied to Links' icons; then Home's own copy is removed from
+ * site.json (since 1.53; 1.51 and 1.52 kept it, and a site that moved them then loses that copy here, once) and the move is marked
+ * (linksMoved). Nothing is lost if anything goes wrong: then nothing is written and it tries again. A 1.50 site that updates
+ * straight to 1.53 or later still gets its links moved.
  * Returns how many links were copied (0 when there was nothing to do).
  */
 function home_move_links(): int
 {
     $raw = read_json(SITE_FILE);
-    if (!$raw || !empty($raw['linksMoved'])) return 0;
-    $site = clean_site($raw);
-    $links = array_merge(...array_map(fn($c) => is_array($c) ? $c : [], $site['columns']));
-    if (!$links) { $raw['linksMoved'] = time(); write_json(SITE_FILE, $raw); return 0; }
+    if (!$raw) return 0;
+    if (!empty($raw['linksMoved'])) {   // moved by 1.51 or 1.52: their copy goes now
+        if (array_key_exists('columns', $raw)) { unset($raw['columns']); write_json(SITE_FILE, $raw); }
+        return 0;
+    }
+    $links = [];
+    foreach (is_array($raw['columns'] ?? null) ? $raw['columns'] : [] as $col)
+        foreach (is_array($col) ? $col : [] as $l) if (count($links) < 50 && ($cl = clean_link($l))) $links[] = $cl;
+    if (!$links) { $raw['linksMoved'] = time(); unset($raw['columns']); write_json(SITE_FILE, $raw); return 0; }
 
     $dir = hub_dir('links'); $file = $dir . '/bookmarks.php';
     $lk = @fopen($dir . '/links.lock', 'c'); if (!$lk) return 0;
@@ -440,7 +412,7 @@ function home_move_links(): int
             if (!hub_write_guarded($file, $data)) return 0;
         }
     } finally { flock($lk, LOCK_UN); fclose($lk); }
-    $raw['linksMoved'] = time();
+    $raw['linksMoved'] = time(); unset($raw['columns']);
     write_json(SITE_FILE, $raw);
     return count($out);
 }
@@ -557,7 +529,6 @@ function public_payload(): array
         'panel'   => $s['panel'],
         'welcome' => $s['welcome'] ?? WELCOME_DEFAULT,
         'clock'   => $s['widgets']['clock'],   // the big clock and greeting are for everyone; the widgets themselves are not
-        'cast'    => $s['cast'],               // the characters: everyone sees them, like the background
         'bg'      => [
             'uploadChance' => $s['bg']['uploadChance'],
             'videoChance'  => $s['bg']['videoChance'],
@@ -619,7 +590,7 @@ function starter_list(): array
     foreach (STARTER as $i) {
         if (!is_file(__DIR__ . '/starter/' . $i['file'])) continue;
         $o = ['url' => 'starter/' . $i['file'], 'type' => $i['type'], 'credit' => $i['credit'], 'link' => '', 'src' => 'starter'];
-        if (!empty($i['poster']) && is_file(__DIR__ . '/starter/' . $i['poster'])) $o['poster'] = 'starter/' . $i['poster'];
+        if ($i['poster'] !== '' && is_file(__DIR__ . '/starter/' . $i['poster'])) $o['poster'] = 'starter/' . $i['poster'];
         $out[] = $o;
     }
     return $out;
@@ -707,8 +678,8 @@ function list_uploads(): array
 function prune_icons(array $site): void
 {
     if (!is_dir(ICON_DIR)) return;
+    if (empty((read_json(SITE_FILE) ?? [])['linksMoved'])) return;   // Home's old links are not in Links yet: their icons are still needed
     $used = [$site['icon']];
-    foreach ($site['columns'] as $col) foreach ($col as $l) if ($l['icon']['type'] === 'image') $used[] = $l['icon']['value'];
     foreach (scandir(ICON_DIR) as $f) {
         if (!preg_match('/^[a-f0-9]{16}\.[a-z]+$/', $f)) continue;
         if (!in_array('icons/' . $f, $used, true) && filemtime(ICON_DIR . '/' . $f) < time() - 3600) @unlink(ICON_DIR . '/' . $f);
@@ -717,109 +688,20 @@ function prune_icons(array $site): void
 
 /* ================= outbound HTTP ================= */
 
-/** Public internet only: every IPv4 and IPv6 address of the name is checked (core/boot.php). */
-function host_is_public(string $host): bool
-{
-    return (bool) hub_public_ips($host);
-}
-function resolve_url(string $base, string $rel): string
-{
-    $rel = trim(html_entity_decode($rel, ENT_QUOTES | ENT_HTML5));
-    if ($rel === '') return $base;
-    if (preg_match('~^https?://~i', $rel)) return $rel;
-    $p = parse_url($base);
-    $scheme = $p['scheme'] ?? 'https';
-    $origin = $scheme . '://' . ($p['host'] ?? '') . (isset($p['port']) ? ':' . $p['port'] : '');
-    if (str_starts_with($rel, '//')) return $scheme . ':' . $rel;
-    if (str_starts_with($rel, '/')) return $origin . $rel;
-    $path = $p['path'] ?? '/';
-    return $origin . substr($path, 0, (int) strrpos($path, '/') + 1) . $rel;
-}
-
 /**
- * GET a URL → ['status','body','url','type'] or ['error' => message].
- * Follows up to 4 redirects and re-checks each host so it can't be pointed at your own server.
- */
-/**
- * GET a web address. By default the answer comes back in ['body'] (a string held in memory, so keep $maxBytes small).
- * With $saveTo the answer is written straight into that file instead, as it arrives, and ['body'] is empty: a 25 MB photo or a 32 MB
- * clip then never sits in PHP's memory (that was what used up the 128 MB limit when photos were being saved).
+ * GET a web address → ['status', 'body', 'url', 'type'] or ['error' => message], through the site's one checked fetcher
+ * (hub_fetch in core/boot.php: public internet only, every redirect checked). By default the answer comes back in ['body'] (held
+ * in memory, so keep $maxBytes small). With $saveTo it is written straight into that file instead, as it arrives, and ['body'] is
+ * empty: a 25 MB photo or a 32 MB clip then never sits in PHP's memory.
  */
 function http_get(string $url, array $headers = [], int $maxBytes = 2_000_000, int $timeout = 12, ?string $saveTo = null): array
 {
-    // Only a plain download (no API key in a header or in the address) may be retried without checking the https
-    // certificate, so a key can never be sent over a connection that might not be the real site.
+    // Only a plain download (no API key in a header) may be retried without checking the https certificate; hub_fetch also
+    // never does it for an address with a key in it.
     $plain = !preg_grep('/^(?!accept:)/i', $headers);
-    $headers[] = 'User-Agent: HomeLinks/3.0 (personal start page; https://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . ')';
-    for ($hop = 0; $hop < 5; $hop++) {
-        $plainHop = $plain && !preg_match('~[?&](key|api_?key|apikey|client_id|token|access_token|auth|sig|signature)=~i', $url);
-        $p = parse_url($url);
-        if (!$p || !in_array(strtolower($p['scheme'] ?? ''), ['http', 'https'], true) || empty($p['host'])) return ['error' => 'Bad address'];
-        if (!host_is_public($p['host'])) return ['error' => 'Can\'t reach ' . $p['host']];
-
-        $status = 0; $body = ''; $type = ''; $loc = ''; $fh = null;
-        if ($saveTo !== null) {   // every address tried (a redirect, a retry) starts the file again
-            $fh = @fopen($saveTo, 'wb');
-            if (!$fh) return ['error' => 'Can\'t save the download (the temporary folder is not writable)'];
-        }
-        if (function_exists('curl_init')) {
-            $ch = curl_init($url);
-            if (!hub_curl_pin($ch, $url)) { curl_close($ch); if ($fh) fclose($fh); return ['error' => 'Can\'t reach ' . $p['host']]; }   // connect only to the address just checked
-            $rh = [];
-            curl_setopt_array($ch, [
-                ($fh ? CURLOPT_FILE : CURLOPT_RETURNTRANSFER) => ($fh ?: true),
-                CURLOPT_FOLLOWLOCATION => false,
-                CURLOPT_CONNECTTIMEOUT => 6,
-                CURLOPT_TIMEOUT        => $timeout,
-                CURLOPT_HTTPHEADER     => $headers,
-                CURLOPT_ENCODING       => '',
-                CURLOPT_HEADERFUNCTION => function ($ch, $h) use (&$rh) { $rh[] = $h; return strlen($h); },
-                CURLOPT_NOPROGRESS     => false,
-                CURLOPT_PROGRESSFUNCTION => fn($c, $dt, $dn) => $dn > $maxBytes ? 1 : 0,
-            ]);
-            $ok = curl_exec($ch); $body = $ok;
-            $err = curl_error($ch);
-            if ($body === false && $plainHop && in_array(curl_errno($ch), [35, 51, 58, 60, 77, 83], true)) {   // host without a CA list: retry once, public photos/icons only
-                $rh = [];
-                if ($fh) { ftruncate($fh, 0); rewind($fh); }
-                curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
-                $ok = curl_exec($ch); $body = $ok; $err = curl_error($ch);
-            }
-            $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-            curl_close($ch);
-            if ($fh) { fclose($fh); $fh = null; }
-            if ($ok === false) return ['error' => $err ?: 'Connection failed'];
-            if ($saveTo !== null) $body = '';
-            foreach ($rh as $h) {
-                if (stripos($h, 'location:') === 0) $loc = trim(substr($h, 9));
-                if (stripos($h, 'content-type:') === 0) $type = trim(substr($h, 13));
-            }
-        } elseif (ini_get('allow_url_fopen')) {
-            $ctx = stream_context_create(['http' => [
-                'header' => implode("\r\n", $headers), 'follow_location' => 0, 'timeout' => $timeout, 'ignore_errors' => true,
-            ]]);
-            if ($fh) {
-                $in = @fopen($url, 'rb', false, $ctx);
-                if (!$in) { fclose($fh); return ['error' => 'Connection failed']; }
-                stream_copy_to_stream($in, $fh, $maxBytes); fclose($in); fclose($fh); $fh = null;
-                $body = '';
-            } else {
-                $body = @file_get_contents($url, false, $ctx, 0, $maxBytes);
-                if ($body === false) return ['error' => 'Connection failed'];
-            }
-            foreach ($http_response_header ?? [] as $h) {
-                if (preg_match('~^HTTP/\S+\s+(\d+)~', $h, $m)) $status = (int) $m[1];
-                if (stripos($h, 'location:') === 0) $loc = trim(substr($h, 9));
-                if (stripos($h, 'content-type:') === 0) $type = trim(substr($h, 13));
-            }
-        } else {
-            if ($fh) fclose($fh);
-            return ['error' => 'Your host blocks outgoing connections (enable the curl extension)'];
-        }
-        if ($status >= 300 && $status < 400 && $loc !== '') { $url = resolve_url($url, $loc); continue; }
-        return ['status' => $status, 'body' => (string) $body, 'url' => $url, 'type' => $type];
-    }
-    return ['error' => 'Too many redirects'];
+    $r = hub_fetch($url, ['headers' => $headers, 'ua' => 'HomeLinks/3.0 (personal start page; https://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . ')',
+        'max' => $maxBytes, 'timeout' => $timeout, 'save' => $saveTo, 'insecure' => $plain]);
+    return isset($r['error']) ? ['error' => $r['error']] : $r;
 }
 
 /** GET JSON → [data|null, error|null] with a readable error. */
