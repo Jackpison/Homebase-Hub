@@ -212,8 +212,8 @@ try:
         enc = hp.evaluate("[...document.querySelectorAll('#wNote optgroup')].map(g => g.label)")
         hp.click('#wList [data-wmove=\"5\"][data-by=\"-1\"]')   # Scratch Pad one up
         hp.check('#wList [data-wl=worldclock]'); hp.check('#wList [data-wl=weather]')
-        hp.fill('[data-zt=\"0\"]', 'Mars/Nowhere'); hp.click('#saveWidgets'); until(lambda: 'not a time zone' in hp.evaluate("document.getElementById('toast').textContent"), 5000)
-        badzone = hp.evaluate("[document.getElementById('widgetsSheet').open, document.getElementById('toast').textContent]")
+        hp.fill('[data-zt=\"0\"]', 'Mars/Nowhere'); hp.click('#saveWidgets'); until(lambda: 'not a time zone' in hp.evaluate("document.getElementById('ix-toast').textContent"), 5000)
+        badzone = hp.evaluate("[document.getElementById('widgetsSheet').open, document.getElementById('ix-toast').textContent]")
         hp.fill('[data-zt=\"0\"]', 'Asia/Tokyo'); hp.fill('[data-zn=\"0\"]', 'Aunt Mei'); hp.fill('#wTown', 'Bengaluru')
         # a forecast already saved on the server, so the test asks Open-Meteo nothing (the server side is tested in home_widgets_test.php)
         subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; write_json(weather_file(), ['key' => 'bengaluru|c', 'town' => 'bengaluru', 'place' => ['name' => 'Bengaluru, Karnataka', 'lat' => 12.97, 'lon' => 77.59], 'saved' => time(), 'data' => ['temp' => 27, 'text' => 'Partly cloudy', 'pic' => 'partly', 'day' => true, 'days' => [['date' => date('Y-m-d'), 'max' => 29, 'min' => 19, 'text' => 'Rain', 'pic' => 'rain']], 'place' => 'Bengaluru, Karnataka', 'unit' => '°C', 'saved' => time()]]);" % D], check=True)
@@ -427,7 +427,7 @@ try:
             hp2.click('#ix-editb'); until(lambda: hp2.evaluate("!!document.querySelector('#ix-pop')"), 3000); hp2.click('#ix-pop button:nth-child(2)')
             until(lambda: hp2.evaluate("document.getElementById('%s').open" % dlg), 8000); settle(hp2)
             return hp2.evaluate("""(() => { const d = document.getElementById('%s');
-              return [[...d.querySelectorAll('h3, h4')].map(h => h.textContent.trim()), [...d.querySelectorAll('.srow')].map(r => [r.firstElementChild.firstChild.textContent.trim(), r.lastElementChild.tagName, r.lastElementChild.textContent.trim().slice(0, 12), r.getBoundingClientRect().width > 0 ? Math.round(r.lastElementChild.getBoundingClientRect().width) : 0])] })()""" % dlg)
+              return [[...d.querySelectorAll('h3, h4')].map(h => h.textContent.trim()), [...d.querySelectorAll('.ix-srow')].map(r => [r.firstElementChild.firstChild.textContent.trim(), r.lastElementChild.tagName, r.lastElementChild.textContent.trim().slice(0, 12), r.getBoundingClientRect().width > 0 ? Math.round(r.lastElementChild.getBoundingClientRect().width) : 0])] })()""" % dlg)
         ls_, is_ = sdlg('links', 'setDlg'), sdlg('info', 'setdlg')
         ts_ = sdlg('tasks', 'sdlg'); tl = hp2.evaluate("[...document.querySelectorAll('#sdlg .sh3')].map(h => h.textContent.trim()); ")
         lookhas = hp2.evaluate("(() => { const h = [...document.querySelectorAll('#sdlg .sh3')].pop(); let n = h.nextElementSibling; return !!n.querySelector('#s-editbar') && !!n.querySelector('#s-week') })()")
@@ -454,7 +454,7 @@ try:
         icons = cp.evaluate("[...document.querySelectorAll('#ix-ebar .ix-eb')].map(b => [b.getAttribute('aria-label'), b.querySelector('path').getAttribute('d')])")
         idict = dict(icons)
         cp.click('#ix-ebar [data-tip="Cards Settings"]'); until(lambda: cp.evaluate("document.getElementById('tdlg').open"), 5000)
-        cs = cp.evaluate("[[...document.querySelectorAll('#tdlg h3')].map(h => h.textContent), [...document.querySelectorAll('#tdlg .srow')].map(r => [r.firstElementChild.firstChild.textContent.trim(), r.lastElementChild.tagName])]")
+        cs = cp.evaluate("[[...document.querySelectorAll('#tdlg h3')].map(h => h.textContent), [...document.querySelectorAll('#tdlg .ix-srow')].map(r => [r.firstElementChild.firstChild.textContent.trim(), r.lastElementChild.tagName])]")
         cp.evaluate("document.getElementById('tdlg').close()")
         banks_of = lambda: cp.evaluate("[...new Set([...document.querySelectorAll('#list .row.item')].map(r => r.textContent))].join('|')")
         cp.click('#ix-ebar [data-tip="Banks"]'); until(lambda: cp.evaluate("document.getElementById('bdlg').open"), 5000)
@@ -477,6 +477,64 @@ try:
         check('P62 Cards: Banks has its own icon (not Add Card\'s) and one window like Holders: every bank with its cards, a rename moves the cards, a link is kept, a wrong link is refused, Cancel changes nothing; a holder\'s name box gets a clean border, not a cut-off outline',
               idict.get('Banks') and idict.get('Banks') != idict.get('Add Card') and brows and all(x[1].endswith('card') or x[1].endswith('cards') for x in brows) and kept
               and badlink[0] and 'https://' in badlink[1] and 'Lakeside Bank' in renamed and old not in renamed and link and ring[0] == 'none' and not cerr, (icons, brows, kept, badlink, link, ring, cerr))
+        # P63-P65 (1.59, 1.59.1): swipe gestures on a phone. Real fingers cannot be driven here, so the test sends the same touch events
+        # a finger sends (Chromium; Firefox and WebKit have no Touch constructor on the desktop, so they skip these three).
+        if BROWSER == 'chromium':
+            subprocess.run(['php', '-r', "require '%s/web/hub/core/lib/boot.php'; hub_write_guarded(hub_dir('links') . '/bookmarks.php', ['settings' => [], 'tabs' => ["
+                            "['id' => 'one', 'title' => 'One', 'categories' => [['id' => 'c1', 'title' => 'News', 'col' => 0, 'links' => [['title' => 'Example', 'url' => 'https://example.org/']]]]], "
+                            "['id' => 'two', 'title' => 'Two', 'categories' => [['id' => 'c2', 'title' => 'Work', 'col' => 0, 'links' => [['title' => 'Docs', 'url' => 'https://example.net/']]]]]]]);" % D], check=True)
+            SWIPE = """([x0, y0, x1, y1]) => { const el = document.elementFromPoint(x0, y0) || document.body, mk = (x, y) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+              el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [mk(x0, y0)], changedTouches: [mk(x0, y0)] }));
+              el.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, touches: [mk(x1, y1)], changedTouches: [mk(x1, y1)] }));
+              el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [mk(x1, y1)] })); return el.tagName }"""
+            gctx = b.new_context(user_agent=UA, viewport={'width': 390, 'height': 780}, has_touch=True, is_mobile=True); gctx.add_cookies(cookies); gctx.route('**/*', handle)
+            gctx.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}")
+            gp = gctx.new_page(); gerr = []; gp.on('pageerror', lambda e: gerr.append(str(e)[:200]))
+            ready = lambda: until(lambda: gp.evaluate("!!(window.HUB && HUB.state().admin) && document.readyState === 'complete'"), 15000)
+            gp.goto(B + '/web/links/', wait_until='domcontentloaded'); ready(); gp.wait_for_selector('#tabs [role=tab]', timeout=10000); settle(gp)
+            sel = lambda: gp.evaluate("(document.querySelector('#tabs [role=tab][aria-selected=true]') || {}).textContent || ''")
+            first = sel()
+            gp.evaluate("document.querySelector('[data-hub=toggle]').click()"); until(lambda: gp.evaluate("document.body.classList.contains('editing')"), 5000)
+            gp.evaluate(SWIPE, [330, 500, 120, 510]); gp.wait_for_timeout(500); while_edit = [sel(), '/web/links/' in gp.url]
+            gp.evaluate("document.querySelector('#ix-ebar [data-ix-done]').click()"); gp.wait_for_timeout(300)
+            with gp.expect_navigation(timeout=10000): gp.evaluate(SWIPE, [330, 500, 120, 510])   # Links has two tabs: the swipe still goes to the next page (1.59.1)
+            on_info = '/web/info/' in gp.url; ready(); settle(gp)
+            check('P63 on a phone, swiping left on Links goes straight to the next page (Info), not to its next tab (1.59.1); nothing happens while editing',
+                  first.strip().endswith('One') and while_edit[0].strip().endswith('One') and while_edit[1] and on_info, (first, while_edit, on_info))
+            order = gp.evaluate("window.__hubSwipe.pages()")
+            gp.evaluate("(() => { const t = [...document.querySelectorAll('#tabs [role=tab]')].pop(); if (t) t.click() })()"); gp.wait_for_timeout(300)   # on Info's last tab, not its first
+            with gp.expect_navigation(timeout=10000): gp.evaluate(SWIPE, [60, 520, 330, 515])
+            back_links = '/web/links/' in gp.url
+            check('P64 swiping right goes to the previous page in the bar\'s order (Info to Links), whichever tab is open; the order leaves Tools and Settings out',
+                  back_links and order == ['home', 'links', 'info', 'cards', 'tasks'], (back_links, order))
+            gp.goto(B + '/web/home/', wait_until='domcontentloaded'); ready(); gp.wait_for_selector('#nextBg', timeout=10000); settle(gp)
+            gp.evaluate("window.__pulled = 0; document.getElementById('nextBg').addEventListener('click', () => window.__pulled++)")
+            gp.evaluate(SWIPE, [195, 200, 200, 420]); gp.wait_for_timeout(300); pulled = gp.evaluate("window.__pulled")
+            gp.evaluate(SWIPE, [195, 200, 200, 240]); gp.wait_for_timeout(300); small = gp.evaluate("window.__pulled")
+            overs = gp.evaluate("document.documentElement.style.overscrollBehaviorY")
+            gctx.close()
+            dctx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); dctx.add_cookies(cookies); dctx.route('**/*', handle); dp = dctx.new_page()
+            dp.goto(B + '/web/links/', wait_until='domcontentloaded'); until(lambda: dp.evaluate("document.readyState === 'complete'"), 15000); dp.wait_for_selector('#tabs [role=tab]', timeout=10000); settle(dp)
+            dp.evaluate(SWIPE, [900, 500, 300, 510]); dp.wait_for_timeout(400)
+            desk = [dp.evaluate("(document.querySelector('#tabs [role=tab][aria-selected=true]') || {}).textContent || ''").strip(), '/web/links/' in dp.url]; dctx.close()
+            check('P65 Home: pulling down from the top asks for the next background (a short pull does not, and the browser\'s own pull-to-reload is off there); a computer with a mouse has no swipes; no page error',
+                  pulled == 1 and small == 1 and overs == 'none' and desk[0].endswith('One') and desk[1] and not gerr, (pulled, small, overs, desk, gerr))
+        # P66 (1.59.1): on an iPhone app the status bar (clock, battery) sits over the page. Chromium can pretend to have one
+        # (a 59 px notch); the bar's buttons must sit below it and stay reachable, and a strip covers it while the bar is slid away.
+        if BROWSER == 'chromium':
+            nctx = b.new_context(user_agent=UA, viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True); nctx.add_cookies(cookies); nctx.route('**/*', handle)
+            np_ = nctx.new_page(); nctx.new_cdp_session(np_).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': 59, 'topMax': 59, 'bottom': 34, 'bottomMax': 34, 'left': 0, 'right': 0}})
+            notch = {}
+            for app in ('settings', 'links', 'tasks'):
+                np_.goto(B + '/web/%s/' % app, wait_until='domcontentloaded'); until(lambda: np_.evaluate("!!document.getElementById('ix-bar') && document.readyState === 'complete'"), 15000); settle(np_)
+                notch[app] = np_.evaluate("""(() => { const b = document.getElementById('ix-bar'), btn = [...b.querySelectorAll('button, a')].filter(e => e.offsetParent !== null);
+                  const tops = btn.map(e => e.getBoundingClientRect().top); document.documentElement.classList.add('ix-hide');
+                  const strip = getComputedStyle(document.documentElement, '::before').height; document.documentElement.classList.remove('ix-hide');
+                  return [Math.round(Math.min(...tops)), btn.length, Math.round(parseFloat(getComputedStyle(document.body).paddingTop)), strip] })()""")
+            np_.click('#ix-bar [data-ix="menu"], #ix-bar .ix-menu'); until(lambda: np_.evaluate("!!document.querySelector('#ix-drawer.open, #ix-sheet.open')"), 5000)
+            menu_ok = np_.evaluate("!!document.querySelector('#ix-drawer.open a[href], #ix-sheet.open button')"); nctx.close()
+            check('P66 iPhone app: the bar\'s buttons sit below the status bar (the clock), the page starts below the bar, the menu opens to the other pages, and a strip stays behind the clock while the bar is slid away (1.59.1)',
+                  all(v[0] >= 59 and v[1] >= 3 and v[2] >= 59 + 52 and v[3] == '59px' for v in notch.values()) and menu_ok, (notch, menu_ok))
         # P47: Home's refresh button (1.53). The next background is ready, so a press swaps at once; three quick presses on a slow
         # network give one change (it never starts over); when nothing arrives it gives up within about 20 s and the button works again.
         rctx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); rctx.route('**/*', handle); rctx.add_init_script(TRACK_REQUESTS)

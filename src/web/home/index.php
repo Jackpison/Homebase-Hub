@@ -68,8 +68,8 @@ $favicon = $iconPath . '?v=' . (is_file($iconFile) ? filemtime($iconFile) : 0); 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title><?= $h($site['title']) ?></title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.53.8">
-<script src="../hub/core/assets/shell.js?v=1.53.8" data-app="home"></script>
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.59.1">
+<script src="../hub/core/assets/shell.js?v=1.59.1" data-app="home"></script>
 <link rel="icon" id="favicon" href="<?= $h($favicon) ?>" type="<?= $iconType ?>" sizes="any">
 <?php if ($logoOk): ?><link rel="apple-touch-icon" href="<?= $h($favicon) ?>"><?php else: ?><link rel="apple-touch-icon" href="../hub/core/assets/brand/apple-touch-icon.png"><?php endif; ?>
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
@@ -366,7 +366,6 @@ $favicon = $iconPath . '?v=' . (is_file($iconFile) ? filemtime($iconFile) : 0); 
   </form>
 </dialog>
 
-<div id="toast" role="status" aria-live="polite"></div>
 
 <script nonce="<?= $nonce ?>">window.LOGO_FAVICON = <?= json_encode($logoOk ? $favicon : '', JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
 <script nonce="<?= $nonce ?>">window.PUB = <?= json_encode($site, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
