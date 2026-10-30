@@ -1,6 +1,7 @@
 // Small building blocks every tool uses: elements, buttons, fields, drop zones, downloads, notices.
 // Text from a user or a file is only ever set with textContent or as a value, never as markup.
 import { icon } from './icons.js';
+import { takeShared } from './lib/shared.js';
 
 let uid = 0;
 export const nextId = (p = 'f') => p + '-' + (++uid);
@@ -26,6 +27,7 @@ export function button(label, opts = {}) {
   const b = h('button', { type: 'button', class: 'btn' + (opts.primary ? ' pri' : '') + (opts.small ? ' sm' : '') + (opts.ghost ? ' ghost' : ''), onClick: opts.onClick, title: opts.title, 'aria-label': opts.aria });
   if (opts.icon) b.append(icon(opts.icon));
   if (label) b.append(h('span', { text: label }));
+  if (opts.disabled) b.disabled = true;
   return b;
 }
 
@@ -40,9 +42,20 @@ export function field(label, control, hint) {
 export const input = (props = {}) => h('input', { class: 'inp', type: 'text', ...props });
 export const textarea = (props = {}) => h('textarea', { class: 'inp area', spellcheck: false, ...props });
 export function select(options, value, props = {}) {
-  const s = h('select', { class: 'inp', ...props });
+  const { keep, ...rest } = props;   // keep: leave it a dropdown (a list of saved names, not a fixed choice)
+  const s = h('select', { class: 'inp', ...rest });
   for (const o of options) { const [v, l] = Array.isArray(o) ? o : [o, o]; s.append(h('option', { value: String(v), text: String(l), selected: String(v) === String(value) })); }
+  if (!keep && options.length >= 2 && options.length <= 3) asButtons(s);
   return s;
+}
+/** (1.61.5) A choice of two or three shows as a row of buttons. The select stays (hidden) and is still what the tool reads and listens to. */
+function asButtons(s) {
+  const g = h('div', { class: 'seg', role: 'radiogroup' });
+  const paint = () => [...g.children].forEach((b) => { const on = b.dataset.v === s.value; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+  for (const o of s.options) g.append(h('button', { type: 'button', role: 'radio', 'data-v': o.value, text: o.textContent, onClick: () => { if (s.value !== o.value) { s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); s.dispatchEvent(new Event('input', { bubbles: true })); } paint(); } }));
+  s.addEventListener('change', paint);
+  const place = () => { if (s.parentNode && !g.parentNode) { s.classList.add('seg-h'); s.setAttribute('aria-hidden', 'true'); s.tabIndex = -1; s.after(g); paint(); } };
+  queueMicrotask(place); setTimeout(place, 0);
 }
 export function check(label, checked, onChange) {
   const id = nextId('c');
@@ -77,6 +90,7 @@ export function dropzone({ accept = '', multiple = false, label = 'Choose a file
   zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); if (e.dataTransfer.files.length) take(e.dataTransfer.files); });
   const paste = (e) => { if (!document.body.contains(zone)) return document.removeEventListener('paste', paste); const fs = [...(e.clipboardData?.files || [])]; if (fs.length) take(fs); };
   document.addEventListener('paste', paste);
+  setTimeout(() => { const f = takeShared(ok, multiple); if (f.length) onFiles(f); }, 0);   // a file sent from the phone's Share button goes straight in
   return h('div', { class: 'dropwrap' }, inp, zone);
 }
 

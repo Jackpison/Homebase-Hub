@@ -50,7 +50,7 @@ try:
         pg.wait_for_timeout(500)   # on purpose: I1 checks the importer is NOT fetched, so give the page time it could have used
         check('I1 Links does not load the importer until it is used', not loads, loads)
         items = pg.evaluate("[...document.querySelectorAll('[data-hub=item]')].map(e => e.getAttribute('data-hub-label'))")
-        check('I2 Import Bookmarks is in the Links menu, right after Fetch Icons', 'Import Bookmarks' in items and items.index('Fetch Icons') + 1 == items.index('Import Bookmarks'), items)
+        check('I2 Import Bookmarks is in the Links menu, right after Fetch Icons', 'Import and Export' in items and items.index('Fetch Icons') + 1 == items.index('Import and Export'), items)
 
         def open_dlg():
             pg.evaluate("document.querySelector('#importBmBtn').click()")
@@ -71,7 +71,7 @@ try:
         # ----- Chrome export into a new tab -----
         open_dlg()
         check('I3 the importer is loaded once, on first use', len(loads) == 1, loads)
-        check('I4 the dialog opens with focus on the file field', pg.evaluate("document.activeElement && document.activeElement.id") == 'impFile')
+        check('I4 the dialog opens with focus on Choose File', pg.evaluate("document.activeElement && document.activeElement.id") == 'impPick')
         pv, er = choose('chrome.html')
         check('I5 Chrome: the preview counts 6 links in 4 categories from 4 folders and names the skipped address', 'Found 6 links in 4 categories (from 4 folders)' in pv and '1 address that is not a web link' in pv and not er, (pv, er))
         check('I6 the preview shows which folder becomes which category', 'Bookmarks bar / Work / Projects → Work / Projects' in pv and 'Other bookmarks' in pv, pv)

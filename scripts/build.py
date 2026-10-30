@@ -46,7 +46,7 @@ def main():
                 os.remove(os.path.join(dp, fn)); held.append(fn)
     if held: print('held back for the next release (installed sites do not accept them yet): ' + ', '.join(sorted(held)))
     # readable copy + minify (own files only)
-    pages = ['hub/core', 'home', 'links', 'info', 'cards', 'tasks', 'settings']
+    pages = ['hub/core', 'home', 'links', 'info', 'cards', 'tasks', 'files', 'settings']
     for page in pages:
         adir = os.path.join(TREE, 'web', page, 'assets')
         if not os.path.isdir(adir):
@@ -59,7 +59,7 @@ def main():
             sd = os.path.join(TREE, 'web/hub/docs/src', page)
             os.makedirs(sd, exist_ok=True)
             shutil.copyfile(p, os.path.join(sd, f'{m.group(1)}.src.{m.group(2)}'))
-            subprocess.run(['npx', 'esbuild', p, '--minify', '--keep-names', '--target=es2017',
+            subprocess.run(['npx', 'esbuild', p, '--minify', '--target=es2017',
                             '--allow-overwrite', f'--outfile={p}', '--log-level=error'], check=True)
     # empty folders from .gitkeep
     for dp, dn, fn in os.walk(TREE):

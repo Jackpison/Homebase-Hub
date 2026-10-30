@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /* Homebase Hub - https://github.com/Jackpison/Homebase-Hub
  * Copyright (C) 2026 Jackpison
  * SPDX-License-Identifier: GPL-3.0-only
@@ -35,6 +36,7 @@
  */
 require __DIR__ . '/lib/boot.php';
 require __DIR__ . '/lib/backup.php';
+require_once __DIR__ . '/lib/vault.php';
 hub_headers();
 header('Content-Type: application/json; charset=utf-8');
 hub_same_origin();
@@ -123,6 +125,7 @@ case 'notify_find':
 case 'notify_test':
 case 'notify_run':
 case 'notify_backup':
+case 'notify_today':
     need_post(); need_admin();
     require_once __DIR__ . '/lib/notify.php';
     $b = body(); $d = nt_load();
@@ -160,6 +163,11 @@ case 'notify_backup':
         if (isset($b['chatName']) && $d['chatName'] === '') $d['chatName'] = mb_substr(strip_tags((string)$b['chatName']), 0, 80);
         nt_save_keys($d, NT_USER_KEYS);
         hub_json(200, ['ok' => true] + nt_view($d));
+    }
+    if ($action === 'notify_today') {   // Send Today's Tasks Now: the daily list, at once (even when nothing is due)
+        $r = nt_send($d, (string)nt_digest($d, true));
+        if (empty($r['ok'])) hub_json(400, ['ok' => false, 'error' => 'Telegram: ' . ($r['description'] ?? 'no answer')]);
+        hub_json(200, ['ok' => true, 'note' => 'Sent. Check Telegram.'] + nt_view($d));
     }
     if ($action === 'notify_backup') {
         @set_time_limit(240); @ignore_user_abort(true);   // finish and remember the backup even if the browser stopped waiting
@@ -200,6 +208,92 @@ case 'login':
     if (!$r['ok']) { if (!empty($r['setup'])) hub_setup_code(); hub_json($r['code'], ['ok' => false, 'error' => $r['error'], 'need2fa' => !empty($r['need2fa']), 'setup' => !empty($r['setup']), 'approval' => $r['approval'] ?? '', 'recovery' => !empty($r['recovery'])]); }
     hub_start_session(hub_auth());
     hub_json(200, ['ok' => true]);
+
+/* ---- passkeys (1.61.0): log in with a fingerprint, face, PIN or security key. A passkey is two factors in one, so it skips the code and the Telegram tap ---- */
+case 'pk_login_begin':
+    need_post(); require_once __DIR__ . '/lib/passkey.php';
+    if (!hub_auth()) hub_json(409, ['ok' => false, 'error' => 'No password is set yet.']);
+    $pkk = pk_keys();
+    if (!$pkk) hub_json(404, ['ok' => false, 'error' => 'No passkey is set up on this site.']);
+    if (($w = hub_rate_wait()) > 0) hub_json(429, ['ok' => false, 'error' => 'Too many wrong tries. Try again in ' . max(1, (int)ceil($w / 60)) . ' minutes.']);
+    $chal = pk_chal_new('get');
+    if ($chal === null) hub_json(429, ['ok' => false, 'error' => 'Too many requests. Wait a few minutes.']);
+    hub_json(200, ['ok' => true, 'publicKey' => ['challenge' => $chal, 'rpId' => pk_rp(), 'timeout' => 60000, 'userVerification' => 'required',
+        'allowCredentials' => array_map(fn($k) => ['type' => 'public-key', 'id' => $k['id']], $pkk)]]);
+
+case 'pk_login_finish':
+    need_post(); require_once __DIR__ . '/lib/passkey.php';
+    if (!hub_auth()) hub_json(409, ['ok' => false, 'error' => 'No password is set yet.']);
+    if (($w = hub_rate_wait()) > 0) hub_json(429, ['ok' => false, 'error' => 'Too many wrong tries. Try again in ' . max(1, (int)ceil($w / 60)) . ' minutes.']);
+    $b = body();
+    $cdj = pk_unb64u($b['response']['clientDataJSON'] ?? null); $cdd = $cdj !== null ? json_decode($cdj, true) : null;
+    $chal = is_array($cdd) && is_string($cdd['challenge'] ?? null) ? $cdd['challenge'] : '';
+    $why = '';
+    try {
+        if (!pk_chal_use($chal, 'get')) throw new Exception('That request has ended. Try again.');
+        $hit = pk_lock_run(function () use ($b, $chal) {
+            $keys = pk_keys(); $key = pk_login($b, $chal, $keys);
+            foreach ($keys as $i => $k) if ($k['id'] === $key['id']) $keys[$i] = $key;
+            if (!pk_save($keys)) throw new Exception('Could not save (check the folder permissions).');
+            return $key;
+        });
+    } catch (Exception $e) { $why = $e->getMessage(); }
+    if ($why !== '') {
+        usleep(random_int(200000, 500000)); $left = hub_rate_fail(); hub_act('failed', 'passkey');
+        if ($left <= 0) hub_alert('locked');
+        hub_json(401, ['ok' => false, 'error' => $why]);
+    }
+    hub_rate_clear(); hub_alert('login'); hub_start_session(hub_auth());
+    hub_json(200, ['ok' => true]);
+
+case 'pk_list':
+    need_admin(false); require_once __DIR__ . '/lib/passkey.php';
+    hub_json(200, ['ok' => true, 'keys' => pk_view(), 'rp' => pk_rp(), 'secure' => hub_https() || in_array(pk_rp(), ['localhost', '127.0.0.1'], true)]);
+
+case 'pk_register_begin':   // needs the website password: a stolen login could otherwise add its own passkey
+    need_post(); need_admin(); require_once __DIR__ . '/lib/passkey.php';
+    $b = body(); need_password((string)($b['password'] ?? ''));
+    $pkk = pk_keys();
+    if (count($pkk) >= PK_MAX_KEYS) hub_json(400, ['ok' => false, 'error' => 'That is the most passkeys (' . PK_MAX_KEYS . '). Remove one first.']);
+    $chal = pk_chal_new('create');
+    if ($chal === null) hub_json(429, ['ok' => false, 'error' => 'Too many requests. Wait a few minutes.']);
+    hub_json(200, ['ok' => true, 'publicKey' => ['challenge' => $chal, 'rp' => ['name' => hub_settings()['siteName'], 'id' => pk_rp()], 'user' => ['id' => pk_uid(), 'name' => 'owner', 'displayName' => hub_settings()['siteName']],
+        'pubKeyCredParams' => [['type' => 'public-key', 'alg' => -7], ['type' => 'public-key', 'alg' => -257]], 'timeout' => 60000, 'attestation' => 'none',
+        'authenticatorSelection' => ['residentKey' => 'preferred', 'userVerification' => 'required'],
+        'excludeCredentials' => array_map(fn($k) => ['type' => 'public-key', 'id' => $k['id']], $pkk)]]);
+
+case 'pk_register_finish':
+    need_post(); need_admin(); require_once __DIR__ . '/lib/passkey.php';
+    $b = body();
+    $cdj = pk_unb64u($b['response']['clientDataJSON'] ?? null); $cdd = $cdj !== null ? json_decode($cdj, true) : null;
+    $chal = is_array($cdd) && is_string($cdd['challenge'] ?? null) ? $cdd['challenge'] : '';
+    if (!pk_chal_use($chal, 'create')) hub_json(400, ['ok' => false, 'error' => 'That request has ended. Try again.']);
+    try {
+        $new = pk_register(is_array($b['response'] ?? null) ? $b['response'] : [], $chal, (string)($b['name'] ?? ''));
+        pk_lock_run(function () use ($new) {
+            $keys = pk_keys();
+            foreach ($keys as $k) if ($k['id'] === $new['id']) throw new Exception('This device already has a passkey here.');
+            if (count($keys) >= PK_MAX_KEYS) throw new Exception('That is the most passkeys (' . PK_MAX_KEYS . '). Remove one first.');
+            $keys[] = $new;
+            if (!pk_save($keys)) throw new Exception('Could not save (check the folder permissions).');
+        });
+    } catch (Exception $e) { hub_json(400, ['ok' => false, 'error' => $e->getMessage()]); }
+    hub_act('passkey', 'added');
+    hub_json(200, ['ok' => true, 'keys' => pk_view()]);
+
+case 'pk_rename':
+    need_post(); need_admin(); require_once __DIR__ . '/lib/passkey.php';
+    $b = body(); $nm = mb_substr(trim((string)preg_replace('/[\x00-\x1F\x7F]/u', '', (string)($b['name'] ?? ''))), 0, 40);
+    if ($nm === '') hub_json(400, ['ok' => false, 'error' => 'Give the passkey a name.']);
+    $hit = pk_lock_run(function () use ($b, $nm) { $keys = pk_keys(); $f = false; foreach ($keys as $i => $k) if ($k['id'] === (string)($b['id'] ?? '')) { $keys[$i]['name'] = $nm; $f = true; } return $f && pk_save($keys); });
+    hub_json($hit ? 200 : 404, ['ok' => $hit, 'error' => $hit ? '' : 'That passkey is not there any more.', 'keys' => pk_view()]);
+
+case 'pk_delete':
+    need_post(); need_admin(); require_once __DIR__ . '/lib/passkey.php';
+    $b = body(); need_password((string)($b['password'] ?? ''));
+    $hit = pk_lock_run(function () use ($b) { $keys = pk_keys(); $n = count($keys); $keys = array_values(array_filter($keys, fn($k) => $k['id'] !== (string)($b['id'] ?? ''))); return count($keys) < $n && pk_save($keys); });
+    if ($hit) hub_act('passkey', 'removed');
+    hub_json($hit ? 200 : 404, ['ok' => $hit, 'error' => $hit ? '' : 'That passkey is not there any more.', 'keys' => pk_view()]);
 
 /* ---- a login waiting for approval in Telegram (only the browser that started it can finish it) ---- */
 case 'login_wait':
@@ -334,7 +428,7 @@ case 'favicon':   // Tools > Favicon: the icon of a website, fetched here becaus
     $png = hub_icon_fetch($dom, min($sz, 256));   // the service gives at most 256; the browser enlarges it for 512
     if ($png === null) hub_json(502, ['ok' => false, 'error' => 'The icon service did not answer. Try again later.']);
     header('Content-Type: image/png'); header('Content-Length: ' . strlen($png)); header('Cache-Control: public, max-age=86400'); header('X-Content-Type-Options: nosniff');
-    echo $png; exit;
+    echo $png; exit;   // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- PNG bytes from the icon service, sent as image/png with nosniff, never HTML
 
 case 'presets':   // Tools' saved presets (1.60). GET: all of them; POST {op: add | rename | delete, kind, ...}: one change
     require_once __DIR__ . '/lib/presets.php';
@@ -355,7 +449,7 @@ case 'diag':   // Settings > Server check
     $get = function ($url) use ($hasCurl) {
         if (!$hasCurl) return [0, 'cURL missing'];
         $ch = curl_init($url);
-        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => 1, CURLOPT_FOLLOWLOCATION => 1, CURLOPT_MAXREDIRS => 4, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 8,
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 4, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 8,
             CURLOPT_USERAGENT => 'Mozilla/5.0 (site check)']);
         $b = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $err = curl_error($ch); curl_close($ch);
         return [$code, $err !== '' ? $err : ($b === false ? 'no answer' : strlen((string)$b) . ' bytes')];
@@ -380,6 +474,7 @@ case 'diag':   // Settings > Server check
     $pool = hub_jread(hub_dir('home') . '/photos.json'); $perr = [];
     foreach (is_array($pool['errors'] ?? null) ? $pool['errors'] : [] as $psrc => $pe) if (is_array($pe) && !empty($pe['msg']) && (int)($pe['time'] ?? 0) > time() - 7 * 86400) $perr[] = $psrc . ': ' . $pe['msg'] . ' (' . date('j M', (int)$pe['time']) . ')';
     $add('Start page photo sources', !$perr, $perr ? 'Problems in the last 7 days: ' . implode('; ', array_slice($perr, 0, 4)) . '.' : (is_array($pool) ? 'No download problems in the last 7 days.' : 'Nothing downloaded yet.'));
+    $add('Passkeys', function_exists('openssl_verify') && function_exists('openssl_pkey_get_public'), function_exists('openssl_verify') ? 'PHP\'s OpenSSL can check passkeys. They also need your site to be opened over https (or localhost).' : 'Passkeys need the OpenSSL extension in PHP, which is not on this server. Ask your host to turn it on.');
     $add('Upload limits', true, 'upload_max_filesize ' . ini_get('upload_max_filesize') . ', post_max_size ' . ini_get('post_max_size') . ' (a big backup import needs these to be larger than the file).');
     hub_json(200, ['ok' => true, 'checks' => $c]);
 
@@ -391,14 +486,15 @@ case 'backup':
     need_admin();
     $pick = [];
     $parts = explode(',', (string)($_GET['parts'] ?? implode(',', BK_PARTS)));
-    foreach (BK_PARTS as $p) if (in_array($p, $parts, true)) $pick[$p] = true;
+    foreach (array_merge(BK_PARTS, BK_OPTIONAL) as $p) if (in_array($p, $parts, true)) $pick[$p] = true;
     foreach (['links', 'info'] as $p) {
         $ids = trim((string)($_GET[$p . '_tabs'] ?? ''));
-        if ($ids !== '' && isset($pick[$p])) $pick[$p] = array_values(array_filter(explode(',', $ids), 'strlen'));
+        if ($ids !== '' && isset($pick[$p])) $pick[$p] = array_values(array_filter(explode(',', $ids), static fn(string $x): bool => $x !== ''));
     }
     if (!$pick) hub_json(400, ['ok' => false, 'error' => 'Pick at least one part.']);
-    $data = bk_export($pick, !empty($_GET['enc']) && bk_key());   // the Telegram bot token only goes into encrypted files
-    $name = preg_replace('/[^a-z0-9]+/', '-', strtolower(hub_settings()['siteName'])) . '-backup-' . (count($pick) < count(BK_PARTS) || array_filter($pick, 'is_array') ? 'partial-' : '') . date('Y-m-d-His') . '.json';
+    try { $data = bk_export($pick, !empty($_GET['enc']) && bk_key()); }   // the Telegram bot token only goes into encrypted files
+    catch (Exception $e) { hub_json(400, ['ok' => false, 'error' => $e->getMessage()]); }
+    $name = preg_replace('/[^a-z0-9]+/', '-', strtolower(hub_settings()['siteName'])) . '-backup-' . (count(array_intersect_key($pick, array_flip(BK_PARTS))) < count(BK_PARTS) || array_filter($pick, 'is_array') ? 'partial-' : '') . date('Y-m-d-His') . '.json';
     $json = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PRETTY_PRINT);
     if (!empty($_GET['enc'])) {   // encrypted with the backup passphrase (Backup > Encryption)
         if (!bk_key()) hub_json(400, ['ok' => false, 'error' => 'Set a backup passphrase first (Backup > Encryption).']);
@@ -406,8 +502,8 @@ case 'backup':
         $name = preg_replace('/\.json$/', '.enc.json', $name);
     }
     header('Content-Disposition: attachment; filename="' . $name . '"');
-    if (count($pick) === count(BK_PARTS) && !array_filter($pick, 'is_array')) hub_settings_update(function ($s) { $s['backupLast'] = time(); return $s; });
-    echo $json;
+    if (count(array_intersect_key($pick, array_flip(BK_PARTS))) === count(BK_PARTS) && !array_filter($pick, 'is_array')) hub_settings_update(function ($s) { $s['backupLast'] = time(); return $s; });
+    echo $json;   // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- the backup as a JSON download (attachment), never shown as a page
     exit;
 
 case 'restore':
@@ -472,7 +568,7 @@ case 'approval_untrust':
         hub_json(200, ['ok' => true]);
     }
     $n = nt_load();
-    if ($action === 'approval_on' && ($n['token'] === '' || $n['chat'] === '')) hub_json(400, ['ok' => false, 'error' => 'Set up the Telegram bot first (Settings > Telegram).']);
+    if ($n['token'] === '' || $n['chat'] === '') hub_json(400, ['ok' => false, 'error' => 'Set up the Telegram bot first (Settings > Telegram).']);
     ap_update(function (&$d) { $d['on'] = true; });
     hub_json(200, ['ok' => true]);
 
@@ -602,7 +698,21 @@ case 'pp_set':     // the browser has already wrapped the Info and Links keys wi
 case 'pp_clear':   // the browser has already turned the encrypted tabs back into normal private tabs
     need_post(); need_admin();
     need_password((string)(body()['password'] ?? ''));
-    bk_key_clear(); hub_pp_mark(false);
+    if (($use = sv_in_use())) hub_json(409, ['ok' => false, 'inUse' => $use, 'error' => 'These are still locked with your passphrase: ' . implode(', ', $use) . '. Unlock them first, then remove the passphrase.']);
+    sv_clear(); bk_key_clear(); hub_pp_mark(false);
+    hub_json(200, ['ok' => true]);
+
+case 'sv_get':   // the wrapped site key (it locks Files, Cards and Tools presets); the key itself never reaches the server
+    need_admin(false);
+    hub_json(200, ['ok' => true, 'vault' => sv_get(), 'pp' => hub_pp_on(), 'use' => sv_in_use()]);
+
+case 'sv_save':   // {vault, prev, password}: the browser wrapped the key with the passphrase (and the recovery key); prev = the wrap it replaces
+    need_post(); need_admin();
+    $b = body(); need_password((string)($b['password'] ?? ''));
+    $why = sv_swap(is_array($b['vault'] ?? null) ? $b['vault'] : [], (string)($b['prev'] ?? ''));
+    if ($why === 'bad') hub_json(400, ['ok' => false, 'error' => 'That key does not look right. Nothing was changed.']);
+    if ($why === 'conflict') hub_json(409, ['ok' => false, 'error' => 'The key changed on another device. Close Settings and try again.']);
+    if ($why !== '') hub_json(500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']);
     hub_json(200, ['ok' => true]);
 
 /* ---- Health > Domains: domain, SSL and uptime watch ---- */

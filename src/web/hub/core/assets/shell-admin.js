@@ -52,13 +52,25 @@
   var SECTIONS = [
     ['overview', 'Overview', ICON.grid, 'How your site stands right now, and what to look at next.', [['overview', 'Overview'], ['setup', 'Guided Setup']], ''],
     ['general', 'General', ICON.home, 'Your site\'s name, logo and time zone, and the tabs in the bar.', [['general', 'Basics'], ['nav', 'Tabs']], 'Web Setting'],
-    ['look', 'Appearance', ICON.palette, 'How your site looks everywhere: the bar, theme, font, accent color and the colors of every page.', [['look', 'Look'], ['themes', 'Presets'], ['colors', 'Colors']], 'Web Setting'],
-    ['security', 'Security', ICON.shield, 'Who can get in, and how well your private things are protected.', null, 'Data Setting'],
+    ['look', 'Appearance', ICON.palette, 'The bar, theme, font and colors.', [['look', 'Look'], ['themes', 'Presets'], ['colors', 'Colors']], 'Web Setting'],
+    ['security', 'Security', ICON.shield, 'Login, passkeys and encryption.', null, 'Data Setting'],
     ['telegram', 'Telegram', ICON.send, 'Reminders, login alerts and backups, sent to your phone.', null, 'Data Setting'],
-    ['backup', 'Backup & Restore', ICON.box, 'One file holds your pages and every setting you chose. Download it, restore it, or start over.', null, 'Data Setting'],
-    ['health', 'Health', ICON.pulse, 'Version, disk, speed, errors, your domains, and what your hosting allows.', [['health', 'Overview'], ['domains', 'Domains and Uptime'], ['check', 'Server Check']], 'System Setting'],
-    ['updates', 'Updates', ICON.upload, 'Update the site from GitHub or by uploading a zip, go back to the last version, and clear out files that do not belong.', [['updates', 'Update'], ['files', 'Files']], 'System Setting'],
+    ['backup', 'Backup & Restore', ICON.box, 'Download, restore or start over.', null, 'Data Setting'],
+    ['health', 'Health', ICON.pulse, 'Version, speed, errors and domains.', [['health', 'Overview'], ['domains', 'Domains and Uptime'], ['check', 'Server Check']], 'System Setting'],
+    ['updates', 'Updates', ICON.upload, 'Update from GitHub or a zip, or go back.', [['updates', 'Update'], ['files', 'Files']], 'System Setting'],
     ['changelog', 'Changelog', ICON.log, 'What changed in every version of your site, newest first.', [['changelog', 'Versions'], ['chmap', 'Version Map'], ['chnotes', 'Notes']], 'System Setting']];
+  /* (1.61.5) the left panel: a coloured tile and a redrawn icon for each section */
+  var SEC_TILE = {
+    overview: ['255,194,26', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+    general: ['91,141,255', 'M4 11l8-7 8 7M6 10v9h12v-9M10 19v-5h4v5'],
+    look: ['179,146,240', 'M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.8 0-1.2-1-1.6-1-2.6s.9-1.6 2-1.6h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8zM8 11h.01M12 7.5h.01M16 11h.01'],
+    security: ['80,200,140', 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM12 9.5a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6zM12 13v3'],
+    telegram: ['76,201,240', 'M21 4 3 11l6 2 2 6 3-4 4 3zM9 13l12-9'],
+    backup: ['255,138,92', 'M12 4v11m-4-4 4 4 4-4M5 20h14'],
+    health: ['255,107,129', 'M3 12h4l2.5-6 4 12 2.5-6H21'],
+    updates: ['95,214,138', 'M12 20V8m-4 4 4-4 4 4M5 4h14'],
+    changelog: ['170,170,170', 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6']
+  };
   var PANES = { overview: pOverview, setup: pSetup, general: pGeneral, nav: pNav, look: pLook, themes: pThemes, colors: pColors, security: pSecurity, telegram: pRemind, backup: pBackup, updates: pUpdate, files: pFiles, health: pHealth, domains: pDomains, check: pCheck, changelog: pChangelog, chmap: pChMap, chnotes: pChNotes };
   var SUB_OF = {};   // sub-tab -> its section (nav -> general, colors -> look)
   SECTIONS.forEach(function (x) { (x[4] || [[x[0]]]).forEach(function (t) { SUB_OF[t[0]] = x[0]; }); });
@@ -66,7 +78,7 @@
   function P() { return PAGE || D(); }
   var OV = null;                         // what the Overview last learned: the little status labels in the menu come from it
   var TABSEL = {};                       // the tab chosen in each tabbed section (kept while it redraws)
-  var TABBED = { security: 'Overview', telegram: 'Status', backup: 'Status' };   // sections whose accordions become tabs, and the name of their first tab
+  var TABBED = { security: 'Overview', telegram: 'Status', backup: 'Back Up' };   // sections whose accordions become tabs, and the name of their first tab
   var SAVED_KEYS = ['siteName', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'font', 'fontCustom', 'colors', 'pages', 'tz'];
   var draft;
   /* what Save Settings would send, written the same way every time (empty color sets and their order don't count) */
@@ -87,10 +99,14 @@
   function markDirty(edited) {
     var f = $('#ix-sfnote'); if (!f) return;
     var d = dirty(), sf = $('#ix-sf');
-    f.textContent = d ? 'You have changes that are not saved yet.' : ''; f.className = d ? 'ix-dirty' : '';
-    if (sf) sf.hidden = !d;
+    f.textContent = d ? 'You have changes that are not saved yet.' : 'No changes yet.'; f.className = d ? 'ix-dirty' : '';
+    // (1.61.6) the tabs that are kept with Save Settings always show the bar (greyed until a change), so it is never missed;
+    // the others (Security, Telegram, Backup...) save at once and show it only if a change from elsewhere is waiting
+    if (sf) sf.hidden = !d && DRAFT_TABS.indexOf(curSub) < 0;
+    var b = $('#ix-save'), x = $('#ix-discard'); if (b && b.textContent !== 'Saving…') b.disabled = !d; if (x) x.disabled = !d;
   }
-  /* markDirty: the save bar appears at the bottom only while something is not saved yet */
+  var DRAFT_TABS = ['general', 'nav', 'look', 'themes', 'colors'];
+  /* markDirty: the save bar sits at the bottom of the screen on the tabs above, and elsewhere while something is not saved yet */
   function mount(host, hash) {
     PAGE = host; host.classList.add('ix-pg'); host.id = 'ix-page';
     if (!S.admin) {
@@ -102,8 +118,8 @@
     var gl = null;
     host.innerHTML = '<aside class="ix-snav" aria-label="Settings Sections"><div class="ix-snh">Settings</div><div class="ix-ssearch"><input type="search" id="ix-ss" placeholder="Search Settings" aria-label="Search settings" autocomplete="off" spellcheck="false"><div class="ix-sres" id="ix-sres" hidden></div></div>' + SECTIONS.map(function (x) {
         var head = x[5] !== gl ? (gl = x[5], x[5] ? '<div class="ix-sgl">' + x[5] + '</div>' : '') : '';
-        return head + '<button type="button" data-sec="' + x[0] + '">' + svg(x[2]) + '<span>' + x[1] + '</span><em class="ix-sp" data-pill="' + x[0] + '"></em></button>'; }).join('') +
-        '<button type="button" class="ix-out" data-ix="logout">' + svg(ICON.out) + '<span>Log Out</span></button></aside>' +
+        return head + '<button type="button" data-sec="' + x[0] + '"><i class="ix-sti" style="--c:' + (SEC_TILE[x[0]] || ['170,170,170'])[0] + '">' + svg((SEC_TILE[x[0]] || [0, x[2]])[1]) + '</i><span>' + x[1] + '</span><em class="ix-sp" data-pill="' + x[0] + '"></em></button>'; }).join('') +
+        '<button type="button" class="ix-out" data-ix="logout"><i class="ix-sti">' + svg(ICON.out) + '</i><span>Log Out</span></button></aside>' +
       '<section class="ix-pane" id="ix-pane"></section>' +
       '<div class="ix-sf" id="ix-sf" hidden><span id="ix-sfnote"></span><span class="ix-err" id="ix-sferr"></span><button type="button" class="ix-btn" id="ix-discard">Discard</button><button type="button" class="ix-btn pri" id="ix-save">Save Settings</button></div>';
     host.querySelectorAll('[data-sec]').forEach(function (b) { b.onclick = function () { go(b.dataset.sec); }; });
@@ -130,15 +146,15 @@
   var SEARCH = [
     ['Site Name', 'general', 'title brand called'], ['Site Logo', 'general', 'icon favicon image picture'], ['Time Zone', 'general', 'timezone clock hour'], ['Install on Your Phone', 'general', 'app home screen phone install add to home screen iphone android'],
     ['Navigation Style', 'look', 'top bar sidebar dock menu rail pill bottom navigation'], ['Show the Bar on the Home Page', 'look', 'home start page corner'], ['Rename, Reorder or Hide Tabs', 'nav', 'tabs pages names order navigation'],
-    ['Font', 'look', 'typeface text trebuchet georgia'], ['Theme', 'look', 'dark light amoled follow device system'], ['Accent Color', 'look', 'gold buttons highlight'], ['Same Look on Every Page', 'look', 'unified'],
+    ['Font', 'look', 'typeface text trebuchet georgia'], ['Theme', 'look', 'dark light amoled follow device system'], ['Accent Color', 'look', 'gold buttons highlight'], 
     ['Presets', 'themes', 'themes looks dracula nord gallery surprise my save share import export'], ['Colors', 'colors', 'background text borders menu bar page accent per page'],
     ['Website Password', 'security/password', 'change login'], ['Encryption Passphrase', 'security/encryption', 'encrypt lock private tabs backups'], ['Recovery Key', 'security/encryption', 'forgot passphrase spare'],
-    ['Two-Step Login', 'security/two-step-login', '2fa authenticator totp recovery codes'], ['Login Approval', 'security/login-approval', 'telegram approve tap'],
+    ['Passkeys', 'security/passkeys', 'passkey fingerprint face pin webauthn security key log in without password'], ['Two-Step Login', 'security/two-step-login', '2fa authenticator totp recovery codes'], ['Login Approval', 'security/login-approval', 'telegram approve tap'],
     ['Trusted Browsers', 'security/trusted-browsers', 'skip code remember'], ['Devices and Login History', 'security/devices', 'log out sessions activity wrong password ip'],
     ['Telegram Bot Setup', 'telegram/setup', 'token botfather chat cron schedule connect'], ['Telegram Backups', 'telegram/backups', 'send backup'],
     ['Telegram Messages', 'telegram/messages', 'digest reminders alerts daily hour due'], ['Instant Replies', 'telegram/instant-replies', 'webhook commands bot'],
-    ['Back Up', 'backup/back-up', 'download backup file'], ['Restore a Backup', 'backup/restore', 'import'], ['Export Data', 'backup/export-data', 'csv json spreadsheet links cards tasks'],
-    ['Earlier Versions', 'backup/earlier-versions', 'history undo'], ['Start Over', 'backup/start-over', 'erase reset'],
+    ['Back Up', 'backup/overview', 'download backup file locked passphrase'], ['Restore a Backup', 'backup/restore', 'import'], ['Export', 'backup/export', 'csv json spreadsheet links cards tasks'],
+    ['Earlier Versions', 'backup/restore', 'history undo'], ['Start Over', 'backup/start-over', 'erase reset'],
     ['Update the Site', 'updates', 'upload zip version install'], ['Update From GitHub', 'updates', 'github check now daily release download'], ['Files That Do Not Belong', 'files', 'extra changed missing leftover'],
     ['Health', 'health', 'disk speed errors log'], ['Domains and Uptime', 'domains', 'expiry ssl hosting renewal'], ['Server Check', 'check', 'php memory gd curl extensions limit photos'],
     ['Changelog', 'changelog', 'versions history what changed new'], ['Version Map', 'chmap', 'all versions']
@@ -172,6 +188,7 @@
     if (id === 'pages') id = 'nav';        // General > Pages was removed in 1.48.5: its old links open Tabs
     if (!PAGE) { location.href = K.ROOT + 'web/settings/#' + target; return; }
     if (!SUB_OF[id]) id = 'overview';
+    if (id === 'backup' && parts[1]) parts[1] = { 'back-up': 'overview', 'export-data': 'export', 'earlier-versions': 'restore' }[parts[1]] || parts[1];   // the tabs of 1.60 and before
     if (parts[1]) TABSEL[id] = parts[1];
     pane(id);
   }
@@ -322,13 +339,13 @@
   }
   function pGeneral(p) {
     p.innerHTML = '<h3>Site Name</h3><p>Shown in the bar, Telegram messages and backup names.</p><input type="text" id="ix-name" maxlength="30" value="' + esc(draft.siteName) + '" aria-label="Site Name">' +
-      '<h3>Site Logo</h3><p>The one logo for your whole site: the bar, the browser tab and every page. PNG, JPG, WebP or GIF.</p>' +
+      '<h3>Site Logo</h3><p>Shown in the bar and the browser tab. PNG, JPG, WebP or GIF.</p>' +
       '<div class="ix-row"><span class="ix-logoprev" id="ix-lp">' + (S.logo ? '<img src="' + esc(ROOT + S.logo) + '" alt="">' : '<span>' + esc((S.siteName || 'M').charAt(0).toUpperCase()) + '</span>') + '</span>' +
       '<button type="button" class="ix-btn" id="ix-lu">' + svg(ICON.image) + 'Change Logo</button><button type="button" class="ix-btn" id="ix-lx"' + (S.logo ? '' : ' hidden') + '>Remove</button>' +
       '<input type="file" id="ix-lf2" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div>' +
       '<h3>Time Zone</h3><p>Today, due times, backups and Telegram all follow it.</p>' +
       '<select id="ix-tz" class="ix-sel" aria-label="Time Zone">' + tzOptions(draft.tz || 'Asia/Kolkata') + '</select>' +
-      '<h3 id="ix-install">Install on Your Phone</h3><p>Opens like an app, with its own icon. Your data still comes from your server every time.</p>' +
+      '<h3 id="ix-install">Install on Your Phone</h3><p>Opens like an app, with its own icon.</p>' +
       '<details class="ix-how"><summary>How?</summary><div class="ix-steps"><h4>iPhone or iPad</h4><p>In Safari, tap Share, then Add to Home Screen.</p>' +
       '<h4>Android</h4><p>In Chrome, open the menu (the three dots), then Install App or Add to Home Screen.</p>' +
       '<h4>Computer</h4><p>In Chrome or Edge, click the install icon at the right end of the address bar, or open the menu and choose Install.</p></div></details>' +
@@ -360,23 +377,21 @@
   }
   function pLook(p) {
     var sw = ['#ffc21a', '#ffd45c', '#ff6a3d', '#ff2d95', '#b392f0', '#2d8cff', '#4cc9f0', '#5fd68a'];
-    p.innerHTML = '<h3>Font</h3><p>One font for every page. Code and keyboard keys keep their own.</p><select id="ix-font" class="ix-sel" aria-label="Font">' +
+    p.innerHTML = '<h3>Font</h3><p>One font for every page.</p><select id="ix-font" class="ix-sel" aria-label="Font">' +
         FONTS.map(function (f) { return '<option value="' + f[0] + '"' + (draft.font === f[0] || (!draft.font && f[0] === 'default') ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') + '</select>' +
       '<input type="text" id="ix-fontc" maxlength="40" placeholder="A font installed on your device, like Calibri" value="' + esc(draft.fontCustom || '') + '" aria-label="Font Name"' + (draft.font === 'custom' ? '' : ' hidden') + '>' +
-      '<h3>Theme</h3><p>The look for anyone who has not chosen one. The theme button in the bar changes it for you alone, on every page at once.</p>' +
+      '<h3>Theme</h3><p>The default look. The sun/moon button in the bar changes it just for you.</p>' +
       seg('theme', [['auto', 'Follow Device'], ['dark', 'Dark'], ['light', 'Light']], draft.theme) +
-      '<h3>Navigation Style</h3><p>Applies to every page. Only the Top Bar hides itself while you scroll.</p>' +
+      '<h3>Navigation Style</h3><p>For every page. The Top Bar hides while you scroll.</p>' +
       '<div class="ix-navpick">' + [['top', 't', 'Top Bar'], ['side', 's', 'Sidebar'], ['dock', 'd', 'Bottom Dock']].map(function (o) { return '<button type="button" class="' + o[1] + '" data-n="' + o[0] + '" aria-pressed="' + (draft.nav === o[0]) + '"><i></i>' + o[2] + '</button>'; }).join('') + '</div>' +
       '<label class="ix-tg"><span>Show the Bar on the Home Page<small>Off keeps the home page clean; a corner button opens the menu.</small></span><input type="checkbox" id="ix-hb"' + (draft.homeBar ? ' checked' : '') + '></label>' +
       '<h3>Accent Color</h3><p>Buttons, the current page, links and highlights.</p><div class="ix-sw">' + sw.map(function (c) { return '<button type="button" data-c="' + c + '" style="background:' + c + '" aria-label="' + c + '" aria-pressed="' + (draft.accent === c) + '"></button>'; }).join('') +
       '<label class="ix-swc" title="Your Own Color"><input type="color" id="ix-acc" value="' + esc(draft.accent) + '" aria-label="Your Own Color"></label><input type="text" class="ix-hex" id="ix-acch" maxlength="7" value="' + esc(draft.accent) + '" aria-label="Accent Color Hex" spellcheck="false"></div>' +
-      '<label class="ix-tg"><span>Same Look on Every Page<small>Your colors and accent on every page. Turn off to let each page use its own colors.</small></span><input type="checkbox" id="ix-look"' + (draft.look ? ' checked' : '') + '></label>' +
-      '<p class="ix-note">For the colors of the bar, pages and text, open the Colors tab; for ready-made looks, the Presets tab. Each page\'s own options are under its pencil icon: Edit This Page and its Settings.</p>';
+      '<p class="ix-note">More colors: the Colors tab. Ready-made looks: the Presets tab.</p>';
     bindSeg(p, function (k, v) { draft[k] = v; if (k === 'theme') K.previewTheme(v); });
     p.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { setAcc(b.dataset.c); }; });
     p.querySelector('#ix-acc').oninput = function (e) { setAcc(e.target.value); };
     p.querySelector('#ix-acch').oninput = function (e) { var h = hexOf(e.target.value); e.target.classList.toggle('bad', !h); if (h) setAcc(h, true); };
-    p.querySelector('#ix-look').onchange = function (e) { draft.look = e.target.checked; preview(); };
     p.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () {
       draft.nav = b.dataset.n; p.querySelectorAll('[data-n]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); preview(); }; });
     p.querySelector('#ix-hb').onchange = function (e) { draft.homeBar = e.target.checked; preview(); };
@@ -651,13 +666,13 @@
     PG_APPS.forEach(function (a) { if (!cur.pg[a[0]] || Array.isArray(cur.pg[a[0]])) cur.pg[a[0]] = {}; });
     var m = colorMode || (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'); colorMode = m;
     var set = cur[m], def = COLOR_DEFAULT[m];
+    var anyPg = PG_APPS.some(function (a) { return cur.pg[a[0]][m]; }) || Object.keys(draft.accentPg || {}).length > 0;
     var row = function (k, label, val, shown, attrs) {
       return '<div class="ix-cr"><span>' + esc(label) + '</span><input type="color" ' + attrs + ' value="' + shown + '" aria-label="' + esc(label) + '">' +
         '<input type="text" class="ix-hex" maxlength="7" placeholder="' + shown + '" value="' + (val || '') + '" spellcheck="false" aria-label="' + esc(label) + ', hex code">' +
         '<button type="button" class="ix-ib ix-crx" title="Back to the Default"' + (val ? '' : ' hidden') + ' aria-label="Reset ' + esc(label) + '">↺</button></div>';
     };
-    p.innerHTML = (draft.look === false ? '<p class="ix-err">"Same Look on Every Page" is off (Appearance tab), so these colors aren\'t used.</p>' : '') +
-      '<div class="ix-row" style="justify-content:space-between">' + seg('cmode', [['dark', 'Dark Mode'], ['light', 'Light Mode']], m) +
+    p.innerHTML = '<div class="ix-row" style="gap:10px">' + seg('cmode', [['dark', 'Dark Mode'], ['light', 'Light Mode']], m) +
       '<button type="button" class="ix-btn" id="ix-cres">Reset ' + (m === 'dark' ? 'Dark' : 'Light') + ' Mode</button></div>' +
       '<p class="ix-note" style="margin:0 0 12px">Ready-made looks live in the <b>Presets</b> tab.</p>' +
       COLOR_GROUPS.map(function (g) {
@@ -665,16 +680,20 @@
           return row(k[0], k[1], set[k[0]], set[k[0]] || def[k[0]], 'data-k="' + k[0] + '"');
         }).join('') + '</div>';
       }).join('') +
-      '<div class="ix-cgrp"><h4>Page Backgrounds</h4><p>A different background for one page, for example a lighter tone for Info. Replaces the page background there.</p>' +
+      '<div class="ix-cgrp"><h4>Accent</h4><p>Buttons, the current page, links and highlights, on every page.</p>' + row('', 'Accent', draft.accent, draft.accent || '#ffc21a', 'data-sa="1"') + '</div>' +
+      '<details class="ix-acc" id="ix-pgc"' + (anyPg ? ' open' : '') + '><summary><span>Different Colors per Page</span><small>' + (anyPg ? 'Some pages have their own colors' : 'Every page uses the colors above') + '</small></summary><div class="ix-accb">' +
+        '<div class="ix-cgrp"><h4>Page Backgrounds</h4><p>A different background for one page, for example a lighter tone for Info. Replaces the page background there.</p>' +
         PG_APPS.map(function (a) { var v = cur.pg[a[0]][m]; return row('', a[1], v, v || set.bg || def.bg, 'data-pg="' + a[0] + '"'); }).join('') + '</div>' +
-      '<div class="ix-cgrp"><h4>Page Accents</h4><p>A different accent color for one page: its buttons, highlights and the bar\'s current tab. Empty uses the site accent from the Look tab.</p>' +
+        '<div class="ix-cgrp"><h4>Page Accents</h4><p>A different accent color for one page: its buttons, highlights and the bar\'s current tab. Empty uses the accent above.</p>' +
         [['home', 'Start Page']].concat(PG_APPS).map(function (a) { var v = (draft.accentPg || {})[a[0]]; return row('', a[1], v, v || draft.accent || '#ffc21a', 'data-ap="' + a[0] + '"'); }).join('') + '</div>' +
-      '<p class="ix-note">The site accent: the Look tab. Tab colors: the pencil on each tab.</p>';
+      '</div></details>' +
+      '<p class="ix-note">Tab colors: the pencil on each tab.</p>';
     bindSeg(p, function (k, v) { if (k === 'cmode') { colorMode = v; K.previewTheme(v); pColors(p); } });
     p.querySelectorAll('.ix-cr').forEach(function (r) {
       var sw = r.querySelector('input[type=color]'), tx = r.querySelector('.ix-hex'), x = r.querySelector('.ix-crx');
       var put = function (v) {
-        if (sw.dataset.ap) { draft.accentPg = draft.accentPg || {}; if (v) draft.accentPg[sw.dataset.ap] = v; else delete draft.accentPg[sw.dataset.ap]; }
+        if (sw.dataset.sa) { draft.accent = (v || '#ffc21a').toLowerCase(); }
+        else if (sw.dataset.ap) { draft.accentPg = draft.accentPg || {}; if (v) draft.accentPg[sw.dataset.ap] = v; else delete draft.accentPg[sw.dataset.ap]; }
         else if (sw.dataset.pg) { if (v) cur.pg[sw.dataset.pg][m] = v; else delete cur.pg[sw.dataset.pg][m]; }
         else { if (v) set[sw.dataset.k] = v; else delete set[sw.dataset.k]; }
         x.hidden = !v; preview();
@@ -694,8 +713,7 @@
     var html = presetsHtml(m, set, def)
       .replace(/<details class="ix-acc" id="ix-presets"[^>]*><summary><span>Presets<\/span><small>([\s\S]*?)<\/small><\/summary><div class="ix-accb">/, '<div class="ix-flatp" id="ix-presets"><p class="ix-note ix-fh">$1</p><div class="ix-fb">')
       .replace(/<\/div><\/details>$/, '</div></div>');
-    p.innerHTML = (draft.look === false ? '<p class="ix-err">"Same Look on Every Page" is off (Appearance tab), so these colors aren\'t used.</p>' : '') +
-      '<div class="ix-row" style="justify-content:space-between">' + seg('cmode', [['dark', 'Dark Mode'], ['light', 'Light Mode']], m) +
+    p.innerHTML = '<div class="ix-row" style="gap:10px">' + seg('cmode', [['dark', 'Dark Mode'], ['light', 'Light Mode']], m) +
       '<button type="button" class="ix-btn" id="ix-cres">Reset ' + (m === 'dark' ? 'Dark' : 'Light') + ' Mode</button></div>' + html +
       '<p class="ix-note">Fine-tune any color in the Colors tab. The accent color is in the Appearance tab.</p>';
     bindSeg(p, function (k, v) { if (k === 'cmode') { colorMode = v; K.previewTheme(v); pThemes(p); } });
@@ -780,7 +798,7 @@
           '<input type="text" maxlength="20" value="' + esc(x.name) + '" placeholder="' + esc(x.def) + '" aria-label="Name of the ' + esc(x.def) + ' tab" data-k="name">' +
           '<button type="button" class="ix-ib" data-k="up" aria-label="Move ' + esc(x.def) + ' up" title="Move up"' + (i === 0 ? ' disabled' : '') + '>' + svg(ICON.up) + '</button>' +
           '<button type="button" class="ix-ib" data-k="down" aria-label="Move ' + esc(x.def) + ' down" title="Move Down"' + (i === list.length - 1 ? ' disabled' : '') + '>' + svg(ICON.down) + '</button>' +
-          '<label class="ix-pgs" title="Show This Tab"><input type="checkbox" data-k="show"' + (x.hide ? '' : ' checked') + '> Show</label></div>';
+          '<label class="ix-pgs" title="Show This Tab"><input type="checkbox" class="ix-sw" data-k="show" aria-label="Show the ' + esc(x.def) + ' tab"' + (x.hide ? '' : ' checked') + '></label></div>';
       }).join('');
     }
     function move(i, j) { if (j < 0 || j >= list.length || i === j) return; var x = list.splice(i, 1)[0]; list.splice(j, 0, x); draw(); keep(); }
@@ -880,6 +898,7 @@
           ecCard(n.encReady ? 'good' : '', ICON.lock, n.encReady ? 'Backup Files Are Encrypted' : 'Backup Files Are Not Encrypted',
             n.encReady ? 'Files open with your ' + (n.encMode === 'login' ? 'website password' : 'encryption passphrase') + '. Anyone who gets into your Telegram still cannot read them.' :
             'Anyone who gets into your Telegram could open them. <a href="#" id="nt-encgo">Set an encryption passphrase in Settings › Security</a>.', '') +
+          ecCard('', ICON.send, 'Send Today\'s Tasks', 'The daily list, sent to your chat right now.', '<div class="ix-row"><button type="button" class="ix-btn pri" id="nt-today"' + (ready ? '' : ' disabled') + '>Send Today\'s Tasks Now</button></div>') +
           ecCard('', ICON.send, 'Send One Now', 'Sends a backup file to your chat right away, without waiting for the schedule.', '<div class="ix-row"><button type="button" class="ix-btn pri" id="nt-bknow"' + (ready ? '' : ' disabled') + '>Send Backup Now</button></div>')) +
 
         acc('msg', 'Messages', !ready ? 'Finish Setup first, then choose what you want to hear about.' : n.on ? 'A daily message at ' + hourLabel(n.hour) + ', plus the alerts you pick below.' : 'Daily messages are off.',
@@ -953,6 +972,10 @@
         if (k !== 'nbk') return;
         call('notify_save', { bkEvery: +v }).then(function (j) { if (j) { n = j; draw(j, null); toast(j.bkEvery ? 'Backups will be sent ' + (BK_TXT[j.bkEvery] || 'regularly').toLowerCase() + '.' : 'Backups to Telegram are off.'); } });
       });
+      p.querySelector('#nt-today').onclick = function () {
+        var b = this; b.textContent = 'Sending…';
+        call('notify_today', {}, b, { timeout: 30000 }).then(function (j) { b.textContent = 'Send Today\'s Tasks Now'; if (j) toast('Sent. Check Telegram.'); });
+      };
       p.querySelector('#nt-bknow').onclick = function () {
         var b = this; b.textContent = 'Sending…';
         call('notify_backup', {}, b, { timeout: 240000 }).then(function (j) { if (j) { S.backupLast = j.backupLast || S.backupLast; remember(S); redraw(); draw(j, null, 'Backup sent. Check Telegram.'); } else b.textContent = 'Send Backup Now'; });
@@ -1331,8 +1354,8 @@
     else if (!g.err) h += '<p>Press Check Now to look for a newer version.</p>';
     if (g.err) h += '<p class="ix-err">Couldn\'t check: ' + esc(g.err) + '</p>';
     h += '<p class="ix-err" id="ix-ghe"></p><div class="ix-row"><button type="button" class="ix-btn" id="ix-ghc"' + (g.curl ? '' : ' disabled') + '>Check Now</button><span class="ix-mu">' + (g.at ? 'Last checked ' + esc(ago(g.at)) : 'Not checked yet') + '</span></div>' +
-      '<label class="ix-chk" style="margin-top:10px"><input type="checkbox" id="ix-gha"' + (g.auto ? ' checked' : '') + '> Check GitHub Once a Day</label>' +
-      '<p class="ix-note">Off by default. While it is off, this site makes no request to GitHub unless you press Check Now. When it is on, the check runs with the schedule from Telegram Setup (the cron job). Nothing ever installs by itself.</p>';
+      '<label class="ix-tg"><span>Check GitHub Once a Day<small>The site asks GitHub whether a new version is out.</small></span><input type="checkbox" id="ix-gha"' + (g.auto ? ' checked' : '') + '></label>' +
+      '<p class="ix-note">Off: GitHub is asked only when you press Check Now. Nothing ever installs by itself.</p>';
     return '<section class="ix-card"><div class="ix-cardh"><h3>Update From GitHub</h3><span class="ix-mu">Installed: <b>' + esc(st.version) + '</b>' + (/^[\w.-]+\/[\w.-]+$/.test(g.repo || '') ? ' · <a href="https://github.com/' + esc(g.repo) + '" target="_blank" rel="noopener">Project on GitHub</a>' : '') + '</span></div>' + h + '</section>';
   }
   function ghWire(p, st) {
@@ -1371,7 +1394,7 @@
         (rows.length ? '<details class="ix-more"><summary>Show the Files</summary><div class="ix-chl">' + rows.join('') + '</div></details>' : '') +
         '<p class="ix-note">Never touched: <b>site-data</b> (all your data), <b>web/hub/media</b> (your pictures and logo), <b>web/hub/core/config.php</b> and the Tools settings made from your settings.' + (chk && chk.noOldList ? ' This copy had no file list, so no old files can be removed this time.' : '') + '</p>' +
         '<div class="ix-apl"><label for="ix-upw">Website Password</label><div class="ix-row"><input type="password" id="ix-upw" autocomplete="current-password" placeholder="Needed to change the site\'s code" style="max-width:340px"><button type="button" class="ix-btn pri" id="ix-uap">Apply Update</button><button type="button" class="ix-btn" id="ix-ucn">Cancel</button></div></div>' +
-        '<label class="ix-chk" style="margin-top:12px"><input type="checkbox" id="ix-uauto"' + (st.autoUndo ? ' checked' : '') + '> Go back by itself if the site stops answering after the update</label>' +
+        '<label class="ix-tg"><span>Go Back by Itself<small>Returns to the old version if the site stops answering.</small></span><input type="checkbox" id="ix-uauto"' + (st.autoUndo ? ' checked' : '') + '></label>' +
         '<p class="ix-err" id="ix-ue"></p>';
     } else {
       review = '<label class="ix-dropz" id="ix-udz"><input type="file" id="ix-ufile" accept=".zip,application/zip"><b>Drop the Update Zip Here</b><span>or click to choose it</span></label>' +
@@ -1461,7 +1484,7 @@
       if (!j.ok || !j.state) {
         return fail(j._status === 401 ? 'You were logged out. Log in again, then save.' : j._status === 403 ? 'Security check failed. Reload the page, then save again.' : (j.error || 'Could not save (server answered ' + (j._status || 'nothing') + ').'));
       }
-      b.disabled = false; b.textContent = 'Save Settings'; $('#ix-sferr').textContent = '';
+      b.textContent = 'Save Settings'; $('#ix-sferr').textContent = '';
       if (j.state.theme !== S.theme) K.storeTheme(j.state.theme);   // a newly saved theme becomes this browser's theme too (shown on close)
       try { localStorage.setItem('hub-theme-site', j.state.theme); } catch (e) {}
       Object.assign(S, j.state); remember(S); applyAttrs(); applyColors(); applyFont(); applySizes(); redraw();
@@ -1507,13 +1530,13 @@
   }
 
   function pSecurity(p) {
-    var SECS = [['pw', 'Password'], ['enc', 'Encryption'], ['2fa', 'Two-Step Login'],
+    var SECS = [['pw', 'Password'], ['enc', 'Encryption'], ['pk', 'Passkeys'], ['2fa', 'Two-Step Login'],
                 ['ap', 'Login Approval'], ['tr', 'Trusted Browsers'], ['dev', 'Devices']];
     p.innerHTML = '<div class="ix-hero" id="ix-sov">' + spinRow('Checking your protections…') + '</div><div class="ix-tiles" id="ix-stiles"></div><div id="ix-schk"></div>' +
       SECS.map(function (x) { return '<details class="ix-acc" data-sec="' + x[0] + '"><summary><span>' + x[1] + '</span><small data-sum="' + x[0] + '">…</small></summary><div class="ix-accb" data-body="' + x[0] + '"></div></details>'; }).join('');
     var body = function (k) { return p.querySelector('[data-body="' + k + '"]'); }, sum = function (k, t) { p.querySelector('[data-sum="' + k + '"]').textContent = t; };
     var acc = function (k) { return p.querySelector('[data-sec="' + k + '"]'); };
-    var st = { vault: null, tabs: 0, bk: {}, ap: { trusted: [] } };
+    var st = { vault: null, sv: null, svUse: [], pk: [], pkSecure: false, tabs: 0, bk: {}, ap: { trusted: [] } };
 
     // the site checks: what is good, and a warning for what is not
     p.querySelector('#ix-schk').innerHTML = '<div class="ix-sect">Site Checks</div><div class="ix-checks">' +
@@ -1536,16 +1559,18 @@
           '<div class="ix-chips" style="margin-top:12px"><span class="ix-chip on"><b>Password</b>on</span>' + have.map(function (x) { return '<span class="ix-chip' + (x[1] ? ' on' : '') + '"><b>' + x[0].replace(/^./, function (c) { return c.toUpperCase(); }) + '</b>' + (x[1] ? 'on' : 'off') + '</span>'; }).join('') + '</div></div>';
       var trN = (a.trusted || []).length;
       p.querySelector('#ix-stiles').innerHTML =
-        tile('pw', ICON.key, 'Website Password', 'Set', 'good', 'The one password for every page. Change it any time.') +
+        tile('pw', ICON.key, 'Password', 'Set', 'good', 'One password for every page.') +
         tile('enc', ICON.lock, 'Encryption', encLabel(), encOn() ? 'good' : 'warn', encOn() ? 'Info: ' + (v ? st.tabs + ' locked' : 'none') + ' · Links: ' + (st.lenc ? st.lenc + ' locked' : 'none') + ' · Backups: ' + (bk.set ? 'locked' : 'not locked') + '.' : 'Lock private tabs and backups with one passphrase.') +
         (encOn() ? tile('enc', ICON.shield, 'Recovery Key', st.rec ? 'Created' : 'Not Created', st.rec ? 'good' : 'warn', st.rec ? 'A spare way in if you ever forget the passphrase.' : 'Create one, so a forgotten passphrase does not mean lost tabs.') : '') +
         tile('2fa', ICON.device, 'Two-Step Login', S.twoStep ? 'On' : 'Off', S.twoStep ? 'good' : 'warn', S.twoStep ? S.recoveryLeft + ' recovery ' + (S.recoveryLeft === 1 ? 'code' : 'codes') + ' left.' : 'A 6-digit code from your phone on top of the password.') +
+        tile('pk', ICON.device, 'Passkeys', st.pk.length ? st.pk.length + (st.pk.length === 1 ? ' Passkey' : ' Passkeys') : 'None', st.pk.length ? 'good' : '', st.pk.length ? 'Log in with your fingerprint, face or PIN.' : (st.pkSecure ? 'Log in with your fingerprint, face or PIN.' : 'Needs HTTPS.')) +   // (1.61.6) it had a tab but no card
         tile('ap', ICON.send, 'Login Approval', a.on ? 'On' : 'Off', a.on ? 'good' : '', a.on ? 'Every new browser waits for your tap in Telegram.' : (a.telegram ? 'Approve new logins with one tap in Telegram.' : 'Needs the Telegram bot to be set up first.')) +
         tile('tr', ICON.desktop, 'Trusted Browsers', trN ? trN + (trN === 1 ? ' Browser' : ' Browsers') : 'None', '', 'Browsers that skip the code and the tap for 30 days.') +
         tile('dev', ICON.out, 'Devices', '', '', 'Log out every other device in one tap.');
       p.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { var d = acc(b.dataset.go); d.open = true; d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; });
       sum('pw', 'Change the one password');
       sum('enc', (encOn() ? 'Passphrase Set' : 'Not Set') + ' · Info tabs: ' + (v ? st.tabs + ' encrypted' : 'none') + ' · Links tabs: ' + (st.lenc ? st.lenc + ' encrypted' : 'none') + ' · Backups: ' + (bk.set ? 'encrypted' : 'not encrypted'));
+      sum('pk', st.pk.length ? st.pk.length + (st.pk.length === 1 ? ' passkey' : ' passkeys') : 'None');
       sum('2fa', S.twoStep ? 'On · ' + S.recoveryLeft + ' recovery codes left' : 'Off');
       sum('ap', a.on ? 'On' : 'Off');
       sum('tr', trN ? trN + ' ' + (trN === 1 ? 'browser' : 'browsers') : 'None');
@@ -1555,16 +1580,20 @@
       return Promise.all([
         fetch(ROOT + 'web/info/api.php', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
         api('bkkey').catch(function () { return {}; }), api('approval').catch(function () { return {}; }),
-        fetch(ROOT + 'web/links/api.php?action=get', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+        fetch(ROOT + 'web/links/api.php?action=get', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+        api('sv_get').catch(function () { return {}; }), api('pk_list').catch(function () { return {}; })
       ]).then(function (r) {
         var info = r[0];
+        st.pk = r[5] && r[5].ok ? r[5].keys : []; st.pkSecure = !!(r[5] && r[5].secure);
+        st.sv = r[4] && r[4].ok && r[4].vault && r[4].vault.wrap ? r[4].vault : null; st.svUse = (r[4] && r[4].use) || [];
         st.vault = info && info.page && info.page.vault || null;
         st.info = info; st.tabs = info && info.tabs ? info.tabs.filter(function (t) { return t.enc; }).length : 0;
         st.bk = r[1] && r[1].ok ? r[1] : {}; st.ap = r[2] && r[2].ok ? r[2] : { trusted: [] };
         st.lenc = r[3] && r[3].data && r[3].data.tabs ? r[3].data.tabs.filter(function (t) { return typeof t.enc === 'string'; }).length : 0;
         st.lvault = r[3] && r[3].data && r[3].data.settings && r[3].data.settings.vault && r[3].data.settings.vault.wrap ? r[3].data.settings.vault : null;
-        st.rec = !!((st.vault && st.vault.rec) || (st.lvault && st.lvault.rec));
-        overview(); drawEnc(); drawAp(); drawTrusted();
+        st.rec = !!((st.vault && st.vault.rec) || (st.lvault && st.lvault.rec) || (st.sv && st.sv.rec));
+        st.recGap = st.rec && ((st.vault && !st.vault.rec) || (st.lvault && !st.lvault.rec) || (st.sv && !st.sv.rec));   // a key made before the site key existed does not cover it
+        overview(); drawEnc(); drawPk(); drawAp(); drawTrusted();
       });
     }
     secRefresh = function () { overview(); };
@@ -1601,6 +1630,54 @@
       }).catch(function () { er.textContent = "Can't reach the server. Nothing was changed."; }).finally(function () { btn.disabled = false; });
     };
 
+    /* Passkeys (1.61.0): log in with a fingerprint, face, PIN or security key. Adding or removing one needs the website password. */
+    function drawPk() {
+      var b = body('pk'), keys = st.pk || [], can = !!(window.PublicKeyCredential && st.pkSecure && window.isSecureContext);
+      var when1 = function (t) { return t ? K.when(t) : 'never'; };
+      var list = keys.length ? '<div class="ix-devs">' + keys.map(function (k) {
+        return '<div class="ix-dev"><span class="ix-dev-i" aria-hidden="true">' + svg(ICON.key) + '</span><div class="ix-dev-b"><b>' + esc(k.name) + '</b><small>Added ' + esc(when1(k.at)) + ' · Last used ' + esc(when1(k.last)) + '</small></div>' +
+          '<button type="button" class="ix-btn" data-pkren="' + esc(k.id) + '">Rename</button><button type="button" class="ix-btn danger" data-pkdel="' + esc(k.id) + '">Remove</button></div>'; }).join('') + '</div>'
+        : '<p class="ix-note">No passkey yet. Add one below, on this device or with a security key.</p>';
+      b.innerHTML = tabHead(ICON.device, 'Passkeys', 'Log in with a fingerprint, face, PIN or security key. A passkey already counts as two steps in one, so it skips the two-step code and the Telegram tap. Your password stays as the other way in.') +
+        ecCard(keys.length ? 'good' : '', ICON.shield, keys.length ? 'Passkeys On' : 'No Passkeys Yet', 'Your device must check that it is you (fingerprint, face or PIN) every time. Nothing a passkey leaves on your server can log anyone in.', list) +
+        (can ? ecCard('', ICON.key, 'Add a Passkey', 'Your browser or phone asks which device or key to use. Adding or removing a passkey needs your website password.',
+          '<div class="ix-fgrid">' + ecField('ix-pkn', 'Name', 'text', 'off', 'Like "My Phone" or "Laptop".') + ecField('ix-pkw', 'Website Password', 'password', 'current-password') + '</div>' +
+          '<p class="ix-err" id="ix-pke"></p><div class="ix-row"><button type="button" class="ix-btn pri" id="ix-pkadd">Add a Passkey</button></div>')
+          : ecCard('warn', ICON.lock, 'Not Available Here', 'Passkeys need a secure (https) connection and a browser that supports them.'));
+      var err = function (t) { var e = b.querySelector('#ix-pke'); if (e) e.textContent = t; }, val = function (id) { var x = b.querySelector(id); return x ? x.value : ''; };
+      var add = b.querySelector('#ix-pkadd');
+      if (add) add.onclick = function () {
+        var pw = val('#ix-pkw'); if (!pw) { err('Type your website password first.'); return; }
+        var nm = val('#ix-pkn').trim() || 'Passkey'; add.disabled = true; err('Waiting for your device…');
+        api('pk_register_begin', { password: pw }).then(function (j) {
+          if (!j.ok) throw new Error(j._status === 401 ? 'That isn\'t your website password.' : j.error || 'Could not start.');
+          var o = j.publicKey, H = window.HUB;
+          return navigator.credentials.create({ publicKey: { challenge: H.b64uBuf(o.challenge), rp: o.rp, user: { id: H.b64uBuf(o.user.id), name: o.user.name, displayName: o.user.displayName }, pubKeyCredParams: o.pubKeyCredParams, timeout: o.timeout,
+            attestation: o.attestation, authenticatorSelection: o.authenticatorSelection, excludeCredentials: (o.excludeCredentials || []).map(function (c) { return { type: 'public-key', id: H.b64uBuf(c.id) }; }) } });
+        }).then(function (c) {
+          if (!c) throw new Error('No passkey was made.');
+          var H = window.HUB;
+          return api('pk_register_finish', { name: nm, response: { clientDataJSON: H.bufB64u(c.response.clientDataJSON), attestationObject: H.bufB64u(c.response.attestationObject) } });
+        }).then(function (j) {
+          if (!j.ok) throw new Error(j.error || 'The passkey was not saved.');
+          st.pk = j.keys; toast('Passkey added.'); drawPk(); overview();
+        }).catch(function (x) { err(x && x.name === 'NotAllowedError' ? 'No passkey was made: it was cancelled or timed out.' : x && x.name === 'InvalidStateError' ? 'This device already has a passkey here.' : (x && x.message) || 'Could not add a passkey.'); add.disabled = false; });
+      };
+      b.querySelectorAll('[data-pkdel]').forEach(function (x) { x.onclick = function () {
+        var pw = val('#ix-pkw'); if (!pw) { err('Type your website password first (in the box below), then press Remove.'); return; }
+        if (x.dataset.armed !== '1') { x.dataset.armed = '1'; x.textContent = 'Click Again: Remove'; return; }
+        x.disabled = true; api('pk_delete', { id: x.dataset.pkdel, password: pw }).then(function (j) {
+          if (!j.ok) { err(j._status === 401 ? 'That isn\'t your website password.' : j.error || 'Could not remove it.'); x.disabled = false; x.dataset.armed = ''; x.textContent = 'Remove'; return; }
+          st.pk = j.keys; toast('Passkey removed.'); drawPk(); overview();
+        });
+      }; });
+      b.querySelectorAll('[data-pkren]').forEach(function (x) { x.onclick = function () {
+        var k = keys.filter(function (y) { return y.id === x.dataset.pkren; })[0]; if (!k) return;
+        var nn = window.prompt('A new name for this passkey', k.name); if (nn == null || !nn.trim()) return;
+        api('pk_rename', { id: k.id, name: nn.trim() }).then(function (j) { if (j.ok) { st.pk = j.keys; drawPk(); } else toast(j.error || 'Could not rename it.', true); });
+      }; });
+    }
+
     /* Two-step login */
     twoStep(body('2fa'));
 
@@ -1617,12 +1694,13 @@
       var chips = '<div class="ix-chips">' +
         chip('Info Tabs', cnt(st.tabs, !!st.vault, on ? 'none locked yet' : 'none'), !!st.vault && st.tabs > 0) +
         chip('Links Tabs', cnt(st.lenc, !!st.lvault, on ? 'none locked yet' : 'none'), !!st.lvault && st.lenc > 0) +
+        chip('Files, Cards, Presets', st.sv ? (st.svUse.length ? st.svUse.join(', ') + ' locked' : 'ready') : (on ? 'ready' : 'none'), !!st.sv && st.svUse.length > 0) +
         chip('Backup Files', bk.available ? (bk.set ? 'locked' : 'not locked') : 'not available on this host', !!bk.set) + '</div>';
-      var hintTabs = on ? '<p class="ix-note">To lock an Info tab: open Info, press the pencil on a tab, then Encrypt this tab. In Links: press Edit, the pencil on a tab, then Encrypted Tab.</p>' : '';
-      var older = (!on && (st.vault || st.lvault || bk.set)) ? '<p class="ix-note">Some of your locked data still uses an older setting (your website password, or a separate passphrase). Setting the passphrase moves all of it onto it.</p>' : '';
+      var hintTabs = on ? '<p class="ix-note">To lock a tab: edit it, then choose Encrypted Tab.</p>' : '';
+      var older = (!on && (st.vault || st.lvault || bk.set)) ? '<p class="ix-note">Some locked data still uses an older key. Setting the passphrase moves it all.</p>' : '';
       var html;
       if (!on) {
-        html = card('intro', ICON.shield, 'Lock Your Private Tabs and Backups', 'One passphrase locks the encrypted tabs in Info and Links, and your backup files. Only you can unlock them, even if someone copies your server.', chips) + older +
+        html = card('intro', ICON.shield, 'Lock Your Private Tabs and Backups', 'One passphrase locks your Files, Cards and saved presets, the encrypted tabs in Info and Links, and your backup files. Only you can unlock them, even if someone copies your server.', chips) + older +
           '<form id="ix-ef">' + card('', ICON.key, 'Set a Passphrase', 'At least 8 characters. A few words you will remember work better than a short jumble.',
             '<div class="ix-fgrid">' + fd('ix-en1', 'New Passphrase', 'new-password') + fd('ix-en2', 'Type It Again', 'new-password') + '</div>' +
             fd('ix-epw', 'Website Password', 'current-password', 'To confirm that it is you.') +
@@ -1630,22 +1708,23 @@
             '<label class="ix-chk"><input type="checkbox" id="ix-eack"> I understand a lost passphrase cannot be recovered</label>' +
             '<p class="ix-err" id="ix-ee"></p><div class="ix-row"><button class="ix-btn pri" id="ix-eset">Set Passphrase</button></div>') + '</form>';
       } else {
-        html = card('good', ICON.shield, 'Encryption Is On', 'Your locked tabs and backup files are protected by your passphrase.', chips + hintTabs) + older +
-          card('', ICON.key, 'Change Passphrase', 'Pick a new one. Your locked tabs are not touched, so this takes a moment. New backups use the new passphrase; older backup files keep opening with the old one.',
+        html = card('good', ICON.shield, 'Encryption Is On', 'Your locked data, tabs and backup files are protected by your passphrase.', chips + hintTabs) + older +
+          card('', ICON.key, 'Change Passphrase', 'Pick a new one. Your locked data is not touched, so this takes a moment. New backups use the new passphrase; older backup files keep opening with the old one.',
             '<div class="ix-fgrid">' + fd('ix-ccur', 'Current Passphrase or Recovery Key', 'off') + fd('ix-cpw', 'Website Password', 'current-password') + '</div>' +
             '<div class="ix-fgrid">' + fd('ix-cn1', 'New Passphrase', 'new-password') + fd('ix-cn2', 'Type It Again', 'new-password') + '</div>' +
             '<p class="ix-err" id="ix-ce"></p><div class="ix-row"><button type="button" class="ix-btn pri" id="ix-cgo">Change Passphrase</button></div>') +
-          '<div id="ix-rec">' + card('', ICON.box, 'Recovery Key', 'A spare way in. If you ever forget the passphrase, this code opens your locked tabs and lets you set a new passphrase. Keep it somewhere safe (print it, or put it in a password manager): anyone who has it can open your locked tabs.',
+          '<div id="ix-rec">' + card('', ICON.box, 'Recovery Key', 'A spare way in. If you ever forget the passphrase, this code opens your Files, Cards, presets and locked tabs and lets you set a new passphrase. Keep it somewhere safe (print it, or put it in a password manager): anyone who has it can open them.',
             '<div class="ix-fgrid">' + fd('ix-rpp', 'Your Passphrase', 'off') + fd('ix-rpw', 'Website Password', 'current-password') + '</div>' +
             '<p class="ix-err" id="ix-re"></p><div class="ix-row"><button type="button" class="ix-btn pri" id="ix-rmk">' + (st.rec ? 'Make a New Recovery Key' : 'Create Recovery Key') + '</button>' +
             (st.rec ? '<button type="button" class="ix-btn danger" id="ix-rdel">Remove Recovery Key</button>' : '') + '</div><div id="ix-rshow"></div>',
-            '<span class="ix-pill ' + (st.rec ? 'good' : '') + '">' + (st.rec ? 'Created' : 'Not Created') + '</span>') + '</div>' +
+            '<span class="ix-pill ' + (st.rec ? 'good' : '') + '">' + (st.rec ? (st.recGap ? 'Make a New One' : 'Created') : 'Not Created') + '</span>') +
+          (st.recGap ? '<p class="ix-note">Your recovery key is older than Files and Cards. Make a new one below.</p>' : '') + '</div>' +
           '<form id="ix-ef">' + card('danger', ICON.out, 'Remove Encryption', 'Locked tabs turn back into normal private tabs (still hidden from visitors) and backup files stop being locked. To use a different passphrase, change it above instead.',
             '<div class="ix-fgrid">' + fd('ix-ecur', 'Your Passphrase', 'off') + fd('ix-epw', 'Website Password', 'current-password') + '</div>' +
             fd('ix-eold', 'Earlier Passphrase', 'off', 'The one your existing locked tabs use now.', 'ix-eoldw') +
             '<p class="ix-err" id="ix-ee"></p><div class="ix-row"><button type="button" class="ix-btn danger" id="ix-erm">Remove Passphrase</button></div>') + '</form>';
       }
-      b.innerHTML = tabHead(ICON.lock, 'Encryption', 'One passphrase locks your private tabs in Info and Links, and your backup files. Only you can unlock them.') + html;
+      b.innerHTML = tabHead(ICON.lock, 'Encryption', 'One passphrase locks your Files, Cards and saved presets, your private tabs in Info and Links, and your backup files. Only you can unlock them.') + html;
       var f = b.querySelector('#ix-ef'), er = b.querySelector('#ix-ee'), val = function (id) { var x = b.querySelector(id); return x ? x.value : ''; };
       var run = function (btn, msg, work, ok) {
         btn.disabled = true; er.textContent = msg;
@@ -1774,7 +1853,7 @@
         dl.querySelectorAll('[data-rev]').forEach(function (x) { x.onclick = function () {
           x.disabled = true; api('session_revoke', { id: x.dataset.rev }).then(function (k) { toast(k.ok ? 'That device is logged out.' : (k.error || 'Could not log it out.')); drawDevices(); }); }; });
         var rows = j.events.map(function (e) {
-          var m = EV[e.ev] || [e.ev, '', '•'], label = e.ev === 'failed' ? (e.x === 'code' ? 'Wrong Two-Step Code' : 'Wrong Password') : m[0];
+          var m = EV[e.ev] || [e.ev, '', '•'], label = e.ev === 'failed' ? (e.x === 'code' ? 'Wrong Two-Step Code' : e.x === 'passkey' ? 'Passkey Not Accepted' : 'Wrong Password') : e.ev === 'passkey' ? (e.x === 'removed' ? 'Passkey Removed' : 'Passkey Added') : m[0];
           return checkRow(m[1], m[2], esc(label), esc(e.who || '') + ' · ' + esc(e.ip || '') + (e.cc ? ' (' + esc(e.cc) + ')' : '') + ' · ' + esc(ago(e.t)));
         });
         al.innerHTML = rows.length ? '<div class="ix-checks">' + rows.slice(0, 15).join('') + '</div>' + (rows.length > 15 ? '<div class="ix-row" style="margin-top:12px"><button type="button" class="ix-btn" id="ix-actmore">Show ' + (rows.length - 15) + ' More</button></div>' : '')
@@ -1855,9 +1934,38 @@
       });
     };
     var state = function () {
-      return Promise.all([getJson('info/api.php'), getJson('links/api.php?action=get')]).then(function (r) {
-        var ls = r[1].data && r[1].data.settings;
-        return { info: r[0], iv: (r[0].page && r[0].page.vault && r[0].page.vault.wrap) ? r[0].page.vault : null, links: r[1].data || {}, lv: ls && ls.vault && ls.vault.wrap ? ls.vault : null };
+      return Promise.all([getJson('info/api.php'), getJson('links/api.php?action=get'), api('sv_get')]).then(function (r) {
+        var ls = r[1].data && r[1].data.settings, sv = r[2] && r[2].ok && r[2].vault && r[2].vault.wrap ? r[2].vault : null;
+        return { info: r[0], iv: (r[0].page && r[0].page.vault && r[0].page.vault.wrap) ? r[0].page.vault : null, links: r[1].data || {}, lv: ls && ls.vault && ls.vault.wrap ? ls.vault : null, sv: sv, use: (r[2] && r[2].use) || [] };
+      });
+    };
+    // the site key (Files, Cards, Tools presets): the same wrap, saved through the core API with the website password
+    var svSave = function (vault, prev, site) {
+      return api('sv_save', { vault: vault, prev: prev, password: site }).then(function (j) {
+        if (j.ok) return j;
+        if (j._status === 401) fail('That isn\'t your website password.');
+        if (j._status === 409) fail('The site key changed on another device. Close Settings and try again.');
+        fail(j.error || 'Could not save. Nothing was changed.');
+      });
+    };
+    var infoSave = function (vault, prev) { return infoApi({ action: 'save_vault', vault: vault, prev: prev, pw: '' }); };
+    var linksSave = function (vault, prev, site) { return linksApi('save_vault', { vault: vault, prev: prev, pw: site }); };
+    // the three keys in the order they are changed: site, Info, Links. Whatever moved is put back when a later one fails, so they never end up on different passphrases.
+    var changeAll = function (d, o, mk) {   // mk(v, what) gives the vault to store, or null to leave it
+      var undo = [];
+      var one = function (v, what, save, back) {
+        return Promise.resolve(mk(v, what)).then(function (nv) {
+          if (!nv) return;
+          return save(nv, v ? v.wrap : '').then(function () { if (v) undo.push(function () { return back(v, nv.wrap); }); });
+        });
+      };
+      var chain = Promise.resolve();
+      if (d.sv || o.makeSite) chain = chain.then(function () { return one(d.sv, 'Site', function (nv, prev) { return svSave(nv, prev, o.site); }, function (v, cur) { return svSave(v, cur, o.site); }); });
+      if (d.iv || o.makeInfo) chain = chain.then(function () { return one(d.iv, 'Info', function (nv, prev) { return infoSave(nv, prev).then(function (r) { return okOrFail(r, 'Info'); }); }, infoSave); });
+      if (d.lv || o.makeLinks) chain = chain.then(function () { return one(d.lv, 'Links', function (nv, prev) { return linksSave(nv, prev, o.site).then(function (r) { return okOrFail(r, 'Links'); }); }, function (v, cur) { return linksSave(v, cur, o.site); }); });
+      return chain.catch(function (e) {
+        var back = function () { return undo.reduceRight(function (q, f) { return q.then(f, f); }, Promise.resolve()); };
+        return back().then(function () { throw e; }, function () { throw e; });
       });
     };
     // opens a key with the first secret that fits: the passphrase, the website password (older lock), or an earlier passphrase
@@ -1874,11 +1982,18 @@
     };
     var needOld = function (what, o) {
       if (o && o.change) return fail('That isn\'t the current passphrase or recovery key.');
-      return fail(what + ' tabs are locked with a different passphrase. Type it under “Earlier Passphrase” and they move to the new one.', true);
+      return fail((what === 'Site' ? 'Your Files, Cards and saved presets are' : what + ' tabs are') + ' locked with a different passphrase. Type it under “Earlier Passphrase” and they move to the new one.', true);
     };
     // a vault (none yet: made now) ends up wrapped with the passphrase
     var move = function (v, o, what, save) {
-      if (!v) { var raw = crypto.getRandomValues(new Uint8Array(32)); return VK.wrap(raw, o.pp, false).then(function (nv) { raw.fill(0); return save(nv, ''); }); }
+      if (!v) {
+        var raw = crypto.getRandomValues(new Uint8Array(32));
+        return Promise.all([VK.wrap(raw, o.pp, false), what === 'Site' ? crypto.subtle.digest('SHA-256', raw) : null]).then(function (w) {
+          raw.fill(0); var nv = w[0];
+          if (w[1]) nv.kid = Array.prototype.map.call(new Uint8Array(w[1]).subarray(0, 8), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');   // the key's id (see lib/vault.php)
+          return save(nv, '');
+        });
+      }
       return openWith(v, o).then(function (r) {
         if (!r) return needOld(what, o);
         if (r.used === 'pp' && !v.login) { r.raw.fill(0); return null; }   // already locked with it
@@ -1886,20 +2001,60 @@
       });
     };
     function set(o) {
-      var infoMoved = null;   // {from, to}: Info's key after it moved, so a later failure can put it back (the two must never end up on different passphrases)
       return checkSite(o.site).then(state).then(function (d) {
-        return move(d.iv, o, 'Info', function (nv, prev) { return infoApi({ action: 'save_vault', vault: nv, prev: prev, pw: '' }).then(function (r) { return okOrFail(r, 'Info'); }).then(function (r) { if (d.iv) infoMoved = { from: d.iv, to: nv }; return r; }); })
-          .then(function () { return move(d.lv, o, 'Links', function (nv, prev) { return linksApi('save_vault', { vault: nv, prev: prev, pw: o.site }).then(function (r) { return okOrFail(r, 'Links'); }); }); })
-          .catch(function (e) {
-            if (!infoMoved) throw e;
-            return infoApi({ action: 'save_vault', vault: infoMoved.from, prev: infoMoved.to.wrap, pw: '' }).then(function () { throw e; }, function () { throw e; });
-          });
+        return changeAll(d, { site: o.site, makeSite: true, makeInfo: true, makeLinks: true }, function (v, what) {
+          var save = null;
+          return move(v, o, what, function (nv) { save = nv; return Promise.resolve(); }).then(function () { return save; });   // null when it already opens with this passphrase
+        });
       }).then(function () { return api('pp_set', { password: o.site, passphrase: o.pp }); })
         .then(function (j) { if (!j.ok) fail(j.error || 'Could not save the passphrase.'); return j; });
     }
+    // Files, Cards and saved presets are locked with the site key: Cards and presets are turned back into plain data here; Files must be deleted first
+    var plainPost = function (path, body) {
+      return fetch(ROOT + 'web/' + path, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Hub-CSRF': S.csrf || '' }, body: JSON.stringify(body) });
+    };
+    // Cards: opened with the key and saved as plain data again (the server accepts that only when asked on purpose)
+    var unlockCards = function (key) {
+      return getJson('cards/api.php').then(function (j) {
+        if (typeof j.enc !== 'string') return;
+        return VK.open(j.enc, key).then(function (txt) {
+          var d = JSON.parse(txt);
+          if (!d || !Array.isArray(d.cards)) throw new Error('shape');
+          return plainPost('cards/api.php', { cards: d.cards, people: d.people || [], notes: d.notes || '', banks: d.banks || {}, settings: d.settings || {}, unlock: true });
+        }).then(function (r) { if (!r.ok) fail('Could not save your cards as plain data. Nothing was changed.'); }, function (e) { if (e && e.user) throw e; fail('Your cards could not be opened with that key, so nothing was changed.'); });
+      });
+    };
+    // Tools presets: every locked one is opened here and saved as plain settings again
+    var unlockPresets = function (key) {
+      return api('presets').then(function (j) {
+        if (!j.ok || !j.locked) return;
+        var jobs = [], items = [];
+        Object.keys(j.kinds || {}).forEach(function (k) { (j.kinds[k] || []).forEach(function (p) {
+          if (!p.enc) return;
+          jobs.push(VK.open(p.enc, key).then(function (txt) { var d = JSON.parse(txt); items.push({ kind: k, id: p.id, name: d.name, data: d.data }); }));
+        }); });
+        return Promise.all(jobs).then(function () { return api('presets', { op: 'unlock_all', items: items }); }, function () { fail('Your saved presets could not be opened with that key, so nothing was changed.'); })
+          .then(function (r) { if (r && !r.ok) fail(r.error || 'Could not save your presets as plain settings. Nothing was changed.'); });
+      });
+    };
+    var PP_UNLOCK = function (key, use) {
+      var jobs = [];
+      if (use.indexOf('Tools presets') >= 0) jobs.push(unlockPresets(key));
+      if (use.indexOf('Cards') >= 0) jobs.push(unlockCards(key));
+      return Promise.all(jobs);
+    };
+    var unlockSiteData = function (d, o) {
+      if (!d.sv || !d.use.length) return Promise.resolve();
+      if (d.use.indexOf('Files') >= 0) return fail('Files are locked with your passphrase. Download what you need and delete every file in Files first; then you can remove the passphrase.');
+      return openWith(d.sv, o).then(function (r) {
+        if (!r) return needOld('Site', o);
+        return VK.use(r.raw).then(function (key) { r.raw.fill(0); return PP_UNLOCK(key, d.use); });
+      });
+    };
     function remove(o) {
       return checkSite(o.site).then(state).then(function (d) {
-        var infoStep = !d.iv ? Promise.resolve() : openWith(d.iv, o).then(function (r) {
+        var siteStep = unlockSiteData(d, o);
+        var infoStep = function () { return !d.iv ? Promise.resolve() : openWith(d.iv, o).then(function (r) {
           if (!r) return needOld('Info');
           return VK.use(r.raw).then(function (key) {
             r.raw.fill(0);
@@ -1910,8 +2065,8 @@
             });
             return Promise.all(jobs).then(function () { return out; }, function () { return fail('A box couldn\'t be decrypted, so nothing was changed.'); });
           }).then(function (tabs) { return infoApi({ action: 'remove_vault', prev: d.iv.wrap, pw: o.site, tabs: tabs }); }).then(function (r2) { return okOrFail(r2, 'Info'); });
-        });
-        return infoStep.then(function () {
+        }); };
+        return siteStep.then(infoStep).then(function () {
           if (!d.lv) return null;
           return openWith(d.lv, o).then(function (r) {
             if (!r) return needOld('Links');
@@ -1941,42 +2096,29 @@
       for (var i = 0; i < 20; i++) c += CODE_CHARS.charAt(b[i] & 31) + (i % 4 === 3 && i < 19 ? '-' : '');
       return c;
     };
-    var saveBoth = function (d, o, mk) {   // mk(v) gives the vault to store (or null to leave it); Info first, put back if Links fails
-      var done = null;
-      var info = !d.iv ? Promise.resolve() : Promise.resolve(mk(d.iv)).then(function (nv) {
-        if (!nv) return;
-        return infoApi({ action: 'save_vault', vault: nv, prev: d.iv.wrap, pw: '' }).then(function (r) { return okOrFail(r, 'Info'); }).then(function () { done = nv; });
-      });
-      return info.then(function () {
-        if (!d.lv) return;
-        return Promise.resolve(mk(d.lv)).then(function (nv) { if (!nv) return; return linksApi('save_vault', { vault: nv, prev: d.lv.wrap, pw: o.site }).then(function (r) { return okOrFail(r, 'Links'); }); });
-      }).catch(function (e) {
-        if (!done) throw e;
-        return infoApi({ action: 'save_vault', vault: d.iv, prev: done.wrap, pw: '' }).then(function () { throw e; }, function () { throw e; });
-      });
-    };
     function makeRecovery(o) {   // o = {pp, site}
       var code = newCode(), plain = code.replace(/-/g, '');
       return checkSite(o.site).then(state).then(function (d) {
-        if (!d.iv && !d.lv) fail('Set the passphrase first.');
+        if (!d.iv && !d.lv && !d.sv) fail('Set the passphrase first.');
+        var list = [['Site', d.sv], ['Info', d.iv], ['Links', d.lv]], recs = {};
         var open = function (v) {
-          if (!v) return Promise.resolve(null);
           return VK.unwrap({ salt: v.salt, iter: v.iter, wrap: v.wrap }, o.pp).then(function (raw) { if (!raw) fail('That isn\'t the passphrase.'); return raw; });   // the passphrase only: never the recovery key itself
         };
-        return Promise.all([open(d.iv), open(d.lv)]).then(function (raws) {
-          return Promise.all(raws.map(function (raw) { return raw ? VK.wrap(raw, plain, false).then(function (r) { raw.fill(0); return { salt: r.salt, iter: r.iter, wrap: r.wrap }; }) : null; }));
-        }).then(function (recs) {
-          return saveBoth(d, o, function (v) {
-            var rec = v === d.iv ? recs[0] : recs[1]; if (!rec) return null;
-            var nv = { v: 1, salt: v.salt, iter: v.iter, wrap: v.wrap }; if (v.login) nv.login = true; nv.rec = rec; return nv;
+        return Promise.all(list.map(function (x) {
+          if (!x[1]) return null;
+          return open(x[1]).then(function (raw) { return VK.wrap(raw, plain, false).then(function (r) { raw.fill(0); recs[x[0]] = { salt: r.salt, iter: r.iter, wrap: r.wrap }; }); });
+        })).then(function () {
+          return changeAll(d, { site: o.site }, function (v, what) {
+            if (!v || !recs[what]) return null;
+            var nv = { v: 1, salt: v.salt, iter: v.iter, wrap: v.wrap }; if (v.login) nv.login = true; nv.rec = recs[what]; return nv;
           });
         });
       }).then(function () { return code; });
     }
     function dropRecovery(o) {   // o = {site}
       return checkSite(o.site).then(state).then(function (d) {
-        return saveBoth(d, o, function (v) {
-          if (!v.rec) return null;
+        return changeAll(d, { site: o.site }, function (v) {
+          if (!v || !v.rec) return null;
           var nv = { v: 1, salt: v.salt, iter: v.iter, wrap: v.wrap }; if (v.login) nv.login = true; return nv;
         });
       });
@@ -2037,8 +2179,8 @@
 
 
   /* --- Backup --- */
-  var NAMES = { links: 'Links', info: 'Info', cards: 'Cards', tasks: 'Tasks', home: 'Home', settings: 'Settings', telegram: 'Telegram', watch: 'Domain Watch', tools: 'Tools Presets' };
-  function size(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  var NAMES = { links: 'Links', info: 'Info', cards: 'Cards', tasks: 'Tasks', files: 'Files', home: 'Home', settings: 'Settings', telegram: 'Telegram', watch: 'Domain Watch', tools: 'Tools Presets' };
+  function size(n) { return n >= 1073741824 ? (n / 1073741824).toFixed(1) + ' GB' : n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }   // (1.61.6) GB from 1 GB up
   function openBackup() { go('backup'); }
   /* "3 days ago", "2 hours ago", "just now" */
   function ago(t) {
@@ -2079,9 +2221,21 @@
       var b = e.target.closest && e.target.closest('[data-export]'); if (!b) return;
       var app = b.dataset.export, fmt = b.dataset.fmt, st = document.getElementById('ix-xs'); b.disabled = true; if (st) st.textContent = 'Reading your ' + app + '…';
       api('export&app=' + app).then(function (j) {
+        if (!(app === 'cards' && j && j.ok && j.data && typeof j.data.enc === 'string')) return j;
+        if (st) st.textContent = 'Opening your locked cards…';   // locked in the browser (1.61.0): opened here with your passphrase, never on the server
+        return window.HubSite.openJson(j.data.enc).then(function (d) { j.data = d; return j; }, function (e) { return { ok: false, error: e && e.code === 'cancel' ? 'Not exported: Cards are locked and need your passphrase.' : 'Your cards could not be unlocked, so nothing was exported.' }; });
+      }).then(function (j) {
         b.disabled = false;
         if (!j || !j.ok) { if (st) st.textContent = (j && j.error) || 'Could not read the data.'; return; }
         var day = new Date().toISOString().slice(0, 10), r = exportRows(app, j.data);
+        if (fmt === 'html') {   // (1.61.0) the bookmark file other browsers import, made here
+          var pv = document.getElementById('ix-bmpriv'), all = j.data.tabs || [], lk = all.filter(function (t) { return typeof t.enc === 'string'; }).length;
+          var pick = all.filter(function (t) { return typeof t.enc !== 'string' && (pv && pv.checked || !t.private); });
+          var cnt = pick.reduce(function (a, t) { return a + (t.categories || []).reduce(function (b, c) { return b + (c.links || []).filter(function (l) { return !l.divider; }).length; }, 0); }, 0);
+          if (!cnt) { if (st) st.textContent = 'There is nothing to export yet' + (lk ? ' (encrypted tabs stay locked).' : '.'); return; }
+          download('bookmarks-' + day + '.html', 'text/html', window.HUB.bookmarksHtml(pick, (j.data.settings && j.data.settings.title) || 'Bookmarks'));
+          if (st) st.textContent = 'Saved bookmarks-' + day + '.html with ' + cnt + (cnt === 1 ? ' bookmark.' : ' bookmarks.') + (lk ? ' ' + lk + (lk === 1 ? ' encrypted tab was' : ' encrypted tabs were') + ' left out.' : ''); return;
+        }
         if (fmt === 'json') { download(app + '-' + day + '.json', 'application/json', JSON.stringify(j.data, null, 2)); if (st) st.textContent = 'Saved ' + app + '-' + day + '.json.'; return; }
         var cols = []; r.rows.forEach(function (x) { Object.keys(x).forEach(function (k) { if (cols.indexOf(k) < 0) cols.push(k); }); });
         if (!r.rows.length) { if (st) st.textContent = 'There is nothing to export yet' + (r.locked ? ' (only encrypted tabs, which stay locked).' : '.'); return; }
@@ -2107,44 +2261,45 @@
             return '<option value="' + d + '"' + (every === d ? ' selected' : '') + '>' + (d ? d + (d > 1 ? ' Days' : ' Day') : 'Never') + '</option>'; }).join('') + '</select><span>' + (due ? 'A backup is due' : every ? 'Not due yet' : 'No Reminders') + '</span></div>' +
           '<div><small>Telegram</small><b>' + (n.bkEvery && n.chat ? 'On' : 'Off') + '</b><span>' + esc(tg) + ' · <a href="#" id="ix-tgset">' + (n.chat ? 'Change' : 'Set Up') + '</a></span></div>' +
         '</div>' +
-        '<details class="ix-acc" open><summary><span>Back Up</span><small>Download one file that brings back everything, on this server or any other.</small></summary><div class="ix-accb">' +
+        '<div class="ix-bkbig"><button type="button" class="ix-btn pri ix-big" id="ix-exp">' + svg(ICON.box) + 'Download Backup</button>' +
+          '<p>One file that brings back your pages and settings, on this server or any other.' + (enc.set ? ' It is locked with your ' + (enc.mode === 'login' ? 'website password' : 'encryption passphrase') + '.' : '') + '</p><small id="ix-bksum" class="ix-mu"></small></div>' +
+        '<div class="ix-status">' + (enc.set ? '<span class="ix-ok">🔒</span><span><b>Backup Files Are Locked</b> and open only with your ' + (enc.mode === 'login' ? 'website password' : 'encryption passphrase') + '. '
+          : '<span>!</span><span><b>Backup files are not locked.</b> Set an encryption passphrase and every backup is locked. ') + '<a href="#" id="ix-encgo2">' + (enc.set ? 'Change' : 'Set one') + ' in Settings › Security</a></span></div>' +
+        '<details class="ix-more" id="ix-choose"><summary>Choose What to Include</summary>' +
+          [['pages', 'Pages', 'Links, Info, Cards, Tasks, Home and Tools presets.'], ['site', 'Site', 'Your settings, Telegram and the domain watch list.']].concat(parts.files ? [['files', 'Files', 'The files you keep on the Files page. Can be big, so it is off unless you want it.']] : []).map(function (g) {
+            return '<label class="ix-tg"><span>' + g[1] + '<small>' + g[2] + '</small></span><input type="checkbox" data-grp="' + g[0] + '"></label>'; }).join('') +
+          '<details class="ix-more ix-onebyone"><summary>Pick Parts One by One</summary>' +
           '<div class="ix-bkh"><b>What to Include</b><span class="ix-mu"><a href="#" id="ix-bkall">All</a> · <a href="#" id="ix-bknone">None</a></span></div>' +
           '<div class="ix-bkgrid">' + Object.keys(NAMES).map(function (k) {
             var pt = parts[k] || {}, tabs = pt.tabs && pt.tabs.length ? pt.tabs : null;
-            return '<div class="ix-bkp"><label class="ix-bkl"><input type="checkbox" data-part="' + k + '" data-size="' + (+pt.size || 0) + '" checked><span class="ix-bkn"><b>' + NAMES[k] + '</b><small title="' + esc(pt.summary || '') + '">' + esc(pt.summary || '') + '</small></span>' + (pt.size ? '<em>' + size(pt.size) + '</em>' : '') + '</label>' +
+            return '<div class="ix-bkp"><label class="ix-bkl"><input type="checkbox" data-part="' + k + '" data-size="' + (+pt.size || 0) + '"' + (k === 'files' ? '' : ' checked') + '><span class="ix-bkn"><b>' + NAMES[k] + '</b><small title="' + esc(pt.summary || '') + '">' + esc(pt.summary || '') + '</small></span>' + (pt.size ? '<em>' + size(pt.size) + '</em>' : '') + '</label>' +
               (tabs ? '<button type="button" class="ix-linkbtn" data-tabsbtn="' + k + '">Choose tabs (' + tabs.length + ')</button><div class="ix-tabs" data-tabs="' + k + '" hidden>' + tabs.map(function (t) {
                 return '<label><input type="checkbox" value="' + esc(t.id) + '" checked>' + esc(t.name || 'Tab') + (t.enc ? ' 🔒' : t.private ? ' (private)' : '') + '</label>'; }).join('') + '</div>' : '') + '</div>';
-          }).join('') + '</div>' +
-          '<div class="ix-bkf"><div class="ix-bkopt">' +
-            (enc.set ? '<label class="ix-chk"><input type="checkbox" id="ix-expenc" checked> Lock the file with my ' + (enc.mode === 'login' ? 'website password' : 'encryption passphrase') + '</label>' : '<span class="ix-mu">Not locked: turn on encryption in Security to lock backup files.</span>') +
-            '<small id="ix-bksum" class="ix-mu"></small></div>' +
-            '<button type="button" class="ix-btn pri" id="ix-exp">' + svg(ICON.box) + 'Download Backup</button></div>' +
-          '<p class="ix-note">Keep backup files somewhere other than this server.</p>' +
-        '</div></details>' +
-        '<div class="ix-status">' + (enc.set ? '<span class="ix-ok">🔒</span><span><b>Backup Files Are Encrypted</b> and open with your ' + (enc.mode === 'login' ? 'website password' : 'encryption passphrase') + '. '
-          : '<span>!</span><span><b>Backup files are not encrypted.</b> ') + '<a href="#" id="ix-encgo2">' + (enc.set ? 'Change' : 'Turn on') + ' in Settings › Security</a></span></div>' +
-        '<details class="ix-acc"><summary><span>Restore</span><small>Bring everything back from a backup file. Older Links, Info, Cards and Tasks backups work too.</small></summary><div class="ix-accb">' +
+          }).join('') + '</div></details></details>' +
+        '<p class="ix-note">Keep backup files somewhere other than this server.</p>' +
+        '<details class="ix-acc"><summary><span>Restore</span><small>Bring everything back from a backup file.</small></summary><div class="ix-accb">' +
           '<label class="ix-dropz" id="ix-dropz"><input type="file" id="ix-imp" accept=".json,.gz,application/json,application/gzip"><b>Drop a Backup File Here</b><span>or click to choose. .json, or .json.gz from Telegram. You pick what to restore next, and what is there now is kept as an earlier version first.</span></label>' +
-          '<div id="ix-impx"></div></div></details>' +
-        '<details class="ix-acc" id="ix-xacc"><summary><span>Export Data</span><small>Links, Cards or Tasks as a spreadsheet (CSV) or a JSON file</small></summary><div class="ix-accb">' +
-          tabHead(ICON.file, 'Export Data', 'One page at a time, to open in a spreadsheet or keep. This is not a backup: use Back Up for that.') +
+          '<div id="ix-impx"></div>' +
+          '<h3 class="ix-h3" id="ix-vacc">Earlier Versions</h3><p>' + (j.versions.length ? j.versions.length + ' saved' + (newest ? ', newest ' + esc(ago(newest)) : '') : 'None yet') + '. Up to 40 per page, one every 10 minutes, kept automatically while you edit. Restoring keeps a copy first.</p>' +
+          '<div class="ix-row" id="ix-vf" style="margin-bottom:6px">' + seg('vf', [['all', 'All']].concat(['links', 'info', 'cards', 'tasks', 'home'].map(function (k) {
+            var c = j.versions.filter(function (v) { return v.app === k; }).length; return [k, NAMES[k] + (c ? ' ' + c : '')]; })), 'all') + '</div><div id="ix-vl"></div></div></details>' +
+        '<details class="ix-acc" id="ix-xacc"><summary><span>Export</span><small>Spreadsheets, JSON, and bookmarks for other browsers</small></summary><div class="ix-accb">' +
+          tabHead(ICON.file, 'Export', 'One page at a time, to open in a spreadsheet, another browser, or to keep. This is not a backup: use Back Up for that.') +
           [['links', 'Links', ICON.bookmark, 'Every bookmark with its tab, category, name and address. Encrypted tabs stay locked and are left out of the spreadsheet.'],
            ['cards', 'Cards', ICON.card, 'Every card with its details, one row each.'],
            ['tasks', 'Tasks', ICON.check, 'Every task with its due date, repeat, price and notes.']].map(function (x) {
             return ecCard('', x[2], x[1], x[3], '<div class="ix-row"><button type="button" class="ix-btn pri" data-export="' + x[0] + '" data-fmt="csv">' + svg(ICON.down) + 'Download CSV</button><button type="button" class="ix-btn" data-export="' + x[0] + '" data-fmt="json">' + svg(ICON.down) + 'Download JSON</button></div>'); }).join('') +
+          ecCard('', ICON.bookmark, 'Bookmarks for Other Browsers', 'The standard bookmark file that Chrome, Edge, Firefox and Safari can import. Encrypted tabs stay locked here; to include them, unlock them and use Export Bookmarks in Links Settings.',
+            '<label class="ix-tg"><span>Include Private Tabs<small>Also writes your private tabs. The file is plain text: keep it safe.</small></span><input type="checkbox" id="ix-bmpriv"></label><div class="ix-row"><button type="button" class="ix-btn pri" data-export="links" data-fmt="html">' + svg(ICON.down) + 'Download Bookmark File</button></div>') +
           '<p class="ix-note" id="ix-xs">The files hold your data as plain text. Keep them somewhere safe.</p></div></details>' +
-        '<details class="ix-acc" id="ix-vacc"><summary><span>Earlier Versions</span><small>' + (j.versions.length ? j.versions.length + ' saved' + (newest ? ', newest ' + esc(ago(newest)) : '') : 'None yet') + '. Kept automatically while you edit</small></summary><div class="ix-accb">' +
-          '<p>Up to 40 per page, one every 10 minutes. Restoring keeps a copy first.</p>' +
-          '<div class="ix-row" id="ix-vf" style="margin-bottom:6px">' + seg('vf', [['all', 'All']].concat(['links', 'info', 'cards', 'tasks', 'home'].map(function (k) {
-            var c = j.versions.filter(function (v) { return v.app === k; }).length; return [k, NAMES[k] + (c ? ' ' + c : '')]; })), 'all') + '</div><div id="ix-vl"></div></div></details>' +
         '<details class="ix-acc ix-danger" id="ix-reset"><summary><span>Start Over</span><small>Erase all data and settings, like a new site</small></summary><div class="ix-accb">' +
           '<p><b>This erases:</b> every page\'s data and earlier versions (Links, Info, Cards, Tasks, Start page), your pictures, icons and logo, the site settings and colors, Telegram, the domain watch list, the encryption passphrase and Telegram login approval.</p>' +
           '<p><b>This keeps:</b> your password and two-step login, so you can log in again. Encrypted tabs cannot be opened afterwards unless you restore a backup and set the same passphrase.</p>' +
-          '<p>Everything comes back by importing a backup file (Import, above). <b>Download a full backup first.</b></p>' +
+          '<p>Everything comes back by restoring a backup file (the Restore tab). <b>Download a full backup first.</b></p>' +
           '<label class="ix-fl2">Type ERASE<input type="text" id="ix-rsc" autocomplete="off" spellcheck="false"></label>' +
           '<label class="ix-fl2">Website Password<input type="password" id="ix-rsp" autocomplete="current-password"></label>' +
           '<p class="ix-err" id="ix-rse"></p><div class="ix-row"><button type="button" class="ix-btn danger" id="ix-rsgo">Erase Everything</button></div></div></details>' +
-        '<p class="ix-note">Moving the site to another server or folder? Your data is in the <code>site-data</code> folder inside the site folder, so copying the whole site folder brings it along. A backup file is the safe second copy.</p>';
+        '<p class="ix-note">Moving the site? Copy the whole folder: your data is in <code>site-data</code>.</p>';
       p.querySelector('#ix-tgset').onclick = function (e) { e.preventDefault(); go('telegram'); };
       p.querySelector('#ix-rsgo').onclick = function () {
         var er = p.querySelector('#ix-rse'), btn = this;
@@ -2167,7 +2322,10 @@
         var cs = [].slice.call(p.querySelectorAll('[data-part]')), on = cs.filter(function (c) { return c.checked; }), bytes = on.reduce(function (a, c) { return a + (+c.dataset.size || 0); }, 0), el = p.querySelector('#ix-bksum');
         if (el) el.textContent = on.length + ' of ' + cs.length + ' selected' + (bytes ? ' · about ' + size(bytes) : '');
       };
-      p.querySelectorAll('[data-part]').forEach(function (c) { c.addEventListener('change', bkSum); }); bkSum();
+      var GRP = { pages: ['links', 'info', 'cards', 'tasks', 'home', 'tools'], site: ['settings', 'telegram', 'watch'], files: ['files'] };
+      var syncGrp = function () { p.querySelectorAll('[data-grp]').forEach(function (g) { var cs = GRP[g.dataset.grp].map(function (k) { return p.querySelector('[data-part="' + k + '"]'); }).filter(Boolean); g.checked = cs.length > 0 && cs.every(function (c) { return c.checked; }); }); };
+      p.querySelectorAll('[data-grp]').forEach(function (g) { g.onchange = function () { var on = g.checked; GRP[g.dataset.grp].forEach(function (k) { var c = p.querySelector('[data-part="' + k + '"]'); if (c) { c.checked = on; c.dispatchEvent(new Event('change')); } }); }; });
+      p.querySelectorAll('[data-part]').forEach(function (c) { c.addEventListener('change', function () { bkSum(); syncGrp(); }); }); bkSum(); syncGrp();
       [['ix-bkall', true], ['ix-bknone', false]].forEach(function (x) { var a = p.querySelector('#' + x[0]); if (a) a.onclick = function (e) { e.preventDefault(); p.querySelectorAll('[data-part]').forEach(function (c) { c.checked = x[1]; c.dispatchEvent(new Event('change')); }); }; });
       p.querySelector('#ix-exp').onclick = function () {
         var q = [], extra = '';
@@ -2181,14 +2339,14 @@
         if (!q.length) { toast('Pick at least one part.'); return; }
         // downloaded with the security token in a header (not in the address), then saved from memory
         var btn = this; btn.disabled = true;
-        var ec = p.querySelector('#ix-expenc'); if (ec && ec.checked) extra += '&enc=1';
+        if (enc.set) extra += '&enc=1';   // (1.61.0) a backup is always locked once there is a passphrase
         fetch(CORE + 'api.php?action=backup&parts=' + q.join(',') + extra, { credentials: 'same-origin', headers: { 'X-Hub-CSRF': S.csrf } }).then(function (r) {
           if (!r.ok) return r.json().then(function (j) { throw new Error(j.error || 'Backup failed.'); });
           var name = (/filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '') || [])[1] || 'backup.json';
           return r.blob().then(function (blob) {
             var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
             document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-            if (q.length === Object.keys(NAMES).length && !/_tabs=/.test(extra)) { S.backupLast = Date.now() / 1000; remember(S); redraw(); pBackup(p); }
+            if (q.length >= Object.keys(NAMES).filter(function (k) { return k !== 'files'; }).length && !/_tabs=/.test(extra) && Object.keys(NAMES).every(function (k) { return k === 'files' || q.indexOf(k) >= 0; })) { S.backupLast = Date.now() / 1000; remember(S); redraw(); pBackup(p); }
             toast('Backup downloaded.');
           });
         }).catch(function (e) { toast(e.message || 'Backup failed.'); }).finally(function () { btn.disabled = false; });
@@ -2219,7 +2377,7 @@
         }; });
         var more = vl.querySelector('#ix-vmore'); if (more) more.onclick = function () { shown += 20; drawVersions(); };
       }
-      p.querySelector('#ix-vacc').addEventListener('toggle', function () { if (this.open && !vl.innerHTML) drawVersions(); });
+      drawVersions();
       bindSeg(p.querySelector('#ix-vf'), function (k, v) { filt = v; shown = 20; drawVersions(); });
     });
   }
@@ -2239,7 +2397,7 @@
     if (!window.crypto || !crypto.subtle || !window.DecompressionStream) { box.innerHTML = '<p class="ix-err">This browser can\'t open encrypted backups. Use a current Chrome, Edge, Firefox or Safari, on https.</p>'; return; }
     box.innerHTML = '<form class="ix-encask" id="ix-encf"><p style="margin-top:10px"><b>🔒 Encrypted backup</b>' + (j.site ? ' of ' + esc(j.site) : '') + (j.created ? ', ' + esc(new Date(j.created).toLocaleString()) : '') + '.</p>' +
       '<label for="ix-encp">' + (j.pw === 'login' ? 'Website Password' : 'Encryption Passphrase (or Website Password)') + '</label><div class="ix-row"><input type="password" id="ix-encp" autocomplete="' + (j.pw === 'login' ? 'current-password' : 'off') + '" style="flex:1"><button class="ix-btn pri" id="ix-encgo">Unlock</button></div>' +
-      '<p class="ix-note">Used only in this browser. If you changed it since this file was made, use the one from back then.</p><p class="ix-err" id="ix-ence"></p></form>';
+      '<p class="ix-note">Used only in this browser.</p><p class="ix-err" id="ix-ence"></p></form>';
     var f = box.querySelector('#ix-encf'); box.querySelector('#ix-encp').focus();
     f.onsubmit = function (e) {
       e.preventDefault();
@@ -2320,7 +2478,7 @@
         });
       });
       var down = (w.sites || []).filter(function (s) { return s.up && s.st && s.st.at && !s.st.ok; }).length;
-      p.innerHTML = '<div class="ix-hcards">' +
+      p.innerHTML = '<div class="ix-hcards six">' +
           hCard('Version', esc(h.version), up.newer ? '<a href="' + esc(up.link || '#') + '" target="_blank" rel="noopener">' + esc(up.version) + ' is available</a>' : (h.leftovers.length ? h.leftovers.length + ' update problem' + (h.leftovers.length > 1 ? 's' : '') : 'Files match'), up.newer || h.leftovers.length ? 'warn' : 'good') +
           hCard('Schedule', cronOk ? 'Running' : h.cron ? 'Stopped' : 'Not Set Up', h.cron ? 'Last run ' + esc(ago(h.cron)) : 'Add the cron job (Settings › Telegram)', cronOk ? 'good' : 'warn', 'telegram') +
           hCard('Last Backup', h.backup.last ? esc(ago(h.backup.last)) : 'Never', (h.backup.encrypted ? '🔒 Encrypted' : 'Not Encrypted') + (h.backup.tgEvery ? ', Telegram on' : ''), !h.backup.last || (h.backup.every && (Date.now() / 1000 - h.backup.last) / 86400 >= h.backup.every) ? 'warn' : 'good', 'backup') +
@@ -2340,7 +2498,7 @@
           (h.speed.rows || []).map(function (x) { return '<div class="ix-hrow"><span>' + esc(x.name) + '</span><span></span><b>' + (x.bytes ? x.ms + ' ms' : '—') + '</b><small>' + (x.bytes ? esc(size(x.bytes)) : 'no data yet') + '</small></div>'; }).join('') +
           '<div class="ix-hrow"><span>This check took</span><span></span><b>' + h.speed.request_ms + ' ms</b><small>on the server</small></div>' +
           '<div class="ix-hrow"><span>PHP Code Cache (OPcache)</span><span></span><b>' + (h.speed.opcache ? 'On' : 'Off') + '</b><small>' + (h.speed.opcache ? 'pages start faster' : 'ask your host to turn it on: it makes every page start faster') + '</small></div>' +
-          '<p class="ix-note">If a page is slow to start, look here first: data that reads in a few milliseconds means the wait is the connection or the host, not the site.</p></div></details>' +
+          '<p class="ix-note">Slow page? Fast data here means the wait is your connection or host.</p></div></details>' +
         '<details class="ix-acc"><summary><span>Backups</span><small>Last full backup ' + (h.backup.last ? esc(when(h.backup.last)) : 'never') + '</small></summary><div class="ix-accb">' +
           '<div class="ix-hrow"><span>Last Full Backup</span><span></span><b>' + (h.backup.last ? esc(when(h.backup.last)) : 'Never') + '</b><small>' + (h.backup.every ? 'reminder every ' + h.backup.every + ' days' : 'no reminder') + '</small></div>' +
           '<div class="ix-hrow"><span>Telegram Backups</span><span></span><b>' + (h.backup.telegram ? esc(when(h.backup.telegram)) : 'None Sent') + '</b><small>' + (h.backup.tgEvery ? 'every ' + h.backup.tgEvery + ' days' : 'off') + '</small></div>' +
@@ -2401,7 +2559,7 @@
         '<h3>Renewal Tasks</h3><p>Expiry dates become tasks, so reminders cover them.</p>' +
         '<label class="ix-tg"><span>Domain Expiry<small>A task 30 days ahead.</small></span><input type="checkbox" data-t="dom"' + (t.dom ? ' checked' : '') + '></label>' +
         '<label class="ix-tg"><span>Hosting Renewal<small>From the date you enter above.</small></span><input type="checkbox" data-t="host"' + (t.host ? ' checked' : '') + '></label>' +
-        '<label class="ix-tg"><span>SSL Certificate<small>Usually off: certificates renew themselves. You still get a 7-day warning.</small></span><input type="checkbox" data-t="ssl"' + (t.ssl ? ' checked' : '') + '></label>' +
+        '<label class="ix-tg"><span>SSL Certificate<small>Usually off: certificates renew themselves.</small></span><input type="checkbox" data-t="ssl"' + (t.ssl ? ' checked' : '') + '></label>' +
         '<p class="ix-note">Runs with the cron job: uptime every 5 minutes, expiry twice a day.</p>';
       var busy = function (b, txt) { b.disabled = true; b.textContent = txt; };
       box.querySelector('#ix-wadd').onsubmit = function (e) {

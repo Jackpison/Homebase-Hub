@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 if (PHP_SAPI !== 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && @realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) { http_response_code(404); exit; }   // an include file: never run on its own, even where .htaccess is ignored
 /* Homebase Hub - https://github.com/Jackpison/Homebase-Hub
  * Copyright (C) 2026 Jackpison
@@ -23,6 +24,8 @@ if (PHP_SAPI !== 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && @realpath($_SERV
  * Import also accepts the old single-site backups from Links, Info and Cards.
  */
 
+require_once __DIR__ . '/vault.php';
+
 /* ---------- reading what's there ---------- */
 
 function bk_links_file(): string { return hub_dir('links') . '/bookmarks.php'; }
@@ -32,6 +35,8 @@ function bk_info_file(): string { return hub_dir('info') . '/info.json'; }
 function bk_info_data(): array { return hub_jread(bk_info_file()) ?? ['tabs' => []]; }
 function bk_cards_file(): string { return hub_dir('cards') . '/cards.json'; }
 function bk_cards_data(): array { return hub_jread(bk_cards_file()) ?? []; }
+const BK_OPTIONAL = ['files'];   // parts that are in a backup only when asked for (Files can be large; its pieces are already locked)
+const BK_FILES_MAX = 24 * 1024 * 1024;   // the most a backup file carries of Files (bytes of locked pieces); more: copy the folder site-data/files
 const BK_PARTS = ['links', 'info', 'cards', 'tasks', 'home', 'settings', 'telegram', 'watch', 'tools'];   // every part of a full backup (tools: Tools' saved presets, 1.60)
 function bk_tasks_file(): string { return hub_dir('tasks') . '/tasks.json'; }
 function bk_tasks_data(): array { return hub_jread(bk_tasks_file()) ?? ['tasks' => [], 'settings' => []]; }
@@ -48,13 +53,15 @@ function bk_overview(): array {
                     'summary' => count($l['tabs'] ?? []) . ' tabs, ' . $links . ' links', 'size' => @filesize(bk_links_file()) ?: 0],
         'info'  => ['tabs' => array_map(function ($t) { return ['id' => (string)($t['id'] ?? ''), 'name' => (string)($t['name'] ?? ''), 'private' => !empty($t['private']), 'enc' => !empty($t['enc'])]; }, $i['tabs'] ?? []),
                     'summary' => count($i['tabs'] ?? []) . ' tabs', 'size' => @filesize(hub_jpath(bk_info_file())) ?: 0],
-        'cards' => ['summary' => count($c['cards'] ?? []) . ' cards, ' . count($c['people'] ?? []) . ' holders', 'size' => @filesize(hub_jpath(bk_cards_file())) ?: 0],
+        'cards' => ['summary' => is_string($c['enc'] ?? null) ? 'locked with your passphrase (the server can not count them)' : count($c['cards'] ?? []) . ' cards, ' . count($c['people'] ?? []) . ' holders', 'size' => @filesize(hub_jpath(bk_cards_file())) ?: 0],
         'tasks' => ['summary' => count($tk['tasks'] ?? []) . ' tasks', 'size' => @filesize(hub_jpath(bk_tasks_file())) ?: 0],
         'home'  => ['summary' => $h ? 'widgets, Scratch Pad, settings, background sources' : 'not set up yet', 'size' => @filesize(hub_jpath(bk_home_file())) ?: 0],
         'settings' => ['summary' => 'site name, logo, look and colors, navigation, pages, Tools branding'],
         'telegram' => (function () { require_once __DIR__ . '/notify.php'; $n = nt_load();
             return ['summary' => $n['token'] === '' ? 'not set up' : 'bot, chat, messages, schedule and backup settings (the bot token only in encrypted backups)']; })(),
         'watch'    => (function () { require_once __DIR__ . '/watch.php'; $w = wt_load(); return ['summary' => count($w['sites']) . ' watched ' . (count($w['sites']) === 1 ? 'site' : 'sites')]; })(),
+        'files'    => (function () { require_once HUB_WEB . '/files/lib.php'; $d = fl_load(); $n = 0; foreach ($d['items'] as $i) if ($i['t'] === 'f' && empty($i['up'])) $n++; $z = fl_usage($d);
+            return ['summary' => $n . ($n === 1 ? ' file' : ' files') . ', ' . fl_bytes($z) . ', locked' . ($z > BK_FILES_MAX ? ' (too big for a backup file: copy the folder site-data/files)' : ''), 'size' => $z, 'tooBig' => $z > BK_FILES_MAX, 'optional' => true]; })(),
         'tools'    => (function () { require_once __DIR__ . '/presets.php'; $n = array_sum(array_map('count', pr_load()['kinds']));
             return ['summary' => $n . ' saved ' . ($n === 1 ? 'preset' : 'presets'), 'size' => @filesize(hub_jpath(pr_file())) ?: 0]; })(),
     ];
@@ -107,11 +114,15 @@ function bk_export(array $pick, bool $secrets = false): array {
     }
     if (!empty($pick['watch'])) { require_once __DIR__ . '/watch.php'; $w = wt_load(); $parts['watch'] = ['sites' => $w['sites'], 'tasks' => $w['tasks'], 'updateUrl' => $w['updateUrl']]; }
     if (!empty($pick['tools'])) { require_once __DIR__ . '/presets.php'; $parts['tools'] = pr_view(pr_load()); }
+    if (!empty($pick['files'])) $parts['files'] = bk_files_export();
     if (!empty($pick['settings'])) {
         $parts['settings'] = hub_settings();
         $lf = HUB_PUBLIC . '/' . $parts['settings']['logo'];
         if ($parts['settings']['logo'] !== '' && is_file($lf)) $parts['settings']['logoData'] = base64_encode((string)file_get_contents($lf)) . ';' . pathinfo($lf, PATHINFO_EXTENSION);
     }
+
+    // the wrapped site key travels with any backup that holds data locked with it (it is useless without the passphrase or recovery key)
+    if ((!empty($pick['cards']) || !empty($pick['tools']) || !empty($pick['settings']) || !empty($pick['files'])) && ($sv = sv_get())) $parts['sitevault'] = $sv;
 
     $partial = [];
     foreach (['links', 'info'] as $k) if (!empty($pick[$k]) && is_array($pick[$k])) $partial[$k] = $pick[$k];
@@ -137,7 +148,66 @@ function bk_normalize($j): array {
  * $mode per part: 'replace' (everything in that part is replaced) or 'merge' (tabs with the same id are replaced, new tabs added).
  * Every part keeps an earlier version first, so a restore can be undone.
  */
+/** Files for a backup: the list, the share links and the locked pieces, when they are small enough to carry (else an exception says what to do). */
+function bk_files_export(): array {
+    require_once HUB_WEB . '/files/lib.php';
+    $d = fl_load(); $z = fl_usage($d);
+    if ($z > BK_FILES_MAX) throw new Exception('Your files are ' . fl_bytes($z) . ', too big for a backup file (the most is ' . fl_bytes(BK_FILES_MAX) . '). Copy the folder site-data/files instead: it is already locked, and it belongs with the site key in a backup that has Settings.');
+    $blobs = [];
+    foreach ($d['items'] as $i) {
+        if ($i['t'] !== 'f' || !empty($i['up'])) continue;
+        for ($n = 0; $n < $i['c']; $n++) { $f = fl_blob_path($i['id'], $n); if (is_file($f)) $blobs[$i['id'] . '_' . $n] = base64_encode((string)file_get_contents($f)); }
+    }
+    return ['items' => array_values(array_filter($d['items'], fn($i) => empty($i['up']))), 'shares' => (object)$d['shares'], 'settings' => $d['settings'], 'kid' => (string)(sv_get()['kid'] ?? ''), 'blobs' => (object)$blobs];
+}
+/** Puts Files back from a backup: the whole of Files is replaced. Every item, share and piece is checked first. */
+function bk_files_import(array $f): void {
+    require_once HUB_WEB . '/files/lib.php';
+    $items = []; foreach ((array)($f['items'] ?? []) as $i) { $c = fl_item_clean($i); if ($c && empty($c['up'])) $items[$c['id']] = $c; }
+    $pieces = [];
+    foreach ((array)($f['blobs'] ?? []) as $name => $b64) {
+        if (!is_string($name) || !preg_match('/^([a-f0-9]{16})_(\d{1,4})$/', $name, $m) || !isset($items[$m[1]]) || $items[$m[1]]['t'] !== 'f') continue;
+        $bin = is_string($b64) ? base64_decode($b64, true) : false;
+        if ($bin === false || strlen($bin) < 28 || strlen($bin) > FL_PIECE_MAX) throw new Exception('A file in this backup is damaged.');
+        $pieces[$name] = $bin;
+    }
+    foreach ($items as $i) {
+        if ($i['t'] !== 'f') continue;
+        $sum = 0; for ($n = 0; $n < $i['c']; $n++) { if (!isset($pieces[$i['id'] . '_' . $n])) throw new Exception('A file in this backup is missing a piece, so Files was not restored.'); $sum += strlen($pieces[$i['id'] . '_' . $n]); }
+        if ($sum !== $i['z']) throw new Exception('A file in this backup does not match its size, so Files was not restored.');
+    }
+    $shares = []; foreach ((array)($f['shares'] ?? []) as $tok => $s) if (fl_token_ok($tok) && is_array($s) && isset($items[$s['id'] ?? '']) && fl_enc_ok($s['sm'] ?? null, 1200)) $shares[$tok] = ['id' => $s['id'], 'exp' => max(0, (int)($s['exp'] ?? 0)), 'at' => max(0, (int)($s['at'] ?? 0)), 'sm' => $s['sm']];
+    $r = fl_modify(function (array &$d) use ($items, $shares, $pieces, $f) {
+        fl_purge($d, array_keys($d['items']));
+        foreach ($pieces as $name => $bin) if (!hub_write(fl_blob_dir() . '/' . $name, $bin)) return ['Could not save a file.', 500];
+        $d['items'] = $items; $d['shares'] = $shares; $d['settings'] = fl_settings_clean($f['settings'] ?? []);
+        return '';
+    });
+    if (!$r['ok']) throw new Exception($r['error']);
+}
+
+/**
+ * Locked data (Cards, saved presets) only opens with the key it was locked with. A site that has no site key takes the one in the file;
+ * a site with a different key refuses, so nothing is restored that could never be opened.
+ */
+function bk_sitevault_for(array $parts, array $pick): void {
+    $kids = [];
+    if (!empty($pick['cards']) && is_array($parts['cards'] ?? null) && is_string($parts['cards']['enc'] ?? null)) $kids[] = (string)($parts['cards']['kid'] ?? '');
+    if (!empty($pick['tools']) && is_array($parts['tools'] ?? null) && !empty($parts['tools']['locked'])) $kids[] = (string)($parts['tools']['kid'] ?? '');
+    if (!empty($pick['files']) && is_array($parts['files'] ?? null) && !empty($parts['files']['items'])) $kids[] = (string)($parts['files']['kid'] ?? '');
+    if (!$kids) return;
+    $cur = sv_get(); $fv = $parts['sitevault'] ?? null;
+    if ($cur === null) {
+        if (!is_array($fv) || !hub_norm_vault($fv)) throw new Exception('This file holds locked data, but not the key that opens it. Nothing was restored.');
+        if (sv_swap($fv, '') !== '') throw new Exception('Could not save the key from the backup. Nothing was restored.');
+        return;
+    }
+    foreach ($kids as $kid) if ($kid !== '' && ($cur['kid'] ?? '') !== '' && $kid !== $cur['kid'])
+        throw new Exception('This file was locked with another key than this site uses, so it would never open. Restore it into a new site, or use Start Over first. Nothing was restored.');
+}
+
 function bk_import(array $parts, array $pick, string $mode = 'replace'): array {
+    bk_sitevault_for($parts, $pick);
     $done = [];
     if (!empty($pick['links']) && isset($parts['links']['data']) && is_array($parts['links']['data'])) {
         $in = $parts['links']['data'];
@@ -198,7 +268,14 @@ function bk_import(array $parts, array $pick, string $mode = 'replace'): array {
         if (!hub_jput(bk_info_file(), json_encode($new, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE))) throw new Exception('Could not save Info.');
         $done[] = 'Info';
     }
-    if (!empty($pick['cards']) && (isset($parts['cards']['cards']) && is_array($parts['cards']['cards']))) {
+    if (!empty($pick['cards']) && is_array($parts['cards'] ?? null) && is_string($parts['cards']['enc'] ?? null)) {   // locked Cards (1.61.0): kept as they are; bk_sitevault_for already matched the key
+        $c = $parts['cards'];
+        if (strlen($c['enc']) > 1600000 || !preg_match('~^enc1:[A-Za-z0-9+/=]{20,}$~', $c['enc'])) throw new Exception('The Cards part of this file is damaged.');
+        $keep = ['enc' => $c['enc'], 'kid' => is_string($c['kid'] ?? null) && preg_match('/^[a-f0-9]{16}$/', $c['kid']) ? $c['kid'] : '', 'title' => mb_substr(is_string($c['title'] ?? null) ? $c['title'] : '', 0, 60), 'saved' => time()];
+        if (is_file(hub_jpath(bk_cards_file()))) @copy(hub_jpath(bk_cards_file()), hub_dir('cards') . '/cards.before-restore.php');
+        if (!hub_jput(bk_cards_file(), json_encode($keep, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE))) throw new Exception('Could not save Cards.');
+        $done[] = 'Cards';
+    } elseif (!empty($pick['cards']) && (isset($parts['cards']['cards']) && is_array($parts['cards']['cards']))) {
         $c = $parts['cards'];
         $keep = array_intersect_key($c, array_flip(['cards', 'people', 'notes', 'banks', 'settings', 'saved']));
         $keep['saved'] = time();
@@ -269,6 +346,7 @@ function bk_import(array $parts, array $pick, string $mode = 'replace'): array {
         });
         $done[] = 'Domain watch';
     }
+    if (!empty($pick['files']) && isset($parts['files']['items']) && is_array($parts['files']['items'])) { bk_files_import($parts['files']); $done[] = 'Files'; }
     if (!empty($pick['tools']) && isset($parts['tools']['kinds']) && is_array($parts['tools']['kinds'])) {   // Tools' saved presets (1.60)
         require_once __DIR__ . '/presets.php'; $in = pr_clean($parts['tools']);
         if ($mode === 'merge') {
@@ -293,7 +371,7 @@ function bk_import(array $parts, array $pick, string $mode = 'replace'): array {
  */
 function bk_reset_all(): array {
     $sd = hub_data_root(); $core = hub_dir('core'); $done = [];
-    foreach (['links' => 'Links', 'info' => 'Info', 'cards' => 'Cards', 'tasks' => 'Tasks', 'home' => 'Start Page', 'tools' => 'Tools presets'] as $app => $name) {
+    foreach (['links' => 'Links', 'info' => 'Info', 'cards' => 'Cards', 'tasks' => 'Tasks', 'home' => 'Start Page', 'tools' => 'Tools presets', 'files' => 'Files'] as $app => $name) {
         if (is_dir("$sd/$app")) { hub_rm_tree("$sd/$app"); $done[] = $name; }
     }
     foreach (['home/photos', 'home/uploads', 'home/icons', 'links/icons', 'brand'] as $m)
@@ -302,10 +380,10 @@ function bk_reset_all(): array {
     require_once __DIR__ . '/notify.php';
     $n = nt_load();
     if ($n['hook'] && $n['token'] !== '') { try { nt_hook_set($n, false); } catch (Throwable $e) {} }   // tell Telegram to stop calling this site
-    foreach (['notify.json', 'watch.json', 'passphrase.json', 'backup-key.json'] as $f) { @unlink(hub_jpath("$core/$f")); @unlink("$core/$f"); }
+    foreach (['notify.json', 'watch.json', 'passphrase.json', 'backup-key.json', 'site-vault.json', 'passkeys.json', 'passkey-challenges.json'] as $f) { @unlink(hub_jpath("$core/$f")); @unlink("$core/$f"); }
     @unlink("$core/login-approval.php");   // Telegram is gone, so approving logins there is turned off too (or nobody could log in)
     @unlink("$core/settings.php"); unset($GLOBALS['__hub_settings']);
-    array_push($done, 'Site settings', 'Telegram', 'Domain watch', 'Encryption passphrase', 'Telegram login approval');
+    array_push($done, 'Site settings', 'Telegram', 'Domain watch', 'Encryption passphrase', 'Passkeys', 'Telegram login approval');
     return $done;
 }
 

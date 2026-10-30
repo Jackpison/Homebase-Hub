@@ -7,12 +7,12 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Information</title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.60.0">
-<script src="../hub/core/assets/shell.js?v=1.60.0" data-app="info"></script>
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.61.9">
+<script src="../hub/core/assets/shell.js?v=1.61.9" data-app="info"></script>
 <link rel="icon" id="favIcon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M8 13h8M8 17h8'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" id="touchIcon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M8 13h8M8 17h8'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/info.css?v=1.60.0">
-<script src="assets/info-boot.js?v=1.60.0"></script>
+<link rel="stylesheet" href="assets/info.css?v=1.61.9">
+<script src="assets/info-boot.js?v=1.61.9"></script>
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
 <link rel="manifest" href="../hub/core/api.php?action=manifest">
 <meta name="theme-color" content="#1a1a1a">
@@ -79,36 +79,36 @@
   </section>
 </template>
 
-<dialog id="setdlg">
+<dialog id="setdlg" class="ix-sdlg">
   <form id="setform">
     <h2>Info Settings</h2>
     <h3>Page</h3>
-    <div class="f"><label>Site Title<input id="gin" maxlength="60" placeholder="Information"></label></div>
-    <p class="hint">Shown in the browser tab and on exports. The logo comes from the main Settings.</p>
+    <div class="f"><label>Page Title<input id="gin" maxlength="60" placeholder="Information"></label></div>
+    <p class="hint">Shown in the browser tab.</p>
     <h3>Privacy</h3>
-    <div class="f"><label class="chk"><input type="checkbox" id="spriv"> Private Page</label></div>
+    <div class="ix-srow"><label for="spriv">Only Me<small>Visitors see only a login screen.</small></label><input type="checkbox" class="ix-sw" id="spriv"></div>
     <p class="hint" id="sprivnote"></p>
+    <div class="ix-srow" id="sencrow" hidden><span>Encrypt All Private Tabs<small>Locks your private tabs in this browser.</small></span><button type="button" id="sencall">Encrypt All</button></div>
     <h3>Look</h3>
     <div class="ix-srow"><span>Text Sizes<small>Make the tabs, box titles and text bigger or smaller.</small></span><button type="button" id="setsizes" data-hub-action="sizes">Change</button></div>
-    <div class="ix-srow"><label for="seditbar">Edit Bar<small>The bar at the bottom while you edit. Icons Only shows each name when you point at it; phones always show icons.</small></label>
+    <div class="ix-srow"><label for="seditbar">Edit Bar<small>Icons Only shows each name on hover.</small></label>
       <select id="seditbar" data-ix-editbar><option value="icons">Icons Only</option><option value="text">Icons and Text</option></select></div>
     <p id="setmsg"></p>
     <div class="act"><button type="button" id="setcancel">Cancel</button><button type="submit" class="pri" id="setsave" data-ix-save>Save Settings</button></div>
   </form>
 </dialog>
 
-<dialog id="bkdlg">
+<dialog id="bkdlg" class="ix-sdlg ix-plain">
   <div>
     <h2>Export</h2>
     <div class="bgrid"><button type="button" data-b="pdf-all">All Tabs as PDF</button><button type="button" data-b="pdf-cur">Current Tab as PDF</button>
       <button type="button" data-b="txt-all">All Tabs as Text</button><button type="button" data-b="txt-cur">Current Tab as Text</button></div>
-    <p class="hint">Text keeps everything exactly. The PDF uses a basic font, so some symbols and non-Latin scripts only come through in Text. Locked encrypted boxes are left out: unlock them first.</p>
-    <p class="hint">Backups, imports and earlier versions of the whole site are under the Backup icon in the bar.</p>
+    <p class="hint">Text keeps everything. The PDF may miss some symbols.</p>
     <div class="act"><button type="button" data-b="close">Close</button></div>
   </div>
 </dialog>
 
-<dialog id="uldlg">
+<dialog id="uldlg" class="ix-sdlg ix-plain">
   <form id="ulform">
     <h2>Unlock Encrypted Tabs</h2>
     <p id="ulintro">Enter your encryption passphrase.</p>
@@ -119,7 +119,7 @@
   </form>
 </dialog>
 
-<dialog id="kdlg">
+<dialog id="kdlg" class="ix-sdlg ix-plain">
   <form id="kform">
     <h2>Edit Colors</h2>
     <p>Background colors for each mode. Previews live; Cancel undoes.</p>
@@ -134,7 +134,7 @@
   </form>
 </dialog>
 
-<dialog id="etdlg">
+<dialog id="etdlg" class="ix-sdlg ix-plain">
   <form id="etform">
     <h2 id="ett">Edit Tab</h2>
     <div class="f">
@@ -157,7 +157,7 @@
   </form>
 </dialog>
 
-<dialog id="bxdlg">
+<dialog id="bxdlg" class="ix-sdlg ix-plain">
   <form id="bxform">
     <h2>Box Settings</h2>
     <p class="hint" id="bxname"></p>
@@ -174,7 +174,7 @@
   </form>
 </dialog>
 
-<dialog id="idlg">
+<dialog id="idlg" class="ix-sdlg ix-plain">
   <form method="dialog" id="iform">
     <h2>Import Backup</h2>
     <p id="imsg"></p>
@@ -183,6 +183,6 @@
 </dialog>
 
 
-<script src="assets/info.js?v=1.60.0"></script>
+<script src="assets/info.js?v=1.61.9"></script>
 </body>
 </html>

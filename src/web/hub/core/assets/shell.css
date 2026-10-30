@@ -444,6 +444,48 @@ body.boxedit #ix-ebar{display:none}
 .ix-srow>button:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
 .ix-srow>select{flex:none;width:auto;font:inherit;font-size:14px;color:inherit;border-radius:10px;padding:9px 10px;background:color-mix(in srgb,currentColor 5%,transparent);border:1px solid color-mix(in srgb,currentColor 18%,transparent)}
 .ix-srow>select:focus{outline:none;border-color:color-mix(in srgb,currentColor 55%,transparent)}
+.ix-srow>input[type=number]{flex:none;width:96px;font:inherit;font-size:14px;color:inherit;border-radius:10px;padding:9px 10px;background:color-mix(in srgb,currentColor 5%,transparent);border:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+/* ---------- (1.61.0) one Settings window for every page ----------
+   Title and a close X on top, a body that scrolls, and a footer that stays in view. Add class "ix-sdlg" to the page's Settings
+   dialog; shell.js builds the three parts (a dialog that already has them is left as it is). Colours follow the page. */
+dialog.ix-sdlg[open]{display:flex;flex-direction:column;width:min(540px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;overflow:hidden}
+dialog.ix-sdlg>form{display:flex;flex-direction:column;min-height:0;flex:1;padding:0;margin:0}
+.ix-sdlg .ix-sh,.ix-sdlg .dh{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px 12px;margin:0}
+.ix-sdlg .ix-sh h2,.ix-sdlg .ix-sh h3{margin:0;font-size:19px;font-weight:700;line-height:1.3}
+.ix-sdlg .ix-sx{flex:none;width:34px;height:34px;display:grid;place-items:center;font:inherit;color:inherit;background:transparent;border:0;border-radius:10px;cursor:pointer;opacity:.75}
+.ix-sdlg .ix-sx:hover{opacity:1;background:color-mix(in srgb,currentColor 10%,transparent)}
+.ix-sdlg .ix-sx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.ix-sdlg .ix-sb{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 8px;overscroll-behavior:contain}
+.ix-sdlg .ix-sb>h3,.ix-sdlg .ix-sb>h4,.ix-sdlg .sh3{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:20px 0 8px;color:color-mix(in srgb,currentColor 78%,transparent)}
+.ix-sdlg .ix-sb>h3:first-child,.ix-sdlg .ix-sb>h4:first-child{margin-top:8px}
+.ix-sdlg .ix-sb input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]),.ix-sdlg .ix-sb select:not(.ix-sgc-h){width:100%;font:inherit;font-size:15px;color:inherit;border-radius:10px;padding:10px 12px;background:color-mix(in srgb,currentColor 5%,transparent);border:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.ix-sdlg .ix-sb input:focus,.ix-sdlg .ix-sb select:focus{outline:none;border-color:color-mix(in srgb,currentColor 55%,transparent);box-shadow:none}
+.ix-sdlg .ix-sb :not(.ix-srow)>label:not(.check):not(.chk):not(.swatch){display:block;font-size:13px;margin:0 0 12px}
+.ix-sdlg .ix-sb label>input:not([type=checkbox]),.ix-sdlg .ix-sb label>select{margin-top:5px}
+.ix-sdlg .ix-sb .hint,.ix-sdlg .ix-sb p.hint{font-size:13px;color:color-mix(in srgb,currentColor 80%,transparent);margin:-6px 0 12px}
+.ix-sdlg .ix-sf,.ix-sdlg>form>.act,.ix-sdlg>form>.actions,.ix-sdlg .df{flex:none;display:flex;justify-content:flex-end;gap:10px;margin:0;padding:12px 20px 16px;border-top:1px solid color-mix(in srgb,currentColor 12%,transparent)}
+.ix-sdlg .ix-sf .left{margin-right:auto}
+.ix-sdlg .ix-sb .ix-srow>input.ix-sw{margin:0}
+
+/* ---------- (1.61.0) buttons instead of a dropdown, and switches ----------
+   .ix-sgc: 2 or 3 choices as one row of buttons; the chosen one is a slightly raised tile (no colour). The real <select> stays
+   (hidden) so each page's code reads and writes it as before. .ix-sw: an on/off switch over a real checkbox; the ball takes
+   the page colour when it is on. */
+.ix-sgc{display:inline-flex;flex:none;gap:2px;padding:3px;border-radius:12px;background:color-mix(in srgb,currentColor 7%,transparent);border:1px solid color-mix(in srgb,currentColor 12%,transparent)}
+.ix-sgc>button{font:inherit;font-size:13.5px;font-weight:600;color:color-mix(in srgb,currentColor 94%,transparent);background:transparent;border:0;border-radius:9px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+.ix-sgc>button:hover{color:inherit}
+.ix-sgc>button[aria-checked="true"]{color:var(--fg,var(--text,var(--ix-tx,#fff)));background:color-mix(in srgb,currentColor 13%,transparent);box-shadow:0 1px 3px rgba(0,0,0,.28),inset 0 1px 0 color-mix(in srgb,currentColor 14%,transparent)}
+.ix-sgc>button:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+.ix-sgc-h{display:none!important}
+.ix-srow>.ix-sgc{max-width:100%}
+@media (max-width:480px){.ix-srow>.ix-sgc{width:100%}.ix-sgc>button{flex:1}}
+input.ix-sw{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:44px;height:26px;margin:0;border-radius:13px;cursor:pointer;background:color-mix(in srgb,currentColor 16%,transparent);border:1px solid color-mix(in srgb,currentColor 18%,transparent);transition:background .15s}
+input.ix-sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,currentColor 70%,transparent);transition:transform .15s,background .15s}
+input.ix-sw:checked{background:color-mix(in srgb,var(--accent,currentColor) 22%,transparent);border-color:color-mix(in srgb,var(--accent,currentColor) 55%,transparent)}
+input.ix-sw:checked::after{transform:translateX(18px);background:var(--accent,currentColor)}
+input.ix-sw:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+input.ix-sw:disabled{opacity:.5;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){input.ix-sw,input.ix-sw::after{transition:none}}
 @media (max-width:480px){.ix-srow{flex-wrap:wrap}.ix-srow>select{width:100%}}
 
 /* ---------- the pages' own windows (dialogs): one look, set here (1.59) ----------
@@ -451,3 +493,49 @@ body.boxedit #ix-ebar{display:none}
    and every window follows (Home's frosted sheets have their own glass look). */
 :root{--ix-win-radius:16px;--ix-win-shadow:0 24px 70px rgba(0,0,0,.5);--ix-win-dim:rgba(0,0,0,.62)}
 :root[data-theme="light"]{--ix-win-shadow:0 24px 70px rgba(0,0,0,.18);--ix-win-dim:rgba(20,20,20,.42)}
+label>.ix-sgc{display:flex;width:100%;margin-top:5px}
+label>.ix-sgc>button{flex:1}
+dialog.ix-sdlg>form>.actions{flex-direction:row;flex-wrap:nowrap}
+
+/* ---------- keyboard shortcuts (1.61.0) ---------- */
+#ix-dlg .ix-keys{text-align:left;margin:4px 0 12px;max-height:min(60vh,460px);overflow:auto}
+#ix-dlg .ix-keys h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ix-mu);margin:16px 0 6px}
+#ix-dlg .ix-krow{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:7px 0;border-bottom:1px solid var(--ix-line);font-size:14.5px}
+#ix-dlg .ix-kk{white-space:nowrap}
+kbd{font:600 12.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7px;border-radius:6px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);background:color-mix(in srgb,currentColor 8%,transparent);box-shadow:0 1px 0 color-mix(in srgb,currentColor 18%,transparent)}
+#ix-chord{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;max-width:calc(100vw - 24px);padding:10px 16px;border-radius:12px;background:var(--ix-s2,#222);color:var(--ix-tx,#eee);border:1px solid var(--ix-line2,#444);box-shadow:0 12px 30px rgba(0,0,0,.4);font:500 14px system-ui,sans-serif}
+
+/* (1.61.5) Settings windows: style-B headings, rows in one rounded card, a coloured tile in front of each row */
+.ix-sdlg .ix-sb>h3,.ix-sdlg .ix-sb>h4,.ix-sdlg .sh3,dialog.sheet .sb h3{display:flex;align-items:center;gap:10px;color:color-mix(in srgb,var(--ix-accent,#ffc21a) 32%,currentColor)!important;opacity:1!important}
+.ix-sdlg .ix-sb>h3::after,.ix-sdlg .ix-sb>h4::after,.ix-sdlg .sh3::after,dialog.sheet .sb h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--ix-accent,#ffc21a) 55%,transparent),transparent)}
+.ix-grp{background:color-mix(in srgb,currentColor 5%,transparent);border:1px solid color-mix(in srgb,currentColor 12%,transparent);border-radius:14px;padding:2px 14px;margin:0 0 6px}
+.ix-grp>.ix-srow{margin:0;padding:12px 0}
+.ix-grp>:not([hidden])~.ix-srow:not([hidden]){border-top:1px solid color-mix(in srgb,currentColor 10%,transparent)}
+.ix-grp>.hint{margin:-6px 0 12px;font-size:12.5px}.ix-grp>.hint:empty{display:none}
+.ix-grp:not(:has(>:not([hidden],.hint:empty))){display:none}
+.ix-grp>label,.ix-grp>.field,.ix-grp>.f,.ix-grp>.c2{padding-top:12px}
+.ix-grp>:last-child{margin-bottom:12px}
+.ix-grp>.ix-srow:last-child{margin-bottom:0}
+.ix-rt{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+.ix-rt svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ix-srow>.ix-rt+*{flex:1}
+.ix-sdlg .ix-sb .ix-srow>.ix-rt+label,.ix-sdlg .ix-sb .ix-srow>.ix-rt+span{margin:0}
+.ix-srow>span.ix-rt,.g-row>span.ix-rt{flex:0 0 34px;width:34px;min-width:34px;max-width:34px}
+.g-row{gap:13px}
+
+/* (1.61.5) the save note and the Undo button in a message */
+#ix-savepill{position:fixed;left:14px;bottom:14px;z-index:2147483001;padding:6px 13px;border-radius:99px;background:var(--ix-s1,#1b1b1b);color:var(--ix-tx,#eee);border:1px solid var(--ix-line2,#333);font:600 12.5px system-ui,sans-serif;opacity:0;transform:translateY(6px);transition:opacity .15s,transform .15s;pointer-events:none}
+#ix-savepill.on{opacity:1;transform:none}
+#ix-savepill.saved{color:#6fe0a6}#ix-savepill.failed{color:#ff8a8a;border-color:#ff8a8a}
+#ix-toast .ix-tact{margin-left:14px;border:0;background:none;color:var(--ix-accent,#ffc21a);font:700 inherit;cursor:pointer;text-decoration:underline}
+#ix-toast:has(.ix-tact){pointer-events:auto}
+@media (prefers-reduced-motion:reduce){#ix-savepill{transition:none}}
+dialog.sheet .sb h3{display:flex;align-items:center;gap:10px;color:color-mix(in srgb,var(--ix-accent,#ffc21a) 32%,currentColor)!important;opacity:1!important}
+/* (1.61.9) one button shape on every page (Links, Info, Cards, Tasks, Files, Tools, Home and every window): rounded 12 px, bold,
+   at least 38 px tall. Colours stay each page's own (its accent for the main button). */
+html .btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button{border-radius:12px;font-weight:700}
+html .btn:not(.ib):not(.sm),html .ix-sdlg .ix-sf button{min-height:38px;height:auto}
+/* (1.61.9) a page's own window keeps the main button last (Cancel, then Save), and a Delete on the far left */
+.ix-sdlg.ix-plain .ix-sf{flex-direction:row}
+.ix-sdlg.ix-plain .ix-sf .primary,.ix-sdlg.ix-plain .ix-sf .pri,.ix-sdlg.ix-plain .ix-sf [data-ix-save]{order:9}
+.ix-sdlg.ix-plain .ix-sf .left,.ix-sdlg.ix-plain .ix-sf .danger{order:-1;margin-right:auto}

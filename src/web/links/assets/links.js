@@ -87,6 +87,8 @@ addEventListener('scroll', hideTip, { passive: true });
 document.addEventListener('pointerdown', hideTip);
 
 const toast = (msg, bad, sticky) => { if (window.HUB) HUB.toast(msg, bad, sticky); };   // the site's one message box (shell.js)
+// (1.61.9) after a delete: the message offers Undo for 7 seconds, which puts it back where it was and saves again
+const undoable = (msg, undo) => { if (window.HUB) HUB.toast(msg, false, false, { label: 'Undo', run: undo }); };
 const RIBBON = '<path d="M3 0h14a2 2 0 0 1 2 2v19.2a.6.6 0 0 1-.95.49L10 16.5l-8.05 5.19A.6.6 0 0 1 1 21.2V2a2 2 0 0 1 2-2z"/>';
 const ribbon = outline => h('span', { 'aria-hidden': 'true', html:
   `<svg viewBox="0 0 20 22" ${outline ? 'fill="none" stroke="currentColor" stroke-width="2"' : 'fill="currentColor"'}>${RIBBON}</svg>` }).firstChild;
@@ -555,7 +557,7 @@ let importer = null;
 // What the importer may use. It changes Links only through save(), which keeps an earlier version first (so Backup & Restore >
 // Earlier Versions can undo the import) and sends the page's revision, so a change made in another window is never overwritten.
 const BM = {
-  tabs: () => S.data.tabs, maxTabs: MAX_TABS, uid, toast, shortestCol, host,
+  tabs: () => S.data.tabs, title: () => (S.data.settings && S.data.settings.title) || 'Bookmarks', maxTabs: MAX_TABS, uid, toast, shortestCol, host,
   size: async () => JSON.stringify(await buildSnapshot()).length,
   async save(apply, undo, msg) {
     await saving;
@@ -569,7 +571,7 @@ function openImport() {
   if (!S.auth) return toast('Log in to import bookmarks.', true);
   importer ||= new Promise((ok, no) => {
     const s = document.createElement('script');
-    s.src = 'assets/links-import.js?v=1.60.0';
+    s.src = 'assets/links-import.js?v=1.61.9';
     s.onload = () => window.LinksImport ? ok(window.LinksImport) : no(new Error('The importer did not start.'));
     s.onerror = () => no(new Error('Could not load the importer. Check your connection and try again.'));
     document.head.append(s);
@@ -596,7 +598,8 @@ function renderTabs() {
       tabs.length > 1 ? ib('del', 'Delete tab', () => {
         const n = t.categories.reduce((a, c) => a + linkCount(c), 0);
         if (confirm(`Delete the "${t.title}" tab with ${t.categories.length} categories and ${n} links?`)) {
-          tabs.splice(ti, 1); S.tab = tabs[Math.max(0, ti - 1)].id; history.replaceState(null, '', '#' + S.tab); persist('Tab deleted');
+          const gone = tabs.splice(ti, 1)[0]; S.tab = tabs[Math.max(0, ti - 1)].id; history.replaceState(null, '', '#' + S.tab); persist('');
+          undoable('Tab deleted.', () => { tabs.splice(Math.min(ti, tabs.length), 0, gone); S.tab = gone.id; history.replaceState(null, '', '#' + S.tab); persist('Tab restored'); });
         }
       }, 'del') : null));
   });
@@ -633,6 +636,22 @@ $('#tColor').addEventListener('input', () => { $('#tColorText').value = $('#tCol
 $('#tColorText').addEventListener('input', () => { let v = $('#tColorText').value.trim(); if (v && v[0] !== '#') v = '#' + v; if (isHex(v)) $('#tColor').value = v; });
 $('#tColorDefault').onclick = () => setTabColorFields('');
 $('#tEnc').addEventListener('change', () => { if ($('#tEnc').checked) $('#tPrivate').checked = true; $('#tPrivate').disabled = $('#tEnc').checked; });
+// With a passphrase set, a new private tab is encrypted from the start (untick Encrypted Tab to keep it private only)
+$('#tPrivate').addEventListener('change', () => { if ($('#tPrivate').checked && !tabCtx && !$('#tEnc').disabled) { $('#tEnc').checked = true; $('#tPrivate').disabled = true; } });
+// Locks every private tab that is still readable (one press): the key is asked for once, then every such tab is sealed when the page saves
+const plainPrivate = () => S.data.tabs.filter(t => t.private && !t.encrypted);
+function encRowUI() {
+  const todo = plainPrivate().length, row = $('#sEncRow');
+  row.hidden = !(CAN_ENC && vault() && todo);
+  $('#sEncAll').textContent = todo === 1 ? 'Encrypt 1 Tab' : 'Encrypt ' + todo + ' Tabs';
+}
+$('#sEncAll').onclick = async () => {
+  const todo = plainPrivate(); if (!todo.length) return;
+  if (!(await ensureKey())) return;
+  for (const t of todo) { t.encrypted = true; t.private = true; t._blob = ''; t._plain = ''; t.locked = false; t.bad = false; }
+  persist(todo.length === 1 ? 'Tab encrypted' : todo.length + ' tabs encrypted');
+  encRowUI();
+};
 $('#tabSave').onclick = async e => {
   e.preventDefault();
   const name = $('#tName').value.trim(); if (!name) return;
@@ -684,7 +703,7 @@ function renderCategory(t, cat, q, multi) {
       ib('down', 'Move Down', () => moveWithinCol(t, cat, 1) && persist('Moved'), '', pos === same.length - 1),
       ib('edit', 'Rename category', async () => { const n = await askName('Rename category', cat.title, 'Save category'); if (n) { cat.title = n; persist('Category renamed'); } }),
       ib('del', 'Delete category', () => {
-        if (confirm(`Delete "${cat.title}" and its ${count} links?`)) { t.categories.splice(ci, 1); persist('Category deleted'); }
+        if (confirm(`Delete "${cat.title}" and its ${count} links?`)) { t.categories.splice(ci, 1); persist(''); undoable('Category deleted.', () => { t.categories.splice(Math.min(ci, t.categories.length), 0, cat); persist('Category restored'); }); }
       }, 'del')));
 
   const ul = h('ul', { class: 'links', 'data-cat': cat.id });
@@ -710,7 +729,7 @@ function renderCategory(t, cat, q, multi) {
         ib('up', 'Move up', () => move(cat.links, i, -1) && persist('Moved')),
         ib('down', 'Move Down', () => move(cat.links, i, 1) && persist('Moved')),
         ib('edit', 'Edit link', () => openLink(cat, i)),
-        ib('del', 'Delete link', () => { if (confirm(`Delete "${l.title}"?`)) { cat.links.splice(i, 1); persist('Link deleted'); } }, 'del'))));
+        ib('del', 'Delete link', () => { if (confirm(`Delete "${l.title}"?`)) { cat.links.splice(i, 1); persist(''); undoable('Link deleted.', () => { cat.links.splice(Math.min(i, cat.links.length), 0, l); persist('Link restored'); }); } }, 'del'))));
     li.addEventListener('pointerdown', e => startLinkDrag(e, t, cat, l, li));
   }
   if (!cat.links.length) ul.append(h('li', { class: 'empty-cat' }, S.editing ? 'No links yet. Add one below.' : 'No links yet.'));
@@ -798,8 +817,10 @@ function render() {
   board.append(...cols);
 
   if (q && !shown) grid.append(h('div', { class: 'nores' }, `Nothing matches "${S.q}". Press Esc to clear the search.`));
-  if (!q && !cur.categories.length) grid.append(h('div', { class: 'nores' },
-    S.editing ? 'This tab has no categories yet. Add one to any column below.' : 'This tab is empty. Click Edit to add categories and links.'));
+  if (!q && !cur.categories.length) grid.append(h('div', { class: 'nores first' },
+    h('b', {}, S.editing ? 'This tab has no categories yet' : 'This tab is empty'),
+    h('span', {}, S.editing ? 'Add one to any column below.' : 'Add a category, then your first links.'),
+    S.auth && !S.editing ? h('button', { class: 'btn primary', type: 'button', onclick: () => { const t = document.querySelector('[data-hub=toggle]'); if (t) t.click(); } }, 'Add Your First Links') : null));
   grid.append(board);
 }
 let lastCols = visibleCols();
@@ -1201,7 +1222,7 @@ $('#settingsBtn').onclick = () => {
   $('#sPrivate').checked = !!draft.private;
   $('#sWebIcons').checked = !!draft.webIcons;
   $('#sVisits').checked = draft.visitCounts !== false;
-  readSettingsForm(); $('#setErr').textContent = '';
+  readSettingsForm(); $('#setErr').textContent = ''; encRowUI();
   $('#setDlg').showModal();
 };
 $('#sTitle').addEventListener('input', readSettingsForm);

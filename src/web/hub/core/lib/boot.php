@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 if (PHP_SAPI !== 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && @realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) { http_response_code(404); exit; }   // an include file: never run on its own, even where .htaccess is ignored
 /* Homebase Hub - https://github.com/Jackpison/Homebase-Hub
  * Copyright (C) 2026 Jackpison
@@ -21,7 +22,7 @@ if (PHP_SAPI !== 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && @realpath($_SERV
  */
 
 if (defined('HUB')) return;
-define('HUB', '1.60.0');
+define('HUB', '1.61.9');
 const HUB_MIN_PHP = '8.3';   // the oldest PHP this version supports and is tested on; an update zip carries it as "minPhp" in its file list
 
 /** When each PHP branch stops getting security fixes (https://www.php.net/supported-versions, checked 2026-10-23). Branches not listed are newer than this table. Add a row each November. */
@@ -45,8 +46,8 @@ const HUB_LOCK_WINDOW  = 900;    // ...within 15 minutes
 const HUB_LOCK_FIRST   = 900;    // first pause 15 minutes, doubling each time
 const HUB_LOCK_MAX     = 86400;  // never longer than a day
 const HUB_GUARD        = "<?php http_response_code(404); exit; ?>\n";
-const HUB_APPS         = ['home', 'links', 'info', 'cards', 'tasks', 'tools'];   // the tabs of the bar, in their default order
-const HUB_PAGE_NAMES   = ['home' => 'Home', 'links' => 'Links', 'info' => 'Info', 'cards' => 'Cards', 'tasks' => 'Tasks', 'tools' => 'Tools'];
+const HUB_APPS         = ['home', 'links', 'info', 'cards', 'tasks', 'files', 'tools'];   // the tabs of the bar, in their default order
+const HUB_PAGE_NAMES   = ['home' => 'Home', 'links' => 'Links', 'info' => 'Info', 'cards' => 'Cards', 'tasks' => 'Tasks', 'files' => 'Files', 'tools' => 'Tools'];
 
 define('HUB_CORE', dirname(__DIR__));          // .../public_html/web/hub/core  (the shared engine)
 define('HUB_WEB', dirname(HUB_CORE, 2));     // .../public_html/web  (the pages, and hub/)
@@ -312,6 +313,9 @@ function hub_manifest(array $s, string $root, string $public): array {
     return [
         'id' => $u(''), 'name' => $name, 'short_name' => $short, 'description' => $name . ': start page, bookmarks, notes and tasks on your own server.',
         'start_url' => $u('web/home/'), 'scope' => $u(''), 'display' => 'standalone',
+        // (1.61.0) the phone's Share button: pictures, files, text and links go to web/hub/share-sw.js, which opens the Files page (see there)
+        'share_target' => ['action' => $u('web/hub/share-target'), 'method' => 'POST', 'enctype' => 'multipart/form-data',
+            'params' => ['title' => 'title', 'text' => 'text', 'url' => 'url', 'files' => [['name' => 'files', 'accept' => ['image/*', 'video/*', 'audio/*', 'text/*', 'application/*']]]]],
         'background_color' => '#1a1a1a', 'theme_color' => '#1a1a1a', 'icons' => $icons, 'shortcuts' => $short_cuts,
     ];
 }
@@ -932,7 +936,7 @@ function hub_clean_settings(array $in): array {
         $v = (int)($in['sizes'][$app][$k] ?? 0);
         if ($v >= 10 && $v <= 64) $o['sizes'][$app][$k] = $v;
     }
-    $o['look']     = (bool)($in['look'] ?? true);
+    $o['look']     = true;   // (1.61.0) the "Same Look on Every Page" switch is gone: every site uses the shared colours
     $o['homeBar']  = (bool)($in['homeBar'] ?? false);
     $o['editBar']  = [];
     foreach (['home', 'links', 'info', 'cards', 'tasks'] as $app) if (($in['editBar'][$app] ?? '') === 'text') $o['editBar'][$app] = 'text';
@@ -990,7 +994,7 @@ function hub_settings_save(array $s): array {
 /** What every page needs to draw the shared bar. Safe to send to visitors. */
 function hub_public_state(): array {
     $s = hub_settings(); $admin = hub_admin();
-    $o = ['v' => HUB, 'admin' => $admin, 'setup' => hub_auth() === null,
+    $o = ['v' => HUB, 'admin' => $admin, 'setup' => hub_auth() === null, 'passkeys' => is_file(hub_jpath(hub_dir('core') . '/passkeys.json')),   // the login box offers a passkey when one is set up
           'tz' => $s['tz'] ?? 'Asia/Kolkata', 'siteName' => $s['siteName'], 'logo' => $s['logo'], 'nav' => $s['nav'], 'theme' => $s['theme'], 'accent' => $s['accent'], 'accentPg' => (object)$s['accentPg'],
           'look' => $s['look'], 'homeBar' => $s['homeBar'], 'editBar' => (object)$s['editBar'], 'font' => $s['font'], 'fontCustom' => $s['fontCustom'], 'colors' => ['dark' => (object)$s['colors']['dark'], 'light' => (object)$s['colors']['light'], 'pg' => (object)array_map(function ($a) { return (object)$a; }, $s['colors']['pg'])],
           'sizes' => (object)array_map(function ($a) { return (object)$a; }, $s['sizes']), 'pages' => $s['pages']];

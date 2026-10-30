@@ -17,6 +17,11 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.61.9 | Tools tidied (Image Converter tabs, four tools gone, sections you can move, a sharper recorder), one window frame and button shape on every page, Undo in Links and Cards |
+| 1.61.6 | Tidier Settings windows, Save Settings always in view, a Passkeys card, picture previews in the Files grid, phone fixes for Files and Settings |
+| 1.61.5 | A new Files page like Drive (menu, details panel, Starred, Recent), one new look for every Settings window, a shield key icon, a Saved note, Undo for Trash, Add to Calendar, Send Today's Tasks, switches and buttons in Tools |
+| 1.61.1 | Shorter help texts in every Settings window; Import and Export Bookmarks in one window; a clearer first unlock in Files; no server free-space figure |
+| 1.61.0 | Your private things are locked in your browser (one passphrase, one recovery key); a new Files page; passkeys; a calendar link for Tasks; Share from your phone; keyboard shortcuts; one Settings look everywhere |
 | 1.60.0 | 17 new tools (Calculators, Documents, scanner, recorder and more); saved presets in Tools; the maintained PDF writer; no going back before 1.50 |
 | 1.59.1 | iPhone app: the top bar is reachable again; swipes change pages only (1.54-1.58 were skipped) |
 | 1.59.0 | Swipe gestures on phones; vivid presets; the project keeps itself current (monthly maintenance); repeated code merged |
@@ -88,6 +93,164 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.61.9
+
+### Tools, tidied
+
+- **Image Converter** now has three tabs: **Convert Images**, **SVG to PNG** and **Image and Base64**. The last two were tools of their own; their old links, stars and Recently Used entries open the right tab.
+- **Removed:** Password & UUID, ZIP Creator, QR and Barcode Scanner, and Stopwatch and Timer. Tools no longer asks for the camera. 47 tools now.
+- **New section order:** Images, Photos, PDF, Documents, Calculators, Utilities. **Text Tools** and **JSON Formatter** moved to Documents, **Time Zone Converter** to Calculators.
+- **Organise** can move whole sections up and down; the side menu and the home page follow, and your order is kept in this browser.
+- **Screen and Voice Recorder:** much sharper screen recordings (VP9 first, the full screen size up to 4K, text kept crisp) and a **Quality** choice: Standard, High (the default) or Best. Better sound too.
+
+### Every page
+
+- Every window on Links, Info, Cards and Tasks (Add Link, Edit Tab, Box Settings, Edit Card, Holders, Add Task and the rest) now has the same frame as Settings: the title and a close X on top, the buttons at the bottom, Cancel before the main button.
+- One button shape everywhere: rounded corners and bold text.
+- **Undo** after deleting a link, a category or a tab in Links, and after deleting a card. The message offers Undo for 7 seconds.
+
+---
+
+## 1.61.6
+
+### Settings windows, tidied
+
+- **Encrypt All Private Tabs** now sits inside the Privacy card (Links and Info), not loose below it.
+- No more empty strip at the bottom of a card, no line after the last row, and a help line always stays with its setting.
+- **Import and Export Bookmarks** uses the same window as the rest: an Import card with **Choose File**, an Export card, and much shorter text.
+- **Home Settings:** the Edit Bar and Tint buttons sit at the right of their name, like everywhere else.
+- **Files Settings** and **Tasks Settings** use the same rows and cards: the choice is at the right, with a short line under each name.
+
+### The Settings page
+
+- **Save Settings is always in view** on General, Tabs, Appearance and Colors (greyed out until you change something), so a change to your tabs is never left unsaved by mistake.
+- The **Show** boxes in Tabs are switches.
+- **Health:** the six cards are two rows of three, and free space is shown in GB.
+- **Security:** a **Passkeys** card joins the others; the password card is simply "Password".
+- Every section is the same width. On Colors, **Reset** sits next to Dark Mode / Light Mode.
+- No backup reminder pops up over the Settings page itself (its menu already shows when Backup is due).
+- Shorter help text on General, Appearance, Updates and Backup.
+
+### Files
+
+- **Grid view, new look:** larger tiles with **small previews of your pictures** (made in your browser, like the files themselves), the name and size below.
+- The details panel shows the picture too.
+- A picked file in the grid keeps its shape.
+
+### On phones
+
+- Files: the details sheet takes at most half the screen and scrolls inside, and the Transfers box moves above it. The page no longer gets wider than the screen.
+- Settings: the tabs of a section (Overview, Password, Encryption, Passkeys...) wrap onto more lines instead of running off the right edge.
+
+---
+
+## 1.61.5
+
+### New: Files looks like Drive
+
+- A **menu on the left** (New, My Files, Recent, Shared Links, Starred, Trash, and how much you use), the list in the middle, and a **details panel on the right** with a preview tile, Download, Share, Star and the share link.
+- **One click on a file only picks it.** It no longer downloads. Double-click opens a preview; a file with no preview says so. Download is its own button.
+- **Starred** and **Recent** are new. A star is locked with the file's name, like everything else.
+- **Undo** after Move to Trash. The empty page offers **Upload Your First File**.
+- The usage line no longer shows your server's free space, only what Files uses and your limit.
+
+### New look for Settings
+
+- Every Settings window: section headings in the accent colour with a fading line, each section's rows in one rounded card, and a small coloured tile before each row.
+- The main Settings page: coloured tiles and new icons in the left panel (all the status chips stay), and the same headings.
+- A **shield with a keyhole** is the new key icon (login, encryption, passkeys).
+- The first unlock for Files and Cards says "Lock Files and Cards" when your passphrase is already set.
+
+### Everywhere
+
+- A small **Saving... / Saved / Not saved** note at the bottom left whenever a page saves.
+- **Undo** in the message after Move to Trash in Files.
+- Empty **Links** and **Cards** pages offer a first step ("Add Your First Links", "Add Your First Card").
+- **Tools:** a choice of two or three is now a row of buttons, and on/off options are switches. (Your saved-preset list stays a dropdown.)
+- **Tasks Calendar Link:** **Add to Google Calendar** and **Add to Apple or Outlook** buttons.
+- **Telegram:** **Send Today's Tasks Now** sends the daily list at once.
+- Shorter text in the README and in the new Settings and Files screens.
+
+### Please know
+
+- Tools already shows Recently Used first on its home page.
+- The website, the PDF guide and the screenshots still describe 1.60 and are refreshed next.
+
+---
+
+## 1.61.1
+
+### Changed
+
+- **Much shorter help texts** in the Settings windows of every page and in Settings itself: one short line under a name, no paragraphs.
+- **Export Bookmarks moved** out of Links Settings into the bookmarks window, which is now **Import and Export** (the pencil menu says so too).
+- **Files no longer shows your server's free space** (hosts differ and the figure can mislead). It shows only what Files uses and your own limit.
+- **First unlock in Files and Cards:** if your passphrase is already set, the window now says so ("Lock Files and Cards") and asks for it once more with your website password. It is needed once because the new locked pages use their own key.
+- **Backup:** *Choose What to Include* and *Pick Parts One by One* are now clear buttons.
+
+### Fixed
+
+- Firefox: the Settings windows did not get their new frame (title, close X, footer).
+- Version names inside the code now say 1.61.0, not 1.61.
+
+---
+
+## 1.61.0
+
+### Locked in your browser
+
+- **One passphrase locks your private things.** The key is made in your browser, kept on your server only in a locked form, and never seen by the server. Set it (and the **recovery key**) in **Settings > Security**. If you forget the passphrase, the recovery key opens everything; without both, nobody can, not even you.
+- **Cards** are locked with it. **Tools' saved presets** are locked with it. **Private tabs** in Links and Info are locked from the start: a new private tab is encrypted, and **Encrypt All Private Tabs** in each page's Settings locks the ones you already had. The server keeps no readable copy, not even in earlier versions.
+- **Backups you download are always locked** once you have a passphrase.
+- **Tasks stay readable** on your server, so Telegram reminders and the daily list keep working.
+
+### New: Files
+
+- A **Files** page for your own files: folders, search, preview, Trash, and a zip of a whole folder. **Every file is locked in your browser before it is sent.** The server holds only scrambled pieces and cannot read a name or a word.
+- **Share links** (on by default; switch them off in Files Settings): anyone with the link opens one file without logging in. The key is in the link after the `#`, which no browser sends to a server. You choose when a link ends, and you can end it at once.
+- A **5 GB limit** you can change (or set to 0 to be limited only by your host).
+- Files are **not** part of a backup unless you switch **Files** on in Backup > Back Up (they can be big).
+
+### New: Passkeys
+
+- **Settings > Security > Passkeys:** log in with your fingerprint, face or phone's PIN instead of the password. A passkey needs no two-step code (it is already two things at once). Your password and two-step login still work. Add as many as you like and remove any with your password.
+
+### New: Tasks calendar link
+
+- **Tasks Settings > Calendar Link** (off until you turn it on): a secret link for Google, Apple or Outlook Calendar. Your tasks appear there with their repeats and reminders (never the notes). Anyone who has the link can see your task names, so **Make a New Link** ends the old one at once.
+
+### New: Share from your phone
+
+- Add the site to your phone's home screen. Then **Share** in any app lists it. Send a picture, a PDF or some text: you choose **Save to Files** (locked first), **Open in Tools** (the next tool that takes that kind of file gets it) or **Discard**. Nothing leaves the phone until you choose. (Works where the browser supports it, such as Chrome on Android.)
+
+### New: Keyboard shortcuts
+
+- **?** shows them. **G** then a letter goes to a page (**G H** Home, **G L** Links, **G T** Tasks ...); **E** starts editing the page you are on. They never run while you type.
+
+### Settings, tidier
+
+- **One Settings window** on every page: a title and a close X on top, a body that scrolls, and **Cancel** and **Save Settings** always in view. Every page calls its title **Page Title**.
+- **Only Me** on every page except Tools: on, a visitor sees a log-in screen and nothing else. Cards, Tasks and Files are always only for you, so they show it locked on. (It replaces *Only Show Bookmarks After Logging In* in Links and *Private Page* in Info, and is new for Home.)
+- **Buttons instead of dropdowns** for choices of two or three, and **switches** for on and off, on every page and in Settings.
+- **Colors:** the *Same Look on Every Page* switch is gone (every site uses the shared colors; your saved colors still apply). One **Accent** row, and the page-by-page backgrounds and accents are folded into **Different Colors per Page**. 9 rows instead of 21.
+- **Backup & Restore** has four tabs: **Back Up** (one big button; *Choose What to Include* is folded away, with *Pages* and *Site* switches; *Files* is off), **Restore** (with Earlier Versions), **Export** and **Start Over**. The old addresses still open the right tab.
+- **Export Bookmarks** (Links Settings, and Backup > Export): the standard bookmark file that Chrome, Edge, Firefox and Safari import. Made in your browser; private tabs only if you ask.
+
+### Safer inside
+
+- Every PHP file runs in strict mode, and the analysis behind the tests is stricter (PHPStan level 5).
+- The scripts that handle keys and locked data are type-checked in CI.
+- CodeQL and Semgrep scan the code on every push, and every week.
+- A new check measures every page on a slowed-down phone; a new accessibility check covers the new windows. A few low-contrast texts in the new windows were fixed because of it.
+
+### Please know
+
+- The calendar link and the saved share are not part of a backup: after a restore, make a new calendar link.
+- Passkeys belong to a web address: if the site moves to another address, add them again.
+- A site moved to a new folder or server keeps its passphrase, key and files by moving the whole site folder (`site-data` included), as before.
 
 ---
 

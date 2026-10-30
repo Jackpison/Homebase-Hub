@@ -9,9 +9,9 @@
 <link id="fav" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='2'/%3E%3Cpath d='M2 10h20'/%3E%3C/svg%3E">
 <link id="touch" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='2'/%3E%3Cpath d='M2 10h20'/%3E%3C/svg%3E">
 <title>Cards</title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.60.0">
-<script src="../hub/core/assets/shell.js?v=1.60.0" data-app="cards"></script>
-<link rel="stylesheet" href="assets/cards.css?v=1.60.0">
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.61.9">
+<script src="../hub/core/assets/shell.js?v=1.61.9" data-app="cards"></script>
+<link rel="stylesheet" href="assets/cards.css?v=1.61.9">
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
 <link rel="manifest" href="../hub/core/api.php?action=manifest">
 <meta name="theme-color" content="#1a1a1a">
@@ -58,6 +58,7 @@
       </div>
     </div>
   </div>
+  <div class="lockbar" id="lockbar" hidden><p><b>Your cards are not locked yet.</b> Lock them with your encryption passphrase, so the server only holds scrambled data. Earlier copies that can be read are deleted.</p><button type="button" class="pri" id="lockBtn">Lock Cards</button></div>
   <div class="stats" id="stats" aria-live="polite"></div>
   <div class="filters" id="filters">
     <div class="frow">
@@ -90,7 +91,7 @@
 <input type="file" id="file" accept="application/json,.json" hidden>
 <div id="printArea"></div>
 
-<dialog id="dlg">
+<dialog id="dlg" class="ix-sdlg ix-plain">
   <form method="dialog" id="form">
     <h2 id="dt">Edit Card</h2>
     <div class="f">
@@ -112,7 +113,7 @@
   </form>
 </dialog>
 
-<dialog id="hdlg">
+<dialog id="hdlg" class="ix-sdlg ix-plain">
   <form method="dialog" id="hform">
     <h2>Holders</h2>
     <p>The people the cards belong to. Rename one here; a holder with no cards can be deleted.</p>
@@ -123,7 +124,7 @@
   </form>
 </dialog>
 
-<dialog id="idlg">
+<dialog id="idlg" class="ix-sdlg ix-plain">
   <form method="dialog" id="iform">
     <h2>Import Backup</h2>
     <p id="imsg"></p>
@@ -131,28 +132,30 @@
   </form>
 </dialog>
 
-<dialog id="odlg">
+<dialog id="odlg" class="ix-sdlg ix-plain">
   <h2>Column Order</h2>
   <p>Use the arrows to move a column. The Excel and PDF files follow this order.</p>
   <div id="olist"></div>
   <div class="act"><button type="button" id="oreset" class="left">Default Order</button><button type="button" id="ocancel">Cancel</button><button type="button" class="pri" id="osave">Save Order</button></div>
 </dialog>
 
-<dialog id="tdlg">
+<dialog id="tdlg" class="ix-sdlg">
   <h2>Cards Settings</h2>
   <h3>Page</h3>
   <div class="f">
     <label class="w">Page Title<input id="ttl" maxlength="60"></label>
   </div>
+  <h3>Privacy</h3>
+  <div class="ix-srow"><label for="tonlyme">Only Me<small>Always on: this page is only for you.</small></label><input type="checkbox" class="ix-sw" id="tonlyme" checked disabled></div>
   <h3>Look</h3>
   <div class="ix-srow"><span>Text Sizes<small>Make the card titles, boxes and text bigger or smaller.</small></span><button type="button" id="tsizes" data-hub-action="sizes">Change</button></div>
-  <div class="ix-srow"><label for="teditbar">Edit Bar<small>The bar at the bottom while you edit. Icons Only shows each name when you point at it; phones always show icons.</small></label>
+  <div class="ix-srow"><label for="teditbar">Edit Bar<small>Icons Only shows each name on hover.</small></label>
     <select id="teditbar" data-ix-editbar><option value="icons">Icons Only</option><option value="text">Icons and Text</option></select></div>
   <div class="ix-srow"><span>Column Order<small>Which columns the Excel and PDF exports have, and in what order.</small></span><button type="button" id="tcols">Change</button></div>
-  <div class="act"><button type="button" id="tcancel">Cancel</button><button type="button" class="pri" id="tsave" data-ix-save>Save</button></div>
+  <div class="act"><button type="button" id="tcancel">Cancel</button><button type="button" class="pri" id="tsave" data-ix-save>Save Settings</button></div>
 </dialog>
 
-<dialog id="bdlg">
+<dialog id="bdlg" class="ix-sdlg ix-plain">
   <form method="dialog" id="bform">
     <h2>Banks</h2>
     <p>Every bank your cards use. Rename one here (its cards follow), or give it the link its name opens. Leave a link empty for the usual one.</p>
@@ -162,6 +165,6 @@
   </form>
 </dialog>
 
-<script src="assets/cards.js?v=1.60.0"></script>
+<script src="assets/cards.js?v=1.61.9"></script>
 </body>
 </html>

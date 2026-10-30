@@ -7,7 +7,7 @@
  * See the GNU General Public License (the LICENSE file) for more details.
  */
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.60.0" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.61.9" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
@@ -36,13 +36,14 @@
     ['info', 'Info', ROOT + 'web/info/', 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 8h6M9 12h6M9 16h4'],
     ['cards', 'Cards', ROOT + 'web/cards/', 'M3 6h18v13H3zM3 10h18M7 15h4'],
     ['tasks', 'Tasks', ROOT + 'web/tasks/', 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M8.5 15.5l2.2 2.2 4.8-4.8'],
+    ['files', 'Files', ROOT + 'web/files/', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
     ['tools', 'Tools', ROOT + 'web/tools/', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.4-3.4a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z']
   ];
   var ICON = {
     sun: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41',
     moon: 'M20.99 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.78 9.79z',
     gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
-    key: 'M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 12l9-9M16 7l3 3',
+    key: 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM12 9.5a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6zM12 13v3',
     out: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
     lock: 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3',
     menu: 'M4 7h16M4 12h16M4 17h16',
@@ -82,6 +83,11 @@
   var ls = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
   var H = document.documentElement;
+  // (1.61.9) the glide between pages (@view-transition in shell.css): when you move on very fast the browser cuts it short and
+  // rejects its promises ("Transition was aborted ... Page already revealed"). Harmless: catch them so they are not page errors.
+  ['pagereveal', 'pageswap'].forEach(function (ev) {
+    addEventListener(ev, function (e) { var vt = e.viewTransition; if (vt) [vt.ready, vt.finished, vt.updateCallbackDone].forEach(function (p) { if (p && p.catch) p.catch(function () {}); }); });
+  });
   /* The tabs as you set them: [id, name, address, icon, hidden], in your order. Pages added later appear at their default place. */
   function pageList(st) {
     st = st || S;
@@ -139,16 +145,16 @@
     light: { bg: '#f6f5f1', box: '#ffffff', panel: '#ffffff', line: '#e2dfd6', text: '#141414', mute: '#5f5b54', bar: '#f6f5f1', barText: '#5f5b54' }
   };
   var COLOR_VARS = {
-    bg:    { all: ['--ix-bg'], links: ['--bg'], info: ['--bg'], cards: ['--bg'], tasks: ['--bg'], tools: ['--bg', '--sidebar'] },
-    box:   { all: ['--ix-s1'], links: ['--raise'], info: ['--box'], cards: ['--panel'], tasks: ['--box'], tools: ['--card'], home: ['--s-bg2'] },
-    panel: { all: ['--ix-s2'], links: ['--panel'], info: ['--panel'], tasks: ['--panel'], tools: ['--card-2'], home: ['--s-bg'] },
-    line:  { all: ['--ix-line', '--ix-line2'], links: ['--line', '--line2'], info: ['--line', '--border'], cards: ['--line', '--border2'], tasks: ['--line'], tools: ['--line', '--line-2'], home: ['--s-line'] },
-    text:  { all: ['--ix-tx'], links: ['--text'], info: ['--fg'], cards: ['--fg'], tasks: ['--fg'], tools: ['--text'], home: ['--s-ink'] },
-    mute:  { all: ['--ix-mu', '--ix-mu2'], links: ['--muted'], info: ['--mute'], cards: ['--mute'], tasks: ['--mute'], tools: ['--muted'], home: ['--s-mute'] },
+    bg:    { all: ['--ix-bg'], links: ['--bg'], info: ['--bg'], cards: ['--bg'], tasks: ['--bg'], files: ['--bg'], tools: ['--bg', '--sidebar'] },
+    box:   { all: ['--ix-s1'], links: ['--raise'], info: ['--box'], cards: ['--panel'], tasks: ['--box'], files: ['--box'], tools: ['--card'], home: ['--s-bg2'] },
+    panel: { all: ['--ix-s2'], links: ['--panel'], info: ['--panel'], tasks: ['--panel'], files: ['--panel'], tools: ['--card-2'], home: ['--s-bg'] },
+    line:  { all: ['--ix-line', '--ix-line2'], links: ['--line', '--line2'], info: ['--line', '--border'], cards: ['--line', '--border2'], tasks: ['--line'], files: ['--line'], tools: ['--line', '--line-2'], home: ['--s-line'] },
+    text:  { all: ['--ix-tx'], links: ['--text'], info: ['--fg'], cards: ['--fg'], tasks: ['--fg'], files: ['--fg'], tools: ['--text'], home: ['--s-ink'] },
+    mute:  { all: ['--ix-mu', '--ix-mu2'], links: ['--muted'], info: ['--mute'], cards: ['--mute'], tasks: ['--mute'], files: ['--mute'], tools: ['--muted'], home: ['--s-mute'] },
     bar:   { all: ['--ix-barbg'] },        // the menu bar (top bar, sidebar or dock) on every page
     barText: { all: ['--ix-bartx'] }
   };
-  var PG_APPS = [['links', 'Links'], ['info', 'Info'], ['cards', 'Cards'], ['tasks', 'Tasks'], ['tools', 'Tools']];
+  var PG_APPS = [['links', 'Links'], ['info', 'Info'], ['cards', 'Cards'], ['tasks', 'Tasks'], ['files', 'Files'], ['tools', 'Tools']];
   function colorsCss(c, look) {
     if (!c || look === false) return '';
     var css = '';
@@ -253,7 +259,19 @@
         throw err;
       });
     }
-    return once(0);
+    var track = method !== 'GET' && method !== 'HEAD' && /\/web\/(links|info|cards|tasks|home)\//.test(String(url));   // page saves only
+    if (!track) return once(0);
+    saveNote('saving');
+    return once(0).then(function (r) { saveNote(r.ok ? 'saved' : 'failed'); return r; }, function (e) { saveNote('failed'); throw e; });
+  }
+  /* (1.61.5) a small "Saving... / Saved / Not saved" note at the bottom left, on every page that saves */
+  var saveT = 0;
+  function saveNote(state) {
+    var n = document.getElementById('ix-savepill');
+    if (!n) { n = document.createElement('div'); n.id = 'ix-savepill'; n.setAttribute('role', 'status'); n.setAttribute('aria-live', 'polite'); (document.body || document.documentElement).appendChild(n); }
+    clearTimeout(saveT); n.className = 'on ' + state;
+    n.textContent = state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : 'Not saved. Try again.';
+    if (state !== 'saving') saveT = setTimeout(function () { n.className = ''; }, state === 'saved' ? 1800 : 7000);
   }
   function sameSite(u) { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } }
   /* only web addresses become links; anything like javascript: turns into a harmless "#" */
@@ -268,14 +286,19 @@
   }
   var toastT;
   /* The one message box of every page (1.59: Home and Links use it too). bad: a problem (red, stays longer); sticky: stays until the next message. */
-  function toast(msg, bad, sticky) {
+  function toast(msg, bad, sticky, act) {   // act: {label, run} adds one button, such as Undo
     var t = document.getElementById('ix-toast');
     if (!t) { t = document.createElement('div'); t.id = 'ix-toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); }
     // a page's open modal <dialog> is drawn above everything: the message goes inside it so it can be seen
     var host = [].slice.call(document.querySelectorAll('dialog[open]')).pop() || document.body;
     if (t.parentNode !== host) host.appendChild(t);
     t.textContent = msg; t.classList.toggle('bad', !!bad); t.classList.add('on'); clearTimeout(toastT);
-    if (!sticky) toastT = setTimeout(function () { t.classList.remove('on'); }, bad ? 6000 : 3200);
+    if (act && act.label) {
+      var ab = document.createElement('button'); ab.type = 'button'; ab.className = 'ix-tact'; ab.textContent = act.label;
+      ab.onclick = function () { t.classList.remove('on'); clearTimeout(toastT); act.run(); };
+      t.appendChild(ab);
+    }
+    if (!sticky) toastT = setTimeout(function () { t.classList.remove('on'); }, bad ? 6000 : act ? 7000 : 3200);
   }
   function remember(st) {
     var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'editBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'tz'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
@@ -428,6 +451,108 @@
     }).catch(function () { toast('The Edit Bar choice could not be saved.'); });
   }, true);
 
+  /* ---------- (1.61.0) buttons instead of a dropdown ----------
+     <select data-ix-seg> with 2 or 3 options becomes one row of buttons (role radiogroup). The select stays, hidden, and is the
+     truth: a click sets it and fires "change"; code that sets select.value is followed on the next change or when the window opens. */
+  function segBuild(sel) {
+    if (sel._ixSeg || sel.options.length > 3) return; sel._ixSeg = true;
+    var g = document.createElement('div'); g.className = 'ix-sgc'; g.setAttribute('role', 'radiogroup');
+    var lab = sel.id && document.querySelector('label[for="' + sel.id + '"]'); if (lab) { if (!lab.id) lab.id = sel.id + '-l'; g.setAttribute('aria-labelledby', lab.id); } else if (sel.getAttribute('aria-label')) g.setAttribute('aria-label', sel.getAttribute('aria-label'));
+    [].forEach.call(sel.options, function (o) {
+      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.v = o.value; b.textContent = o.textContent;
+      b.addEventListener('click', function () { if (sel.value === o.value) return; sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); paint(); });
+      g.appendChild(b);
+    });
+    function paint() { [].forEach.call(g.children, function (b) { var on = b.dataset.v === sel.value; b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; }); }
+    g.addEventListener('keydown', function (e) {
+      var k = e.key, d = k === 'ArrowRight' || k === 'ArrowDown' ? 1 : k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 0; if (!d) return;
+      e.preventDefault(); var bs = [].slice.call(g.children), i = bs.indexOf(document.activeElement); if (i < 0) i = bs.findIndex(function (b) { return b.dataset.v === sel.value; });
+      var n = bs[(i + d + bs.length) % bs.length]; n.focus(); n.click();
+    });
+    sel.classList.add('ix-sgc-h'); sel.setAttribute('aria-hidden', 'true'); sel.tabIndex = -1; sel.parentNode.insertBefore(g, sel.nextSibling);
+    sel._ixSegPaint = paint; sel.addEventListener('change', paint); paint();
+    var d = sel.closest('dialog'); if (d) new MutationObserver(function () { if (d.open) paint(); }).observe(d, { attributes: true, attributeFilter: ['open'] });
+    var pv = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');   // setting .value from a page's code repaints too
+    Object.defineProperty(sel, 'value', { configurable: true, get: function () { return pv.get.call(sel); }, set: function (v) { pv.set.call(sel, v); paint(); } });
+  }
+  function segAll() { [].forEach.call(document.querySelectorAll('select[data-ix-seg],select[data-ix-editbar]'), segBuild); }
+  whenBody(function () { segAll(); new MutationObserver(segAll).observe(document.body, { childList: true, subtree: true }); });
+
+  /* ---------- (1.61.0) one Settings window for every page ----------
+     dialog.ix-sdlg: title + close X on top, a scrolling body, the buttons in a footer. The X does what Cancel does. */
+  function sdlgBuild(d) {
+    if (d._ixS) return; d._ixS = true;
+    var plain = d.classList.contains('ix-plain');   // (1.61.9) a page's own window (Add Link, Edit Card...): the frame only, its fields keep their own layout
+    if (d.querySelector('.dh,.ix-sh')) { if (!plain) sdlgDecorate(d.querySelector('.db'), '.sh3'); return; }
+    var c = d.querySelector(':scope>form') || (d.children.length === 1 && d.firstElementChild.tagName === 'DIV' ? d.firstElementChild : d), kids = [].slice.call(c.children);   // a form, a single wrapper (Info's Export) or the dialog itself
+    var t = kids.filter(function (k) { return /^H[23]$/.test(k.tagName); })[0];
+    var foot = kids.slice().reverse().filter(function (k) { return k.matches('.act,.actions'); })[0];
+    if (!t || !foot) return;
+    var h = document.createElement('div'); h.className = 'ix-sh';
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'ix-sx'; x.setAttribute('aria-label', 'Close');
+    x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    x.addEventListener('click', function () {
+      var cb = foot.querySelector('[data-close],[value=cancel],[data-r=cancel],[id$=cancel],[id$=Cancel]');
+      if (cb) cb.click(); else d.close();
+    });
+    c.insertBefore(h, t); h.appendChild(t); h.appendChild(x);
+    var b = document.createElement('div'); b.className = 'ix-sb';
+    kids.forEach(function (k) { if (k !== t && k !== foot) b.appendChild(k); });
+    c.insertBefore(b, foot); foot.classList.add('ix-sf'); if (!plain) sdlgDecorate(b, 'h3,h4');
+    d.setAttribute('aria-labelledby', t.id || (t.id = (d.id || 'sd') + '-t'));
+    // (1.61.9) a page's own window opens with its first field ready to type in, as before it had the frame (not on the X)
+    if (plain) new MutationObserver(function () {
+      if (!d.open || document.activeElement !== x) return;
+      var f = b.querySelector('input:not([type=hidden]):not([disabled]):not([type=checkbox]):not([type=radio]),select:not([disabled]),textarea:not([disabled])'); if (f && f.offsetParent) f.focus();
+    }).observe(d, { attributes: true, attributeFilter: ['open'] });
+  }
+  /* (1.61.5) the look inside a Settings window: each section's rows in one rounded card, a small coloured tile in front of each row */
+  var RT = [
+    [/only me|private|lock|password/i, 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', '80,200,140'],
+    [/google|icons?\b/i, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', '255,138,92'],
+    [/encrypt|passphrase|recovery/i, 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM12 10v4', '179,146,240'],
+    [/visit|count|analytics/i, 'M5 20V10M12 20V4M19 20v-7', '91,141,255'],
+    [/text size|font/i, 'M4 19 9 5l5 14M6 14h6M16 19l2.5-7 2.5 7M17 17h3', '255,194,26'],
+    [/edit bar|bar\b|menu/i, 'M3 15h18v4H3zM7 11l2-2 2 2', '76,201,240'],
+    [/column|order|sort/i, 'M5 4v16M12 4v16M19 4v16', '91,141,255'],
+    [/calendar|due|week|date|remind/i, 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', '255,107,129'],
+    [/amount|price|stat|currency|spend/i, 'M12 3v18M16 7c-1-1-2.5-1.5-4-1.5-2.5 0-4 1-4 2.8 0 4 8 2 8 5.7 0 1.8-1.7 2.8-4 2.8-1.7 0-3.2-.6-4.2-1.7', '95,214,138'],
+    [/share|link|webcal/i, 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', '91,141,255'],
+    [/storage|limit|disk|photo|upload|background/i, 'M4 7h16v10H4zM8 17v3M16 17v3M4 11h16', '255,138,92'],
+    [/trash|delete|erase/i, 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', '170,170,170'],
+    [/export|import|backup/i, 'M12 4v11m-4-4 4 4 4-4M5 20h14', '255,138,92'],
+    [/title|name|page/i, 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', '91,141,255'],
+    [/welcome|hello|greeting/i, 'M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z', '255,194,26'],
+    [/tint|opacity|blur|glass/i, 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z', '179,146,240'],
+    [/widget|clock|show/i, 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', '76,201,240']
+  ];
+  function rowTile(text) {
+    var hit = RT.filter(function (r) { return r[0].test(text); })[0] || [0, 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4', '170,170,170'];
+    var t = document.createElement('span'); t.className = 'ix-rt'; t.setAttribute('aria-hidden', 'true');
+    t.style.cssText = 'background:rgba(' + hit[2] + ',.18);color:rgb(' + hit[2] + ')';
+    t.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + hit[1] + '"/></svg>'; return t;
+  }
+  function sdlgDecorate(body, headSel) {
+    if (!body || body._ixG) return; body._ixG = true;
+    var kids = [].slice.call(body.children), grp = null;
+    kids.forEach(function (k) {
+      if (k.matches(headSel)) { grp = null; return; }
+      if (k.matches('.err,[id$=Err],.ix-sb-skip,.split,p:not(.hint)')) return;   // status lines and old leftovers stay outside the cards
+      if (k.matches('p.hint,.hint') && !grp) return;
+      // (1.61.6) a hidden row (Encrypt All Private Tabs) joins its card too, so it is not drawn loose once it shows; a hint stays with its row
+      if (!grp) { grp = document.createElement('div'); grp.className = 'ix-grp'; body.insertBefore(grp, k); }
+      grp.appendChild(k);
+    });
+    [].forEach.call(body.querySelectorAll('.ix-srow,.g-row:not(.stack)'), function (r) {
+      var lab = r.querySelector('label,.g-label,span'); if (!lab || r.querySelector('.ix-rt')) return;
+      r.insertBefore(rowTile((lab.firstChild && lab.firstChild.textContent || lab.textContent || '')), r.firstChild);
+    });
+    [].forEach.call(body.querySelectorAll('.ix-grp'), function (g) { if (!g.children.length) g.remove(); });
+  }
+  function sdlgAll() { [].forEach.call(document.querySelectorAll('dialog.ix-sdlg'), sdlgBuild); [].forEach.call(document.querySelectorAll('dialog.sheet .sb'), function (b) { sdlgDecorateSheet(b); }); }
+  function sdlgDecorateSheet(b) { if (b._ixT) return; b._ixT = true; [].forEach.call(b.querySelectorAll('.g-row:not(.stack)'), function (r) { var lab = r.querySelector('.g-label'); if (lab && !r.querySelector('.ix-rt')) r.insertBefore(rowTile(lab.firstChild ? lab.firstChild.textContent : ''), r.firstChild); }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sdlgAll); else sdlgAll();   // the dialogs are further down the page than the body
+
   /* ---------- 4. the bar: three styles, each with its own layout ----------
      top:  logo, pages, search box, theme, pencil, Backup, gear. It slides away while you scroll down (4b).
      side: an 80 px rail: logo, search, pages, then theme, pencil, Backup, gear. Phones: a floating button (or a swipe
@@ -523,7 +648,7 @@
   function backupSeen() { if (backupDue()) { ls.set('hub-bk-ack', String(Date.now())); lastBar = ''; drawBar(); } }
   /* ...and one quiet message per visit while it is due */
   function backupReminder() {
-    if (!S.admin || !backupDue()) return;   // same rule as the red icon: not after it was clicked today
+    if (!S.admin || !backupDue() || APP === 'settings') return;   // same rule as the red icon; (1.61.6) not on Settings, whose menu already says when Backup is due
     var days = Math.floor((Date.now() / 1000 - (S.backupLast || 0)) / 86400);
     if (S.backupLast && days < S.backupEvery) return;
     try { if (sessionStorage.getItem('hub-bk-told')) return; sessionStorage.setItem('hub-bk-told', '1'); } catch (e) {}
@@ -881,6 +1006,53 @@
     if (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); e.stopPropagation(); focusSearch(); }
   }, true);
 
+  /* ---------- 7a. keyboard shortcuts (1.61.0) ----------
+     ? shows them. G then a letter goes to a page (G H Home, G L Links ...); E starts editing the page. Search keeps / and Ctrl+K.
+     They never fire while you type in a field or while a window is open, and never with Ctrl, Alt or Cmd held. */
+  var GOKEY = { home: 'h', links: 'l', info: 'i', cards: 'c', tasks: 't', files: 'f', tools: 'o' };
+  var PAGEKEYS = {
+    home: [['E', 'Edit this page']], links: [['1 to 9', 'Open that tab'], ['/', 'Search the bookmarks']], tasks: [['N', 'New task'], ['F', 'Search tasks'], ['C', 'Switch between List and Calendar']],
+    files: [['/', 'Search your files']], cards: [['/', 'Search the cards']]
+  };
+  var chordT = 0;
+  function goKeys() {
+    var l = pages().filter(function (p) { return GOKEY[p[0]]; }).map(function (p) { return [GOKEY[p[0]], p[1], p[2]]; });
+    if (S.admin) l.push(['s', 'Settings', ROOT + 'web/settings/']);
+    return l;
+  }
+  function chordEnd() { clearTimeout(chordT); chordT = 0; var h = document.getElementById('ix-chord'); if (h) h.remove(); }
+  function showKeys() {
+    var go = goKeys(), row = function (k, t) { return '<div class="ix-krow"><span>' + esc(t) + '</span><span class="ix-kk">' + k + '</span></div>'; };
+    var kbd = function (a) { return a.split(' ').map(function (x) { return x === 'then' ? ' then ' : '<kbd>' + esc(x) + '</kbd>'; }).join(''); };
+    openDlg('<div class="ix-ico">' + svg(ICON.key) + '</div><h2>Keyboard Shortcuts</h2>' +
+      '<div class="ix-keys" tabindex="0" role="region" aria-label="Keyboard shortcuts"><h3>Anywhere</h3>' + row(kbd('/') + ' or ' + kbd('Ctrl K'), 'Search the site') + row(kbd('?'), 'Show this list') + row(kbd('Esc'), 'Close a window') +
+      (S.admin ? row(kbd('E'), 'Edit this page (the pencil)') : '') +
+      '<h3>Go to a Page</h3>' + go.map(function (g) { return row(kbd('G') + ' then ' + kbd(g[0].toUpperCase()), g[1]); }).join('') +
+      (PAGEKEYS[APP] ? '<h3>On This Page</h3>' + PAGEKEYS[APP].filter(function (k) { return APP !== 'home' || S.admin; }).map(function (k) { return row(kbd(k[0]), k[1]); }).join('') : '') + '</div>' +
+      '<div class="ix-acts"><button type="button" class="ix-btn pri" id="ix-kclose" autofocus>Close</button></div>');
+    var c = document.getElementById('ix-kclose'); if (c) c.onclick = function () { closeDlg(); };
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || e.isComposing) return;
+    var ae = document.activeElement || {};
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName || '') || ae.isContentEditable || document.querySelector('dialog[open]') || (dlg && dlg.classList.contains('open'))) { if (chordT) chordEnd(); return; }
+    var k = e.key;
+    if (chordT) {   // G was pressed a moment ago: this key says where
+      var t = goKeys().filter(function (g) { return g[0] === String(k).toLowerCase(); })[0];
+      chordEnd();
+      if (t) { e.preventDefault(); e.stopPropagation(); location.href = t[2]; } else if (k === 'Escape') e.stopPropagation();
+      return;
+    }
+    if (k === '?') { e.preventDefault(); e.stopPropagation(); showKeys(); return; }
+    if (k === 'g' || k === 'G') {
+      e.preventDefault(); e.stopPropagation(); chordEnd(); chordT = setTimeout(chordEnd, 1600);
+      var el = document.createElement('div'); el.id = 'ix-chord'; el.setAttribute('role', 'status');
+      el.innerHTML = 'Go to: ' + goKeys().map(function (g) { return '<kbd>' + esc(g[0].toUpperCase()) + '</kbd> ' + esc(g[1]); }).join(' · ');
+      document.body.appendChild(el); return;
+    }
+    if ((k === 'e' || k === 'E') && APP !== 'home' && S.admin) { var tg = document.querySelector('[data-hub=toggle]'); if (tg) { e.preventDefault(); e.stopPropagation(); tg.click(); } }
+  }, true);
+
   /* ---------- 7b. the site logo is the tab icon of every page ----------
      Pages set their own icons while loading; this puts the logo from Settings > General (or Homebase Hub's own) back, whenever one changes it. */
   function applyFavicon() {
@@ -948,6 +1120,7 @@
         '<div id="ix-2s" hidden><label for="ix-code">Code from Your Authenticator App</label><input type="text" id="ix-code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456 or a recovery code">' +
           '<label class="ix-chk"><input type="checkbox" id="ix-ltrust"> Trust this browser for 30 days (no code here next time)</label></div>' +
         '<p class="ix-err" id="ix-le" role="alert"></p><button class="ix-btn pri ix-wide" id="ix-lg">Log In</button>' +
+        (S.passkeys && window.PublicKeyCredential && window.isSecureContext ? '<button type="button" class="ix-btn ix-wide" id="ix-pk">' + svg(ICON.key) + ' Log In with a Passkey</button>' : '') +
         '<button type="button" class="ix-btn ix-quiet" data-ix="close">Cancel</button></form>');
       dlg.querySelector('.ix-box').classList.add('ix-login');
       $('#ix-eye').onclick = function () {
@@ -955,6 +1128,14 @@
         $('#ix-pw').type = on ? 'text' : 'password'; this.innerHTML = svg(on ? ICON.eyeoff : ICON.eye);
         this.setAttribute('aria-pressed', String(on)); this.setAttribute('aria-label', on ? 'Hide Password' : 'Show Password'); this.title = this.getAttribute('aria-label');
         $('#ix-pw').focus();
+      };
+      if ($('#ix-pk')) $('#ix-pk').onclick = function () {
+        var pb = this; pb.disabled = true; $('#ix-le').textContent = '';
+        passkeyLogin().then(function (j) {
+          pb.disabled = false;
+          if (j && j.ok) return loggedIn();
+          $('#ix-le').textContent = (j && j.error) || 'The passkey was not accepted.';
+        }).catch(function (x) { pb.disabled = false; $('#ix-le').textContent = x && x.name === 'NotAllowedError' ? 'The passkey was not used: it was cancelled or timed out.' : (x && x.message) || 'The passkey could not be used.'; });
       };
       $('#ix-lf').onsubmit = function (e) {
         e.preventDefault();
@@ -969,6 +1150,20 @@
           $('#ix-le').textContent = j.error || 'Could not log in.';
         }).catch(function () { b.disabled = false; $('#ix-le').textContent = "Can't reach the server."; });
       };
+    });
+  }
+  /* Passkeys (1.61.0): the browser asks for a fingerprint, face, PIN or security key; the server checks the signature (lib/passkey.php). */
+  function bufB64u(buf) { var u = new Uint8Array(buf), t = ''; for (var i = 0; i < u.length; i++) t += String.fromCharCode(u[i]); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function b64uBuf(x) { x = x.replace(/-/g, '+').replace(/_/g, '/'); while (x.length % 4) x += '='; var t = atob(x), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; }
+  function passkeyLogin() {
+    return api('pk_login_begin', {}).then(function (j) {
+      if (!j.ok) throw new Error(j.error || 'No passkey is set up on this site.');
+      var o = j.publicKey;
+      return navigator.credentials.get({ publicKey: { challenge: b64uBuf(o.challenge), rpId: o.rpId, timeout: o.timeout, userVerification: o.userVerification,
+        allowCredentials: o.allowCredentials.map(function (c) { return { type: 'public-key', id: b64uBuf(c.id) }; }) } });
+    }).then(function (c) {
+      if (!c) throw new Error('No passkey was chosen.');
+      return api('pk_login_finish', { id: c.id, response: { clientDataJSON: bufB64u(c.response.clientDataJSON), authenticatorData: bufB64u(c.response.authenticatorData), signature: bufB64u(c.response.signature) } });
     });
   }
   /* "www.example.com" -> "Example", "shop.example.co.uk" -> "Example", an IP address -> "Homebase Hub" */
@@ -1186,9 +1381,15 @@
       drawBar(); applyFavicon(); ebarKey = ''; drawEditBar(); editBarPick();
     }).catch(function () {});
   }
+  /* (1.61.0) Share from your phone: one small service worker (web/hub/share-sw.js) takes what the phone's Share button sends to this
+     site (when it is added to the home screen). It is set up for you only, once you are logged in, and only on a secure address. */
+  function shareWorker() {
+    if (!S.admin || !('serviceWorker' in navigator) || !window.isSecureContext) return;
+    navigator.serviceWorker.register(ROOT + 'web/hub/share-sw.js', { scope: ROOT + 'web/hub/' }).catch(function () {});
+  }
   function start() {
     drawBar(); watchFavicon(); watchEditBarPick();
-    var go = function () { refresh().then(function () { afterLoad(); openFromHash(); backupReminder(); }); };
+    var go = function () { refresh().then(function () { afterLoad(); openFromHash(); backupReminder(); shareWorker(); }); };
     if (document.prerendering) document.addEventListener('prerenderingchange', go, { once: true }); else go();   // a page prepared in the background waits until you open it
     window.addEventListener('hashchange', openFromHash);
     // the Edit icon lights up while the page is in edit mode
@@ -1214,7 +1415,7 @@
        Settings are left out: their own screens use sideways moves). 1.59.1: a swipe no longer changes Links' or Info's tabs;
      - Home: pull down from the top for the next background.
      Never while editing, in a window or menu, in a text field, on something that scrolls sideways, or with two fingers. */
-  var SWIPE_APPS = ['home', 'links', 'info', 'cards', 'tasks'];
+  var SWIPE_APPS = ['home', 'links', 'info', 'cards', 'tasks', 'files'];
   function swipePages() { return pages().filter(function (p) { return SWIPE_APPS.indexOf(p[0]) >= 0 && (!p[4] || p[0] === APP); }); }
   function swipePage(dir) {
     var list = swipePages(), at = list.findIndex(function (p) { return p[0] === APP; }), to = list[at + dir];
@@ -1259,12 +1460,36 @@
   whenBody(function () { drawBar(); });                 // the bar is there on the very first paint
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
+  /* (1.61.0) Export Bookmarks: the standard bookmark file every browser imports (Chrome, Edge, Firefox, Safari). Made here in the
+     browser from tabs [{title, categories: [{title, links: [{title, url}]}]}], so nothing extra leaves the server. Only web addresses
+     (http, https, ftp) and mail links are written. Each tab becomes a folder, each category a folder inside it. */
+  function bookmarksHtml(tabs, title) {
+    var e = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+    var ok = function (u) { return /^(https?|ftp):\/\/|^mailto:/i.test(String(u || '').trim()); };
+    var now = Math.floor(Date.now() / 1000), o = ['<!DOCTYPE NETSCAPE-Bookmark-file-1>', '<!-- This is an automatically generated file. It will be read and overwritten. DO NOT EDIT! -->',
+      '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">', '<TITLE>' + e(title || 'Bookmarks') + '</TITLE>', '<H1>' + e(title || 'Bookmarks') + '</H1>', '<DL><p>'];
+    (tabs || []).forEach(function (t) {
+      o.push('    <DT><H3 ADD_DATE="' + now + '">' + e(t.title || t.name || 'Tab') + '</H3>', '    <DL><p>');
+      (t.categories || []).forEach(function (c) {
+        o.push('        <DT><H3 ADD_DATE="' + now + '">' + e(c.title || c.name || 'Links') + '</H3>', '        <DL><p>');
+        (c.links || []).forEach(function (l) { if (l && !l.divider && ok(l.url)) o.push('            <DT><A HREF="' + e(String(l.url).trim()) + '" ADD_DATE="' + now + '">' + e(l.title || l.url) + '</A>'); });
+        o.push('        </DL><p>');
+      });
+      o.push('    </DL><p>');
+    });
+    o.push('</DL><p>');
+    return o.join('\n') + '\n';
+  }
+
   window.HUB = {
     app: APP, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, theme: themeNow, setTheme: setTheme,
     isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, fetch: hubFetch,
+    bufB64u: bufB64u, b64uBuf: b64uBuf, bookmarksHtml: bookmarksHtml,   // (1.61.0) for the passkey screens of Settings
     api: api,   // (1.60) the core API with the security token, for pages without their own (Tools' presets)
     mountSettings: function (host, hash) { return adminJs().then(function (m) { m.mount(host, hash); }); },   // the Settings page hands its element to the admin part
-    tz: function () { return S.tz || 'Asia/Kolkata'; }   // the site's time zone (Settings > General)
+    tz: function () { return S.tz || 'Asia/Kolkata'; },   // the site's time zone (Settings > General)
+    settingsWindow: function (d) { d.classList.add('ix-sdlg'); sdlgBuild(d); },
+    settingsRows: function (body, heads) { sdlgDecorate(body, heads || 'h3,h4'); }   // (1.61.6) cards and tiles for a body a page draws itself (Files Settings)   // (1.61.6) a Settings window made later by a page (Import and Export, Files Settings) gets the same look
   };
 })();
 
@@ -1367,4 +1592,137 @@
   function devDropAll() { try { indexedDB.deleteDatabase('hub-vault'); } catch (e) {} }
   window.HubVault = { ENC: ENC, ok: ok, b64: b64, ub64: ub64, rnd: rnd, isEnc: isEnc, kek: kek, wrap: wrap, unwrapOne: unwrapOne, unwrap: unwrap, normRec: normRec,
     useKey: useKey, seal: seal, unseal: unseal, openDeep: openDeep, devSave: devSave, devLoad: devLoad, devForget: devForget, devDropAll: devDropAll };
+})();
+
+/* ---------- 16. HubSite: the site key (1.61.0) ----------
+   One random 32-byte key, made in this browser, that locks what the pages keep for you: Files, Cards and Tools' saved presets.
+   Same scheme as the tab keys of Info and Links (section 14): the server only holds it wrapped with the encryption passphrase (and a
+   second time with the recovery key), in site-data/core/site-vault.php. It never sees the key or the passphrase for this.
+   - HubSite.key() gives the key (a CryptoKey that cannot be read out), asking for the passphrase once per page visit; "Keep unlocked
+     on this device" keeps it in this browser's IndexedDB like the tabs do (record "site").
+   - HubSite.seal(text) / open(text): "enc1:" + base64(12-byte iv + AES-256-GCM), the same text as an encrypted tab.
+   - Errors carry .code: login, nopass (no passphrase yet), insecure (not https), cancel, wrongkey, server. */
+(function () {
+  'use strict';
+  var V = window.HubVault, NAME = 'site';
+  var cached = null, cachedKid = '', fromDevice = false, stat = null, asking = null;
+  var K = function () { return window.__ixShell; };
+  var kidOf = function (raw) { return crypto.subtle.digest('SHA-256', raw).then(function (h) { return Array.prototype.map.call(new Uint8Array(h).subarray(0, 8), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }); };
+  var fail = function (code, msg) { var e = new Error(msg || code); e.code = code; return e; };
+  var core = function (a, b) { return window.HUB.api(a, b); };
+  var get = function (u) { return window.HUB.fetch(K().ROOT + 'web/' + u, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; }); };
+
+  /* {vault, pp, use}: what the server holds (the wrapped key, whether a passphrase is set, what is locked with the key) */
+  function status(force) {
+    if (stat && !force) return stat;
+    var p = stat = core('sv_get').then(function (j) {
+      if (j._status === 401) throw fail('login', 'Log in first.');
+      if (!j.ok) throw fail('server', j.error || 'Could not read the key.');
+      return j;
+    });
+    p.catch(function () { if (stat === p) stat = null; });
+    return p;
+  }
+  function useRaw(raw, keep) {
+    return Promise.all([V.useKey(raw), kidOf(raw)]).then(function (r) {
+      var done = keep ? V.devSave(NAME, raw) : Promise.resolve();
+      return done.then(function () { raw.fill(0); cached = r[0]; cachedKid = r[1]; fromDevice = false; return r[0]; });
+    });
+  }
+  /* is this the passphrase of the tabs (Info or Links)? Used when the site key does not exist yet, so a typo can't make a new key. */
+  function checkPassphrase(pass) {
+    return Promise.all([get('info/api.php'), get('links/api.php?action=get')]).then(function (r) {
+      var iv = r[0] && r[0].page && r[0].page.vault && r[0].page.vault.wrap ? r[0].page.vault : null;
+      var ls = r[1] && r[1].data && r[1].data.settings, lv = ls && ls.vault && ls.vault.wrap ? ls.vault : null;
+      var list = [iv, lv].filter(Boolean);
+      if (!list.length) return null;   // nothing to check it against: the caller asks for it twice
+      return Promise.all(list.map(function (v) { return V.unwrapOne(v, pass); })).then(function (raws) {
+        raws.forEach(function (x) { if (x) x.fill(0); });
+        return raws.some(Boolean);
+      });
+    });
+  }
+  /* the one dialog: unlock (the key exists) or set up (it does not yet; needs the website password too) */
+  function ask(st) {
+    if (asking) return asking;
+    var K0 = K(), setup = !st.vault;
+    asking = new Promise(function (res, rej) {
+      var settled = false;
+      var done = function (fn, v) { if (settled) return; settled = true; asking = null; K0.beforeClose = null; fn(v); };
+      K0.openDlg('<div class="ix-ico">' + K0.svg(K0.ICON.lock) + '</div><h2>' + (setup ? (st.pp ? 'Lock Files and Cards' : 'Set Up Encryption') : 'Unlock Your Data') + '</h2>' +
+        '<p>' + (setup ? (st.pp ? 'Your passphrase is already set. Type it once more, with your website password, to lock this page the same way. This happens once.' : 'Your data is locked in this browser. The server only holds scrambled data.')
+                       : 'Type your passphrase (or recovery key) to open your data.') + '</p>' +
+        '<form id="ix-skf"><label for="ix-skp">Encryption Passphrase' + (setup ? '' : ' or Recovery Key') + '</label><input type="password" id="ix-skp" autocomplete="off" autofocus>' +
+        (setup ? '<label for="ix-skw">Website Password</label><input type="password" id="ix-skw" autocomplete="current-password"><p class="ix-note">To confirm that it is you.</p>' : '') +
+        '<label class="ix-chk"><input type="checkbox" id="ix-skk"> Keep unlocked on this device</label>' +
+        '<p class="ix-err" id="ix-ske" role="alert"></p><div class="ix-acts"><button type="button" class="ix-btn" data-ix="close">Cancel</button><button class="ix-btn pri" id="ix-skg">' + (setup ? 'Set Up' : 'Unlock') + '</button></div></form>');
+      K0.beforeClose = function () { done(rej, fail('cancel', 'Cancelled.')); };
+      var d = K0.dollar, err = function (t) { d('#ix-ske').textContent = t; };
+      d('#ix-skf').onsubmit = function (e) {
+        e.preventDefault(); err('');
+        var pass = d('#ix-skp').value, keep = d('#ix-skk').checked, btn = d('#ix-skg');
+        if (!pass) return err(setup ? 'Type your encryption passphrase.' : 'Type your encryption passphrase or recovery key.');
+        btn.disabled = true;
+        var finish = function (k) { K0.beforeClose = null; K0.closeDlg(true); done(res, k); };
+        var oops = function (x) { btn.disabled = false; err(x && x.user ? x.message : "Can't reach the server. Nothing was changed."); };
+        if (!setup) {
+          V.unwrap(st.vault, pass).then(function (raw) {
+            if (!raw) { btn.disabled = false; return err("That doesn't open it. Check the passphrase (or the recovery key)."); }
+            return useRaw(raw, keep).then(finish);
+          }, oops); return;
+        }
+        var site = d('#ix-skw').value;
+        if (!site) { btn.disabled = false; return err('Type your website password.'); }
+        checkPassphrase(pass).then(function (ok) {
+          if (ok === false) { btn.disabled = false; return err("That isn't your encryption passphrase."); }
+          var raw = V.rnd(32);
+          return Promise.all([V.wrap(raw, pass, false), kidOf(raw)]).then(function (w) {
+            var nv = w[0]; nv.kid = w[1];
+            return core('sv_save', { vault: nv, prev: '', password: site }).then(function (j) {
+              if (!j.ok) { raw.fill(0); var e2 = new Error(j._status === 401 ? "That isn't your website password." : (j.error || 'Could not save the key.')); e2.user = true; throw e2; }
+              stat = null; return useRaw(raw, keep).then(finish);
+            });
+          });
+        }).catch(oops);
+      };
+    });
+    return asking;
+  }
+  function key(o) {
+    o = o || {};
+    if (cached) return Promise.resolve(cached);
+    return status().then(function (st) {
+      if (!V.ok()) throw fail('insecure', 'Encryption needs a secure (https) connection.');
+      if (!st.pp) throw fail('nopass', 'Set an encryption passphrase first (Settings, Security, Encryption).');
+      var dev = st.vault ? V.devLoad(NAME) : Promise.resolve(null);
+      return dev.then(function (raw) {
+        if (raw) {   // a remembered key that is not this vault's (the key was made again) is dropped, and the passphrase asked for
+          return kidOf(raw).then(function (kid) {
+            if (st.vault.kid && kid !== st.vault.kid) { raw.fill(0); return V.devForget(NAME).then(function () { if (o.ask === false) throw fail('locked', 'Locked.'); return status(true).then(ask); }); }
+            return V.useKey(raw).then(function (k) { raw.fill(0); cached = k; cachedKid = kid; fromDevice = true; return k; });
+          });
+        }
+        if (o.ask === false) throw fail('locked', 'Locked.');
+        return status(true).then(ask);   // the newest wrap (it can have changed on another device since this page loaded)
+      });
+    });
+  }
+  /* an old device record that no longer fits (the key was made again): forget it and ask */
+  function relock() { cached = null; cachedKid = ''; fromDevice = false; return V.devForget(NAME); }
+  function withKey(fn) {
+    return key().then(function (k) {
+      return fn(k).catch(function (e) {
+        if (!fromDevice || (e && e.code)) throw e;
+        return relock().then(key).then(fn);   // the remembered key did not fit: ask once with the dialog
+      });
+    });
+  }
+  function seal(text) { return withKey(function (k) { return V.seal(k, String(text)); }); }
+  function open(text) {
+    return withKey(function (k) { return V.openDeep(k, text); }).catch(function (e) { if (e && e.code) throw e; throw fail('wrongkey', "That doesn't open with your key."); });
+  }
+  function sealJson(o) { return seal(JSON.stringify(o)); }
+  function openJson(s) { return open(s).then(function (t) { return JSON.parse(t); }); }
+  window.HubSite = { key: key, status: status, seal: seal, open: open, sealJson: sealJson, openJson: openJson, relock: relock, isSealed: V.isEnc,
+    unlocked: function () { return !!cached; }, kid: function () { return cachedKid; }, forget: function () { cached = null; cachedKid = ''; stat = null; return V.devForget(NAME); } };
 })();
