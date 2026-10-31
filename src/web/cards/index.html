@@ -9,9 +9,9 @@
 <link id="fav" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='2'/%3E%3Cpath d='M2 10h20'/%3E%3C/svg%3E">
 <link id="touch" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='2'/%3E%3Cpath d='M2 10h20'/%3E%3C/svg%3E">
 <title>Cards</title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.62.8">
-<script src="../hub/core/assets/shell.js?v=1.62.8" data-app="cards"></script>
-<link rel="stylesheet" href="assets/cards.css?v=1.62.8">
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.63.1">
+<script src="../hub/core/assets/shell.js?v=1.63.1" data-app="cards"></script>
+<link rel="stylesheet" href="assets/cards.css?v=1.63.1">
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
 <link rel="manifest" href="../hub/core/api.php?action=manifest">
 <meta name="theme-color" content="#1a1a1a">
@@ -155,16 +155,16 @@
   <div class="act"><button type="button" id="tcancel">Cancel</button><button type="button" class="pri" id="tsave" data-ix-save>Save Settings</button></div>
 </dialog>
 
-<dialog id="bdlg" class="ix-sdlg ix-plain">
+<dialog id="bdlg" class="ix-sdlg">
   <form method="dialog" id="bform">
     <h2>Banks</h2>
-    <p>Every bank your cards use. Rename one here (its cards follow), or give it the link its name opens. Leave a link empty for the usual one.</p>
+    <p class="hint">Every bank your cards use. Rename one and its cards follow. Add the link its name opens, or leave it empty for the usual one.</p>
     <div class="blist" id="blist"></div>
     <p id="bmsg" role="status"></p>
     <div class="act"><button type="button" id="bcancel">Cancel</button><button type="submit" class="pri" id="bsave">Save</button></div>
   </form>
 </dialog>
 
-<script src="assets/cards.js?v=1.62.8"></script>
+<script src="assets/cards.js?v=1.63.1"></script>
 </body>
 </html>
