@@ -2,16 +2,16 @@
 
 These run on your own computer. Nothing here is part of the update zip.
 
-**All at once:** `python3 tests/run_all.py build/site-update-X.Y.Z.zip` runs every check below in order and prints one table (check, result, passed, seconds). `--quick` runs only lint, unit, repo and server checks (about 2 minutes); `--browser firefox|webkit` runs the browser tests in another engine; `--apache` adds the Apache test (needs sudo); `--prev` and `--old` give the update test its zips (otherwise they are downloaded and checked against their `.sha256`).
+**All at once:** `python3 tests/run_all.py build/site-update-X.Y.Z.zip` runs every check below in order and prints one table (check, result, passed, seconds). `--quick` runs only lint, unit, repo and server checks (about 2 minutes); `--browser firefox|webkit` runs the browser tests in another engine (CI runs Chromium and WebKit on every push and Firefox on the 1st and 15th); `--apache` adds the Apache test (needs sudo); `--prev` and `--old` give the update test its zips (otherwise they are downloaded and checked against their `.sha256`).
 
 | Folder | What is in it |
 |---|---|
 | `unit/` | PHP unit tests (`php tests/unit/run.php`) |
 | `browser/` | Tests in a real browser: `pages_test`, `nav_test`, `settings_test`, `settings_ui_test` (Settings windows, Only Me, Backup tabs, Export Bookmarks, calendar link, shortcuts), `settings_look_test` (the look of the Settings windows and page, the Files grid, nothing wider than a phone), `tools_test`, `import_test`, `a11y_test`, `app_test`, `website_test`, and for 1.61.0 `encrypt_test`, `files_test`, `lock_test`, `tabs_lock_test`, `passkey_test` and `share_test` (Chromium only), `speed_test` (a slowed phone, Chromium only) |
 | `server/` | Tests of the server side: `update_test`, `update_attack_test`, `core_test`, `files_test`, and Apache (`apache_setup.sh`, `apache_test.py`) |
-| `repo/` | Checks of the repository itself: `tscheck_test` (the JavaScript type check, `npx tsc -p tsconfig.json`), `build_test`, `release_test`, `check_libraries`, `workflows_test`, `ci_status_test`, `ci_changes_test`, `releases_test` |
+| `repo/` | Checks of the repository itself: `tscheck_test` (the JavaScript type check: `tsconfig.json` is strict for Files and Import; `tsconfig.links.json`, `.home`, `.cards`, `.tasks` and `.info` check those page scripts more loosely, one config each because page scripts share one global scope), `build_test`, `release_test`, `check_libraries`, `workflows_test`, `ci_status_test`, `ci_changes_test`, `releases_test` |
 | `fixtures/` | Files the tests open: PDFs, pictures, a HEIC photo, the favicon stand-in, bookmark exports |
-| `lib/` | Shared helpers: `helpers.py` (sites, logins, paths), `releases.py` (the previous release and its zip), `annotate.py` (CI annotations), `prepend.php` (test-only shortcuts), `seed_demo.php` (demo data), `phpstan-bootstrap.php` |
+| `lib/` | Shared helpers: `helpers.py` (sites, logins, paths), `releases.py` (the previous release and its zip), `annotate.py` (CI annotations), `run_parallel.py` (runs several browser tests at once, as CI does), `prepend.php` (test-only shortcuts), `seed_demo.php` (demo data), `phpstan-bootstrap.php` |
 
 `requirements.txt` stays here (Dependabot and the pip cache look for it in `tests/`).
 
@@ -26,11 +26,29 @@ These run on your own computer. Nothing here is part of the update zip.
 - `nav_settings_test.php`: the bar style is top, side or dock; a new site takes the setup browser's time zone and Follow Device, while existing sites keep theirs.
 - `logic_test.php`: `/add` parsing, money, repeat dates, completing tasks, the Favicon helpers, the PHP support notice, safe names in an update zip, backup encryption, and a check that no PHP file defines a test shortcut.
 
+- `changelog_latest_test.php`: Settings > Overview's "What's New" gets only the newest version's notes, not the whole changelog.
+- `editbar_test.php`: the edit bar's look per page (Settings of each page > Edit Bar), kept in the site settings as editBar.
+- `fetch_test.php`: the one fetcher for other websites (`hub_fetch`, core/boot.php) that Home's pictures and Links' icons and titles use.
+- `firstrun_test.php`: a page with nothing on it says what to do and offers the first step (Links, Cards, Files; Tasks already did).
+- `home_private_test.php`: Home's "Only Me" switch: saved (default off), a visitor's page is only a log-in screen, and a visitor can start no photo download.
+- `home_widgets_test.php`: the widget settings, the Scratch Pad, Home's links moving to Links once, and the two Tasks actions Home uses.
+- `info_restore_test.php`: Info Undo (1.62.0): a deleted box or tab comes back with its text (`restore` in `save_boxes` and `save_tabs`); locked text only into an encrypted tab.
+- `layout_test.php`: the layout of 1.50 and later (web/hub/core, web/hub/media, web/hub/docs) and the one before (web/core-data, web/docs).
+- `links_keep_test.php`: Links keeps an earlier version before a save every 10 minutes, and always when the save asks for it (Import Bookmarks).
+- `manifest_test.php`: install on a phone: the site's own path, the owner's logo as an app icon, and the web app manifest.
+- `presets_test.php`: Tools' saved presets (lib/presets.php): kept on the server, checked, size-limited, and part of the site backup.
+- `strict_test.php`: every PHP file of the site runs in strict mode (`declare(strict_types=1)` before anything else).
+- `tasks_calendar_test.php`: the Tasks calendar link: off until turned on, one secret key (a new key ends the old one), a valid iCalendar feed.
+- `unify_test.php`: code that used to exist in several copies now lives once; these checks stop a copy from coming back.
+- `updater_test.php`: the updater's upload and staging rules (lib/update.php): strict piece numbers, a refused zip clears an older checked one.
+- `vault_test.php`: the site key (lib/vault.php): the wrapped key that locks Files, Cards and Tools presets; the server only holds it wrapped.
+- `versions_test.php`: earlier versions: a new copy never overwrites one made in the same second (`hub_version_path`).
+
 Add a new `*_test.php` next to them. `lib.php` gives you `t('what should happen', $ok)`.
 
 ## Visual changes
 
-`python3 tests/browser/visual_compare.py build/site-update-X.Y.Z.zip previous.zip OUTDIR` installs both zips with the same demo data, photographs ten views (Home, Links, Info, Cards, Tasks, Tools, Settings, Look, and Cards and Links on a phone) in Chromium, and writes `OUTDIR/<view>-before.png`, `-after.png`, `-diff.png` (changed pixels in red) and `summary.md` (how much of each view changed). It is a report, not a test: it fails only when a view cannot be shown or is not logged in. CI runs it against the last release whenever the site, Tools or the build changed (job "visual changes since the last release"): the table is in the job summary and the pictures in the `visual-changes` artifact. Look at it before a release, together with the screenshots the owner asked for.
+`python3 tests/browser/visual_compare.py build/site-update-X.Y.Z.zip previous.zip OUTDIR` installs both zips with the same demo data, photographs ten views (Home, Links, Info, Cards, Tasks, Tools, Settings, Look, and Cards and Links on a phone) in Chromium, and writes `OUTDIR/<view>-before.png`, `-after.png`, `-diff.png` (changed pixels in red) and `summary.md` (how much of each view changed). It is a report, not a test: it fails only when a view cannot be shown or is not logged in. CI no longer runs it; run it by hand before a release if you want to look at what changed.
 
 ## Static analysis
 
@@ -46,7 +64,12 @@ The libraries bundled inside the site (pdf.js, JSZip, libheif, ONNX Runtime Web,
 
 - `python3 scripts/release.py --check`: `HUB`, every `?v=` on the pages, the newest changelog heading, the top Version Map row and the root `CHANGELOG.md` agree, no `TODO` marker is left, `src/site-data` does not exist, and the Tools fingerprint is current.
 - `zizmor --offline --persona=auditor .github/workflows/` (zizmor 1.30.1 from pip): Trail of Bits' checker for workflow files, at its strictest setting. Fix what it finds; never silence it.
-- `python3 tests/repo/ci_changes_test.py`: which changes count as docs only (`scripts/ci_changes.py`): then CI's slow jobs (server, visual, browsers, apache) skip themselves and the `ci-ok` job still passes; any doubt runs everything.
+- `python3 tests/repo/secrets_test.py`: no token, key or private key in any file git tracks or in the last 50 commit messages (GitHub, Slack, AWS, Google, Anthropic and OpenAI keys, Telegram bot tokens), and the check's own patterns catch a made-up sample of each, in a file and in a commit message. CI runs it with the workflow checks.
+- `python3 tests/repo/dead_code_test.py`: nothing in `src/` that nothing uses: a PHP function or constant, a top-level JavaScript function, or a CSS class that no page or script names (a class a script builds from pieces is listed in the test). It proves its own rules on made-up samples.
+- `python3 tests/repo/maintain_test.py`, `presets_test.py` and `tools_list_test.py`: the monthly Tools update (`scripts/maintain.py`), the starter presets of Tools, and Tools' one list (`tools.json`: a file, a section, an icon and a check for every tool, and no document naming a removed tool).
+- `python3 tests/server/info_restore_test.py`: Info Undo through the real endpoint: a box and a tab come back in place with their text, a locked tab needs the site key, a stale page, a full tab and a visitor are refused (port 8780).
+- `python3 tests/repo/parallel_test.py`: `tests/lib/run_parallel.py`, which CI uses to run several browser tests at the same time (they overlap, output keeps its order, a failure or crash gives exit code 1 and an annotation).
+- `python3 tests/repo/ci_changes_test.py`: which changes count as docs only (`scripts/ci_changes.py`): then CI's slow jobs (server, browsers, apache) skip themselves and the `ci-ok` job still passes; any doubt runs everything.
 - `python3 tests/repo/ci_status_test.py`: the release waits for CI on the tagged commit (`scripts/ci_status.py`, up to 20 minutes) and refuses to build unless every job passed; this tests that decision with made-up check runs.
 - `python3 tests/repo/releases_test.py`: `tests/lib/releases.py` picks the previous release (the newest one older than the build, compared as numbers); CI uses `python3 tests/lib/releases.py previous` and `download TAG DIR` (checked against the release's `.sha256`).
 - `python3 tests/repo/workflows_test.py`: the workflow files keep their safety settings: every outside Action pinned to a full commit SHA, `persist-credentials: false` on every checkout, a time limit on every job, `npm ci --ignore-scripts` everywhere (also in `build-tools.py`), CI checks the committed Tools against a fresh build, the release checks CI before it builds, `ci-ok` needs every other job, and only the slow jobs skip on a docs-only change.

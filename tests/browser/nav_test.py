@@ -10,7 +10,7 @@ import json, os, re, subprocess, sys, tempfile, time, urllib.request, http.cooki
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import ROOT, FIX, SEED
+from helpers import SEED
 from helpers import browser_name, launch, browser_login, wait_js, CSP_REPORTER, TRACK_REQUESTS, settle, until
 BROWSER = browser_name()
 SHOTS = None
@@ -200,6 +200,20 @@ try:
         ctx = ctx_for(DESK, reduced_motion='reduce'); pg, errs = open_page(ctx)
         dur = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#ix-bar')).transitionDuration)")
         check('N6 with reduced motion the bar does not slide', dur < 0.01, dur)
+        ctx.close()
+        # a view transition cut short is not a page error; any other rejection still is (1.61.10)
+        ctx = ctx_for(DESK); pg, errs = open_page(ctx)
+        pg.evaluate("void Promise.reject(new DOMException('Transition was aborted because of invalid state. Page already revealed', 'InvalidStateError'))"); pg.wait_for_timeout(400)
+        quiet = list(errs)
+        pg.evaluate("void Promise.reject(new Error('a real problem'))"); pg.wait_for_timeout(400)
+        check('N7 an aborted page glide is not a page error, but another unhandled rejection still is', not quiet and any('a real problem' in e for e in errs), (quiet, errs))
+        # HUB.undo is the one Undo message for Links, Cards and Files (1.61.10): the text, one Undo button, and the action runs once
+        ctx = ctx_for(DESK); pg, errs = open_page(ctx)
+        pg.evaluate("(() => { window.__undone = 0; HUB.undo('Thing deleted.', () => { window.__undone++; }); })()")
+        pg.wait_for_selector('#ix-toast.on .ix-tact', timeout=5000)
+        shown = pg.evaluate("[document.getElementById('ix-toast').innerText, document.querySelectorAll('#ix-toast .ix-tact').length, document.querySelector('#ix-toast .ix-tact').textContent.trim()]")
+        pg.wait_for_timeout(700); pg.click('#ix-toast .ix-tact'); pg.wait_for_timeout(300)
+        check('N8 HUB.undo shows the message with one Undo button, and Undo runs the action once', 'Thing deleted.' in shown[0] and shown[1] == 1 and shown[2] == 'Undo' and pg.evaluate('window.__undone') == 1, shown)
         ctx.close()
         b.close()
 finally:

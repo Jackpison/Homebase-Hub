@@ -18,7 +18,7 @@
 const $ = id => document.getElementById(id);
 /** @typedef {any} Loose */
 const why = e => (e instanceof Error ? e.message : String(e));
-const HF = (u, o) => window.HUB ? HUB.fetch(u, o) : fetch(u, o);
+const HF = HUB.fetch;
 const toast = (m, bad) => window.HUB ? HUB.toast(m, bad) : alert(m);
 const V = window.HubVault, SITE = window.HubSite;
 const PIECE = 2 * 1024 * 1024, OVER = 28;   // a piece is locked into iv (12) + the same bytes + tag (16)
@@ -472,7 +472,7 @@ async function trash(ids) {
   sel.clear();
   if (!await run(post("trash", { ids }), "")) return;
   const msg = ids.length === 1 ? "Moved to the Trash." : "Moved to the Trash: " + ids.length + " items.";
-  if (window.HUB) HUB.toast(msg, false, false, { label: "Undo", run: () => restore(ids) }); else toast(msg);
+  if (window.HUB) HUB.undo(msg, () => restore(ids)); else toast(msg);
 }
 async function restore(ids) { sel.clear(); await run(post("restore", { ids }), "Restored."); }
 async function purge(ids) {

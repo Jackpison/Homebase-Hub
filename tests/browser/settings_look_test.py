@@ -3,9 +3,9 @@
 strip), Import and Export Bookmarks in the window frame, Home Settings' buttons on the right, Files Settings and Tasks Settings in
 rows, the main Settings page (a Save bar you can see, switches in Tabs, Health 3 + 3, the Passkeys card, one width, Reset beside
 Dark/Light, no backup reminder on Settings), the Files grid (pictures as small previews, a picked tile keeps its shape), and nothing
-wider than a 390 px phone on Files and on every Settings section.
+wider than a 390 px phone on Files, on every Settings section and on Home, Links, Info, Cards, Tasks and Tools.
     python3 tests/browser/settings_look_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8985)"""
-import io, os, subprocess, sys
+import os, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import SEED, Site, Checks, stop_all, browser_login, browser_set_passphrase, browser_unlock, wait_js, browser_name, launch, until, CSP_REPORTER
 from playwright.sync_api import sync_playwright
@@ -199,6 +199,45 @@ try:
         pg.reload(); pg.wait_for_selector('#list .row.item', timeout=15000)
         check('L33 Cards: a deleted card offers Undo, and Undo brings it back for good', got and rows() == n0, (got, n0, rows()))
 
+        # 1.62.0: Info offers Undo after deleting a box or a tab, and Undo brings the text back for good
+        pg.goto(s.base + '/web/info/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.box').length > 0", 20000); pg.wait_for_timeout(800)
+        names = lambda: pg.evaluate("[...document.querySelectorAll('.box .nh h2')].map(h => h.textContent.trim())")
+        n0 = names(); victim = n0[1]
+        text0 = pg.evaluate("(n => [...document.querySelectorAll('.box')].find(b => b.querySelector('.nh h2').textContent.trim() === n).querySelector('.info').innerText)", victim)
+        pg.evaluate("(n => [...document.querySelectorAll('.box')].find(b => b.querySelector('.nh h2').textContent.trim() === n).querySelector('[data-r=cfg]').click())", victim)
+        pg.wait_for_selector('#bxdlg[open]'); pg.click('#bxdel')
+        if pg.evaluate("document.getElementById('bxdel').textContent.includes('Its Text')"): pg.click('#bxdel')
+        until(lambda: victim not in names(), 5000)
+        got = until(lambda: pg.evaluate("!!document.querySelector('#ix-toast.on .ix-tact')"), 5000)
+        pg.wait_for_timeout(800); pg.click('#ix-toast .ix-tact'); until(lambda: names() == n0, 5000); pg.wait_for_timeout(1500)
+        pg.reload(); wait_js(pg, "document.querySelectorAll('.box').length > 0", 20000); pg.wait_for_timeout(800)
+        text1 = pg.evaluate("(n => { const b = [...document.querySelectorAll('.box')].find(b => b.querySelector('.nh h2').textContent.trim() === n); return b ? b.querySelector('.info').innerText : null; })", victim)
+        check('L34 Info: a deleted box offers Undo, and Undo puts it back in its place with its text, saved (still there after a reload)', got and names() == n0 and text1 == text0 and len(text0) > 3, (got, n0, names(), text0, text1))
+
+        tabs = lambda: pg.evaluate("[...document.querySelectorAll('.tabi .tab')].filter(t => !t.classList.contains('add')).map(t => t.textContent.trim())")
+        t0 = tabs(); vt = t0[-1]
+        show = lambda: (pg.evaluate("(n => [...document.querySelectorAll('.tabi')].find(x => x.textContent.includes(n)).querySelector('.tab').click())", vt), pg.wait_for_timeout(600), pg.evaluate("document.querySelector('.boxes').innerText"))[-1]
+        ttext0 = show()
+        pg.evaluate("(n => [...document.querySelectorAll('.tabi')].find(x => x.textContent.includes(n)).querySelector('.pen').click())", vt)
+        pg.wait_for_selector('#etdlg[open]'); pg.click('#etdel')
+        if pg.evaluate("document.getElementById('etdel').textContent.includes('Its Text')"): pg.click('#etdel')
+        until(lambda: vt not in tabs(), 5000)
+        got = until(lambda: pg.evaluate("!!document.querySelector('#ix-toast.on .ix-tact')"), 5000)
+        pg.wait_for_timeout(800); pg.click('#ix-toast .ix-tact'); until(lambda: tabs() == t0, 5000); pg.wait_for_timeout(1500)
+        pg.reload(); wait_js(pg, "document.querySelectorAll('.tabi').length > 0", 20000); pg.wait_for_timeout(800)
+        ttext1 = show()
+        check('L35 Info: a deleted tab offers Undo, and Undo brings it back in its place with all its boxes and their text (still there after a reload)', got and tabs() == t0 and ttext1 == ttext0 and len(ttext0) > 20, (got, t0, tabs(), ttext0[:80], ttext1[:80]))
+
+        # 1.62.2: every switch on the Settings page keeps its size (44 x 26); the older .ix-tg switches had shrunk to a ring and a ball since 1.61.6
+        sw, bad = 0, []
+        for sec in ('general', 'nav', 'look', 'themes', 'colors', 'security', 'telegram', 'backup', 'health', 'domains', 'updates'):
+            pg.goto(s.base + '/web/settings/#' + sec); wait_js(pg, "!!document.querySelector('#ix-pc') && document.querySelector('#ix-pc').children.length > 0", 20000); pg.wait_for_timeout(500)
+            r = pg.evaluate("[...document.querySelectorAll('#ix-page .ix-tg input[type=checkbox], #ix-page input.ix-sw')].filter(e => e.offsetParent).map(e => [e.id || e.dataset.k || e.dataset.t || e.dataset.grp || '?', Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)])")
+            sw += len(r); bad += [(sec, x) for x in r if x[1] != 44 or x[2] != 26]
+        pg.goto(s.base + '/web/settings/#themes'); wait_js(pg, "!!document.getElementById('ix-pacc')", 20000)
+        pacc = pg.evaluate("(() => { const r = document.getElementById('ix-pacc').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()")
+        check('L38 every switch in Settings is 44 x 26, also the older ones (Use the Preset\'s Accent Color, Show the Bar on the Home Page, the Telegram and Backup switches)', sw >= 6 and not bad and pacc == [44, 26], (sw, bad[:6], pacc))
+
         # ---- phones: nothing wider than the screen ----
         ph = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=BROWSER != 'firefox', has_touch=True, storage_state=ctx.storage_state())
         q = ph.new_page(); q.on('pageerror', lambda e: errs.append('phone: ' + str(e)[:200]))
@@ -206,17 +245,40 @@ try:
         q.evaluate("(() => { const b = document.querySelector('#lock button'); if (b) b.click(); })()"); browser_unlock(q, PP, keep=True)
         until(lambda: 'red.png' in q.inner_text('#list'), 15000)
         q.locator('#list .row .nm[title="red.png"]').click(); q.wait_for_selector('#det:not([hidden])')
-        fp = q.evaluate("[document.documentElement.scrollWidth - innerWidth, Math.round(document.getElementById('det').getBoundingClientRect().height), getComputedStyle(document.getElementById('det')).overflowY]")
+        fp = q.evaluate("[Math.max(document.documentElement.scrollWidth, innerWidth) - 390, Math.round(document.getElementById('det').getBoundingClientRect().height), getComputedStyle(document.getElementById('det')).overflowY]")
         check('L25 phone, Files: nothing wider than the screen; the details sheet takes at most half the screen and scrolls inside', fp[0] <= 0 and fp[1] <= 844 // 2 + 2 and fp[2] == 'auto', fp)
         wide = []
         for sec in ('overview', 'general', 'nav', 'look', 'themes', 'colors', 'security', 'telegram', 'backup', 'health', 'domains', 'check', 'updates', 'files', 'changelog'):
             q.goto(s.base + '/web/settings/#' + sec); wait_js(q, "!!document.querySelector('#ix-pc') && document.querySelector('#ix-pc').children.length > 0", 20000); q.wait_for_timeout(300)
-            r = q.evaluate("[document.documentElement.scrollWidth - innerWidth, Math.max(0, ...[...document.querySelectorAll('.ix-subt button')].map(b => Math.round(b.getBoundingClientRect().right)))]")
+            r = q.evaluate("[Math.max(document.documentElement.scrollWidth, innerWidth) - 390, Math.max(0, ...[...document.querySelectorAll('.ix-subt button')].map(b => Math.round(b.getBoundingClientRect().right)))]")
             if r[0] > 0 or r[1] > 390:   # name what sticks out, so a failure in Firefox or WebKit (CI only) says where to look
                 r.append(q.evaluate("[...document.querySelectorAll('body *')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.right > innerWidth + 0.5; }).map(e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + String(e.className).trim().split(/\\s+/).slice(0, 2).join('.') + ' ' + Math.round(e.getBoundingClientRect().left) + '-' + Math.round(e.getBoundingClientRect().right)).slice(0, 5)"))
                 wide.append((sec, r))
         check('L26 phone, Settings: no section is wider than the screen, and every sub-tab is in view (they wrap)', not wide, wide)
-        check('L27 no page error', not errs, errs)
+        wide = []
+        for path, ready in (('/', "!!document.getElementById('settingsSheet')"), ('/web/links/', "!!document.querySelector('#grid')"), ('/web/info/', "!!document.querySelector('.boxes')"),
+                            ('/web/cards/', "!!document.querySelector('#list')"), ('/web/tasks/', "!!document.querySelector('#list')"), ('/web/tools/', "!!document.querySelector('#app, main, body')")):
+            q.goto(s.base + path); wait_js(q, ready, 20000)
+            if q.evaluate("!!document.querySelector('#ix-skp')"): browser_unlock(q, PP, keep=True)
+            q.wait_for_timeout(1200)
+            r = q.evaluate("[Math.max(document.documentElement.scrollWidth, innerWidth) - 390]")   # a wide page zooms a phone out, so innerWidth grows with it: compare with 390
+            if r[0] > 0:   # name what sticks out, so a failure in Firefox or WebKit (CI only) says where to look
+                r.append(q.evaluate("[...document.querySelectorAll('body *')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.right > 390.5; }).map(e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + String(e.className).trim().split(/\\s+/).slice(0, 2).join('.') + ' ' + Math.round(e.getBoundingClientRect().left) + '-' + Math.round(e.getBoundingClientRect().right)).slice(0, 5)"))
+                wide.append((path, r))
+        # the switches on a phone and in the light theme (1.62.5): the same size as on a computer
+        small, seen = [], set()
+        for theme in ('dark', 'light'):
+            tc = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=BROWSER != 'firefox', has_touch=True, storage_state=ctx.storage_state())   # one context per theme: the order of several init scripts is not defined
+            tc.add_init_script("try { localStorage.setItem('hub-theme', '%s'); } catch (e) {}" % theme); tq = tc.new_page()
+            for sec in ('look', 'themes', 'backup'):
+                tq.goto(s.base + '/web/settings/#' + sec); wait_js(tq, "!!document.querySelector('#ix-pc') && document.querySelector('#ix-pc').children.length > 0", 20000); tq.wait_for_timeout(500)
+                got = tq.evaluate("[document.documentElement.dataset.theme || '', ...[...document.querySelectorAll('#ix-page .ix-tg input[type=checkbox], #ix-page input.ix-sw')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height))]")
+                seen.add(got[0])
+                if len(got) < 2 or any(x != '44x26' for x in got[1:]): small.append((theme, sec, got))
+            tc.close()
+        check('L39 phone, dark and light: every switch in Settings is 44 x 26, in Look, Presets and Backup', not small and {'dark', 'light'} <= seen, (small, seen))
+        check('L36 phone, Home, Links, Info, Cards, Tasks and Tools: nothing is wider than the screen', not wide, wide)
+        check('L37 no page error', not errs, errs)
         b.close()
 finally:
     stop_all()

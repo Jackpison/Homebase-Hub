@@ -60,3 +60,27 @@ t('the other layout\'s media folder is gone (it was left empty)', !is_dir("$pub/
 hub_settle_layout();
 t('running it again changes nothing', (string)@file_get_contents("$pub/$here/brand/logo-ab12.png") === 'logo');
 @unlink($pub . '/' . HUB_LAYOUT_HERE['config']);
+
+// 1.62.5: the notes that ship in every zip (hub/docs/README.txt) name every page folder and every PHP library that is there
+$readme = (string)file_get_contents($site . '/web/hub/docs/README.txt');
+$pages = array_filter(scandir($site . '/web') ?: [], fn($d) => $d[0] !== '.' && $d !== 'hub' && is_dir($site . '/web/' . $d));
+$missing = array_filter($pages, fn($d) => strpos($readme, $d . '/') === false);
+t('README.txt names every page folder (' . implode(', ', $pages) . ')', !$missing, implode(', ', $missing));
+$libs = array_map(fn($f) => basename($f, '.php'), glob($site . '/web/hub/core/lib/*.php') ?: []);
+$libLine = '';
+foreach (explode("\n", $readme) as $l) if (strpos($l, 'PHP that other files load') !== false) $libLine = $l;
+$missing = array_filter($libs, fn($n) => !preg_match('/(?<![a-z])' . preg_quote($n, '/') . '(?![a-z])/', $libLine));
+t('...and every PHP library in hub/core/lib (' . implode(', ', $libs) . ')', !$missing, implode(', ', $missing));
+t('...and its first line names the pages the site has', strpos(explode("\n", $readme)[0], 'Tasks') !== false && strpos(explode("\n", $readme)[0], 'Files') !== false);
+
+// 1.62.6: boot.php was split; it loads the three new files, each is guarded against being opened directly, and the functions are all still there
+$boot = (string)file_get_contents($site . '/web/hub/core/lib/boot.php');
+$loads = [];
+foreach (['auth', 'fetch', 'settings'] as $part) {
+    $src = (string)file_get_contents($site . '/web/hub/core/lib/' . $part . '.php');
+    $loads[$part] = substr_count($boot, "require_once __DIR__ . '/$part.php';") === 1 && strpos($src, "if (!defined('HUB'))") !== false && strpos($src, 'declare(strict_types=1);') !== false;
+}
+t('boot.php loads auth.php, fetch.php and settings.php once each, and each refuses a direct request', !in_array(false, $loads, true), json_encode($loads));
+$have = ['hub_fetch' => 0, 'hub_settings' => 0, 'hub_tz' => 0, 'hub_totp_at' => 0, 'hub_csrf_ok' => 0, 'hub_act' => 0, 'hub_norm_vault' => 0, 'hub_with_lock' => 0, 'hub_dir' => 0];
+$missing = array_filter(array_keys($have), fn($f) => !function_exists($f));
+t('the functions of every part are there after boot.php has loaded', !$missing, implode(', ', $missing));

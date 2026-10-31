@@ -17,6 +17,13 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.62.8 | Behind the scenes only: the Cards, Tasks and Info scripts are now type-checked too. Nothing looks different |
+| 1.62.7 | Behind the scenes only: Links and Info share their "keep unlocked on this device" code and a colour check, and two more page scripts are type-checked. Nothing looks different |
+| 1.62.6 | Behind the scenes only: one safe way to save shared files, the core split into smaller parts, and shared page helpers. Nothing looks different |
+| 1.62.5 | A cleanup: unused styles and code removed, the notes in your zip brought up to date, and every picture of the website retaken |
+| 1.62.2 | Settings: the on and off switches that had shrunk to a ring and a ball are switches again |
+| 1.62.1 | Passkeys: Remove now tells you what it needs, where you can see it |
+| 1.62.0 | Undo in Info: a deleted box or tab comes back with its text, also in locked tabs |
 | 1.61.9 | Tools tidied (Image Converter tabs, four tools gone, sections you can move, a sharper recorder), one window frame and button shape on every page, Undo in Links and Cards |
 | 1.61.6 | Tidier Settings windows, Save Settings always in view, a Passkeys card, picture previews in the Files grid, phone fixes for Files and Settings |
 | 1.61.5 | A new Files page like Drive (menu, details panel, Starred, Recent), one new look for every Settings window, a shield key icon, a Saved note, Undo for Trash, Add to Calendar, Send Today's Tasks, switches and buttons in Tools |
@@ -93,6 +100,91 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.62.8
+
+### Behind the scenes
+
+Nothing on screen changes in this version.
+
+- The Cards, Tasks and Info page scripts are now checked for type slips, like Links, Home, Files and Import Bookmarks, so a later change that passes the wrong kind of value fails a check before it can ship.
+- In those three scripts the small function that shows the "Saving…" and "Saved" message was renamed, because its old name clashed with a name the browser already has. It does the same job.
+- The check now runs for six page scripts, each on its own.
+
+---
+
+## 1.62.7
+
+### Behind the scenes
+
+Nothing on screen changes in this version. Each page keeps its own look, its own tab icons and its own way of moving tabs.
+
+- Links and Info now use one shared piece of code for "Keep unlocked on this device" (the switch, the kept key, and opening your encrypted tabs right after you log in), instead of two copies.
+- Both pages check a colour like `#d9a85b` with the same shared function.
+- The Links and Home page scripts are now type-checked, like Files and Import Bookmarks.
+- New tests cover the shared unlock code and the shared colour check.
+
+---
+
+## 1.62.6
+
+### Behind the scenes
+
+Nothing on screen changes in this version. The code underneath is tidier.
+
+- Every file the site saves while two things might write at once (Tasks, Files, Home, Links visits, passkeys, notifications, approvals, activity, backups) now uses one shared way to wait its turn, instead of ten copies of it.
+- The core file `boot.php` is split into four smaller files: `boot`, `auth` (login, sessions, codes), `fetch` (safe downloads) and `settings` (site settings, time zone, alerts).
+- Home, Links, Info, Cards, Tasks and Files use one shared text-escaping and fetching helper from the shell instead of their own copies.
+- The Import Bookmarks script is now type-checked with the Files scripts.
+- New tests cover the lock helper, the split files and the shared helpers.
+
+---
+
+## 1.62.5
+
+### Cleaner code
+
+- **Unused styles and code are gone.** About twenty style rules that no page used, two unused settings in the code, and a folder-removal routine that existed twice are removed. Nothing changes on screen.
+- **The notes in your zip are up to date.** `README.txt` now names Tasks and Files, lists the libraries, and describes the four Backup & Restore tabs instead of a menu that was never built.
+- **A new check keeps it tidy:** a test fails when a function, a setting or a style is left that nothing uses.
+
+### Website
+
+- Every screenshot on the website was retaken from the current app, including the Cards, Tasks, Links and Info Settings windows, Colors and Backup.
+
+---
+
+## 1.62.2
+
+### Settings
+
+- **The on and off switches are switches again.** In Settings, many switches (Use the Preset's Accent Color, Show the Bar on the Home Page, the Telegram, Backup and Updates switches, and more) had shrunk to a small ring and a ball since version 1.61.6. They work as before and now look right.
+
+---
+
+## 1.62.1
+
+### Passkeys
+
+- **Remove a passkey now shows what is wrong.** Remove needs your website password, typed in the box below the list. Before, every message about it (no password typed, wrong password) appeared only in that box, out of sight, so it looked as if nothing happened. Now the message also shows at the top of the page, and with no password typed the page scrolls to the password box.
+- If passkeys exist but adding one is not available (for example no secure connection), the password box is still shown so you can remove them.
+
+---
+
+## 1.62.0
+
+### Info: Undo
+
+- **Undo after you delete a box or a tab.** A message offers **Undo** for 7 seconds. It puts the box back in its place with its text, or the tab back with all its boxes. Before this, a deleted box could only come back from an earlier version in Backup.
+- **Locked tabs work too.** The text goes back exactly as it was, still locked. The server never sees your passphrase, and it refuses to put readable text into a locked tab.
+- If the tab was changed on another device, or has no room left, Undo tells you so and changes nothing.
+
+### Behind the scenes
+
+- Links, Cards, Files and Info now share one Undo message. Nothing changes on screen.
+- A page change that is cut short no longer causes a harmless error in the browser's log.
 
 ---
 

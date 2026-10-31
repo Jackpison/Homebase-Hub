@@ -57,8 +57,8 @@ okbody = '\n'.join(cij.get('ci-ok', []))
 m = re.search(r'needs:\s*\[([^\]]*)\]', okbody)
 check('W8 ci-ok needs every other CI job and runs even when one failed (if: always())', m and sorted(x.strip() for x in m.group(1).split(',')) == sorted(others) and 'if: always()' in okbody, (m and m.group(1), others))
 gated = [j for j in others if "if: needs.changes.outputs.code == 'true'" in '\n'.join(cij[j])]
-check('W9 on a docs-only change only the slow jobs skip; changes and build always run', sorted(gated) == ['apache', 'browsers', 'server'] and "if: needs.changes.outputs.app == 'true'" in '\n'.join(cij['visual']), gated)
-check('W10 browsers install in named steps, the Ubuntu packages with a time limit and retries (no --with-deps in one step)', '--with-deps' not in ci and ci.count('playwright install-deps') == 3 and ci.count('for i in 1 2 3') == 3)
+check('W9 on a docs-only change only the slow jobs skip; changes and build always run', sorted(gated) == ['apache', 'browsers', 'server'], gated)
+check('W10 browsers install in named steps, the Ubuntu packages with a time limit and retries (no --with-deps in one step)', '--with-deps' not in ci and ci.count('playwright install-deps') == 2 and ci.count('for i in 1 2 3') == 2)
 mt = open(os.path.join(ROOT, '.github', 'workflows', 'maintenance.yml'), encoding='utf-8').read()
 trig = mt[mt.index('\non:'):mt.index('\npermissions:')]
 pushes = [l for l in mt.split('\n') if 'git push' in l]
@@ -70,5 +70,38 @@ check('W12 the weekly check also tries the next PHP version (development build) 
 cs = open(os.path.join(ROOT, '.github', 'workflows', 'code-scanning.yml'), encoding='utf-8').read()
 check('W13 CodeQL and Semgrep run on every push to main and every pull request, and weekly; a Semgrep finding fails the run', all(x in cs for x in ('push:', 'pull_request:', 'schedule:', 'github/codeql-action/analyze@', 'semgrep scan', '--error', 'security-events: write')))
 check('W14 CI runs the JavaScript type check', 'npx tsc -p tsconfig.json' in ci)
+bj = '\n'.join(cij['browsers'])
+ci_code = '\n'.join(l.split('   #')[0] for l in ci.split('\n') if not l.strip().startswith('#'))   # the comments may say Firefox
+check('W15 CI runs the browser tests in Chromium and WebKit, each in two halves (pages, tools), side by side; Firefox and the visual report job are not in CI',
+      'browser: [chromium, webkit]' in bj and 'part: [pages, tools]' in bj and not re.search(r'firefox', ci_code, re.I) and 'visual' not in cij,
+      [x for x in ('firefox', 'visual') if x in ci_code.lower() or x in cij])
+ff = open(os.path.join(ROOT, '.github', 'workflows', 'firefox-check.yml'), encoding='utf-8').read()
+check('W16 Firefox runs on the 1st and 15th and by hand, runs the page tests and the accessibility check, and reports a failure in its own issue (label browsers)',
+      "cron: '41 5 1,15 * *'" in ff and 'workflow_dispatch:' in ff and 'BROWSER: firefox' in ff and 'settings_look' in ff and 'a11y_test' in ff and 'website_test' in ff and '--label browsers' in ff
+      and 'issues: write' in ff and 'timeout-minutes:' in ff and 'permissions: {}' in ff and not re.search(r'pull_request|push:', ff))
+check('W17 CI runs the secret check', 'tests/repo/secrets_test.py' in ci)
+check('W18 several browser tests run at once through run_parallel.py, and only the slow-phone test (it measures time) runs alone (-j 1)',
+      bj.count('tests/lib/run_parallel.py -j 3') == 2 and bj.count('tests/lib/run_parallel.py -j 2') == 2 and 'run_parallel.py -j 1 "slow phone|' in bj and 'speed_test' not in bj.replace('run_parallel.py -j 1 "slow phone|tests/browser/speed_test.py', '') and 'tests/repo/parallel_test.py' in ci)
+check('W19 CI lints the Python (ruff, pinned, rules in ruff.toml) and the build job reads enough history for the commit-message secret check',
+      'ruff==' in ci and '/tmp/rf/bin/ruff check' in ci and os.path.isfile(os.path.join(ROOT, 'ruff.toml')) and re.search(r'fetch-depth: 50', '\n'.join(cij['build'])))
+bad_names = []
+for f in FILES:
+    for i, line in enumerate(open(f, encoding='utf-8').read().split('\n')):
+        m = re.match(r'^\s*(?:-\s+)?name:\s+(.*)$', line)
+        if m and m.group(1)[:1] not in ('"', "'") and re.search(r':(\s|$)|\s#', m.group(1)): bad_names.append('%s:%d' % (os.path.basename(f), i + 1))
+check('W20 no unquoted step or job name holds a colon and a space (or " #"): YAML reads that as a new key or a comment and CI does not start', not bad_names, bad_names)
+loose = []
+for f in FILES:
+    for i, line in enumerate(open(f, encoding='utf-8').read().split('\n')):
+        m = re.match(r'^\s*runs-on:\s*(\S+)', line)
+        if m and m.group(1) != ('ubuntu-latest' if os.path.basename(f) == 'weekly-check.yml' else 'ubuntu-24.04'): loose.append('%s:%d %s' % (os.path.basename(f), i + 1, m.group(1)))
+check('W21 every job runs on ubuntu-24.04; only the weekly check uses ubuntu-latest, as the canary for the next move of that label', not loose and wk.count('runs-on: ubuntu-latest') >= 2, loose)
+check('W22 CI runs actionlint, downloaded at a fixed version and checked against its SHA-256 before it runs',
+      re.search(r'actionlint/releases/download/v[0-9.]+/actionlint_[0-9.]+_linux_amd64\.tar\.gz', ci) and re.search(r'echo "[0-9a-f]{64}  actionlint\.tar\.gz" \| sha256sum -c -', ci) and './actionlint' in ci)
+other = ''.join(open(f, encoding='utf-8').read() for f in FILES if not f.endswith('release.yml'))
+check('W23 the release gives the zip a signed build note (attestation), in a step that cannot stop the release, and no other workflow can write attestations (Pages needs id-token for its own deploy)',
+      'actions/attest-build-provenance@' in rel and re.search(r'attest-build-provenance@[0-9a-f]{40}[^\n]*\n\s+with:\s*\n\s+subject-path: build/site-update-\*\.zip', rel) and re.search(r'continue-on-error: true\n\s+uses: actions/attest-build-provenance', rel)
+      and 'id-token: write' in rel and 'attestations: write' in rel and 'attestations' not in other)
+check('W24 CI runs the dead-code check', 'tests/repo/dead_code_test.py' in ci)
 print('\n%d/%d passed' % (sum(res), len(res)))
 sys.exit(0 if all(res) else 1)

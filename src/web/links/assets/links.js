@@ -6,25 +6,28 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License (the LICENSE file) for more details.
  */
+// @ts-check
 (() => {
 const API = 'api.php';
 const MAX_TABS = 6, COLS = 4;
 const DEFAULT_COLORS = { dark: { bg: '#1a1a1a', accent: '#d9a85b' }, light: { bg: '#f4f4f5', accent: '#a5701c' } };
 // ribbon and the 4 column colors follow the accent until they're set on their own
 // [key, label, min, max, default] in px
+/** @type {[string, string, number, number, number][]} */
 const SIZE_KEYS = [['tab', 'Tabs', 14, 32, 20], ['cat', 'Categories', 11, 22, 14], ['link', 'Links', 12, 22, 15]];
 function sizesFor(s) {
   const out = {}, old = parseInt(s && s.fontSize, 10); // "fontSize" came from version 5/6
   const legacy = old >= 12 && old <= 20 ? { tab: Math.round(old * 1.35), cat: Math.round(old * .93), link: old } : null;
   for (const [k, , min, max, def] of SIZE_KEYS) {
-    const v = parseInt(s && s.sizes && s.sizes[k], 10);
-    out[k] = v >= min && v <= max ? v : legacy ? Math.min(max, Math.max(min, legacy[k])) : def;
+    const v = parseInt(s && s.sizes && s.sizes[k], 10), lg = /** @type {any} */ (legacy);
+    out[k] = v >= min && v <= max ? v : legacy ? Math.min(max, Math.max(min, lg[k])) : def;
   }
   return out;
 }
 const COLOR_KEYS = [['bg', 'Background'], ['accent', 'Accent (Buttons)'], ['ribbon', 'Tab Ribbon'],
   ['c0', 'Column 1'], ['c1', 'Column 2'], ['c2', 'Column 3'], ['c3', 'Column 4']];
 const S = { data: { tabs: [], settings: {} }, auth: false, setup: false, locked: false, rev: '', editing: false, q: '', tab: null };
+/** @type {(s: string) => any} */   // (any: the page knows which element each id is)
 const $ = s => document.querySelector(s);
 const root = document.documentElement;
 
@@ -52,7 +55,7 @@ const mediaUrl = u => /^icons\//i.test(u) ? '../hub/media/links/' + u : u;
 function host(u) { try { return new URL(safeUrl(u), location.href).hostname; } catch { return ''; } }
 const uid = () => Math.random().toString(36).slice(2, 9);
 const isWeb = u => /^https?:/i.test(u || '');
-const isHex = v => /^#[0-9a-f]{6}$/i.test(v || '');
+const isHex = HUB.isHex;
 // Full name on hover, only for names cut off with "..."
 const tip = document.body.appendChild(document.createElement('div'));
 tip.className = 'tip'; tip.setAttribute('aria-hidden', 'true');   // repeats the link's own name, which screen readers already read
@@ -63,7 +66,7 @@ function hideTip() {
   tipFor = null;
 }
 document.addEventListener('mouseover', e => {
-  const el = e.target.closest && e.target.closest('#grid a.main, #grid .cat-head h2, #tabs a.tab');
+  const tg = /** @type {Element} */ (e.target), el = /** @type {HTMLAnchorElement | null} */ (tg.closest && tg.closest('#grid a.main, #grid .cat-head h2, #tabs a.tab'));
   if (el === tipFor) return;
   hideTip();
   if (!el || document.body.classList.contains('dragging')) return;
@@ -88,7 +91,7 @@ document.addEventListener('pointerdown', hideTip);
 
 const toast = (msg, bad, sticky) => { if (window.HUB) HUB.toast(msg, bad, sticky); };   // the site's one message box (shell.js)
 // (1.61.9) after a delete: the message offers Undo for 7 seconds, which puts it back where it was and saves again
-const undoable = (msg, undo) => { if (window.HUB) HUB.toast(msg, false, false, { label: 'Undo', run: undo }); };
+const undoable = (msg, undo) => { if (window.HUB) HUB.undo(msg, undo); };
 const RIBBON = '<path d="M3 0h14a2 2 0 0 1 2 2v19.2a.6.6 0 0 1-.95.49L10 16.5l-8.05 5.19A.6.6 0 0 1 1 21.2V2a2 2 0 0 1 2-2z"/>';
 const ribbon = outline => h('span', { 'aria-hidden': 'true', html:
   `<svg viewBox="0 0 20 22" ${outline ? 'fill="none" stroke="currentColor" stroke-width="2"' : 'fill="currentColor"'}>${RIBBON}</svg>` }).firstChild;
@@ -214,16 +217,15 @@ $('#themeBtn').onclick = () => {
 };
 
 /* ---------- API ---------- */
-const HF=(u,o)=>window.HUB?HUB.fetch(u,o):fetch(u,o);   // the site's fetch: longer timeout and a quiet retry on slow hosts
+const HF = HUB.fetch;   // the site's fetch: longer timeout and a quiet retry on slow hosts
 /* ---------- encrypted tabs ----------
    An encrypted tab is stored as "enc1:" + base64(iv + AES-256-GCM ciphertext) of its categories (links, notes, icons), made here in the
    browser. The key is random; the server only keeps it wrapped with a key made from your encryption passphrase (PBKDF2-SHA256, 600,000 rounds),
    so the server, its earlier versions and backup files cannot read the tab. The open key lives in this page's memory, and (so a reload
    doesn't ask again) in this browser's IndexedDB under a device key that can't be read out; logging out or Lock deletes it. */
 const V = window.HubVault, CAN_ENC = V.ok();   // the shared encryption (shell.js, section 14)
-const KEEPK = 'links-keep';   // "keep unlocked on this device": on unless turned off in the unlock box
-const keepOn = () => { try { return localStorage.getItem(KEEPK) !== '0'; } catch { return true; } };
-const setKeep = on => { try { on ? localStorage.removeItem(KEEPK) : localStorage.setItem(KEEPK, '0'); } catch {} };
+const keeper = V.keeper('links', 'links-keep', false);   // "keep unlocked on this device": on unless turned off in the unlock box
+const keepOn = keeper.on, setKeep = keeper.set;
 let KEY = null;
 const b64 = V.b64;
 const vault = () => (S.data.settings && S.data.settings.vault && S.data.settings.vault.wrap) ? S.data.settings.vault : null;
@@ -233,9 +235,7 @@ const useKey = raw => V.useKey(raw);
 const seal = text => V.seal(KEY, text);
 const unseal = s => V.unseal(KEY, s);
 // "Keep unlocked on this device": the same IndexedDB Info uses (its own record), deleted when you log out or press Lock.
-const devSave = raw => V.devSave('links', raw);
-const devLoad = () => V.devLoad('links');
-const devClear = () => V.devForget('links');
+const devSave = keeper.save, devLoad = keeper.load, devClear = keeper.clear;
 // What the server sent: tabs with "enc" become locked tabs (marked at once, so the page can draw; their text is opened afterwards).
 function markEnc() {
   for (const t of S.data.tabs) {
@@ -289,14 +289,7 @@ async function lockNow() {
   render(); toast('Encrypted tabs are locked');
 }
 // Just logged in: the password was typed, so the key is opened right away and kept for this browser (the page reloads next).
-async function unlockAfterLogin(pw) {
-  if (!pw || !CAN_ENC || !keepOn()) return;
-  try {
-    const j = await api('get'), v = j.data && j.data.settings && j.data.settings.vault;
-    if (!v || !v.login) return;
-    const raw = await unwrapKey(v, pw); if (raw) { await devSave(raw); raw.fill(0); }
-  } catch {}
-}
+const unlockAfterLogin = pw => keeper.afterLogin(pw, async () => { const j = await api('get'); return j.data && j.data.settings && j.data.settings.vault; });
 // Icons of an encrypted tab travel inside its encrypted text (a file in icons/ is named after the site and readable by the server).
 let embeddedAny = false;   // icons were swapped for embedded copies: the page must redraw (the old files are deleted by the server)
 async function embedIcons(t) {
@@ -381,7 +374,7 @@ async function api(action, body) {
   };
   const r = await HF(`${API}?action=${action}&t=${Date.now()}`, { credentials: 'same-origin', ...opt });
   let j = {}; try { j = await r.json(); } catch {}
-  if (!r.ok) { const e = new Error(j.error || `Request failed (${r.status})`); e.status = r.status; e.data = j; throw e; }
+  if (!r.ok) { const e = /** @type {any} */ (new Error(j.error || `Request failed (${r.status})`)); e.status = r.status; e.data = j; throw e; }
   return j;
 }
 function pickTab() {
@@ -399,7 +392,7 @@ function paintFromCache() {
 async function load() {
   let j;
   try {
-    const early = window.__bmGet ? await window.__bmGet : null; window.__bmGet = null;   // used once: later reloads ask the server again
+    const w = /** @type {any} */ (window), early = w.__bmGet ? await w.__bmGet : null; w.__bmGet = null;   // used once: later reloads ask the server again
     j = early && early.r.ok && early.j && early.j.data ? early.j : await api('get');
   }
   catch (e) {
@@ -542,7 +535,7 @@ function openIconDlg() {
 $('#iconGo').onclick = async e => {
   e.preventDefault();
   if (bulkRunning) return;
-  const mode = document.querySelector('input[name=iconMode]:checked').value;
+  const mode = /** @type {HTMLInputElement} */ (document.querySelector('input[name=iconMode]:checked')).value;
   $('#iconGo').disabled = true; $('#iconProg').hidden = false; $('#iconBar').style.width = '0%'; $('#iconStat').textContent = 'Starting…';
   const n = await fetchIcons(mode, false, (d, t) => { $('#iconBar').style.width = Math.round(d / t * 100) + '%'; $('#iconStat').textContent = `Fetching icons: ${d} of ${t}`; });
   $('#iconGo').disabled = false;
@@ -571,7 +564,7 @@ function openImport() {
   if (!S.auth) return toast('Log in to import bookmarks.', true);
   importer ||= new Promise((ok, no) => {
     const s = document.createElement('script');
-    s.src = 'assets/links-import.js?v=1.61.9';
+    s.src = 'assets/links-import.js?v=1.62.8';
     s.onload = () => window.LinksImport ? ok(window.LinksImport) : no(new Error('The importer did not start.'));
     s.onerror = () => no(new Error('Could not load the importer. Check your connection and try again.'));
     document.head.append(s);
@@ -760,15 +753,15 @@ function countVisit(a) {
     .then(r => r.json()).then(j => {
       if (!j || !j.counted || !S.auth || !j.count) return;
       S.visits[url] = j.count;
-      document.querySelectorAll('a.main[data-u]').forEach(m => {
+      document.querySelectorAll('a.main[data-u]').forEach((/** @type {HTMLElement} */ m) => {
         if (m.dataset.u !== url) return;
         const row = m.closest('.row'), old = row.querySelector('.vc'), b = visitBadge(url);
         if (old) old.remove(); if (b) { const c = row.querySelector('.ctrl'); c ? row.insertBefore(b, c) : row.append(b); }
       });
     }).catch(() => {});
 }
-document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('.links a[data-u]'); if (a) countVisit(a); });
-document.addEventListener('auxclick', e => { if (e.button !== 1) return; const a = e.target.closest && e.target.closest('.links a[data-u]'); if (a) countVisit(a); });   // the middle button opens a new tab
+document.addEventListener('click', e => { const tg = /** @type {Element} */ (e.target), a = tg.closest && tg.closest('.links a[data-u]'); if (a) countVisit(a); });
+document.addEventListener('auxclick', e => { if (e.button !== 1) return; const tg = /** @type {Element} */ (e.target), a = tg.closest && tg.closest('.links a[data-u]'); if (a) countVisit(a); });   // the middle button opens a new tab
 
 function render() {
   if (drag && drag.started && !drag.allowRender) return; // redraw after the drop instead
@@ -820,7 +813,7 @@ function render() {
   if (!q && !cur.categories.length) grid.append(h('div', { class: 'nores first' },
     h('b', {}, S.editing ? 'This tab has no categories yet' : 'This tab is empty'),
     h('span', {}, S.editing ? 'Add one to any column below.' : 'Add a category, then your first links.'),
-    S.auth && !S.editing ? h('button', { class: 'btn primary', type: 'button', onclick: () => { const t = document.querySelector('[data-hub=toggle]'); if (t) t.click(); } }, 'Add Your First Links') : null));
+    S.auth && !S.editing ? h('button', { class: 'btn primary', type: 'button', onclick: () => { const t = /** @type {HTMLElement} */ (document.querySelector('[data-hub=toggle]')); if (t) t.click(); } }, 'Add Your First Links') : null));
   grid.append(board);
 }
 let lastCols = visibleCols();
@@ -1147,21 +1140,21 @@ for (const m of ['dark', 'light']) {
       h('input', { type: 'text', 'data-k': `${m}.${k}`, maxlength: 7, 'aria-label': `${m} ${label} hex` })),
     h('button', { type: 'button', class: 'crst', 'data-rst': `${m}.${k}`, title: 'Back to the default (follows the accent)', 'aria-label': `Reset ${label}` }, '↺')));
 }
-const colorInputs = () => [...document.querySelectorAll('#colorDlg input[data-k]')];
+const colorInputs = () => /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('#colorDlg input[data-k]')]);
 function fillColorInputs() {
   colorInputs().forEach(inp => { if (inp === document.activeElement && inp.type === 'text') return; const [m, k] = inp.dataset.k.split('.'); inp.value = colorsFor(m, draft)[k]; });
-  document.querySelectorAll('#colorDlg [data-p]').forEach(el => { const [m, k] = el.dataset.p.split('.'); el.style.color = colorsFor(m, draft)[k]; });
-  document.querySelectorAll('#colorDlg [data-rst]').forEach(b => { const [m, k] = b.dataset.rst.split('.'); b.style.visibility = draft[m] && isHex(draft[m][k]) ? 'visible' : 'hidden'; });
+  document.querySelectorAll('#colorDlg [data-p]').forEach((/** @type {HTMLElement} */ el) => { const [m, k] = el.dataset.p.split('.'); el.style.color = colorsFor(m, draft)[k]; });
+  document.querySelectorAll('#colorDlg [data-rst]').forEach((/** @type {HTMLElement} */ b) => { const [m, k] = b.dataset.rst.split('.'); b.style.visibility = draft[m] && isHex(draft[m][k]) ? 'visible' : 'hidden'; });
 }
 // one mode at a time: the one the page shows now first
 function colorMode(m) {
-  document.querySelectorAll('#colorDlg [data-cm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cm === m ? 'true' : 'false'));
-  document.querySelectorAll('#colorDlg .cpanel').forEach(p => { p.hidden = p.dataset.m !== m; });
+  document.querySelectorAll('#colorDlg [data-cm]').forEach((/** @type {HTMLElement} */ b) => b.setAttribute('aria-pressed', b.dataset.cm === m ? 'true' : 'false'));
+  document.querySelectorAll('#colorDlg .cpanel').forEach((/** @type {HTMLElement} */ p) => { p.hidden = p.dataset.m !== m; });
   $('#colorDlg').dataset.mode = m;
 }
-document.querySelectorAll('#colorDlg [data-cm]').forEach(b => b.onclick = () => colorMode(b.dataset.cm));
-document.querySelectorAll('#colorDlg [data-rst]').forEach(b => b.onclick = () => { const [m, k] = b.dataset.rst.split('.'); if (draft[m]) delete draft[m][k]; fillColorInputs(); applyLook(draft); });
-document.querySelectorAll('#colorDlg [data-same]').forEach(b => b.onclick = () => {
+document.querySelectorAll('#colorDlg [data-cm]').forEach((/** @type {HTMLElement} */ b) => b.onclick = () => colorMode(b.dataset.cm));
+document.querySelectorAll('#colorDlg [data-rst]').forEach((/** @type {HTMLElement} */ b) => b.onclick = () => { const [m, k] = b.dataset.rst.split('.'); if (draft[m]) delete draft[m][k]; fillColorInputs(); applyLook(draft); });
+document.querySelectorAll('#colorDlg [data-same]').forEach((/** @type {HTMLElement} */ b) => b.onclick = () => {
   const m = b.dataset.same, c0 = colorsFor(m, draft).c0; draft[m] ||= {};
   for (const k of ['c0', 'c1', 'c2', 'c3']) draft[m][k] = c0;
   fillColorInputs(); applyLook(draft);

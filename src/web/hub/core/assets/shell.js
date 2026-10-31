@@ -7,7 +7,7 @@
  * See the GNU General Public License (the LICENSE file) for more details.
  */
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.61.9" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.62.8" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
@@ -79,6 +79,7 @@
   /* the theme button shows what it switches to: a sun in dark mode, a moon in light mode; its tooltip says the same */
   function themeIcon() { return svg(themeNow() === 'light' ? ICON.moon : ICON.sun); }
   var svg = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+  var isHex = function (v) { return /^#[0-9a-f]{6}$/i.test(v || ''); };   // a color like #d9a85b (also shared as HUB.isHex)
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var ls = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
              set: function (k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
@@ -88,6 +89,9 @@
   ['pagereveal', 'pageswap'].forEach(function (ev) {
     addEventListener(ev, function (e) { var vt = e.viewTransition; if (vt) [vt.ready, vt.finished, vt.updateCallbackDone].forEach(function (p) { if (p && p.catch) p.catch(function () {}); }); });
   });
+  // The same cut-short glide can reject after this script loaded (a slow computer, or a page that was already shown). Only that one message is
+  // let through quietly; every other rejection stays a page error.
+  addEventListener('unhandledrejection', function (e) { var m = e.reason && e.reason.message; if (typeof m === 'string' && /^Transition was aborted|Skipped ViewTransition/.test(m)) e.preventDefault(); });
   /* The tabs as you set them: [id, name, address, icon, hidden], in your order. Pages added later appear at their default place. */
   function pageList(st) {
     st = st || S;
@@ -161,7 +165,7 @@
     ['dark', 'light'].forEach(function (m) {
       var set = c[m] || {}, byScope = {};
       COLOR_KEYS.forEach(function (k) {
-        var v = set[k[0]]; if (!/^#[0-9a-f]{6}$/i.test(v || '')) return;
+        var v = set[k[0]]; if (!isHex(v)) return;
         Object.keys(COLOR_VARS[k[0]]).forEach(function (scope) {
           (byScope[scope] = byScope[scope] || []).push.apply(byScope[scope], COLOR_VARS[k[0]][scope].map(function (n) { return n + ':' + v + '!important'; }));
         });
@@ -175,7 +179,7 @@
     var pg = c.pg || {};
     PG_APPS.forEach(function (a) {
       ['dark', 'light'].forEach(function (m) {
-        var v = pg[a[0]] && pg[a[0]][m]; if (!/^#[0-9a-f]{6}$/i.test(v || '')) return;
+        var v = pg[a[0]] && pg[a[0]][m]; if (!isHex(v)) return;
         css += 'html[data-theme="' + m + '"][data-ix-app="' + a[0] + '"][data-ix-app][data-ix-app][data-ix-app]{' + COLOR_VARS.bg[a[0]].map(function (n) { return n + ':' + v + '!important'; }).join(';') + '}\n';
       });
     });
@@ -1482,8 +1486,8 @@
   }
 
   window.HUB = {
-    app: APP, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, theme: themeNow, setTheme: setTheme,
-    isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, fetch: hubFetch,
+    app: APP, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, undo: function (msg, run) { toast(msg, false, false, { label: 'Undo', run: run }); }, theme: themeNow, setTheme: setTheme,
+    isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, fetch: hubFetch, esc: esc, isHex: isHex,
     bufB64u: bufB64u, b64uBuf: b64uBuf, bookmarksHtml: bookmarksHtml,   // (1.61.0) for the passkey screens of Settings
     api: api,   // (1.60) the core API with the security token, for pages without their own (Tools' presets)
     mountSettings: function (host, hash) { return adminJs().then(function (m) { m.mount(host, hash); }); },   // the Settings page hands its element to the admin part
@@ -1590,7 +1594,28 @@
   }
   function devForget(name) { return devOp('readwrite', function (st) { return st.delete(name); }).catch(function () {}); }
   function devDropAll() { try { indexedDB.deleteDatabase('hub-vault'); } catch (e) {} }
-  window.HubVault = { ENC: ENC, ok: ok, b64: b64, ub64: ub64, rnd: rnd, isEnc: isEnc, kek: kek, wrap: wrap, unwrapOne: unwrapOne, unwrap: unwrap, normRec: normRec,
+  /* "Keep unlocked on this device" for one page (Links, Info): whether it is on (a switch kept in localStorage, on unless turned off),
+     the kept key, and opening the tabs right after a login. dropAll: forgetting the key deletes every page's kept key, not only this one. */
+  function keeper(name, switchKey, dropAll) {
+    function on() { try { return localStorage.getItem(switchKey) !== '0'; } catch (e) { return true; } }
+    function clear() { return dropAll ? devDropAll() : devForget(name); }
+    return {
+      on: on,
+      set: function (v) { try { v ? localStorage.removeItem(switchKey) : localStorage.setItem(switchKey, '0'); } catch (e) {} },
+      save: function (raw) { return devSave(name, raw); },
+      load: function () { return devLoad(name); },
+      clear: clear,
+      // Just logged in: the password was typed, so a key that uses it is opened and kept right away. getVault() gives the stored vault record.
+      afterLogin: function (pw, getVault) {
+        if (!pw || !ok() || !on()) return Promise.resolve();
+        return Promise.resolve().then(getVault).then(function (v) {
+          if (!v || !v.login) return;
+          return unwrap(v, pw).then(function (raw) { if (raw) return devSave(name, raw).then(function () { raw.fill(0); }); });
+        }).catch(function () {});
+      }
+    };
+  }
+  window.HubVault = { keeper: keeper, ENC: ENC, ok: ok, b64: b64, ub64: ub64, rnd: rnd, isEnc: isEnc, kek: kek, wrap: wrap, unwrapOne: unwrapOne, unwrap: unwrap, normRec: normRec,
     useKey: useKey, seal: seal, unseal: unseal, openDeep: openDeep, devSave: devSave, devLoad: devLoad, devForget: devForget, devDropAll: devDropAll };
 })();
 

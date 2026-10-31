@@ -35,7 +35,7 @@ This file is for anyone changing the code, people and AI tools alike. Read it be
 ```
 npm ci --ignore-scripts
 npx eslint src tools-app
-npx tsc -p tsconfig.json && python3 tests/repo/tscheck_test.py
+npx tsc -p tsconfig.json && npx tsc -p tsconfig.links.json && npx tsc -p tsconfig.home.json && npx tsc -p tsconfig.cards.json && npx tsc -p tsconfig.tasks.json && npx tsc -p tsconfig.info.json && python3 tests/repo/tscheck_test.py
 php tests/unit/run.php
 python3 scripts/release.py --check
 python3 tests/repo/release_test.py
@@ -48,6 +48,9 @@ curl -fsSL -o phpstan.phar https://github.com/phpstan/phpstan/releases/download/
 echo "48caad125554d6b416159db71dd7fd890295ba1a24b3650b49e32752e24fd6a0  phpstan.phar" | sha256sum -c -
 php -d memory_limit=1G phpstan.phar analyse -c tests/repo/phpstan.neon --no-progress
 python3 tests/repo/check_libraries.py
+pip install ruff==0.14.0 && ruff check                              # Python lint for tests/ and scripts/ (rules in ruff.toml)
+python3 tests/repo/secrets_test.py                                   # no token or key in any file or in the last 50 commit messages
+python3 tests/repo/dead_code_test.py                                 # no PHP function or constant, JavaScript function or CSS class that nothing uses
 python3 scripts/build.py
 python3 scripts/make-site.py --no-guide
 python3 tests/server/update_test.py build/site-update-X.Y.Z.zip <previous release zip> <an older release zip>
@@ -62,11 +65,11 @@ python3 tests/browser/a11y_test.py build/site-update-X.Y.Z.zip
 for t in encrypt files lock tabs_lock settings_ui settings_look passkey share speed; do python3 tests/browser/${t}_test.py build/site-update-X.Y.Z.zip; done   # passkey, share and speed run in Chromium only
 python3 tests/server/files_test.py build/site-update-X.Y.Z.zip
 python3 tests/browser/website_test.py build/site            # after python3 scripts/make-site.py --no-guide
-python3 tests/browser/visual_compare.py build/site-update-X.Y.Z.zip <previous release zip> build/visual   # a report of what changed on screen
+python3 tests/browser/visual_compare.py build/site-update-X.Y.Z.zip <previous release zip> build/visual   # optional: a report of what changed on screen (CI no longer makes it)
 sudo sh tests/server/apache_setup.sh build/site-update-X.Y.Z.zip && python3 tests/server/apache_test.py
 ```
 
-All of them must pass. `python3 tests/run_all.py build/site-update-X.Y.Z.zip` runs them one after another with one summary table (`--quick`: lint, unit, repo and server checks only, for small changes; `--apache` adds the Apache test). CI runs the same checks on every pull request and on every push to `main`, the browser tests also on Firefox and WebKit (`--browser firefox|webkit`), and the accessibility check also on Firefox. On a docs-only change CI skips the slow jobs; `ci-ok` sums up every job.
+All of them must pass. `python3 tests/run_all.py build/site-update-X.Y.Z.zip` runs them one after another with one summary table (`--quick`: lint, unit, repo and server checks only, for small changes; `--apache` adds the Apache test). CI runs the same checks on every pull request and on every push to `main`, with the browser tests in Chromium and WebKit, each in two halves side by side and several tests at once inside a half (`tests/lib/run_parallel.py`). Firefox runs on the 1st and 15th in `firefox-check.yml` (`--browser firefox` runs it by hand, and Actions > Firefox check > Run workflow starts it); run it before a release that changed layout or windows. On a docs-only change CI skips the slow jobs; `ci-ok` sums up every job.
 
 ## Release checklist
 

@@ -55,7 +55,7 @@ const STARTER = [
     ['file' => 'abstract.webp',      'type' => 'image', 'credit' => 'Photo from Unsplash', 'poster' => ''],
     ['file' => 'forest-lake.jpg',    'type' => 'image', 'credit' => 'Photo from Unsplash', 'poster' => ''],
 ];
-const THEMES = ['starter', 'online'];   // and "t:<id>" for a theme you made from your uploads
+// Themes: 'starter', 'online', and "t:<id>" for a theme you made from your uploads.
 const MAX_THEMES = 8;
 const MAX_THEME_ITEMS = 60;
 
@@ -925,15 +925,13 @@ function pool_load(): array
 function pool_update(callable $fn)
 {
     ensure_dir(DATA_DIR);
-    $lock = fopen(POOL_FILE . '.lock', 'c');
-    flock($lock, LOCK_EX);
-    $pool = pool_load();
-    $result = $fn($pool);
-    $pool['used'] = array_slice($pool['used'], -800);
-    write_json(POOL_FILE, $pool);
-    flock($lock, LOCK_UN);
-    fclose($lock);
-    return $result;
+    return hub_with_lock(POOL_FILE . '.lock', function () use ($fn) {
+        $pool = pool_load();
+        $result = $fn($pool);
+        $pool['used'] = array_slice($pool['used'], -800);
+        write_json(POOL_FILE, $pool);
+        return $result;
+    });
 }
 
 function pool_public(array $i): array
