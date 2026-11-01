@@ -17,6 +17,9 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.67.2 | A clearer Tabs section in Settings (colour tiles, a preview of the bar, no Home), Save Settings turns on after a drag, a softer line under the current page |
+| 1.67.1 | Faster Links edit mode, the dock shows every page and steps aside while you edit, no Home button where the logo already leads home, faster page changes, a stricter security scan |
+| 1.67.0 | A new top bar: a colour tile with an icon for each page, a glowing line under the current page, a search with a border in the page's colour, and the buttons on the right in one tray of small colour tiles |
 | 1.66.1 | Colour tiles with white icons in every Settings page and page Settings window; the Settings menu starts level with the page title again |
 | 1.66.0 | Files shows a card for each file type and per-file upload cards (stop, try again); one step bar for every step-by-step screen in Settings; a new Settings menu with colour tiles |
 | 1.65.3 | Settings › Appearance › Look: a new Accent Color picker, ten squares that swell around the mouse |
@@ -121,6 +124,58 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.67.2
+
+### Settings > General > Tabs
+
+- **Home is no longer in the list.** Your logo and site name are Home in the bar (the dock still shows Home first).
+- **Save Settings turns on as soon as you drag a tab.** Before, it stayed grey until you clicked something else, such as Basics.
+- **A clearer list:** each tab shows its colour tile from the bar, a handle to drag it and a switch to hide it; a hidden tab turns grey and says Hidden. A strip above the list shows the bar as it will look. The up and down arrows are gone: drag a tab, or press Alt + Up or Down on its name.
+- The list had borrowed a style meant for the Presets page, which squeezed its rows together; it has its own now.
+
+### The bar
+
+- The glowing line under the current page is softer in dark mode.
+
+---
+
+## 1.67.1
+
+### The bar
+
+- **No Home button in the top bar and the sidebar.** The logo and the site name already take you to the start page, so the extra button is gone. On the start page the logo is marked as the page you are on. The dock keeps its Home button, because it has no logo.
+- **The dock shows every page again.** Only the current page showed; the other pages' colour tiles were hidden by mistake.
+- **The dock steps aside while you edit** a page, so the edit bar has the bottom to itself. It comes back when you press Done.
+- On a phone the dock shows the colour tiles only, so all seven pages fit beside the search button. The current page keeps its glowing line.
+
+### Faster
+
+- **Links: edit mode turns on two to three times faster** on a big page (600 links: from about 0.2 to 0.3 seconds down to about 0.1). Edit mode now draws about one screen of rows at once and the rest right after, each icon is read once instead of once per row, and categories below the screen are not laid out until you scroll to them.
+- **Page changes ask the server less.** Scripts, styles and pictures that carry a version in their address are kept by the browser for a year, so moving between pages no longer checks each of them again. A new version has a new address, so updates still arrive at once.
+- **Settings** no longer downloads its script and styles twice.
+- **Home** loads the next background only after the page has finished loading, so it never slows down the first picture.
+- The shell no longer searches the whole page on every change for dropdowns to turn into buttons; it looks only at what was just added.
+
+### Safer
+
+- The security scan (Semgrep) now uses the current version and gives big files enough time: before, two of its rules gave up on the Settings script and never checked it. Everything it found is fixed: the logo and site name in the bar are now built without pasting text into the page, and one line it could not read in Info was written more plainly. The same scan now runs in the local checks too.
+
+---
+
+## 1.67.0
+
+### Changed
+
+- **The top bar:** each page has its own colour tile with a white icon (Home amber, Links blue, Info purple, Files sky blue, Cards green, Tools orange, Tasks rose). A line in the current page's colour sits under its name at the foot of the bar, with a soft glow in light mode and a stronger one in dark mode, and slides to the new page where the browser can. The sidebar shows bigger tiles and the line at its left edge; the dock tints the current page in its colour with the line above it. The drawer on a phone uses the same tiles.
+- **The search box:** a dark field (white in light mode) inside a soft border in the current page's colour; pointing at it turns the border, clicking in spins it round once, with a faint glow behind it. The filter button has a slow turning edge. Adapted from Uiverse.io by Lakshay-art ("curvy-earwig-22", MIT).
+- **The right side of the bar:** the theme, Edit, Backup and Settings buttons sit in one rounded tray, each a small colour tile with a white icon (theme amber, Edit blue, Backup green or red while a backup is due, Settings grey), with a thin line before Settings.
+
+### Checked
+
+- polish_test P39 to P43: every page has its own tile with a white icon; the line sits under the current page in its colour with a stronger glow in dark mode; the search border turns when clicked in; the tray, its tiles and divider; no sideways scroll on a computer or a phone. nav_test now checks the line (not the old pill) and the page names beside the tiles; the page names in the bar keep the readable muted colour (a11y_test).
 
 ---
 

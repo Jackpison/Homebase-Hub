@@ -3,7 +3,7 @@
 the tooltip on icon-only buttons, the button hover, the loader, Hold to Delete (a click never deletes, a hold does, also by keyboard),
 swipe in Tasks (touch), the count-up numbers in Cards, and the Presets screen with Surprise Me (a new readable mix each time).
 1.65.1: the logged-out Settings card, the login window, search results at full width, Keyboard Shortcuts in search and in Settings > General,
-the What's New light, Erase Everything, the hover glow and the edit bar.
+the What's New light, Erase Everything, the hover glow and the edit bar. 1.67.0: the bar's colour tiles, line, search border and tray.
     python3 tests/browser/polish_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8979)"""
 import json, os, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
@@ -166,6 +166,7 @@ try:
 
         # ---- (1.66.0) the Settings menu: colour tiles with icons, a highlight that glides to the chosen section in its colour ----
         pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('.ix-snav [data-sec=security][aria-current=page]')", 20000); pg.wait_for_timeout(700)
+        until(lambda: pg.evaluate("(() => { const n = document.querySelector('.ix-snav'), on = n.querySelector('[aria-current=page]'), hl = n.querySelector('.ix-shl'); return !!hl && Math.round(hl.getBoundingClientRect().top) === Math.round(on.getBoundingClientRect().top); })()"), 4000)   # the highlight glides there (slower in WebKit)
         mn = pg.evaluate("(() => { const nav = document.querySelector('.ix-snav'), on = nav.querySelector('[aria-current=page]'), hl = nav.querySelector('.ix-shl'); return [nav.querySelectorAll('[data-sec] .ix-sti svg path, [data-sec] .ix-sti svg rect').length > 15, Math.round(hl.getBoundingClientRect().top) === Math.round(on.getBoundingClientRect().top), getComputedStyle(nav).getPropertyValue('--hc').trim(), [...nav.querySelectorAll('.ix-sgl')].map(e => e.textContent), !!nav.querySelector('.ix-scard .ix-out[data-ix=logout]')]; })()")
         check('P31 Settings menu: every section has a colour tile with its icon; the highlight sits on the chosen one in its colour; Web, Data, System; Log Out in the site card', mn == [True, True, '#22c55e', ['Web', 'Data', 'System'], True], mn)
         pg.click('.ix-snav [data-sec=health]'); pg.wait_for_timeout(700)
@@ -202,6 +203,65 @@ try:
         check('P14 Surprise Me makes a new named mix each time, every one easy to read (text 7:1, muted 4.5:1 on the boxes)', len(set(names)) >= 3 and ok, names)
         pg.click('#ix-suru'); pg.wait_for_timeout(500)
         check('P15 Use It puts the mix on and waits for Save Settings', 'is on' in pg.evaluate("(document.getElementById('ix-toast') || {}).textContent || ''") and pg.evaluate("!!document.querySelector('#ix-sf') && !document.querySelector('#ix-sf').hidden"))
+        # ---- (1.67.0) the bar: page colour tiles, a glowing line under the current page, the search border, the tray of tiles ----
+        pg.goto(s.base + '/web/info/'); wait_js(pg, "!!document.querySelector('#ix-bar .ix-pline')", 20000)
+        pg.evaluate("document.documentElement.dataset.theme = 'dark'"); pg.wait_for_timeout(500)
+        pt = pg.evaluate("(() => { const a = [...document.querySelectorAll('#ix-bar .ix-links a[data-page]')]; return [a.length, a.every(x => !!x.querySelector('.ix-pt svg')), new Set(a.map(x => getComputedStyle(x).getPropertyValue('--c').trim())).size, getComputedStyle(document.querySelector('#ix-bar .ix-links a[aria-current=page] .ix-pt svg')).stroke]; })()")
+        check('P39 every page in the bar has its own colour tile with a white icon (1.67.0; Home left out since 1.67.1: the logo leads there)', pt == [6, True, 6, 'rgb(255, 255, 255)'], pt)
+        ln = pg.evaluate("(() => { const l = document.querySelector('#ix-bar .ix-pline'), c = document.querySelector('#ix-bar .ix-links a[aria-current=page]').getBoundingClientRect(), r = l.getBoundingClientRect(), b = document.getElementById('ix-bar').getBoundingClientRect(), st = getComputedStyle(l); return [r.left >= c.left - 1 && r.right <= c.right + 1, r.width > 20, Math.abs(r.bottom - b.bottom) <= 2, st.backgroundColor, st.boxShadow.split('px').length]; })()")
+        pg.evaluate("document.documentElement.dataset.theme = 'light'"); pg.wait_for_timeout(500)
+        lite = pg.evaluate("getComputedStyle(document.querySelector('#ix-bar .ix-pline')).boxShadow.split('px').length")
+        check('P40 a line in the page\'s colour sits under the current page at the foot of the bar, with a stronger glow in dark mode than in light (1.67.0)', ln[:4] == [True, True, True, 'rgb(168, 85, 247)'] and ln[4] > lite, (ln, lite))
+        pg.evaluate("document.documentElement.dataset.theme = 'dark'"); pg.wait_for_timeout(300)
+        sb = pg.evaluate("(() => { const b = document.getElementById('ix-sbox'); return [!!b.querySelector('.ix-sring'), !!b.querySelector('.ix-sglow'), getComputedStyle(b).getPropertyValue('--g1').trim() !== '', getComputedStyle(b.querySelector('.ix-sring'), '::before').transform]; })()")
+        pg.click('#ix-q'); pg.wait_for_timeout(300)
+        sf = pg.evaluate("getComputedStyle(document.querySelector('#ix-sbox .ix-sring'), '::before').transform")
+        pg.keyboard.press('Escape')
+        check('P41 the search has a border and glow in the page\'s colour that turns when clicked in (1.67.0)', sb[:3] == [True, True, True] and sf != sb[3], (sb, sf))
+        tr = pg.evaluate("(() => { const t = document.querySelector('#ix-bar .ix-tools'), st = getComputedStyle(t); return [t.querySelectorAll('.ix-tt').length >= 3, !!t.querySelector('.ix-tdiv') && t.querySelector('.ix-tdiv').offsetWidth === 1, parseFloat(st.borderTopLeftRadius) >= 10, [...t.querySelectorAll('.ix-tt svg')].every(v => getComputedStyle(v).stroke === 'rgb(255, 255, 255)'), document.documentElement.scrollWidth <= innerWidth]; })()")
+        check('P42 the right side is one rounded tray of small colour tiles with a line before Settings, and the page never scrolls sideways (1.67.0)', tr == [True, True, True, True, True], tr)
+        pg.set_viewport_size({'width': 390, 'height': 800}); pg.wait_for_timeout(500)
+        ph = pg.evaluate("[document.documentElement.scrollWidth <= innerWidth, document.querySelectorAll('#ix-bar .ix-tools .ix-tt').length > 0]")
+        check('P43 on a phone the bar still fits, the tiles stay (1.67.0)', ph == [True, True], ph)
+        pg.set_viewport_size({'width': 1280, 'height': 860}); pg.wait_for_timeout(300)
+        # ---- (1.67.1) Home: the logo and name lead there, so the top bar leaves it out; on the start page the logo is the current page ----
+        hm = pg.evaluate("(() => { const b = document.querySelector('#ix-bar .ix-brand'); return [!document.querySelector('#ix-bar .ix-links a[data-page=home]'), !!b && b.getAttribute('href') !== null, b && b.querySelector('.ix-bname').textContent.length > 0]; })()")
+        check('P44 the top bar has no Home link; the logo and site name link to the start page (1.67.1)', hm == [True, True, True], hm)
+        s.php("hub_settings_update(function ($x) { $x['homeBar'] = true; return $x; });")   # the start page shows the bar only when asked
+        pg.goto(s.base + '/'); wait_js(pg, "!!document.querySelector('#ix-bar .ix-brand')", 20000)
+        check('P44b ...and on the start page the logo is marked as the current page', pg.evaluate("document.querySelector('#ix-bar .ix-brand').getAttribute('aria-current')") == 'page')
+        s.php("hub_settings_update(function ($x) { $x['homeBar'] = false; return $x; });")
+        # ---- (1.67.1) Settings fetches its script and styles once (a prefetch used to fetch them a second time) ----
+        sp = b.new_context(viewport={'width': 1280, 'height': 860}).new_page(); browser_login(sp, s.base)
+        sp.goto(s.base + '/web/settings/#overview'); wait_js(sp, "!!document.querySelector('#ix-pc, #ix-page')", 20000); sp.wait_for_timeout(2500)
+        got = sp.evaluate("['shell-admin.js', 'shell-settings.css'].map(f => performance.getEntriesByType('resource').filter(r => r.name.includes(f)).length)")
+        check('P45 the Settings page loads shell-admin.js and shell-settings.css once each (1.67.1)', got == [1, 1], got)
+        sp.context.close()
+        # ---- (1.67.1) a dropdown added later, or filled later, still becomes buttons (the watcher now looks only at what was added) ----
+        sg = pg.evaluate("""async () => { const d = document.createElement('div'); d.innerHTML = '<label for=zz1>A</label><select id=zz1 data-ix-seg><option value=a>A</option><option value=b>B</option></select>';
+            document.body.append(d); const s2 = document.createElement('select'); s2.setAttribute('data-ix-seg', ''); d.append(s2);
+            await new Promise(r => setTimeout(r, 50)); s2.innerHTML = '<option value=x>X</option><option value=y>Y</option>'; await new Promise(r => setTimeout(r, 50));
+            const r = [!!d.querySelector('#zz1 + .ix-sgc'), !!(s2.nextElementSibling && s2.nextElementSibling.classList.contains('ix-sgc')), s2.nextElementSibling ? s2.nextElementSibling.children.length : 0]; d.remove(); return r; }""")
+        check('P46 a two-choice dropdown added later becomes buttons, also one whose choices are filled in later (1.67.1)', sg == [True, True, 2], sg)
+        # ---- (1.67.1) the dock: every page shows its tile, the dock fits on a phone, and it steps aside while editing ----
+        s.php("hub_settings_update(function ($x) { $x['nav'] = 'dock'; return $x; });")
+        dk = {}
+        for w, hgt in ((1440, 900), (390, 800)):
+            dp = b.new_context(viewport={'width': w, 'height': hgt}).new_page(); browser_login(dp, s.base)
+            dp.goto(s.base + '/web/links/'); wait_js(dp, "!!document.querySelector('#ix-bar .ix-pill') && !!(window.HUB && HUB.isAdmin())", 20000); dp.wait_for_timeout(600)
+            dk[w] = dp.evaluate("""(() => { const a = [...document.querySelectorAll('#ix-bar .ix-links a')], pill = document.querySelector('#ix-bar .ix-pill').getBoundingClientRect(), fab = document.querySelector('#ix-bar .ix-fab');
+                const fr = fab && fab.offsetParent ? fab.getBoundingClientRect() : null;
+                return [a.length, a.every(x => x.querySelector('.ix-pt').getBoundingClientRect().width > 20), a.every(x => { const r = x.getBoundingClientRect(); return r.right <= pill.right + 1 && (!fr || r.right <= fr.left); }), document.documentElement.scrollWidth <= innerWidth]; })()""")
+            if w == 1440:
+                vis = "getComputedStyle(document.getElementById('ix-bar')).visibility"
+                dp.evaluate("document.querySelector('[data-hub=toggle]').click()"); wait_js(dp, "document.body.classList.contains('editing')", 10000)
+                until(lambda: dp.evaluate(vis) == 'hidden', 3000); hid = dp.evaluate(vis)   # it hides once it has slid away (0.26 s; slower on a busy machine)
+                dp.evaluate("document.querySelector('[data-hub=toggle]').click()"); wait_js(dp, "!document.body.classList.contains('editing')", 10000)
+                until(lambda: dp.evaluate(vis) == 'visible', 3000); back = dp.evaluate(vis)
+            dp.context.close()
+        s.php("hub_settings_update(function ($x) { $x['nav'] = 'top'; return $x; });")
+        check('P47 dock: all 7 pages show their colour tile (they were hidden), inside the pill, on a computer and a phone, nothing scrolls sideways (1.67.1)', dk[1440] == [7, True, True, True] and dk[390] == [7, True, True, True], dk)
+        check('P48 dock: it steps aside while a page is in edit mode and comes back on Done (1.67.1)', hid == 'hidden' and back == 'visible', (hid, back))
         check('P36 no page error', not errs, errs)
         b.close()
 finally:
