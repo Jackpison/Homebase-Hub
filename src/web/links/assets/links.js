@@ -403,7 +403,8 @@ async function load() {
   }
   S.auth = !!j.auth; S.setup = !!j.setup; S.locked = !!j.locked; S.rev = j.rev || '';
   S.data = normalize(j.data, !S.auth);
-  S.visits = S.auth && j.visits && typeof j.visits === 'object' ? j.visits : {};   // visit counts: only you get them
+  S.visits = S.auth && j.visits && typeof j.visits === 'object' ? j.visits : {};
+  noFile = new Set(Array.isArray(j.missingIcons) ? j.missingIcons : []);   // (1.64.12) saved icons whose file is gone: show the letter, and Fetch Icons > Only Missing gets them again   // visit counts: only you get them
   const enc = markEnc(), mine = S.data;
   try {
     if (!S.auth && !S.locked) localStorage.setItem('bm-cache', JSON.stringify(j.data));
@@ -421,9 +422,9 @@ async function load() {
 
 // Saving: changes made while a save is running are sent together right after it.
 let saving = Promise.resolve(), inFlight = false, again = false, pendingMsg = null;
-function persist(msg = 'Saved') {
+function persist(msg = 'Saved', redraw = true) {   // redraw false: only the look changed (colors, text sizes, the title), which the CSS variables already show
   if (msg) pendingMsg = msg;
-  render();
+  if (redraw) render(); else renderTabs();
   if (inFlight) { again = true; return saving; }
   inFlight = true;
   saving = (async () => {
@@ -456,8 +457,9 @@ const isFallbackIcon = v => /^https:\/\/www\.google\.com\/s2\/favicons/.test(v |
 // Links Settings > Icons from Google (1.51, off at first): only then does the browser ask Google's favicon service for an icon.
 // Off, a link without an icon saved on your server shows its first letter, and Google never learns which sites are in your Links.
 const webIcons = () => !!(S.data && S.data.settings && S.data.settings.webIcons);
+let noFile = new Set();
 function iconSrc(l, noWeb) {
-  if (l.icon && (webIcons() || !isFallbackIcon(l.icon))) return DATA_ICON.test(l.icon) ? l.icon : mediaUrl(safeUrl(l.icon));
+  if (l.icon && !noFile.has(l.icon) && (webIcons() || !isFallbackIcon(l.icon))) return DATA_ICON.test(l.icon) ? l.icon : mediaUrl(safeUrl(l.icon));
   if (l.noIcon || noWeb || !webIcons()) return '';   // noWeb: in an encrypted tab the browser doesn't ask a favicon service about your sites
   const d = isWeb(l.url) ? host(l.url) : '';
   return d ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(d)}&sz=64` : '';
@@ -483,7 +485,7 @@ const fetchIcon = url => api('icon', { url: safeUrl(url) }).then(j => j.icon).ca
 });
 
 let bulkRunning = false, iconStop = false;
-const iconTargets = (mode, auto) => allLinks().filter(l => isWeb(l.url) && (mode === 'all' || !l.icon || isFallbackIcon(l.icon)) && !(auto && (l.noIcon || isFallbackIcon(l.icon))));
+const iconTargets = (mode, auto) => allLinks().filter(l => isWeb(l.url) && (mode === 'all' || !l.icon || isFallbackIcon(l.icon) || noFile.has(l.icon)) && !(auto && (l.noIcon || isFallbackIcon(l.icon))));
 // Fetches icons for the links picked by mode ("missing" or "all"). ui(done, total) reports progress. Returns the counts, or null if one run is already going.
 async function fetchIcons(mode, auto, ui) {
   if (bulkRunning) return null;
@@ -564,7 +566,7 @@ function openImport() {
   if (!S.auth) return toast('Log in to import bookmarks.', true);
   importer ||= new Promise((ok, no) => {
     const s = document.createElement('script');
-    s.src = 'assets/links-import.js?v=1.63.1';
+    s.src = 'assets/links-import.js?v=1.64.12';
     s.onload = () => window.LinksImport ? ok(window.LinksImport) : no(new Error('The importer did not start.'));
     s.onerror = () => no(new Error('Could not load the importer. Check your connection and try again.'));
     document.head.append(s);
@@ -646,9 +648,7 @@ function editTab(t) {
 // Locks every private tab that is still readable (one press): the key is asked for once, then every such tab is sealed when the page saves
 const plainPrivate = () => S.data.tabs.filter(t => t.private && !t.encrypted);
 function encRowUI() {
-  const todo = plainPrivate().length, row = $('#sEncRow');
-  row.hidden = !(CAN_ENC && vault() && todo);
-  $('#sEncAll').textContent = todo === 1 ? 'Encrypt 1 Tab' : 'Encrypt ' + todo + ' Tabs';
+  HUB.encRow({ row: $('#sEncRow'), can: CAN_ENC && vault(), priv: S.data.tabs.filter(t => t.private).length, waiting: plainPrivate().length, total: S.data.tabs.length });
 }
 $('#sEncAll').onclick = async () => {
   const todo = plainPrivate(); if (!todo.length) return;
@@ -664,6 +664,35 @@ async function addCategory(col) {
   persist('Category added');
 }
 
+/* (1.64.10) A category's drawn section is kept and used again while nothing it shows has changed: its links (and which objects they are, since
+   its buttons act on them), its place in the columns, edit mode, Icons from Google, visit counts and the tab's lock. Switching back to a tab then
+   draws nothing, and moving or editing one link redraws only its own category. Search results and a drag in progress are always drawn fresh. */
+const drawnCats = new WeakMap(), objIds = new WeakMap(); let nextObjId = 1;
+const oid = o => { let v = objIds.get(o); if (!v) { v = nextObjId++; objIds.set(o, v); } return v; };
+function catSig(t, cat, multi) {
+  const same = t.categories.filter(c => c.col === cat.col), vis = S.visits || {};
+  return [oid(t), oid(cat), t.categories.indexOf(cat), same.indexOf(cat), same.length, t.encrypted ? 1 : 0, S.editing ? 1 : 0, multi ? 1 : 0,
+    showVisits() ? 1 : 0, webIcons() ? 1 : 0, cat.links.map(oid).join(','), cat.links.map(l => vis[l.url] | 0).join(','), JSON.stringify(cat)].join('\u0001');
+}
+const FIRST_PER_COL = 3;   // about one screen
+let fillJob = 0;
+function isDrawn(t, cat, multi) { const hit = drawnCats.get(cat); return !!hit && hit.sig === catSig(t, cat, multi); }
+// Draws the rest of a tab a few categories at a time (about 12 ms of work per frame), in order, before each column's Add Category button.
+// A newer drawing of the page (another tab, an edit) stops it: its board is gone.
+function fillLater(list, job, multi) {
+  const step = () => {
+    if (job !== fillJob) return;
+    const t0 = performance.now();
+    while (list.length && performance.now() - t0 < 12) { const [col, t, cat] = list.shift(); col.insertBefore(drawnCategory(t, cat, multi), col.querySelector(':scope > .col-add')); }
+    if (list.length) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function drawnCategory(t, cat, multi) {
+  const sig = catSig(t, cat, multi), hit = drawnCats.get(cat);
+  if (hit && hit.sig === sig) return hit.sec;
+  const sec = renderCategory(t, cat, '', multi); drawnCats.set(cat, { sig, sec }); return sec;
+}
 function renderCategory(t, cat, q, multi) {
   const ci = t.categories.indexOf(cat);
   let items = cat.links.map((l, i) => ({ l, i }));
@@ -673,11 +702,12 @@ function renderCategory(t, cat, q, multi) {
   const count = linkCount(cat);
   const same = t.categories.filter(c => c.col === cat.col), pos = same.indexOf(cat);
 
+  const E = S.editing;   // (1.64.11) the edit controls (hidden unless editing) are only built while editing: most of the work of drawing a tab
   const head = h('div', { class: 'cat-head' },
-    h('span', { class: 'grip', html: ICONS.grip, 'aria-hidden': 'true' }),
+    E ? h('span', { class: 'grip', html: ICONS.grip, 'aria-hidden': 'true' }) : null,
     h('h2', {}, q && multi ? h('span', { class: 'from' }, t.title + ' / ') : null, cat.title),
     h('span', { class: 'count' }, String(count)),
-    h('div', { class: 'ctrl' },
+    !E ? null : h('div', { class: 'ctrl' },
       ib('left', 'Move to column on the left', () => { placeInCol(t, cat, cat.col - 1); persist('Moved'); }, '', cat.col === 0),
       ib('right', 'Move to column on the right', () => { placeInCol(t, cat, cat.col + 1); persist('Moved'); }, '', cat.col === COLS - 1),
       ib('up', 'Move up', () => moveWithinCol(t, cat, -1) && persist('Moved'), '', pos === 0),
@@ -688,17 +718,17 @@ function renderCategory(t, cat, q, multi) {
       }, 'del')));
 
   const ul = h('ul', { class: 'links', 'data-cat': cat.id });
-  const dragHandle = () => h('span', { class: 'lgrip', html: ICONS.lgrip, 'aria-hidden': 'true' });
+  const dragHandle = () => E ? h('span', { class: 'lgrip', html: ICONS.lgrip, 'aria-hidden': 'true' }) : null;
   for (const { l, i } of items) {
     if (drag && drag.started && drag.kind === 'link' && l === drag.link) continue; // in the user's hand
     let li;
     if (l.divider) {
       ul.append(li = h('li', { class: 'divider-row', 'data-i': i }, dragHandle(), h('div', { class: 'divider', role: 'separator' }),
-        h('div', { class: 'ctrl' },
+        !E ? null : h('div', { class: 'ctrl' },
           ib('up', 'Move divider up', () => move(cat.links, i, -1) && persist('Moved')),
           ib('down', 'Move divider down', () => move(cat.links, i, 1) && persist('Moved')),
           ib('del', 'Remove divider', () => { cat.links.splice(i, 1); persist('Divider removed'); }, 'del'))));
-      li.addEventListener('pointerdown', e => startLinkDrag(e, t, cat, l, li));
+      if (E) li.addEventListener('pointerdown', e => startLinkDrag(e, t, cat, l, li));
       continue;
     }
     ul.append(li = h('li', { class: 'row', 'data-i': i }, dragHandle(),
@@ -706,17 +736,17 @@ function renderCategory(t, cat, q, multi) {
         linkIcon(l, t.encrypted), h('span', { class: 't' }, l.title)),
       (l.extra || []).map(x => h('a', { class: 'extra', href: safeUrl(x.url), target: '_blank', rel: 'noopener noreferrer', title: x.url, 'data-u': t.encrypted ? null : x.url }, x.title)),
       t.encrypted ? null : visitBadge(l.url),   // at the end of the row, so the numbers line up (1.53.8)
-      h('div', { class: 'ctrl' },
+      !E ? null : h('div', { class: 'ctrl' },
         ib('up', 'Move up', () => move(cat.links, i, -1) && persist('Moved')),
         ib('down', 'Move Down', () => move(cat.links, i, 1) && persist('Moved')),
         ib('edit', 'Edit link', () => openLink(cat, i)),
         ib('del', 'Delete link', () => { if (confirm(`Delete "${l.title}"?`)) { cat.links.splice(i, 1); persist(''); undoable('Link deleted.', () => { cat.links.splice(Math.min(i, cat.links.length), 0, l); persist('Link restored'); }); } }, 'del'))));
-    li.addEventListener('pointerdown', e => startLinkDrag(e, t, cat, l, li));
+    if (E) li.addEventListener('pointerdown', e => startLinkDrag(e, t, cat, l, li));
   }
   if (!cat.links.length) ul.append(h('li', { class: 'empty-cat' }, S.editing ? 'No links yet. Add one below.' : 'No links yet.'));
 
   const sec = h('section', { class: 'cat', 'data-id': cat.id, style: `--cat:var(--c${cat.col})` }, head, ul,
-    q ? null : h('div', { class: 'cat-add' },
+    q || !E ? null : h('div', { class: 'cat-add' },
       h('button', { class: 'btn', type: 'button', onclick: () => openLink(cat, -1) }, 'Add link'),
       h('button', { class: 'btn', type: 'button', onclick: () => { cat.links.push({ divider: true }); persist('Divider added'); } }, 'Add divider')));
   head.addEventListener('pointerdown', e => startDrag(e, t, cat, sec));
@@ -785,14 +815,19 @@ function render() {
   const cols = Array.from({ length: n }, (_, i) => h('div', { class: 'col', 'data-col': i }));
   // On narrower screens, data columns fold together: 2 visible -> (0,2) and (1,3); 1 visible -> all in order
   let shown = 0;
+  // (1.64.11) A tab with many categories not drawn yet shows the top of each column at once and fills in the rest over the next frames.
+  const fresh = !q && !(drag && drag.started), job = ++fillJob, perCol = new Map(), later = [];
+  const quick = fresh && tabsShown.reduce((k, t) => k + t.categories.filter(c => !isDrawn(t, c, multi)).length, 0) > FIRST_PER_COL * 2;
   for (let c = 0; c < COLS; c++) {
     const target = cols[n === COLS ? c : n === 2 ? c % 2 : 0];
     for (const t of tabsShown) for (const cat of t.categories.filter(x => x.col === c)) {
       if (drag && drag.started && drag.kind === 'cat' && cat === drag.cat) continue; // it's in the user's hand
-      const sec = renderCategory(t, cat, q, multi);
-      if (sec) { target.append(sec); shown++; }
+      if (quick && (perCol.get(target) || 0) >= FIRST_PER_COL) { later.push([target, t, cat]); continue; }
+      const sec = fresh ? drawnCategory(t, cat, multi) : renderCategory(t, cat, q, multi);   // (1.64.10) reused when nothing in it changed
+      if (sec) { target.append(sec); shown++; perCol.set(target, (perCol.get(target) || 0) + 1); }
     }
   }
+  if (later.length) fillLater(later, job, multi);
   if (n === COLS) cols.forEach((col, i) => col.append(h('button', { class: 'col-add', type: 'button', onclick: () => addCategory(i) }, 'Add category')));
   else cols[0].append(h('button', { class: 'col-add', type: 'button', onclick: () => addCategory(null) }, 'Add category'));
   board.append(...cols);
@@ -1038,6 +1073,7 @@ function openLink(cat, i) {
   const sel = $('#lCat'); sel.innerHTML = '';
   S.data.tabs.forEach(t => sel.append(h('optgroup', { label: t.title },
     t.categories.map(c => h('option', { value: c.id, selected: c === cat }, c.title)))));
+  $('#lOptIcon').open = !!l.icon; $('#lOptExtra').open = !!(l.extra && l.extra.length);   // a link that has them shows them
   $('#linkErr').textContent = '';
   titleSeq++; titleUrl = '';
   $('#lTitleFetch').disabled = false; $('#lTitleFetch').textContent = 'Get Title';
@@ -1116,12 +1152,15 @@ $('#linkSave').onclick = e => {
 /* ---------- settings + colors (each dialog edits a draft, previews live, reverts on cancel) ---------- */
 let draft = null, draftSaved = false;
 const openDraft = () => { draft = JSON.parse(JSON.stringify(S.data.settings || {})); draftSaved = false; };
-function commitDraft(dlg, msg) { const keepV = S.data.settings && S.data.settings.vault; S.data.settings = draft; if (keepV) S.data.settings.vault = keepV; else delete S.data.settings.vault; draftSaved = true; dlg.close(); applyLook(); persist(msg); }
+// (1.64.9) Saving Settings, Colors or Text Sizes redraws every link only when a setting changes what is drawn (icons from Google, visit counts,
+// Only Me). Colors, text sizes and the title are CSS variables and the browser tab's name: with 1,500 links the full redraw took about a second.
+const drawnBy = s => [!!(s && s.webIcons), !(s && s.visitCounts === false), !!(s && s.private)].join();
+function commitDraft(dlg, msg) { const redraw = drawnBy(S.data.settings) !== drawnBy(draft); const keepV = S.data.settings && S.data.settings.vault; S.data.settings = draft; if (keepV) S.data.settings.vault = keepV; else delete S.data.settings.vault; draftSaved = true; dlg.close(); applyLook(); persist(msg, redraw); }
 ['#setDlg', '#colorDlg', '#textDlg'].forEach(id => $(id).addEventListener('close', () => { if (!draftSaved) applyLook(); }));
 
 /* colors */
 for (const m of ['dark', 'light']) {
-  for (const [k, label] of COLOR_KEYS.filter(c => c[0] !== 'bg' && c[0] !== 'accent')) $('#' + m + (k[0] === 'c' ? 'Colors4' : 'Colors')).append(h('div', { class: 'crow' },
+  for (const [k, label] of COLOR_KEYS.filter(c => c[0] !== 'bg' && c[0] !== 'accent')) $('#' + m + (k[0] === 'c' ? 'Colors4' : 'Colors')).append(h('div', { class: 'ix-srow ix-nt' },
     h('span', { class: 'lbl' }, k === 'ribbon' ? 'Ribbon' : label),
     h('span', { class: 'cprev', 'data-p': `${m}.${k}` }, k === 'ribbon' ? '▮ Tab' : 'Category'),
     h('label', { class: 'swatch' }, h('input', { type: 'color', 'data-k': `${m}.${k}` }),
@@ -1160,7 +1199,7 @@ $('#colorReset').onclick = () => { const m = $('#colorDlg').dataset.mode || mode
 $('#colorSave').onclick = e => { e.preventDefault(); commitDraft($('#colorDlg'), 'Colors saved'); };
 
 /* text: separate sizes for tabs, categories and links (the font is one site-wide setting in Settings > Appearance) */
-for (const [k, label, min, max] of SIZE_KEYS) $('#xSizes').append(h('div', { class: 'field' },
+for (const [k, label, min, max] of SIZE_KEYS) $('#xSizes').append(h('div', { class: 'ix-srow', 'data-rt': 'text size' },
   h('label', { for: 'xSize-' + k }, label),
   h('div', { class: 'range' }, h('input', { type: 'range', id: 'xSize-' + k, min, max, step: 1 }), h('output', { id: 'xOut-' + k }))));
 function fillTextForm() {
@@ -1275,7 +1314,7 @@ window.addEventListener('hashchange', () => {
   const id = decodeURIComponent(location.hash.slice(1));
   if (S.data.tabs.some(t => t.id === id)) {
     S.tab = id; render();
-    const g = $('#grid'); g.classList.remove('swap'); void g.offsetWidth; g.classList.add('swap');   // the new tab eases in (only on a real switch)
+    const g = $('#grid'); g.classList.remove('swap'); requestAnimationFrame(() => requestAnimationFrame(() => g.classList.add('swap')));   // the new tab eases in (only on a real switch); (1.64.10) restarted on the next frame instead of forcing the whole page to be measured now
   }
 });
 const qi = $('#q');

@@ -145,6 +145,8 @@ html[data-ix-app="home"][data-ix-nav="dock"] .ix-pill{background:color-mix(in sr
   html[data-ix-nav="dock"] .ix-fab{border:2px solid var(--ix-accent)!important}
 }
 @media (max-width:480px){.ix-bname{display:none}}
+/* (1.64.2) between a phone and a laptop the top bar ran out of room (Tools slid under the buttons): the tabs show only their icon, the current one keeps its name, and the site name steps aside */
+@media (min-width:761px) and (max-width:1180px){html:not([data-ix-nav="side"]):not([data-ix-nav="dock"]) .ix-bname{display:none}html:not([data-ix-nav="side"]):not([data-ix-nav="dock"]) #ix-bar .ix-links a:not([aria-current="page"]) span{display:none}html:not([data-ix-nav="side"]):not([data-ix-nav="dock"]) #ix-bar .ix-links a{padding:0 11px}}
 @media (max-width:360px){html[data-ix-nav="dock"] #ix-bar .ix-links a[aria-current="page"] span{display:none}}
 /* ---------- the panel that slides in (pages on phones; the whole sidebar on phones) ---------- */
 #ix-drawer,#ix-sheet{position:fixed;inset:0;z-index:2147483001;display:none;font:16px var(--ix-font);color:var(--ix-tx);-webkit-font-smoothing:antialiased}
@@ -453,11 +455,14 @@ dialog.ix-sdlg>form{display:flex;flex-direction:column;min-height:0;flex:1;paddi
 .ix-sdlg .ix-sx:hover{opacity:1;background:color-mix(in srgb,currentColor 10%,transparent)}
 .ix-sdlg .ix-sx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .ix-sdlg .ix-sb{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 8px;overscroll-behavior:contain}
-.ix-sdlg .ix-sb>h3,.ix-sdlg .ix-sb>h4,.ix-sdlg .sh3{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:20px 0 8px;color:color-mix(in srgb,currentColor 78%,transparent)}
-.ix-sdlg .ix-sb>h3:first-child,.ix-sdlg .ix-sb>h4:first-child{margin-top:8px}
+.ix-sdlg .ix-sb>h3,.ix-sdlg .ix-sb>h4,.ix-sdlg .ix-sub>h3,.ix-sdlg .ix-sub>h4,.ix-sdlg .sh3,dialog.sheet .sb h3{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:20px 0 8px;color:color-mix(in srgb,currentColor 78%,transparent)}
+.ix-sdlg .ix-sb>h3:first-child,.ix-sdlg .ix-sb>h4:first-child,.ix-sdlg .ix-sub>h4:first-child{margin-top:8px}
 .ix-sdlg .ix-sb input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]),.ix-sdlg .ix-sb select:not(.ix-sgc-h){width:100%;font:inherit;font-size:15px;color:inherit;border-radius:10px;padding:10px 12px;background:color-mix(in srgb,currentColor 5%,transparent);border:1px solid color-mix(in srgb,currentColor 14%,transparent)}
 .ix-sdlg .ix-sb input:focus,.ix-sdlg .ix-sb select:focus{outline:none;border-color:color-mix(in srgb,currentColor 55%,transparent);box-shadow:none}
-.ix-sdlg .ix-sb :not(.ix-srow)>label:not(.check):not(.chk):not(.swatch){display:block;font-size:13px;margin:0 0 12px}
+.ix-sdlg .ix-sb .ix-srow>select{width:auto;flex:none;font-size:14px;padding:9px 10px}
+.ix-sdlg .ix-sb .ix-srow>input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]){width:44%;flex:none;min-width:0}
+@media (max-width:480px){.ix-sdlg .ix-sb .ix-srow>input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]){width:100%}}
+.ix-sdlg .ix-sb :not(.ix-srow)>label:not(.ix-srow):not(.check):not(.chk):not(.swatch){display:block;font-size:13px;margin:0 0 12px}
 .ix-sdlg .ix-sb label>input:not([type=checkbox]),.ix-sdlg .ix-sb label>select{margin-top:5px}
 .ix-sdlg .ix-sb .hint,.ix-sdlg .ix-sb p.hint{font-size:13px;color:color-mix(in srgb,currentColor 80%,transparent);margin:-6px 0 12px}
 .ix-sdlg .ix-sf,.ix-sdlg>form>.act,.ix-sdlg>form>.actions,.ix-sdlg .df{flex:none;display:flex;justify-content:flex-end;gap:10px;margin:0;padding:12px 20px 16px;border-top:1px solid color-mix(in srgb,currentColor 12%,transparent)}
@@ -476,8 +481,8 @@ dialog.ix-sdlg>form{display:flex;flex-direction:column;min-height:0;flex:1;paddi
 .ix-sgc-h{display:none!important}
 .ix-srow>.ix-sgc{max-width:100%}
 @media (max-width:480px){.ix-srow>.ix-sgc{width:100%}.ix-sgc>button{flex:1}}
-input.ix-sw{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:44px;height:26px;margin:0;border-radius:13px;cursor:pointer;background:color-mix(in srgb,currentColor 16%,transparent);border:1px solid color-mix(in srgb,currentColor 18%,transparent);transition:background .15s}
-input.ix-sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,currentColor 70%,transparent);transition:transform .15s,background .15s}
+input.ix-sw{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:44px;height:26px;margin:0;border-radius:13px;cursor:pointer;background:color-mix(in srgb,currentColor 12%,transparent);border:1px solid color-mix(in srgb,currentColor 42%,transparent);transition:background .15s}
+input.ix-sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,currentColor 78%,transparent);transition:transform .15s,background .15s}
 input.ix-sw:checked{background:color-mix(in srgb,var(--accent,currentColor) 22%,transparent);border-color:color-mix(in srgb,var(--accent,currentColor) 55%,transparent)}
 input.ix-sw:checked::after{transform:translateX(18px);background:var(--accent,currentColor)}
 input.ix-sw:focus-visible{outline:2px solid currentColor;outline-offset:2px}
@@ -503,9 +508,10 @@ kbd{font:600 12.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7p
 #ix-chord{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;max-width:calc(100vw - 24px);padding:10px 16px;border-radius:12px;background:var(--ix-s2,#222);color:var(--ix-tx,#eee);border:1px solid var(--ix-line2,#444);box-shadow:0 12px 30px rgba(0,0,0,.4);font:500 14px system-ui,sans-serif}
 
 /* (1.61.5) Settings windows: style-B headings, rows in one rounded card, a coloured tile in front of each row */
-.ix-sdlg .ix-sb>h3,.ix-sdlg .ix-sb>h4,.ix-sdlg .sh3,dialog.sheet .sb h3{display:flex;align-items:center;gap:10px;color:color-mix(in srgb,var(--ix-accent,#ffc21a) 32%,currentColor)!important;opacity:1!important}
-.ix-sdlg .ix-sb>h3::after,.ix-sdlg .ix-sb>h4::after,.ix-sdlg .sh3::after,dialog.sheet .sb h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--ix-accent,#ffc21a) 55%,transparent),transparent)}
-.ix-grp{background:color-mix(in srgb,currentColor 5%,transparent);border:1px solid color-mix(in srgb,currentColor 12%,transparent);border-radius:14px;padding:2px 14px;margin:0 0 6px}
+.ix-sdlg .ix-sb>h3,.ix-sdlg .ix-sb>h4,.ix-sdlg .ix-sub>h3,.ix-sdlg .ix-sub>h4,.ix-sdlg .sh3,dialog.sheet .sb h3{display:flex;align-items:center;gap:10px;color:color-mix(in srgb,var(--ix-accent,#ffc21a) 32%,currentColor)!important;opacity:1!important}
+.ix-sdlg .ix-sb>h3::after,.ix-sdlg .ix-sb>h4::after,.ix-sdlg .ix-sub>h3::after,.ix-sdlg .ix-sub>h4::after,.ix-sdlg .sh3::after,dialog.sheet .sb h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--ix-accent,#ffc21a) 55%,transparent),transparent)}
+/* (1.64.0) the card is the page's Boxes and Cards colour (--ix-s1, set by a preset or Settings > Appearance > Colors), a little lifted by the text colour */
+.ix-grp,.ix-card{background:color-mix(in srgb,var(--ix-s1,#0e0e0e) 95%,var(--ix-tx,#f2f2f2));border:1px solid color-mix(in srgb,var(--ix-line,#262626) 70%,currentColor 8%);border-radius:14px;padding:2px 14px;margin:0 0 6px}
 .ix-grp>.ix-srow{margin:0;padding:12px 0}
 .ix-grp>:not([hidden])~.ix-srow:not([hidden]){border-top:1px solid color-mix(in srgb,currentColor 10%,transparent)}
 .ix-grp>.hint{margin:-6px 0 12px;font-size:12.5px}.ix-grp>.hint:empty{display:none}
@@ -513,7 +519,7 @@ kbd{font:600 12.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7p
 .ix-grp>label,.ix-grp>.field,.ix-grp>.f,.ix-grp>.c2{padding-top:12px}
 .ix-grp>:last-child{margin-bottom:12px}
 .ix-grp>.ix-srow:last-child{margin-bottom:0}
-.ix-rt{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+.ix-rt{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;filter:saturate(.72)}   /* (1.64.0) calmer tiles for everyone */
 .ix-rt svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .ix-srow>.ix-rt+*{flex:1}
 .ix-sdlg .ix-sb .ix-srow>.ix-rt+label,.ix-sdlg .ix-sb .ix-srow>.ix-rt+span{margin:0}
@@ -533,6 +539,72 @@ dialog.sheet .sb h3{display:flex;align-items:center;gap:10px;color:color-mix(in 
 html .btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button{border-radius:12px;font-weight:700}
 html .btn:not(.ib):not(.sm),html .ix-sdlg .ix-sf button{min-height:38px;height:auto}
 /* (1.61.9) a page's own window keeps the main button last (Cancel, then Save), and a Delete on the far left */
-.ix-sdlg.ix-plain .ix-sf{flex-direction:row}
-.ix-sdlg.ix-plain .ix-sf .primary,.ix-sdlg.ix-plain .ix-sf .pri,.ix-sdlg.ix-plain .ix-sf [data-ix-save]{order:9}
-.ix-sdlg.ix-plain .ix-sf .left,.ix-sdlg.ix-plain .ix-sf .danger{order:-1;margin-right:auto}
+.ix-sdlg .ix-sf{flex-direction:row}
+.ix-sdlg .ix-sf .primary,.ix-sdlg .ix-sf .pri,.ix-sdlg .ix-sf [data-ix-save]{order:9}
+.ix-sdlg .ix-sf .left,.ix-sdlg .ix-sf .danger{order:-1;margin-right:auto}
+.ix-sdlg:focus{outline:0}
+
+/* ---------- (1.64.0) the window pieces every page uses, drawn here once from the shell colours ----------
+   A choice row (radio at the right), a colour row (swatch and code), a slider row, the Dark / Light choice, a list of versions,
+   a preview, a progress bar. They take the card colour (--ix-s1, so a preset or the Colors tab changes them), the line colour
+   and the accent, on every page. */
+label.ix-srow{cursor:pointer}
+.ix-srow>input[type=radio]{appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;margin:0;border-radius:50%;border:2px solid color-mix(in srgb,currentColor 35%,transparent);background:transparent;cursor:pointer;display:grid;place-content:center}
+.ix-srow>input[type=radio]::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent,var(--ix-accent,#ffc21a));transform:scale(0);transition:transform .12s}
+.ix-srow>input[type=radio]:checked{border-color:var(--accent,var(--ix-accent,#ffc21a))}
+.ix-srow>input[type=radio]:checked::after{transform:scale(1)}
+.ix-srow>input[type=radio]:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.ix-srow>.cprev{flex:none;min-width:64px;text-align:right;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.ix-srow>.range{flex:none;width:min(230px,52%);display:flex;align-items:center;gap:12px}
+.ix-srow>.range input[type=range]{flex:1;min-width:0;accent-color:var(--accent,var(--ix-accent,#ffc21a));padding:0;border:0;background:none}
+.ix-srow>.range output{min-width:46px;text-align:right;color:var(--ix-mu,currentColor);font-variant-numeric:tabular-nums}
+.ix-sdlg .ix-sb label.swatch{display:flex;align-items:center;gap:6px;flex:none;width:136px;margin:0;padding:3px 8px 3px 3px;border-radius:10px;background:color-mix(in srgb,currentColor 5%,transparent);border:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.ix-sdlg .ix-sb label.swatch>input[type=color]{width:30px;height:30px;margin:0;padding:0;border:0;background:none;cursor:pointer;flex:none}
+.ix-sdlg .ix-sb label.swatch>input[type=text]{width:100%!important;min-width:0;margin:0!important;padding:4px 0!important;border:0!important;background:none!important;border-radius:0!important;font-size:14px!important;font-variant-numeric:tabular-nums}
+.ix-sdlg .ix-sb label.swatch>input[type=text]:focus{box-shadow:none}
+.ix-srow>.crst{flex:none;border:0;background:none;color:inherit;opacity:.6;font-size:16px;cursor:pointer;width:28px;height:28px;border-radius:8px;padding:0}
+.ix-srow>.crst:hover{opacity:1;background:color-mix(in srgb,currentColor 10%,transparent)}
+.ix-sdlg .cmodes{display:inline-flex;gap:2px;padding:3px;border-radius:12px;margin:8px 0 12px;background:color-mix(in srgb,currentColor 7%,transparent);border:1px solid color-mix(in srgb,currentColor 12%,transparent)}
+.ix-sdlg .cmodes button{font:inherit;font-size:13.5px;font-weight:600;color:inherit;opacity:.85;background:transparent;border:0;border-radius:9px;padding:7px 14px;cursor:pointer;white-space:nowrap}
+.ix-sdlg .cmodes button[aria-pressed="true"]{opacity:1;background:color-mix(in srgb,currentColor 14%,transparent);box-shadow:0 1px 3px rgba(0,0,0,.28),inset 0 1px 0 color-mix(in srgb,currentColor 14%,transparent)}
+.ix-sdlg .clink{display:block;border:0;background:none;color:color-mix(in srgb,var(--accent,var(--ix-accent,#ffc21a)) 75%,currentColor);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;padding:8px 2px 4px}
+.ix-sdlg .ix-sb ul.versions,.ix-sdlg .ix-sb .sample{background:color-mix(in srgb,var(--ix-s1,#0e0e0e) 95%,var(--ix-tx,#f2f2f2));border:1px solid color-mix(in srgb,var(--ix-line,#262626) 70%,currentColor 8%);border-radius:14px}
+.ix-sdlg .ix-sb ul.versions{padding:0 14px;margin:0 0 6px;list-style:none;overflow:auto}
+.ix-sdlg .ix-sb ul.versions li{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent)}
+.ix-sdlg .ix-sb ul.versions li:last-child{border-bottom:0}
+.ix-sdlg .ix-sb .prog{height:6px;border-radius:99px;background:color-mix(in srgb,currentColor 14%,transparent);overflow:hidden;margin:6px 0 4px}
+.ix-sdlg .ix-sb .prog i{display:block;height:100%;width:0;background:var(--accent,var(--ix-accent,#ffc21a));border-radius:99px;transition:width .25s ease}
+@media (max-width:520px){.ix-srow>.cprev{display:none}.ix-sdlg .ix-sb label.swatch{width:112px}}
+/* the colour swatch: the native picker shows only the colour, with a soft edge */
+.ix-sdlg .ix-sb label.swatch>input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.ix-sdlg .ix-sb label.swatch>input[type=color]::-webkit-color-swatch{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:7px}
+.ix-sdlg .ix-sb label.swatch>input[type=color]::-moz-color-swatch{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:7px}
+.ix-sdlg .clink{margin:0 0 12px}
+.ix-sdlg .ix-sb .sample{margin:12px 0 6px;padding:12px 14px}
+/* (1.64.0) a card around a list the page has not filled yet is not drawn (Holders, Banks, Column Order) */
+.ix-grp:has(>div:empty:only-child),.ix-grp:has(>ul:empty:only-child){display:none}
+
+/* ---------- (1.64.3) the shared touches ---------- */
+/* a row with a segmented control: when the name and the control do not fit side by side, the control drops under the name at full width */
+.ix-sdlg .ix-sb .ix-srow:has(>.ix-sgc){flex-wrap:wrap}
+.ix-sdlg .ix-sb .ix-srow:has(>.ix-sgc)>.ix-rt+*{flex:100 1 190px}
+.ix-sdlg .ix-sb .ix-srow>.ix-sgc{flex:1 1 auto;max-width:100%}
+.ix-sdlg .ix-sb .ix-srow>.ix-sgc>button{flex:1}
+/* "Save Settings" looks dim until something changes (it still works) */
+.ix-clean{filter:saturate(.3) brightness(.82)}   /* dim by colour, not by see-through: the text keeps its contrast */
+/* a small badge after a row's name ("1 waiting", "All encrypted") */
+.ix-tl{display:block}
+.ix-badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;line-height:1.4;background:rgba(179,146,240,.18);color:rgb(179,146,240);vertical-align:1px}
+.ix-badge.done{background:rgba(95,214,138,.16);color:rgb(95,214,138)}
+.ix-srow>button:disabled{opacity:.45;cursor:default}
+/* a row that folds open (Add Link's Icon and Extra Links): a tile, a name with its hint, a chevron */
+.ix-sdlg .ix-sb details.ix-opt>summary{display:flex;align-items:center;gap:12px;list-style:none;cursor:pointer;font-size:15px;line-height:1.4;padding:2px 0}
+.ix-sdlg .ix-sb details.ix-opt>summary::-webkit-details-marker{display:none}
+.ix-sdlg .ix-sb details.ix-opt>summary::after{content:"";flex:none;width:8px;height:8px;margin:0 6px 0 auto;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);opacity:.55;transition:transform .15s}
+.ix-sdlg .ix-sb details.ix-opt[open]>summary::after{transform:rotate(-135deg)}
+.ix-sdlg .ix-sb details.ix-opt>summary:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:8px}
+.ix-ot{flex:1;min-width:0}
+.ix-ot small{display:block;margin-top:2px;font-size:13px;font-weight:400;opacity:.68}
+.ix-ob{padding:12px 0 2px}
+.ix-ob .hint{display:block;margin-top:6px}
+.ix-sdlg .ix-sb details.ix-opt+details.ix-opt{margin-top:12px;padding-top:12px;border-top:1px solid color-mix(in srgb,currentColor 9%,transparent)}

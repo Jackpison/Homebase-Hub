@@ -84,6 +84,7 @@ try:
         pg.evaluate("document.querySelector('[data-open=settingsSheet]').click()"); pg.wait_for_selector('#settingsSheet[open]')
         check('U12 Home Settings has an Only Me switch, and calls the title "Page Title"', pg.evaluate("document.getElementById('sPrivate').classList.contains('switch')") and 'Page Title' in pg.inner_text('#settingsSheet'))
         pg.check('#sPrivate'); pg.click('#saveSettings'); until(lambda: not pg.evaluate("document.getElementById('settingsSheet').open"), 10000)
+        until(lambda: 'This Page Is Private' in visitor(s.base + '/web/home/')[1], 10000)   # (1.64.5) the window closes first and the server catches up
         code, html = visitor(s.base + '/web/home/')
         check('U13 with Only Me on, a visitor is sent a log-in screen and nothing of the page (no photos, no data)', code == 200 and 'This Page Is Private' in html and 'window.PUB' not in html and 'id="bg"' not in html and 'welcome' not in html.lower().replace('welcome-', ''), html[:300])
         pg.reload(); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && !!document.getElementById('stage')", 20000); pg.evaluate("document.getElementById('editBtn').click()"); pg.wait_for_selector('#ix-ebar:not([hidden])', timeout=15000)
@@ -91,6 +92,7 @@ try:
         pg.evaluate("document.querySelector('[data-open=settingsSheet]').click()"); pg.wait_for_selector('#settingsSheet[open]')
         check('U15 Only Me shows as on when you open Home Settings again', pg.is_checked('#sPrivate'))
         pg.uncheck('#sPrivate'); pg.click('#saveSettings'); until(lambda: not pg.evaluate("document.getElementById('settingsSheet').open"), 10000)
+        until(lambda: 'window.PUB' in visitor(s.base + '/web/home/')[1], 10000)
         check('U16 turning it off opens the page to visitors again', 'window.PUB' in visitor(s.base + '/web/home/')[1])
         pg.goto(s.base + '/web/cards/'); pg.wait_for_selector('#tdlg', state='attached'); pg.evaluate("document.getElementById('tdlg').showModal()")
         c = pg.evaluate("(() => { const e = document.getElementById('tonlyme'); return [e.checked, e.disabled]; })()")
@@ -146,6 +148,7 @@ try:
         fb = os.path.join(TMP, 'backup.json'); dl.value.save_as(fb); bk = json.load(open(fb))
         check('U24 Download Backup saves a full backup without Files', bk.get('format') == 'site-backup' and {'links', 'info', 'cards', 'tasks', 'settings'} <= set(bk.get('parts', {})) and 'files' not in bk.get('parts', {}), list(bk.get('parts', {})))
         pg.goto(s.base + '/web/settings/#backup/export-data'); wait_js(pg, "!!document.querySelector('[data-export=links]')", 20000)
+        wait_js(pg, "!!document.querySelector('.ix-tabbar [aria-selected=true]')", 10000)   # the tab bar marks the tab a moment after its pane shows (WebKit)
         check('U25 the old address of the Export tab still opens it', pg.evaluate("document.querySelector('.ix-tabbar [aria-selected=true]').textContent") == 'Export')
         with pg.expect_download() as dl: pg.click('[data-export=links][data-fmt=html]')
         fh = os.path.join(TMP, 'settings.html'); dl.value.save_as(fh); th = open(fh, encoding='utf-8').read()
@@ -155,6 +158,7 @@ try:
         fh2 = os.path.join(TMP, 'settings2.html'); dl.value.save_as(fh2)
         check('U27 ...and with Include Private Tabs on, the private tab is there too', 'Hidden Bank Login' in open(fh2, encoding='utf-8').read())
         pg.goto(s.base + '/web/settings/#backup/restore'); wait_js(pg, "!!document.getElementById('ix-vl')", 20000)
+        wait_js(pg, "!!document.querySelector('.ix-tabbar [aria-selected=true]')", 10000)
         check('U28 Earlier Versions is part of the Restore tab', 'Earlier Versions' in pg.inner_text('.ix-tpane.ix-on') and pg.evaluate("document.querySelector('.ix-tabbar [aria-selected=true]').textContent") == 'Restore')
         # ---- keyboard shortcuts ----
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.tab').length > 1", 20000)

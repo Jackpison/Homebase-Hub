@@ -40,10 +40,10 @@ if not os.path.isfile(ZIP): sys.exit('No zip at %s: build it first (python3 scri
 b = ['--browser', BROWSER] if BROWSER else []
 
 run('ESLint', ['npx', 'eslint', 'src', 'tools-app'])
-run('TypeScript check', ['sh', '-c', 'npx tsc -p tsconfig.json && npx tsc -p tsconfig.links.json && npx tsc -p tsconfig.home.json && npx tsc -p tsconfig.cards.json && npx tsc -p tsconfig.tasks.json && npx tsc -p tsconfig.info.json'])
+run('TypeScript check', ['sh', '-c', 'npx tsc -p config/tsconfig.json && npx tsc -p config/tsconfig.links.json && npx tsc -p config/tsconfig.home.json && npx tsc -p config/tsconfig.cards.json && npx tsc -p config/tsconfig.tasks.json && npx tsc -p config/tsconfig.info.json'])
 run('Unit tests', ['php', 'tests/unit/run.php'])
 run('Version agrees everywhere', [PY, 'scripts/release.py', '--check'])
-for t in ('release_test', 'workflows_test', 'secrets_test', 'dead_code_test', 'parallel_test', 'ci_status_test', 'ci_changes_test', 'releases_test', 'maintain_test', 'presets_test', 'tools_list_test', 'tscheck_test', 'build_test'):
+for t in ('release_test', 'workflows_test', 'secrets_test', 'dead_code_test', 'parallel_test', 'ci_status_test', 'ci_changes_test', 'releases_test', 'maintain_test', 'presets_test', 'tools_list_test', 'tscheck_test', 'root_test', 'speculation_test', 'php_matrix', 'build_test'):
     run('repo/' + t, [PY, 'tests/repo/%s.py' % t])
 run('Library check', [PY, 'tests/repo/check_libraries.py'])
 if os.path.isfile(os.path.join(ROOT, 'phpstan.phar')):
@@ -61,7 +61,7 @@ run('Core', [PY, 'tests/server/core_test.py', ZIP])
 run('Files (server)', [PY, 'tests/server/files_test.py', ZIP])
 
 if not QUICK:
-    for t in ('import', 'app', 'settings', 'tools', 'pages', 'nav', 'a11y', 'encrypt', 'files', 'lock', 'tabs_lock', 'tabs_kit', 'settings_ui', 'settings_look', 'passkey', 'share', 'speed'):
+    for t in ('import', 'app', 'settings', 'tools', 'pages', 'nav', 'a11y', 'encrypt', 'files', 'lock', 'tabs_lock', 'tabs_kit', 'settings_ui', 'settings_look', 'windows', 'passkey', 'share', 'speed'):
         if BROWSER and t in ('app', 'settings'): continue   # Chromium only
         run('browser/' + t + (' (%s)' % BROWSER if BROWSER else ''), [PY, 'tests/browser/%s_test.py' % t, ZIP] + ([] if t in ('app',) else b))
     run('Website build', [PY, 'scripts/make-site.py', '--no-guide'])

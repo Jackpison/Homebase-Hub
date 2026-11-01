@@ -186,7 +186,7 @@ try:
         hp.click('#wBody .wrow:has-text("Pay the gardener") input'); until(lambda: 'Pay the gardener' not in rows(), 10000); settle(hp)
         check('P22 ticking it in Today marks it done in Tasks', ['Pay the gardener', 'done'] in tasks(), tasks())
         hp.click('#wDock [data-w=calendar]'); hp.wait_for_selector('#wBody .wcal', timeout=5000)
-        cal = hp.evaluate("(() => { const d = new Date(), n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); return [document.querySelectorAll('#wBody .wcal-d').length === n, document.querySelectorAll('#wBody .wcal-d.now').length] })()")
+        cal = hp.evaluate("(() => { const tz = (window.HUB && HUB.state && HUB.state().tz) || 'Asia/Kolkata', p = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date()).split('-').map(Number), n = new Date(p[0], p[1], 0).getDate();   /* the widget counts in the site's time zone, which is already in the next month for hours of the last day */ return [document.querySelectorAll('#wBody .wcal-d').length === n, document.querySelectorAll('#wBody .wcal-d.now').length] })()")
         hp.click('#wBody [data-cal=\"1\"]'); nxt = hp.evaluate("document.querySelectorAll('#wBody .wcal-d.now').length")
         check('P23 Month Calendar shows every day of the month with today marked, and moves to the next month', cal == [True, 1] and nxt == 0, (cal, nxt))
         hp.click('#wDock [data-w=tools]'); hp.wait_for_selector('#wBody .wtools a, #wBody .wmsg', timeout=5000); settle(hp)
@@ -475,8 +475,8 @@ try:
         cp.click('#ix-ebar [data-tip="Holders"]'); until(lambda: cp.evaluate("document.getElementById('hdlg').open"), 5000); cp.focus('#hlist input')
         ring = cp.evaluate("(() => { const s = getComputedStyle(document.querySelector('#hlist input')); return [s.outlineStyle, s.borderColor] })()"); cp.click('#hcancel')
         cctx.close()
-        check('P61 Cards Settings looks like Links and Info: Page, Privacy (Only Me, locked on), then Look with Text Sizes, Edit Bar (buttons) and Column Order rows',
-              cs == [['Page', 'Privacy', 'Look'], [['Only Me', 'INPUT'], ['Text Sizes', 'BUTTON'], ['Edit Bar', 'DIV'], ['Column Order', 'BUTTON']]], cs)
+        check('P61 Cards Settings looks like Links and Info: General (Page Title), Privacy (Only Me, locked on), then Look with Text Sizes, Edit Bar (buttons) and Column Order rows',
+              cs == [['General', 'Privacy', 'Look'], [['Page Title', 'INPUT'], ['Only Me', 'INPUT'], ['Text Sizes', 'BUTTON'], ['Edit Bar', 'DIV'], ['Column Order', 'BUTTON']]], cs)
         check('P62 Cards: Banks has its own icon (not Add Card\'s) and one window like Holders: every bank with its cards, a rename moves the cards, a link is kept, a wrong link is refused, Cancel changes nothing; a holder\'s name box gets a clean border, not a cut-off outline',
               idict.get('Banks') and idict.get('Banks') != idict.get('Add Card') and brows and all(x[1].endswith('card') or x[1].endswith('cards') for x in brows) and kept
               and badlink[0] and 'https://' in badlink[1] and 'Lakeside Bank' in renamed and old not in renamed and link and ring[0] == 'none' and not cerr, (icons, brows, kept, badlink, link, ring, cerr))

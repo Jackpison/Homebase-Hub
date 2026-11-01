@@ -6,8 +6,32 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License (the LICENSE file) for more details.
  */
+/* (1.64.6, 1.64.8) A web host's firewall can answer a request with its own page (a plain "403 Forbidden", or a CAPTCHA) before Homebase Hub sees it.
+   Our own answers from api.php are always JSON (or a file), never a web page. So when api.php answers with a web page, the host spoke, not the site:
+   say so, keep the change in the browser, hand the page a "could not reach the server" answer (nothing is logged out or lost), and PAUSE sending for a
+   minute. Some hosts count every request a blocked visitor makes (one host blacklists the address after 101), so piling on makes it worse. */
+(function () {
+  var f = window.fetch, said = 0, pausedUntil = 0; if (!f || f._ixHost) return;
+  var API = /\/api\.php(\?|$)/, held = function () { return new Response('', { status: 503, statusText: 'Blocked by the host' }); };
+  window.fetch = function (input) {
+    var url = '', own = false;
+    try { url = new URL(typeof input === 'string' ? input : (input && input.url) || '', location.href); own = url.origin === location.origin && API.test(url.pathname + url.search); } catch (e) { /* not a plain address */ }
+    if (own && Date.now() < pausedUntil) return Promise.resolve(held());
+    return f.apply(this, arguments).then(function (r) {
+      try {
+        if (own && (r.status === 403 || r.status === 200 || r.status === 429 || r.status === 503) && /html/i.test(r.headers.get('content-type') || '') && !/json/i.test(r.headers.get('content-type') || '')) {
+          pausedUntil = Date.now() + 60000;
+          if (Date.now() - said > 20000 && window.HUB && HUB.toast) { said = Date.now(); HUB.toast('Your web host\'s firewall answered instead of the site (a block or a CAPTCHA). It did not come from Homebase Hub, and you are still logged in. Your change is kept in this browser. Open this site in a new tab, solve the CAPTCHA if it asks, then reload. Sending is paused for a minute so it does not make the block worse.', true, true); }
+          return held();
+        }
+      } catch (e) { /* leave the answer as it is */ }
+      return r;
+    });
+  };
+  window.fetch._ixHost = true;
+})();
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.63.1" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.64.12" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
@@ -484,10 +508,36 @@
 
   /* ---------- (1.61.0) one Settings window for every page ----------
      dialog.ix-sdlg: title + close X on top, a scrolling body, the buttons in a footer. The X does what Cancel does. */
+  /* (1.64.0) every window opens with its first text field ready to type in (a computer only: a phone would pop the keyboard),
+     and the focus never sits on the close X (it drew a yellow ring); with no field the window itself takes it */
+  function sdlgFocus(d, body, x) {
+    new MutationObserver(function () {
+      if (!d.open || (x && document.activeElement !== x)) return;
+      var f = matchMedia('(pointer:fine)').matches && body.querySelector('input:not([type=hidden]):not([disabled]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select:not([disabled]),textarea:not([disabled])');
+      if (f && f.offsetParent) f.focus(); else { d.setAttribute('tabindex', '-1'); d.focus({ preventScroll: true }); }
+    }).observe(d, { attributes: true, attributeFilter: ['open'] });
+  }
+  /* (1.64.3) "Save Settings" looks dim until something in the window changes. Only how it looks: the button always works (a change made by a page's own code is not seen here, so it is never switched off). */
+  function sdlgWatch(d, getBtn) {
+    if (d._ixW) return; d._ixW = true;
+    var base = '', touched = false, btn = null, timer = 0;
+    function snap() { return [].map.call(d.querySelectorAll('input,select,textarea'), function (e) { return e.type === 'checkbox' || e.type === 'radio' ? (e.checked ? 1 : 0) : e.value; }).join('\u0001'); }
+    function sync() { if (btn) btn.classList.toggle('ix-clean', !touched && snap() === base); }
+    function arm() {
+      btn = getBtn(); if (!btn || !/^save settings$/i.test(btn.textContent.trim())) { btn = null; return; }
+      touched = false; base = snap(); sync(); clearTimeout(timer);
+      timer = setTimeout(function () { if (!touched) { base = snap(); sync(); } }, 600);   // a window filled in just after it opened
+    }
+    new MutationObserver(function () { if (d.open) arm(); else clearTimeout(timer); }).observe(d, { attributes: true, attributeFilter: ['open'] });
+    ['input', 'change'].forEach(function (ev) { d.addEventListener(ev, function () { touched = true; sync(); }); });
+    d.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.ix-sgc button')) setTimeout(function () { touched = true; sync(); }, 0); });
+    if (d.open) arm();
+  }
   function sdlgBuild(d) {
     if (d._ixS) return; d._ixS = true;
+    sdlgWatch(d, function () { return d.querySelector('.ix-sf [type=submit],.ix-sf .pri,.ix-sf .primary,.df .pri,.df .primary,.act .pri,.actions .primary'); });
     var plain = d.classList.contains('ix-plain');   // (1.61.9) a page's own window (Add Link, Edit Card...): the frame only, its fields keep their own layout
-    if (d.querySelector('.dh,.ix-sh')) { if (!plain) sdlgDecorate(d.querySelector('.db'), '.sh3'); return; }
+    if (d.querySelector('.dh,.ix-sh')) { var db = d.querySelector('.db'); if (db) db.classList.add('ix-sb'); /* (1.64.1) the same body as every window: its fields take the shared look */ if (!plain) sdlgDecorate(db, '.sh3'); sdlgFocus(d, d.querySelector('.db,.ix-sb') || d, d.querySelector('.dh [data-close],.dh .ib,.ix-sx')); return; }
     var c = d.querySelector(':scope>form') || (d.children.length === 1 && d.firstElementChild.tagName === 'DIV' ? d.firstElementChild : d), kids = [].slice.call(c.children);   // a form, a single wrapper (Info's Export) or the dialog itself
     var t = kids.filter(function (k) { return /^H[23]$/.test(k.tagName); })[0];
     var foot = kids.slice().reverse().filter(function (k) { return k.matches('.act,.actions'); })[0];
@@ -504,18 +554,15 @@
     kids.forEach(function (k) { if (k !== t && k !== foot) b.appendChild(k); });
     c.insertBefore(b, foot); foot.classList.add('ix-sf'); if (!plain) sdlgDecorate(b, 'h3,h4');
     d.setAttribute('aria-labelledby', t.id || (t.id = (d.id || 'sd') + '-t'));
-    // (1.61.9) a page's own window opens with its first field ready to type in, as before it had the frame (not on the X)
-    if (plain) new MutationObserver(function () {
-      if (!d.open || document.activeElement !== x) return;
-      var f = b.querySelector('input:not([type=hidden]):not([disabled]):not([type=checkbox]):not([type=radio]),select:not([disabled]),textarea:not([disabled])'); if (f && f.offsetParent) f.focus();
-    }).observe(d, { attributes: true, attributeFilter: ['open'] });
+    sdlgFocus(d, b, x);
   }
   /* (1.61.5) the look inside a Settings window: each section's rows in one rounded card, a small coloured tile in front of each row */
   var RT = [
+    /* (1.64.3) Encrypt first: "Encrypt All Private Tabs" has the word private and took the green lock of Only Me; now it keeps its own purple shield */
+    [/encrypt|passphrase|recovery/i, 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM9.5 12.5h5v3.5h-5zM10.5 12.5v-1a1.5 1.5 0 0 1 3 0v1', '179,146,240'],
     [/only me|private|lock|password/i, 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', '80,200,140'],
     [/google|icons?\b/i, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', '255,138,92'],
     [/colou?r|ribbon|accent|palette/i, 'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2-.5-1.2.3-2.5 1.6-2.5H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01', '255,107,129'],
-    [/encrypt|passphrase|recovery/i, 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM12 10v4', '179,146,240'],
     [/visit|count|analytics/i, 'M5 20V10M12 20V4M19 20v-7', '91,141,255'],
     [/text size|font/i, 'M4 19 9 5l5 14M6 14h6M16 19l2.5-7 2.5 7M17 17h3', '255,194,26'],
     [/edit bar|bar\b|menu/i, 'M3 15h18v4H3zM7 11l2-2 2 2', '76,201,240'],
@@ -542,6 +589,7 @@
     var kids = [].slice.call(body.children), grp = null;
     kids.forEach(function (k) {
       if (k.matches(headSel)) { grp = null; return; }
+      if (k.matches('.ix-sub')) { grp = null; return; }   // (1.64.0) a panel with its own headings and cards (Colors' Dark and Light sets): decorated below
       if (k.matches('.err,[id$=Err],.ix-sb-skip,.split,p:not(.hint)')) return;   // status lines and old leftovers stay outside the cards
       if (k.matches('p.hint,.hint') && !grp) return;
       // (1.61.6) a hidden row (Encrypt All Private Tabs) joins its card too, so it is not drawn loose once it shows; a hint stays with its row
@@ -549,13 +597,20 @@
       grp.appendChild(k);
     });
     [].forEach.call(body.querySelectorAll('.ix-srow,.g-row:not(.stack)'), function (r) {
-      var lab = r.querySelector('label,.g-label,span'); if (!lab || r.querySelector('.ix-rt')) return;
-      r.insertBefore(rowTile((lab.firstChild && lab.firstChild.textContent || lab.textContent || '')), r.firstChild);
+      var lab = r.querySelector('label,.g-label,span'); if (!lab || r.querySelector('.ix-rt') || r.classList.contains('ix-nt')) return;   // ix-nt: a row without a tile (a colour row has its own swatch)
+      r.insertBefore(rowTile(r.getAttribute('data-rt') || (lab.firstChild && lab.firstChild.textContent || lab.textContent || '')), r.firstChild);
     });
+    [].forEach.call(body.querySelectorAll(':scope>.ix-sub'), function (sub) { sdlgDecorate(sub, headSel); });
     [].forEach.call(body.querySelectorAll('.ix-grp'), function (g) { if (!g.children.length) g.remove(); });
   }
   function sdlgAll() { [].forEach.call(document.querySelectorAll('dialog.ix-sdlg'), sdlgBuild); [].forEach.call(document.querySelectorAll('dialog.sheet .sb'), function (b) { sdlgDecorateSheet(b); }); }
-  function sdlgDecorateSheet(b) { if (b._ixT) return; b._ixT = true; [].forEach.call(b.querySelectorAll('.g-row:not(.stack)'), function (r) { var lab = r.querySelector('.g-label'); if (lab && !r.querySelector('.ix-rt')) r.insertBefore(rowTile(lab.firstChild ? lab.firstChild.textContent : ''), r.firstChild); }); }
+  function sdlgDecorateSheet(b) {   // Home's own sheets (1.64.3): the same tiles on every row (a row with a field or slider under it too), the same Save Settings dimming, and the focus off the X
+    if (b._ixT) return; b._ixT = true;
+    [].forEach.call(b.querySelectorAll('.g-row'), function (r) { var lab = r.querySelector('.g-label'); if (lab && !r.querySelector('.ix-rt')) r.insertBefore(rowTile(r.getAttribute('data-rt') || (lab.firstChild ? lab.firstChild.textContent : '')), r.firstChild); });
+    var d = b.closest('dialog'); if (!d) return;
+    sdlgFocus(d, b, d.querySelector('.sh .x'));
+    sdlgWatch(d, function () { return d.querySelector('.sf .primary'); });
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sdlgAll); else sdlgAll();   // the dialogs are further down the page than the body
 
   /* ---------- 4. the bar: three styles, each with its own layout ----------
@@ -1494,6 +1549,16 @@
     mountSettings: function (host, hash) { return adminJs().then(function (m) { m.mount(host, hash); }); },   // the Settings page hands its element to the admin part
     tz: function () { return S.tz || 'Asia/Kolkata'; },   // the site's time zone (Settings > General)
     settingsWindow: function (d) { d.classList.add('ix-sdlg'); sdlgBuild(d); },
+    /* (1.64.3) the "Encrypt Private Tabs" row of Links and Info: a badge with how many wait, a short button, and "All encrypted" once done */
+    watchSave: function (d) { sdlgWatch(d, function () { return d.querySelector('.ix-sf .pri,.act .pri'); }); },   // (1.64.3) Files draws its Settings window itself, each time it opens
+    encRow: function (o) {
+      var left = o.waiting, row = o.row; row.hidden = !(o.can && o.priv);
+      if (row.hidden) return;
+      var badge = row.querySelector('.ix-badge'), hint = row.querySelector('small'), btn = row.querySelector('button');
+      badge.textContent = left ? left + ' waiting' : 'All encrypted'; badge.classList.toggle('done', !left);
+      hint.textContent = left ? left + ' of your ' + o.total + ' tab' + (o.total === 1 ? '' : 's') + (left === 1 ? ' is' : ' are') + ' private but not encrypted yet.' : 'Nothing waiting.';
+      btn.textContent = 'Encrypt'; btn.disabled = !left;
+    },
     settingsRows: function (body, heads) { sdlgDecorate(body, heads || 'h3,h4'); }   // (1.61.6) cards and tiles for a body a page draws itself (Files Settings)   // (1.61.6) a Settings window made later by a page (Import and Export, Files Settings) gets the same look
   };
 })();

@@ -17,6 +17,19 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.64.12 | Links: an icon whose saved file is gone shows the first letter and is fetched again (when you start editing, or with Fetch Icons > Only Missing) |
+| 1.64.11 | Links and Cards draw big pages faster: the first screen shows at once, Links builds its edit buttons only while editing, Cards formats and sorts faster |
+| 1.64.10 | Links: going back to a tab is about three times quicker on big pages, and moving or editing a link redraws only its own category |
+| 1.64.9 | Save Settings in Links and Cards is quick on big pages: it no longer redraws every link or card when only the look or the title changed |
+| 1.64.8 | When the host's firewall answers with a CAPTCHA or a block page, the site says so and stops sending for a minute so the host does not count more |
+| 1.64.7 | Far fewer requests: moving the mouse over the bar no longer loads whole pages in the background |
+| 1.64.6 | If your web host's firewall blocks a save (a plain "403 Forbidden" page), the site now says so, keeps you logged in and keeps your change |
+| 1.64.5 | Home Settings closes at once; a steadier test |
+| 1.64.4 | Faster Info: typing in a big box no longer lags, Settings closes at once, big pages draw only what you see; a new Export window |
+| 1.64.3 | One look for every Settings window: Page Title under General, a clearer Encrypt row, controls that drop under their name, visible off switches, a simpler Add Link, and Save Settings dim until you change something |
+| 1.64.2 | The top bar fits on tablets and small laptops: tabs show icons only (the current one keeps its name); a sweep of every page and Settings tab found nothing else |
+| 1.64.1 | Edit Tab: the icons fold away until you open them; every window is now checked by one test; Tasks and Files windows fixed to match |
+| 1.64.0 | Calmer cards and tiles that follow your Boxes and Cards colour, two soft presets (Soft Dark, Soft Warm), one look for every window, Show Visit Counts in Look |
 | 1.63.1 | Fix: dragging a tab now always lands where you drop it, also with a fast mouse or a slow browser |
 | 1.63.0 | Links and Info tabs: drag to reorder, 16 icons to choose from, and one new Edit Tab window; new-look Banks and Add Task windows; Tools list, grid and Markdown fixes |
 | 1.62.8 | Behind the scenes only: the Cards, Tasks and Info scripts are now type-checked too. Nothing looks different |
@@ -102,6 +115,192 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.64.12
+
+### Fix
+
+- **Missing link icons:** a link whose saved icon file is no longer in the icons folder showed an empty box, and every visit asked the server for the missing file (a "file not found" each time, which some hosts' firewalls count). Now the server tells the page which icon files are gone: the link shows its first letter, nothing missing is asked for, and the icon is fetched again the next time you start editing Links, or at once with Fetch Icons > Only Missing.
+
+### Checked
+
+- The speed test saves a link with an icon file that does not exist and checks the letter shows, no missing file is asked for, and Fetch Icons counts it as missing.
+
+---
+
+## 1.64.11
+
+### Quicker big pages
+
+- **Links, first visit to a tab:** the top of each column shows at once and the rest of the categories follow over the next frames, in order.
+- **Links, everyday use:** the edit buttons of each link (move, edit, delete, drag) are hidden unless you are editing, but were built for every link anyway. Now they are built only while editing. With 1,500 links and a 4 times slower processor, the script work of opening a tab for the first time went from about 0.34 s to about 0.17 s, and about 0.05 s for a tab seen before.
+- **Cards:** amounts are formatted and cards sorted with one formatter made once (it was made again for every amount and every comparison), and a long list shows its first 60 rows at once and adds the rest over the next frames. With 400 cards: a redraw went from about 0.37 s to about 0.07 s before the first rows show.
+
+### Checked
+
+- The speed test checks that Links builds no edit buttons outside edit mode and all of them inside it, that a tab with 32 categories first shows 12 (the top of each column) and then all in the right order, and that 300 cards show 60 rows at once and then all, with amounts written as before.
+
+---
+
+## 1.64.10
+
+### Quicker Links
+
+- **Switching tabs:** each category's drawn links are kept and used again while nothing in them has changed, so going back to a tab you have already opened draws nothing new. With 1,500 links and a 4 times slower processor: about 0.3 s down to about 0.1 s. The first visit to a tab is as before.
+- **Editing:** moving, adding, renaming or deleting a link (or a divider) redraws only the category it is in, not the whole tab.
+- **The tab's ease-in** no longer makes the browser measure the whole page at once on every switch.
+
+### Checked
+
+- The speed test switches away from a tab and back and checks that the same categories are shown (not drawn again), and that moving a link redraws only its own category and shows the move.
+
+---
+
+## 1.64.9
+
+### Quicker
+
+- **Links: Save Settings, Colors and Text Sizes** redraw the links only when a setting changes what is drawn (Icons from Google, Show Visit Counts, Only Me). Colors, text sizes and the title change at once without it. With 1,500 links and a 4 times slower processor: about 0.6 s down to about 0.13 s.
+- **Cards: Save Settings** changes the title without redrawing every card. With 400 cards: the longest pause went from about 0.8 s to about 0.3 s.
+
+### Checked
+
+- The speed test saves only the title in Links and Cards and checks that the links and rows are the same as before (not drawn again), and that turning Show Visit Counts on or off still redraws.
+
+---
+
+## 1.64.8
+
+### Fix
+
+- **A host firewall that asks for a CAPTCHA or blocks you:** some hosts blacklist an address after a number of blocked or CAPTCHA requests (one counts 101). When the site's data call (api.php) gets a web page back instead of its own answer, the site now says your host's firewall answered, keeps your change in the browser, and stops sending requests for a minute, so the count does not climb while you solve the CAPTCHA in another tab. Nothing is logged out. This covers the 403 page of 1.64.6 too.
+
+### Checked
+
+- The speed test answers a save with a CAPTCHA page (status 200) and checks the message, that the page gets a "could not reach the server" answer, and that the next requests are not sent for a minute.
+
+---
+
+## 1.64.7
+
+### Fewer requests
+
+- **Hovering over the bar:** the bar's page links used to be PRERENDERED as soon as the mouse rested on them, so moving across the bar made your browser run Home, Links, Info, Cards, Tasks and more in the background (about 13 requests each) within a few seconds. Some web hosts' firewalls read that burst as an attack and block the visitor. Now a hover only fetches the page's HTML (one request), and a page is prerendered only when you press the link. Switching pages still feels instant.
+
+### Checked
+
+- A new test (`speculation_test`) fails if a page link is ever prerendered on hover again.
+
+---
+
+## 1.64.6
+
+### Fix
+
+- **A host firewall that says 403:** some web hosts block a request with their own plain "403 Forbidden" page before the site sees it. Every page took that as "you were logged out" and asked for the password. Now a message says your web host blocked the request (not Homebase Hub), you stay logged in, and the change stays in the browser. Homebase Hub's own 403 answers are unchanged.
+
+### Checked
+
+- The speed test now makes a host-style 403 page answer a Settings save and checks the message, no password box, and that the window comes back with the text still in it.
+
+---
+
+## 1.64.5
+
+### Quicker
+
+- **Home Settings:** the window closes at once and the server catches up; if it refuses, the window opens again with the reason (the same as Info Settings in 1.64.4).
+
+### Checked
+
+- The speed test now also checks that Home Settings closes before a slow server answers, with a 1.5 s delay on every answer.
+- A test that read the Settings tab bar too early in WebKit now waits for it.
+
+---
+
+## 1.64.4
+
+### Info feels quicker
+
+- **Typing in a big box:** the box used to measure the whole page twice on every key, which made typing lag on a page with many long boxes (about 55 ms per key on a slow computer). It now measures only when the text needs more room, and once per frame.
+- **Info Settings:** Save Settings closes the window and changes the title at once; the server catches up in the background. If it refuses, the old settings come back and the window opens again with the reason.
+- **Big pages:** boxes that are off the screen are no longer laid out until you scroll to them, so opening an editor, switching tabs and opening windows are quicker on a page with a lot of text (printing is unchanged).
+
+### Export
+
+- The Export window has the same look as the others: one card with two rows, All Tabs and Current Tab (with its name), each with PDF and Text buttons.
+
+### Checked
+
+- The speed test now types in a big Info page and counts the box re-measurements, and checks that Info Settings closes before a slow server answers.
+
+---
+
+## 1.64.3
+
+### One look for every Settings window
+
+- **General:** the first group of every Settings window is now called General, and Page Title is a row like the others (a tile, the name, the hint, the field on the right). Links, Info, Cards and Home.
+- **Encrypt Private Tabs (Links and Info):** a purple shield tile of its own (it used to borrow the green lock of Only Me), a badge such as "1 waiting", a short **Encrypt** button and a hint that says how many of your tabs are waiting. When all are done the row stays and says **All encrypted** instead of disappearing.
+- **Controls that do not fit drop under their name:** Edit Bar's Icons Only / Icons and Text no longer squeezes its label into a thin column. In every Settings window, also Home's.
+- **Switches that are off** have a clear outline now, so they no longer look disabled (also Home and the main Settings page).
+- **Save Settings looks dim** until something in the window changes. It always works; only the look changes.
+- **Add Link:** the Link card has Address, Name and Category. Icon and Extra Links fold away under Optional (they open by themselves for a link that has them). "URL" is now called Address.
+- **Home Settings:** the same headings, tiles on every row, and the focus off the close button.
+
+### Checked
+
+- The window test now also fails a window with a heading called "Page", a squeezed control row, or a Save Settings that is not dim before anything changed; the private-tab tests check the "1 waiting" and "All encrypted" states.
+
+---
+
+## 1.64.2
+
+### Fix
+
+- **Top bar on tablets and small laptops (about 760 to 1180 px wide):** the last tab, Tools, slid under the buttons on the right. Now the tabs show only their icon (the page you are on keeps its name; hover shows the rest) and the site name steps aside. Phones and wide screens look as before.
+
+### Checked
+
+- Every page and every Settings tab, in dark and light, at phone, tablet and laptop width: no script error, no failed request, nothing wider than the screen. The window test now also checks that the top bar fits at seven widths.
+
+---
+
+## 1.64.1
+
+### Windows
+
+- **Edit Tab (Links and Info):** the Icon row is one line that shows the current icon. Press it to open the 16 icons; it is closed every time the window opens.
+- **Tasks:** the Add Task fields now have the same rounded look as everywhere else, and Tasks Settings keeps its dropdowns on the right.
+- **Files:** opening Settings or another window no longer puts the yellow ring on the X; the first field is selected.
+
+### A test for every window
+
+- New `windows_test`: opens 30 windows (Links, Info, Cards, Tasks, Files, Home) and checks the same rules on each: title and X, scrolling body, footer buttons, headings, cards, switch and field sizes, nothing wider than the window. A window that breaks one fails the build.
+
+---
+
+## 1.64.0
+
+### A calmer look
+
+- **The cards in Settings and in every window now follow your Boxes and Cards colour** (Settings > Appearance > Colors, or any preset). Before, they were made from the text colour, so a bright text made them bright.
+- **The coloured icon tiles are calmer** for everyone (a little less saturated), also in the Settings menu.
+- **Two new presets** in Settings > Appearance > Presets, under Site Looks: **Soft Dark** (neutral grey, softer text) and **Soft Warm** (a warm dark brown with creamy text). Both keep your accent colour and stay easy to read.
+
+### One look for every window
+
+- Every window on Links, Info, Cards and Tasks (Colors, Text Sizes, Fetch Icons, Restore an Earlier Version, Add Link, Name, Unlock, Edit Card, Holders, Banks, Column Order, Box Settings, Add Task and the rest) now has the same pieces as Settings: headings with a fading line, rounded cards, rows with a tile, the choice or switch at the right.
+- **Colors (Links):** the Dark and Light choice is no longer cut off; each colour is a row with a preview, a swatch and its code in full (it was cut: `#8751d`).
+- **Fetch Icons:** the two choices are rows with a radio at the right.
+- **Text Sizes:** three slider rows in one card.
+- A window opens with its first field ready to type in on a computer, and the close X no longer holds the focus (it drew a yellow ring). A list that is still empty (Holders, Banks) is not drawn as an empty bar.
+
+### Links Settings
+
+- **Show Visit Counts** moved into Look; the Visits section is gone.
 
 ---
 
