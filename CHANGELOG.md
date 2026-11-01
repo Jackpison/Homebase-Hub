@@ -17,6 +17,10 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.65.3 | Settings › Appearance › Look: a new Accent Color picker, ten squares that swell around the mouse |
+| 1.65.2 | The edit bar's Done tick shows again; Health's Disk Used no longer shows the server's free space |
+| 1.65.1 | The theme button is the sun and moon again; a login card when logged out; search results no longer cut off; Keyboard Shortcuts in search and Settings › General; a new edit bar, Erase Everything button and hover glow |
+| 1.65.0 | New look for every page: white switches, a day/night theme switch, hold to delete, swipe in Tasks, tooltips, a bouncing loader, button hover, count-up numbers, and a new Presets screen with Surprise Me |
 | 1.64.12 | Links: an icon whose saved file is gone shows the first letter and is fetched again (when you start editing, or with Fetch Icons > Only Missing) |
 | 1.64.11 | Links and Cards draw big pages faster: the first screen shows at once, Links builds its edit buttons only while editing, Cards formats and sorts faster |
 | 1.64.10 | Links: going back to a tab is about three times quicker on big pages, and moving or editing a link redraws only its own category |
@@ -115,6 +119,83 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.65.3
+
+### Changed
+
+- **Accent Color** (Settings › Appearance › Look): the eight round dots are now a row of ten squares. On a computer, the square under the mouse grows and its neighbours grow a little, and a small bubble shows its colour code. A click chooses it: it gets a ring and a tick, the bubble says "✓ Chosen", and the site shows the colour at once (Save Settings keeps it, as before). The arrow keys move along the row and Enter or Space chooses. On a phone a tap chooses and nothing grows; nothing grows either when your device asks for reduced motion. Your Own Color and the hex box stay after the row. An accent you already saved that is not one of the ten keeps working and shows in the hex box. Adapted from Uiverse (Cobp, MIT).
+
+### Checked
+
+- polish_test P28 to P30: ten squares, the hovered one and its neighbours grow (1.5, 1.3, 1.15), a click chooses (screen readers hear "chosen", the site takes the colour), the arrow keys and Enter. settings_test S14 counts ten colours.
+
+---
+
+## 1.65.2
+
+### Fixed
+
+- **Edit bar:** the Done button's tick was white on its white circle (since 1.65.1), so it looked empty. It is dark again.
+- **Health › Disk Used:** no longer shows "… free on the server". On shared hosting that number is the whole server's disk, not space you can use. The card now says what the size counts: your pages, pictures, icons and backups.
+
+### Checked
+
+- polish_test P27: the Done tick is dark on its light circle. settings_look_test L18: Disk Used shows no free-space line.
+
+---
+
+## 1.65.1
+
+### Changed
+
+- **Theme button:** back to the sun and moon icon button of 1.64 (in the bar, the side panel and the phone menu). The day/night switch of 1.65.0 is gone.
+- **Edit bar:** the bar at the bottom while you edit (Links, Info, Home) is a dark pill of round buttons. Pointing at a button lifts it, its icon takes the colour of what it does (red for delete, green for add, blue for export or fetch, violet for settings and colours), and its name pops up above it in a light bubble. Icons and Text still shows the names in the bar. Adapted from Uiverse (firemonste_8052, MIT).
+- **Erase Everything** (Backup & Restore › Start Over): a red button with its words and an X; pointing at it slides the X across the whole button. It still needs ERASE typed and your password. Adapted from Uiverse (cssbuttons-io, MIT).
+- **Hover glow:** buttons that did not change when you pointed at them now glow softly in the accent colour: Cards' More Filters and holder chips, choices that are not picked (view buttons, filters), Presets, and the Backup button in the bar (green). Column headers and text links glow in their text. Idea from Uiverse (mrhyddenn, MIT), at about a third of its strength.
+- **What's New:** the card after an update has a calm border with one light that runs around it twice, instead of the heavy accent outline.
+- **Login:** behind the login window the page blurs over a faint dot grid, the password field glows when you type, and "or" comes before Log In with a Passkey.
+
+### New
+
+- **Settings when logged out** shows a card with your logo and a proper Log In button, instead of the browser's grey button.
+- **Keyboard Shortcuts are easy to find:** the bar's search box says "? Shortcuts"; typing ?, "keys" or "shortcuts" in search shows Keyboard Shortcuts first (Enter opens the list); Settings › General has a Keyboard Shortcuts card with View Shortcuts (hidden on touch-only phones and tablets). The ? key still opens the list on any page.
+
+### Fixed
+
+- **Search:** the result under "Tools" (and any result) was squeezed into a small square and cut off at the left, with the dot over the words. Its text used a class name that window tiles also use; it has its own name now.
+- **Settings:** right after a small window closed (for example Keyboard Shortcuts), going to another section left the page on the old one, and Backup & Restore could open the wrong tab. The page looked inside the closing window for its parts.
+
+### Checked
+
+- polish_test.py has nine new checks (26 in all): the logged-out card, the login window, full-width search results, Keyboard Shortcuts from search and from Settings › General (and changing section right after), Erase Everything, the hover glow, the What's New light and the edit bar. nav_test checks the sun and moon button again.
+
+---
+
+## 1.65.0
+
+### New
+
+- **Switches:** every on/off switch on every page (Settings, page Settings windows, Home's sheets, Links, Info, Cards, Tasks, Files) now uses one look: a white track with a metal knob that turns dark when on. Keyboard focus shows an accent ring. Tools' tick boxes are choices in a list, not on/off settings, so they keep their look.
+- **Day/night theme switch:** the theme button in the top bar is now a small sky switch (moon and stars for dark, sun and cloud for light). The side panel and the phone dock use a smaller copy.
+- **Hold to Delete:** every delete button that used to ask for a second click (links, categories, tabs, boxes, cards, tasks, files, passkeys, saved versions, presets, Go Back, Remove Encryption) now fills with red while you hold it; let go early and nothing is deleted. On a keyboard, hold Enter or Space. A plain click shows "Hold the button down to confirm." Undo after delete still works.
+- **Swipe in Tasks:** on a phone or tablet, swipe a task left to mark it done, or right to skip a repeating task to its next date.
+- **Tooltips:** icon-only buttons show their name in a small dark label with an accent line when you point at them or move to them with the keyboard.
+- **Loader:** waiting screens (sign in, Health, Updates, Presets) show three bouncing dots in your accent colour.
+- **Button hover:** on a computer, buttons fill with the accent colour from the sides when you point at them.
+- **Count-up numbers:** the totals in Cards and the numbers on Settings > Health count up when they first show.
+- **Presets screen:** each preset is a card with a small picture of a page in its colours, grouped and filtered by one row of chips. **Surprise Me** makes a new palette every time (Another One), checked so text stays easy to read; Use It applies it and Save to My Presets keeps it.
+
+### Kept as it was
+
+- Nothing moves or animates when your device asks for reduced motion.
+- Credits for the four Uiverse designs (MIT) are in `web/hub/docs/THIRD-PARTY.md`.
+
+### Checked
+
+- A new browser test (polish_test.py, 17 checks) covers the switch size and colours, the theme switch, hold to delete with mouse and keyboard, a plain click not deleting, tooltips, the loader, button hover, count-up, swipe in Tasks, and Surprise Me palettes passing the contrast check. The tests that delete things now hold the button.
 
 ---
 

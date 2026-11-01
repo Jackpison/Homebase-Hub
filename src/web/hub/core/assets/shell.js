@@ -31,7 +31,7 @@
   window.fetch._ixHost = true;
 })();
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.64.12" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.65.3" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
@@ -67,6 +67,7 @@
     sun: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41',
     moon: 'M20.99 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.78 9.79z',
     gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
+    keyboard: 'M3 6.5h18v11H3zM6.5 10h.01M9.5 10h.01M12.5 10h.01M15.5 10h.01M17.5 10h.01M7 13.8h10',   // (1.65.1) Keyboard Shortcuts
     key: 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM12 9.5a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6zM12 13v3',
     out: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
     lock: 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3',
@@ -100,8 +101,6 @@
     back: 'M15 6l-6 6 6 6',
     grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'
   };
-  /* the theme button shows what it switches to: a sun in dark mode, a moon in light mode; its tooltip says the same */
-  function themeIcon() { return svg(themeNow() === 'light' ? ICON.moon : ICON.sun); }
   var svg = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
   var isHex = function (v) { return /^#[0-9a-f]{6}$/i.test(v || ''); };   // a color like #d9a85b (also shared as HUB.isHex)
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -419,6 +418,12 @@
     });
     return out;
   }
+  /* (1.65.1) the edit bar's look comes from Uiverse.io by firemonste_8052, "lucky-catfish-97" (MIT; see web/hub/docs/THIRD-PARTY.md): round buttons
+     in a dark pill; on hover the button lifts a little, its icon takes the colour of what it does, and its name pops up above in a light bubble. */
+  function ebTone(label) {
+    return /delet|remov|clear|erase/i.test(label) ? 'red' : /^(add|new)\b|import|paste/i.test(label) ? 'green' : /export|backup|download|fetch|save/i.test(label) ? 'blue' :
+      /setting|color|colour|look|text size|theme/i.test(label) ? 'violet' : 'accent';
+  }
   function drawEditBar() {
     var el = document.getElementById('ix-ebar'), on = editing() && HAS_EDIT;
     if (on && !ebarWas) {   // editing just started: the page's hint, once per visit
@@ -434,17 +439,6 @@
         if (b.hasAttribute('data-ix-done')) { closePop(); return doneEdit(); }
         var it = ebarEnts[+b.getAttribute('data-i')]; if (it) it.run(b);
       });
-      var tip = function (e) {   // the name above a button (Icons Only; with text, only where the text is hidden)
-        var t = document.getElementById('ix-ebtip'), bt = e.type === 'mouseout' || e.type === 'focusout' ? null : e.target.closest('.ix-eb');
-        var lb = bt && bt.querySelector('.ix-ebl');
-        if (!bt || (lb && lb.offsetWidth)) { if (t) t.remove(); return; }
-        if (!t) { t = document.createElement('div'); t.id = 'ix-ebtip'; t.setAttribute('aria-hidden', 'true'); document.body.appendChild(t); }
-        t.textContent = bt.getAttribute('data-tip');
-        var r = bt.getBoundingClientRect();
-        t.style.top = (r.top - t.offsetHeight - 10) + 'px';
-        t.style.left = Math.max(8, Math.min(innerWidth - t.offsetWidth - 8, r.left + r.width / 2 - t.offsetWidth / 2)) + 'px';
-      };
-      ['mouseover', 'mouseout', 'focusin', 'focusout'].forEach(function (k) { el.addEventListener(k, tip); });
       document.body.appendChild(el);
     }
     ebarEnts = barEntries();
@@ -452,7 +446,7 @@
     if (key !== ebarKey) {
       ebarKey = key; el.className = mode === 'text' ? 'ix-ebar-text' : '';
       el.innerHTML = ebarEnts.map(function (x, i) {
-        return '<button type="button" class="ix-eb" data-i="' + i + '" aria-label="' + esc(x.label) + '" data-tip="' + esc(x.label) + '">' + svg(x.icon || ICON.edit) +
+        return '<button type="button" class="ix-eb" data-i="' + i + '" data-c="' + ebTone(x.label) + '" aria-label="' + esc(x.label) + '" data-tip="' + esc(x.label) + '">' + svg(x.icon || ICON.edit) +
           '<span class="ix-ebl">' + esc(x.label) + '</span></button>';
       }).join('') + (ebarEnts.length ? '<span class="ix-ebsep" aria-hidden="true"></span>' : '') +
         '<button type="button" class="ix-eb ix-ebdone" data-ix-done aria-label="Done" data-tip="Done">' + svg(ICON.check) + '</button>';
@@ -626,6 +620,61 @@
   function iconBtn(k, label, icon, cls, id) {
     return '<button type="button" class="ix-ib' + (cls ? ' ' + cls : '') + '"' + (id ? ' id="' + id + '"' : '') + ' data-ix="' + k + '" aria-label="' + label + '" title="' + label + '">' + icon + '</button>';
   }
+  /* (1.65.0) Hold to Delete: a button with data-hold acts only after it is held for 0.9 s (a red fill runs across it); letting go early
+     does nothing, and a plain click says to hold it. Works with a mouse, a finger and the keyboard (hold Enter or Space). The page's own
+     click handler runs once the hold is complete, so each page keeps its own delete and Undo. */
+  var HOLD_MS = 900, holding = null;
+  function holdBtn(n) { return n && n.closest ? n.closest('[data-hold]') : null; }
+  function holdStart(b) {
+    if (holding || !b || b.disabled) return;
+    holding = b; b.classList.add('ix-holding'); b.setAttribute('aria-busy', 'true');
+    b._hold = setTimeout(function () { holdStop(); b._held = true; try { b.click(); } finally { b._held = false; } }, reduced() ? 500 : HOLD_MS);
+  }
+  function holdStop() { var b = holding; holding = null; if (!b) return; clearTimeout(b._hold); b.classList.remove('ix-holding'); b.removeAttribute('aria-busy'); }
+  document.addEventListener('pointerdown', function (e) { var b = holdBtn(e.target); if (b && e.button === 0) holdStart(b); }, true);
+  ['pointerup', 'pointercancel'].forEach(function (k) { addEventListener(k, holdStop, true); });
+  addEventListener('blur', function (e) { if (e.target === window) holdStop(); });   // the window lost focus (another app); not a field losing it to the button
+  document.addEventListener('pointerout', function (e) { if (holding && holdBtn(e.target) === holding && !holding.contains(e.relatedTarget)) holdStop(); }, true);
+  document.addEventListener('contextmenu', function (e) { if (holdBtn(e.target)) e.preventDefault(); }, true);   // a long press on a phone
+  document.addEventListener('keydown', function (e) { var b = holdBtn(e.target); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!e.repeat) holdStart(b); } }, true);
+  document.addEventListener('keyup', function (e) { if (holdBtn(e.target) && (e.key === 'Enter' || e.key === ' ')) holdStop(); }, true);
+  document.addEventListener('click', function (e) {
+    var b = holdBtn(e.target); if (!b || b._held) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    toast('Hold the button down to confirm.');
+  }, true);
+
+  /* (1.65.0) One tooltip for every button that shows only an icon: the Edit Bar (Icons Only), the bar's buttons, and the page tabs when the bar
+     shows icons only. Dark glass with a thin accent line; it eases in after a moment, sits below a button in the top half of the screen and
+     above one in the bottom half, and stays on the screen. Buttons whose name is already visible get none. The names stay for screen readers
+     (aria-label); the browser's own title tooltip is moved into data-tip so two never show at once. */
+  function tipTarget(n) {
+    var bt = n && n.closest && n.closest('#ix-ebar .ix-eb, #ix-bar [data-tip], #ix-drawer [data-tip], [data-tip].ix-tipme');
+    if (!bt) return null;
+    var vis = (bt.innerText || '').trim();   // a visible name: no tooltip needed
+    return vis ? null : bt;
+  }
+  function tipShow(bt) {
+    var t = document.getElementById('ix-ebtip');
+    if (!bt) { if (t) t.remove(); return; }
+    if (!t) { t = document.createElement('div'); t.id = 'ix-ebtip'; t.setAttribute('aria-hidden', 'true'); document.body.appendChild(t); }
+    if (t._for === bt) return;
+    t._for = bt; t.textContent = bt.getAttribute('data-tip'); t.className = '';
+    var r = bt.getBoundingClientRect(), below = r.top + r.height / 2 < innerHeight / 2;
+    var left = Math.max(8, Math.min(innerWidth - t.offsetWidth - 8, r.left + r.width / 2 - t.offsetWidth / 2));
+    t.style.left = left + 'px';
+    t.style.top = (below ? r.bottom + 10 : r.top - t.offsetHeight - 10) + 'px';
+    t.style.setProperty('--ix-ax', Math.round(r.left + r.width / 2 - left) + 'px');
+    t.className = (below ? 'below' : '') + (bt.closest('#ix-ebar') ? ' eb' : '');
+  }
+  ['mouseover', 'focusin'].forEach(function (k) { document.addEventListener(k, function (e) { tipShow(tipTarget(e.target)); }, true); });
+  ['mouseout', 'focusout'].forEach(function (k) { document.addEventListener(k, function (e) { var to = tipTarget(e.relatedTarget); if (!to || to !== tipTarget(e.target)) tipShow(to); }, true); });
+  ['scroll', 'pointerdown', 'keydown'].forEach(function (k) { addEventListener(k, function (e) { if (k !== 'keydown' || e.key === 'Escape') tipShow(null); }, true); });
+  function tipNames(root) { [].forEach.call(root.querySelectorAll('[title]'), function (b) { var t = b.getAttribute('title'); if (!b.hasAttribute('aria-label')) b.setAttribute('aria-label', t); b.setAttribute('data-tip', t); b.removeAttribute('title'); }); }   // the name stays for screen readers
+
+  /* the theme button shows what it switches to: a sun in dark mode, a moon in light mode; its tooltip says the same.
+     (1.65.1) The day/night switch of 1.65.0 is gone again: the owner preferred the icon button. */
+  function themeIcon() { return svg(themeNow() === 'light' ? ICON.moon : ICON.sun); }
   function themeLabel() { var n = themeNow() === 'light' ? 'Dark' : 'Light'; return 'Switch to ' + n + ' Mode'; }
   /* Logged in: Backup (green, red with a dot while a backup is due) and the gear that opens Settings. Logged out: the key. */
   function acctButtons(adm) {
@@ -661,7 +710,7 @@
         '<button type="button" class="ix-fab" data-ix="sheet" aria-label="Search and Menu" title="Search and Menu">' + svg(ICON.search) + '</button>';
     } else {
       html = '<button type="button" class="ix-ib ix-menu" data-ix="menu" aria-label="Pages" title="Pages">' + svg(ICON.menu) + '</button>' + brand + links +
-        '<div class="ix-search" id="ix-sbox">' + svg(ICON.search) + '<input type="search" id="ix-q" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search the Whole Site">' +
+        '<div class="ix-search" id="ix-sbox">' + svg(ICON.search) + '<input type="search" id="ix-q" placeholder="' + (matchMedia('(hover:hover) and (pointer:fine)').matches ? 'Search · ? Shortcuts' : 'Search') + '" autocomplete="off" spellcheck="false" aria-label="Search the Whole Site">' +
           '<button type="button" class="ix-fbtn" data-ix="filters" aria-label="Search Options" title="Search Options">' + svg(ICON.filter) + '</button><kbd>/</kbd></div>' +
         '<div class="ix-tools">' + iconBtn('search', 'Search', svg(ICON.search), 'ix-sbtn') + theme + edit + me + '</div>';
     }
@@ -673,6 +722,7 @@
     if (qv && (q = document.getElementById('ix-q'))) { q.value = qv; if (had) q.focus(); }
     bindInlineSearch();
     markEditing();
+    tipNames(bar);
   }
   /* Start page with the bar switched off: its corner shows reload and ONE gear button instead of Edit.
      Logged out it opens the login; logged in it lists editing, the other sections and Settings. */
@@ -958,8 +1008,10 @@
   function resultsHtml(p) {
     var r = searchResults(p), n = 0, h = '', q = p.q, ql = q.toLowerCase();
     var row = function (href, ext, lead, title, sub) {
-      return '<a class="ix-r" role="option" id="ix-r' + (n++) + '" href="' + esc(href) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + lead + '<span class="ix-rt"><b>' + title + '</b><span>' + sub + '</span></span></a>';
+      return '<a class="ix-r" role="option" id="ix-r' + (n++) + '" href="' + esc(href) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + lead + '<span class="ix-rx"><b>' + title + '</b><span>' + sub + '</span></span></a>';
     };
+    // (1.65.1) "?", "keys", "shortcuts", "keyboard" or "hotkeys": the list of keyboard shortcuts comes first
+    if (/^\s*\?\s*$|^keys?$|keyboard|shortcut|hotkey/i.test(q)) h += '<div class="ix-rh">Help</div>' + row('#ix-keys', false, '<i class="ix-d"></i>', 'Keyboard Shortcuts', 'Search, go to a page, edit: press ? on any page');
     if (r.links.length) h += '<div class="ix-rh">Links</div>' + r.links.map(function (l) {
       var ic = /^icons\//.test(l.icon) ? ROOT + 'web/hub/media/links/' + l.icon : /^https?:/.test(l.icon) ? l.icon : '';
       return row(safeHref(l.url), true, ic ? '<img src="' + esc(ic) + '" alt="" loading="lazy">' : '<i class="ix-d"></i>', snip(l.title, ql), esc(host(l.url)) + ' · ' + esc(l.where));
@@ -989,7 +1041,8 @@
       if (!p.q && !forceOpen) { panel.hidden = true; panel.innerHTML = ''; return; }
       loadSearchData().then(function () {
         if (my !== token) return;
-        panel.innerHTML = filtersHtml() + (p.q ? resultsHtml(p) : '<div class="ix-none">Type to search links, notes and tools.</div>');
+        panel.innerHTML = filtersHtml() + (p.q ? resultsHtml(p) : '<div class="ix-none">Type to search links, notes and tools.</div>') +
+          (p.q || !matchMedia('(hover:hover) and (pointer:fine)').matches ? '' : '<a class="ix-khint" href="#ix-keys"><kbd>?</kbd> Keyboard Shortcuts</a>');   // (1.65.1) so the list can be found
         panel.hidden = false; idx = -1; if (p.q) mark(0);
         if (panel.id === 'ix-sres') placePanel(input, panel);
       });
@@ -1016,8 +1069,9 @@
         else if (f === 'reset') SF = { scope: 'all', tab: '' };
         saveSF(); forceOpen = true; show(); input.focus(); return;
       }
-      var a = e.target.closest('a.ix-r'); if (!a) return;
+      var a = e.target.closest('a.ix-r, a.ix-khint'); if (!a) return;
       panel.hidden = true; forceOpen = false; onPick && onPick();
+      if (a.getAttribute('href') === '#ix-keys') { e.preventDefault(); input.blur(); showKeys(); return; }
       if (a.href.indexOf('#hub-info=') >= 0 && a.href.split('#')[0] === location.href.split('#')[0]) {   // already on that page: no reload
         e.preventDefault(); location.hash = a.href.split('#')[1]; window.dispatchEvent(new HashChangeEvent('hashchange'));
       }
@@ -1084,7 +1138,7 @@
   function showKeys() {
     var go = goKeys(), row = function (k, t) { return '<div class="ix-krow"><span>' + esc(t) + '</span><span class="ix-kk">' + k + '</span></div>'; };
     var kbd = function (a) { return a.split(' ').map(function (x) { return x === 'then' ? ' then ' : '<kbd>' + esc(x) + '</kbd>'; }).join(''); };
-    openDlg('<div class="ix-ico">' + svg(ICON.key) + '</div><h2>Keyboard Shortcuts</h2>' +
+    openDlg('<div class="ix-ico">' + svg(ICON.keyboard) + '</div><h2>Keyboard Shortcuts</h2>' +
       '<div class="ix-keys" tabindex="0" role="region" aria-label="Keyboard shortcuts"><h3>Anywhere</h3>' + row(kbd('/') + ' or ' + kbd('Ctrl K'), 'Search the site') + row(kbd('?'), 'Show this list') + row(kbd('Esc'), 'Close a window') +
       (S.admin ? row(kbd('E'), 'Edit this page (the pencil)') : '') +
       '<h3>Go to a Page</h3>' + go.map(function (g) { return row(kbd('G') + ' then ' + kbd(g[0].toUpperCase()), g[1]); }).join('') +
@@ -1180,7 +1234,7 @@
         '<div id="ix-2s" hidden><label for="ix-code">Code from Your Authenticator App</label><input type="text" id="ix-code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456 or a recovery code">' +
           '<label class="ix-chk"><input type="checkbox" id="ix-ltrust"> Trust this browser for 30 days (no code here next time)</label></div>' +
         '<p class="ix-err" id="ix-le" role="alert"></p><button class="ix-btn pri ix-wide" id="ix-lg">Log In</button>' +
-        (S.passkeys && window.PublicKeyCredential && window.isSecureContext ? '<button type="button" class="ix-btn ix-wide" id="ix-pk">' + svg(ICON.key) + ' Log In with a Passkey</button>' : '') +
+        (S.passkeys && window.PublicKeyCredential && window.isSecureContext ? '<div class="ix-lor" aria-hidden="true">or</div><button type="button" class="ix-btn ix-wide" id="ix-pk">' + svg(ICON.key) + ' Log In with a Passkey</button>' : '') +
         '<button type="button" class="ix-btn ix-quiet" data-ix="close">Cancel</button></form>');
       dlg.querySelector('.ix-box').classList.add('ix-login');
       $('#ix-eye').onclick = function () {
@@ -1260,7 +1314,7 @@
     var left = 300, timer = null, stopped = false;
     openDlg('<div class="ix-ico">' + svg(ICON.lock) + '</div><h2>Approve in Telegram</h2>' +
       '<p>Your bot sent a message. Tap <b>Approve</b> there and this page logs in by itself.</p>' +
-      '<div class="ix-apw"><span class="ix-spin" aria-hidden="true"></span><span id="ix-apt" aria-live="polite">Waiting… 5:00</span></div>' +
+      '<div class="ix-apw"><span class="ix-spin" aria-hidden="true"><i></i><i></i><i></i></span><span id="ix-apt" aria-live="polite">Waiting… 5:00</span></div>' +
       '<label class="ix-chk"><input type="checkbox" id="ix-trust"' + (trust === true ? ' checked' : '') + '> Trust this browser for 30 days (no code or tap here next time)</label>' +
       (rc ? '<details class="ix-apc"><summary>No phone? Use a recovery code instead</summary>' +
         '<form id="ix-apf"><label for="ix-apcode">One of your two-step recovery codes</label>' +
@@ -1546,9 +1600,41 @@
     isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, fetch: hubFetch, esc: esc, isHex: isHex,
     bufB64u: bufB64u, b64uBuf: b64uBuf, bookmarksHtml: bookmarksHtml,   // (1.61.0) for the passkey screens of Settings
     api: api,   // (1.60) the core API with the security token, for pages without their own (Tools' presets)
+    /* (1.65.1) A page that needs the login (Settings when logged out): a card with the site's logo, a line and the Log In button, on a
+       faint dot grid. One copy for every such page, styled by shell.css, so it never falls back to the browser's own grey button. */
+    gate: function (host, title, text) {   // built from elements (textContent), so nothing is read as HTML
+      var el = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
+      var wrap = el('div', 'ix-gate'), card = el('div', 'ix-gcard'), img = el('img', 'ix-llogo'), btn = el('button', 'ix-btn pri ix-wide');
+      img.alt = ''; img.src = S.logo ? ROOT + S.logo : CORE + 'assets/brand/logo-192.png';
+      btn.type = 'button'; btn.id = 'ix-glg'; var NS = 'http://www.w3.org/2000/svg', ic = document.createElementNS(NS, 'svg'), pa = document.createElementNS(NS, 'path'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true'); pa.setAttribute('d', ICON.key); ic.appendChild(pa); btn.appendChild(ic); btn.appendChild(document.createTextNode(' Log In'));
+      btn.onclick = function () { login().then(function () { location.reload(); }, function () {}); };
+      card.append(img, el('h1', '', title), el('p', '', text), btn); wrap.appendChild(card);
+      host.replaceChildren(wrap);
+    },
+    showKeys: function () { showKeys(); },   // (1.65.1) Settings > General opens the list too
     mountSettings: function (host, hash) { return adminJs().then(function (m) { m.mount(host, hash); }); },   // the Settings page hands its element to the admin part
     tz: function () { return S.tz || 'Asia/Kolkata'; },   // the site's time zone (Settings > General)
     settingsWindow: function (d) { d.classList.add('ix-sdlg'); sdlgBuild(d); },
+    /* (1.65.0) Numbers roll up to their value when a page opens (about 0.6 s): the first number in each element, in its own format (Indian or
+       Western digit groups, decimals, a currency sign or a unit around it). Reduce motion, or a number that is not shown: no animation. */
+    countUp: function (els) {
+      if (reduced()) return;
+      [].forEach.call(els || [], function (el) {
+        var tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, m;
+        while ((n = tw.nextNode())) if ((m = /\d[\d,]*(?:\.\d+)?/.exec(n.nodeValue))) break;
+        if (!n || !m || !el.offsetParent) return;
+        var raw = m[0], to = parseFloat(raw.replace(/,/g, '')), dec = (raw.split('.')[1] || '').length;
+        var loc = /,/.test(raw) ? (/\d,\d{2},\d{3}/.test(raw) ? 'en-IN' : 'en-US') : null, pre = n.nodeValue.slice(0, m.index), post = n.nodeValue.slice(m.index + raw.length);
+        var fmt = function (v) { return loc ? v.toLocaleString(loc, { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v.toFixed(dec); };
+        if (!(to > 0)) return;
+        var t0 = performance.now(), node = n;
+        (function step(t) {
+          var k = Math.min(1, (t - t0) / 600), e = 1 - Math.pow(1 - k, 3);
+          node.nodeValue = pre + fmt(k < 1 ? (dec ? to * e : Math.round(to * e)) : to) + post;
+          if (k < 1) requestAnimationFrame(step); else node.nodeValue = pre + raw + post;
+        })(t0);
+      });
+    },
     /* (1.64.3) the "Encrypt Private Tabs" row of Links and Info: a badge with how many wait, a short button, and "All encrypted" once done */
     watchSave: function (d) { sdlgWatch(d, function () { return d.querySelector('.ix-sf .pri,.act .pri'); }); },   // (1.64.3) Files draws its Settings window itself, each time it opens
     encRow: function (o) {
