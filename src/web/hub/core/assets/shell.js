@@ -31,7 +31,7 @@
   window.fetch._ixHost = true;
 })();
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.67.2" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.68.5" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
@@ -160,11 +160,32 @@
   function syncThemeKeys(t) {
     ls.set('bm-theme', t); ls.set('info3-theme', t); ls.set('theme4', t);
   }
+  var gfx = {}, liquidHere = false;
+  /* (1.68.4) One glass for the whole site (Settings > Appearance > Glass): the bar, the dock, the Home widgets and the places switched on
+     under "Where" all read these variables. Defaults = the Soft pick. 1.68.3 had lost the saturation line inside a comment. */
+  function glassVars() {
+    var gv = function (k, d) { return typeof gfx[k] === 'number' ? gfx[k] : d; }, st = H.style;
+    st.setProperty('--ix-gt', gv('tint', 20) + '%'); st.setProperty('--ix-gb', gv('frost', 3) + 'px'); st.setProperty('--ix-gs', String(gv('sat', 100) / 100));
+    st.setProperty('--ix-grim', String(gv('rim', 35) / 100)); st.setProperty('--ix-gsh', String(gv('shadow', 30) / 100));
+    st.setProperty('--ix-gtc', ['var(--ix-barbg,var(--ix-bg))', '#f4f4f1', '#101114'][gv('tone', 0)] || 'var(--ix-barbg,var(--ix-bg))');
+    var flag = function (a, on) { if (on) H.setAttribute(a, ''); else H.removeAttribute(a); };
+    flag('data-ix-gsolid', gv('solid', 0) === 1);
+    flag('data-ix-gpop', gv('wpop', 0) === 1); flag('data-ix-gdrawer', gv('wdrawer', 0) === 1); flag('data-ix-gsearch', gv('wsearch', 0) === 1); flag('data-ix-gwin', gv('wwin', 0) === 1);
+    // Liquid (the bending) only where it is wanted: with "Only Over Photos" (on by default) just on the start page, where the photo is
+    liquidHere = (gv('bend', 0) > 0 || gv('fringe', 0) > 0) && gv('solid', 0) !== 1 && (gv('photo', 1) !== 1 || APP === 'home');
+    if (!liquidHere) st.setProperty('--ix-gf', 'blur(0px)');
+  }
   function applyAttrs() {
     H.setAttribute('data-ix-app', APP);
     H.setAttribute('data-ix-nav', S.nav || 'top');
     if (S.look !== false) H.setAttribute('data-ix-look', ''); else H.removeAttribute('data-ix-look');
     if (APP !== 'home' || S.homeBar === true) H.setAttribute('data-ix-bar', ''); else H.removeAttribute('data-ix-bar');
+    if (S.glass === true) H.setAttribute('data-ix-glass', ''); else H.removeAttribute('data-ix-glass');   // (1.68.0) Settings > Appearance > Bar Glass
+    // (1.68.2) the Glass tab: tint, frost and saturation are CSS; bend, edge and fringe go to glass.js (gfx, read by glass())
+    gfx = (S.glassFx && typeof S.glassFx === 'object' && !Array.isArray(S.glassFx)) ? S.glassFx : {};
+    glassVars();
+    // (1.68.2) Settings > Appearance > Hide the Bar While Scrolling (on unless switched off)
+    if (S.barHide === false) { H.setAttribute('data-ix-nohide', ''); H.classList.remove('ix-hide', 'ix-scrolling'); } else H.removeAttribute('data-ix-nohide');
     var acc = (S.accentPg && S.accentPg[APP]) || S.accent || '#ffc21a';   // a page can have an accent of its own (Settings > Appearance > Colors)
     H.style.setProperty('--ix-accent', acc);
     H.style.setProperty('--ix-ink', inkFor(acc));
@@ -341,7 +362,7 @@
     if (!sticky) toastT = setTimeout(function () { t.classList.remove('on'); }, bad ? 6000 : act ? 7000 : 3200);
   }
   function remember(st) {
-    var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'editBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'tz'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
+    var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'glass', 'glassFx', 'barHide', 'editBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'tz'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
     keep.adm = !!st.admin;   // only a hint so the bar draws the right icons straight away; the server decides what is allowed
     ls.set('hub-state', JSON.stringify(keep));
   }
@@ -725,7 +746,7 @@
   function drawBar() {
     var bar = document.getElementById('ix-bar');
     cornerButton();
-    if (!H.hasAttribute('data-ix-bar')) { if (bar) bar.remove(); lastBar = ''; return; }
+    if (!H.hasAttribute('data-ix-bar')) { if (bar) bar.remove(); lastBar = ''; glass(); return; }
     if (!document.body) return whenBody(drawBar);
     var adm = isAdmin(), nav = NAV();
     var brand = '<span data-ix-brand></span>';   // the logo and site name: brandEl() puts them in once the markup is in place
@@ -748,7 +769,7 @@
         '<div class="ix-tools">' + iconBtn('search', 'Search', toolTile('search', svg(ICON.search)), 'ix-sbtn') + theme + edit + me + '</div>';
     }
     var key = html + '|' + (S.siteName || '') + '|' + (S.logo || '');   // a new name or logo draws the bar again too
-    if (key === lastBar && bar) return;
+    if (key === lastBar && bar) { glass(); return; }
     lastBar = key;
     if (!bar) { bar = document.createElement('div'); bar.id = 'ix-bar'; bar.setAttribute('role', 'navigation'); bar.setAttribute('aria-label', 'Site'); document.body.prepend(bar); }
     var q = document.getElementById('ix-q'), qv = q ? q.value : '', had = q && document.activeElement === q;
@@ -760,6 +781,26 @@
     bindInlineSearch();
     markEditing();
     tipNames(bar);
+    glass();
+  }
+  /* (1.68.0) Bar Glass: the top bar, or the dock's pill, turns to glass (React Bits GlassSurface, glass.js, loaded only when it is on).
+     Not for the sidebar. (1.68.1) It shows whenever it is switched on: Windows with Transparency effects off tells the browser to reduce
+     transparency, and 1.68.0 then left the glass off although the owner had switched it on. */
+  var glassP = null;
+  function glass() {
+    var bar = document.getElementById('ix-bar'), nav = NAV();
+    var on = H.hasAttribute('data-ix-glass') && !!bar && nav !== 'side';
+    var el = on ? (nav === 'dock' ? bar.querySelector('.ix-pill') : bar) : null;
+    // (1.68.4) glass.js is wanted for the bar's glass, or for Liquid on the Home widgets (the start page) even without the bar's glass
+    var fx = liquidHere ? gfx : Object.assign({}, gfx, { bend: 0, fringe: 0 });
+    if (!el && !liquidHere) { if (window.HubGlass) { window.HubGlass.off(); window.HubGlass.set(fx); } return; }
+    if (window.HubGlass) { if (el) window.HubGlass.apply(el); else window.HubGlass.off(); window.HubGlass.set(fx); return; }
+    glassP = glassP || new Promise(function (ok) {
+      var s = document.createElement('script'), ver = ((me && /\?v=[^&#]+/.exec(me.src)) || [''])[0];
+      s.src = ASSETS + 'glass.js' + ver; s.onload = ok; s.onerror = function () { glassP = null; };
+      document.head.appendChild(s);
+    });
+    glassP.then(function () { glass(); });   // looked at again once loaded: the setting or the bar may have changed meanwhile
   }
   /* (1.67.0) the line in the current page's colour: under it (top bar), beside it (sidebar) or above it (dock). It carries the view-transition
      name, so on browsers that slide between pages it glides over from the page you came from. */
@@ -879,7 +920,7 @@
     if (H.classList.contains('ix-hide') !== on) H.classList.toggle('ix-hide', on);
   }
   document.addEventListener('scroll', function (e) {
-    if (!H.hasAttribute('data-ix-bar')) return;
+    if (!H.hasAttribute('data-ix-bar') || H.hasAttribute('data-ix-nohide')) return;   // (1.68.2) the bar can be set to stay put
     var t = e.target, el = (t === document || t === H || t === document.body) ? null : t;
     if (el && (el.nodeType !== 1 || el.clientHeight < innerHeight * 0.5 || el.closest('#ix-bar,#ix-pop,#ix-drawer,#ix-sheet,#ix-spot,.ix-panel,#ix-dlg,dialog'))) return;
     var box = el || window, y = el ? el.scrollTop : (window.scrollY || 0), prev = box.__ixY == null ? y : box.__ixY;
@@ -1537,7 +1578,7 @@
   function refreshNow() {
     return api('state').then(function (st) {
       if (!st || !('admin' in st)) return;
-      var changed = st.nav !== S.nav || st.look !== S.look || st.accent !== S.accent || st.homeBar !== S.homeBar || st.font !== S.font || st.fontCustom !== S.fontCustom || JSON.stringify(st.colors) !== JSON.stringify(S.colors);
+      var changed = st.nav !== S.nav || st.look !== S.look || st.accent !== S.accent || st.homeBar !== S.homeBar || st.glass !== S.glass || st.barHide !== S.barHide || JSON.stringify(st.glassFx) !== JSON.stringify(S.glassFx) || st.font !== S.font || st.fontCustom !== S.fontCustom || JSON.stringify(st.colors) !== JSON.stringify(S.colors);
       // the site theme was changed in Settings (on any device) since this browser last looked: follow it
       var seen = ls.get('hub-theme-site');
       if (st.theme && seen !== st.theme) { if (seen) applyTheme(resolveTheme(st.theme)); ls.set('hub-theme-site', st.theme); }

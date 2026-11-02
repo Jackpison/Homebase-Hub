@@ -95,16 +95,16 @@ try:
 
         pg.goto(s.base + '/'); wait_js(pg, "!!document.getElementById('settingsSheet')", 20000)
         pg.evaluate("document.getElementById('settingsSheet').showModal()"); pg.wait_for_timeout(300)
-        hm = pg.evaluate("""(() => { const r = id => document.getElementById(id), seg = r('sEditBar').nextElementSibling, tint = r('pTint');
+        hm = pg.evaluate("""(() => { const r = id => document.getElementById(id), seg = r('sEditBar').nextElementSibling, link = document.querySelector('#settingsSheet .g-note a');
             const right = (ctl) => { const row = ctl.closest('.g-row'), l = row.querySelector('.g-label').getBoundingClientRect(), c = ctl.getBoundingClientRect(); return (c.left >= l.right - 2 && Math.abs((c.top + c.bottom) / 2 - (l.top + l.bottom) / 2) < 30) || c.top >= l.bottom - 2; };   // beside the label, or (1.64.3) under it at full width when they do not fit side by side
             const only = r('sPrivate').closest('.g-row'), lab = only.querySelector('.g-label').getBoundingClientRect(), tile = only.querySelector('.ix-rt').getBoundingClientRect();
-            return [right(seg), right(tint), Math.round(lab.left - tile.right) <= 24]; })()""")
-        check('L9 Home Settings: Edit Bar and Tint buttons sit at the right of their label or under it; Only Me starts next to its tile', hm == [True, True, True], hm)
+            return [right(seg), !!link && /settings\/#glass$/.test(link.getAttribute('href')) && !r('pTint') && !r('pOpacity') && !r('pBlur'), Math.round(lab.left - tile.right) <= 24]; })()""")
+        check('L9 Home Settings: Edit Bar sits at the right of its label or under it; Glass is only a link to Settings > Appearance > Glass (1.68.4); Only Me starts next to its tile', hm == [True, True, True], hm)
 
         # ---- the main Settings page ----
         pg.goto(s.base + '/web/settings/#nav'); wait_js(pg, "!!document.querySelector('#ix-tabl .ix-pgr')", 20000)
         sf = lambda: pg.evaluate("(() => { const f = document.getElementById('ix-sf'), b = document.getElementById('ix-save'); return [!f.hidden && !!f.offsetParent, b.disabled]; })()")
-        check('L10 Tabs: the Save Settings bar is there from the start, greyed out', sf() == [True, True], sf())
+        check('L10 Tabs: no Save Settings bar until something changes (1.68.3; it used to show greyed from the start)', sf() == [False, True], sf())
         sw = pg.evaluate("[...document.querySelectorAll('#ix-tabl [data-k=show]')].map(c => c.classList.contains('ix-sw') && c.offsetWidth)")
         check('L11 Tabs: Show is a switch on every row', len(sw) >= 6 and all(w == 52 for w in sw), sw)
         tl = pg.evaluate("[[...document.querySelectorAll('#ix-tabl .ix-pgr input[data-k=name]')].map(i => i.placeholder), document.querySelectorAll('#ix-tabl .ix-pgt svg').length, document.querySelectorAll('#ix-tabp .ix-tabc').length]")

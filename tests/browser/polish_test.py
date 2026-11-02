@@ -262,6 +262,149 @@ try:
         s.php("hub_settings_update(function ($x) { $x['nav'] = 'top'; return $x; });")
         check('P47 dock: all 7 pages show their colour tile (they were hidden), inside the pill, on a computer and a phone, nothing scrolls sideways (1.67.1)', dk[1440] == [7, True, True, True] and dk[390] == [7, True, True, True], dk)
         check('P48 dock: it steps aside while a page is in edit mode and comes back on Done (1.67.1)', hid == 'hidden' and back == 'visible', (hid, back))
+        # ---- (1.68.0) Bar Glass: off by default; Settings > Appearance turns it on; the top bar and the dock's pill become glass ----
+        kind = 'glass-surface--svg' if BROWSER == 'chromium' else 'glass-surface--fallback'   # Safari and Firefox get the frosted glass
+        GL = """(() => { const e = document.querySelector('.glass-surface'), f = document.querySelector('#ix-glass-f feImage'), c = e && getComputedStyle(e);
+            return { el: e ? (e.id || e.className.split(' ')[0]) : null, cls: e ? e.className : '', bf: c ? c.backdropFilter : '', gb: c ? c.getPropertyValue('--gb').trim() : '',
+              map: f && e ? [f.getAttribute('href').slice(0, 18), f.getAttribute('width') === '100%' && f.getAttribute('height') === '100%', f.getAttribute('href').includes('width%3D%22' + Math.round(e.offsetWidth) + '%22')] : null,
+              js: [...document.scripts].filter(x => /glass\.js/.test(x.src)).length, attr: document.documentElement.hasAttribute('data-ix-glass') }; })()"""
+        gp = b.new_context(viewport={'width': 1440, 'height': 900}).new_page(); gp.on('pageerror', lambda e: errs.append(str(e)[:200])); browser_login(gp, s.base)
+        gp.goto(s.base + '/web/links/'); wait_js(gp, "!!document.querySelector('#ix-bar .ix-links') && !!(window.HUB && HUB.isAdmin())", 20000); gp.wait_for_timeout(500)
+        g0 = gp.evaluate(GL)
+        check('P49 Bar Glass is off by default: no glass and glass.js is not even loaded (1.68.0)', g0['el'] is None and g0['js'] == 0 and not g0['attr'], g0)
+        gp.goto(s.base + '/web/settings/#look'); wait_js(gp, "!!document.getElementById('ix-glass')", 20000)
+        gp.click('#ix-glass'); wait_js(gp, "!!document.querySelector('#ix-bar.glass-surface')", 8000)
+        pv = gp.evaluate(GL)
+        gp.click('#ix-save'); until(lambda: s.php("echo json_encode(hub_settings()['glass']);").strip() == 'true', 8000)
+        saved = s.php("echo json_encode(hub_settings()['glass']);").strip()
+        gp.goto(s.base + '/web/links/'); wait_js(gp, "!!document.querySelector('#ix-bar.glass-surface')", 20000); gp.wait_for_timeout(400)
+        g1 = gp.evaluate(GL)
+        check('P50 the Bar Glass switch in Settings > Appearance shows it at once and saves it; the top bar is glass on the next page, with one glass.js (1.68.0)',
+              pv['el'] == 'ix-bar' and saved == 'true' and g1['el'] == 'ix-bar' and kind in g1['cls'] and g1['js'] == 1 and g1['attr'], (pv, saved, g1))
+        if BROWSER == 'chromium':
+            check('P51 Chromium: plain glass by default, with no SVG filter, so nothing is read (and mirrored) from outside the bar (1.68.3)',
+                  'url(' not in g1['bf'] and 'saturate(' in g1['bf'], g1)
+        check('P52 the default glass is Soft: a little frost (3 px) on every page (1.68.3)', g1['gb'] == '3px', g1['gb'])
+        s.php("hub_settings_update(function ($x) { $x['homeBar'] = true; return $x; });")
+        gp.goto(s.base + '/'); wait_js(gp, "!!document.querySelector('#ix-bar.glass-surface')", 20000)
+        hb = gp.evaluate(GL)['gb']
+        s.php("hub_settings_update(function ($x) { $x['nav'] = 'dock'; return $x; });")
+        gp.goto(s.base + '/web/info/'); wait_js(gp, "!!document.querySelector('#ix-bar .ix-pill.glass-surface')", 20000); gp.wait_for_timeout(400)
+        gp.evaluate("document.documentElement.classList.add('ix-scrolling')"); gp.wait_for_timeout(400)
+        scr = gp.evaluate("[getComputedStyle(document.getElementById('ix-bar')).opacity, getComputedStyle(document.getElementById('ix-bar')).transform !== 'none']")
+        gp.evaluate("document.documentElement.classList.remove('ix-scrolling')"); gp.wait_for_timeout(400)
+        check('P57 while scrolling the dock shrinks but does not fade (a faded dock turned its glass and blur clear) (1.68.1)', scr == ['1', True], scr)
+        dk = gp.evaluate("""(() => { const p = document.querySelector('#ix-bar .ix-pill'); return [p.classList.contains('glass-surface'), Math.round(p.getBoundingClientRect().height),
+            getComputedStyle(document.getElementById('ix-bar')).viewTransitionName, getComputedStyle(p).viewTransitionName, document.documentElement.scrollWidth <= innerWidth]; })()""")
+        check('P53 the dock\'s pill is glass and a little taller; the page-change name sits on the pill, so its glass and blur reach the page under it (1.68.0)',
+              hb == '3px' and dk[0] and dk[1] >= 60 and dk[2] == 'none' and dk[3] in ('ix-bar', None) and dk[4], (hb, dk))
+        if BROWSER == 'chromium':
+            rp = b.new_context(viewport={'width': 1440, 'height': 900}).new_page(); browser_login(rp, s.base)
+            rp.context.new_cdp_session(rp).send('Emulation.setEmulatedMedia', {'features': [{'name': 'prefers-reduced-transparency', 'value': 'reduce'}]})
+            rp.goto(s.base + '/web/links/'); wait_js(rp, "!!document.querySelector('#ix-bar .ix-pill')", 20000)
+            until(lambda: rp.evaluate("!!document.querySelector('.glass-surface')"), 5000)
+            rt = rp.evaluate("[matchMedia('(prefers-reduced-transparency: reduce)').matches, !!document.querySelector('#ix-bar .ix-pill.glass-surface')]")
+            rp.context.close()
+            check('P56 the glass shows also when the system asks for less transparency (Windows with Transparency effects off); the switch decides (1.68.1)', rt == [True, True], rt)
+        s.php("hub_settings_update(function ($x) { $x['nav'] = 'side'; return $x; });")
+        gp.goto(s.base + '/web/info/'); wait_js(gp, "!!document.querySelector('#ix-bar .ix-links')", 20000); gp.wait_for_timeout(600)
+        sd = gp.evaluate(GL)['el']
+        check('P54 the sidebar stays as it is with Bar Glass on (1.68.0)', sd is None, sd)
+        s.php("hub_settings_update(function ($x) { $x['nav'] = 'top'; $x['homeBar'] = false; return $x; });")
+        gp.goto(s.base + '/web/settings/#look'); wait_js(gp, "!!document.getElementById('ix-glass') && !!document.querySelector('#ix-bar.glass-surface')", 20000)
+        gp.click('#ix-glass'); wait_js(gp, "!document.querySelector('.glass-surface')", 8000)
+        off = gp.evaluate(GL)
+        check('P55 switching Bar Glass off takes the glass away at once (1.68.0)', off['el'] is None and not off['attr'], off)
+        s.php("hub_settings_update(function ($x) { $x['glass'] = false; return $x; });")
+        gp.context.close()
+        # ---- (1.68.2) Appearance > Glass tab; no line over the current page in the dock; Hide the Bar While Scrolling ----
+        s.php("hub_settings_update(function ($x) { $x['glass'] = true; $x['nav'] = 'top'; return $x; });")
+        tp = b.new_context(viewport={'width': 1440, 'height': 900}).new_page(); tp.on('pageerror', lambda e: errs.append(str(e)[:200])); browser_login(tp, s.base)
+        tp.goto(s.base + '/web/settings/#glass'); wait_js(tp, "!!document.getElementById('ix-gx-bend') && !!document.querySelector('#ix-bar.glass-surface')", 20000); tp.wait_for_timeout(300)
+        GX = """[getComputedStyle(document.getElementById('ix-bar')).backdropFilter, (document.querySelector('#ix-glass-f feDisplacementMap') || {getAttribute: () => ''}).getAttribute('scale'),
+            document.documentElement.style.getPropertyValue('--ix-gb'), !!document.querySelector('#ix-sf:not([hidden])')]"""
+        cr = BROWSER == 'chromium'   # Safari and Firefox (WebKit here) show the frosted glass: no SVG filter, only frost, tint and saturation
+        t0 = tp.evaluate(GX)
+        tp.click('[data-seg=gpick] [data-v=frosted]'); until(lambda: tp.evaluate(GX)[2:] == ['14px', True], 3000); t1 = tp.evaluate(GX)   # the bar is shown just after the click (a 0 ms timer)
+        tp.click('[data-seg=gpick] [data-v=liquid]'); until(lambda: tp.evaluate(GX)[2] == '3px', 3000); tp.wait_for_timeout(200); t2 = tp.evaluate(GX)
+        tp.evaluate("(() => { const r = document.getElementById('ix-gx-bend'); r.value = 90; r.dispatchEvent(new Event('input', {bubbles: true})); })()"); tp.wait_for_timeout(200); t3 = tp.evaluate(GX)
+        tp.click('#ix-save'); until(lambda: '"bend":90' in s.php("echo json_encode(hub_settings()['glassFx']);"), 8000)
+        kept = s.php("echo json_encode(hub_settings()['glassFx']);").strip()
+        tp.goto(s.base + '/web/links/'); wait_js(tp, "!!document.querySelector('#ix-bar.glass-surface')", 20000); tp.wait_for_timeout(500); t4 = tp.evaluate(GX)
+        ok = t0[3] is False and t1[2] == '14px' and t1[3] is True and json.loads(kept) == {'bend': 90, 'fringe': 10} and t4[:3] == t3[:3]
+        if cr: ok = ok and 'url(' not in t0[0] and 'blur(14px)' in t1[0] and 'url(' not in t2[0]   # (1.68.4) Only Over Photos: Liquid bends on the start page only (P62)
+        check('P58 the Glass tab: no Save bar until a change; Frosted and Liquid change the real bar at once, the slider too; Save keeps them for every page (1.68.3, 1.68.4)', ok, (t0, t1, t2, t3, kept, t4))
+        tp.goto(s.base + '/web/settings/#glass'); wait_js(tp, "!!document.getElementById('ix-gxr')", 20000)
+        tp.click('#ix-gxr'); tp.click('#ix-save'); until(lambda: s.php("echo json_encode(hub_settings()['glassFx']);").strip() in ('[]', '{}'), 8000)
+        check('P58b Reset to Default goes back to the built-in glass (nothing kept) (1.68.2)', s.php("echo json_encode(hub_settings()['glassFx']);").strip() in ('[]', '{}'))
+        s.php("hub_settings_update(function ($x) { $x['glass'] = false; $x['nav'] = 'dock'; return $x; });")
+        tp.goto(s.base + '/web/links/'); wait_js(tp, "!!document.querySelector('#ix-bar .ix-pill')", 20000); tp.wait_for_timeout(300)
+        dl = tp.evaluate("getComputedStyle(document.querySelector('#ix-bar .ix-pline')).display")
+        s.php("hub_settings_update(function ($x) { $x['nav'] = 'top'; return $x; });")
+        tp.goto(s.base + '/web/links/'); wait_js(tp, "!!document.querySelector('#ix-bar .ix-pline')", 20000); tp.wait_for_timeout(300)
+        tl = tp.evaluate("getComputedStyle(document.querySelector('#ix-bar .ix-pline')).display")
+        check('P59 the dock has no line over the current page; the top bar keeps it (1.68.2)', dl == 'none' and tl != 'none', (dl, tl))
+        HID = """async () => { document.documentElement.style.scrollBehavior = 'auto'; document.body.style.minHeight = '4000px'; scrollTo(0, 0); await new Promise(r => setTimeout(r, 150));
+            for (let i = 1; i <= 8; i++) { scrollTo(0, i * 60); await new Promise(r => setTimeout(r, 40)); } await new Promise(r => setTimeout(r, 300));
+            const h = document.documentElement.classList.contains('ix-hide'); scrollTo(0, 0); return h; }"""
+        hid_on = tp.evaluate(HID)
+        s.php("hub_settings_update(function ($x) { $x['barHide'] = false; return $x; });")
+        tp.goto(s.base + '/web/links/'); wait_js(tp, "document.documentElement.hasAttribute('data-ix-nohide') && !!document.getElementById('ix-bar')", 20000); tp.wait_for_timeout(300)
+        hid_off = tp.evaluate(HID)
+        s.php("hub_settings_update(function ($x) { $x['barHide'] = true; return $x; });")
+        tp.goto(s.base + '/web/settings/#look'); wait_js(tp, "!!document.getElementById('ix-bh')", 20000)
+        sw = tp.evaluate("document.getElementById('ix-bh').checked")
+        check('P60 Hide the Bar While Scrolling: on, the top bar slides away as you scroll down; off, it stays; the switch is in Appearance > Look (1.68.2)', hid_on is True and hid_off is False and sw is True, (hid_on, hid_off, sw))
+        tp.context.close()
+        # ---- (1.68.4) one glass for the whole site: the Home widgets, Liquid only over photos, Where, Tone / Rim / Saturation ----
+        s.php("hub_settings_update(function ($x) { $x['glass'] = true; $x['nav'] = 'top'; $x['homeBar'] = true; $x['glassFx'] = ['frost' => 14, 'tint' => 35, 'sat' => 120]; return $x; });")
+        op = b.new_context(viewport={'width': 1440, 'height': 900}).new_page(); op.on('pageerror', lambda e: errs.append(str(e)[:200])); browser_login(op, s.base)
+        WG = "(() => { const c = document.querySelector('.wchip, .wcard, .chip, .lg'); if (!c) return null; const st = getComputedStyle(c); return [st.backdropFilter || st.webkitBackdropFilter || '', st.backgroundColor]; })()"
+        op.goto(s.base + '/'); until(lambda: op.evaluate(WG) is not None, 15000); op.wait_for_timeout(600); w1 = op.evaluate(WG)
+        gs = op.evaluate("document.documentElement.style.getPropertyValue('--ix-gs')")
+        s.php("hub_settings_update(function ($x) { $x['glassFx'] = ['solid' => 1]; return $x; });")
+        op.goto(s.base + '/'); until(lambda: op.evaluate(WG) is not None, 15000); op.wait_for_timeout(600); w2 = op.evaluate(WG)
+        check('P61 the Home widgets use the one glass: Frosted gives them 14 px frost and the saturation (1.68.3 had lost it), Solid takes the see-through away (1.68.4)',
+              'blur(14px)' in w1[0] and gs == '1.2' and w2[0] in ('none', '') , (w1, gs, w2))
+        if BROWSER == 'chromium':
+            s.php("hub_settings_update(function ($x) { $x['glassFx'] = ['bend' => 60, 'fringe' => 10]; return $x; });")
+            op.goto(s.base + '/'); until(lambda: op.evaluate(WG) is not None, 15000); until(lambda: 'url(' in (op.evaluate(WG) or [''])[0], 8000); lh = op.evaluate(WG)
+            op.goto(s.base + '/web/links/'); wait_js(op, "!!document.querySelector('#ix-bar.glass-surface')", 20000); op.wait_for_timeout(600)
+            ll = op.evaluate("[getComputedStyle(document.getElementById('ix-bar')).backdropFilter, document.documentElement.style.getPropertyValue('--ix-gf')]")
+            check('P62 Liquid with Only Over Photos (the default): it bends on the start page (the widgets read the Liquid filter) but not on a page of text (1.68.4)',
+                  'url(' in lh[0] and 'url(' not in ll[0] and ll[1] == 'blur(0px)', (lh, ll))
+        POP = "(() => { const e = document.getElementById('ix-pop'); return e ? getComputedStyle(e).backdropFilter || getComputedStyle(e).webkitBackdropFilter || 'none' : null; })()"
+        pops = []
+        for on in (0, 1):
+            s.php("hub_settings_update(function ($x) { $x['glassFx'] = ['wpop' => %d]; return $x; });" % on)
+            op.goto(s.base + '/web/links/'); wait_js(op, "!!document.getElementById('ix-editb') && !!(window.HUB && HUB.isAdmin())", 20000)
+            op.click('#ix-editb'); until(lambda: op.evaluate(POP) is not None, 5000); op.wait_for_timeout(300); pops.append(op.evaluate(POP)); op.keyboard.press('Escape')
+        check('P63 Where > Menus and Pop-ups: off, the Edit menu is as before; on, it is glass (at least 14 px frost so it stays readable) (1.68.4)', pops[0] in ('none', '') and 'blur(14px)' in pops[1], pops)
+        s.php("hub_settings_update(function ($x) { $x['glassFx'] = []; return $x; });")
+        op.goto(s.base + '/web/settings/#glass'); wait_js(op, "!!document.getElementById('ix-gx-rim') && !!document.querySelector('.ix-gpv')", 20000)
+        op.click('[data-seg=gtone] [data-v="1"]')
+        op.evaluate("(() => { const r = document.getElementById('ix-gx-rim'); r.value = 80; r.dispatchEvent(new Event('input', {bubbles: true})); })()"); op.wait_for_timeout(300)
+        tv = op.evaluate("[document.documentElement.style.getPropertyValue('--ix-gtc'), document.documentElement.style.getPropertyValue('--ix-grim'), getComputedStyle(document.querySelector('.ix-gpvw')).backgroundColor]")
+        op.click('#ix-save'); until(lambda: '"rim":80' in s.php("echo json_encode(hub_settings()['glassFx']);"), 8000)
+        kept2 = s.php("echo json_encode(hub_settings()['glassFx']);").strip()
+        check('P64 the Glass tab: Tone Light and Rim Light change the glass and the live preview at once, Save keeps them (1.68.4)',
+              tv[0] == '#f4f4f1' and tv[1] == '0.8' and json.loads(kept2) == {'tone': 1, 'rim': 80} and ('0.956' in tv[2] or tv[2].startswith('rgba(244')), (tv, kept2))
+        s.php("hub_settings_update(function ($x) { $x['glassFx'] = []; $x['glass'] = false; $x['homeBar'] = false; return $x; });")
+        op.context.close()
+        # ---- (1.68.5) Where > Settings Windows: the page shows through a glass window (a light layer behind it, 55% of its own colour) ----
+        s.php("hub_settings_update(function ($x) { $x['glassFx'] = ['wwin' => 1, 'frost' => 0, 'tint' => 10]; return $x; });")
+        wp = b.new_context(viewport={'width': 1440, 'height': 900}).new_page(); wp.on('pageerror', lambda e: errs.append(str(e)[:200])); browser_login(wp, s.base)
+        wp.goto(s.base + '/web/links/'); wait_js(wp, "document.querySelectorAll('.cat').length > 0 && document.documentElement.hasAttribute('data-ix-gwin')", 20000)
+        wp.evaluate("document.getElementById('settingsBtn').click()"); wp.wait_for_selector('#setDlg[open]'); wp.wait_for_timeout(400)
+        WIN = """(() => { const d = document.getElementById('setDlg'), a = c => { const m = c.match(/[\\d.]+/g) || []; return m.length > 3 ? +m[3] : 1; };
+            const st = getComputedStyle(d); return [a(st.backgroundColor), (st.backdropFilter || st.webkitBackdropFilter || ''), a(getComputedStyle(d, '::backdrop').backgroundColor)]; })()"""
+        wg = wp.evaluate(WIN); wp.keyboard.press('Escape')
+        s.php("hub_settings_update(function ($x) { $x['glassFx'] = []; return $x; });")
+        wp.goto(s.base + '/web/links/'); wait_js(wp, "document.querySelectorAll('.cat').length > 0", 20000)
+        wp.evaluate("document.getElementById('settingsBtn').click()"); wp.wait_for_selector('#setDlg[open]'); wp.wait_for_timeout(400)
+        wn = wp.evaluate(WIN); wp.context.close()
+        check('P65 Where > Settings Windows: the window is see-through glass (55% of its own colour, 14 px frost) over a light layer, so the page shows through; off, windows are as before (1.68.5)',
+              0.5 < wg[0] < 0.6 and 'blur(14px)' in wg[1] and wg[2] <= 0.2 and wn[0] > 0.95 and wn[2] >= 0.4, (wg, wn))
         check('P36 no page error', not errs, errs)
         b.close()
 finally:

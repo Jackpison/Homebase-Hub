@@ -17,6 +17,12 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.68.5 | Glass windows, menus and search results let the page show through: a much lighter layer behind a glass window and a brighter rim |
+| 1.68.4 | One glass for the whole site: the bar, the dock and the Home widgets share Settings › Appearance › Glass, with Solid, Tone, Rim Light, Shadow, Liquid only over photos, glass in more places and a live preview |
+| 1.68.3 | The Save Settings bar shows only when something changed; Bar Glass is a clean Soft glass by default, the bending is the Liquid pick; CI test fixes |
+| 1.68.2 | A Glass tab in Appearance (quick picks and sliders for Bar Glass), a switch to keep the bar in place while scrolling, no line over the current page in the dock |
+| 1.68.1 | Bar Glass looks like the mock-up (strong bend, clear on every page), shows even when Windows asks for less transparency, and stays on while the dock shrinks during scrolling |
+| 1.68.0 | Bar Glass: an option in Settings › Appearance that turns the top bar and the dock into glass (React Bits GlassSurface); the dock's own blur now reaches the page under it |
 | 1.67.2 | A clearer Tabs section in Settings (colour tiles, a preview of the bar, no Home), Save Settings turns on after a drag, a softer line under the current page |
 | 1.67.1 | Faster Links edit mode, the dock shows every page and steps aside while you edit, no Home button where the logo already leads home, faster page changes, a stricter security scan |
 | 1.67.0 | A new top bar: a colour tile with an icon for each page, a glowing line under the current page, a search with a border in the page's colour, and the buttons on the right in one tray of small colour tiles |
@@ -124,6 +130,100 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.68.5
+
+### Changed
+
+- **Glass > Where > Settings Windows** was almost invisible: the window kept 72% of its own colour and the dark layer behind every window dimmed the page, so the glass showed mostly dark. Now the layer behind a glass window is much lighter (the page stays visible around it), the window keeps 55% of its own colour so the frosted page shows through, and its edge is a brighter rim. Menus and Pop-ups and Search Results also keep 55% (was 72%); all of them keep at least 14 px of frost so text stays readable. Solid keeps the usual windows.
+
+### Checked
+
+- polish_test P65: with Settings Windows on, the Links Settings window is see-through glass (55%, 14 px frost) over a light layer; off, windows are as before.
+
+---
+
+## 1.68.4
+
+### Changed
+
+- **One glass for the whole site:** the top bar or dock and the Home widgets (chips, cards, the dock, the open widget) now share one set of values in **Settings › Appearance › Glass**, with one piece of code (the same CSS variables, and glass.js for Liquid). Home › Settings › Glass is now a link to it. A Home glass look you had changed by hand moves into the shared glass once (when the shared glass was never set); Home's built-in look simply takes the shared default (Soft). The open widget keeps its extra frost so text behind it never shows through.
+- **The Glass tab:** a live preview (the start page's photo with a bar, the clock, a widget and the dock) that follows every change; Quick Picks Soft, Clear, Frosted, **Solid** (from Home: easiest to read on busy photos), Liquid and Strong Liquid; Fine-Tune with **Tone** (Auto follows the theme, Light, Dark), Frost (up to 40 px), Tint (up to 94%), Saturation, **Rim Light** and **Shadow**; a **Liquid** card with **Only Over Photos** (on by default: the bending runs on the start page, plain glass on pages of text, where it would mirror the words); and **Where**: glass also on Menus and Pop-ups, the Phone Page List, Search Results and Settings Windows, each on its own switch (they keep most of their own colour and at least 14 px of frost, so they stay easy to read).
+
+### Fixed
+
+- **Saturation did nothing since 1.68.3:** a comment had swallowed the line that set it. It is set again (and tested).
+
+### Checked
+
+- polish_test P61 (the Home widgets follow the one glass; Frosted's frost and saturation; Solid), P62 (Liquid with Only Over Photos: bends on the start page, not on Links), P63 (Menus and Pop-ups glass on its switch), P64 (Tone Light and Rim Light change the glass and the preview, Save keeps them); P58 updated. pages_test P40 (the Home widgets follow the Glass tab; still see-through with "reduce transparency"; Tone Light; Solid). settings_look_test L9 (Home Settings shows the link, not its own glass controls). nav_settings_test.php: Home's look moves once and only when the shared glass was never set; the new value ranges.
+
+---
+
+## 1.68.3
+
+### Changed
+
+- **Save Settings bar:** it shows only once something has really changed (and while saving), on every Settings tab. Before, the tabs saved with Save Settings showed it greyed from the start ("No changes yet."), which looked as if something needed saving.
+- **Bar Glass is clean by default:** the bending read from just outside the bar, where Chrome mirrors the page, so over text it showed upside-down copies at the edges (any bend, even a small one). The default is now **Soft** glass (a little frost and tint, the rim), with no SVG filter at all. The bending is an effect you can pick: **Liquid** (the mock-up look, best over a photo) and **Strong Liquid**. Quick Picks: Soft, Clear, Frosted, Liquid, Strong Liquid; the Bend slider is now "Liquid Bend" (0 = off).
+
+### Fixed
+
+- **CI on 1.68.2:** the new Glass tab check (P58) waited for the Chromium-only filter, so it failed in WebKit (Safari's engine, which shows frosted glass); it now checks each browser for what it shows. passkey_test opened a page while the logout's own page reload was still running (ERR_ABORTED, now and then); it waits for that reload.
+
+### Checked
+
+- polish_test P51 (no SVG filter by default), P52 (Soft: 3 px frost), P58 (no Save bar until a change; Frosted and Liquid change the bar at once; Liquid turns the bending on; Save keeps them on every page). settings_look_test L10 (no Save bar until something changes). speed_test V32 measures the Liquid glass (the heavy path).
+
+---
+
+## 1.68.2
+
+### Added
+
+- **Settings › Appearance › Glass:** a tab of its own for Bar Glass. Quick Picks (Clear, the mock-up look and the default; Frosted; Strong) and sliders: Bend, Edge Width, Colour Fringe, Frost, Tint and Saturation, with Reset to Default. The real bar or dock follows each move; Save Settings keeps it for every page. Safari and Firefox show frosted glass, so there only Frost, Tint and Saturation change it (the tab says so). The server keeps every value inside its range.
+- **Hide the Bar While Scrolling** (Settings › Appearance › Look, on by default): off keeps the top bar in place and the dock from shrinking while you scroll.
+
+### Changed
+
+- **The dock** no longer shows the line over the current page; its tinted pill already marks it. The top bar and the sidebar keep the line.
+
+### Checked
+
+- polish_test P58 and P58b (a quick pick and a slider change the real bar at once; Save keeps them on every page; Reset goes back to the built-in look), P59 (no line in the dock, the top bar keeps it), P60 (the bar slides away while scrolling, or stays when switched off). nav_settings_test.php (Glass values kept inside their ranges; Hide the Bar on unless switched off). settings_test S13 now expects the Glass tab.
+
+---
+
+## 1.68.1
+
+### Fixed
+
+- **Bar Glass did not show on Windows with Transparency effects off:** the browser then asks sites for less transparency and 1.68.0 left the glass off, although it was switched on. The switch decides now.
+- **The bend was much weaker than the mock-up:** the glass map was set in pixels; it is stretched over the bar again (100%), as in the React Bits component, so the edges bend with the coloured fringe again.
+- **Blurred glass:** the faint frost 1.68.0 put on pages other than the start page hid the bending. Clear glass on every page now, as in the mock-up.
+- **The dock's glass and blur went clear while scrolling:** the dock faded a little as it shrank, and a faded box cuts what is inside it off from the page. It still shrinks, but no longer fades.
+
+### Checked
+
+- polish_test P51 (map stretched over the bar at its size), P52 (no frost), P56 (glass shows with "reduce transparency" on), P57 (the dock does not fade while scrolling).
+
+---
+
+## 1.68.0
+
+### Added
+
+- **Bar Glass** (Settings › Appearance › Look, off by default): the top bar, or the dock, turns to glass that bends what is under its edges, with a faint coloured fringe. It is GlassSurface from React Bits by David Haz, ported to plain JavaScript (`glass.js`, loaded only when the option is on). Chrome and Edge show the full glass; Safari and Firefox show the component's frosted glass. The start page shows its photo through clear glass; the other pages add a faint frost (a little blur and tint) so the bar stays readable over what scrolls under it. With glass the dock is a little taller (70 px on computers) so the bend at its round ends has room. Not for the sidebar, and not when the device asks for less see-through.
+
+### Fixed
+
+- **The dock's blur never reached the page:** the dock's outer box carried the name that keeps the bar still between pages, and a box with that name hides the page from anything inside it, so the pill's blur only saw an empty box (on Info, text under the dock showed through). The pill carries the name now; the dock still stays still between pages.
+
+### Checked
+
+- polish_test P49 to P55 (off by default and glass.js not loaded; the switch previews and saves; the SVG filter and its map in Chromium, frosted glass elsewhere; the faint frost on plain pages, clear on the start page; the dock's pill is glass, taller, and the page-change name sits on the pill; the sidebar stays as it is; switching off takes the glass away). speed_test V32 (scrolling 600 links under the glass bar costs at most twice the plain bar per frame). nav_settings_test.php (Bar Glass is on only for a real true; every page receives it).
 
 ---
 
