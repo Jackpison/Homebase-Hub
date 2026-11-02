@@ -69,9 +69,14 @@ try:
         pg.set_input_files('#impFile', f2); wait_js(pg, "document.querySelector('#impPrev').textContent || document.querySelector('#impErr').textContent", 10000)
         pv = pg.inner_text('#impPrev')
         check('U9 Links\' own importer reads the file back: 3 links, the folders as tabs and categories', 'Found 3 links' in pv and 'Daily' in pv and 'Money' in pv, pv)
-        pg.fill('#impName', 'Round Trip'); pg.click('#impGo'); wait_js(pg, "!document.querySelector('#impDone').hidden || document.querySelector('#impErr').textContent", 20000)
+        # (1.69.0) Preview -> Where -> Import; (1.69.1) each step is waited for (CI clicked on while the step was still sliding in)
+        pg.click('#impDlg .ix-st-next'); wait_js(pg, "!document.querySelector('#impWhere').closest('.ix-st-pane').hidden", 5000)
+        pg.fill('#impName', 'Round Trip')
+        if not pg.query_selector('#impGo'): pg.click('#impDlg .ix-st-next'); pg.wait_for_selector('#impGo')
+        pg.click('#impGo'); wait_js(pg, "!document.querySelector('#impDone').hidden || document.querySelector('#impErr').textContent", 20000)
         d = s.req(s.base + '/web/links/api.php?action=get').get('data', {})
-        rt = [t for t in d.get('tabs', []) if t.get('title') == 'Round Trip'][0]
+        rt = ([t for t in d.get('tabs', []) if t.get('title') == 'Round Trip'] or [{'categories': []}])[0]
+        if not rt['categories']: print('    import said:', pg.evaluate("[document.querySelector('#impErr').textContent, (document.querySelector('#impDone') || {}).textContent]"))
         got = sorted((l['title'], l['url']) for c in rt['categories'] for l in c['links'])
         want = sorted([('Public "Daily" Link', 'https://example.com/daily?a=1&b=2'), ('Mail', 'https://mail.example.com/'), ('Hidden Bank Login', 'https://bank.example.com/login')])
         check('U10 the import holds the same titles and addresses that went out (the importer reads every link)', set(want) <= set(got), (got, want))
@@ -158,7 +163,9 @@ try:
         fh2 = os.path.join(TMP, 'settings2.html'); dl.value.save_as(fh2)
         check('U27 ...and with Include Private Tabs on, the private tab is there too', 'Hidden Bank Login' in open(fh2, encoding='utf-8').read())
         pg.goto(s.base + '/web/settings/#backup/restore'); wait_js(pg, "!!document.getElementById('ix-vl')", 20000)
-        wait_js(pg, "!!document.querySelector('.ix-tabbar [aria-selected=true]')", 10000)
+        # (1.69.1) the same page with a new address: wait for the Restore tab to be the open one (it read the Export tab before the switch, in CI)
+        try: wait_js(pg, "(document.querySelector('.ix-tabbar [aria-selected=true]') || {}).textContent === 'Restore' && /Earlier Versions/.test((document.querySelector('.ix-tpane.ix-on') || {}).innerText || '')", 10000)
+        except Exception: pass
         check('U28 Earlier Versions is part of the Restore tab', 'Earlier Versions' in pg.inner_text('.ix-tpane.ix-on') and pg.evaluate("document.querySelector('.ix-tabbar [aria-selected=true]').textContent") == 'Restore')
         # ---- keyboard shortcuts ----
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.tab').length > 1", 20000)
