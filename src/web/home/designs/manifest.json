@@ -1,0 +1,66 @@
+{
+ "aero-shards": {
+  "src": "90d48724553c4dbb",
+  "bytes": 230129
+ },
+ "balatro": {
+  "src": "bf8f9ff7e7ebd89c",
+  "bytes": 18471
+ },
+ "ballpit": {
+  "src": "e693020ce39bb9a0",
+  "bytes": 26283
+ },
+ "crystalized-ball": {
+  "src": "bb587d6df382bc66",
+  "bytes": 87006
+ },
+ "flux-lines": {
+  "src": "cf2bf308f318b3a2",
+  "bytes": 14078
+ },
+ "galaxy": {
+  "src": "6b72f0451b8f8d59",
+  "bytes": 17519
+ },
+ "gradient-waves": {
+  "src": "04f71e6844d7d2dc",
+  "bytes": 17193
+ },
+ "hyperspeed": {
+  "src": "188386dcefaf466d",
+  "bytes": 578526
+ },
+ "iridescence": {
+  "src": "da061500aaf283fb",
+  "bytes": 13873
+ },
+ "letter-glitch": {
+  "src": "2ad9d25d326ca5a1",
+  "bytes": 20993
+ },
+ "light-tunnel": {
+  "src": "4addfba8fedf3f4b",
+  "bytes": 15593
+ },
+ "lightfall": {
+  "src": "bf6a89c9d4ba67e2",
+  "bytes": 21472
+ },
+ "lightning": {
+  "src": "40511f4c0d7064e4",
+  "bytes": 17764
+ },
+ "orb": {
+  "src": "fbd927decc9c5dab",
+  "bytes": 16334
+ },
+ "pattern-waves": {
+  "src": "04c0d9b9566e3ca4",
+  "bytes": 75409
+ },
+ "topography": {
+  "src": "75f82a92bd7a1798",
+  "bytes": 41259
+ }
+}
