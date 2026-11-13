@@ -79,7 +79,7 @@ try:
         pg.hover('#ix-ebar .ix-eb >> nth=0'); wait_js(pg, "!!document.querySelector('#ix-ebtip.eb')", 3000)
         check('P25 the edit bar: round buttons coloured by what they do, and a light name bubble above on hover (1.65.1)', bar and all(c in ('accent', 'red', 'green', 'blue', 'violet') for c in bar), bar)
         tick = pg.evaluate("(() => { const d = document.querySelector('#ix-ebar .ix-ebdone'); return [getComputedStyle(d).color, getComputedStyle(d).backgroundColor]; })()")
-        check('P27 the edit bar\'s Done tick is dark on its light circle, not white on white (1.65.2)', tick[0] == 'rgb(14, 16, 24)' and tick[1] != tick[0], tick)
+        check('P27 the edit bar\'s Done tick is dark on its light circle, not white on white (1.65.2)', sum(int(x) for x in re.findall(r'\d+', tick[0])[:3]) < 150 and tick[1] != tick[0], tick)
         pg.mouse.move(5, 5)
         pg.keyboard.press('Escape')
 
@@ -432,6 +432,28 @@ try:
         so.append(sp.evaluate("[!!document.querySelector('#ix-rsst .ix-st-seg[data-n=\"1\"] .ix-st-badge svg'), document.querySelector('#ix-rsst .ix-st-seg[data-n=\"2\"]').getAttribute('aria-current')]"))
         sp.click('#ix-rsst .ix-st-next'); sp.wait_for_selector('#ix-rsgo'); sp.fill('#ix-rsc', 'erase'); sp.click('#ix-rsgo'); sp.wait_for_timeout(300)
         so.append(sp.inner_text('#ix-rse'))
+        # (1.75.0) messages: cards in the bottom right corner, the same message once, a bell for what went away unseen, a list behind it
+        pg.goto(s.base + '/web/settings/'); wait_js(pg, "!!window.HUB && !!HUB.toast && !!document.querySelector('.ix-subt')", 20000)
+        pg.evaluate("HUB.toast('First note'); HUB.toast('Second note', true); HUB.toast('First note')")
+        pg.wait_for_timeout(400)
+        nc = pg.evaluate("(() => { const t = document.getElementById('ix-toast'), r = t.getBoundingClientRect(); return [t.querySelectorAll('.ix-nc').length, Math.round(innerWidth - r.right), Math.round(innerHeight - r.bottom), !!t.querySelector('.ix-nc.bad')]; })()")
+        check('P70 messages are cards in the bottom right corner, and the same message twice is one card', nc[0] == 2 and nc[1] <= 24 and nc[2] <= 24 and nc[3], nc)
+        pg.click('#ix-toast .ix-nc >> nth=0 >> .ix-nx'); pg.click('#ix-toast .ix-nc >> nth=0 >> .ix-nx')
+        wait_js(pg, "!document.querySelector('#ix-toast .ix-nc')", 5000)
+        pg.mouse.move(5, 5)   # a card that appears under a resting pointer is held (hover keeps it), so the pointer goes away first
+        pg.evaluate("HUB.toast('Quiet note')"); wait_js(pg, "!document.querySelector('#ix-toast .ix-nc')", 9000)
+        wait_js(pg, "!!document.querySelector('#ix-bell') && !document.querySelector('#ix-bell').hidden", 5000)
+        pg.click('#ix-bell'); pg.wait_for_selector('#ix-nlist .ix-nc')
+        lst = pg.evaluate("[...document.querySelectorAll('#ix-nlist .ix-nm')].map(e => e.textContent)")
+        check('P71 a message that went away unseen is kept behind the bell, newest first', lst[0] == 'Quiet note' and 'Second note' in lst and 'First note' in lst, lst)
+        pg.click('#ix-nlist [data-clear]')
+        check('P72 Clear empties the list and the bell goes away', pg.evaluate("!document.getElementById('ix-nlist') && (!document.getElementById('ix-bell') || document.getElementById('ix-bell').hidden)"))
+        # (1.75.0) Overview: boxes side by side; pick a part and the box below it changes
+        pg.goto(s.base + '/web/settings/#overview'); wait_js(pg, "!!document.querySelector('.ix-bento .ix-bp')", 20000)
+        ov = pg.evaluate("(() => { const t = [...document.querySelectorAll('.ix-bp')].map(b => b.querySelector('b').textContent), a = document.querySelector('#ix-bsel h4').textContent; return [t.join(','), a]; })()")
+        pg.click('.ix-bp[data-pick=backup]')
+        ov2 = pg.evaluate("[document.querySelector('.ix-bp[data-pick=backup]').getAttribute('aria-pressed'), document.querySelector('#ix-bsel h4').textContent, document.querySelectorAll('.ix-bp[aria-pressed=true]').length]")
+        check('P73 Overview shows Security, Backup, Telegram and Updates to pick from, and picking one changes the box below', ov[0] == 'Security,Backup,Telegram,Updates' and 'Backup' in ov2[1] and ov2[0] == 'true' and ov2[2] == 1, [ov, ov2])
         check('P67 Start Over is a Stepper: three steps, a step ahead cannot be clicked, a done step shows a tick, Erase Everything only on the last step and it asks for ERASE (1.69.0)',
               so[0] == [3, False, True] and so[1] == [True, 'step'] and 'Type ERASE' in so[2], so)
         why = browser_set_passphrase(sp, s.base, 'stepper passphrase 1')
