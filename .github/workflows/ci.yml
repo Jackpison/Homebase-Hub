@@ -8,7 +8,7 @@ on:
 # Now it runs once, and a newer push cancels the older run on the same branch.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}   # a newer pull request push replaces the old run; a push to main never cancels a run (1.77.4: a docs push had thrown away the release run)
 permissions:
   contents: read
 jobs:
@@ -21,7 +21,7 @@ jobs:
     outputs:
       code: ${{ steps.c.outputs.code }}
       servers: ${{ steps.c.outputs.servers }}   # the server and web-server jobs only run when something they test changed (scripts/ci_changes.py)
-      matrix: ${{ steps.c.outputs.matrix }}   # the browser jobs: the pages half always; the tools half when it matters (scripts/ci_changes.py)
+      matrix: ${{ steps.c.outputs.matrix }}   # the browser jobs: Chromium; the pages half always, the tools half when it matters (scripts/ci_changes.py)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, fetch-depth: 0 }
@@ -31,6 +31,57 @@ jobs:
           BEFORE: ${{ github.event.before }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: python3 scripts/ci_changes.py >> "$GITHUB_OUTPUT"
+      - name: What this run does (shown on the run's summary page)
+        env:
+          CODE: ${{ steps.c.outputs.code }}
+          SERVERS: ${{ steps.c.outputs.servers }}
+          MATRIX: ${{ steps.c.outputs.matrix }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          {
+            echo "### What this run does"
+            echo
+            echo "- Run started by: \`$EVENT\`"
+            echo "- Quick checks (lint, unit tests, repo checks, build): always"
+            echo "- Everything else (docs-only changes skip it): $CODE"
+            echo "- Server, Apache, nginx, Docker, install scripts (full run only): $SERVERS"
+            echo "- Browser jobs: \`$MATRIX\` (a push runs the pages half; the tools and more halves join a run started by hand)"
+            echo "- The other browsers: weekly and monthly, in Weekly and monthly checks, not here."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  quick:
+    # The fast lane (about 2 minutes): lint, types, unit tests, version and dead-code checks. The slow jobs below wait for it, so a lint or
+    # unit failure shows up at once and no browser minutes are spent on a build that is already broken. scripts/precheck.py runs the same
+    # checks on your own computer before you push.
+    name: quick checks
+    needs: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 50 }
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with: { php-version: '8.3' }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: '24', cache: npm }
+      - name: PHP 8.3 - lint
+        run: find src -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: PHP 8.3 - unit tests (Telegram snooze, /add, dates, update names, backup encryption)
+        run: php tests/unit/run.php
+      - name: Version agrees everywhere (scripts/release.py --check) and its own test
+        run: python3 scripts/release.py --check && python3 tests/repo/release_test.py
+      - name: npm packages
+        run: npm ci --ignore-scripts
+      - name: ESLint (undefined names, redeclarations, duplicate keys, unreachable code)
+        run: npx eslint src tools-app
+      - name: TypeScript check (the files that start with ts-check - keys, locked data, share links)
+        run: npx tsc -p config/tsconfig.json && npx tsc -p config/tsconfig.links.json && npx tsc -p config/tsconfig.home.json && npx tsc -p config/tsconfig.cards.json && npx tsc -p config/tsconfig.tasks.json && npx tsc -p config/tsconfig.info.json && python3 tests/repo/tscheck_test.py
+      - name: Dead code (a PHP function, constant, JavaScript function or CSS class that nothing uses)
+        run: python3 tests/repo/dead_code_test.py
+      - name: Python lint (ruff, for syntax errors and unused or undefined names in tests and scripts)
+        run: python3 -m venv /tmp/rf && /tmp/rf/bin/pip install -q ruff==0.14.0 && /tmp/rf/bin/ruff check
+      - name: The push checker's own test
+        run: python3 tests/repo/precheck_test.py
 
   build:
     runs-on: ubuntu-24.04
@@ -44,10 +95,6 @@ jobs:
         with: { php-version: '8.3' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: '24', cache: npm }
-      - name: PHP 8.3 - lint
-        run: find src -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
-      - name: PHP 8.3 - unit tests (Telegram snooze, /add, dates, update names, backup encryption)
-        run: php tests/unit/run.php
       - name: PHPStan (static analysis)
         run: |
           curl -fsSL -o phpstan.phar https://github.com/phpstan/phpstan/releases/download/2.1.33/phpstan.phar
@@ -65,20 +112,10 @@ jobs:
           echo "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757  actionlint.tar.gz" | sha256sum -c -
           tar xzf actionlint.tar.gz actionlint
           ./actionlint -color
-      - name: Python lint (ruff, for syntax errors and unused or undefined names in tests and scripts)
-        run: python3 -m venv /tmp/rf && /tmp/rf/bin/pip install -q ruff==0.14.0 && /tmp/rf/bin/ruff check
-      - name: Dead code (a PHP function, constant, JavaScript function or CSS class that nothing uses)
-        run: python3 tests/repo/dead_code_test.py
-      - name: Version agrees everywhere (scripts/release.py --check) and its own test
-        run: python3 scripts/release.py --check && python3 tests/repo/release_test.py
       - name: Build
         run: npm ci --ignore-scripts && python3 scripts/build.py
       - name: Tools is exactly what tools-app builds (no stale library in the committed files)
         run: python3 scripts/build-tools.py --check
-      - name: ESLint (undefined names, redeclarations, duplicate keys, unreachable code)
-        run: npx eslint src tools-app
-      - name: TypeScript check (the files that start with ts-check - keys, locked data, share links)
-        run: npx tsc -p config/tsconfig.json && npx tsc -p config/tsconfig.links.json && npx tsc -p config/tsconfig.home.json && npx tsc -p config/tsconfig.cards.json && npx tsc -p config/tsconfig.tasks.json && npx tsc -p config/tsconfig.info.json && python3 tests/repo/tscheck_test.py
       - name: Check zip name and changelog
         run: |
           set -- build/site-update-*.zip
@@ -89,8 +126,8 @@ jobs:
         run: python3 tests/repo/php_matrix.py --install
 
   server:
-    needs: changes
-    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.servers == 'true'   # skipped on a docs-only change and when no PHP, deploy or build file changed
+    needs: [changes, quick]
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.servers == 'true'   # a run started by hand only (Monday full-ci, or before a release): never on a push
     # Updates, hostile zips and the core features: PHP and Python only, no browser to install. Runs beside the browser jobs.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -142,19 +179,19 @@ jobs:
           python3 tests/server/files_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "files server"
 
   browsers:
-    needs: changes
+    needs: [changes]   # side by side with the quick checks, not after them: a push finishes in about 4 minutes (the heavy jobs wait for quick, but they only run by hand)
     if: needs.changes.outputs.code == 'true'   # skipped on a docs-only change
-    # Every page in a real browser: Chromium and WebKit (every iPhone browser uses it), each in two halves (pages, tools), side by side.
-    # A push runs the light set: the pages half only (two jobs, about 4 minutes). The tools half (Tools, Files, the designs, the slow-phone test) joins it when Tools or the
-    # Animated Designs changed, when a release is being prepared, and on a manual run; scheduled.yml starts that manual run every day, so the whole set is checked daily.
+    # Every page in a real browser: Chromium, in two halves (pages, tools), side by side. WebKit (every iPhone browser uses it) runs every Monday and Firefox on the
+    # 1st of the month, in scheduled.yml. A push runs the light set: the pages half only (one job, about 4 minutes). The tools and more halves (Tools, Files, Settings, the designs, the slow-phone test: two jobs side by side) run only on a run started by hand;
+    # scheduled.yml starts that run every Monday, so the whole set is checked weekly.
     # Inside a half several tests run at the same time (tests/lib/run_parallel.py): each test has its own port and /tmp folder.
-    # Chromium runs three at once, WebKit two: with three, WebKit cancelled requests and missed timings on a busy runner (1.61.10).
-    # Only the slow-phone test runs alone, because it measures time. Firefox runs on the 1st and 15th in scheduled.yml. A failed batch test runs once more, alone (--retry 1): passing then, it shows as a 'flaky' warning.
+    # Chromium runs three at once (WebKit, in scheduled.yml, two: with three it cancelled requests and missed timings on a busy runner, 1.61.10).
+    # Only the slow-phone test runs alone, because it measures time. A failed batch test runs once more, alone (--retry 1): passing then, it shows as a 'flaky' warning.
     # Each job installs the browser's Ubuntu packages itself, so a stuck download holds one job, not all: the install tries three times.
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}   # browser: [chromium, webkit], part: [pages] or [pages, tools] (scripts/ci_changes.py)
+      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}   # browser: [chromium], part: [pages] or [pages, tools, more] (scripts/ci_changes.py)
     timeout-minutes: 25
     name: browser (${{ matrix.browser }}, ${{ matrix.part }})
     env:
@@ -210,19 +247,7 @@ jobs:
             "app|tests/browser/app_test.py build/site-update-*.zip" \
             "settings|tests/browser/settings_test.py build/site-update-*.zip" \
             "search|tests/browser/search_test.py build/site-update-*.zip --browser chromium"
-      - name: Pages half in WebKit (several tests at once)
-        if: matrix.browser == 'webkit' && matrix.part == 'pages' && steps.build.outcome == 'success'
-        run: |
-          python3 tests/lib/run_parallel.py --retry 1 -j 2 \
-            "pages webkit|tests/browser/pages_test.py build/site-update-*.zip --browser webkit" \
-            "nav webkit|tests/browser/nav_test.py build/site-update-*.zip --browser webkit" \
-            "accessibility webkit|tests/browser/a11y_test.py build/site-update-*.zip --browser webkit" \
-            "search webkit|tests/browser/search_test.py build/site-update-*.zip --browser webkit" \
-            "tasks more webkit|tests/browser/tasks_more_test.py build/site-update-*.zip --browser webkit" \
-            "import center webkit|tests/browser/importer_test.py build/site-update-*.zip --browser webkit" \
-            "settings ui webkit|tests/browser/settings_ui_test.py build/site-update-*.zip --browser webkit" \
-            "import webkit|tests/browser/import_test.py build/site-update-*.zip --browser webkit"
-      - name: Tools half in Chromium (several tests at once, then the slow-phone test alone)
+      - name: Tools half in Chromium (Tools, website, encryption, sharing, the designs)
         if: matrix.browser == 'chromium' && matrix.part == 'tools' && steps.build.outcome == 'success'
         run: |
           rc=0
@@ -230,6 +255,17 @@ jobs:
             "tools|tests/browser/tools_test.py build/site-update-*.zip --browser chromium" \
             "website|tests/browser/website_test.py build/site --browser chromium" \
             "encrypt|tests/browser/encrypt_test.py build/site-update-*.zip --browser chromium" \
+            "passkeys|tests/browser/passkey_test.py build/site-update-*.zip" \
+            "share|tests/browser/share_test.py build/site-update-*.zip" \
+            "offline|tests/browser/offline_test.py build/site-update-*.zip --browser chromium" \
+            "import center|tests/browser/importer_test.py build/site-update-*.zip --browser chromium" || rc=1
+          python3 tests/lib/run_parallel.py --retry 1 -j 1 "designs|tests/browser/designs_test.py build/site-update-*.zip --browser chromium" || rc=1   # alone: the designs are drawn by software and need the whole machine
+          exit $rc
+      - name: More pages in Chromium (Files, Settings, tabs, windows, the slow-phone test alone)
+        if: matrix.browser == 'chromium' && matrix.part == 'more' && steps.build.outcome == 'success'
+        run: |
+          rc=0
+          python3 tests/lib/run_parallel.py --retry 1 -j 3 \
             "files|tests/browser/files_test.py build/site-update-*.zip --browser chromium" \
             "lock|tests/browser/lock_test.py build/site-update-*.zip --browser chromium" \
             "tabs lock|tests/browser/tabs_lock_test.py build/site-update-*.zip --browser chromium" \
@@ -237,31 +273,13 @@ jobs:
             "settings look|tests/browser/settings_look_test.py build/site-update-*.zip --browser chromium" \
             "windows|tests/browser/windows_test.py build/site-update-*.zip --browser chromium" \
             "polish|tests/browser/polish_test.py build/site-update-*.zip --browser chromium" \
-            "passkeys|tests/browser/passkey_test.py build/site-update-*.zip" \
-            "share|tests/browser/share_test.py build/site-update-*.zip" \
-            "offline|tests/browser/offline_test.py build/site-update-*.zip --browser chromium" \
-            "tasks more|tests/browser/tasks_more_test.py build/site-update-*.zip --browser chromium" \
-            "import center|tests/browser/importer_test.py build/site-update-*.zip --browser chromium" || rc=1
-          python3 tests/lib/run_parallel.py --retry 1 -j 1 "slow phone|tests/browser/speed_test.py build/site-update-*.zip" "designs|tests/browser/designs_test.py build/site-update-*.zip --browser chromium" || rc=1   # alone: the designs are drawn by software here and take the whole processor
+            "tasks more|tests/browser/tasks_more_test.py build/site-update-*.zip --browser chromium" || rc=1
+          python3 tests/lib/run_parallel.py --retry 1 -j 1 "slow phone|tests/browser/speed_test.py build/site-update-*.zip" || rc=1   # alone: it measures time
           exit $rc
-      - name: Tools half in WebKit (several tests at once)
-        if: matrix.browser == 'webkit' && matrix.part == 'tools' && steps.build.outcome == 'success'
-        run: |
-          python3 tests/lib/run_parallel.py --retry 1 -j 2 \
-            "tools webkit|tests/browser/tools_test.py build/site-update-*.zip --browser webkit" \
-            "website webkit|tests/browser/website_test.py build/site --browser webkit" \
-            "encrypt webkit|tests/browser/encrypt_test.py build/site-update-*.zip --browser webkit" \
-            "files webkit|tests/browser/files_test.py build/site-update-*.zip --browser webkit" \
-            "lock webkit|tests/browser/lock_test.py build/site-update-*.zip --browser webkit" \
-            "tabs lock webkit|tests/browser/tabs_lock_test.py build/site-update-*.zip --browser webkit" \
-            "tabs kit webkit|tests/browser/tabs_kit_test.py build/site-update-*.zip --browser webkit" \
-            "settings look webkit|tests/browser/settings_look_test.py build/site-update-*.zip --browser webkit" \
-            "windows webkit|tests/browser/windows_test.py build/site-update-*.zip --browser webkit" \
-            "polish webkit|tests/browser/polish_test.py build/site-update-*.zip --browser webkit"
 
   apache:
-    needs: changes
-    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.servers == 'true'   # skipped on a docs-only change and when no PHP, deploy or build file changed
+    needs: [changes, quick]
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.servers == 'true'   # a run started by hand only (Monday full-ci, or before a release): never on a push
     # The ready-made server setups in deploy/: Apache (the .htaccess files), nginx with PHP-FPM, the Docker image with Caddy,
     # nginx as YunoHost sets it up, and the install scripts for a VPS and Proxmox.
     # Installing them takes a few minutes on a fresh runner, so this runs beside the other tests instead of after them.
@@ -320,11 +338,15 @@ jobs:
   ci-ok:
     # The one check that sums up CI: it fails when any job failed or was cancelled, and passes when every job passed
     # or was skipped (a docs-only change). The check to require on main if required checks are ever turned on.
+    # When something failed, the run's summary page names each failed job and step first, so you do not open the logs to find out what.
     name: ci-ok
-    needs: [changes, build, server, browsers, apache]
+    needs: [changes, quick, build, server, browsers, apache]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read   # list this run's jobs to name the failed ones
     steps:
       - env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
@@ -333,3 +355,17 @@ jobs:
           for r in $RESULTS; do
             case "$r" in success|skipped) ;; *) echo "A job ended as: $r"; exit 1 ;; esac
           done
+      - name: Name what failed (the run's summary page)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          {
+            echo "### What failed"
+            echo
+            gh api "repos/$REPO/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | select(.name != "ci-ok") | "- **\(.name)**: " + ([.steps[] | select(.conclusion == "failure") | .name] | join(", ") | if . == "" then .conclusion else . end)' || echo "- (could not list the jobs)"
+            echo
+            echo "A failed browser test is named with its reason under **Failed tests** in that job's own summary."
+          } >> "$GITHUB_STEP_SUMMARY"

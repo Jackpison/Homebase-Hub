@@ -45,7 +45,8 @@ const ICONS = {
   edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
   x: "M6 6l12 12M18 6L6 18",
   lock: "M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3",
-  up: "M12 16V4M7 9l5-5 5 5M5 20h14"
+  up: "M12 16V4M7 9l5-5 5 5M5 20h14",
+  star: "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"
 };
 const svg = (name, cls) => { const s = document.createElementNS(NS, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); if (cls) s.setAttribute("class", cls); const p = document.createElementNS(NS, "path"); p.setAttribute("d", ICONS[name] || ICONS.file); s.appendChild(p); return s; };
 const h = (tag, attrs, ...kids) => {
@@ -291,9 +292,11 @@ function render() {
   else if (!unlocked && D.items.length) { lock.hidden = false; lock.append(h("p", {}, h("b", { text: "Your files are locked. " }), "Type your encryption passphrase to see their names and open them."), h("button", { type: "button", class: "btn pri", text: "Unlock", onclick: () => { ensureKey(); } })); }
   else lock.hidden = true;
   /* rows */
+  for (const x of document.querySelectorAll("#app .sug")) x.remove();
   const list = shown(), box = $("list"), grid = D.settings.view === "grid";
   box.className = "list" + (grid ? " grid" : ""); box.replaceChildren();
-  if (list.length && !grid) box.append(h("div", { class: "lh", "aria-hidden": "true" }, h("span"), h("span", { text: "Name" }), h("span", { text: "Size" }), h("span", { text: "Date" }), h("span")));
+  if (list.length && !grid) box.append(h("div", { class: "lh", "aria-hidden": "true" }, h("span"), h("span", { text: "Name" }), h("span", { text: "Who Can See It" }), h("span", { text: "Size" }), h("span", { text: "Modified" }), h("span")));
+  const sug = suggested(); if (sug) $("drop").before(sug);
   for (const i of list) box.append(row(i));
   const none = $("none"); none.hidden = list.length > 0;
   none.classList.toggle("zone", !list.length && !q && (tab === "files" || !tab));   // (1.75.0) an empty folder is a drop zone
@@ -309,6 +312,24 @@ function render() {
   $("sync").textContent = D.items.length ? "Saved on your server, locked" : "";
 }
 
+/** (1.77.1) "Suggested for You": the newest files as cards above the list, in My Files at the top level (not while searching, not in a folder). */
+function suggested() {
+  if (tab !== "files" || cwd || q || !unlocked) return null;
+  const top = live().filter(i => i.t === "f").sort((a, b) => dateOf(b) - dateOf(a)).slice(0, 5);
+  if (top.length < 2) return null;
+  const ago = ms => { const d = Math.floor((Date.now() - ms) / 86400000); return d <= 0 ? "today" : d === 1 ? "yesterday" : when(ms); };
+  const sec = h("section", { class: "sug", "aria-label": "Suggested for you" }, h("div", { class: "sugh" }, h("h2", { text: "Suggested for You" }), h("small", { text: "Your newest files" })),
+    h("div", { class: "sugl" }, top.map(i => {
+      const shared = D.shares.some(x => x.id === i.id);
+      const c = h("button", { type: "button", class: "sugc", title: nameOf(i), onclick: () => pick1(i.id), ondblclick: () => openItem(i) },
+        h("span", { class: "sugi ico " + icoOf(i) + " fc" }, icoBody(i, "m")),
+        h("span", { class: "sugn", text: nameOf(i) }), h("small", { text: (shared ? "Shared · " : "") + "Added " + ago(dateOf(i)) }));
+      queueMicrotask(() => { const ic = c.querySelector(".ico"); if (ic) thumbWatch(ic, i); });
+      return c;
+    })));
+  return sec;
+}
+
 function row(i) {
   const isD = i.t === "d", name = nameOf(i), sz = sizeOf(i), at = dateOf(i);
   const where = q && i.p ? pathOf(i.p).map(nameOf).join(" / ") : "";
@@ -318,8 +339,13 @@ function row(i) {
   const open = h("button", { type: "button", class: "nm", title: name, onclick: () => { if (i.t === "d" || tab === "trash") return openItem(i); pick1(i.id); } },
     h("span", { class: "ico " + icoOf(i) + (i.t === "d" ? "" : " fc") }, icoBody(i, D.settings.view === "grid" ? "m" : "s")), h("span", { class: "t" }, name, (meta(i) || {}).st ? h("span", { class: "stm", "aria-label": "Starred", text: "★" }) : null, where && tab === "files" ? h("small", { text: "in " + where }) : null));
   const more = h("button", { type: "button", class: "ib more", "aria-label": "More for " + name, "aria-haspopup": "menu", onclick: e => menu(e.currentTarget, i) }, svg("more"));
+  const shared = D.shares.some(x => x.id === i.id);
+  const quick = tab === "trash" ? null : h("span", { class: "qa" },
+    i.t === "f" && D.settings.shares ? h("button", { type: "button", class: "qb", "aria-label": "Share " + name, onclick: e => { e.stopPropagation(); shareBox(i); } }, "Share") : null,
+    h("button", { type: "button", class: "ib qb", "aria-label": "Download " + name, title: "Download", onclick: e => { e.stopPropagation(); download([i.id]); } }, svg("down")),
+    i.t === "f" ? h("button", { type: "button", class: "ib qb", "aria-label": ((meta(i) || {}).st ? "Unstar " : "Star ") + name, title: "Star", "aria-pressed": String(!!(meta(i) || {}).st), onclick: e => { e.stopPropagation(); star(i); } }, svg("star")) : null);
   const el = h("div", { class: "row" + (sel.has(i.id) ? " sel" : ""), "data-id": i.id, ondblclick: () => { if (i.t === "f") openItem(i); }, oncontextmenu: e => { e.preventDefault(); menu(more, i); } },
-    ck, open, h("span", { class: "cell sz num", text: isD ? "" : fmt(sz) }), h("span", { class: "cell dt", text: tab === "trash" ? left + (left === 1 ? " day left" : " days left") : when(at) }), more, h("span", { class: "cell meta", text: sub }));
+    ck, open, h("span", { class: "cell vis" + (shared ? " on" : ""), text: tab === "trash" ? "" : shared ? "Anyone with the link" : "Only you" }), h("span", { class: "cell sz num", text: isD ? "" : fmt(sz) }), h("span", { class: "cell dt", text: tab === "trash" ? left + (left === 1 ? " day left" : " days left") : when(at) }), quick, more, h("span", { class: "cell meta", text: sub }));
   if (D.settings.view === "grid") { const ic = open.querySelector(".ico"); if (ic) queueMicrotask(() => thumbWatch(ic, i)); }
   return el;
 }
@@ -339,18 +365,30 @@ function usage() {
 const KIND = { d: "Folder", image: "Picture", video: "Video", audio: "Sound", pdf: "PDF document", text: "Text", zip: "Zip archive" };
 function details() {
   const det = $("det"), fa = $("fa"), ids = [...sel];
+  selbtn();
   const i = ids.length === 1 ? byId.get(ids[0]) : null;
-  if (!i || tab === "trash") { det.hidden = true; fa.classList.remove("hasdet"); return; }
+  /* (1.77.2) open by default: nothing (or several) picked shows a summary of what is here, with Select All. Phones keep it closed until you pick one. */
+  if (!i) {
+    const wide = matchMedia("(min-width:1101px)").matches, vis = shown();
+    if (tab === "trash" || !wide || !vis.length) { det.hidden = true; fa.classList.remove("hasdet"); selbtn(); return; }
+    const many = ids.length > 1, files = vis.filter(x => x.t === "f"), total = files.reduce((n, x) => n + (sizeOf(x) || 0), 0);
+    det.hidden = false; fa.classList.add("hasdet");
+    det.replaceChildren(h("div", { class: "dh" }, h("b", { text: many ? ids.length + " Picked" : "Details" })),
+      h("div", { class: "pv sum" }, svg(many ? "file" : "folder")),
+      h("h3", { text: many ? ids.length + " items picked" : vis.length + (vis.length === 1 ? " item here" : " items here") }),
+      h("dl", {}, h("dt", { text: "Folders" }), h("dd", { text: String(vis.length - files.length) }), h("dt", { text: "Files" }), h("dd", { text: String(files.length) }), h("dt", { text: "Size" }), h("dd", { text: fmt(total) })),
+      h("div", { class: "acts" }, h("button", { type: "button", class: "btn pri", id: "selall", onclick: toggleAll }, ids.length === vis.length ? "Clear Selection" : "Select All")),
+      h("p", { class: "hint", text: many ? "Use the bar above the list to download, move or remove them." : "Pick a file or folder to see its details here." }));
+    selbtn(); return;
+  }
+  if (tab === "trash") { det.hidden = true; fa.classList.remove("hasdet"); return; }
   det.hidden = false; fa.classList.add("hasdet");
   const isD = i.t === "d", name = nameOf(i), m = meta(i) || {};
   const where = pathOf(i.p || "").map(nameOf).join(" / ");
-  const link = h("button", { type: "button", class: "btn", onclick: () => shareBox(i) }, svg("share", "i"), "Share");
   const acts = h("div", { class: "acts" },
     isD ? h("button", { type: "button", class: "btn pri", onclick: () => openItem(i) }, svg("folder", "i"), "Open") : (previewable(i) ? h("button", { type: "button", class: "btn pri", onclick: () => openItem(i) }, svg("file", "i"), "Preview") : null),
     h("button", { type: "button", class: "btn", onclick: () => download([i.id]) }, svg("down", "i"), "Download"),
-    !isD && D.settings.shares ? link : null,
-    h("button", { type: "button", class: "btn star", "aria-pressed": String(!!m.st), onclick: () => star(i) }, m.st ? "★ Starred" : "☆ Star"),
-    h("button", { type: "button", class: "btn more", "aria-haspopup": "menu", onclick: e => menu(e.currentTarget, i) }, svg("more", "i"), "More"));
+    h("button", { type: "button", class: "btn star", "aria-pressed": String(!!m.st), onclick: () => star(i) }, m.st ? "★ Starred" : "☆ Star"));
   const shares = D.shares.filter(x => x.id === i.id).length;
   det.replaceChildren(
     h("div", { class: "dh" }, h("b", { text: "Details" }), h("button", { type: "button", class: "ib", "aria-label": "Close details", onclick: () => { sel.clear(); row.sync(); } }, svg("x"))),
@@ -362,6 +400,9 @@ function details() {
       h("dt", { text: "Modified" }), h("dd", { text: when(dateOf(i)) }), h("dt", { text: "Location" }), h("dd", { text: "My Files" + (where ? " / " + where : "") })),
     !isD && D.settings.shares ? h("div", { class: "shb" }, h("b", { text: "Share link" }), h("small", { text: shares ? shares + " active. Anyone with a link opens this file." : "None yet. Anyone with a link can open this file." }), h("button", { type: "button", class: "btn", onclick: () => shareBox(i) }, shares ? "Manage Links" : "Make a Link")) : null);
 }
+function toggleAll() { const vis = shown(); if (sel.size === vis.length) sel.clear(); else for (const x of vis) sel.add(x.id); row.sync(); }
+/** The Select All button above the list (small screens use it too). */
+function selbtn() { const b = $("sela"); if (!b) return; const vis = shown(); b.hidden = !vis.length; b.textContent = sel.size && sel.size === vis.length ? "Clear Selection" : "Select All"; }
 async function star(i) {
   if (!await ensureKey()) return;
   const old = meta(i) || {}, m = await SITE.sealJson(Object.assign({}, old, { st: old.st ? 0 : 1 }));
@@ -701,29 +742,51 @@ async function shareBox(i) {
     }) : [h("p", { text: "No link yet. Make one, and send it to the person who should have this file." })]));
   };
   draw();
+  /* (1.77.2) one window, no steps: your links on top, then how long the next one lasts. Making a link copies it for you. */
+  const copyNew = async u => { try { await navigator.clipboard.writeText(u); return true; } catch (e) { return false; } };
   const make = async () => {
     const meta1 = meta(i) || { n: nameOf(i), s: sizeOf(i) };
     const sm = await V.seal(fk, JSON.stringify({ n: meta1.n, ty: meta1.ty || "", s: meta1.s }));
     const e = +exp.value, j = await post("share_create", { id: i.id, sm, exp: e ? Math.floor(Date.now() / 1000) + e : 0 });
     if (!j.ok) { derr(j.error); return false; }
-    await refresh(); draw(); toast("Link made."); return true;
+    await refresh(); draw();
+    const made = D.shares.filter(x => x.id === i.id).find(x => x.token === j.token) || D.shares.filter(x => x.id === i.id).slice(-1)[0];
+    toast(made && await copyNew(linkFor(made.token)) ? "Link made and copied." : "Link made."); return true;
   };
-  /* (1.69.0) a Stepper (shell.js): How Long -> Your Link. A file that already has links opens on them. */
-  const host = h("div", { id: "dshst" });
-  if (window.HUB && HUB.stepper) {
-    const st = HUB.stepper(host, { kind: "dots", start: D.shares.some(s => s.id === i.id) ? 2 : 1, cont: "Make a New Link", complete: "Done",
-      steps: [{ title: "How Long", next: () => make() }, { title: "Your Link", next: () => { dlg.close(); return false; } }] });
-    st.pane(1).prepend(h("label", { for: "dexp", text: "The link ends" }), exp);
-    st.pane(2).prepend(box);
-  } else host.append(box, h("label", { for: "dexp", text: "New link ends" }), exp);
-  await openDialog("Share " + nameOf(i), [FC ? h("div", { class: "shfc" }, FC.make(nameOf(i), "m"), h("b", { text: nameOf(i) })) : null, h("p", { text: "Anyone with the link can open this one file. The key to unlock it is in the link itself (after the #), so it never reaches your server, and the file stays locked there." }), host],
-    window.HUB && HUB.stepper ? [{ text: "Close", run: () => {} }] : [{ text: "Make a New Link", pri: true, left: true, run: async () => { await make(); return false; } }, { text: "Done", run: () => {} }]);
+  const ends = h("div", { class: "shend" }, h("label", { for: "dexp", text: "The next link ends" }), exp);
+  await openDialog("Share " + nameOf(i), [FC ? h("div", { class: "shfc" }, FC.make(nameOf(i), "m"), h("b", { text: nameOf(i) })) : null, h("p", { text: "Anyone with the link can open this one file. The key to unlock it is in the link itself (after the #), so it never reaches your server, and the file stays locked there." }), box, ends],
+    [{ text: "Make a New Link", pri: true, left: true, run: async () => { await make(); return false; } }, { text: "Done", run: () => {} }]);
   raw.fill(0);
 }
 
 /* ---------- settings ---------- */
+/** (1.76.0) A storage limit chosen from sizes or typed in: the number, its unit (MB, GB, TB), chips for the usual sizes, and what the server has left. */
+const LIM_UNITS = { MB: 1048576, GB: 1073741824, TB: 1099511627776 };
+function limitControl(bytes) {
+  const unit = bytes >= LIM_UNITS.TB && bytes % LIM_UNITS.TB === 0 ? "TB" : "GB";
+  const num = h("input", { type: "number", id: "dlim", class: "num", min: "0", step: "any", value: bytes ? +(bytes / LIM_UNITS[unit]).toFixed(3) : 0, "aria-label": "Storage limit" });
+  const sel = h("select", { id: "dlimu", "aria-label": "Unit" }, Object.keys(LIM_UNITS).map(u => h("option", { value: u, selected: u === unit, text: u })));
+  const note = h("small", { id: "dlimn", class: "limn" });
+  const chips = h("div", { class: "limchips", role: "group", "aria-label": "Usual sizes" });
+  const value = () => Math.round(Math.max(0, +num.value || 0) * LIM_UNITS[sel.value]);
+  const paint = () => {
+    const v = value(), free = D.free, used = D.usage;
+    for (const c of chips.children) c.setAttribute("aria-pressed", String(+c.dataset.b === v));
+    let t = "Used now: " + fmt(used) + (free != null ? ". Free on the server: " + fmt(free) + "." : ".");
+    if (v && v < used) t += " That is less than you use now, so new uploads stop until you free some space.";
+    else if (v && free != null && v > used + free) t += " That is more than the server has room for, so the server's free space limits you first.";
+    else if (!v) t += " No limit: only the server's free space limits you.";
+    note.textContent = t;
+  };
+  /** @type {[string, number][]} */ const sizes = [["5 GB", 5], ["10 GB", 10], ["25 GB", 25], ["50 GB", 50], ["100 GB", 100], ["No Limit", 0]];
+  for (const [name, b] of sizes) {
+    chips.append(h("button", { type: "button", class: "chip", "data-b": String(b * LIM_UNITS.GB), "aria-pressed": "false", text: name, onclick: () => { sel.value = "GB"; num.value = String(b); paint(); } }));
+  }
+  num.oninput = sel.onchange = paint; paint();
+  return { num, sel, chips, note, value };
+}
 async function settingsBox() {
-  const s = D.settings, lim = h("input", { type: "number", id: "dlim", class: "num", min: "0", step: "0.5", value: s.limit ? +(s.limit / 1073741824).toFixed(2) : 0, "aria-label": "Storage limit in GB" });
+  const s = D.settings, lc = limitControl(s.limit || 0);
   const sh = h("input", { type: "checkbox", id: "dsh", class: "ix-sw", checked: !!s.shares }), only = h("input", { type: "checkbox", id: "donly", class: "ix-sw", checked: true, disabled: true });
   const td = h("select", { id: "dtd", "aria-label": "Keep Trash" }, [7, 14, 30, 60, 90].map(d => h("option", { value: d, selected: d === s.trashDays, text: d + " days" })));
   const row = (id, name, help, ctl) => h("div", { class: "ix-srow" }, h("label", { for: id }, name, h("small", { text: help })), ctl);
@@ -731,13 +794,14 @@ async function settingsBox() {
     h("h3", { text: "Privacy" }),
     row("donly", "Only Me", "Always on for Files.", only),
     h("h3", { text: "Storage" }),
-    row("dlim", "Storage Limit", "In GB. 0 means no limit.", lim),
+    h("div", { class: "ix-srow lim" }, h("label", { for: "dlim" }, "Storage Limit", h("small", { text: "Pick a size or type your own. 0 means no limit." })), lc.num, lc.sel),
+    h("div", { class: "limx" }, lc.chips, lc.note),
     h("h3", { text: "Sharing" }),
     row("dsh", "Share Links", "Off ends every link.", sh),
     h("h3", { text: "Trash" }),
     row("dtd", "Keep in Trash", "Then it is deleted for good.", td)
   ], [cancelBtn, { text: "Save Settings", pri: true, run: async () => {
-    const j = await post("settings", { settings: { limit: Math.round(Math.max(0, +lim.value || 0) * 1073741824), shares: sh.checked, trashDays: +td.value } });
+    const j = await post("settings", { settings: { limit: lc.value(), shares: sh.checked, trashDays: +td.value } });
     if (!j.ok) { derr(j.error); return false; }
     await refresh(); toast("Saved.");
   } }], { frame: true, rows: true });
@@ -798,6 +862,7 @@ function wire() {
   $("mk").onclick = $("mkh").onclick = mkdir;
   $("psets").onclick = settingsBox;
   $("pick").onchange = e => { uploadAll([...e.target.files].map(f => ({ file: f, parts: [] }))); e.target.value = ""; };
+  $("sela").onclick = toggleAll;
   $("empty").onclick = async () => { if (await confirmBox("Empty the Trash?", "Everything in the Trash is deleted for good. This can't be undone.", "Empty Trash", true)) await run(post("empty_trash"), "Trash emptied."); };
   $("tabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; tab = b.dataset.t; sel.clear(); q = ""; $("q").value = ""; render(); };
   $("vsw").onclick = e => { const b = e.target.closest("button"); if (!b) return; D.settings.view = b.dataset.v; render(); post("settings", { settings: { view: b.dataset.v } }); };

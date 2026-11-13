@@ -17,6 +17,13 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.77.5 | Info: an unlocked encrypted tab in the Document layout no longer shows its lock bar on top of the Outline |
+| 1.77.4 | Backup & Restore › Back Up is one hero box with Download Backup, and the reminder is a row |
+| 1.77.3 | Telegram Setup in one box with two steps, and every Features row opens its page and its related settings |
+| 1.77.2 | A Logs section, always-visible Notifications with colourful icons, Overview folded into General, a timeline for Telegram Setup, a Files details panel with Select All, and a simpler Share Link window |
+| 1.77.1 | A Dropbox-style Files page, a Features showcase, a simpler Telegram setup, a Changelog tab, and the E key turns editing off again |
+| 1.77.0 | Cloud Backup: an encrypted copy of the site sent to a WebDAV folder, on a schedule |
+| 1.76.0 | What's New by series with filters, a Features section, and a Files storage limit you can set to any size |
 | 1.75.0 | One message stack in the bottom right with a bell for missed ones, sliding-pill tabs, a wider Settings with one header and a box-style Overview, a timeline for What's New, six Spotlight presets, and a Files drop zone |
 | 1.74.2 | Settings: pill sub-tabs, Security in four tabs, a new Overview and Colors, per-page colors always shown; smoother sliders; a flatter phone top bar; quicker CI |
 | 1.74.1 | Animated designs no longer block menus and page changes, Background has four tabs and a Mix Everything theme, Home's Welcome Text and the search shine are gone, and the top bar and sidebar highlight the current page like the dock |
@@ -145,6 +152,120 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.77.5
+
+### Info
+
+- Fixed: in the **Document** layout, an encrypted tab that was unlocked showed its "Encrypted tab, unlocked on this device" bar on top of the Outline and the start of the page. The bar now sits above both, on a computer and on a phone.
+
+---
+
+## 1.77.4
+
+### Settings
+
+- **Backup & Restore › Back Up** opens with one box: when the last full backup was, a short note on what a backup is, and the **Download Backup** button. The old three-box strip is gone.
+- **Remind Me to Back Up** is a row with its own menu, followed by Telegram and Cloud Backup.
+
+---
+
+## 1.77.3
+
+### Settings
+
+- **Telegram › Setup** is one box with two steps: create your bot, then connect your chat and send a test. The schedule stays below it.
+- **Features**: each row has an **Open** link to its page, and each page's tab has **Related Settings** buttons that open the matching settings (Look and Colors for Home, Back Up and Export for Links, Encryption for Files, and so on).
+
+---
+
+## 1.77.2
+
+### Settings
+
+- New **Logs** section: **Notifications** (everything the site told you, kept even after you close them), **Sign-Ins** and **PHP Errors**.
+- **Overview** is gone. **Start Here** is a tab of **General**, and Install on Your Phone and Keyboard Shortcuts are at the bottom of **Features**.
+- **Changelog** is one list of versions with the one you have marked **Installed**; the old What's New box is gone.
+- **Telegram › Setup** is a timeline of three steps with a status on each (Done, Next, Waiting). **Instant Replies** is one clear card.
+- **Features** lists each page as a row, with its highlights one click away.
+- **Health**: the six boxes are shorter.
+- The search box, switches and buttons have a new look. Buttons fill with your accent colour when you point at them, and switches turn the accent colour when on.
+
+### Notifications
+
+- The bell is always there. Each message has a colourful icon that matches what happened, and the list animates in.
+- Switching between light and dark grows from the button as a circle.
+
+### Files
+
+- The details panel on the right is open by default. It shows what is in the folder and has a **Select All** button (there is one above the list too).
+- The panel no longer repeats **Share** and **More**; those are in the row menu and the Share Link box.
+- **Share Link** is one window: your links on top, then how long the next one lasts. Making a link copies it for you.
+
+### Under the hood
+
+- A quick check (`scripts/precheck.py`) and a faster first CI job, so a mistake shows up in minutes.
+
+---
+
+## 1.77.1
+
+### Files
+
+- A Dropbox-style Files page: a **Suggested** row, a **Who Can See It** column, and quick actions when you point at a file.
+- The storage limit has quick choices (5, 10, 25, 50, 100 GB or No Limit) and a number with MB, GB or TB, and shows the free space on your server.
+
+### Settings
+
+- **Features** is a showcase now: a banner, a coloured card for each page and numbered highlights. The old Notes moved to its bottom as **Good to Know**.
+- **What's New** is now **Changelog**: one list of every version, with the one you have marked **Installed**. Versions and Version Map are merged.
+- **Telegram › Setup** is a plain checklist, and it no longer gets stuck after the test message arrives. **Instant Replies** shows the commands in a grid.
+- The six boxes in **Health** have icons and clearer text.
+- **Security** no longer flashes an earlier look right after it loads.
+- Fields in Start Over and other long forms are narrower and match the rest of Settings.
+
+### Keyboard
+
+- Pressing **E** turns editing on and off on Home and Info, as it already did on Links.
+
+---
+
+## 1.77.0
+
+### Cloud Backup
+
+- A new card in **Backup & Restore**: an encrypted copy of the whole site, sent to a WebDAV folder (Nextcloud, ownCloud, Synology, a Hetzner Storage Box or another server). Fill in the address, user name, password and folder, press **Test Connection**, then switch on the schedule (daily, every 3 days or weekly) or press **Back Up Now**.
+- Only an encrypted backup is ever sent. Without an encryption passphrase, nothing leaves the server.
+- It keeps the last 7 to 90 copies. Older copies are removed only after a new one has arrived, and only the ones this feature made (the file name has the date only, like `mysite-backup-2026-11-14.enc.json`); other files in the folder are never touched.
+- Files go into the copy while all of them together are 24 MB or less; the card says so when they are not included.
+- The address is checked like every other request the site makes. An address on the internet must use https; your own network (a NAS) can use http. Redirects are not followed.
+- The password stays on your server (in `site-data`), is not part of any backup, and is never sent back to the browser. Start Over removes it.
+- To restore: download the file from your cloud and open it with Import, like any encrypted backup.
+
+---
+
+## 1.76.0
+
+### What's New
+
+- The versions are grouped by series (1.75, 1.74 and so on). The series you are on is open; the rest are closed. Each version is one line with its tags and a short summary.
+- The version you have sits on top, with a **Read the Notes** button.
+- Filter chips (All, New, Fixes, Settings, Files, Security) show only the versions that have that kind of change. Search, Expand All and Collapse All stay.
+- This replaces the timeline of 1.75.0.
+
+### Features
+
+- A new section in System: **Features**. It shows what the site offers: a card for each page (Home, Links, Info, Cards, Tasks, Files and Tools) and a tab for each one with what the page does, in the same words as the website. It has no settings; each page keeps its own.
+
+### Files
+
+- The **Storage Limit** is a size you pick (5, 10, 25, 50 or 100 GB, or No Limit) or type yourself, in MB, GB or TB. It shows what is used and what the server has left, and says so when the limit is more than the server can hold. It is in Files Settings.
+
+### Settings
+
+- The Settings page is wider (up to 1480 px, with the content up to 1160 px), so less room is left empty on each side.
 
 ---
 
