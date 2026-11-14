@@ -383,9 +383,6 @@ html[data-ix-look][data-ix-app="tools"]:not([data-theme="light"]){--bg:#000!impo
 #ix-dlg details.ix-apc summary{cursor:pointer;color:var(--ix-accent-tx);font-weight:600}
 #ix-dlg details.ix-apc form{margin-top:10px}
 #ix-dlg details.ix-apc button{margin-top:8px}
-.ix-wdot{width:9px;height:9px;border-radius:50%;background:var(--ix-mu2);display:inline-block}
-.ix-wdot.up{background:var(--ix-good)}
-.ix-wdot.down{background:var(--ix-bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--ix-bad) 25%,transparent)}
 #ix-dlg .ix-chk small{color:var(--ix-mu2);font-size:12.5px}
 /* Text sizes (Info, Cards): the same layout as Links' own Text sizes */
 #ix-dlg .ix-tsf{margin-bottom:12px}
@@ -938,7 +935,6 @@ html[data-theme="light"] .ix-st-glider{background:linear-gradient(180deg,#fff,#f
   font:700 11px/1.2 var(--ix-font);letter-spacing:.06em;opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap}
 .ix-uf-tip::after{content:"";position:absolute;right:16px;bottom:-4px;width:9px;height:9px;background:inherit;transform:rotate(45deg)}
 .ix-uf-cp:hover .ix-uf-tip,.ix-uf-cp:focus-visible .ix-uf-tip,.ix-uf-cp.done .ix-uf-tip{opacity:1;transform:none}
-.ix-uf-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ix-uf-row > .ix-uf{flex:1 1 220px;width:auto}
 @media (prefers-reduced-motion:reduce){.ix-uf:not(#\#),.ix-uf-tip{transition:none}}
 .ix-uf-gap:not(#\#){margin:8px 0 14px}
 .ix-uf-key:not(#\#){max-width:460px;margin:12px 0}
@@ -1034,3 +1030,17 @@ html[data-ix-glass]:not([data-ix-gsolid]) #ix-ebar{background:color-mix(in srgb,
 :is(#ix-bar,#ix-spot) .ix-search input:focus,#ix-page .ix-ssearch input:focus,#ix-page .ix-cl-search input:focus,.ix-psearch:focus-within{background:color-mix(in srgb,var(--ix-tx) 11%,var(--ix-field,transparent))!important;box-shadow:0 0 0 3px var(--ix-soft),0 8px 22px -12px rgba(0,0,0,.6)}
 #ix-page .ix-ssearch input{padding-left:16px}
 @media (prefers-reduced-motion:no-preference){:is(#ix-bar,#ix-spot) .ix-search{transition:flex-basis .25s ease,max-width .25s ease}:is(#ix-bar) .ix-search:focus-within{max-width:560px}#ix-page .ix-ssearch input:focus{transform:scale(1.015)}}
+
+/* (1.78.1) the feel of Settings on every page: Cards and Files rise in like Info, Tasks and Links already do; every fold (details) eases open and
+   shut instead of jumping; cards, rows and tiles ease their colour and shadow when you point at them; the focus ring eases in. Nothing moves
+   sideways or changes size, and none of it runs when the device asks for less motion. */
+@media (prefers-reduced-motion:no-preference){
+  html[data-ix-app="cards"] #list:not([hidden]),html[data-ix-app="files"] #list:not([hidden]){animation:ix-rise .28s cubic-bezier(0,0,.2,1)}
+  @supports (interpolate-size:allow-keywords){
+    :root{interpolate-size:allow-keywords}
+    details::details-content{height:0;overflow:clip;transition:height .28s cubic-bezier(.2,.8,.2,1),content-visibility .28s allow-discrete}
+    details[open]::details-content{height:auto}
+  }
+  :where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{transition:outline-offset .15s ease,box-shadow .15s ease}
+  :where(.card,.cat,.box,.row,.tile,.item,.task,.widget,.chip){transition:background-color .18s ease,border-color .18s ease,box-shadow .22s ease,opacity .18s ease}
+}
