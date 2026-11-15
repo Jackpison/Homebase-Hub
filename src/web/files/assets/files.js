@@ -42,7 +42,7 @@ const ICONS = {
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
   back: "M3 12a9 9 0 1 0 3-6.7M3 4v5h5",
   move: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM10 13h6M13.5 10.5l2.5 2.5-2.5 2.5",
-  edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+  edit: "M13 21h8M15 5l4 4M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z",
   x: "M6 6l12 12M18 6L6 18",
   lock: "M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3",
   up: "M12 16V4M7 9l5-5 5 5M5 20h14",
@@ -222,7 +222,6 @@ function openDialog(title, body, buttons, o) {   // buttons: [{text, pri, danger
     dlg.onclose = () => resolve(null);
     dform.onsubmit = ev => { ev.preventDefault(); const p = buttons.find(b => b.pri); if (p) dform.querySelector(".act .pri").click(); };
     if (o.rows && window.HUB && HUB.settingsRows) HUB.settingsRows(dform.querySelector(".ix-sb"), "h3");   // (1.61.6) the same cards and tiles as every Settings window
-    if (framed && window.HUB && HUB.watchSave) HUB.watchSave(dlg);
     dlg.showModal();
     const f = o.frame ? dform.querySelector(".ix-sb input:not([type=checkbox]):not([type=hidden]),.ix-sb select") : dform.querySelector("[autofocus],input,select"); if (f) { f.focus(); if (f.select) f.select(); }   // (1.64.1) a frame window: its first field, never the close X
   });
@@ -281,7 +280,7 @@ function render() {
   else if (tab !== "files") cr.append(h("button", { type: "button", "aria-current": "page", text: { recent: "Recent: your newest files", shared: "Files with a share link", starred: "Starred" }[tab] }));
   else {
     const trail = [{ id: "", n: "My Files" }].concat(pathOf(cwd).map(i => ({ id: i.id, n: nameOf(i) })));
-    trail.forEach((c, k) => { if (k) cr.append(h("i", { "aria-hidden": "true", text: "/" })); cr.append(h("button", { type: "button", text: c.n, "aria-current": k === trail.length - 1 ? "page" : false, onclick: () => { if (k < trail.length - 1) { cwd = c.id; sel.clear(); render(); } } })); });
+    trail.forEach((c, k) => { if (k) cr.append(h("i", { "aria-hidden": "true", text: "/" })); cr.append(h("button", { type: "button", "data-to": c.id, text: c.n, "aria-current": k === trail.length - 1 ? "page" : false, onclick: () => { if (k < trail.length - 1) { cwd = c.id; sel.clear(); render(); } } })); });
   }
   $("empty").hidden = !(tab === "trash" && trashed().length);
   $("mk").hidden = $("up").hidden = true;   // the sidebar's New button does both
@@ -292,11 +291,9 @@ function render() {
   else if (!unlocked && D.items.length) { lock.hidden = false; lock.append(h("p", {}, h("b", { text: "Your files are locked. " }), "Type your encryption passphrase to see their names and open them."), h("button", { type: "button", class: "btn pri", text: "Unlock", onclick: () => { ensureKey(); } })); }
   else lock.hidden = true;
   /* rows */
-  for (const x of document.querySelectorAll("#app .sug")) x.remove();
   const list = shown(), box = $("list"), grid = D.settings.view === "grid";
   box.className = "list" + (grid ? " grid" : ""); box.replaceChildren();
-  if (list.length && !grid) box.append(h("div", { class: "lh", "aria-hidden": "true" }, h("span"), h("span", { text: "Name" }), h("span", { text: "Who Can See It" }), h("span", { text: "Size" }), h("span", { text: "Modified" }), h("span")));
-  const sug = suggested(); if (sug) $("drop").before(sug);
+  if (list.length && !grid) box.append(h("div", { class: "lh" }, h("span", {}, h("input", { type: "checkbox", class: "ck", id: "lhck", "aria-label": "Select all", onchange: toggleAll })), h("span", { "aria-hidden": "true", text: "Name" }), h("span", { "aria-hidden": "true", text: "Who Can See It" }), h("span", { "aria-hidden": "true", text: "Size" }), h("span", { "aria-hidden": "true", text: "Modified" }), h("span")));
   for (const i of list) box.append(row(i));
   const none = $("none"); none.hidden = list.length > 0;
   none.classList.toggle("zone", !list.length && !q && (tab === "files" || !tab));   // (1.75.0) an empty folder is a drop zone
@@ -310,24 +307,6 @@ function render() {
   }
   bulk(); usage(); details();
   $("sync").textContent = D.items.length ? "Saved on your server, locked" : "";
-}
-
-/** (1.77.1) "Suggested for You": the newest files as cards above the list, in My Files at the top level (not while searching, not in a folder). */
-function suggested() {
-  if (tab !== "files" || cwd || q || !unlocked) return null;
-  const top = live().filter(i => i.t === "f").sort((a, b) => dateOf(b) - dateOf(a)).slice(0, 5);
-  if (top.length < 2) return null;
-  const ago = ms => { const d = Math.floor((Date.now() - ms) / 86400000); return d <= 0 ? "today" : d === 1 ? "yesterday" : when(ms); };
-  const sec = h("section", { class: "sug", "aria-label": "Suggested for you" }, h("div", { class: "sugh" }, h("h2", { text: "Suggested for You" }), h("small", { text: "Your newest files" })),
-    h("div", { class: "sugl" }, top.map(i => {
-      const shared = D.shares.some(x => x.id === i.id);
-      const c = h("button", { type: "button", class: "sugc", title: nameOf(i), onclick: () => pick1(i.id), ondblclick: () => openItem(i) },
-        h("span", { class: "sugi ico " + icoOf(i) + " fc" }, icoBody(i, "m")),
-        h("span", { class: "sugn", text: nameOf(i) }), h("small", { text: (shared ? "Shared · " : "") + "Added " + ago(dateOf(i)) }));
-      queueMicrotask(() => { const ic = c.querySelector(".ico"); if (ic) thumbWatch(ic, i); });
-      return c;
-    })));
-  return sec;
 }
 
 function row(i) {
@@ -344,7 +323,7 @@ function row(i) {
     i.t === "f" && D.settings.shares ? h("button", { type: "button", class: "qb", "aria-label": "Share " + name, onclick: e => { e.stopPropagation(); shareBox(i); } }, "Share") : null,
     h("button", { type: "button", class: "ib qb", "aria-label": "Download " + name, title: "Download", onclick: e => { e.stopPropagation(); download([i.id]); } }, svg("down")),
     i.t === "f" ? h("button", { type: "button", class: "ib qb", "aria-label": ((meta(i) || {}).st ? "Unstar " : "Star ") + name, title: "Star", "aria-pressed": String(!!(meta(i) || {}).st), onclick: e => { e.stopPropagation(); star(i); } }, svg("star")) : null);
-  const el = h("div", { class: "row" + (sel.has(i.id) ? " sel" : ""), "data-id": i.id, ondblclick: () => { if (i.t === "f") openItem(i); }, oncontextmenu: e => { e.preventDefault(); menu(more, i); } },
+  const el = h("div", { class: "row" + (sel.has(i.id) ? " sel" : ""), "data-id": i.id, draggable: tab === "trash" ? null : "true", ondblclick: () => { if (i.t === "f") openItem(i); }, oncontextmenu: e => { e.preventDefault(); menu(more, i); } },
     ck, open, h("span", { class: "cell vis" + (shared ? " on" : ""), text: tab === "trash" ? "" : shared ? "Anyone with the link" : "Only you" }), h("span", { class: "cell sz num", text: isD ? "" : fmt(sz) }), h("span", { class: "cell dt", text: tab === "trash" ? left + (left === 1 ? " day left" : " days left") : when(at) }), quick, more, h("span", { class: "cell meta", text: sub }));
   if (D.settings.view === "grid") { const ic = open.querySelector(".ico"); if (ic) queueMicrotask(() => thumbWatch(ic, i)); }
   return el;
@@ -402,11 +381,14 @@ function details() {
 }
 function toggleAll() { const vis = shown(); if (sel.size === vis.length) sel.clear(); else for (const x of vis) sel.add(x.id); row.sync(); }
 /** The Select All button above the list (small screens use it too). */
-function selbtn() { const b = $("sela"); if (!b) return; const vis = shown(); b.hidden = !vis.length; b.textContent = sel.size && sel.size === vis.length ? "Clear Selection" : "Select All"; }
+function selbtn() {
+  const vis = shown(), all = !!vis.length && sel.size === vis.length, ck = /** @type {HTMLInputElement | null} */ ($("lhck"));
+  if (ck) { ck.checked = all; ck.indeterminate = !all && sel.size > 0; }   // (1.79.1) Select All is the box at the top of the list
+  const b = $("sela"); if (!b) return; b.hidden = !vis.length || (D.settings.view !== "grid" && !matchMedia("(max-width:760px)").matches); b.textContent = sel.size && sel.size === vis.length ? "Clear Selection" : "Select All"; }
 async function star(i) {
   if (!await ensureKey()) return;
   const old = meta(i) || {}, m = await SITE.sealJson(Object.assign({}, old, { st: old.st ? 0 : 1 }));
-  await run(post("rename", { id: i.id, m }), old.st ? "Star removed." : "Starred.");
+  await run(post("rename", { id: i.id, m }), (old.st ? "Star removed: " : "Starred: ") + nameOf(i));
 }
 function newMenu() {
   closeMenu();
@@ -480,8 +462,8 @@ async function mkdir() {
   if (!await ensureKey()) return;
   const n = await nameBox("New Folder", "Folder Name", "", "Create");
   if (n == null) return;
-  const m = await SITE.sealJson({ n: uniqueName(cwd, n, "d") });
-  await run(post("mkdir", { p: cwd, m }), "Folder made.");
+  const fname = uniqueName(cwd, n, "d"), m = await SITE.sealJson({ n: fname });
+  await run(post("mkdir", { p: cwd, m }), "Folder made: " + fname);
 }
 function uniqueName(parent, name, t) {
   const have = new Set(live().filter(i => i.p === parent && i.t === t).map(nameOf));
@@ -496,7 +478,7 @@ async function rename(i) {
   if (n == null || n === nameOf(i)) return;
   const old = meta(i) || {};
   const m = await SITE.sealJson(Object.assign({}, old, { n }));
-  await run(post("rename", { id: i.id, m }), "Renamed.");
+  await run(post("rename", { id: i.id, m }), "Renamed: " + nameOf(i) + " to " + n);
 }
 function folderPicker(skip, current) {
   const skipSet = new Set(); for (const id of skip) { skipSet.add(id); (function walk(x) { for (const k of kidsOf(x)) if (k.t === "d") { skipSet.add(k.id); walk(k.id); } })(id); }
@@ -506,19 +488,56 @@ function folderPicker(skip, current) {
 }
 async function moveBox(ids) {
   if (!await ensureKey()) return;
-  let to = cwd;
+  let to = cwd; const what = ids.length === 1 ? nameOf(byId.get(ids[0])) : ids.length + " items";
   const box = h("div", { class: "pick", role: "group", "aria-label": "Folders" });
   const draw = () => { box.replaceChildren(...folderPicker(ids).map(f => h("button", { type: "button", "aria-pressed": String(f.id === to), style: "padding-left:" + (12 + f.d * 18) + "px", onclick: () => { to = f.id; draw(); } }, svg("folder", "i"), f.n))); };
   draw();
   await openDialog("Move " + (ids.length === 1 ? nameOf(byId.get(ids[0])) : ids.length + " Items"), [h("p", { text: "Pick the folder to move it into." }), box], [cancelBtn, { text: "Move Here", pri: true, run: async () => {
     const j = await post("move", { ids, p: to }); if (!j.ok) { derr(j.error); return false; }
-    sel.clear(); await refresh(); toast("Moved.");
+    sel.clear(); await refresh(); toast("Moved: " + what + (to === cwd ? "" : " to " + ((folderPicker(ids).filter(f => f.id === to)[0] || {}).n || "the folder")));
   } }]);
+}
+/* (1.79.3) Drag files and folders onto a folder, a folder name in the path above the list, or the Trash. A picked row drags everything picked. */
+async function moveTo(ids, to) {
+  const what = ids.length === 1 ? nameOf(byId.get(ids[0])) : ids.length + " items", dest = to ? nameOf(byId.get(to)) : "My Files";
+  const j = await post("move", { ids, p: to });
+  if (!j.ok) { toast(j.error || "That did not work.", true); return; }
+  sel.clear(); await refresh(); toast("Moved: " + what + " to " + dest);
+}
+function dragSetup() {
+  let ids = null, over = null;
+  /** @param {Event} e */
+  const target = e => {
+    if (!ids) return null;
+    const at = /** @type {Element | null} */ (e.target);
+    const r = /** @type {HTMLElement | null} */ (at && at.closest ? at.closest(".row[data-id]") : null);
+    if (r) { const f = byId.get(r.dataset.id); return f && f.t === "d" && !ids.includes(f.id) ? { el: r, to: f.id } : null; }
+    const c = /** @type {HTMLElement | null} */ (at && at.closest ? at.closest("#crumbs button[data-to]") : null);
+    if (c && c.getAttribute("aria-current") !== "page") return { el: c, to: c.dataset.to };
+    const t = at && at.closest ? at.closest('#tabs button[data-t="trash"]') : null;
+    return t ? { el: t, to: null } : null;
+  };
+  const clear = () => { if (over) over.classList.remove("dropto"); over = null; };
+  document.addEventListener("dragstart", e => {
+    const at = /** @type {Element | null} */ (e.target), r = /** @type {HTMLElement | null} */ (at && at.closest ? at.closest(".row[data-id]") : null), dt = e.dataTransfer;
+    if (!r || !dt || tab === "trash" || !byId.has(r.dataset.id)) return;
+    ids = sel.has(r.dataset.id) ? [...sel] : [r.dataset.id];
+    dt.effectAllowed = "move"; dt.setData("application/x-hub-files", JSON.stringify(ids));
+    for (const x of document.querySelectorAll(".row[data-id]")) x.classList.toggle("dragging", ids.includes(/** @type {HTMLElement} */ (x).dataset.id));
+  });
+  document.addEventListener("dragend", () => { ids = null; clear(); for (const x of document.querySelectorAll(".row.dragging")) x.classList.remove("dragging"); });
+  document.addEventListener("dragover", e => { const t = target(e); if (!t) { clear(); return; } e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = "move"; if (over !== t.el) { clear(); over = t.el; over.classList.add("dropto"); } });
+  document.addEventListener("drop", e => {
+    const t = target(e); if (!t) return; e.preventDefault(); const go = ids; ids = null; clear();
+    for (const x of document.querySelectorAll(".row.dragging")) x.classList.remove("dragging");
+    if (t.to == null) trash(go); else moveTo(go, t.to);
+  });
 }
 async function trash(ids) {
   sel.clear();
+  const what = ids.length === 1 ? nameOf(byId.get(ids[0])) : ids.length + " items";
   if (!await run(post("trash", { ids }), "")) return;
-  const msg = ids.length === 1 ? "Moved to the Trash." : "Moved to the Trash: " + ids.length + " items.";
+  const msg = "Moved to the Trash: " + what;
   if (window.HUB) HUB.undo(msg, () => restore(ids)); else toast(msg);
 }
 async function restore(ids) { sel.clear(); await run(post("restore", { ids }), "Restored."); }
@@ -667,7 +686,7 @@ async function doUploads(jobs, base) {
     }
     return parent;
   };
-  let okN = 0;
+  let okN = 0, okName = "";
   const one = async j => {
     const c = j.card;
     if (!c) { await folderFor(j.e.parts); return; }   // an empty folder that was dropped
@@ -675,13 +694,13 @@ async function doUploads(jobs, base) {
     c.retry = () => { c.stopped = false; c.frac = 0; c.got = 0; c.set("wait", "Ready to upload"); queue = queue.then(() => one(j)).then(() => refresh()).catch(e => toast(e.message || "Upload stopped.", true)); };
     try {
       c.set("lock", "Locking in your browser");
-      const parent = await folderFor(j.e.parts); await uploadOne(j.e.file, parent, c); okN++;
+      const parent = await folderFor(j.e.parts); await uploadOne(j.e.file, parent, c); okN++; okName = j.e.file.name;
       c.done("Uploaded · " + fmt(j.e.file.size));
     } catch (x) { if (c.stopped) c.set("stop", "Stopped. Nothing was kept."); else c.fail(why(x) || "Upload failed. Try again."); }
   };
   for (const j of jobs) await one(j);
   await refresh();
-  if (okN) toast(okN === 1 ? "Uploaded." : "Uploaded " + okN + " files.");
+  if (okN) toast(okN === 1 ? "Uploaded: " + okName : "Uploaded " + okN + " files, the last one " + okName);
 }
 async function uploadOne(file, parent, p) {
   const raw = crypto.getRandomValues(new Uint8Array(32)), fk = await fileKey(raw, ["encrypt"]);
@@ -760,30 +779,28 @@ async function shareBox(i) {
 }
 
 /* ---------- settings ---------- */
-/** (1.76.0) A storage limit chosen from sizes or typed in: the number, its unit (MB, GB, TB), chips for the usual sizes, and what the server has left. */
-const LIM_UNITS = { MB: 1048576, GB: 1073741824, TB: 1099511627776 };
+/** (1.79.9) The storage limit is one typed number with a GB or TB choice (empty or 0 = no limit), with what the server has left. */
+const GB = 1073741824, TB = 1024 * GB;
 function limitControl(bytes) {
-  const unit = bytes >= LIM_UNITS.TB && bytes % LIM_UNITS.TB === 0 ? "TB" : "GB";
-  const num = h("input", { type: "number", id: "dlim", class: "num", min: "0", step: "any", value: bytes ? +(bytes / LIM_UNITS[unit]).toFixed(3) : 0, "aria-label": "Storage limit" });
-  const sel = h("select", { id: "dlimu", "aria-label": "Unit" }, Object.keys(LIM_UNITS).map(u => h("option", { value: u, selected: u === unit, text: u })));
+  let cur = bytes;
   const note = h("small", { id: "dlimn", class: "limn" });
-  const chips = h("div", { class: "limchips", role: "group", "aria-label": "Usual sizes" });
-  const value = () => Math.round(Math.max(0, +num.value || 0) * LIM_UNITS[sel.value]);
+  const asTB = bytes >= TB && bytes % TB === 0, shown = bytes ? String(Math.round(bytes / (asTB ? TB : GB) * 100) / 100) : "";
+  const num = /** @type {HTMLInputElement} */ (h("input", { type: "number", id: "dlimv", min: "0", step: "any", inputmode: "decimal", placeholder: "No limit", value: shown, "aria-label": "Storage limit" }));
+  const unit = /** @type {HTMLSelectElement} */ (h("select", { id: "dlimu", "aria-label": "Unit" }, [h("option", { value: "gb", selected: !asTB, text: "GB" }), h("option", { value: "tb", selected: asTB, text: "TB" })]));
+  const el = h("div", { class: "limin" }, num, unit);
   const paint = () => {
-    const v = value(), free = D.free, used = D.usage;
-    for (const c of chips.children) c.setAttribute("aria-pressed", String(+c.dataset.b === v));
+    const n = parseFloat(num.value);
+    cur = n > 0 ? Math.round(n * (unit.value === "tb" ? TB : GB)) : 0;
+    const v = cur, free = D.free, used = D.usage;
     let t = "Used now: " + fmt(used) + (free != null ? ". Free on the server: " + fmt(free) + "." : ".");
     if (v && v < used) t += " That is less than you use now, so new uploads stop until you free some space.";
     else if (v && free != null && v > used + free) t += " That is more than the server has room for, so the server's free space limits you first.";
     else if (!v) t += " No limit: only the server's free space limits you.";
     note.textContent = t;
   };
-  /** @type {[string, number][]} */ const sizes = [["5 GB", 5], ["10 GB", 10], ["25 GB", 25], ["50 GB", 50], ["100 GB", 100], ["No Limit", 0]];
-  for (const [name, b] of sizes) {
-    chips.append(h("button", { type: "button", class: "chip", "data-b": String(b * LIM_UNITS.GB), "aria-pressed": "false", text: name, onclick: () => { sel.value = "GB"; num.value = String(b); paint(); } }));
-  }
-  num.oninput = sel.onchange = paint; paint();
-  return { num, sel, chips, note, value };
+  num.oninput = paint; unit.onchange = paint;
+  paint();
+  return { el, note, value: () => cur };
 }
 async function settingsBox() {
   const s = D.settings, lc = limitControl(s.limit || 0);
@@ -792,10 +809,10 @@ async function settingsBox() {
   const row = (id, name, help, ctl) => h("div", { class: "ix-srow" }, h("label", { for: id }, name, h("small", { text: help })), ctl);
   await openDialog("Files Settings", [
     h("h3", { text: "Privacy" }),
-    row("donly", "Only Me", "Always on for Files.", only),
+    row("donly", "Hide From Visitors", "Always on: visitors must log in to see Files.", only),
     h("h3", { text: "Storage" }),
-    h("div", { class: "ix-srow lim" }, h("label", { for: "dlim" }, "Storage Limit", h("small", { text: "Pick a size or type your own. 0 means no limit." })), lc.num, lc.sel),
-    h("div", { class: "limx" }, lc.chips, lc.note),
+    row("dlimv", "Storage Limit", "Type a size. Leave it empty for no limit.", lc.el),   // (1.79.10) the number and GB/TB sit at the right of the name, like every other row
+    h("div", { class: "limx" }, lc.note),
     h("h3", { text: "Sharing" }),
     row("dsh", "Share Links", "Off ends every link.", sh),
     h("h3", { text: "Trash" }),
@@ -868,6 +885,7 @@ function wire() {
   $("vsw").onclick = e => { const b = e.target.closest("button"); if (!b) return; D.settings.view = b.dataset.v; render(); post("settings", { settings: { view: b.dataset.v } }); };
   $("sort").onchange = e => { D.settings.sort = e.target.value; render(); post("settings", { settings: { sort: e.target.value } }); };
   let qt; $("q").oninput = e => { clearTimeout(qt); qt = setTimeout(() => { q = e.target.value.trim(); if (q && tab !== "files") tab = "files"; render(); }, 120); };
+  dragSetup();
   const dz = $("drop"); let depth = 0;
   window.addEventListener("dragenter", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { depth++; dz.classList.add("over"); } });
   window.addEventListener("dragleave", () => { depth = Math.max(0, depth - 1); if (!depth) dz.classList.remove("over"); });

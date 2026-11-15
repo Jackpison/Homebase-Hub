@@ -182,6 +182,12 @@ try:
               dock == ['today', 'countdown', 'note', 'tools', 'calendar', 'quote'] and hp.evaluate("!document.getElementById('clock').hidden && /\\d/.test(document.getElementById('time').textContent) && !document.getElementById('wDock').hidden && document.getElementById('wCards').hidden"), dock)
         glass = hp.evaluate("[...document.querySelectorAll('.corner button')].filter(b => getComputedStyle(b).display !== 'none').map(b => { const c = getComputedStyle(b); return [b.getAttribute('aria-label') || b.textContent, c.backgroundImage.includes('gradient') && (c.backdropFilter || c.webkitBackdropFilter || 'none') !== 'none'] })")
         check('P20b the corner buttons, the site menu (gear) included, are glass like the widgets (not a plain white button)', len(glass) >= 2 and all(g[1] for g in glass) and any(g[0] == 'Menu' for g in glass), glass)
+        t1 = hp.evaluate("document.getElementById('time').textContent"); until(lambda: hp.evaluate("document.getElementById('time').textContent") != t1, 4000); t2 = hp.evaluate("document.getElementById('time').textContent")
+        check('P20d (1.79.9) the Home clock shows seconds and ticks', len(t1.split(':')) == 3 and t1 != t2, (t1, t2))
+        hp.click('.corner button[aria-label="Menu"]'); hp.wait_for_selector('#ix-pop', timeout=5000)
+        hs = hp.evaluate("(() => { const b = [...document.querySelectorAll('#ix-pop button')].find(x => /Home Settings/.test(x.textContent)); return b ? [b.querySelector('svg').style.color, !!b.querySelector('svg path[d^=\"M3 10\"]')] : null; })()")
+        check('P20c (1.79.9) Home Settings in the start page menu wears the Home colour and icon, like every other page', bool(hs) and hs[0] != '' and hs[1], hs)
+        hp.keyboard.press('Escape'); hp.evaluate("document.getElementById('ix-pop') && document.getElementById('ix-pop').remove()")
         hp.click('#wDock [data-w=today]'); hp.wait_for_selector('#wQa', timeout=5000)
         hp.fill('#wQa', 'Pay the gardener today'); hp.press('#wQa', 'Enter')
         rows = lambda: hp.evaluate("[...document.querySelectorAll('#wBody .wrow .wr-n')].map(e => e.textContent)")
@@ -230,6 +236,10 @@ try:
               and 'Trip Notes' in enc, (cards, note, enc))
         hp.click('#wCards [data-w=countdown]'); hp.wait_for_selector('#wBody .wcount', timeout=5000)
         check('P26 the countdown opens to the days left', hp.evaluate("document.querySelector('#wBody .wcount b').textContent") == '12', hp.evaluate("document.getElementById('wBody').textContent"))
+        live1 = hp.evaluate("document.querySelector('#wBody .wcl').textContent")
+        ticked = until(lambda: hp.evaluate("document.querySelector('#wBody .wcl').textContent") != live1, 4000)
+        import re as _re
+        check('P26b the countdown also counts down live in days, hours, minutes and seconds, and the seconds tick (1.79.0)', bool(_re.fullmatch(r'\d+d \d\dh \d\dm \d\ds', live1)) and ticked and hp.evaluate("document.querySelector('#wBody .wcl').getAttribute('aria-hidden')") == 'true', live1)
         hp.click('#wCards [data-w=pad]'); hp.wait_for_selector('#wPad', timeout=5000)
         hp.fill('#wPad', 'Buy a spare key'); until(lambda: hp.evaluate("document.getElementById('wPadState').textContent") == 'Saved', 10000)
         hp.reload(wait_until='domcontentloaded'); until(lambda: hp.evaluate("document.querySelectorAll('#wCards .wcard').length") == 6, 10000); settle(hp)
@@ -258,16 +268,35 @@ try:
             (hp.check if on else hp.uncheck)('#sHomeBar')
             with hp.expect_navigation(timeout=15000): hp.click('#saveSettings')   # the bar comes or goes with a reload
             until(lambda: hp.evaluate("!!(window.HUB && HUB.state && 'homeBar' in HUB.state())"), 10000); settle(hp)
-            return hp.evaluate("[document.documentElement.hasAttribute('data-ix-bar'), HUB.state().homeBar]")
+            return hp.evaluate("[document.documentElement.hasAttribute('data-ix-bar'), HUB.state().homeBar, document.querySelector('.corner').getBoundingClientRect().left < innerWidth / 2]")
         bar_on = home_bar(True); bar_off = home_bar(False)
-        check('P39 Home Settings > Show the Bar on the Home Page turns the bar on and off (the same setting as in Settings)', bar_on == [True, True] and bar_off == [False, False], (bar_on, bar_off))
+        check('P39 Home Settings > Show the Bar on the Home Page turns the bar on and off (the same setting as in Settings)', bar_on == [True, True, True] and bar_off[:2] == [False, False], (bar_on, bar_off))
+        check('P39b (1.79.11) with the bar shown the credit and refresh buttons sit bottom left, clear of the bell', bar_on[2], bar_on)
         hctx.close()
+        # P39c: Home opened from a copy of the page that came without the widgets (the phone app) still shows them once the site knows you are logged in
+        sc = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); sc.add_cookies(cookies)
+        sc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}")
+        def no_widgets(route):
+            resp = route.fetch(); route.fulfill(response=resp, body=re.sub(r'(window\.PUB = .*?);</script>', r'\1;window.PUB.widgets=null;</script>', resp.text(), count=1, flags=re.S))
+        sc.route(re.compile(r'/web/home/(index\.php)?(\?.*)?$'), no_widgets)
+        sp = sc.new_page(); sp.goto(B + '/web/home/', wait_until='domcontentloaded')
+        got = until(lambda: sp.evaluate("document.querySelectorAll('#wDock [data-w], #wCards [data-w]').length") > 0, 12000)
+        check('P39c (1.79.11) Home opened from a copy of the page without the widgets still brings them in when you are logged in', got, sp.evaluate("document.body.className"))
+        sc.close()
+        # P39d (1.79.12): Show Widgets is a choice of each device: a phone starts with none (the clock stays), and one switch on that phone brings them
+        pc2 = b.new_context(user_agent=UA, viewport={'width': 390, 'height': 800}); pc2.add_cookies(cookies); pc2.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}")
+        pp2 = pc2.new_page(); pp2.goto(B + '/web/home/', wait_until='domcontentloaded'); until(lambda: pp2.evaluate("!!document.getElementById('time') && document.getElementById('time').textContent.length > 3"), 10000); settle(pp2)
+        none = pp2.evaluate("[document.querySelectorAll('#wDock [data-w], #wCards [data-w]').length, document.body.classList.contains('has-widgets')]")
+        pp2.evaluate("localStorage.setItem('hl-wshow', '1')"); pp2.reload(wait_until='domcontentloaded')
+        shown = until(lambda: pp2.evaluate("document.querySelectorAll('#wDock [data-w], #wCards [data-w]').length") > 0, 12000)
+        check('P39d (1.79.12) Show Widgets is per device: a phone starts with no widgets, and its own switch brings them', none == [0, False] and shown, (none, shown))
+        pc2.close()
         # P41: an open widget never sits on top of the cards (Glance and Expand, nine cards in two rows) or the dock, and the clock
         # steps aside when there is no room for both (seen on the owner's screen: the panel lay over the cards, unreadable)
         def placed(style, w, h, wid):
             subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; $s = load_site(); $s['widgets']['style'] = '%s'; write_json(SITE_FILE, clean_site($s));" % (D, style)], check=True)
             pc = b.new_context(user_agent=UA, viewport={'width': w, 'height': h}); pc.add_cookies(cookies); pc.route('**/*', handle); pc.add_init_script(TRACK_REQUESTS)
-            pc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}"); pp = pc.new_page(); pp.goto(B + '/web/home/', wait_until='domcontentloaded')
+            pc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1');localStorage.setItem('hl-wshow','1')}catch(e){}"); pp = pc.new_page(); pp.goto(B + '/web/home/', wait_until='domcontentloaded')
             sel = '#wCards' if style == 'glance' else '#wDock'
             until(lambda: pp.evaluate("document.querySelectorAll('%s [data-w]').length") == 9, 10000); settle(pp)
             out = []
@@ -284,7 +313,7 @@ try:
         def glass(fx=None, reduce=False):
             subprocess.run(['php', '-r', "chdir('%s'); require '%s/web/hub/core/lib/boot.php'; hub_settings_update(function ($x) { $x['glassFx'] = json_decode('%s', true); return $x; });" % (D, D, json.dumps(fx or {}))], check=True)
             gc = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); gc.add_cookies(cookies); gc.route('**/*', handle); gc.add_init_script(TRACK_REQUESTS)
-            gc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}"); gp = gc.new_page()
+            gc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1');localStorage.setItem('hl-wshow','1')}catch(e){}"); gp = gc.new_page()
             if reduce: gc.new_cdp_session(gp).send('Emulation.setEmulatedMedia', {'features': [{'name': 'prefers-reduced-transparency', 'value': 'reduce'}]}) if BROWSER == 'chromium' else None
             gp.goto(B + '/web/home/', wait_until='domcontentloaded'); until(lambda: gp.evaluate("document.querySelectorAll('.wcard, .wdb').length > 0"), 10000); settle(gp)
             el = '.wcard' if gp.evaluate("!!document.querySelector('.wcard')") else '#wDock'
@@ -341,7 +370,7 @@ try:
         ep = ectx.new_page(); eerr = []; page_errors(ep, eerr)
         def emenu(app):
             ep.goto(B + '/web/%s/' % app, wait_until='domcontentloaded'); until(lambda: ep.evaluate("!!(window.HUB && HUB.state().admin) && document.readyState === 'complete'"), 15000); settle(ep)
-            ep.click('#ix-editb'); until(lambda: ep.evaluate("!!document.querySelector('#ix-pop')"), 3000)
+            ep.click('#ix-bar [data-ix=account]'); until(lambda: ep.evaluate("!!document.querySelector('#ix-pop')"), 3000)
             return ep.evaluate("[...document.querySelectorAll('#ix-pop .ix-pl')].map(x => x.textContent)")
         def ebar(): return ep.evaluate("(() => { const e = document.getElementById('ix-ebar'); return e && !e.hidden ? [...e.querySelectorAll('.ix-eb')].map(b => b.getAttribute('aria-label')) : null })()")
         want = {'links': ['Colors', 'Fetch Icons', 'Import and Export', 'Links Settings', 'Done'], 'info': ['Export', 'Info Settings', 'Done'],
@@ -354,8 +383,8 @@ try:
             old[app] = ep.evaluate("[...document.querySelectorAll('[data-hub-ebar]')].every(e => getComputedStyle(e).display === 'none')")
             ep.click('#ix-ebar [data-ix-done]'); until(lambda: ebar() is None, 5000)
             done[app] = not ep.evaluate("document.body.classList.contains('editing')")
-        check('P50 the pencil menu offers only Edit This Page and the page\'s own Settings (Links, Info, Cards, Tasks)',
-              all(menus[a] == ['Edit This Page', a.title() + ' Settings'] for a in want), menus)
+        check('P50 the gear menu offers Edit This Page, the page\'s own Settings, Site Settings and Log Out (Links, Info, Cards, Tasks)',
+              all(menus[a] == ['Edit This Page', a.title() + ' Settings', 'Site Settings', 'Log Out'] for a in want), menus)
         check('P51 Edit This Page shows the shared edit bar with the page\'s tools, its Settings and Done, the old bar is hidden, and Done ends editing (also on Cards and Tasks, which have no edit mode of their own)',
               bars == want and all(old.values()) and all(done.values()), (bars, old, done))
         # the bar's buttons do what the old ones did
@@ -383,7 +412,7 @@ try:
         ep.click('#ix-ebar [data-tip="Export"]'); until(lambda: ep.evaluate("!!document.querySelector('#ix-pop')"), 3000)
         exp = ep.evaluate("[...document.querySelectorAll('#ix-pop .ix-pl')].map(x => x.textContent)"); ep.keyboard.press('Escape'); ep.click('#ix-ebar [data-ix-done]')
         ep.goto(B + '/web/settings/', wait_until='domcontentloaded'); until(lambda: ep.evaluate("!!(window.HUB && HUB.state().admin)"), 15000); settle(ep)
-        nopen = ep.evaluate("!document.getElementById('ix-editb') && !document.querySelector('[data-ix=edit]')")
+        nopen = ep.evaluate("!document.querySelector('[data-ix=edit]')")
         check('P53 the choice is kept on the server (Links still shows names after a reload) and is per page (Tasks keeps icons); Cards\' Export opens its two exports; Settings has no pencil',
               kept and other == '' and exp == ['PDF (print)', 'Excel Spreadsheet'] and nopen, (kept, other, exp, nopen))
         ectx.close()
@@ -397,16 +426,16 @@ try:
         # Cards' one Holders window; the tidied Settings windows of Links, Info and Tasks
         rctx2 = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); rctx2.add_cookies(cookies); rctx2.route('**/*', handle)
         rctx2.add_init_script("(() => { const f = window.fetch; window.fetch = function (u, o) { if (String(u).includes('action=state')) return new Promise(r => setTimeout(r, 2500)).then(() => f(u, o)); return f(u, o) } })()")
-        rp2 = rctx2.new_page(); rp2.goto(B + '/web/info/', wait_until='domcontentloaded'); rp2.wait_for_selector('#ix-editb', timeout=10000)
-        early = rp2.evaluate("HUB.state().admin === undefined"); rp2.click('#ix-editb')
+        rp2 = rctx2.new_page(); rp2.goto(B + '/web/info/', wait_until='domcontentloaded'); rp2.wait_for_selector('#ix-bar [data-ix=account]', timeout=10000)
+        early = rp2.evaluate("HUB.state().admin === undefined"); rp2.click('#ix-bar [data-ix=account]')
         until(lambda: rp2.evaluate("!!document.querySelector('#ix-pop') || !!document.querySelector('#ix-dlg.open')"), 8000)
         race = rp2.evaluate("[!!document.querySelector('#ix-dlg.open'), [...document.querySelectorAll('#ix-pop .ix-pl')].map(x => x.textContent)]"); rctx2.close()
-        check('P55 logged in, pressing the pencil before the page has heard from the server waits for it: the menu opens, no login box', early and race == [False, ['Edit This Page', 'Info Settings']], (early, race))
+        check('P55 logged in, pressing the gear the moment it appears (the server answers slowly) opens the menu, no login box', race == [False, ['Edit This Page', 'Info Settings', 'Site Settings', 'Log Out']], (early, race))
         hctx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 860}); hctx.add_cookies(cookies); hctx.route('**/*', handle); hp2 = hctx.new_page(); herr2 = []; page_errors(hp2, herr2)
         hp2.goto(B + '/web/cards/', wait_until='domcontentloaded'); until(lambda: hp2.evaluate("!!(window.HUB && HUB.state().admin) && document.readyState === 'complete'"), 15000); settle(hp2)
-        hp2.click('#ix-editb'); until(lambda: hp2.evaluate("!!document.querySelector('#ix-pop')"), 3000)
+        hp2.click('#ix-bar [data-ix=account]'); until(lambda: hp2.evaluate("!!document.querySelector('#ix-pop')"), 3000)
         lines = hp2.evaluate("document.querySelectorAll('#ix-pop hr').length")
-        check('P56 the pencil menu (Edit This Page, Cards Settings) has no dividing line', lines == 0, lines)
+        check('P56 the gear menu (Edit This Page, Cards Settings, then a line, Site Settings and Log Out) has exactly one dividing line', lines == 1, lines)
         hp2.click('#ix-pop button'); until(lambda: hp2.evaluate("!!document.getElementById('ix-ebar') && !document.getElementById('ix-ebar').hidden"), 5000)
         hrows = lambda: hp2.evaluate("[...document.querySelectorAll('#hlist .hrow')].map(r => [r.querySelector('input').value, r.querySelector('.hn').textContent, r.querySelector('.hdel').disabled])")
         hp2.click('#ix-ebar [data-tip="Holders"]'); until(lambda: hp2.evaluate("document.getElementById('hdlg').open"), 5000)
@@ -429,7 +458,7 @@ try:
               and back == [r[0] for r in first] and not herr2, (first, cancelled, after, dupmsg, back, herr2))
         def sdlg(app, dlg):
             hp2.goto(B + '/web/%s/' % app, wait_until='domcontentloaded'); until(lambda: hp2.evaluate("!!(window.HUB && HUB.state().admin) && document.readyState === 'complete'"), 15000); settle(hp2)
-            hp2.click('#ix-editb'); until(lambda: hp2.evaluate("!!document.querySelector('#ix-pop')"), 3000); hp2.click('#ix-pop button:nth-child(2)')
+            hp2.click('#ix-bar [data-ix=account]'); until(lambda: hp2.evaluate("!!document.querySelector('#ix-pop')"), 3000); hp2.click('#ix-pop button:nth-child(2)')
             until(lambda: hp2.evaluate("document.getElementById('%s').open" % dlg), 8000); settle(hp2)
             return hp2.evaluate("""(() => { const d = document.getElementById('%s');
               return [[...d.querySelectorAll('h3, h4')].map(h => h.textContent.trim()), [...d.querySelectorAll('.ix-srow')].map(r => [[...r.children].find(c => !c.classList.contains('ix-rt')).firstChild.textContent.trim(), r.lastElementChild.tagName, r.lastElementChild.textContent.trim().slice(0, 12), r.getBoundingClientRect().width > 0 ? Math.round(r.lastElementChild.getBoundingClientRect().width) : 0]),
@@ -440,8 +469,8 @@ try:
         hctx.close()
         rows_ok = lambda r: ['Text Sizes', 'Edit Bar'] == [x[0] for x in r[1] if x[0] in ('Text Sizes', 'Edit Bar')] and [x[1] for x in r[1] if x[0] == 'Text Sizes'] == ['BUTTON'] and [x[1] for x in r[1] if x[0] == 'Edit Bar'] == ['DIV'] and [x[2] for x in r[1] if x[0] == 'Text Sizes'][0] == 'Change' and [x[3] for x in r[1] if x[0] == 'Text Sizes'][0] < 200
         frame_ok = lambda r: r[2] is True and r[3][-2:] == ['Cancel', 'Save Settings'] and r[4] in ('auto', 'scroll')
-        check('P58 Links and Info Settings: a Look section with Text Sizes (a small Change button) and Edit Bar as a row of buttons; each has Only Me; Tasks Settings: General, When the Page Opens, Look, Calendar Link and Privacy, with Edit Bar in Look; every Settings window has a close X, a scrolling body and Cancel / Save Settings',
-              rows_ok(ls_) and rows_ok(is_) and 'Look' in ls_[0] and 'Look' in is_[0] and any(x[0] == 'Only Me' for x in ls_[1]) and any(x[0] == 'Only Me' for x in is_[1])
+        check('P58 Links and Info Settings: a Look section with Text Sizes (a small Change button) and Edit Bar as a row of buttons; each has Hide From Visitors; Tasks Settings: General, When the Page Opens, Look, Calendar Link and Privacy, with Edit Bar in Look; every Settings window has a close X, a scrolling body and Cancel / Save Settings',
+              rows_ok(ls_) and rows_ok(is_) and 'Look' in ls_[0] and 'Look' in is_[0] and any(x[0] == 'Hide From Visitors' for x in ls_[1]) and any(x[0] == 'Hide From Visitors' for x in is_[1])
               and tl == ['General', 'When the Page Opens', 'Look', 'Calendar Link', 'Calendars You Follow', 'Privacy'] and lookhas and frame_ok(ls_) and frame_ok(is_) and frame_ok(ts_), (ls_, is_, ts_, tl, lookhas))
         # P60-P62 (1.53.8): the login window; Cards Settings like Links and Info; the Banks window and its own icon
         lctx2 = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); lctx2.route('**/*', handle)
@@ -458,7 +487,7 @@ try:
               lw[0] and lw[1].startswith('Log In to ') and lw[2] and lw[3] and lw[4] and shownpw == ['text', 'true'] and hiddenpw == 'password' and lerr[0] and lerr[1] and lerr[2], (lw, shownpw, hiddenpw, lerr))
         cctx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 860}); cctx.add_cookies(cookies); cctx.route('**/*', handle); cp = cctx.new_page(); cerr = []; page_errors(cp, cerr)
         cp.goto(B + '/web/cards/', wait_until='domcontentloaded'); cp.wait_for_selector('#list .row.item', timeout=15000); settle(cp)
-        cp.click('#ix-editb'); until(lambda: cp.evaluate("!!document.querySelector('#ix-pop')"), 3000); cp.click('#ix-pop button'); until(lambda: cp.evaluate("!!document.getElementById('ix-ebar') && !document.getElementById('ix-ebar').hidden"), 5000)
+        cp.click('#ix-bar [data-ix=account]'); until(lambda: cp.evaluate("!!document.querySelector('#ix-pop')"), 3000); cp.click('#ix-pop button'); until(lambda: cp.evaluate("!!document.getElementById('ix-ebar') && !document.getElementById('ix-ebar').hidden"), 5000)
         icons = cp.evaluate("[...document.querySelectorAll('#ix-ebar .ix-eb')].map(b => [b.getAttribute('aria-label'), b.querySelector('path').getAttribute('d')])")
         idict = dict(icons)
         cp.click('#ix-ebar [data-tip="Cards Settings"]'); until(lambda: cp.evaluate("document.getElementById('tdlg').open"), 5000)
@@ -480,8 +509,8 @@ try:
         cp.click('#ix-ebar [data-tip="Holders"]'); until(lambda: cp.evaluate("document.getElementById('hdlg').open"), 5000); cp.focus('#hlist input')
         ring = cp.evaluate("(() => { const s = getComputedStyle(document.querySelector('#hlist input')); return [s.outlineStyle, s.borderColor] })()"); cp.click('#hcancel')
         cctx.close()
-        check('P61 Cards Settings looks like Links and Info: General (Page Title), Privacy (Only Me, locked on), then Look with Text Sizes, Edit Bar (buttons) and Column Order rows',
-              cs == [['General', 'Privacy', 'Look'], [['Page Title', 'INPUT'], ['Only Me', 'INPUT'], ['Text Sizes', 'BUTTON'], ['Edit Bar', 'DIV'], ['Column Order', 'BUTTON']]], cs)
+        check('P61 Cards Settings looks like Links and Info: General (Page Title), Privacy (Hide From Visitors, locked on), then Look with Text Sizes, Edit Bar (buttons) and Column Order rows',
+              cs == [['General', 'Privacy', 'Look'], [['Page Title', 'INPUT'], ['Hide From Visitors', 'INPUT'], ['Text Sizes', 'BUTTON'], ['Edit Bar', 'DIV'], ['Column Order', 'BUTTON']]], cs)
         check('P62 Cards: Banks has its own icon (not Add Card\'s) and one window like Holders: every bank with its cards, a rename moves the cards, a link is kept, a wrong link is refused, Cancel changes nothing; a holder\'s name box gets a clean border, not a cut-off outline',
               idict.get('Banks') and idict.get('Banks') != idict.get('Add Card') and brows and all(x[1].endswith('card') or x[1].endswith('cards') for x in brows) and kept
               and badlink[0] and 'https://' in badlink[1] and 'Lakeside Bank' in renamed and old not in renamed and link and ring[0] == 'none' and not cerr, (icons, brows, kept, badlink, link, ring, cerr))
@@ -496,7 +525,7 @@ try:
               el.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, touches: [mk(x1, y1)], changedTouches: [mk(x1, y1)] }));
               el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [mk(x1, y1)] })); return el.tagName }"""
             gctx = b.new_context(user_agent=UA, viewport={'width': 390, 'height': 780}, has_touch=True, is_mobile=True); gctx.add_cookies(cookies); gctx.route('**/*', handle)
-            gctx.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}")
+            gctx.add_init_script("try{sessionStorage.setItem('hl-welcomed','1');localStorage.setItem('hl-wshow','1')}catch(e){}")
             gp = gctx.new_page(); gerr = []; page_errors(gp, gerr)
             ready = lambda: until(lambda: gp.evaluate("!!(window.HUB && HUB.state().admin) && document.readyState === 'complete'"), 15000)
             gp.goto(B + '/web/links/', wait_until='domcontentloaded'); ready(); gp.wait_for_selector('#tabs [role=tab]', timeout=10000); settle(gp)
@@ -602,7 +631,7 @@ try:
         # does not sit on top of the chips (on a short screen they make way)
         subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; $s = load_site(); $s['widgets']['style'] = 'dock'; write_json(SITE_FILE, clean_site($s));" % D], check=True)
         mctx = b.new_context(user_agent=UA, viewport={'width': 390, 'height': 700}); mctx.add_cookies(cookies); mctx.route('**/*', handle); mctx.add_init_script(TRACK_REQUESTS)
-        mctx.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}")
+        mctx.add_init_script("try{sessionStorage.setItem('hl-welcomed','1');localStorage.setItem('hl-wshow','1')}catch(e){}")
         mp = mctx.new_page(); mp.goto(B + '/web/home/', wait_until='domcontentloaded'); until(lambda: mp.evaluate("document.querySelectorAll('#wDock .wdb').length") == 9, 10000); settle(mp)
         fit = mp.evaluate("(() => { const d = document.getElementById('wDock'); return [d.scrollWidth <= d.clientWidth + 1, [...d.children].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth }) ] })()")
         mp.click('#wDock [data-w=today]'); mp.wait_for_selector('#wQa', timeout=5000)
@@ -611,7 +640,7 @@ try:
         mctx.close()
         # a visitor: the clock, no widgets, and nothing private in the page or asked of the server
         vctx = b.new_context(user_agent=UA, viewport={'width': 390, 'height': 844}); vctx.route('**/*', handle); vctx.add_init_script(TRACK_REQUESTS)
-        vctx.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}")
+        vctx.add_init_script("try{sessionStorage.setItem('hl-welcomed','1');localStorage.setItem('hl-wshow','1')}catch(e){}")
         vreq = []; vctx.on('request', lambda r: vreq.append(r.url.replace(B, '')))
         vctx.on('request', lambda r: outside.append(r.url) if not r.url.startswith((B, 'data:', 'blob:')) else None)
         vp = vctx.new_page(); page_errors(vp, herr); vp.goto(B + '/web/home/', wait_until='domcontentloaded'); settle(vp)

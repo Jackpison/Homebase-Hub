@@ -461,10 +461,10 @@ let widgetsDraft = null;
 function openWidgets(){
   widgetsDraft = structuredClone(ADMIN.widgets);
   const w = widgetsDraft;
-  $('#wShow').checked = w.show;
+  $('#wShow').checked = wShowNow();
   seg($('#wStyle'), w.style);
   $('#wClock').checked = w.clock;
-  $('#wCdName').value = w.countdown.name; $('#wCdDate').value = w.countdown.date;
+  $('#wCdName').value = w.countdown.name; $('#wCdDate').value = w.countdown.date; $('#wCdTime').value = w.countdown.time || '';
   drawWidgetList();
   fillNotePicker();
   drawZones();
@@ -526,15 +526,16 @@ $('#saveWidgets').addEventListener('click', e => withBusy(e.currentTarget, async
   const zones = [0, 1, 2].map(i => ({ tz:$(`[data-zt="${i}"]`).value.trim(), name:$(`[data-zn="${i}"]`).value.trim() })).filter(z => z.tz);
   const badZone = zones.find(z => !tzOk(z.tz));
   if (badZone){ toast(`“${badZone.tz}” is not a time zone. Pick one from the list, like Europe/London.`, true); $(`[data-zt]`)?.focus(); return; }
-  w.show = $('#wShow').checked;
+  try { localStorage.setItem('hl-wshow', $('#wShow').checked ? '1' : '0'); } catch {}   // this device only
   w.zones = zones;
   w.weather = { town:$('#wTown').value.trim(), unit:$('#wUnit [aria-checked="true"]')?.dataset.v === 'f' ? 'f' : 'c' };
   w.clock = $('#wClock').checked;
-  w.countdown = { name:$('#wCdName').value.trim(), date:$('#wCdDate').value };
+  w.countdown = { name:$('#wCdName').value.trim(), date:$('#wCdDate').value, time:$('#wCdTime').value };
   w.note = { tab:tab || '', box:box || '' };
   ADMIN.widgets = w;
   try {
     await saveAll('Widgets saved');
+    renderWidgets(); loadWidgets();   // (1.79.12) this device's Show Widgets switch is not part of the saved settings, so draw again
     closeSheet('widgetsSheet');
   } catch (err){ ADMIN.widgets = prev; toast(err.message, true); }
 }));
@@ -1122,7 +1123,7 @@ const dLong = s => dParse(s).toLocaleDateString(undefined, { weekday:'long', day
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
 /* ---------- the clock ---------- */
-let clockT = 0;
+let clockT = 0, secT = 0;
 function renderClock(){
   clearTimeout(clockT);
   const on = !!(WCFG ? WCFG.clock : PUB.clock);
@@ -1130,9 +1131,11 @@ function renderClock(){
   if (!on) return;
   const now = new Date(), h = now.getHours();
   $('#greet').textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Good night';
-  $('#time').textContent = now.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
+  $('#time').textContent = now.toLocaleTimeString([], { hour:'numeric', minute:'2-digit', second:'2-digit' });   // (1.79.9) with seconds
   $('#date').textContent = now.toLocaleDateString([], { weekday:'long', day:'numeric', month:'long' });
   clockT = setTimeout(() => (WCFG ? renderWidgets(true) : renderClock()), 60500 - now.getSeconds() * 1000 - now.getMilliseconds());
+  clearInterval(secT);
+  secT = setInterval(() => { if (document.hidden) return; $('#time').textContent = new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit', second:'2-digit' }); }, 1000);
 }
 
 /* ---------- reading this site's data ---------- */
@@ -1147,7 +1150,9 @@ async function siteJSON(url, body, opts = {}){
   if (!r.ok || j.error) throw Object.assign(new Error(j.error || 'Request failed'), { status:r.status });
   return j;
 }
-const wOn = id => !!WCFG && WCFG.show && WCFG.list.some(w => w.id === id && w.on);
+/* (1.79.12) Show Widgets is a choice of this device. Without one, a phone shows none and a computer follows the site's setting. */
+const wShowNow = () => { if (!WCFG) return false; let d = null; try { d = localStorage.getItem('hl-wshow'); } catch {} return d === '1' ? true : d === '0' ? false : !!WCFG.show && !matchMedia('(max-width:640px)').matches; };
+const wOn = id => wShowNow() && WCFG.list.some(w => w.id === id && w.on);
 async function loadTasks(){
   try { const j = await siteJSON('../tasks/api.php'); WD.tasks = j.auth ? j.tasks : []; WD.set = j.settings || {}; WD.tasksErr = ''; }
   catch (e){ WD.tasksErr = e.message; }
@@ -1238,6 +1243,22 @@ function countdown(){
   return { name, days, when: days > 1 ? plural(days, 'day', 'days') : days === 1 ? 'Tomorrow' : days === 0 ? 'Today' : plural(-days, 'day', 'days') + ' ago',
            chip: days > 1 ? `${name} in ${days} days` : days === 1 ? `${name} is tomorrow` : days === 0 ? `${name} is today` : `${name} was ${plural(-days, 'day', 'days')} ago` };
 }
+/* (1.79.0) live countdown: days, hours, minutes and seconds to the date (and the time, when one is set), in the site's time zone. One timer updates every .wcl. */
+function cdLive(date, time){
+  try {
+    const p = new Intl.DateTimeFormat('en-CA', { timeZone:SITE_TZ(), hourCycle:'h23', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' }).formatToParts(new Date());
+    const g = t => +p.find(x => x.type === t).value;
+    const now = Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'), g('second'));
+    const [y, m, d] = date.split('-').map(Number), [hh, mm] = (time || '00:00').split(':').map(Number);
+    let s = Math.floor((Date.UTC(y, m - 1, d, hh, mm, 0) - now) / 1000);
+    if (s <= 0) return '';
+    const days = Math.floor(s / 86400); s -= days * 86400;
+    const h = Math.floor(s / 3600); s -= h * 3600;
+    return `${days}d ${pad2(h)}h ${pad2(Math.floor(s / 60))}m ${pad2(s % 60)}s`;
+  } catch { return ''; }
+}
+function cdTick(){ document.querySelectorAll('.wcl').forEach(e => { const el = /** @type {HTMLElement} */ (e); el.textContent = cdLive(el.dataset.d || '', el.dataset.t || ''); }); }
+setInterval(cdTick, 1000);
 /* Quote of the Day: short sayings, all long out of copyright, kept here (nothing is fetched). One a day; Another Quote shows the next. */
 const QUOTES = [
   ['The journey of a thousand miles begins with a single step.', 'Lao Tzu'],
@@ -1372,7 +1393,7 @@ function summary(id){
 function renderWidgets(quiet = false){
   renderClock();
   const a = /** @type {HTMLElement} */ (document.activeElement), keep = a && a.dataset && a.dataset.w && !$('#wPanel').contains(a) ? [/** @type {HTMLElement} */ (a.parentNode).id, a.dataset.w] : null;
-  const list = WCFG && WCFG.show ? WCFG.list.filter(w => w.on && W_META[w.id]).map(w => w.id) : [];   // Widgets > Show Widgets off: none
+  const list = wShowNow() ? WCFG.list.filter(w => w.on && W_META[w.id]).map(w => w.id) : [];   // Widgets > Show Widgets off: none
   const dock = WCFG && WCFG.style === 'dock';
   if (wOpen && !list.includes(wOpen)) wOpen = '';
   document.body.classList.toggle('has-widgets', list.length > 0);
@@ -1446,7 +1467,8 @@ function panelHTML(id){
     const c = countdown();
     if (!c) return '<p class="wmsg">Choose a name and a date in Edit › Settings › Widgets.</p>';
     const n = Math.abs(c.days);
-    return `<p class="wcount"><b>${c.days > 1 || c.days < -1 ? n : esc(c.when)}</b><span>${c.days > 1 ? 'days to ' + esc(c.name) : c.days < -1 ? 'days since ' + esc(c.name) : esc(c.name)} · ${esc(dLong(WCFG.countdown.date))}</span></p>`;
+    const live = c.days >= 0 ? `<p class="wcl" aria-hidden="true" data-d="${esc(WCFG.countdown.date)}" data-t="${esc(WCFG.countdown.time || '')}">${esc(cdLive(WCFG.countdown.date, WCFG.countdown.time))}</p>` : '';   // the seconds are for the eyes: the sentence above says it for a screen reader
+    return `<p class="wcount"><b>${c.days > 1 || c.days < -1 ? n : esc(c.when)}</b><span>${c.days > 1 ? 'days to ' + esc(c.name) : c.days < -1 ? 'days since ' + esc(c.name) : esc(c.name)} · ${esc(dLong(WCFG.countdown.date))}${WCFG.countdown.time ? ', ' + esc(WCFG.countdown.time) : ''}</span></p>${live}`;
   }
   if (id === 'note'){
     if (!WCFG.note.box) return '<p class="wmsg">Choose a box from Info in Edit › Settings › Widgets.</p>';
@@ -1661,7 +1683,9 @@ try { if (localStorage.getItem('hl-tour-due') === '1') setTimeout(tour, 1800); }
    START
    ====================================================================== */
 renderWidgets();
-if (WCFG) api('state').then(st => { CSRF = st.csrf || CSRF; }).catch(() => {}).finally(loadWidgets);   // the pad needs the login's security token
+// the pad needs the login's security token. (1.79.11) Opened from a saved or restored copy of the page (the app on a phone), it can arrive without the
+// widgets although you are logged in: the answer here brings them in, so Home looks the same every time.
+api('state').then(st => { CSRF = st.csrf || CSRF; if (st.admin && st.widgets && !WCFG) { setWidgets(st.widgets); return 'set'; } }).catch(() => {}).then(r => { if (WCFG && r !== 'set') loadWidgets(); });
 // coming back to Home later (another tab, or the phone woke up): the tasks may have changed, and the date too
 let wSeen = Date.now();
 document.addEventListener('visibilitychange', () => {

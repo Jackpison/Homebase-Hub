@@ -274,22 +274,9 @@ html[data-ix-nav="side"] .fdet{top:16px}
 
 /* (1.76.0) the storage limit: usual sizes as chips, the number and its unit, what is left on the server */
 #dlg .limx{padding:0 0 10px}
-#dlg .limchips{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 8px}
-#dlg .limchips .chip{height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--ix-line);background:var(--ix-s1);color:var(--ix-mu);font:600 13px inherit;cursor:pointer}
-#dlg .limchips .chip[aria-pressed=true]{background:var(--ix-tx);color:var(--ix-bg);border-color:var(--ix-tx)}
 #dlg .limn{display:block;color:var(--ix-mu);font-size:12.5px;line-height:1.45}
 
-/* (1.77.1) Files, the Dropbox way: "Suggested for You" cards, who can see each file, and Share / Download / Star that appear when you point at a row */
-.sug{margin:4px 0 18px}
-.sugh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 10px}
-.sugh h2{margin:0;font-size:16px}.sugh small{color:var(--mute)}
-.sugl{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(170px,1fr);gap:12px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
-.sugc{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:2px;padding:0 0 10px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--fg);font:inherit;cursor:pointer;overflow:hidden;transition:border-color .15s,transform .15s}
-.sugc:hover{border-color:color-mix(in srgb,var(--fg) 22%,var(--line));transform:translateY(-2px)}
-.sugc .sugi{display:grid;place-items:center;width:100%;height:104px;margin:0 0 8px;border-radius:0;background:color-mix(in srgb,var(--fg) 5%,transparent);overflow:hidden}
-.sugc .sugi img{width:100%;height:100%;object-fit:cover}
-.sugn{padding:0 12px;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sugc small{padding:0 12px;color:var(--mute);font-size:12.5px}
+/* (1.77.1) Files, the Dropbox way: who can see each file, and Share / Download / Star that appear when you point at a row */
 .cell.vis{font-size:13px}.cell.vis.on{color:var(--acc)}
 .row .qa{display:flex;gap:4px;align-items:center;justify-content:flex-end;opacity:0;transition:opacity .12s;position:absolute;right:52px;padding:4px 4px 4px 14px;border-radius:12px;background:linear-gradient(90deg,transparent,var(--bg) 14px)}
 .row{position:relative}
@@ -301,3 +288,11 @@ html[data-ix-nav="side"] .fdet{top:16px}
 
 .shend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.shend label{color:var(--mute);font-size:13.5px}
 .fdet .pv.sum{height:110px}.fdet .pv.sum svg{width:48px;height:48px}.fdet .hint{margin:0;color:var(--mute);font-size:13.5px}
+/* (1.79.3) dragging files onto a folder, a folder in the path, or the Trash */
+.row.dragging{opacity:.45}
+.row.dropto,#crumbs button.dropto,#tabs button.dropto{outline:2px dashed var(--acc);outline-offset:-2px;background:color-mix(in srgb,var(--acc) 14%,transparent)}
+
+/* (1.79.9) the storage limit: a number and a GB or TB choice */
+#dlg .limin{display:flex;gap:8px;align-items:center;margin:0}
+#dlg .limin input{width:110px}
+#dlg .limin select{width:auto}

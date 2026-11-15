@@ -135,9 +135,9 @@
   var hexOf = function (v) { v = String(v || '').trim().replace(/^#/, ''); if (/^[0-9a-f]{3}$/i.test(v)) v = v.replace(/./g, '$&$&'); return /^[0-9a-f]{6}$/i.test(v) ? '#' + v.toLowerCase() : ''; };
   var dlg = null, cur = null;
   function $(id) { return dlg.querySelector('#' + id); }
-  function colorRow(key, label, hint) {
+  function colorRow(key, label, hint, noWell) {   // noWell: the color well sits in the Name line instead of in this row
     return '<div class="ix-srow hubt-color" id="ht' + key + 'Row"><label for="ht' + key + '">' + esc(label) + '<small id="ht' + key + 'Hint">' + esc(hint || '') + '</small></label>' +
-      '<span class="hubt-ctl"><input type="color" id="ht' + key + '" aria-label="' + esc(label) + '"><input type="text" class="hubt-hx" id="ht' + key + 'Tx" maxlength="7" placeholder="Default" spellcheck="false" autocomplete="off" aria-label="' + esc(label) + ' as a hex code">' +
+      '<span class="hubt-ctl">' + (noWell ? '' : '<input type="color" id="ht' + key + '" aria-label="' + esc(label) + '">') + '<input type="text" class="hubt-hx" id="ht' + key + 'Tx" maxlength="7" placeholder="Default" spellcheck="false" autocomplete="off" aria-label="' + esc(label) + ' as a hex code">' +
       '<button type="button" class="btn" id="ht' + key + 'Def">Use Default</button></span></div>';
   }
   function build() {
@@ -145,14 +145,17 @@
     var icons = '<button type="button" role="radio" class="hubt-ico" data-i="" id="htIcoDef" aria-checked="false"><span class="hubt-def">Default</span></button>' + ICONS.map(function (i) {
       return '<button type="button" role="radio" class="hubt-ico" data-i="' + i.id + '" aria-checked="false" title="' + esc(i.name) + '" aria-label="' + esc(i.name) + '">' + iconSvg(i.id, 'hubt-svg') + '</button>';
     }).join('');
+    var lockSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4-4.9-1.9-8.1-5.6-8.1-10.4V5.4c3.1 0 5.8-1 8.1-3z" fill="currentColor"/><path d="M8.3 12.2l2.6 2.7 4.9-5.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     dlg.innerHTML = '<form method="dialog" novalidate><h3 id="htTitle">Edit Tab</h3>' +
-      '<h4>Name</h4><div class="field"><label for="htName">Name</label><input id="htName" maxlength="40" autocomplete="off"></div>' +
-      '<h4>Look</h4>' + colorRow('Color', 'Tab Color', '') + colorRow('Hc', 'Box Headline Color', 'Leave it on default to use the normal text color.') +
+      '<h4>Tab</h4>' +
+      '<div class="hubt-block hubt-prevblk"><span class="hubt-pill" id="htPrev" title="How it looks in the tab bar"><span class="hubt-pi" id="htPrevIco"></span><b id="htPrevName"></b><span class="hubt-pl" id="htPrevLock">' + lockSvg + '</span></span></div>' +
+      '<div class="hubt-line"><button type="button" class="hubt-icobtn" id="htIcoBtn" aria-expanded="false" aria-controls="htIcons" aria-label="Icon" title="Icon"><span class="hubt-cur" id="htIcoCur"></span><span class="hubt-chev" aria-hidden="true"></span></button>' +
+        '<input id="htName" maxlength="40" autocomplete="off" aria-label="Name" placeholder="Name"><input type="color" id="htColor" aria-label="Tab Color" title="Tab Color"><button type="button" class="btn hubt-cdef" id="htColorDef">Use Default</button></div>' +
+      '<div class="hubt-icons" id="htIcons" role="radiogroup" aria-label="Icon" hidden>' + icons + '</div>' +
+      '<input type="text" id="htColorTx" hidden>' + colorRow('Hc', 'Box Headline Color', 'Default uses the normal text color.') +
       '<div class="hubt-block" id="htLayBlock" hidden><span class="hubt-lt">Layout</span><div class="hubt-lays" id="htLays" role="radiogroup" aria-label="Layout">' +
         '<button type="button" class="hubt-lay" data-lay="cards" role="radio" aria-checked="true"><i class="hubt-lp hubt-lp-cards" aria-hidden="true"></i><b>Notebook Cards</b><small>Cards you can size and arrange. The default.</small></button>' +
         '<button type="button" class="hubt-lay" data-lay="doc" role="radio" aria-checked="false"><i class="hubt-lp hubt-lp-doc" aria-hidden="true"></i><b>Document</b><small>One page with an outline</small></button></div></div>' +
-      '<div class="hubt-block hubt-iconblk"><button type="button" class="hubt-iconhd" id="htIcoBtn" aria-expanded="false" aria-controls="htIcons"><span class="hubt-ilbl" id="htIcoLbl">Icon</span><span class="hubt-cur" id="htIcoCur"></span><span class="hubt-chev" aria-hidden="true"></span></button>' +
-        '<div class="hubt-icons" id="htIcons" role="radiogroup" aria-labelledby="htIcoLbl" hidden>' + icons + '</div></div>' +
       '<h4>Privacy</h4>' +
       '<div class="ix-srow"><label for="htPriv">Private Tab<small id="htPrivNote"></small></label><input type="checkbox" class="ix-sw" id="htPriv"></div>' +
       '<div class="ix-srow"><label for="htEnc">Encrypted Tab<small id="htEncNote"></small></label><input type="checkbox" class="ix-sw" id="htEnc"></div>' +
@@ -162,7 +165,7 @@
     if (window.HUB && HUB.settingsWindow) HUB.settingsWindow(dlg);
     wire();
   }
-  function setColor(key, v) { var el = $('ht' + key), tx = $('ht' + key + 'Tx'); cur[key.toLowerCase()] = v; tx.value = v || ''; tx.classList.remove('bad'); if (v) el.value = v; else el.value = key === 'Color' ? cur.colorShown || '#d4a72c' : '#ffffff'; $('ht' + key + 'Def').disabled = !v; }
+  function setColor(key, v) { var el = $('ht' + key), tx = $('ht' + key + 'Tx'); cur[key.toLowerCase()] = v; tx.value = v || ''; tx.classList.remove('bad'); if (v) el.value = v; else el.value = key === 'Color' ? cur.colorShown || '#d4a72c' : '#ffffff'; $('ht' + key + 'Def').disabled = !v; prevUI(); }
   function setLayout(v) { cur.layout = v; /** @type {any[]} */ ([]).forEach.call(dlg.querySelectorAll('.hubt-lay'), function (b) { var on = b.dataset.lay === v; b.setAttribute('aria-checked', String(on)); b.classList.toggle('on', on); b.tabIndex = on ? 0 : -1; }); }
   // (1.64.1) the 16 icons stay folded away; the row shows the one in use (its picture and name) and opens the picker
   function iconOpen(on) { var b = $('htIcoBtn'); b.setAttribute('aria-expanded', String(on)); $('htIcons').hidden = !on; }
@@ -170,14 +173,23 @@
     cur.icon = v;
     /** @type {any[]} */ ([]).forEach.call(dlg.querySelectorAll('.hubt-ico'), function (b) { var on = b.dataset.i === v; b.setAttribute('aria-checked', String(on)); b.classList.toggle('on', on); b.tabIndex = on ? 0 : -1; });
     var info = ICONS.filter(function (i) { return i.id === v; })[0];
-    $('htIcoCur').innerHTML = (info ? iconSvg(info.id, 'hubt-svg') : (cur.cfg && cur.cfg.iconDefault ? iconSvg(cur.cfg.iconDefault, 'hubt-svg') : '')) + '<span>' + (info ? esc(info.name) : 'Default') + '</span>';
+    $('htIcoCur').innerHTML = (info ? iconSvg(info.id, 'hubt-svg') : (cur.cfg && cur.cfg.iconDefault ? iconSvg(cur.cfg.iconDefault, 'hubt-svg') : '')) + '<span>' + (info ? esc(info.name) : 'Default') + '</span>'; prevUI();
+  }
+  // (1.79.1) The tab as the bar will draw it, at the top of the window: its icon in its color, its name, and the lock (gold private, green encrypted)
+  function prevUI() {
+    if (!cur) return;
+    var ic = isIcon(cur.icon) ? cur.icon : cur.cfg.iconDefault, pi = $('htPrevIco'), enc = $('htEnc').checked, priv = $('htPriv').checked || enc, lk = $('htPrevLock');
+    pi.innerHTML = ic ? iconSvg(ic, 'hubt-svg') : ''; pi.style.color = cur.color || cur.colorShown || '';
+    $('htPrevName').textContent = $('htName').value.trim().slice(0, 40) || cur.cfg.defaultName || 'Tab';
+    lk.hidden = !priv; lk.classList.toggle('enc', enc);
   }
   // Encrypt needs a key and a secure page; an encrypted tab is always private.
   function encUI() {
     var c = cur.cfg, enc = $('htEnc'), priv = $('htPriv');
     enc.disabled = !!c.encWhy;
     if (enc.checked) { priv.checked = true; priv.disabled = true; } else priv.disabled = !!c.privWhy;
-    $('htPrivNote').textContent = c.privWhy || 'Only visible when you are logged in. Visitors never receive this tab.';
+    $('htPrivNote').textContent = c.privWhy || 'Blue shield. Only visible when you are logged in. Visitors never receive this tab.';
+    prevUI();
     $('htEncNote').textContent = c.encWhy || (enc.checked ? (c.encOnNote || 'Locked in this browser with your encryption passphrase before it is saved. The server, earlier versions and backups only hold scrambled text. The tab name stays readable.') : (c.encOffNote || 'Lock it with your encryption passphrase. The tab name stays readable.'));
   }
   function wire() {
@@ -201,6 +213,7 @@
       var n = (i + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1) + all.length) % all.length; setIcon(all[n].dataset.i); all[n].focus();
     });
     $('htEnc').addEventListener('change', function () { encUI(); });
+    $('htName').addEventListener('input', prevUI);
     // With a passphrase set, a new private tab is encrypted from the start (untick Encrypted Tab to keep it private only)
     $('htPriv').addEventListener('change', function () { if (!$('htPriv').checked) $('htEnc').checked = false; else if (cur.cfg.isNew && !$('htEnc').disabled) $('htEnc').checked = true; encUI(); });
     var ctl = {
@@ -228,8 +241,7 @@
     if (!dlg) build();
     cur = { cfg: cfg, color: cfg.color || '', hc: cfg.hc || '', layout: cfg.layout || 'cards', icon: isIcon(cfg.icon) ? cfg.icon : '', colorShown: cfg.colorShown };
     $('htTitle').textContent = cfg.title; $('htSave').textContent = cfg.saveLabel; $('htName').value = cfg.name || '';
-    dlg.querySelector('label[for=htColor]').firstChild.textContent = cfg.colorLabel || 'Tab Color'; $('htColor').setAttribute('aria-label', cfg.colorLabel || 'Tab Color');
-    $('htColorHint').textContent = cfg.colorHint || '';
+    $('htColor').setAttribute('aria-label', cfg.colorLabel || 'Tab Color'); $('htColor').title = cfg.colorLabel || 'Tab Color'; $('htColorDef').title = cfg.colorHint || '';
     $('htHcRow').hidden = cfg.hc == null;
     $('htLayBlock').hidden = !cfg.layouts;
     setColor('Color', cur.color); setColor('Hc', cur.hc); setLayout(cur.layout);

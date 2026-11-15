@@ -1,7 +1,7 @@
   function pSecurity(p) {
     var SECS = [['pw', 'Password'], ['enc', 'Encryption'], ['pk', 'Passkeys'], ['2fa', 'Two-Step Login'],
-                ['ap', 'Login Approval'], ['tr', 'Trusted Browsers'], ['dev', 'Devices']];
-    p.innerHTML = '<div class="ix-hero" id="ix-sov">' + spinRow('Checking your protections…') + '</div><div class="ix-tiles" id="ix-stiles"></div><div id="ix-schk"></div>' +
+                ['ap', 'Telegram Login Approval'], ['dev', 'Devices'], ['tr', 'Trusted Browsers']];
+    p.innerHTML = '<div class="ix-hero" id="ix-sov">' + spinRow('Checking your protections…') + '</div><div id="ix-stiles"></div><div id="ix-schk"></div>' +
       SECS.map(function (x) { return '<details class="ix-acc" data-sec="' + x[0] + '"><summary><span>' + x[1] + '</span><small data-sum="' + x[0] + '">…</small></summary><div class="ix-accb" data-body="' + x[0] + '"></div></details>'; }).join('');
     var body = function (k) { return p.querySelector('[data-body="' + k + '"]'); }, sum = function (k, t) { p.querySelector('[data-sum="' + k + '"]').textContent = t; };
     var acc = function (k) { return p.querySelector('[data-sec="' + k + '"]'); };
@@ -16,27 +16,33 @@
 
     function overview() {
       var v = st.vault, bk = st.bk, a = st.ap;
-      var have = [['HTTPS', !!S.https, 'Turn on HTTPS (see Site Checks below).'], ['Two-Step Login', !!S.twoStep, 'Turn on Two-Step Login: a stolen password alone then gets nobody in.'],
-                  ['Encryption', encOn(), 'Set an encryption passphrase: encrypted tabs and backup files stay private even if someone copies the server.'],
-                  ['Recovery Key', !!st.rec, 'Create a recovery key (Encryption): without it a forgotten passphrase means lost encrypted tabs.'],
-                  ['Telegram Approval', !!a.on, 'Approve new logins in Telegram: you see every login and can refuse it.']];
+      var have = [['HTTPS', !!S.https, 'Turn on HTTPS (see Site Checks below).', ''], ['Two-Step Login', !!S.twoStep, 'Turn on Two-Step Login: a stolen password alone then gets nobody in.', '2fa'],
+                  ['Encryption', encOn(), 'Set an encryption passphrase: encrypted tabs and backup files stay private even if someone copies the server.', 'enc'],
+                  ['Recovery Key', !!st.rec, 'Create a recovery key (Encryption): without it a forgotten passphrase means lost encrypted tabs.', 'enc'],
+                  ['Telegram Approval', !!a.on, 'Approve new logins in Telegram: you see every login and can refuse it.', 'ap']];
       var on = have.filter(function (x) { return x[1]; }).length, todo = have.filter(function (x) { return !x[1]; })[0], total = have.length + 1, count = on + 1, pct = Math.round(count / total * 100);
+      p.querySelector('#ix-sov').className = 'ix-hero ix-slim';   // (1.79.7) a slim header: the ring, what to do next, and a button for it
       p.querySelector('#ix-sov').innerHTML =
         '<div class="ix-ring ' + (todo ? '' : 'ok') + '" style="--p:' + pct + '"><b>' + count + '</b><small>of ' + total + '</small></div>' +
         '<div class="ix-hero-t"><div class="ix-hero-h">' + (todo ? (count / total < 0.5 ? 'Your Site Needs More Protection' : 'A Good Start, With Room to Grow') : 'Everything Recommended Is On') + '</div>' +
           '<p>' + (todo ? '<b>Next best step:</b> ' + esc(todo[2]) : 'Your website password and every extra protection are on. Nothing to do here.') + '</p>' +
-          '</div>';   // (1.74.2) the row of status chips is gone: the cards below say the same
+          '</div>' + (todo && todo[3] ? '<button type="button" class="ix-btn pri" data-go="' + todo[3] + '">' + (todo[3] === '2fa' ? 'Set Up Two-Step Login' : todo[3] === 'ap' ? 'Set Up Approval' : encOn() ? 'Create the Recovery Key' : 'Set Up Encryption') + '</button>' : '');
 
       var trN = (a.trusted || []).length;
-      p.querySelector('#ix-stiles').innerHTML =
-        tile('pw', ICON.key, 'Password', 'Set', 'good', 'One password for every page.') +
-        tile('enc', ICON.lock, 'Encryption', encLabel(), encOn() ? 'good' : 'warn', encOn() ? 'Info: ' + (v ? st.tabs + ' locked' : 'none') + ' · Links: ' + (st.lenc ? st.lenc + ' locked' : 'none') + ' · Backups: ' + (bk.set ? 'locked' : 'not locked') + '.' : 'Lock private tabs and backups with one passphrase.') +
-        (encOn() ? tile('enc', ICON.shield, 'Recovery Key', st.rec ? 'Created' : 'Not Created', st.rec ? 'good' : 'warn', st.rec ? 'A spare way in if you ever forget the passphrase.' : 'Create one, so a forgotten passphrase does not mean lost tabs.') : '') +
-        tile('2fa', ICON.device, 'Two-Step Login', S.twoStep ? 'On' : 'Off', S.twoStep ? 'good' : 'warn', S.twoStep ? S.recoveryLeft + ' recovery ' + (S.recoveryLeft === 1 ? 'code' : 'codes') + ' left.' : 'A 6-digit code from your phone on top of the password.') +
-        tile('pk', ICON.device, 'Passkeys', st.pk.length ? st.pk.length + (st.pk.length === 1 ? ' Passkey' : ' Passkeys') : 'None', st.pk.length ? 'good' : '', st.pk.length ? 'Log in with your fingerprint, face or PIN.' : (st.pkSecure ? 'Log in with your fingerprint, face or PIN.' : 'Needs HTTPS.')) +   // (1.61.6) it had a tab but no card
-        tile('ap', ICON.send, 'Login Approval', a.on ? 'On' : 'Off', a.on ? 'good' : '', a.on ? 'Every new browser waits for your tap in Telegram.' : (a.telegram ? 'Approve new logins with one tap in Telegram.' : 'Needs the Telegram bot to be set up first.')) +
-        tile('tr', ICON.desktop, 'Trusted Browsers', trN ? trN + (trN === 1 ? ' Browser' : ' Browsers') : 'None', '', 'Browsers that skip the code and the tap for 30 days.') +
-        tile('dev', ICON.out, 'Devices', '', '', 'Log out every other device in one tap.');
+      /* (1.79.7) the same tiles, sorted by what you need to do: first what is missing, then what is in place, then what you manage */
+      var T = [
+        ['in', tile('pw', ICON.key, 'Password', 'Set', 'good', 'One password for every page.')],
+        [encOn() ? 'in' : 'need', tile('enc', ICON.lock, 'Encryption', encLabel(), encOn() ? 'good' : 'warn', encOn() ? 'Info: ' + (v ? st.tabs + ' locked' : 'none') + ' · Links: ' + (st.lenc ? st.lenc + ' locked' : 'none') + ' · Backups: ' + (bk.set ? 'locked' : 'not locked') + '.' : 'Lock private tabs and backups with one passphrase.')],
+        [st.rec ? 'in' : 'need', encOn() ? tile('enc', ICON.shield, 'Recovery Key', st.rec ? 'Created' : 'Not Created', st.rec ? 'good' : 'warn', st.rec ? 'A spare way in if you ever forget the passphrase.' : 'Create one, so a forgotten passphrase does not mean lost tabs.') : ''],
+        [S.twoStep ? 'in' : 'need', tile('2fa', ICON.device, 'Two-Step Login', S.twoStep ? 'On' : 'Off', S.twoStep ? 'good' : 'warn', S.twoStep ? S.recoveryLeft + ' recovery ' + (S.recoveryLeft === 1 ? 'code' : 'codes') + ' left.' : 'A 6-digit code from your phone on top of the password.')],
+        [st.pk.length ? 'in' : 'need', tile('pk', ICON.device, 'Passkeys', st.pk.length ? st.pk.length + (st.pk.length === 1 ? ' Passkey' : ' Passkeys') : 'None', st.pk.length ? 'good' : '', st.pk.length ? 'Log in with your fingerprint, face or PIN.' : (st.pkSecure ? 'Log in with your fingerprint, face or PIN.' : 'Needs HTTPS.'))],
+        [a.on ? 'in' : 'need', tile('ap', ICON.send, 'Telegram Login Approval', a.on ? 'On' : 'Off', a.on ? 'good' : '', a.on ? 'Every new browser waits for your tap in Telegram.' : (a.telegram ? 'Approve new logins with one tap in Telegram.' : 'Needs the Telegram bot to be set up first.'))],
+        ['manage', tile('tr', ICON.desktop, 'Trusted Browsers', trN ? trN + (trN === 1 ? ' Browser' : ' Browsers') : 'None', '', 'Browsers that skip the code and the tap for 30 days.')],
+        ['manage', tile('dev', ICON.out, 'Devices', '', '', 'Log out every other device in one tap.')]];
+      p.querySelector('#ix-stiles').innerHTML = [['need', 'Needs Attention'], ['in', 'In Place'], ['manage', 'Manage']].map(function (g) {
+        var h = T.filter(function (t) { return t[0] === g[0] && t[1]; }).map(function (t) { return t[1]; }).join('');
+        return h ? '<div class="ix-sect">' + g[1] + '</div><div class="ix-tiles" data-grp="' + g[0] + '">' + h + '</div>' : '';
+      }).join('');
       p.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { var d = acc(b.dataset.go); d.open = true; d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; });
       sum('pw', 'Change the one password');
       sum('enc', (encOn() ? 'Passphrase Set' : 'Not Set') + ' · Info tabs: ' + (v ? st.tabs + ' encrypted' : 'none') + ' · Links tabs: ' + (st.lenc ? st.lenc + ' encrypted' : 'none') + ' · Backups: ' + (bk.set ? 'encrypted' : 'not encrypted'));
@@ -189,6 +195,8 @@
             '<div id="ix-encst"></div><p class="ix-err" id="ix-ee"></p>');
       } else {
         html = card('ix-split good', ICON.shield, 'Encryption Is On', 'Your locked data, tabs and backup files are protected by your passphrase.', chips + hintTabs) + older +
+          card('ix-split', ICON.desktop, 'This Device', 'When you unlock with the box "Keep unlocked on this device" ticked, this browser keeps your data open until you log out, so it does not ask again. Forget the kept keys here to make it ask next time.',
+            '<div class="ix-fact"><p class="ix-err" id="ix-fe"></p><button type="button" class="ix-btn" id="ix-forget">Forget Keys on This Device</button></div>') +
           card('ix-split', ICON.key, 'Change Passphrase', 'Pick a new one. Your locked data is not touched, so this takes a moment. New backups use the new passphrase; older backup files keep opening with the old one.',
             '<div class="ix-frm">' + fd('ix-ccur', 'Current Passphrase or Recovery Key', 'off') + fd('ix-cpw', 'Website Password', 'current-password') + fd('ix-cn1', 'New Passphrase', 'new-password') + fd('ix-cn2', 'Type It Again', 'new-password') + '</div>' +
             '<div class="ix-fact"><p class="ix-err" id="ix-ce"></p><button type="button" class="ix-btn pri" id="ix-cgo">Change Passphrase</button></div>') +
@@ -212,6 +220,8 @@
           .finally(function () { btn.disabled = false; });
       };
       /* (1.69.0) the first passphrase is a Stepper: Passphrase -> Confirm It's You (sets it) -> Recovery Key (made and shown at once) */
+      var fg = b.querySelector('#ix-forget');   // (1.79.0) "Keep unlocked on this device" is easy to find: here it can be undone, and the unlock window offers it
+      if (fg) fg.onclick = function () { if (window.HubVault) window.HubVault.devDropAll(); toast('This device will ask for your passphrase again.'); };
       if (!on) {
         var recCode = '', recFail = function (x) { return x && x.user ? x.message : "Can't reach the server. Nothing was changed."; };
         stepper(b.querySelector('#ix-encst'), { kind: 'numbers', linear: true, complete: 'Finish',
@@ -295,7 +305,7 @@
     function drawAp() {
       var b = body('ap'), a = st.ap;
       if (!a.ok) { b.innerHTML = spinRow(); return; }
-      b.innerHTML = ecCard('ix-split' + (a.on ? ' good' : ''), ICON.send, 'Login Approval',
+      b.innerHTML = ecCard('ix-split' + (a.on ? ' good' : ''), ICON.send, 'Telegram Login Approval',
           'Even someone who knows your password cannot get in until you tap <b>Approve</b> on a message from your Telegram bot, after the password (and the two-step code). You see every login and can refuse it.',
           (a.telegram ? '' : '<div class="ix-status"><span>!</span><span><b>Set up the Telegram bot first.</b> <a href="#" id="ix-apgo">Open Settings › Telegram</a></span></div>') +
           '<form id="ix-apform"><div class="ix-fact ix-fbot">' + ecField('ix-appw', 'Website Password', 'password', 'current-password', '', '', ' placeholder="' + (a.on ? 'Needed to turn this off' : 'Needed to turn this on') + '"') +
@@ -319,40 +329,42 @@
     /* Trusted browsers: skip the two-step code and the Telegram question for 30 days */
     function drawTrusted() {
       var b = body('tr'), t = st.ap.trusted || [];
-      b.innerHTML = tabHead(ICON.desktop, 'Trusted Browsers', 'Skip the code and the Telegram tap for 30 days on a browser you trust. Add one with "Trust this browser" when you log in.') +
+      b.innerHTML = '<div class="ix-sect">Trusted Browsers' + (t.length ? '<button type="button" class="ix-btn danger ix-sectb" data-untrust="-1">Remove All</button>' : '') + '</div>' +
+        '<p class="ix-note">Skip the code and the Telegram tap for 30 days on a browser you trust. Add one with "Trust this browser" when you log in.</p>' +
         (t.length ? '<div class="ix-devs">' + t.map(function (x) {
           return '<div class="ix-dev"><span class="ix-dev-i">' + svg(ICON.desktop) + '</span><div class="ix-dev-b"><b>' + esc(x.name) + (x.me ? ' <span class="ix-pill good">This One</span>' : '') + '</b>' +
             '<small>' + esc(x.ip || 'Unknown Address') + ' · last used ' + esc(when(x.last)) + ' · trusted until ' + esc(new Date(x.until * 1000).toLocaleDateString()) + '</small></div>' +
-            '<button type="button" class="ix-btn" data-untrust="' + x.i + '">Remove</button></div>'; }).join('') + '</div>' +
-          '<div class="ix-row" style="margin-top:14px"><button type="button" class="ix-btn danger" data-untrust="-1">Remove All</button></div>'
+            '<button type="button" class="ix-btn" data-untrust="' + x.i + '">Remove</button></div>'; }).join('') + '</div>'
           : '<div class="ix-empty"><span class="ix-empty-i">' + svg(ICON.desktop) + '</span><b>No Trusted Browsers Yet</b><p>Tick "Trust this browser" the next time you log in, and it shows up here.</p></div>');
       b.querySelectorAll('[data-untrust]').forEach(function (x) { x.onclick = function () {
         api('approval_untrust', { i: +x.dataset.untrust }).then(function (j) { if (j.ok) { toast('Removed.'); api('approval').then(function (n) { st.ap = n; overview(); drawTrusted(); }); } });
       }; });
     }
 
-    /* Devices: who is logged in (end any login), the two log-out buttons, and the recent login history */
+    /* Devices (1.79.8): a summary with the two log-out buttons, This Device, Other Logins, then the recent security activity. Trusted Browsers follow, in their own part. */
     function drawDevices() {
       var b = body('dev');
-      b.innerHTML = tabHead(ICON.out, 'Devices and Login History', 'See where you are logged in, end any login, and look back at recent activity.') +
-        '<div class="ix-sect" style="margin-top:0">Logged In Now</div><div id="ix-devl">' + spinRow() + '</div>' +
-        '<div class="ix-sect">Log Out</div><div class="ix-duo">' +
-          ecCard('', ICON.users, 'Log Out Other Devices', 'Ends every login except this one, on every page. Use it if you lost a phone or used a shared computer.', '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-lo">Log Out Other Devices</button></div>') +
-          ecCard('danger', ICON.out, 'Log Out Here', 'Ends the login on this browser only. Other devices stay logged in.', '<div class="ix-row"><button type="button" class="ix-btn danger" data-ix="logout">Log Out Here</button></div>') + '</div>' +
-        '<div class="ix-sect">Recent Activity</div><div id="ix-act">' + spinRow() + '</div>';
-      b.querySelector('#ix-lo').onclick = function () { api('logoutall', {}).then(function (j) { if (j.ok) { S.csrf = j.csrf; toast('Every other device is logged out.'); drawDevices(); } else toast(j.error); }); };
+      b.innerHTML = '<div id="ix-devsum"></div><div id="ix-devl">' + spinRow() + '</div><div class="ix-sect">Recent Activity</div><div id="ix-act">' + spinRow() + '</div>';
+      var devRow = function (x) {
+        var phone = /Android|iOS/.test(x.who);
+        return '<div class="ix-dev"><span class="ix-dev-i">' + svg(phone ? ICON.device : ICON.desktop) + '</span><div class="ix-dev-b"><b>' + esc(x.who || 'Unknown Browser') + (x.me ? ' <span class="ix-pill good">This Device</span>' : '') + '</b>' +
+          '<small>' + esc(x.ip || 'Unknown address') + ' · logged in ' + esc(ago(x.t)) + '</small></div>' + (x.me ? '' : '<button type="button" class="ix-btn" data-rev="' + esc(x.id) + '">Log Out</button>') + '</div>';
+      };
       api('activity').then(function (j) {
         var dl = b.querySelector('#ix-devl'), al = b.querySelector('#ix-act'); if (!dl) return;
         if (!j || !j.ok) { dl.innerHTML = al.innerHTML = '<p class="ix-err">' + esc((j && j.error) || 'Could not load.') + '</p>'; return; }
-        dl.innerHTML = j.sessions.length ? '<div class="ix-devs">' + j.sessions.map(function (x) {
-          var phone = /Android|iOS/.test(x.who);
-          return '<div class="ix-dev"><span class="ix-dev-i">' + svg(phone ? ICON.device : ICON.desktop) + '</span><div class="ix-dev-b"><b>' + esc(x.who || 'Unknown Browser') + (x.me ? ' <span class="ix-pill good">This Device</span>' : '') + '</b>' +
-            '<small>' + esc(x.ip || 'Unknown address') + ' · logged in ' + esc(ago(x.t)) + '</small></div>' + (x.me ? '' : '<button type="button" class="ix-btn" data-rev="' + esc(x.id) + '">Log Out</button>') + '</div>'; }).join('') + '</div>'
-          : '<div class="ix-empty"><b>Nothing Recorded Yet</b><p>Logins from now on are listed here. Logins made before this version are not.</p></div>';
+        var mine = j.sessions.filter(function (x) { return x.me; }), others = j.sessions.filter(function (x) { return !x.me; }), trN = (st.ap.trusted || []).length;
+        b.querySelector('#ix-devsum').innerHTML = ecCard('ix-row1', ICON.users, j.sessions.length + (j.sessions.length === 1 ? ' Login' : ' Logins') + ' · ' + trN + ' Trusted ' + (trN === 1 ? 'Browser' : 'Browsers'),
+          'Lost a phone or used a shared computer? End every other login in one press (hold the button).',
+          '<button type="button" class="ix-btn danger" data-ix="logout">Log Out Here</button><button type="button" class="ix-btn pri" id="ix-lo" data-hold' + (others.length ? '' : ' disabled') + '>Log Out Other Devices</button>');
+        b.querySelector('#ix-lo').onclick = function () { api('logoutall', {}).then(function (k) { if (k.ok) { S.csrf = k.csrf; toast('Every other device is logged out.'); drawDevices(); } else toast(k.error); }); };
+        dl.innerHTML = (mine.length ? '<div class="ix-sect">This Device</div><div class="ix-devs">' + mine.map(devRow).join('') + '</div>' : '') +
+          '<div class="ix-sect">Other Logins</div>' + (others.length ? '<div class="ix-devs">' + others.map(devRow).join('') + '</div>'
+          : '<div class="ix-empty"><b>' + (j.sessions.length ? 'No Other Logins' : 'Nothing Recorded Yet') + '</b><p>' + (j.sessions.length ? 'You are logged in on this device only.' : 'Logins from now on are listed here. Logins made before this version are not.') + '</p></div>');
         dl.querySelectorAll('[data-rev]').forEach(function (x) { x.onclick = function () {
           x.disabled = true; api('session_revoke', { id: x.dataset.rev }).then(function (k) { toast(k.ok ? 'That device is logged out.' : (k.error || 'Could not log it out.')); drawDevices(); }); }; });
         var rows = j.events.filter(function (e) { return LOGSEC[e.ev]; }).map(actRow);   // only the security events here; everything else is in Logs > Activity
-        al.innerHTML = rows.length ? '<div class="ix-checks">' + rows.slice(0, 15).join('') + '</div>' + (rows.length > 15 ? '<div class="ix-row" style="margin-top:12px"><button type="button" class="ix-btn" id="ix-actmore">Show ' + (rows.length - 15) + ' More</button></div>' : '')
+        al.innerHTML = rows.length ? '<div class="ix-checks">' + rows.slice(0, 6).join('') + '</div>' + (rows.length > 6 ? '<div class="ix-row" style="margin-top:12px"><button type="button" class="ix-btn" id="ix-actmore">Show ' + (rows.length - 6) + ' More</button></div>' : '')
           : '<div class="ix-empty"><b>No Activity Yet</b><p>Logins, wrong passwords and security changes appear here.</p></div>';
         var more = al.querySelector('#ix-actmore'); if (more) more.onclick = function () { al.querySelector('.ix-checks').innerHTML = rows.join(''); more.remove(); };
       }).catch(function () { var dl = b.querySelector('#ix-devl'); if (dl) dl.innerHTML = b.querySelector('#ix-act').innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });

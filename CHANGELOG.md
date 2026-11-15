@@ -17,6 +17,18 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.79.12 | Messages are now Alerts with the bell in the bar, the same Logs list on every device, Hide the Bar While Scrolling and Show Widgets are per device (a phone starts with no widgets), and the CI fix |
+| 1.79.11 | Home on an iPhone: the bar floats below the status bar and the clock starts below it; the wallpaper refresh button moves to the bottom left; disabled main buttons look the same on every page |
+| 1.79.10 | A floating rounded top bar with a Rounded Bar switch, the theme button is only its icon, the Files storage limit sits at the right, and Save Settings is never dimmed |
+| 1.79.9 | Backup & Restore shows one list of places for automatic backups, messages wear the colour of the page they came from and have an Open Logs button, one pencil icon everywhere, and a typed storage limit in Files |
+| 1.79.8 | Security Devices is one clear screen, a small ? above the bell opens the keyboard shortcuts, Telegram and Bookmarks cards are slim rows, and the SVG converter no longer parses SVG text into the page |
+| 1.79.7 | Settings cards with one control are slim rows, Security Overview sorts what to do first, Log Out in every gear menu, a ? button for the shortcuts, and closer shields on private tabs |
+| 1.79.6 | The Cloud Backup card starts folded and shrinks to a short list with Edit, a held Disconnect button, and a refused delete is now reported |
+| 1.79.5 | Cloud Backup can send to an S3 bucket, and Restore From Cloud brings a copy back; every failed request now answers in one shape; the big page scripts are cut into labelled parts |
+| 1.79.3 | Box Headline Color moved from Edit Tab into each box |
+| 1.79.2 | Edit Tab is one page with a preview on top; tab bar gaps fixed; a divider under the Links tabs; Telegram Login Approval |
+| 1.79.1 | The gear opens Edit This Page, the page's Settings and Main Settings; Only Me is now Hide From Visitors; one-column Settings forms on a phone |
+| 1.79.0 | Clear the Activity log, a Cleanup section, turn Telegram, Tasks, Cards, Files and Tools off for real, a live countdown, an encryption step in first setup, and fixes for Add Your First Card and the logo message |
 | 1.78.2 | The domain and uptime watch is removed completely (code, schedule, backups and Telegram status); the optional update address stays |
 | 1.78.1 | Settings: Data Protection and Telegram Setup in the Sign-In style, Two-Step scan side by side, Look tab renamed; smoother pages, folds and hovers everywhere |
 | 1.78.0 | Settings: Sign-In boxes redesigned, Look and Bar in one tab, a clearer Telegram Setup, click-to-copy commands, an Activity log of what was done; Start Here and Domains and Uptime are gone |
@@ -155,6 +167,218 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.79.12
+
+### Changed
+
+- **Alerts:** Messages is now called Alerts. The "This tab, newest first" line is gone. The list has boxed **Logs** and **Shortcuts** buttons next to Clear, so the small ? button in the corner is removed.
+- **Bell:** with the bar showing, the bell sits in the bar right before the theme button. With no bar it floats in the corner as before. With a top bar the list opens right under the bar.
+- **Logs > Notifications is shared by every device.** Each alert is sent to your site when you are logged in, so your phone and your computer show the same list, with the device named on each line. Clear empties it for all devices. Only a logged-in browser can read or clear it, and the newest 300 are kept. Alerts from Files and Cards never leave the device (they can name locked files and cards).
+- **Per device:** Hide the Bar While Scrolling and Show Widgets are now choices of each device. A phone starts with no widgets (the clock stays); turn them on in Home Settings > Widgets on that phone.
+- **Home:** the wallpaper refresh button sits first, with the credit to its right, at the bottom left.
+
+### Fixed
+
+- A new library file was missing from the README list, which failed the checks on GitHub.
+
+---
+
+## 1.79.11
+
+### Fixed
+
+- **Home on an iPhone:** the floating bar sat over the status bar and hid the greeting. It now floats below the status bar, and the clock starts below the bar.
+- **Home background credit and refresh button:** with the bar shown they sit at the bottom left, so the notification bell no longer covers the refresh button.
+- **Home widgets on a phone:** when the app opened from a saved copy of the page, Home could come up without the widgets and the tasks and weather chips, until you visited another page and came back. It now asks the site who you are and brings the widgets in at once, so Home looks the same every time.
+- **Disabled main buttons:** in Info, Home, Links and the other page windows they are the same clean neutral as in Settings, not a faded accent.
+
+---
+
+## 1.79.10
+
+### Changed
+
+- **Top bar:** it floats with rounded corners on all four sides. Settings > Appearance > Rounded Bar turns that off for a flat bar across the top edge.
+- **Theme button:** only the sun or moon, white on dark and black on light, with no tile behind it.
+- **Files Settings:** the storage limit number and GB or TB sit at the right of the name, like every other row. The GB and TB list now matches the dark and light look.
+- **Save Settings:** the button in every window looks the same all the time. It no longer fades to grey until something changes.
+
+---
+
+## 1.79.9
+
+### Changed
+
+- **Backup & Restore:** the Back Up tab has one slim backup row, then one list called Automatic Backups with Reminder, Telegram and Cloud in it.
+- **Messages:** each message wears the colour of the page (or Settings) it came from, so you can see where a change happened. The list has an Open Logs button, and it closes when you press anywhere outside it.
+- **Files:** the storage limit is a number you type, with GB or TB. Leave it empty for no limit.
+- **Pencil icon:** one clean pencil with a short line is used for every Edit button.
+- **Log Out:** the icon in the Settings menu is red.
+- **Logs:** each row's tile wears the colour of its page, and the little labels (Done, Added) are plain white on dark and black on light.
+- **Theme button:** a white tile on dark and a black one on light, with only the sun or moon yellow.
+- **Top bar:** the bottom corners are rounded.
+- **Home clock:** shows seconds and ticks every second.
+- **Main buttons:** a disabled one (such as Save Settings with nothing to save) is a clean neutral instead of a muddy grey-yellow.
+- **Home Settings:** in the start page menu it wears the Home colour and icon, like every other page.
+
+### Fixed
+
+- The gap in edit mode next to the tab pencil is small again.
+
+---
+
+## 1.79.8
+
+### Changed
+
+- **Security > Devices** is one clear screen. A summary row shows how many logins and trusted browsers you have, with Log Out Here and a held Log Out Other Devices. Then come This Device, Other Logins, the recent security activity (six lines, Show More for the rest) and Trusted Browsers, with Remove All in its title.
+- **A small ? above the bell** opens the keyboard shortcuts on computers (the ? key still works). The ? button added to the bar in 1.79.7 is gone. The shortcuts window has no scroll bar beside the list.
+- **Telegram:** Delivery Time and Send Today's Tasks are slim rows.
+- **Bookmarks for Other Browsers:** the download button is on the left and the Include Private Tabs switch beside it.
+- **Edit mode:** the pen keeps a clear gap from the tab name in Links and Info.
+- **You Have Version** (What's New) has a brighter green icon.
+
+### Fixed
+
+- **Health > Server Check** no longer warns when a start page photo source failed with HTTP 5xx or a timeout less than a day ago. That is the other site being down, and the next download usually works.
+
+### Security
+
+- **SVG to PNG** in Tools reads only the first tag of the SVG as text and draws the picture through an image, so the SVG is never turned into page elements. Embedded web pages in an SVG (foreignObject) are left out.
+
+---
+
+## 1.79.7
+
+### Changed
+
+- **Settings cards with one control are slim rows.** A card with one field, one choice, one or two buttons now shows its text on the left and the control on the right. This covers Site Name, Site Logo, Time Zone, Theme, Font and Text Sizes. Cards with several controls stay cards. On a phone the row stacks again.
+- **Security Overview** is shorter. A slim header shows the score, the next best step and a button for it. The tiles are in three groups: Needs Attention, In Place and Manage.
+- **Telegram Login Approval is part of Sign-In again.** The 1.79.2 rename had made it a tab of its own. Security has four tabs again: Overview, Sign-In, Data Protection and Devices.
+- **Log Out** is the last item in the gear menu on every page, as on the start page.
+- **The Tools gear menu** shows its Tools Settings icon in the Tools colour, like the other pages.
+- **A ? button** in the bar opens the keyboard shortcuts on computers. The search box now just says Search.
+- **The shield on a private or encrypted tab** sits closer to the tab name in Links and Info.
+
+### Added
+
+- **Site Address** in General: the address of your site, with a Copy button.
+
+### Security
+
+- **SVG to PNG** in Tools removes scripts, embedded pages, event attributes and links to other files from an SVG before it draws it.
+
+---
+
+## 1.79.6
+
+### Added
+
+- **Disconnect** for Cloud Backup. Hold the button on the Cloud Backup card to drop the saved address, keys, bucket and schedule. The copies already in your folder or bucket are not touched.
+
+### Changed
+
+- **The Cloud Backup card starts folded.** It shows one line (where it goes, how often, how many copies, whether the schedule is on) and an **Expand** button. Once Cloud Backup is set up, the open card shows a short list instead of the whole form, and **Edit** opens the fields. Until it is set up, the form shows at once. The card stays open or folded as you left it.
+- **Test Connection and each backup now say when a delete was refused.** If your key may write but not delete, Test Connection says the small test file could not be removed, and a backup says how many older copies could not be removed, so copies do not pile up unseen.
+- The Bucket hint tells Backblaze B2 users that B2 keeps older versions of deleted files unless the bucket's Lifecycle Settings say Keep Only the Last Version.
+
+---
+
+## 1.79.5
+
+### Added
+
+- **Cloud Backup to an S3 bucket.** In Settings > Backup & Restore > Cloud Backup, choose **S3 Bucket** under Send To. It works with Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO and other S3-style storage. Fill in the address, region, bucket, access key and secret key, press **Test Connection**, then switch on the schedule or press **Back Up Now**. The copy is locked with your passphrase before it leaves, the secret key stays on your server, and old copies this feature made are removed after a new one arrives (nothing else in the folder is touched).
+- **Restore From Cloud.** The Cloud Backup card has a new button that lists the copies in your folder or bucket, newest first. Pick one: it is fetched still locked, the Restore steps below ask for your passphrase and open it in your browser, and you choose what to restore, exactly as with a file you chose yourself. It works for WebDAV and S3.
+
+### Changed
+
+- Switching the kind of cloud (WebDAV or S3) without typing a new password drops the saved password or secret key, so a secret meant for one kind of server is never sent to the other.
+
+### Behind the scenes
+
+- Every failed request (a 400, 401, 403, 404, 409, 500 and so on) that carries an error message now also says `ok: false`, on every page. Links and Home used to send only the message. A missing changelog file now answers 404, not 200.
+- The five biggest page scripts (the shared bar, Home, Tasks, Links and Info) are kept as labelled parts and joined into the same single file each page loads, like Settings has been since 1.74.0. Nothing runs differently.
+
+---
+
+## 1.79.3
+
+### Changed
+
+- **Box Headline Color** is now set in each box (Box Settings > Headline Color), not in Edit Tab. Each box can have its own color, and Use Default puts it back to the normal text color.
+- Tabs that already had a headline color keep it: it is copied to each of their boxes the first time the page is read, so nothing changes on screen.
+- **Edit Tab** no longer shows the color twice: the row of usual colors under Look is gone. Pick the color with the square next to the name; Use Default appears beside it once a color is set.
+- The small grey divider between tabs now shows on Info too.
+- **Edit This Page** in the gear menu wears the page's color, like the page's own Settings item.
+- **New Tab** stays on the Links tab bar while you edit, even with all 6 tabs in use; pressing it says you can have up to 6. Before, it just disappeared.
+- In Edit Tab, **Private Tab** and **Encrypted Tab** now have a shield with a check: blue for Private, green for Encrypted.
+- **Private and encrypted tabs** have a new mark: a shield with a check, blue for Private and green for Encrypted. It shows on the tab bar of Links and Info, in the Edit Tab preview and on the two rows in Edit Tab.
+- **Links can have 20 tabs**, the same as Info (it was 6).
+- **Files: drag and drop.** Drag a file or folder onto a folder, onto a folder name in the path above the list, or onto the Trash. Drag one of several picked rows to move them all. It works with a mouse; on a phone use Move in the menu.
+- **Notifications are richer.** Settings > Logs now shows what kind of thing it was (Deleted, Added, Problem and so on), where it happened (the page, the tab and the open window) and the full date with seconds. Messages name what changed: "Tab saved: Bookmarks", "Link deleted: Router page", "Folder made: Photos", "Moved: report.pdf to Docs", "Uploaded: report.pdf".
+- **Features** uses each page's own color, the one on its tab in the bar, on its page and on its tabs.
+- The Telegram status card shows the Telegram logo.
+
+---
+
+## 1.79.2
+
+### Changed
+
+- **Edit Tab** (Links and Info) is one page again, with a preview of the tab at the top: its icon, colour, name and lock. The preview follows what you type and pick. The three-step version from 1.79.1 is gone.
+- The tab bar no longer leaves a wide gap between tabs while you edit.
+- A small grey divider sits between one tab and the next on Links.
+- Edit Tab is shorter: the preview sits in the first card, the Use Default buttons only show when a colour is set, and Tab Color has a row of usual colours.
+- **Main Settings** in the gear menu is now called **Site Settings**.
+- Edit Tab: name, icon and colour are on one line, and the Tab Color row is now a row of usual colours with Use Default.
+- In the gear menu, each page's own Settings item now wears that page's icon, the same as its tab in the bar.
+- **Login Approval** is now called **Telegram Login Approval**, so it is clear it needs Telegram.
+
+---
+
+## 1.79.1
+
+### Changed
+
+- The gear icon in the bar now opens a menu: **Edit This Page**, the page's own Settings (for example Links Settings) and **Main Settings**. The separate pencil is gone. While you edit, the gear is lit.
+- Settings forms use one column on a phone, so the fields are no longer cramped.
+- **Only Me** is now called **Hide From Visitors**, with a clearer hint: "Visitors must log in first. They see nothing of this page." The saved setting is the same, so nothing needs to be set again.
+- **Edit Tab** has three steps in Info (Basics, Look, Privacy) with a preview of the tab and what each lock means; Links has few fields, so it shows everything on one page.
+- **Tab bar** (Links and Info): the pencil shows only on the tab you are on, and tapping that tab again opens Edit Tab. A line in the tab's own colour sits under it. While editing, every tab keeps room for its lock, and the tooltips read "Private: visible only when logged in" and "Encrypted: locked with your passphrase".
+- **Home Settings** matches the other pages: the title field sits at the right of its label, and its buttons look like the rest.
+- **Files:** "Suggested for You" is gone, and "Select All" is a box at the top of the list (the button stays in Grid view and on a phone). The Storage Limit is chosen from sizes only, with no typed number.
+- The **Encrypt Private Tabs** row is gone from Links and Info Settings. To encrypt a tab, open its Edit Tab window and turn on Encrypted Tab (a new private tab already starts encrypted).
+
+### Housekeeping
+
+- The old `docs/FEATURES.md` worklist is removed, and `.github/CONTRIBUTING.md` now points to `AGENTS.md` so the rules live in one place.
+
+---
+
+## 1.79.0
+
+### Added
+
+- **Settings › Logs › Activity › Clear.** Empties the list after you type your website password. One line stays that says it was cleared, so it can not be done unseen.
+- **Settings › Health › Cleanup.** Shows what the site has piled up and lets go of each kind with a held button: earlier versions beyond the newest three of each page, downloaded Home photos nothing uses, login files that ran out, and the host's error log. Nothing you made is touched.
+- **Settings › Features › Turn Off What You Do Not Use.** Telegram, Tasks, Cards, Files and Tools can be turned off for real, not only hidden: the page says it is off, its server address refuses, and Telegram's bot, reminders and backups stop. Your data stays, and turning it back on restores everything. Telegram can not be turned off while Login Approval is on, so you can not lock yourself out.
+- **A live countdown.** The Home countdown widget now counts days, hours, minutes and seconds, to an optional time you can add in its settings.
+- **First setup offers encryption.** The last step of a new site has a ticked box, "Lock my private data next", that opens the passphrase steps right after the site is made.
+- **Security › Data Protection › This Device.** One place to forget the keys this browser keeps when you tick "Keep unlocked on this device".
+
+### Fixed
+
+- **Add Your First Card** on an empty Cards page did nothing. It now opens the Holders window first (or the new card, if you have holders), like the Add Card menu entry.
+- **Site logo upload** now says what went wrong: the folder to give write permission to, or the server's answer, instead of a vague message.
+
+### Changed
+
+- The Set a Passphrase step lines Continue up with the tick box, under the right-hand field.
+- Requests and ideas that are not built yet are kept in `docs/IDEAS.md`.
 
 ---
 

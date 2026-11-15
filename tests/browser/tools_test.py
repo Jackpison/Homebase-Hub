@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Tools page (built from tools-app/), installed in a real site: the app (sections, search, favourites, recent, organise,
+"""The Tools page (built from tools-src/), installed in a real site: the app (sections, search, favourites, recent, organise,
 settings, the carry-over from the old Tools, light and dark) and every tool built so far, in a real browser, plus axe.
 1.60: the Calculators, Documents and new Utilities (C1-C34), and saved presets while logged in (R1-R9).
     python3 tests/browser/tools_test.py build/site-update-X.Y.Z.zip [build/tools-new] [--browser ...]
@@ -16,7 +16,7 @@ BROWSER = browser_name()
 if len(sys.argv) < 2: sys.exit(__doc__)
 ZIP = sys.argv[1]
 NEW = sys.argv[2] if len(sys.argv) > 2 else ''
-DATA = json.load(open(os.path.join(ROOT, 'tools-app', 'src', 'tools.json'), encoding='utf-8'))
+DATA = json.load(open(os.path.join(ROOT, 'tools-src', 'src', 'tools.json'), encoding='utf-8'))
 AXE = open(os.path.join(ROOT, 'node_modules', 'axe-core', 'axe.min.js'), encoding='utf-8').read()
 RUN = "async()=>{const r=await axe.run(document.querySelector('#root'),{resultTypes:['violations'],runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return r.violations.map(v=>v.id+' x'+v.nodes.length+' '+v.nodes[0].target.join(' '))}"
 check = Checks()
@@ -152,6 +152,9 @@ try:
         pg.fill('#root input[type=number]', '400')
         with pg.expect_download() as d: pg.get_by_role('button', name='Convert', exact=True).click()
         sv = img(open(d.value.path(), 'rb').read()); check('I15 Image Converter > SVG to PNG: code at 400 pixels wide keeps the shape and colour', sv.size == (400, 200) and sv.convert('RGB').getpixel((200, 100)) == (255, 0, 0), sv.size)
+        pg.fill('#root textarea', '<svg xmlns="http://www.w3.org/2000/svg" onload="window.__svgrun=1" width="100" height="50"><script>window.__svgrun=1</script><foreignObject width="10" height="10"><div xmlns="http://www.w3.org/1999/xhtml" onclick="window.__svgrun=1">x</div></foreignObject><rect width="100" height="50" fill="#f00"/></svg>')
+        with pg.expect_download() as d: pg.get_by_role('button', name='Convert', exact=True).click()
+        sv = img(open(d.value.path(), 'rb').read()); check('I15b Image Converter > SVG to PNG: scripts, embedded pages and event attributes in the SVG are dropped, the picture still converts', sv.convert('RGB').getpixel((200, 100)) == (255, 0, 0) and not pg.evaluate('window.__svgrun'), sv.size)
 
         open_tool('image-converter'); pg.get_by_role('button', name='Image and Base64', exact=True).click(); pg.set_input_files('#root .dropwrap input[type=file]', FIX); until(lambda: pg.input_value('#root textarea >> nth=0').startswith('data:image'), 10000)
         uri = pg.input_value('#root textarea >> nth=0')
@@ -486,6 +489,10 @@ try:
         pp.goto(U + '#/tool/qr-generator'); until(lambda: 'Log in to save' in (pp.evaluate("(document.querySelector('#root .pbar') || {}).textContent || ''")), 8000)
         check('R1 logged out: a tool offers to log in to save presets, and the server gives nothing (401)', 'Log in to save' in pp.inner_text('#root .pbar') and code == 401, code)
         check('R2 logging in works from Tools', browser_login(pp, s.base) == '')
+        pp.goto(U + '#/tool/qr-generator'); until(lambda: pp.evaluate("!!document.querySelector('#ix-bar [data-ix=account]:not([hidden])')"), 8000); pp.click('#ix-bar [data-ix=account]:visible'); until(lambda: pp.evaluate("!!document.querySelector('#ix-pop')"), 5000)
+        gm = pp.evaluate("(() => ({ t: [...document.querySelectorAll('#ix-pop .ix-pl')].map(x => x.textContent), c: [...document.querySelectorAll('#ix-pop button')].map(b => (b.querySelector('svg') || {style: {}}).style.color || ''), d: [...document.querySelectorAll('#ix-pop button.danger .ix-pl')].map(x => x.textContent) }))()")
+        check('R2b (1.79.7) the Tools gear menu: Tools Settings wears the Tools colour like the other pages, and Log Out is the last, red item', 'Tools Settings' in gm['t'] and gm['t'][-1] == 'Log Out' and gm['c'][gm['t'].index('Tools Settings')] != '' and gm['d'] == ['Log Out'], gm)
+        pp.keyboard.press('Escape')
         pp.goto(U + '#/tool/qr-generator'); until(lambda: pp.evaluate("!!document.querySelector('#root .pbar select')"), 8000)
         pp.fill('#root input[type=color] >> nth=0', '#1a3fa0'); pp.get_by_role('button', name='Save as Preset', exact=True).click()
         pp.get_by_label('Preset name').fill('Blue Code'); pp.get_by_role('button', name='Save', exact=True).click()

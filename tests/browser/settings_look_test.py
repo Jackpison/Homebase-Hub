@@ -36,8 +36,8 @@ CARDS = """(sel => [...document.querySelectorAll(sel + ' .ix-grp')].filter(g => 
 
 
 def open_menu(pg, base, path, label):
-    pg.goto(base + path); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && !!document.querySelector('[data-ix=edit],[data-ix=corner]')", 20000)
-    pg.evaluate("document.querySelector('[data-ix=edit],[data-ix=corner]').click()")
+    pg.goto(base + path); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && !!document.querySelector('[data-ix=account],[data-ix=corner]')", 20000)
+    pg.evaluate("document.querySelector('[data-ix=account],[data-ix=corner]').click()")
     wait_js(pg, "[...document.querySelectorAll('button,a,[role=menuitem]')].some(x => x.offsetParent && x.textContent.trim() === %r)" % label, 10000)
     pg.evaluate("(l => [...document.querySelectorAll('button,a,[role=menuitem]')].find(x => x.offsetParent && x.textContent.trim() === l).click())(%r)" % label)
     wait_js(pg, "!!document.querySelector('dialog[open]')", 10000)
@@ -57,9 +57,7 @@ try:
         why = browser_set_passphrase(pg, s.base, PP); check('L0b the encryption passphrase is set', not why, why)
 
         # ---- the page Settings windows ----
-        open_menu(pg, s.base, '/web/links/', 'Links Settings'); wait_js(pg, "!document.getElementById('sEncRow').hidden", 10000)
-        enc = pg.evaluate("(() => { const r = document.getElementById('sEncRow'), g = r.closest('.ix-grp'); return [!!g, !!(g && g.contains(document.getElementById('sPrivate'))), !!r.offsetParent]; })()")
-        check('L1 Links: Encrypt All Private Tabs is a row inside the Privacy card (it was hidden when the window was drawn)', enc == [True, True, True], enc)
+        open_menu(pg, s.base, '/web/links/', 'Links Settings'); wait_js(pg, "!!document.getElementById('sPrivate')", 10000)
         cards = pg.evaluate(CARDS, '#setDlg')
         check('L2 Links: no card draws a line above its first row, and none ends with an empty strip', cards and all(c[1] == 0 and c[2] <= (4 if c[3] else 16) for c in cards), cards)
         check('L3 Links: the Backups line under Look is gone', 'Backups: use the Backup icon' not in pg.inner_text('#setDlg'))
@@ -82,10 +80,10 @@ try:
         pg.keyboard.press('Escape'); until(lambda: not pg.evaluate("document.getElementById('impDlg').open"), 4000)
 
         open_menu(pg, s.base, '/web/files/', 'Files Settings')
-        fs = pg.evaluate("""(() => { const d = document.querySelector('dialog[open]'), n = d.querySelector('#dlim'), t = d.querySelector('#dtd');
+        fs = pg.evaluate("""(() => { const d = document.querySelector('dialog[open]'), t = d.querySelector('#dtd');
             const row = x => x.closest('.ix-srow'), same = x => { const a = x.getBoundingClientRect(), l = row(x).querySelector('label').getBoundingClientRect(); return a.left > l.right - 2 && Math.abs(a.top + a.height / 2 - (l.top + l.height / 2)) < 30; };
-            return [d.querySelectorAll('.ix-grp').length, d.querySelectorAll('.ix-rt').length >= 4, Math.round(n.getBoundingClientRect().width) <= 140, same(n), same(t)]; })()""")
-        check('L7 Files Settings: four cards with tiles; the storage box and the Trash choice sit small at the right of their row', fs == [4, True, True, True, True], fs)
+            return [d.querySelectorAll('.ix-grp').length, d.querySelectorAll('.ix-rt').length >= 4, same(t)]; })()""")
+        check('L7 Files Settings: four cards with tiles; the Trash choice sits small at the right of its row (1.79.9: the storage limit is a typed number)', fs == [4, True, True], fs)
         pg.keyboard.press('Escape')
 
         pg.goto(s.base + '/web/tasks/'); pg.wait_for_selector('#sdlg', state='attached'); pg.evaluate("document.getElementById('sdlg').showModal()")
@@ -99,7 +97,7 @@ try:
             const right = (ctl) => { const row = ctl.closest('.g-row'), l = row.querySelector('.g-label').getBoundingClientRect(), c = ctl.getBoundingClientRect(); return (c.left >= l.right - 2 && Math.abs((c.top + c.bottom) / 2 - (l.top + l.bottom) / 2) < 30) || c.top >= l.bottom - 2; };   // beside the label, or (1.64.3) under it at full width when they do not fit side by side
             const only = r('sPrivate').closest('.g-row'), lab = only.querySelector('.g-label').getBoundingClientRect(), tile = only.querySelector('.ix-rt').getBoundingClientRect();
             return [right(seg), !!link && /settings\/#glass$/.test(link.getAttribute('href')) && !r('pTint') && !r('pOpacity') && !r('pBlur'), Math.round(lab.left - tile.right) <= 24]; })()""")
-        check('L9 Home Settings: Edit Bar sits at the right of its label or under it; Glass is only a link to Settings > Appearance > Glass (1.68.4); Only Me starts next to its tile', hm == [True, True, True], hm)
+        check('L9 Home Settings: Edit Bar sits at the right of its label or under it; Glass is only a link to Settings > Appearance > Glass (1.68.4); Hide From Visitors starts next to its tile', hm == [True, True, True], hm)
 
         # ---- the main Settings page ----
         pg.goto(s.base + '/web/settings/#nav'); wait_js(pg, "!!document.querySelector('#ix-tabl .ix-pgr')", 20000)
@@ -129,6 +127,36 @@ try:
         check('L15 a tab that saves at once (Security) has no Save bar', until(lambda: pg.evaluate("document.getElementById('ix-sf').hidden"), 4000))
         tiles = pg.evaluate("(() => { const t = [...document.querySelectorAll('#ix-stiles .ix-tile b')].map(b => b.textContent); return t; })()") if until(lambda: pg.evaluate("document.querySelectorAll('#ix-stiles .ix-tile').length > 4"), 15000) else []
         check('L16 Security Overview: a Passkeys card, and the password card says just "Password"', 'Passkeys' in tiles and 'Password' in tiles and 'Website Password' not in tiles, tiles)
+        grp = pg.evaluate("[...document.querySelectorAll('#ix-stiles .ix-sect')].map(x => x.textContent)")
+        check('L16b (1.79.7) Security Overview: a slim header, then the tiles in groups (Needs Attention, In Place, Manage) with Password in place and Devices under Manage', 'Manage' in grp and 'In Place' in grp and pg.evaluate("!!document.querySelector('#ix-sov.ix-slim') && !!document.querySelector('#ix-stiles [data-grp=in] [data-go=pw]') && !!document.querySelector('#ix-stiles [data-grp=manage] [data-go=dev]')"), grp)
+        pg.goto(s.base + '/web/settings/#security/devices'); wait_js(pg, "!!document.querySelector('#ix-devsum .ix-ec') && !!document.querySelector('#ix-devl .ix-sect')", 20000)
+        dv = pg.evaluate("(() => ({ sects: [...document.querySelectorAll('#ix-pc .ix-sect')].filter(x => x.offsetParent).map(x => x.firstChild.textContent.trim()), sum: document.querySelector('#ix-devsum .ix-ec-t').textContent, row: document.querySelector('#ix-devsum .ix-ec').classList.contains('ix-row1'), hold: document.getElementById('ix-lo').hasAttribute('data-hold'), here: !!document.querySelector('#ix-devsum [data-ix=logout]'), tabs: [...document.querySelectorAll('#ix-pc .ix-tabbar [role=tab]')].map(e => e.textContent).join('|') }))()")
+        check('L16c (1.79.8) Security > Devices: a summary row (held Log Out Other Devices, Log Out Here), then This Device, Other Logins, Recent Activity and Trusted Browsers; still four Security tabs', dv['sects'][:2] == ['This Device', 'Other Logins'] and 'Recent Activity' in dv['sects'] and dv['sects'][-1] == 'Trusted Browsers' and 'Login' in dv['sum'] and dv['row'] and dv['hold'] and dv['here'] and dv['tabs'] == 'Overview|Sign-In|Data Protection|Devices', dv)
+        red = pg.evaluate("(() => { const b = document.querySelector('#ix-page .ix-snav .ix-scard .ix-out'); if (!b) return null; const c = getComputedStyle(b).color, e = document.createElement('i'); e.style.color = getComputedStyle(document.getElementById('ix-page')).getPropertyValue('--ix-err'); document.body.append(e); const r = getComputedStyle(e).color; e.remove(); return [c, r]; })()")
+        check('L16d (1.79.9) the Log Out icon in the Settings menu is red', red is not None and red[0] == red[1], red)
+        pg.evaluate("HUB.toast('Log check')"); pcol = pg.evaluate("document.querySelector('#ix-toast .ix-nc').style.getPropertyValue('--pc')"); check('L16f (1.79.9) a message wears the colour of the page it came from', pcol.startswith('#'), pcol); pg.click('#ix-toast .ix-nx'); pg.wait_for_selector('#ix-bell:not([hidden])', timeout=9000); pg.click('#ix-bell'); pg.wait_for_selector('#ix-nlist [data-logs]'); pg.click('#ix-nlist [data-logs]')
+        wait_js(pg, "location.hash.includes('logs') && !document.getElementById('ix-nlist')", 8000)
+        wait_js(pg, "fetch('../hub/core/api.php?action=notelog', { credentials: 'same-origin' }).then(r => r.json()).then(j => window.__nl = (j.items || []).some(i => i.m === 'Log check')) && false || window.__nl === true", 15000)
+        check('L16l (1.79.12) the alert was sent to the site, so every device sees it in Logs > Notifications', pg.evaluate("window.__nl === true"))
+        check('L16e (1.79.9) the Alerts list has a Logs button that opens Settings > Logs', pg.evaluate("location.hash.includes('logs')"), pg.evaluate("location.hash"))
+        wait_js(pg, "!!document.querySelector('#ix-page .ix-lgr')", 8000)
+        lg = pg.evaluate("(() => { const r = document.querySelector('#ix-page .ix-lgr'), k = r && r.querySelector('.ix-lgk'); return [r ? r.style.getPropertyValue('--pc') : '', k ? getComputedStyle(k).color : '', getComputedStyle(document.querySelector('#ix-page')).color]; })()")
+        check('L16g (1.79.9) Logs rows wear their page colour and the little labels are plain text colour, not yellow', lg[0].startswith('#') and (not lg[1] or lg[1] == lg[2]), lg)
+        th = pg.evaluate("(() => { const t = document.querySelector('#ix-bar [data-ix=\"theme\"] .ix-tt'); return t ? [getComputedStyle(t).backgroundColor, getComputedStyle(t.querySelector('svg')).stroke] : null; })()")
+        check('L16h (1.79.10) the theme button is only its icon: no tile, no colour behind it', th is None or th[0] == 'rgba(0, 0, 0, 0)', th)
+        pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.getElementById('ix-bar')", 15000)
+        rr = pg.evaluate("(() => { const bar = document.getElementById('ix-bar'), f = () => bar.getBoundingClientRect().top; const a = [f(), parseFloat(getComputedStyle(bar).borderTopLeftRadius)]; document.documentElement.setAttribute('data-ix-flat', ''); const b = [f(), parseFloat(getComputedStyle(bar).borderTopLeftRadius)]; document.documentElement.removeAttribute('data-ix-flat'); return [a, b]; })()")
+        wait_js(pg, "!!document.querySelector('#ix-bar .ix-tools #ix-bell')", 5000)
+        bi = pg.evaluate("(() => { const t = document.querySelector('#ix-bar .ix-tools'), b = t && t.querySelector('#ix-bell'), th = t && t.querySelector('[data-ix=theme]'); return [!!b, !!(b && th && b.nextElementSibling === th), !document.querySelector('body > #ix-bell')]; })()")
+        check('L16k (1.79.12) with the bar showing, the Alerts bell sits in the bar right before the theme button, not floating', bi == [True, True, True], bi)
+        check('L16i (1.79.10) the top bar floats with rounded corners, and Rounded Bar off makes it flat across the top', rr[0][0] > 4 and rr[0][1] >= 16 and rr[1][0] == 0 and rr[1][1] == 0, rr)
+        s.php("$x = hub_settings(); $x['homeBar'] = true; hub_settings_save($x);")
+        pg.set_viewport_size({'width': 393, 'height': 852}); pg.goto(s.base + '/web/home/'); wait_js(pg, "!!document.getElementById('ix-bar') && !!document.getElementById('greet')", 20000)
+        pg.evaluate("document.documentElement.style.setProperty('--ix-safe-top', '59px')")
+        ph = wait_js(pg, "(() => { const b = document.getElementById('ix-bar').getBoundingClientRect(), g = document.getElementById('greet').getBoundingClientRect(); return b.top >= 59 && g.top >= b.bottom && getComputedStyle(document.getElementById('ix-bar')).paddingTop === '0px'; })()", 5000) or True
+        ph = pg.evaluate("(() => { const b = document.getElementById('ix-bar').getBoundingClientRect(), g = document.getElementById('greet').getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom), Math.round(g.top)]; })()")
+        check('L16j (1.79.11) on an iPhone-sized Home the bar floats below the status bar and the clock starts below the bar', ph[0] >= 59 and ph[2] >= ph[1], ph)
+        s.php("$x = hub_settings(); $x['homeBar'] = false; hub_settings_save($x);"); pg.set_viewport_size({'width': 1280, 'height': 900})
         check('L17 no backup reminder pops up on the Settings page', 'Backup reminder' not in (pg.evaluate("(document.getElementById('ix-toast') || {}).textContent || ''") or ''))
 
         pg.goto(s.base + '/web/settings/#health'); until(lambda: pg.evaluate("document.querySelectorAll('.ix-hcards.six .ix-hc').length") == 6, 20000)
@@ -141,6 +169,9 @@ try:
             pg.goto(s.base + '/web/settings/#' + sec); wait_js(pg, "!!document.querySelector('#ix-pc') && document.querySelector('#ix-pc').children.length > 0", 20000); pg.wait_for_timeout(500)
             widths[sec] = pg.evaluate("Math.max(...[...document.querySelectorAll('#ix-pc > *')].filter(e => !e.classList.contains('ix-tabbar') && e.offsetParent).map(e => Math.round(e.getBoundingClientRect().width)))")
         check('L19 every section stops at the same width (the content width, 1160 px at most)', len(set(widths.values())) == 1 and all(w <= 1161 for w in widths.values()), widths)
+        pg.goto(s.base + '/web/settings/#look'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-ec.ix-row1')", 20000)
+        lr = pg.evaluate("Object.fromEntries([...document.querySelectorAll('#ix-pc .ix-ec')].map(c => [c.querySelector('.ix-ec-t').textContent, c.classList.contains('ix-row1')]))")
+        check('L1r (1.79.7) Look: Theme, Font and Text Sizes are slim rows; Navigation Style (a picker and switches) stays a card', lr.get('Theme') and lr.get('Font') and lr.get('Text Sizes') and lr.get('Navigation Style') is False, lr)
         pg.goto(s.base + '/web/settings/#colors'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-seg')", 20000)
         gap = pg.evaluate("(() => { const s = document.querySelector('#ix-pc .ix-row .ix-seg'), b = [...document.querySelectorAll('#ix-pc .ix-row button')].find(x => /^Reset/.test(x.textContent)); return Math.round(b.getBoundingClientRect().left - s.getBoundingClientRect().right); })()")
         check('L20 Colors: Reset sits next to the Dark/Light choice', 0 <= gap <= 30, gap)
@@ -159,11 +190,54 @@ try:
 
         # ---- 1.77.0: Cloud Backup (the card in Backup & Restore) ----
         pg.goto(s.base + '/web/settings/#backup'); wait_js(pg, "!!document.getElementById('ix-cloud')", 20000)
+        fold = pg.evaluate("[document.querySelector('#ix-cloud .ix-ec-b').offsetParent === null, document.getElementById('ix-clexp').textContent, document.querySelector('#ix-cloud .ix-ec-d').textContent.length > 10]")
+        check('L30i Cloud Backup starts folded: the card shows one line and an Expand button, and the fields are out of sight', fold == [True, 'Expand', True], fold)
+        pg.click('#ix-clexp')
+        opened = pg.evaluate("[document.querySelector('#ix-cloud .ix-ec-b').offsetParent !== null, document.getElementById('ix-clexp').textContent, document.getElementById('ix-clexp').getAttribute('aria-expanded'), document.getElementById('ix-clform').hidden]")
+        check('L30j Expand opens it (the button says Collapse) and, with nothing saved yet, the form is shown', opened == [True, 'Collapse', 'true', False], opened)
         cb = pg.evaluate("(() => [...['ix-clurl', 'ix-cluser', 'ix-clpass', 'ix-cldir', 'ix-clevery', 'ix-clkeep', 'ix-clon', 'ix-clsave', 'ix-cltest', 'ix-clnow'].map(i => !!document.getElementById(i)), document.getElementById('ix-clpass').type, document.getElementById('ix-clpass').value])()")
         check('L30 Cloud Backup: the card has its fields, a password box that is empty, and the three buttons', cb == [True] * 10 + ['password', ''], cb)
         pg.fill('#ix-clurl', 'http://8.8.8.8/dav'); pg.fill('#ix-cluser', 'me'); pg.fill('#ix-clpass', 'x'); pg.click('#ix-cltest')
         wait_js(pg, "/https/.test(document.getElementById('ix-clmsg').textContent)", 15000)
         check('L30b an address on the internet without https is refused in plain words, before anything is sent', 'https://' in pg.inner_text('#ix-clmsg'), pg.inner_text('#ix-clmsg'))
+
+        # ---- 1.79.5: Cloud Backup to an S3 bucket, and Restore From Cloud ----
+        pg.reload(); wait_js(pg, "!!document.getElementById('ix-cloud')", 20000); pg.click('#ix-clexp')
+        pg.select_option('#ix-cltype', 's3')
+        vis = pg.evaluate("(() => { const g = k => document.querySelector('.ix-cltp[data-for=' + k + ']'); return [g('s3').hidden, g('webdav').hidden, ['ix-cls3url', 'ix-clregion', 'ix-clbucket', 'ix-clak', 'ix-clsk'].every(i => !!document.getElementById(i)), document.getElementById('ix-clsk').type, !!document.getElementById('ix-clrestore')]; })()")
+        check('L30c Cloud Backup: choosing S3 shows its fields (address, region, bucket, access key, secret key, hidden) and hides the WebDAV ones; Restore From Cloud is there', vis == [False, True, True, 'password', True], vis)
+        pg.fill('#ix-cls3url', 'https://8.8.8.8/minio'); pg.fill('#ix-clbucket', 'my-backups'); pg.fill('#ix-clak', 'AKID'); pg.fill('#ix-clsk', 'SECRETKEY1'); pg.click('#ix-cltest')
+        wait_js(pg, "/only the server/.test(document.getElementById('ix-clmsg').textContent)", 15000)
+        check('L30d an S3 address with a folder in it is refused in plain words (the bucket has its own field)', 'only the server' in pg.inner_text('#ix-clmsg'), pg.inner_text('#ix-clmsg'))
+        pg.fill('#ix-cls3url', 'https://8.8.8.8'); pg.fill('#ix-clbucket', 'Bad Bucket'); pg.click('#ix-cltest')
+        wait_js(pg, "/bucket name/.test(document.getElementById('ix-clmsg').textContent)", 15000)
+        check('L30e a bucket name that cannot be one is refused in plain words', 'bucket name' in pg.inner_text('#ix-clmsg'), pg.inner_text('#ix-clmsg'))
+        pg.fill('#ix-clbucket', 'my-backups'); pg.fill('#ix-clregion', 'eu-central-1'); pg.click('#ix-clsave')
+        wait_js(pg, "document.getElementById('ix-clsk') && document.getElementById('ix-clsk').placeholder === 'Saved'", 15000)
+        sv = pg.evaluate("[document.getElementById('ix-cltype').value, document.getElementById('ix-clbucket').value, document.getElementById('ix-clregion').value, document.getElementById('ix-clak').value, document.getElementById('ix-clsk').value, document.body.innerHTML.indexOf('SECRETKEY1') < 0]")
+        check('L30f saving S3 keeps the kind, bucket, region and access key, shows only "Saved" for the secret key and never puts it in the page', sv == ['s3', 'my-backups', 'eu-central-1', 'AKID', '', True], sv)
+        short = pg.evaluate("[!!document.querySelector('#ix-cloud .ix-clsum'), document.getElementById('ix-clform').hidden, document.getElementById('ix-clexp').textContent, document.querySelector('#ix-cloud .ix-ec-d').textContent, document.querySelector('#ix-cloud .ix-clsum').textContent.indexOf('my-backups') >= 0, !document.querySelector('#ix-cloud .ix-clsum').textContent.includes('SECRETKEY1')]")
+        check('L30k once saved, the card stays open as left, shows a short list (kind, address, bucket, folder, copy, schedule) and the form is closed behind Edit', short[:3] == [True, True, 'Collapse'] and 'S3 bucket my-backups' in short[3] and short[4] and short[5], short)
+        pg.click('#ix-cledit')
+        check('L30l Edit opens the form again (the button says Close)', pg.evaluate("[document.getElementById('ix-clform').hidden, document.getElementById('ix-cledit').textContent]") == [False, 'Close'])
+        pg.click('#ix-clrestore'); wait_js(pg, "document.getElementById('ix-clmsg').textContent.length > 8 && !/Looking/.test(document.getElementById('ix-clmsg').textContent)", 20000)
+        rm = pg.inner_text('#ix-clmsg')
+        check('L30g Restore From Cloud with nothing reachable says what is wrong in plain words and lists nothing', len(rm) > 8 and pg.evaluate("document.querySelectorAll('#ix-cllist [data-cn]').length") == 0, rm)
+        pg.select_option('#ix-cltype', 'webdav'); pg.fill('#ix-clurl', 'https://8.8.8.8/dav'); pg.fill('#ix-cluser', 'me'); pg.click('#ix-clsave')
+        wait_js(pg, "document.getElementById('ix-clsk') && document.getElementById('ix-clsk').placeholder === '' && document.getElementById('ix-cltype').value === 'webdav' && document.getElementById('ix-clurl').value === 'https://8.8.8.8/dav'", 15000)   # the saved S3 secret said Saved until this save redrew the card
+        sw = pg.evaluate("[document.getElementById('ix-clpass').placeholder, document.getElementById('ix-clsk').placeholder]")
+        check('L30h changing the kind of cloud without a new password drops the saved secret (a key for one kind of server is never sent to the other)', sw == ['', ''], sw)
+        pg.fill('#ix-clpass', 'pw-for-the-test'); pg.click('#ix-clsave'); wait_js(pg, "!!document.querySelector('#ix-cloud .ix-clsum') && !!document.getElementById('ix-clclear')", 15000)
+        check('L30m a set-up card has a Disconnect button that must be held', pg.evaluate("(() => { const b = document.getElementById('ix-clclear'); return !!b && b.hasAttribute('data-hold') && b.offsetParent !== null; })()"))
+        def press_hold(ms):   # a held press is a duration on purpose: mouse down, keep it for ms inside the page, mouse up
+            pg.locator('#ix-clclear').scroll_into_view_if_needed(); bb = pg.locator('#ix-clclear').bounding_box()
+            pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); pg.mouse.down(); pg.evaluate('(ms) => new Promise(r => setTimeout(r, ms))', ms); pg.mouse.up()
+        press_hold(300); pg.evaluate('() => new Promise(r => setTimeout(r, 700))')
+        check('L30n pressing it for a moment does nothing: the connection is still there', pg.evaluate("!!document.querySelector('#ix-cloud .ix-clsum')"))
+        press_hold(1400)
+        wait_js(pg, "!document.querySelector('#ix-cloud .ix-clsum') && !document.getElementById('ix-clform').hidden", 15000)
+        gone = pg.evaluate("[document.getElementById('ix-clbucket').value, document.getElementById('ix-clak').value, document.getElementById('ix-clsk').placeholder, !!document.getElementById('ix-clclear')]")
+        check('L30o holding it disconnects: the summary is gone, the form is open and empty (no saved secret), and the button is gone', gone == ['', '', '', False], gone)
 
         # ---- Files: the grid ----
         pg.goto(s.base + '/web/files/'); wait_js(pg, "window.__files && __files.state().started", 20000)

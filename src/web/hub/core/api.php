@@ -416,6 +416,14 @@ case 'settings':
     if ($changed) hub_act('settings', implode(', ', $changed));   // which settings, never their values
     hub_json(200, ['ok' => true, 'state' => array_merge(hub_public_state(), ['siteName' => $s['siteName']])]);
 
+case 'features_off':   // (1.79.0) Settings > Features: {off: ['telegram', 'files', ...]} turns those off for real; the rest stay on
+    need_post(); need_admin();
+    $off = hub_clean_off(body()['off'] ?? []);
+    if (in_array('telegram', $off, true)) { require_once __DIR__ . '/lib/approval.php'; if (ap_on()) hub_json(400, ['ok' => false, 'error' => 'Telegram Login Approval uses Telegram. Turn it off first (Security, Sign-In), or you could not log in.']); }
+    hub_settings_update(function ($s) use ($off) { $s['off'] = $off; return $s; });
+    hub_act('features', $off ? 'off: ' . implode(', ', $off) : 'all on');
+    hub_json(200, ['ok' => true, 'state' => hub_public_state()]);
+
 case 'logo':   // POST {data: "data:image/png;base64,..."} sets the site logo; POST {remove: true} removes it
     need_post(); need_admin();
     $b = body(1); $s = hub_settings();
@@ -428,7 +436,7 @@ case 'logo':   // POST {data: "data:image/png;base64,..."} sets the site logo; P
         if ($ext === '' || strlen($bin) > 400000) hub_json(400, ['ok' => false, 'error' => 'That image is not usable (max 400 KB).']);
         if (!is_dir($dir)) @mkdir($dir, 0755, true);
         $path = HUB_LAYOUT_HERE['media'] . '/brand/logo-' . dechex(time()) . bin2hex(random_bytes(2)) . '.' . $ext;
-        if (!hub_write(HUB_PUBLIC . '/' . $path, $bin)) hub_json(500, ['ok' => false, 'error' => 'Could not save the logo (check folder permissions).']);
+        if (!hub_write(HUB_PUBLIC . '/' . $path, $bin)) hub_json(500, ['ok' => false, 'error' => 'Could not save the logo. PHP cannot write to ' . HUB_LAYOUT_HERE['media'] . '/brand: give that folder write permission (755, or 775) in your hosting file manager.']);
     }
     foreach (glob($dir . '/logo-*') ?: [] as $f) if ($path === '' || basename($f) !== basename($path)) @unlink($f);   // old logos, only now
     hub_settings_update(function ($s) use ($path) { $s['logo'] = $path; return $s; });
@@ -489,9 +497,9 @@ case 'diag':   // Settings > Server check
     $add('GD (image resizing)', extension_loaded('gd'), extension_loaded('gd') ? 'Available.' : 'Missing; start page photos are saved without shrinking.');
     $ml = trim((string)ini_get('memory_limit')); $mlb = $ml === '-1' ? PHP_INT_MAX : (int)$ml * (['g' => 1 << 30, 'm' => 1 << 20, 'k' => 1 << 10][strtolower(substr($ml, -1))] ?? 1);
     $add('PHP memory limit', $mlb >= (192 << 20), $ml === '-1' ? 'No limit.' : $ml . ($mlb >= (192 << 20) ? '. Plenty for shrinking big start page photos.' : '. Start page photos wider than about 4500 px are saved as they are instead of being shrunk. For all of them, choose 256M for memory_limit in your hosting PHP settings.'));
-    $pool = hub_jread(hub_dir('home') . '/photos.json'); $perr = [];
-    foreach (is_array($pool['errors'] ?? null) ? $pool['errors'] : [] as $psrc => $pe) if (is_array($pe) && !empty($pe['msg']) && (int)($pe['time'] ?? 0) > time() - 7 * 86400) $perr[] = $psrc . ': ' . $pe['msg'] . ' (' . date('j M', (int)$pe['time']) . ')';
-    $add('Start page photo sources', !$perr, $perr ? 'Problems in the last 7 days: ' . implode('; ', array_slice($perr, 0, 4)) . '.' : (is_array($pool) ? 'No download problems in the last 7 days.' : 'Nothing downloaded yet.'));
+    require_once __DIR__ . '/lib/health.php';
+    $pool = hub_jread(hub_dir('home') . '/photos.json'); $ph = hub_photo_sources_note(is_array($pool) ? $pool : null, time());
+    $add('Start page photo sources', $ph['ok'], $ph['text']);
     $add('Passkeys', function_exists('openssl_verify') && function_exists('openssl_pkey_get_public'), function_exists('openssl_verify') ? 'PHP\'s OpenSSL can check passkeys. They also need your site to be opened over https (or localhost).' : 'Passkeys need the OpenSSL extension in PHP, which is not on this server. Ask your host to turn it on.');
     $add('Upload limits', true, 'upload_max_filesize ' . ini_get('upload_max_filesize') . ', post_max_size ' . ini_get('post_max_size') . ' (a big backup import needs these to be larger than the file).');
     hub_json(200, ['ok' => true, 'checks' => $c]);
@@ -609,7 +617,7 @@ case 'pp_check':   // the website password, checked like a login (before the bro
 case 'changelog':   // Settings > Updates > What's New: the history of every version (docs/ is closed to browsers, so it is read here, for you only)
     need_admin(false);
     $cl = HUB_DOCS . '/CHANGELOG.md';
-    if (!is_file($cl)) hub_json(200, ['ok' => false, 'error' => 'The changelog file is not on your server (web/hub/docs/CHANGELOG.md).']);
+    if (!is_file($cl)) hub_json(404, ['ok' => false, 'error' => 'The changelog file is not on your server (web/hub/docs/CHANGELOG.md).']);
     $md = (string)file_get_contents($cl, false, null, 0, 1500000);
     if (!empty($_GET['latest'])) $md = hub_changelog_latest($md);   // Overview's "What's New": the newest version only
     hub_json(200, ['ok' => true, 'version' => HUB, 'md' => $md, 'time' => (int)filemtime($cl)]);
@@ -618,6 +626,28 @@ case 'activity':   // Settings > Security > Devices: who is logged in, and the r
     need_admin(false);
     require_once __DIR__ . '/lib/activity.php';
     hub_json(200, ['ok' => true, 'now' => time(), 'sessions' => act_sessions(), 'events' => array_reverse(hub_jread(act_file()) ?? [])]);
+
+case 'activity_clear':   // (1.79.0) Logs > Activity > Clear: empties the list; needs the website password
+    need_post(); need_admin();
+    require_once __DIR__ . '/lib/activity.php';
+    need_password((string)(body()['password'] ?? ''));
+    hub_json(200, ['ok' => true, 'cleared' => act_clear()]);
+
+case 'notelog':   // (1.79.12) Logs > Notifications: the messages every device showed
+    need_admin(false);
+    require_once __DIR__ . '/lib/notelog.php';
+    hub_json(200, ['ok' => true, 'items' => nl_list()]);
+
+case 'notelog_add':   // a logged-in browser sends the messages it showed ({items: [...]}, at most 50)
+    need_post(); need_admin();
+    require_once __DIR__ . '/lib/notelog.php';
+    $nli = body()['items'] ?? [];
+    hub_json(200, ['ok' => true, 'added' => nl_add(is_array($nli) ? $nli : [])]);
+
+case 'notelog_clear':   // Logs > Notifications > Clear for every device
+    need_post(); need_admin();
+    require_once __DIR__ . '/lib/notelog.php';
+    hub_json(200, ['ok' => true, 'cleared' => nl_clear()]);
 
 case 'session_revoke':   // log out one device from the list ({id}); the one you are using is "Log Out Here"
     need_post(); need_admin();
@@ -744,6 +774,22 @@ case 'sv_save':   // {vault, prev, password}: the browser wrapped the key with t
     if ($why !== '') hub_json(500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']);
     hub_json(200, ['ok' => true]);
 
+/* ---- Health > Cleanup (1.79.0): what can be let go, and letting it go ---- */
+case 'cleanup':
+    need_admin(false);
+    require_once __DIR__ . '/lib/cleanup.php';
+    hub_json(200, ['ok' => true, 'keep' => CU_KEEP, 'items' => cu_scan()]);
+
+case 'cleanup_run':
+    need_post(); need_admin();
+    require_once __DIR__ . '/lib/cleanup.php';
+    $kind = (string)(body()['kind'] ?? '');
+    if (!in_array($kind, CU_KINDS, true)) hub_json(400, ['ok' => false, 'error' => 'Nothing to clean there.']);
+    @set_time_limit(60);
+    $r = cu_run($kind);
+    hub_act('cleanup', $kind . ': ' . $r['count'] . ' files');
+    hub_json(200, ['ok' => true] + $r + ['items' => cu_scan()]);
+
 /* ---- Health ---- */
 case 'health':
     need_admin(false);
@@ -784,19 +830,53 @@ case 'cloud_save':
     need_post(); need_admin();
     require_once __DIR__ . '/lib/cloud.php';
     $b = body(); $d = cl_load();
+    $type = in_array((string)($b['type'] ?? $d['type']), ['webdav', 's3'], true) ? (string)($b['type'] ?? $d['type']) : 'webdav';
     $url = trim((string)($b['url'] ?? $d['url']));
-    if ($url !== '') { [, $why] = cl_url_check($url); if ($why !== '') hub_json(400, ['ok' => false, 'error' => $why]); }
+    if ($url !== '') { [, $why] = $type === 's3' ? cl_s3_endpoint_check($url) : cl_url_check($url); if ($why !== '') hub_json(400, ['ok' => false, 'error' => $why]); }
     $dir = trim((string)($b['dir'] ?? $d['dir']));
-    if (cl_dir_parts($dir) === null) hub_json(400, ['ok' => false, 'error' => 'The folder name can use letters, numbers, spaces and . _ - ( ) only, up to three levels.']);
+    if (cl_dir_parts($dir) === null) hub_json(400, ['ok' => false, 'error' => cl_dir_problem($dir)]);
+    $region = trim((string)($b['region'] ?? $d['region'])); $bucket = trim((string)($b['bucket'] ?? $d['bucket']));
+    if ($type === 's3') {
+        if ($region === '' || !cl_region_ok($region)) hub_json(400, ['ok' => false, 'error' => 'The region looks like us-east-1 or eu-central-1 (letters, numbers and hyphens).']);
+        if ($bucket !== '' && !cl_bucket_ok($bucket)) hub_json(400, ['ok' => false, 'error' => 'The bucket name can use lower-case letters, numbers, dots and hyphens only (3 to 63 characters).']);
+    }
     if (!empty($b['on']) && !bk_key()) hub_json(400, ['ok' => false, 'error' => 'Cloud Backup is always encrypted: set an encryption passphrase first (Settings, Security, Encryption).'] + cl_view($d));
-    $d['url'] = $url; $d['dir'] = $dir; $d['user'] = substr(trim((string)($b['user'] ?? $d['user'])), 0, 200);
-    if (isset($b['pass']) && $b['pass'] !== '') $d['pass'] = substr((string)$b['pass'], 0, 400);
+    $newPass = isset($b['pass']) && $b['pass'] !== '';
+    if ($type !== $d['type'] && !$newPass) { $d['pass'] = ''; $d['user'] = ''; $d['on'] = false; }   // the secret of one kind of server is never sent to the other kind
+    $d['type'] = $type; $d['url'] = $url; $d['dir'] = $dir; $d['region'] = $region !== '' ? $region : 'us-east-1'; $d['bucket'] = $bucket;
+    if (isset($b['user'])) $d['user'] = substr(trim((string)$b['user']), 0, 200);
+    if ($newPass) $d['pass'] = substr((string)$b['pass'], 0, 400);
     if (!empty($b['clearPass'])) { $d['pass'] = ''; $d['on'] = false; }
-    $d['on'] = !empty($b['on']) && $d['url'] !== '' && $d['user'] !== '' && $d['pass'] !== '';
+    $d['on'] = !empty($b['on']) && $d['url'] !== '' && $d['user'] !== '' && $d['pass'] !== '' && ($type !== 's3' || $d['bucket'] !== '');
     $d['every'] = in_array((int)($b['every'] ?? $d['every']), [1, 3, 7], true) ? (int)($b['every'] ?? $d['every']) : 1;
     $d['keep'] = max(1, min(CL_KEEP_MAX, (int)($b['keep'] ?? $d['keep'])));
     if (!cl_save($d)) hub_json(500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']);
     hub_json(200, cl_view($d));
+
+case 'cloud_clear':   // Disconnect (1.79.6)
+    need_post(); need_admin();
+    require_once __DIR__ . '/lib/cloud.php';
+    if (!cl_forget()) hub_json(500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']);
+    hub_json(200, cl_view(cl_load()) + ['message' => 'Disconnected. The copies already in the cloud were not touched.']);
+
+case 'cloud_list':   // Restore from Cloud (1.79.5): the copies in the saved folder or bucket
+    need_admin(false);
+    require_once __DIR__ . '/lib/cloud.php';
+    [$ok, $why, $copies] = cl_copies();
+    if (!$ok) hub_json(400, ['ok' => false, 'error' => $why]);
+    hub_json(200, ['ok' => true, 'copies' => $copies]);
+
+case 'cloud_fetch':   // one copy, still encrypted, to the browser: Import asks for the passphrase there and opens it
+    need_admin(false);
+    require_once __DIR__ . '/lib/cloud.php';
+    [$ok, $got] = cl_fetch_copy((string)($_GET['name'] ?? ''));
+    if (!$ok) hub_json(400, ['ok' => false, 'error' => $got]);
+    $size = (int)filesize($got);   // nosemgrep: php.lang.security.injection.tainted-filename.tainted-filename -- $got is our own temp file made by cl_fetch_copy; the name from the browser only picks a listed copy
+    header('Content-Type: application/json; charset=utf-8'); header('Content-Length: ' . $size); header('Cache-Control: no-store'); header('X-Content-Type-Options: nosniff');
+    $fh = @fopen($got, 'rb');   // nosemgrep: php.lang.security.injection.tainted-filename.tainted-filename -- $got is our own temp file made by cl_fetch_copy; the name from the browser only picks a listed copy
+    if ($fh) { while (!feof($fh)) { echo fread($fh, 262144); } fclose($fh); }   // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- the encrypted backup as application/json with nosniff, never shown as a page
+    @unlink($got);   // nosemgrep: php.lang.security.injection.tainted-filename.tainted-filename -- $got is our own temp file made by cl_fetch_copy; the name from the browser only picks a listed copy
+    exit;
 
 case 'cloud_test':
 case 'cloud_run':

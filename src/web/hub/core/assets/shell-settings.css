@@ -563,7 +563,6 @@ html[data-ix-bar][data-ix-nav="dock"] #ix-page .ix-sf{bottom:calc(var(--ix-dock)
 #ix-page .ix-how .ix-steps{display:block;padding:0;margin:10px 0 0}
 @media (max-width:600px){#ix-page .ix-ec .ix-seg{display:flex;width:100%;flex-wrap:nowrap}#ix-page .ix-ec .ix-seg button{flex:1;padding:10px 4px;font-size:13px;white-space:nowrap}}
 /* (1.61.0) Backup: one big button, and what to include folded away */
-#ix-page .ix-btn.ix-big{height:52px;padding:0 28px;font-size:16px}
 #ix-page .ix-more#ix-choose{margin:14px 0}
 #ix-page .ix-more#ix-choose>.ix-tg:first-of-type{margin-top:8px}
 #ix-page .ix-h3{margin:22px 0 4px;font-size:16px}
@@ -656,7 +655,7 @@ html[data-theme="light"] #ix-page .ix-snav .ix-sp.warn{color:#8a3a06}html[data-t
 #ix-page .ix-snav .ix-scard div{flex:1;min-width:0;line-height:1.25}
 #ix-page .ix-snav .ix-scard b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ix-page .ix-snav .ix-scard small{display:block;font-size:11.5px;color:var(--ix-mu2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ix-page .ix-snav .ix-scard .ix-out{width:34px;height:34px;flex:none;margin:0;padding:0;border:0!important;border-radius:9px!important;display:grid;place-items:center;background:none;color:var(--ix-mu);cursor:pointer;transition:color .2s,background-color .2s}
+#ix-page .ix-snav .ix-scard .ix-out{width:34px;height:34px;flex:none;margin:0;padding:0;border:0!important;border-radius:9px!important;display:grid;place-items:center;background:none;color:var(--ix-err);cursor:pointer;transition:color .2s,background-color .2s}
 #ix-page .ix-snav .ix-scard .ix-out svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #ix-page .ix-snav .ix-scard .ix-out:hover,#ix-page .ix-snav .ix-scard .ix-out:focus-visible{color:var(--ix-err);background:color-mix(in srgb,var(--ix-err) 12%,transparent)}
 @media (max-width:859px){#ix-page .ix-snav .ix-shl{display:none}#ix-page .ix-snav .ix-sti{width:32px;height:32px;border-radius:9px}#ix-page .ix-snav .ix-sti svg{width:18px;height:18px}}
@@ -843,6 +842,14 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-lab{color:var(--ix-mu);font-size:13px;font-weight:600;margin:0 6px 0 0}
 #ix-page .ix-lab:not(:first-child){margin-left:14px}
 @media (max-width:760px){#ix-page .ix-fdgrid{grid-template-columns:1fr}}
+#ix-page .ix-cltp{display:contents}#ix-page .ix-cltp[hidden]{display:none}
+#ix-page #ix-cloud:not(.open) .ix-ec-b{display:none}
+#ix-page #ix-cloud .ix-ec-t{width:100%}
+#ix-page #ix-cloud .ix-clx{margin-left:auto;font-size:13px;padding:5px 14px}
+#ix-page #ix-cloud .ix-ec-h>div{flex:1;min-width:0}
+#ix-page .ix-clsum{display:grid;grid-template-columns:max-content 1fr;gap:4px 18px;margin:0 0 12px}
+#ix-page .ix-clsum dt{color:var(--ix-mu)}#ix-page .ix-clsum dd{margin:0;overflow-wrap:anywhere}
+#ix-page #ix-clform[hidden]{display:none}   /* Cloud Backup: the fields of the kind of cloud that is chosen (1.79.5) */
 #ix-page #ix-cloud .ix-row select{width:auto!important;flex:none;min-width:150px}
 #ix-page #ix-cloud .ix-row{flex-wrap:wrap}
 
@@ -933,6 +940,8 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-ec.ix-split .ix-devs{margin-bottom:14px}
 #ix-page .ix-ec.ix-split.warn{border-color:color-mix(in srgb,var(--ix-accent) 45%,var(--ix-line))}
 @media (max-width:900px){#ix-page .ix-ec.ix-split{grid-template-columns:minmax(0,1fr)}#ix-page .ix-ec.ix-split>.ix-ec-b{margin-top:14px;padding-top:0}}
+/* (1.79.1) on a phone every form field gets the full width: two narrow columns made the labels wrap and the boxes small */
+@media (max-width:600px){#ix-page .ix-ec.ix-split .ix-frm,#ix-page .ix-ec.ix-split .ix-frm:has(>.ix-fd:nth-child(4)){grid-template-columns:minmax(0,1fr)}}
 #ix-page .ix-fact>.ix-meterw:not(.on){visibility:hidden}
 /* (1.78.1) one box with numbered rows (Telegram Setup): the number, title and what to do on the left, the fields and buttons on the right */
 #ix-page .ix-srow{display:grid;grid-template-columns:minmax(260px,400px) minmax(0,1fr);gap:0 40px;align-items:start;padding:18px 0;border-top:1px solid var(--ix-line)}
@@ -947,3 +956,74 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-srow-b>:first-child{margin-top:0}
 #ix-page .ix-srow-b .ix-note:last-child{margin-bottom:0}
 @media (max-width:900px){#ix-page .ix-srow{grid-template-columns:minmax(0,1fr)}#ix-page .ix-srow-b{margin-top:12px}}
+
+/* (1.79.0) Settings > Features: the switches for turning pages off */
+#ix-page .ix-offl{display:grid;gap:4px}
+
+/* (1.79.3) a Features page tab wears the page's own color */
+#ix-page .ix-subt button[data-grp^="ft-"]::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--sc);vertical-align:1px}
+#ix-page .ix-subt button[data-grp^="ft-"][aria-selected="true"]{box-shadow:0 1px 3px rgba(0,0,0,.35),inset 0 0 0 1px color-mix(in srgb,var(--sc) 70%,transparent)}
+#ix-page .ix-hero-i.tg{background:linear-gradient(160deg,#37aee2,#1e96c8);color:#fff;box-shadow:0 8px 20px -8px rgba(34,158,217,.7)}
+#ix-page .ix-hero-i.tg svg{fill:currentColor;stroke:none;width:32px;height:32px;margin-left:-2px}
+/* (1.79.3) Notifications in Logs: the message and its detail on the left, where it happened and the full date centred, the kind on the right */
+#ix-page .ix-lgr{display:grid;grid-template-columns:auto 1fr minmax(0,1fr) 1fr;align-items:center}
+#ix-page .ix-lgt{min-width:0}
+#ix-page .ix-lgd{display:block;font-style:normal;font-size:13px;color:var(--ix-mu);margin:3px 0 0;overflow-wrap:anywhere}
+#ix-page .ix-lgm{min-width:0;position:relative;left:-27px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+#ix-page .ix-lgm small{color:var(--ix-mu);font-size:12.5px;line-height:1.4}
+#ix-page .ix-lgk{justify-self:end;min-width:74px;text-align:center;padding:2px 11px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--ix-soft);color:var(--ix-tx)}
+#ix-page .ix-lgk.bad{background:color-mix(in srgb,var(--ix-bad,#e5484d) 18%,transparent);color:var(--ix-bad,#ff8a8f)}
+@media (max-width:760px){#ix-page .ix-lgr{grid-template-columns:auto 1fr auto}#ix-page .ix-lgm{grid-column:2 / 4;grid-row:2;left:0;align-items:flex-start;text-align:left}#ix-page .ix-lgk{grid-column:3;grid-row:1}}
+
+/* (1.79.7) A card with one control is a slim row: the text on the left, the control on the right. Under 640 px it stacks again. */
+#ix-page .ix-ec.ix-row1{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 24px;padding:12px 18px;margin-bottom:10px}
+#ix-page .ix-ec.ix-row1 .ix-ec-i{width:36px;height:36px;border-radius:11px}
+#ix-page .ix-ec.ix-row1 .ix-ec-i svg{width:19px;height:19px}
+#ix-page .ix-ec.ix-row1 .ix-ec-t{font-size:16px}
+#ix-page .ix-ec.ix-row1>.ix-ec-b{margin:0;padding:0;border:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+#ix-page .ix-ec.ix-row1 .ix-ec-b>*{margin:0}
+#ix-page .ix-ec.ix-row1 .ix-ec-b input[type=text],#ix-page .ix-ec.ix-row1 .ix-ec-b select{width:min(280px,100%)}
+#ix-page .ix-ec.ix-row1 .ix-ec-b .ix-row{margin:0;flex-wrap:nowrap}
+#ix-page .ix-ec.ix-row1 .ix-logoprev{width:36px;height:36px;border-radius:10px}
+@media (max-width:640px){#ix-page .ix-ec.ix-row1{grid-template-columns:minmax(0,1fr)}#ix-page .ix-ec.ix-row1>.ix-ec-b{justify-content:flex-start}#ix-page .ix-ec.ix-row1 .ix-ec-b input[type=text],#ix-page .ix-ec.ix-row1 .ix-ec-b select{width:100%}#ix-page .ix-ec.ix-row1 .ix-ec-b .ix-row{flex-wrap:wrap}}
+
+/* (1.79.7) Security > Overview: a slim header and the tiles in three groups. */
+#ix-page .ix-hero.ix-slim{padding:14px 20px;gap:16px;margin-bottom:6px;max-width:var(--ix-cw)}
+#ix-page .ix-slim .ix-ring{width:64px;height:64px}
+#ix-page .ix-slim .ix-ring::before{inset:6px}
+#ix-page .ix-slim .ix-ring b{font-size:20px}
+#ix-page .ix-slim .ix-ring small{font-size:10px}
+#ix-page .ix-slim .ix-hero-h{font-size:17px}
+#ix-page .ix-slim .ix-hero-t p{margin-top:3px}
+#ix-page #ix-stiles .ix-sect{margin:16px 0 8px}
+#ix-page #ix-stiles .ix-tiles[data-grp=in] .ix-tile small,#ix-page #ix-stiles .ix-tiles[data-grp=manage] .ix-tile small{font-size:12.5px}
+@media (max-width:600px){#ix-page .ix-hero.ix-slim{flex-direction:row;flex-wrap:wrap;padding:14px}#ix-page .ix-slim .ix-btn{width:100%}}
+#ix-page .ix-ec.ix-row1 .ix-sub{display:block;margin-top:2px;font-size:12.5px;color:var(--ix-mu2)}
+
+/* (1.79.8) Bookmarks for Other Browsers: the download button on the left, the Include Private Tabs switch beside it. Stacks on a phone. */
+#ix-page .ix-bmrow{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;flex-wrap:wrap}
+#ix-page .ix-bmrow .ix-tg{flex:1 1 320px;max-width:460px;margin:0;padding:0;border:0}
+
+/* (1.79.8) the "You Have Version" icon: a bright green tile with a white sparkle, not a dark tile with a page */
+#ix-page .ix-clhero .ix-hero-i{background:linear-gradient(145deg,#4ade80,#16a34a);color:#fff;box-shadow:0 8px 20px -8px rgba(34,197,94,.7),inset 0 1px 0 rgba(255,255,255,.35)}
+#ix-page .ix-clhero .ix-hero-i svg{stroke:#fff;filter:drop-shadow(0 1px 0 rgba(0,0,0,.18))}
+
+/* (1.79.8) Security > Devices: a section title can carry a small button on its right (Remove All). */
+#ix-page .ix-sect .ix-sectb{margin-left:auto;padding:4px 12px;font-size:12px;text-transform:none;letter-spacing:0}
+
+/* (1.79.9) Backup & Restore > Back Up: a slim backup row, then one list of the places copies go. */
+#ix-page .ix-bkhero{padding:12px 16px;gap:12px 16px;margin-bottom:10px}
+#ix-page .ix-bkhero-i{width:38px;height:38px;border-radius:11px}
+#ix-page .ix-bkhero-t b{font-size:16px}
+#ix-page .ix-bkhero-t .ix-status{background:none;padding:0;margin:3px 0 0;font-size:12.5px;color:var(--ix-mu2)}
+#ix-page .ix-bkhero-a{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto}
+#ix-page .ix-bkinc>summary{display:none}
+#ix-page .ix-bkinc{margin-bottom:10px}
+#ix-page .ix-autob{border:1px solid var(--ix-line);border-radius:18px;background:var(--ix-s1);overflow:hidden;max-width:var(--ix-cw);margin:0 0 14px}
+#ix-page .ix-autob>div+div{border-top:1px solid var(--ix-line)}
+#ix-page .ix-autob .ix-ec,#ix-page .ix-autob .ix-ec.good,#ix-page .ix-autob .ix-rc{border:0;border-radius:0;background:none;box-shadow:none;margin:0;max-width:none}
+#ix-page .ix-autob .ix-ec.good .ix-ec-i{--tc:#22c55e}
+@media (max-width:640px){#ix-page .ix-bkhero-a{margin-left:0;width:100%}}
+
+/* (1.79.9) Logs: each row's tile wears its page's colour; the little labels are plain white on dark and black on light */
+#ix-page .ix-lgr[style*="--pc"] .ix-nt:not(.bad){background:linear-gradient(145deg,color-mix(in srgb,var(--pc) 65%,#fff),var(--pc));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px var(--pc)}

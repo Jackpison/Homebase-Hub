@@ -279,7 +279,7 @@ function rowHtml(c){
     <div class="ce">${exp}</div>
     <div class="cd">${pills(c)}</div>
     <div class="ph2">${fee} · ${exp}</div>
-    <div class="ced"><button type="button" class="rowedit" data-id="${esc(c.id)}" aria-label="Edit ${esc(c.bank)} ${esc(c.name)}" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div>
+    <div class="ced"><button type="button" class="rowedit" data-id="${esc(c.id)}" aria-label="Edit ${esc(c.bank)} ${esc(c.name)}" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 21h8M15 5l4 4M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg></button></div>
   </div>`;
 }
 const ROW_BATCH=60;let cardJob=0,statsRolled=false;   // rows drawn per frame; a newer drawing stops an older one that is still adding rows
@@ -311,7 +311,7 @@ function render(){
   const g=grouped();
   $("list").classList.toggle("grouped",g);
   const head=`<div class="row head">`+HEADS.map(([k,l,c])=>`<span class="h-${k||"d"}${c?" "+c:""}">${k?`<button class="sh" data-k="${k}" data-on="${sort.k===k?1:0}" aria-label="Sort by ${l}">${l}${sort.k===k?(sort.d===1?" ▲":" ▼"):""}</button>`:l}</span>`).join("")+`<span></span></div>`;
-  if(!list.length){$("list").innerHTML=`<div class="empty">${hasF()?"No cards match these filters. Press Clear to show them all.":`<b>No cards yet</b><span>Add the cards you carry, with their fees and dates.</span><button type="button" class="btn pri" id="firstcard">Add Your First Card</button>`}</div>`;{const b=$("firstcard");if(b)b.onclick=()=>{const t=/** @type {HTMLElement | null} */ (document.querySelector("[data-hub=toggle]"));if(t)t.click()}}return}
+  if(!list.length){$("list").innerHTML=`<div class="empty">${hasF()?"No cards match these filters. Press Clear to show them all.":`<b>No cards yet</b><span>Add the cards you carry, with their fees and dates.</span><button type="button" class="btn pri" id="firstcard">Add Your First Card</button>`}</div>`;{const b=$("firstcard");if(b)b.onclick=()=>guard(()=>{P.length?openCard(null):openHolders()})}return}
   if(!g){   // (1.64.11) a long list shows its first rows at once and adds the rest over the next frames
     const el=$("list"),rows=list.map(rowHtml),job=cardJob;
     el.innerHTML=head+rows.slice(0,ROW_BATCH).join("");
@@ -565,7 +565,7 @@ $("oreset").onclick=()=>{wo=[...DEFAULT_ORDER];drawOrder()};
 $("ocancel").onclick=()=>odlg.close();
 $("osave").onclick=()=>{ST.order=[...wo];persist();render();odlg.close()};
 
-/* page title (the icon is the site logo, set in the main Settings) */
+/* page title (the icon is the site logo, set in the Site Settings) */
 const tdlg=$("tdlg");
 function openTitle(){$("ttl").value=pageTitle();tdlg.showModal()}
 $("tcancel").onclick=()=>tdlg.close();

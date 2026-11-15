@@ -139,7 +139,7 @@ function mkBox(tabId,k,src,enc){
   src=src||{};
   // the two boxes of older pages are 0 and 1 (their drafts keep their names); every other box gets a random id
   const id=/^([0-9]|[a-f0-9]{8})$/.test(String(src.id))?String(src.id):(k<2?String(k):rid());
-  const b={key:tabId+"-"+id,id,tabId,k,w:okW(src.w),h:okH(src.h),title:"",notes:"",rev:0,saved:0,editing:false,theirs:null,el:null};
+  const b={key:tabId+"-"+id,id,tabId,k,w:okW(src.w),h:okH(src.h),hc:okColor(src.hc),title:"",notes:"",rev:0,saved:0,editing:false,theirs:null,el:null};
   intake(b,src,enc);return b;
 }
 const LAYS=["cards","doc"],okLay=v=>v==="doc"?"doc":"cards";   // how a tab is laid out: notebook cards (the default; "classic" from earlier versions is cards too) or one document
@@ -166,7 +166,7 @@ function textOn(hex){
 const findBox=key=>{for(const t of TABS)for(const b of t.boxes)if(b.key===key)return b};
 // The tabs as stored: encrypted tabs keep their ciphertext, never the decrypted text.
 const stored=(t,b)=>t.enc?{title:b.ct??b.title,notes:b.cn??b.notes}:{title:b.title,notes:b.notes};
-const plainTabs=()=>TABS.map(t=>({id:t.id,name:t.name,color:t.color,hc:t.hc,layout:t.layout,icon:t.icon,private:t.private,enc:t.enc,boxes:t.boxes.map(b=>({...stored(t,b),id:b.id,w:b.w,h:b.h,rev:b.rev,saved:b.saved}))}));
+const plainTabs=()=>TABS.map(t=>({id:t.id,name:t.name,color:t.color,hc:t.hc,layout:t.layout,icon:t.icon,private:t.private,enc:t.enc,boxes:t.boxes.map(b=>({...stored(t,b),id:b.id,w:b.w,h:b.h,hc:b.hc,rev:b.rev,saved:b.saved}))}));
 // The copy kept in this browser for instant loading. Private tabs (and everything, when the page is private)
 // are left out, so private text is never stored on the device. The icon is stored separately and only when it changes.
 let savedIcon=null;
@@ -214,7 +214,7 @@ function syncBoxes(t){
   [...bx.children].forEach(n=>{if(n.classList&&n.classList.contains("box")&&!want.has(n.dataset.key))n.remove()});
   t.boxes.forEach(b=>{
     if(!b.el||!boxNode(b)||!bx.contains(boxNode(b))){const n=buildBox(b);bx.insertBefore(n,add);fresh.push(b)}
-    const n=boxNode(b);n.dataset.w=b.w||"";n.dataset.h=b.h||"";
+    const n=boxNode(b);n.dataset.w=b.w||"";n.dataset.h=b.h||"";if(b.hc)n.style.setProperty("--hc",b.hc);else n.style.removeProperty("--hc");   // (1.79.3) each box has its own headline color
   });
   // order: each box right before the Add Box tile, in list order (only boxes that are out of place are moved)
   let prev=null;
@@ -519,7 +519,7 @@ document.addEventListener("visibilitychange",async()=>{
   lastFetch=Date.now();
   try{const had=authed;takeData(await fetchData());if(had&&!authed){setEdit(false);setStatus("You were logged out on this device.")}}catch(e){}
 }); // true once the server has answered (or is known to be unreachable)
-const sig=d=>JSON.stringify([d.rev|0,!!d.closed,d.tabs.map(t=>[t.id,t.name,t.color||"",t.hc||"",t.layout||"",!!t.private,t.boxes.map(b=>[b.id||"",b.w||"",b.h||"",b.title,b.notes,b.rev|0,b.saved|0])]),
+const sig=d=>JSON.stringify([d.rev|0,!!d.closed,d.tabs.map(t=>[t.id,t.name,t.color||"",t.hc||"",t.layout||"",!!t.private,t.boxes.map(b=>[b.id||"",b.w||"",b.h||"",b.hc||"",b.title,b.notes,b.rev|0,b.saved|0])]),
   d.page&&[d.page.title,d.page.icon,d.page.colors,!!d.page.private],d.timer]);
 // Replaces everything shown with the given data (tabs, title, icon, colors, timer).
 function applyData(d){
@@ -686,9 +686,9 @@ async function copyBox(b,btn){
 }
 
 /* tabs */
-const PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
-/* Padlock pictures: a gold padlock marks a private tab, a green safe padlock marks an encrypted one (web/hub/core/assets/brand). */
-const IMG_LOCK='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="#C98F00" stroke-width="2.4" stroke-linecap="round"/><rect x="4.5" y="10.5" width="15" height="10.5" rx="3" fill="#F7B500"/><rect x="4.5" y="10.5" width="15" height="3.2" rx="1.6" fill="#FFD25A" opacity=".55"/><circle cx="12" cy="15.2" r="1.7" fill="#5A3B00"/><rect x="11.2" y="15.9" width="1.6" height="3" rx=".8" fill="#5A3B00"/></svg>',IMG_SAFE='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="#13935A" stroke-width="2.4" stroke-linecap="round"/><rect x="4.5" y="10.5" width="15" height="10.5" rx="3" fill="#25C07D"/><rect x="4.5" y="10.5" width="15" height="3.2" rx="1.6" fill="#6EE0AC" opacity=".5"/><path d="M8.9 15.9l2.3 2.3 4-4.4" fill="none" stroke="#073D26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 21h8M15 5l4 4M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg>';
+/* Tab marks (1.79.3): a blue shield with a check marks a private tab, the same shield in green marks an encrypted one. */
+const IMG_LOCK='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4-4.9-1.9-8.1-5.6-8.1-10.4V5.4c3.1 0 5.8-1 8.1-3z" fill="#4a9bff"/><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4z" fill="#1c6fe8" opacity=".35"/><path d="M8.3 12.2l2.6 2.7 4.9-5.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',IMG_SAFE='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4-4.9-1.9-8.1-5.6-8.1-10.4V5.4c3.1 0 5.8-1 8.1-3z" fill="#2fc983"/><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4z" fill="#13935a" opacity=".35"/><path d="M8.3 12.2l2.6 2.7 4.9-5.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function renderTabs(){
   const empty=!TABS.length;
   $("closed").hidden=WAIT||!(CLOSED||(empty&&!authed));
@@ -701,8 +701,8 @@ function renderTabs(){
   $("tabs").innerHTML=TABS.map((t,i)=>{const c=tabColor(t,i),on=t.id===active,id=esc(t.id),nm=esc(t.name);
     return`<div class="tabi${on?" on":""}" role="none" data-t="${id}" style="--tc:${c};--tf:${textOn(c)}">`+
       `<button class="tab" role="tab" data-t="${id}" aria-selected="${on}">${HubTabs.iconSvg(t.icon||"doc","ti")}${nm}`+
-      (t.enc?`<span class="lk enc" title="Encrypted tab: encrypted with your passphrase">${IMG_SAFE}</span>`
-       :t.private?`<span class="lk" title="Private tab: only visible when you're logged in">${IMG_LOCK}</span>`:"")+`</button>`+
+      (t.enc?`<span class="lk enc" title="Encrypted: locked with your passphrase">${IMG_SAFE}</span>`
+       :t.private?`<span class="lk" title="Private: visible only when logged in">${IMG_LOCK}</span>`:"")+`</button>`+
       `<button class="pen" type="button" title="Edit Tab" aria-label="Edit tab ${nm}">${PEN}</button></div>`}).join("")+
     (TABS.length<MAXTAB?'<button class="tab add" data-add="1" title="Add Tab" aria-label="Add Tab">+</button>':"");
   for(const t of TABS){const m=$("panel-"+t.id);if(m){m.hidden=t.id!==active;m.style.setProperty("--tc",tabColor(t,TABS.indexOf(t)))}}
@@ -727,7 +727,7 @@ $("tabs").onclick=e=>{
   if(tabDrag.justDragged())return;
   const pen=/** @type {any} */ (e.target).closest(".pen");if(pen){guard(()=>openTabEditor(pen.parentElement.dataset.t));return}
   const b=/** @type {any} */ (e.target).closest(".tab");if(!b)return;
-  if(b.dataset.add)guard(()=>openTabEditor(null));else showTab(b.dataset.t);
+  if(b.dataset.add)guard(()=>openTabEditor(null));else if(EDIT&&b.dataset.t===active)guard(()=>openTabEditor(b.dataset.t));else showTab(b.dataset.t);
 };
 $("tabs").addEventListener("contextmenu",e=>{if(EDIT&&/** @type {any} */ (e.target).closest(".tabi"))e.preventDefault()}); // no long-press menu while editing
 const openEdits=()=>TABS.some(t=>t.boxes.some(b=>b.editing||busy.has(b.key)));
@@ -744,7 +744,7 @@ function mergeTabs(d){
     t.boxes=(Array.isArray(src.boxes)?src.boxes:[]).map((x,k)=>{
       const b=had.get(String(x&&x.id!=null?x.id:(k<2?k:"")));
       if(!b)return mkBox(t.id,k,x,t.enc);
-      b.k=k;b.w=okW(x.w);b.h=okH(x.h);if(!b.editing&&!busy.has(b.key))intake(b,x,t.enc);return b;
+      b.k=k;b.w=okW(x.w);b.h=okH(x.h);b.hc=okColor(x.hc);if(!b.editing&&!busy.has(b.key))intake(b,x,t.enc);return b;
     });
     return t;
   });
@@ -795,7 +795,7 @@ async function saveBoxList(t,list,say,done){
   const before=new Set(t.boxes.map(b=>b.id));
   if(!server){
     const pt=plainTabs(),x=pt.find(y=>y.id===t.id);
-    x.boxes=list.map(e=>{const o=x.boxes.find(b=>b.id===e.id);return o?{...o,w:e.w,h:e.h}:{id:e.restore&&e.id?e.id:rid(),title:e.restore?e.restore.title:"",notes:e.restore?e.restore.notes:"",rev:0,saved:0,w:e.w,h:e.h}});
+    x.boxes=list.map(e=>{const o=x.boxes.find(b=>b.id===e.id);return o?{...o,w:e.w,h:e.h,hc:e.hc!=null?e.hc:o.hc}:{id:e.restore&&e.id?e.id:rid(),title:e.restore?e.restore.title:"",notes:e.restore?e.restore.notes:"",rev:0,saved:0,w:e.w,h:e.h,hc:e.hc||""}});
     mergeTabs({rev:REV+1,tabs:pt});if(done)done(before);return;
   }
   try{
@@ -812,7 +812,7 @@ async function saveBoxList(t,list,say,done){
 function addBox(t){
   if(!t||t.boxes.length>=MAXBOX)return;
   guard(()=>{
-    const list=t.boxes.map(b=>({id:b.id,w:b.w,h:b.h}));list.push({id:null,w:"",h:""});
+    const list=t.boxes.map(b=>({id:b.id,w:b.w,h:b.h,hc:b.hc||""}));list.push({id:null,w:"",h:"",hc:""});
     saveBoxList(t,list,setStatus,before=>{
       const nb=t.boxes.find(b=>!before.has(b.id));if(!nb)return;
       const n=boxNode(nb);if(n)n.scrollIntoView({behavior:"smooth",block:"center"});
@@ -824,23 +824,30 @@ const bxdlg=$("bxdlg");let BX=null;
 function openBoxDlg(b){
   const t=TABS.find(x=>x.id===b.tabId);if(!t)return;
   if(b.editing){setStatus("Save or cancel this box first.");return}
-  BX={t,b,w:b.w,h:b.h,pos:t.boxes.indexOf(b),armed:false};
+  BX={t,b,w:b.w,h:b.h,hc:b.hc||"",pos:t.boxes.indexOf(b),armed:false};
   $("bxname").textContent=b.sealed?"Locked box":b.title;
   $("bxmsg").textContent="";$("bxdel").textContent="Delete Box";$("bxdel").hidden=t.boxes.length<2;bxUI();bxdlg.showModal();
 }
 function bxUI(){
   for(const [id,key] of [["bxw","w"],["bxh","h"]])document.querySelectorAll("#"+id+" .opt").forEach((/** @type {HTMLElement} */ x)=>{const on=x.dataset.v===BX[key];x.classList.toggle("on",on);x.setAttribute("aria-checked",String(on))});
   const n=BX.t.boxes.length;$("bxpos").textContent="Position "+(BX.pos+1)+" of "+n;$("bxleft").disabled=BX.pos<1;$("bxright").disabled=BX.pos>=n-1;
+  $("bxhc").value=BX.hc||"#ffffff";$("bxhcdef").disabled=!BX.hc;
+  document.querySelectorAll("#bxsw .swc").forEach((/** @type {HTMLElement} */ x)=>x.setAttribute("aria-pressed",String(!!BX.hc&&x.dataset.c===BX.hc)));
   $("bxwhint").textContent=BX.w?"":"Auto means "+(BX.t.layout==="doc"?"the full width of the page.":"half the width.");
 }
 $("bxw").addEventListener("click",e=>{const x=/** @type {any} */ (e.target).closest(".opt");if(x){BX.w=okW(x.dataset.v);bxUI()}});
 $("bxh").addEventListener("click",e=>{const x=/** @type {any} */ (e.target).closest(".opt");if(x){BX.h=okH(x.dataset.v);bxUI()}});
+// (1.79.3) The headline color of this box: a few usual colors, any color, or the normal text color
+$("bxsw").innerHTML=["#e5484d","#f5a524","#d4a72c","#3ecf8e","#2dd4bf","#3b82f6","#8b5cf6","#ec4899"].map(c=>'<button type="button" class="swc" data-c="'+c+'" style="background:'+c+'" aria-label="'+c+'" aria-pressed="false"></button>').join("");
+$("bxsw").addEventListener("click",e=>{const x=/** @type {any} */ (e.target).closest(".swc");if(x){BX.hc=x.dataset.c;bxUI()}});
+$("bxhc").addEventListener("input",()=>{BX.hc=okColor($("bxhc").value);bxUI()});
+$("bxhcdef").onclick=()=>{BX.hc="";bxUI()};
 $("bxleft").onclick=()=>{BX.pos=Math.max(0,BX.pos-1);bxUI()};
 $("bxright").onclick=()=>{BX.pos=Math.min(BX.t.boxes.length-1,BX.pos+1);bxUI()};
 $("bxcancel").onclick=()=>bxdlg.close();
 function bxList(remove){
-  const list=BX.t.boxes.filter(x=>x!==BX.b).map(x=>({id:x.id,w:x.w,h:x.h}));
-  if(!remove)list.splice(BX.pos,0,{id:BX.b.id,w:BX.w,h:BX.h});
+  const list=BX.t.boxes.filter(x=>x!==BX.b).map(x=>({id:x.id,w:x.w,h:x.h,hc:x.hc||""}));
+  if(!remove)list.splice(BX.pos,0,{id:BX.b.id,w:BX.w,h:BX.h,hc:BX.hc});
   return list;
 }
 $("bxdel").onclick=()=>{
@@ -848,13 +855,13 @@ $("bxdel").onclick=()=>{
   saveBoxList(t,bxList(true),x=>$("bxmsg").textContent=x,()=>{bxdlg.close();if(window.HUB&&HUB.undo)HUB.undo("Box deleted"+what+" (in "+(t.name||"Tab")+").",()=>undoBox(t.id,gone,at))});
 };
 // (1.62.0) Undo after a delete: what the server sent is kept for 7 seconds (a locked tab's text stays locked) and sent back as "restore"
-const rawBox=(b,enc)=>({id:b.id,w:b.w,h:b.h,title:enc?b.ct:b.title,notes:enc?b.cn:b.notes});
+const rawBox=(b,enc)=>({id:b.id,w:b.w,h:b.h,hc:b.hc||"",title:enc?b.ct:b.title,notes:enc?b.cn:b.notes});
 function undoBox(tabId,gone,at){
   const t=TABS.find(x=>x.id===tabId);
   if(!t){setStatus("That tab is gone, so the box can't come back.");return}
   if(t.boxes.length>=MAXBOX){setStatus("This tab is full, so the box can't come back.");return}
-  const list=t.boxes.map(b=>({id:b.id,w:b.w,h:b.h}));
-  list.splice(Math.min(at,list.length),0,{id:gone.id,w:gone.w,h:gone.h,restore:{title:gone.title,notes:gone.notes}});
+  const list=t.boxes.map(b=>({id:b.id,w:b.w,h:b.h,hc:b.hc||""}));
+  list.splice(Math.min(at,list.length),0,{id:gone.id,w:gone.w,h:gone.h,hc:gone.hc||"",restore:{title:gone.title,notes:gone.notes,hc:gone.hc||""}});
   guard(()=>saveBoxList(t,list,setStatus,()=>setStatus("Box is back.")));
 }
 $("bxform").addEventListener("submit",e=>{e.preventDefault();saveBoxList(BX.t,bxList(false),x=>$("bxmsg").textContent=x,()=>bxdlg.close())});
@@ -881,7 +888,7 @@ function openTabEditor(id){
   HubTabs.edit({
     isNew:!t,title:t?"Edit Tab":"New Tab",saveLabel:t?"Save Tab":"Add Tab",name:t?t.name:nextTabName(),defaultName:nextTabName(),
     color:t?t.color:freeColor(TABS.map((x,j)=>tabColor(x,j))),colorShown:tabColor({color:""},pos),colorLabel:"Tab Color",
-    hc:t?t.hc||"":"",layouts:LAYS,layout:t?t.layout:"cards",icon:t&&t.icon,iconDefault:"doc",
+    hc:null,layouts:LAYS,layout:t?t.layout:"cards",icon:t&&t.icon,iconDefault:"doc",
     priv:!!(t&&t.private),enc:!!(t&&t.enc),
     privWhy:noPw?"Create a password first (in Settings) so private tabs can be hidden from visitors.":"",encWhy,
     encOnNote:"The box titles and text are encrypted in your browser with your encryption passphrase, so the server, earlier versions and backups only hold scrambled data. The tab name isn't encrypted.",
@@ -933,23 +940,6 @@ async function convertTab(t,encrypt,say){
   return true;
 }
 
-// Locks every private tab that is still readable, in one go (the key is asked for once); earlier readable versions are then deleted
-const plainPrivate=()=>TABS.filter(t=>t.private&&!t.enc);
-function encRowUI(){HUB.encRow({row:$("sencrow"),can:CAN_ENC&&server&&locked&&PAGE.vault,priv:TABS.filter(t=>t.private).length,waiting:plainPrivate().length,total:TABS.length})}
-$("sencall").onclick=async()=>{
-  const say=x=>$("setmsg").textContent=x,todo=plainPrivate();if(!todo.length)return;
-  if(!KEY&&!(await ensureKey(say)))return;
-  if(todo.some(t=>t.boxes.some(b=>b.editing||busy.has(b.key)))){say("Save or cancel the box you are editing first.");return}
-  $("sencall").disabled=true;
-  for(const t of todo){say("Encrypting "+t.name+"…");if(!(await convertTab(t,true,say))){$("sencall").disabled=false;return}}
-  const ids=new Set(todo.map(t=>t.id));
-  const list=TABS.map((t,i)=>({id:t.id,name:t.name,color:tabColor(t,i),hc:t.hc,layout:t.layout,icon:t.icon,private:t.private||ids.has(t.id),enc:t.enc||ids.has(t.id)}));
-  saveTabsList(list,say,async()=>{
-    try{await api({action:"clear_versions"})}catch(err){}
-    $("sencall").disabled=false;encRowUI();renderGates();
-    say(todo.length===1?"1 tab encrypted. Earlier versions were deleted so no readable copy stays on the server.":todo.length+" tabs encrypted. Earlier versions were deleted so no readable copy stays on the server.");
-  });
-};
 
 /* passphrase: unlock. The passphrase is set (and removed) in Settings › Security › Encryption; this page only opens the tabs with it. */
 const uldlg=$("uldlg");let ulDone=null;
@@ -1168,7 +1158,7 @@ function renderPage(){
 const setdlg=$("setdlg");
 function openSettings(){
   $("gin").value=PAGE.title;
-  fillSettings();$("setmsg").textContent="";encRowUI();if(!setdlg.open)setdlg.showModal();
+  fillSettings();$("setmsg").textContent="";if(!setdlg.open)setdlg.showModal();
 }
 // The privacy and password parts, which change when a password is created or removed.
 function fillSettings(){

@@ -117,8 +117,11 @@ try:
         pg.fill('#ix-q', '?'); wait_js(pg, "[...document.querySelectorAll('#ix-sres .ix-r b')].some(b => b.textContent === 'Keyboard Shortcuts')", 8000)
         first = pg.evaluate("document.querySelector('#ix-sres .ix-r b').textContent")
         pg.keyboard.press('Enter'); wait_js(pg, "!!document.querySelector('#ix-dlg.open .ix-keys')", 5000)
-        check('P20 the search box says "? Shortcuts"; typing ? shows Keyboard Shortcuts first and Enter opens the list', 'Shortcuts' in ph and first == 'Keyboard Shortcuts', (ph, first))
+        check('P20 (1.79.7) the search box just says "Search"; typing ? shows Keyboard Shortcuts first and Enter opens the list', ph == 'Search' and first == 'Keyboard Shortcuts', (ph, first))
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+        pg.click('#ix-bell'); pg.click('#ix-nlist [data-keys]'); wait_js(pg, "!!document.querySelector('#ix-dlg.open .ix-keys')", 5000)
+        check('P20b (1.79.12) the Alerts list has a Shortcuts button that opens the keyboard shortcuts, and there is no floating ? button', pg.evaluate("!document.getElementById('ix-keysf') && !document.getElementById('ix-nlist')"))
+        pg.keyboard.press('Escape'); wait_js(pg, "!document.querySelector('#ix-dlg.open')", 5000)
 
         # ---- (1.65.1) Settings > Start Here (General before 1.70.0): Keyboard Shortcuts; closing that window and changing section still works ----
         pg.goto(s.base + '/web/settings/#features'); wait_js(pg, "!!document.getElementById('ix-keysb')", 20000)
@@ -201,7 +204,7 @@ try:
         pg.evaluate("document.documentElement.dataset.theme = 'dark'"); pg.wait_for_timeout(300)
         sb = pg.evaluate("(() => { const b = document.getElementById('ix-sbox'); return [!!b.querySelector('.ix-sring'), !!b.querySelector('.ix-sglow'), !!b.querySelector('.ix-spk'), getComputedStyle(b.querySelector('.ix-fbtn'), '::before').content]; })()")
         check('P41 the search is a plain field: no shining border, glow or spark, and no turning light on its filter button (shine removed in 1.74.1)', sb[:3] == [False, False, False] and sb[3] in ('none', 'normal'), sb)
-        tr = pg.evaluate("(() => { const t = document.querySelector('#ix-bar .ix-tools'), st = getComputedStyle(t); return [t.querySelectorAll('.ix-tt').length >= 3, !!t.querySelector('.ix-tdiv') && t.querySelector('.ix-tdiv').offsetWidth === 1, parseFloat(st.borderTopLeftRadius) >= 10, [...t.querySelectorAll('.ix-tt svg')].every(v => getComputedStyle(v).stroke === 'rgb(255, 255, 255)'), document.documentElement.scrollWidth <= innerWidth]; })()")
+        tr = pg.evaluate("(() => { const t = document.querySelector('#ix-bar .ix-tools'), st = getComputedStyle(t); return [t.querySelectorAll('.ix-tt').length >= 3, !!t.querySelector('.ix-tdiv') && t.querySelector('.ix-tdiv').offsetWidth === 1, parseFloat(st.borderTopLeftRadius) >= 10, [...t.querySelectorAll('[data-ix]:not([data-ix=theme]) .ix-tt svg')].every(v => getComputedStyle(v).stroke === 'rgb(255, 255, 255)'), document.documentElement.scrollWidth <= innerWidth]; })()")
         check('P42 the right side is one rounded tray of small colour tiles with a line before Settings, and the page never scrolls sideways (1.67.0)', tr == [True, True, True, True, True], tr)
         pg.set_viewport_size({'width': 390, 'height': 800}); pg.wait_for_timeout(500)
         ph = pg.evaluate("[document.documentElement.scrollWidth <= innerWidth, document.querySelectorAll('#ix-bar .ix-tools .ix-tt').length > 0]")
@@ -350,6 +353,9 @@ try:
         s.php("hub_settings_update(function ($x) { $x['barHide'] = true; return $x; });")
         tp.goto(s.base + '/web/settings/#nav'); wait_js(tp, "!!document.getElementById('ix-bh')", 20000)
         sw = tp.evaluate("document.getElementById('ix-bh').checked")
+        tp.evaluate("localStorage.setItem('hub-barhide', '0')"); tp.goto(s.base + '/web/links/'); wait_js(tp, "document.documentElement.hasAttribute('data-ix-nohide') && !!document.getElementById('ix-bar')", 20000)
+        mine = tp.evaluate("document.documentElement.hasAttribute('data-ix-nohide')"); tp.evaluate("localStorage.removeItem('hub-barhide')")
+        check('P60b (1.79.12) Hide the Bar While Scrolling is a choice of the device: this device switched it off while the site says on', mine)
         check('P60 Hide the Bar While Scrolling: on, the top bar slides away as you scroll down; off, it stays; the switch is in Appearance > Bar (1.68.2; Look before 1.70.0)', hid_on is True and hid_off is False and sw is True, (hid_on, hid_off, sw))
         tp.context.close()
         # ---- (1.68.4) one glass for the whole site: the Home widgets, Liquid only over photos, Where, Tone / Rim / Saturation ----
@@ -373,8 +379,8 @@ try:
         pops = []
         for on in (0, 1):
             s.php("hub_settings_update(function ($x) { $x['glassFx'] = ['wpop' => %d]; return $x; });" % on)
-            op.goto(s.base + '/web/links/'); wait_js(op, "!!document.getElementById('ix-editb') && !!(window.HUB && HUB.isAdmin())", 20000)
-            op.click('#ix-editb'); until(lambda: op.evaluate(POP) is not None, 5000); op.wait_for_timeout(300); pops.append(op.evaluate(POP)); op.keyboard.press('Escape')
+            op.goto(s.base + '/web/links/'); wait_js(op, "!!document.querySelector('#ix-bar [data-ix=account]') && !!(window.HUB && HUB.isAdmin())", 20000)
+            op.click('#ix-bar [data-ix=account]'); until(lambda: op.evaluate(POP) is not None, 5000); op.wait_for_timeout(300); pops.append(op.evaluate(POP)); op.keyboard.press('Escape')
         check('P63 Where > Menus and Pop-ups: off, the Edit menu is as before; on, it is glass (at least 14 px frost so it stays readable) (1.68.4)', pops[0] in ('none', '') and 'blur(14px)' in pops[1], pops)
         s.php("hub_settings_update(function ($x) { $x['glassFx'] = []; return $x; });")
         op.goto(s.base + '/web/settings/#glass'); wait_js(op, "!!document.getElementById('ix-gx-rim') && !!document.querySelector('.ix-gpv')", 20000)
@@ -434,6 +440,10 @@ try:
         pg.click('#ix-bell'); pg.wait_for_selector('#ix-nlist .ix-nc')
         lst = pg.evaluate("[...document.querySelectorAll('#ix-nlist .ix-nm')].map(e => e.textContent)")
         check('P71 a message that went away unseen is kept behind the bell, newest first', lst[0] == 'Quiet note' and 'Second note' in lst and 'First note' in lst, lst)
+        pg.mouse.click(5, 300); wait_js(pg, "!document.getElementById('ix-nlist')", 5000)
+        gone = pg.evaluate("!document.getElementById('ix-nlist') && !!document.getElementById('ix-bell')")
+        pg.click('#ix-bell'); pg.wait_for_selector('#ix-nlist .ix-nc')
+        check('P71b (1.79.9) a press anywhere outside the messages list puts it back to the bell (the bell itself still toggles it), and the list has an Open Logs button', gone and pg.evaluate("!!document.getElementById('ix-nlist') && !!document.querySelector('#ix-nlist [data-logs]')"), gone)
         pg.click('#ix-nlist [data-clear]')
         check('P72 Clear empties the list; the bell stays on the page (quiet, no number) so messages can be read again later (1.77.2)', pg.evaluate("!document.getElementById('ix-nlist') && !!document.getElementById('ix-bell') && !document.getElementById('ix-bell').hidden && !document.querySelector('#ix-bell b')"))
         check('P67 Start Over is a Stepper: three steps, a step ahead cannot be clicked, a done step shows a tick, Erase Everything only on the last step and it asks for ERASE (1.69.0)',
@@ -504,13 +514,14 @@ try:
             wait_js(np_, "!!document.getElementById('ix-sn') && !document.getElementById('ix-sn').closest('.ix-st-pane').hidden", 5000)
             np_.fill('#ix-sn', 'Stepper Site'); np_.click('#ix-setst .ix-st-next')
             until(lambda: ns.get('state').get('setup') is False, 15000); np_.wait_for_load_state(); np_.wait_for_timeout(1500)
+            landed = 'security/data-protection' if until(lambda: '/web/settings/' in np_.url and np_.evaluate("!!document.querySelector('#ix-encst')"), 20000) else np_.url   # (1.79.0) the box "Lock my private data next" is ticked: Settings opens at the passphrase steps
             due = np_.evaluate("localStorage.getItem('hl-tour-due')")
             np_.goto(ns.base + '/web/home/'); wait_js(np_, "!!document.querySelector('#hlTour .ix-st-dots')", 15000)
             t1 = np_.evaluate("[document.querySelectorAll('#hlTour .ix-st-dots button').length, !!document.querySelector('.hl-spot')]")
             np_.click('#hlTour .ix-st-skip'); np_.wait_for_timeout(300)
             t2 = np_.evaluate("[!!document.getElementById('hlTour'), localStorage.getItem('hl-tour'), localStorage.getItem('hl-tour-due'), !!document.querySelector('.hl-spot')]")
             check('P69 New Site Setup is a Stepper (Code, Password, Site; each checked before going on; Enter goes on), and the first Home visit after it shows the Home Tour (four cards, the part lit up; Skip ends it for good) (1.69.0)',
-                  'code' in s1.lower() and '8 characters' in s2 and ns.get('state').get('siteName') == 'Stepper Site' and due == '1' and t1 == [4, True] and t2 == [False, '1', None, False], (s1, s2, due, t1, t2))
+                  'code' in s1.lower() and '8 characters' in s2 and ns.get('state').get('siteName') == 'Stepper Site' and due == '1' and t1 == [4, True] and t2 == [False, '1', None, False] and 'security/data-protection' in landed, (s1, s2, due, t1, t2, landed))
             np_.context.close()
         finally:
             ns.p.terminate()

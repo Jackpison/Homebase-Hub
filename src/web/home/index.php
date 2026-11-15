@@ -52,7 +52,7 @@ $site['first'] = $first;
 $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 $v = fn($f) => $f . '?v=' . (is_file(__DIR__ . '/' . $f) ? filemtime(__DIR__ . '/' . $f) : 0);
 hub_glass_adopt_home(is_array($site['panel'] ?? null) ? $site['panel'] : []);   // (1.68.4) once: a hand-set Home glass look becomes the one glass
-// The tab icon is the site logo from the main Settings.
+// The tab icon is the site logo from the Site Settings.
 $siteLogo = hub_settings()['logo'] ?? '';
 $logoOk = $siteLogo !== '' && is_file(HUB_PUBLIC . '/' . $siteLogo);
 $brand = 'web/hub/core/assets/brand/favicon-64.png';   // Homebase Hub's own logo, when no site logo is set
@@ -61,7 +61,7 @@ $iconFile = HUB_PUBLIC . '/' . ($logoOk ? $siteLogo : $brand);
 $iconType = ['ico' => 'image/x-icon', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'gif' => 'image/gif', 'webp' => 'image/webp'][pathinfo($iconPath, PATHINFO_EXTENSION)] ?? 'image/svg+xml';
 $favicon = $iconPath . '?v=' . (is_file($iconFile) ? filemtime($iconFile) : 0);   // the site logo, or Homebase Hub's own
 
-// (1.61.0) Only Me: a visitor gets a log-in screen and nothing of the page (no photos, no text, no widgets)
+// (1.61.0) Hide From Visitors: a visitor gets a log-in screen and nothing of the page (no photos, no text, no widgets)
 if (!empty($site['private']) && !hub_admin()) {
 ?><!doctype html>
 <html lang="en">
@@ -71,8 +71,8 @@ if (!empty($site['private']) && !hub_admin()) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title><?= $h($site['title']) ?></title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.78.2">
-<script src="../hub/core/assets/shell.js?v=1.78.2" data-app="home"></script>
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.79.12">
+<script src="../hub/core/assets/shell.js?v=1.79.12" data-app="home"></script>
 <link rel="icon" href="<?= $h($favicon) ?>" type="<?= $iconType ?>" sizes="any">
 <link rel="manifest" href="../hub/core/api.php?action=manifest">
 <link rel="stylesheet" href="<?= $v('assets/app.css') ?>">
@@ -94,8 +94,8 @@ if (!empty($site['private']) && !hub_admin()) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title><?= $h($site['title']) ?></title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.78.2">
-<script src="../hub/core/assets/shell.js?v=1.78.2" data-app="home"></script>
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.79.12">
+<script src="../hub/core/assets/shell.js?v=1.79.12" data-app="home"></script>
 <link rel="icon" id="favicon" href="<?= $h($favicon) ?>" type="<?= $iconType ?>" sizes="any">
 <?php if ($logoOk): ?><link rel="apple-touch-icon" href="<?= $h($favicon) ?>"><?php else: ?><link rel="apple-touch-icon" href="../hub/core/assets/brand/apple-touch-icon.png"><?php endif; ?>
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
@@ -167,8 +167,8 @@ if (!empty($site['private']) && !hub_admin()) {
       <section>
         <h3>General</h3>
         <div class="group">
-          <label class="g-row stack"><span class="g-label">Page Title<small>Shown in the browser tab. The logo comes from the main Settings.</small></span>
-            <input type="text" id="sTitle" maxlength="80"></label>
+          <label class="g-row"><span class="g-label">Page Title<small>Shown in the browser tab.</small></span>
+            <input type="text" id="sTitle" maxlength="80" placeholder="Home"></label>
           <div class="g-row"><span class="g-label">Home Tour<small>A short look at the clock, the bar, the widgets and Settings.</small></span>
             <button type="button" class="btn" id="sTour">Take the Tour</button></div>
         </div>
@@ -176,7 +176,7 @@ if (!empty($site['private']) && !hub_admin()) {
       <section>
         <h3>Privacy</h3>
         <div class="group">
-          <label class="g-row"><span class="g-label">Only Me<small>Visitors see only a login screen.</small></span>
+          <label class="g-row"><span class="g-label">Hide From Visitors<small>Visitors must log in first. They see nothing of this page.</small></span>
             <input type="checkbox" class="switch" id="sPrivate"></label>
         </div>
       </section>
@@ -208,7 +208,7 @@ if (!empty($site['private']) && !hub_admin()) {
       <section>
         <p class="hint">Only you see widgets. Visitors see the clock.</p>
         <div class="group">
-          <label class="g-row"><span class="g-label">Show Widgets<small>Off: only the clock and your background, also for you.</small></span>
+          <label class="g-row"><span class="g-label">Show Widgets<small>Off: only the clock and your background, also for you. This device only: a phone starts with none.</small></span>
             <input type="checkbox" class="switch" id="wShow"></label>
         </div>
         <h3>Style</h3>
@@ -224,8 +224,8 @@ if (!empty($site['private']) && !hub_admin()) {
         <div class="field">
           <div class="group" id="wList"></div></div>
         <div class="group">
-          <div class="g-row stack"><span class="g-label">Countdown<small>The days left until a date you choose.</small></span>
-            <div class="inline"><input type="text" id="wCdName" maxlength="40" placeholder="Goa Trip" aria-label="Countdown Name"><input type="date" id="wCdDate" aria-label="Countdown Date"></div></div>
+          <div class="g-row stack"><span class="g-label">Countdown<small>The days left until a date you choose, counting down live to the time you add.</small></span>
+            <div class="inline"><input type="text" id="wCdName" maxlength="40" placeholder="Goa Trip" aria-label="Countdown Name"><input type="date" id="wCdDate" aria-label="Countdown Date"><input type="time" id="wCdTime" aria-label="Countdown Time (optional)"></div></div>
           <label class="g-row stack"><span class="g-label">Pinned Note<small>One box from Info. Boxes in encrypted tabs can't be shown here.</small></span>
             <select id="wNote"><option value="">None</option></select></label>
         </div>
