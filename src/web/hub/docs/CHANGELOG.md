@@ -17,6 +17,18 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.80.11 | Files no longer opens the wrong file when you double-click one that is already picked |
+| 1.80.10 | Logs and Activity use two lines (search and filters, then the count with Export and Clear), the bar bell is the exact flat yellow bell with even spacing around it |
+| 1.80.9 | Overview now leads General, Logs and Activity share one search bar with a ⋯ menu, GitHub icons turn white on dark and are fetched from GitHub's own icon file, and the Extra Links box matches the other fields |
+| 1.80.8 | Site at a Glance in General, one-click fixes in Health, Logs with search, Export and pages, the flat two-tone folder, a Telegram security summary |
+| 1.80.7 | Small animated icons (bell, copy, eye, backup, star), light-mode fixes for Tools tiles and Cards dots, tighter tabs |
+| 1.80.6 | One button hover everywhere, the Alerts dot works, Info says what it did, Logs keep 30 days in pages of 100 |
+| 1.80.5 | A dot on the alerts bell as soon as anything happens, the new button hover on buttons that had their own hover (Cancel, Check for Update and the like), and Tools icons as solid gradient tiles |
+| 1.80.4 | A new button hover (main buttons sweep a lighter fill, others tint), Files columns with Last Modified time and Access, hover actions before Size, solid folder tiles, and a framed Share window with clearer text |
+| 1.80.3 | Files list reordered (Name, Size, Star, Modified, Access) with hover actions, details closed until you pick one, HEIC counts as a picture, Home date and a smaller, centred clock, and one lift-and-shadow button hover on every page |
+| 1.80.2 | Files: PDFs show their first page as a picture, Keep on This Device for offline use, and Attach a File From Files in Tasks and Cards (the link opens the file in Files) |
+| 1.80.1 | Files: folders show their size, gallery links for several pictures, Send to Telegram (asks first), a floating selection bar, Folders and Files parts in the grid, coloured filter chips and folder colours; Settings and Cards messages name what changed; better icons in Home Settings and Widgets |
+| 1.80.0 | A much better Files page: keyboard use, right-click and long-press menus, a bigger preview, filters, pinned folders, name-clash choices, resume, labels and notes, Undo, share link passwords and download limits with a QR code, a Storage view, and swipes on a phone; the Home refresh button is back at the bottom right |
 | 1.79.12 | Messages are now Alerts with the bell in the bar, the same Logs list on every device, Hide the Bar While Scrolling and Show Widgets are per device (a phone starts with no widgets), and the CI fix |
 | 1.79.11 | Home on an iPhone: the bar floats below the status bar and the clock starts below it; the wallpaper refresh button moves to the bottom left; disabled main buttons look the same on every page |
 | 1.79.10 | A floating rounded top bar with a Rounded Bar switch, the theme button is only its icon, the Files storage limit sits at the right, and Save Settings is never dimmed |
@@ -169,6 +181,230 @@ Nothing to migrate by hand unless an entry says so.
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
 
 ---
+
+## 1.80.11
+
+### Files
+
+- Double-clicking a file that was already picked could open a different file. The first click let go of the pick and the Details panel closed at once, which moved the list under the second click. The panel now stays for a moment, so the second click lands on the same file.
+
+---
+
+## 1.80.10
+
+### Logs
+
+- Notifications and Activity have two lines. The first holds All and Problems (Notifications), Search, time and kind (Activity). The second shows the count and the 30-day note on the left, and Export, Clear Older Than (Notifications) and Clear on the right. The ⋯ menu from 1.80.9 is gone.
+
+### Look
+
+- The bell in the bar is the flat yellow bell picture, and its button is as wide as the others so the spacing is even.
+
+---
+
+## 1.80.9
+
+### General
+
+- The Site at a Glance card is now called Overview and sits first, above Site Name. Open Logs has room under the list.
+
+### Logs
+
+- Notifications and Activity have one bar: All and Problems (Notifications), Search, time, kind (Activity) and a ⋯ menu with Export CSV and the Clear buttons. The count and the 30-day note sit under it.
+
+### Look
+
+- The bell in the bar is the flat yellow bell, and its new-alert dot is smaller.
+- Tab names in Links and Info sit 24 px apart.
+
+### Links
+
+- GitHub icons turn white on the dark theme.
+- If GitHub's page cannot be read, its own icon file is used.
+- The Extra Links box looks like the other fields and shows two example lines.
+
+---
+
+## 1.80.8
+
+### General
+
+- New Site at a Glance card under Time Zone: last backup, last login, security, version, what needs you, and the latest activity.
+
+### Health
+- Health starts with Needs a Look. Each warning says what its button will do. Clear Logs needs a hold; the others open the right page.
+
+### Logs
+- Activity and Notifications have search, a time range (24 hours, 7 or 30 days), and Export to a .csv file. Activity also filters by Logins, Backups, Updates or Settings.
+- Notifications: Clear Older Than (1, 7 or 14 days), and each day's heading shows how many messages it holds.
+- The pager has First, Previous, a page number box, Next and Last. Both lists keep 30 days, 100 lines to a page.
+- PHP Errors: the same error repeated many times shows as one line ("seen 12 times").
+
+### Telegram
+- New Daily Security Summary switch (off by default): once a day, only after a day with wrong passwords, it lists how many and from which addresses.
+
+### Files
+- Folders are the flat two-tone folder. A colour label repaints both tones.
+
+### Look
+- Tab names in Links and Info sit 20 px apart.
+- The Copy label in the Telegram commands sits in line with the command.
+
+---
+
+## 1.80.7
+
+### Animated Icons
+
+- The bell rings when a new alert arrives.
+- After Copy, the copy icon turns into a check that draws itself.
+- The Show Password eye blinks when it switches.
+- The arrow on the Backup button drops in when you point at it.
+- The Star in Files pops once when you set it.
+- All of them stop when your device asks for less motion.
+
+### Light Mode
+- The Tools tiles use bright colours again (they went muddy).
+- The holder dots in Cards are as bright as in dark mode.
+
+### Tabs
+- The tab names in Links and Info sit closer together.
+
+---
+
+## 1.80.6
+
+### Buttons
+
+- Every button now has the same hover: a colour fills in from the left and the text turns to match. The old diagonal sweep from the bottom right is gone, including in Import, Export, Cancel and Check for Update.
+- The Colors window in Links is tidy again (its rows no longer overlap).
+
+### Alerts
+- The bell shows a dot as soon as a new message arrives, even when many old ones are kept.
+- Info now says what it did: boxes added, deleted or saved, tabs added or deleted, and settings saved with the names of what changed.
+- The bar now reads Theme, Alerts, Backup, Settings.
+
+### Logs
+- Notifications and Activity keep 30 days instead of the last 300 (never more than 3000 lines, so they stay small).
+- Both lists show 100 lines to a page, with Previous and Next.
+
+### Settings
+- The Time Zone list shows its whole name (for example India Standard Time, IST (UTC+5:30)).
+- The Site Address card is gone from General; it showed the address twice and is not needed.
+
+### Tools
+- The icons in Tools match the new tile look.
+
+---
+
+## 1.80.5
+
+### Alerts
+- The bell now shows a dot as soon as a message appears, even while the message is still on screen. Closing a message no longer clears the dot; opening the list does. The number badge is replaced by the dot.
+
+### Every page
+- The new button hover (a lighter fill sweeping across main buttons, a soft tint on the others) now also wins over buttons that had their own hover style, such as Cancel and Check for Update in Settings windows.
+
+### Tools
+- Tool, section and menu icons are solid gradient tiles in the section's colour with a white glyph, like the icons in the top bar.
+
+---
+
+## 1.80.4
+
+### Every page
+- The lift-and-shadow button hover from 1.80.3 is replaced. Main (yellow) buttons fill with a lighter colour that sweeps in from the left. Every other button gets a soft tint and a brighter edge, and shrinks a little when pressed. Nothing moves for people whose device asks for less motion.
+
+### Files
+- Last Modified shows the date and time (15/11/2026 9:29pm). The last column is called Access. Headers are in normal case.
+- Pointing at a row shows Share, Download, Rename and Move to Trash just before the Size column. While the details panel is open, Access and these actions step aside because the panel has the same ones.
+- Folders are solid tiles with a white outline, like the icons in the top bar.
+- The Share window is framed like the other windows: the file name and size, Your Links, and New Link with Link Ends and Downloads Allowed side by side. The text is clearer, and Done now comes before Make a New Link.
+- The page a visitor opens says Open File and Download on yellow buttons, and its notes are shorter and plainer.
+
+---
+
+## 1.80.3
+
+### Files
+- The list reads Name, Size, Star, Modified, Who Can See It. The star is a column you press. Pointing at a row shows Share, Download, Rename and Move to Trash.
+- The details panel stays closed until you pick one file or folder. It opens a moment after the pick, so a double-click is not thrown off.
+- HEIC files count as pictures: they are in the Pictures filter and open in the preview. A browser that cannot draw HEIC says so and offers Open in Tools.
+- An empty folder offers Upload Files and New Folder. The first and last rows of the list follow the rounded frame, and the current row is an inset line.
+- Fixed: a stray "null" under the Star button in the details panel and after the sentence in an empty folder.
+
+### Home
+- The date reads "November 15th 2026, Sunday". The clock is a quarter smaller, and the clock block sits in the middle between the bar and the dock.
+
+### Every page
+- Buttons lift up and to the left with a hard shadow when you point at them, and drop back when pressed (not for icon buttons or hold-to-confirm buttons, and not when your device asks for less motion).
+
+---
+
+## 1.80.2
+
+### Files
+- A PDF shows its first page as its picture in the grid view. It is drawn in your browser, one at a time, for PDFs up to 20 MB.
+- Keep on This Device (in a file's menu) copies the file's locked pieces into this browser. A kept file shows a small arrow and opens with no connection. Remove from This Device takes the copy away. While a file is kept, the page also remembers the last list of names, so it can still open when the server cannot be reached. Your key must be unlocked on the device.
+- Copy Link to This File makes a link that opens the file in its folder, in its preview, after you log in.
+
+### Tasks and Cards
+- Attach a File From Files opens a small picker that searches your file names. The chosen file's link goes into the Website field (Tasks) or the Card link (Cards), and you save as usual. Info has no link field, so it has no button.
+
+---
+
+## 1.80.1
+
+### Files
+- A folder shows how much it holds (everything inside it, folders within folders included), in the list, the details panel and the Biggest First sort.
+- A colour label now paints a folder in that colour. The label window's "none" swatch is fixed.
+- Pick several pictures and press Share as Gallery: one link shows them all together, with an optional password and end date. Each picture also keeps its own link.
+- Send to Telegram sends one file to the chat set up in Telegram Setup. It asks first, because the file has to be opened in your browser and sent readable through your server; Telegram then holds a readable copy. Bots can send up to 50 MB.
+- The picked items sit in a dark bar at the bottom of the page with the total size. The grid has a Folders part and a Files part, and the header counts both.
+- The filter chips have their own colours, and the Storage window is redesigned: one coloured bar for the whole picture, and a card for each part.
+
+### Messages
+- Saving Settings says what changed ("Saved: Theme, Accent Color."). Saving or deleting a card says which card.
+
+### Home Settings and Widgets
+- Each row has an icon that fits it: lock for Hide From Visitors, compass for the Home Tour, sliders for the Edit Bar, and an hourglass, globe, cloud, note and clock for the widgets.
+
+### Not in this version
+- PDF thumbnails (they need the PDF reader inside Files), offline copies of files and attaching a file to a Card, Task or Info entry were left out.
+
+## 1.80.0
+
+### Files: easier to use
+- Use the keyboard: arrows move, Enter opens, Space picks, F2 renames, Delete removes, Ctrl+A picks everything, Escape clears. Shift-click picks a range.
+- Right-click a file (or press and hold on a phone) for its menu. Right-click the empty part of the list to upload or make a folder.
+- The preview goes to the next and the previous file (arrow keys), zooms pictures, goes full screen, shows Markdown nicely, and has Share and Download in its bar.
+- Filter by Pictures, Documents, Videos or Audio, by size and by date. A search can look in this folder or everywhere, and it also finds words in a note.
+- Pin a folder to the sidebar, and use the arrow next to the path to jump to any folder.
+- Give a file or folder a colour label and a short note. Both are locked together with the name, so the server never sees them.
+- Move and Rename can be undone, like the Trash.
+
+### Files: uploads
+- Paste a picture or a file anywhere on the page to upload it. New has Upload Folder, and Take Photo or Video on a phone.
+- When a file with the same name is already there, choose Keep Both, Replace (the old one goes to the Trash) or Skip, once or for the rest.
+- An upload that stopped half way shows a note with Resume. Pick the same file again and only the missing pieces are sent.
+- Videos get a small picture in the grid (videos up to 40 MB).
+
+### Files: sharing
+- A share link can have a password and a limit of 1, 5, 10 or 50 downloads. The password never reaches the server; only a hash of a proof made from it is kept, and too many wrong tries pause the link for ten minutes.
+- Each link shows its state (password, downloads used, end date) and has a QR Code button, made in your browser. Copy Share Link is in the file menu.
+- The link page asks for the password before it shows even the file name.
+
+### Files: tidy up and phone
+- Storage shows what takes the room by type, your biggest files, empty folders and files that look the same (same name and size, copy numbers like (2) ignored) with a button to send the extras to the Trash.
+- Open in Tools hands a stored file to Tools through the browser's own storage.
+- Logs > Activity shows one line when files were uploaded, trashed, deleted for good or shared (never a name).
+- On a phone: the actions for picked files sit in a bar at the bottom, swipe a row left for the Trash or right to Star, and pull the list down to reload it.
+
+### Home
+- The wallpaper refresh button and the credit are back at the bottom right.
+
+### Not in this version
+- A gallery page for several shared pictures, offline copies of files, attaching a file to a Card, Task or Info entry, Send to Telegram and PDF thumbnails were left out.
 
 ## 1.79.12
 

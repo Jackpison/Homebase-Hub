@@ -56,15 +56,17 @@ const h = (tag, attrs, ...kids) => {
   return e;
 };
 const fmt = n => { if (n == null) return ""; const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return (i ? (n >= 100 ? n.toFixed(0) : n.toFixed(1)).replace(/\.0$/, "") : String(n)) + " " + u[i]; };
+/** (1.80.4) the list's date: 15/11/2026 9:29pm */
+const stamp = ms => { try { const d = new Date(ms), h12 = d.getHours() % 12 || 12; return d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear() + " " + h12 + ":" + String(d.getMinutes()).padStart(2, "0") + (d.getHours() < 12 ? "am" : "pm"); } catch (e) { return ""; } };
 const when = ms => { try { return new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return ""; } };
 const b64 = u => V.b64(u), ub64 = s => V.ub64(s);
 const b64u = u => b64(u).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const ext = n => { const m = /\.([A-Za-z0-9]{1,8})$/.exec(n || ""); return m ? m[1].toLowerCase() : ""; };
 const KINDS = {
-  image: ["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "svg"], video: ["mp4", "webm", "mov", "m4v", "ogv"], audio: ["mp3", "m4a", "wav", "ogg", "oga", "flac", "aac", "opus"],
+  image: ["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "svg", "heic", "heif"], video: ["mp4", "webm", "mov", "m4v", "ogv"], audio: ["mp3", "m4a", "wav", "ogg", "oga", "flac", "aac", "opus"],
   pdf: ["pdf"], text: ["txt", "md", "csv", "json", "log", "xml", "html", "css", "js", "py", "php", "sh", "yml", "yaml", "ini", "tsv", "rtf", "ics", "vcf"], zip: ["zip", "7z", "rar", "tar", "gz"]
 };
-const MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", bmp: "image/bmp", svg: "image/svg+xml", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", m4v: "video/mp4", ogv: "video/ogg",
+const MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", heic: "image/heic", heif: "image/heif", bmp: "image/bmp", svg: "image/svg+xml", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", m4v: "video/mp4", ogv: "video/ogg",
   mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", oga: "audio/ogg", flac: "audio/flac", aac: "audio/aac", opus: "audio/ogg", pdf: "application/pdf" };
 const kindOf = n => { const e = ext(n); for (const k in KINDS) if (KINDS[k].includes(e)) return k; return "file"; };
 const PREVIEW_MAX = 80 * 1024 * 1024;
@@ -77,6 +79,9 @@ const MC = new Map();   // locked text -> what it says (names do not change unde
 let unlocked = false, noPass = false, cwd = "", tab = "files", q = "";
 const sel = new Set();
 let started = false;
+/** (1.80.0) the keyboard cursor, the row a Shift-click range starts from, and the search filters */
+let lpHit = 0;
+let cur = "", anchor = "", kindF = "", sizeF = "", dateF = "", everywhere = true;
 
 const post = async (action, body) => {
   for (let tries = 0; tries < 2; tries++) {
@@ -106,7 +111,7 @@ async function names() {
   try { key = await SITE.key({ ask: false }); } catch (e) { key = null; }
   unlocked = !!key;
   if (!unlocked) return;
-  const todo = D.items.filter(i => !i.up && !MC.has(i.m));
+  const todo = D.items.filter(i => !MC.has(i.m));
   for (let k = 0; k < todo.length; k += 150) {
     await Promise.all(todo.slice(k, k + 150).map(async i => { try { MC.set(i.m, await SITE.openJson(i.m)); } catch (e) { /* stays locked */ } }));
   }
@@ -142,12 +147,34 @@ const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n+
 const crcUp = (c, u) => { c ^= 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
 async function rawKeyOf(item) { return ub64(await SITE.open(item.k)); }
 
+/* (1.80.2) Keep on This Device: the file's locked pieces (the same bytes the server holds) are copied into this browser's storage, so the file opens with no
+   connection. Opening one still needs your key unlocked on this device. The last list is kept too (only while a file is kept) so the page can show names offline. */
+let offView = false;
+const OFF = "hub-files-offline", OFFSET = new Set(), offUrl = (id, n) => new URL("api.php?action=chunk&id=" + id + "&n=" + n, location.href).href, offMark = id => new URL("api.php?kept=" + id, location.href).href, offList = () => new URL("api.php?action=list", location.href).href;
+const offCache = () => ("caches" in window ? caches.open(OFF).catch(() => null) : Promise.resolve(null));
+const offReading = () => { try { return localStorage.getItem("hub-offline") === "1"; } catch (e) { return true; } };
+async function offScan() { OFFSET.clear(); const c = await offCache(); if (!c) return; for (const r of await c.keys()) { const m = /api\.php\?kept=([A-Za-z0-9_-]+)$/.exec(r.url); if (m) OFFSET.add(m[1]); } }
+async function offKeep(i) {
+  const c = await offCache(); if (!c) { toast("This browser cannot keep files offline.", true); return; }
+  toast("Keeping " + nameOf(i) + " on this device…");
+  try {
+    for (let n = 0; n < i.c; n++) { const r = await HF("api.php?action=chunk&id=" + i.id + "&n=" + n, { cache: "no-store" }); if (!r.ok) throw new Error("Could not download (" + r.status + ")."); await c.put(offUrl(i.id, n), r); }
+    await c.put(offMark(i.id), new Response("1")); OFFSET.add(i.id); toast(nameOf(i) + " is kept on this device." + (offReading() ? "" : " Turn on Offline Reading in Settings so this page opens with no connection too.")); offSaveList();
+  } catch (e) { for (let n = 0; n < i.c; n++) await c.delete(offUrl(i.id, n)); toast((e && /** @type {any} */ (e).message) || "Could not keep it.", true); }
+  finally { render(); }
+}
+async function offDrop(ids) { const c = await offCache(); if (!c) return; for (const id of ids) { const i = byId.get(id); for (let n = 0; n < ((i && i.c) || 1); n++) await c.delete(offUrl(id, n)); await c.delete(offMark(id)); OFFSET.delete(id); } if (!OFFSET.size) await c.delete(offList()); }
+async function offSaveList() { const c = await offCache(); if (c && OFFSET.size) try { await c.put(offList(), new Response(JSON.stringify(D), { headers: { "Content-Type": "application/json" } })); } catch (e) { /* the list is a convenience */ } }
+async function offGet(id, n) { const c = await offCache(); return c ? c.match(offUrl(id, n)) : undefined; }
 /* A whole file, opened: {blob, crc, size}. Pieces are fetched one after the other, so a big file never has two copies in memory. */
 async function readFile(item, type, onBytes) {
   const raw = await rawKeyOf(item), fk = await fileKey(raw, ["decrypt"]); raw.fill(0);
   const parts = []; let crc = 0, size = 0;
   for (let i = 0; i < item.c; i++) {
-    const r = await HF("api.php?action=chunk&id=" + item.id + "&n=" + i, { cache: "no-store" });
+    /** @type {Response | undefined} */ let r;
+    try { r = await HF("api.php?action=chunk&id=" + item.id + "&n=" + i, { cache: "no-store" }); } catch (e) { r = undefined; }
+    if (!r || (!r.ok && r.status >= 500)) { const k = await offGet(item.id, i); if (k) r = k; }
+    if (!r) throw new Error("No connection, and this file is not kept on this device.");
     if (!r.ok) throw new Error(r.status === 404 ? "A piece of this file is missing on the server." : "Could not download (" + r.status + ").");
     const plain = new Uint8Array(await openPiece(fk, new Uint8Array(await r.arrayBuffer()), i, item.c).catch(() => { throw new Error("This file did not open: it was changed, or your key does not fit."); }));
     crc = crcUp(crc, plain); size += plain.length; parts.push(plain); if (onBytes) onBytes(plain.length);
@@ -159,9 +186,35 @@ async function readFile(item, type, onBytes) {
 const THUMB = new Map(), THUMB_MAX = 12 * 1048576, thumbQ = [];
 let thumbBusy = false;
 const thumbKey = i => i.id + ":" + (dateOf(i) || "") + ":" + sizeOf(i);
-const thumbable = i => i.t === "f" && unlocked && kindOf(nameOf(i)) === "image" && ext(nameOf(i)) !== "svg" && sizeOf(i) > 0 && sizeOf(i) <= THUMB_MAX;
+const thumbable = i => i.t === "f" && unlocked && sizeOf(i) > 0 && ((kindOf(nameOf(i)) === "image" && ext(nameOf(i)) !== "svg" && sizeOf(i) <= THUMB_MAX) || (kindOf(nameOf(i)) === "video" && sizeOf(i) <= 40 * 1048576) || (ext(nameOf(i)) === "pdf" && sizeOf(i) <= 20 * 1048576));
+/** (1.80.2) a PDF's picture: page 1, drawn with the same pdf.js Tools uses (its own copy here; eval off, worker is Tools' file) */
+async function pdfFrame(blob) {
+  /** @type {any} */ const pdfjs = await import("./vendor/pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL("../tools/assets/pdf.worker.min.mjs", location.href).href;
+  const task = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false }), doc = await task.promise;
+  try {
+    const pg = await doc.getPage(1), v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 320 / Math.max(v0.width, v0.height) });
+    const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(vp.width)); c.height = Math.max(1, Math.round(vp.height));
+    const g = /** @type {any} */ (c.getContext("2d")); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: g, viewport: vp }).promise;
+    return c;
+  } finally { task.destroy(); }
+}
+/** (1.80.0) a video's picture: its first second, drawn from the opened file (videos up to 40 MB) */
+async function videoFrame(blob) {
+  const u = URL.createObjectURL(blob), v = document.createElement("video"); v.muted = true; v.preload = "auto"; v.playsInline = true;
+  try {
+    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error("no frame")); v.src = u; setTimeout(() => rej(new Error("slow")), 8000); });
+    await new Promise(res => { v.onseeked = res; v.currentTime = Math.min(1, (v.duration || 2) / 4); setTimeout(res, 3000); });
+    return await createImageBitmap(v);
+  } finally { URL.revokeObjectURL(u); }
+}
 async function thumbMake(i) {
-  const r = await readFile(i, MIME[ext(nameOf(i))] || "image/png"), bmp = await createImageBitmap(r.blob), sc = Math.min(1, 320 / Math.max(bmp.width, bmp.height));
+  if (ext(nameOf(i)) === "pdf") {
+    const c = await pdfFrame((await readFile(i, "application/pdf")).blob), b = await new Promise(res => c.toBlob(res, "image/webp", 0.8)); if (!b) throw new Error("no thumbnail");
+    return URL.createObjectURL(/** @type {Blob} */ (b));
+  }
+  const r = await readFile(i, MIME[ext(nameOf(i))] || "image/png"), bmp = kindOf(nameOf(i)) === "video" ? await videoFrame(r.blob) : await createImageBitmap(r.blob), sc = Math.min(1, 320 / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(bmp.width * sc)); c.height = Math.max(1, Math.round(bmp.height * sc));
   /** @type {any} */ (c.getContext("2d")).drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
   const b = await new Promise(res => c.toBlob(res, "image/webp", 0.8)); if (!b) throw new Error("no thumbnail");
@@ -251,24 +304,50 @@ function shown() {
   else if (tab === "recent" && !q) list = live().filter(i => i.t === "f");
   else if (tab === "starred" && !q) list = live().filter(i => (meta(i) || {}).st);
   else if (tab === "shared" && !q) { const ids = new Set(D.shares.map(x => x.id)); list = live().filter(i => ids.has(i.id)); }
-  else if (q) { const t = q.toLowerCase(); list = live().filter(i => nameOf(i).toLowerCase().includes(t)); }
+  else if (q) { const t = q.toLowerCase(); list = live().filter(i => (nameOf(i).toLowerCase().includes(t) || String((meta(i) || {}).nt || "").toLowerCase().includes(t)) && (everywhere || i.p === cwd)); }
   else list = kidsOf(cwd);
+  if (tab !== "trash") list = list.filter(passes);
   const s = D.settings.sort || "name";
   list.sort((a, b) => {
     if (tab === "files" && a.t !== b.t) return a.t === "d" ? -1 : 1;
     if (s === "date" || (tab === "recent" && !q)) return dateOf(b) - dateOf(a);
-    if (s === "size") return (sizeOf(b) || 0) - (sizeOf(a) || 0);
+    if (s === "size") return bytesOf(b) - bytesOf(a);
     return nameOf(a).localeCompare(nameOf(b), undefined, { numeric: true, sensitivity: "base" });
   });
   return list;
 }
+const DOCS = ["pdf", "doc", "docx", "odt", "xls", "xlsx", "ods", "ppt", "pptx", "odp", "txt", "md", "rtf", "csv", "epub"];
+/** (1.80.0) the filter chips and the size and date lists: a folder always stays (so you can still go in) unless a type chip is on */
+function passes(i) {
+  if (kindF) { if (i.t === "d") return false; const e = ext(nameOf(i)), k = kindOf(nameOf(i)); if (kindF === "doc" ? !DOCS.includes(e) : k !== kindF) return false; }
+  if (i.t === "f" && sizeF && (sizeOf(i) || 0) < +sizeF) return false;
+  if (i.t === "f" && dateF && dateOf(i) < Date.now() - +dateF * 86400000) return false;
+  return true;
+}
+/** (1.80.1) how much a folder holds: every file inside it, folders within folders included (worked out once per list) */
+let fbCache = new Map();
+function folderBytes(id) {
+  if (fbCache.has(id)) return fbCache.get(id);
+  let n = 0; for (const k of D.items.filter(x => !x.up && x.p === id && (tab === "trash" ? x.del > 0 : x.del === 0))) n += k.t === "d" ? folderBytes(k.id) : (sizeOf(k) || 0);
+  fbCache.set(id, n); return n;
+}
+const bytesOf = i => i.t === "d" ? folderBytes(i.id) : (sizeOf(i) || 0);
 const icoOf = i => i.t === "d" ? "d" : kindOf(nameOf(i));
 /** (1.66.0) a file's type card (filecard.js); folders keep the folder icon */
 const FC = /** @type {any} */ (window).FileCard;
-const icoBody = (i, size) => i.t === "d" || !FC ? svg(icoName(i)) : FC.make(nameOf(i), size);
+/** (1.80.7) a folder is a flat two-tone shape (a darker back and a lighter front); a colour label repaints both tones */
+const folderIcon = () => {
+  const s = document.createElementNS(NS, "svg"); s.setAttribute("viewBox", "0 0 512 512"); s.setAttribute("aria-hidden", "true"); s.setAttribute("class", "fold");
+  for (const [c, d] of [["fb", "M196 80H472a40 40 0 0 1 40 40V320H196z"], ["ff", "M0 96a40 40 0 0 1 40-40H152c18 0 36 8 48 22l36 46c4 5 10 8 17 8H472a40 40 0 0 1 40 40V416a40 40 0 0 1-40 40H40A40 40 0 0 1 0 416z"]]) {
+    const p = document.createElementNS(NS, "path"); p.setAttribute("class", c); p.setAttribute("d", d); s.appendChild(p);
+  }
+  return s;
+};
+const icoBody = (i, size) => i.t === "d" ? folderIcon() : !FC ? svg(icoName(i)) : FC.make(nameOf(i), size);
 const icoName = i => i.t === "d" ? "folder" : ({ image: "image", video: "video", audio: "audio", pdf: "pdf", text: "text", zip: "zip" }[kindOf(nameOf(i))] || "file");
 
 function render() {
+  fbCache = new Map();
   $("tn").textContent = trashed().length ? " " + trashed().length : "";
   for (const b of $("tabs").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.t === tab));
   for (const b of $("vsw").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === D.settings.view));
@@ -282,6 +361,8 @@ function render() {
     const trail = [{ id: "", n: "My Files" }].concat(pathOf(cwd).map(i => ({ id: i.id, n: nameOf(i) })));
     trail.forEach((c, k) => { if (k) cr.append(h("i", { "aria-hidden": "true", text: "/" })); cr.append(h("button", { type: "button", "data-to": c.id, text: c.n, "aria-current": k === trail.length - 1 ? "page" : false, onclick: () => { if (k < trail.length - 1) { cwd = c.id; sel.clear(); render(); } } })); });
   }
+  if (tab === "files" && !q && unlocked && live().some(i => i.t === "d")) cr.append(h("button", { type: "button", class: "cjump", id: "cjump", "aria-label": "Jump to a folder", "aria-haspopup": "menu", title: "Jump to a folder", onclick: e => { e.stopPropagation(); if (pm && pm.classList.contains("jump")) closeMenu(); else jumpMenu(e.currentTarget); } }, "▾"));
+  pins(); chips(); resumeNote();
   $("empty").hidden = !(tab === "trash" && trashed().length);
   $("mk").hidden = $("up").hidden = true;   // the sidebar's New button does both
   $("newb").hidden = tab === "trash";
@@ -293,8 +374,12 @@ function render() {
   /* rows */
   const list = shown(), box = $("list"), grid = D.settings.view === "grid";
   box.className = "list" + (grid ? " grid" : ""); box.replaceChildren();
-  if (list.length && !grid) box.append(h("div", { class: "lh" }, h("span", {}, h("input", { type: "checkbox", class: "ck", id: "lhck", "aria-label": "Select all", onchange: toggleAll })), h("span", { "aria-hidden": "true", text: "Name" }), h("span", { "aria-hidden": "true", text: "Who Can See It" }), h("span", { "aria-hidden": "true", text: "Size" }), h("span", { "aria-hidden": "true", text: "Modified" }), h("span")));
-  for (const i of list) box.append(row(i));
+  if (list.length && !grid) box.append(h("div", { class: "lh" }, h("span", {}, h("input", { type: "checkbox", class: "ck", id: "lhck", "aria-label": "Select all", onchange: toggleAll })), h("span", { "aria-hidden": "true", text: "Name" }), h("span", { "aria-hidden": "true", text: "Size" }), h("span", { "aria-hidden": "true", text: "Star" }), h("span", { "aria-hidden": "true", text: "Last Modified" }), h("span", { "aria-hidden": "true", text: "Access" }), h("span")));
+  /* (1.80.1) the grid has a Folders part and a Files part, each with its count; the header says how many of each are here */
+  const nF = list.filter(x => x.t === "d").length, nFi = list.length - nF, sect = grid && tab === "files" && !q && nF && nFi;
+  let lastT = "";
+  for (const i of list) { if (sect && i.t !== lastT) { lastT = i.t; box.append(h("div", { class: "gh", text: (i.t === "d" ? "Folders · " + nF : "Files · " + nFi) })); } box.append(row(i)); }
+  const cnt = $("cnt"); cnt.textContent = list.length && (tab === "files" || q) ? nF + (nF === 1 ? " folder" : " folders") + " · " + nFi + (nFi === 1 ? " file" : " files") : "";
   const none = $("none"); none.hidden = list.length > 0;
   none.classList.toggle("zone", !list.length && !q && (tab === "files" || !tab));   // (1.75.0) an empty folder is a drop zone
   if (!list.length) {
@@ -303,34 +388,181 @@ function render() {
       : tab === "starred" ? [h("b", { text: "Nothing starred yet" }), "Pick a file and press Star to keep it here."]
       : tab === "shared" ? [h("b", { text: "No share links yet" }), "Pick a file and press Share to make a link."]
       : tab === "recent" ? [h("b", { text: "No files yet" }), "Your newest files show up here."]
-      : [h("b", { text: cwd ? "This folder is empty" : "No files yet" }), "Drag files here, or press New, then Upload. Everything is locked in your browser before it is sent.", cwd ? null : h("div", { style: "margin-top:12px" }, h("button", { type: "button", class: "btn pri", text: "Upload Your First File", onclick: () => $("pick").click() }))]));
+      : [h("b", { text: cwd ? "This folder is empty" : "No files yet" }), h("span", { class: "zsub" }, "Drag files here, or use the buttons below.", h("br"), "Everything is locked in your browser before it is sent."), h("div", { class: "zbtns" }, h("button", { type: "button", class: "btn pri", text: cwd ? "Upload Files" : "Upload Your First File", onclick: () => $("pick").click() }), h("button", { type: "button", class: "btn", text: "New Folder", onclick: () => mkdir() }))]).filter(Boolean));
   }
   bulk(); usage(); details();
-  $("sync").textContent = D.items.length ? "Saved on your server, locked" : "";
+  $("sync").textContent = offView ? "Offline: showing the last list. Files kept on this device still open." : D.items.length ? "Saved on your server, locked" : "";
 }
 
+/** (1.80.0) Resume: uploads the server still holds half of (the tab was closed, the network dropped). Pick the same file again and only the missing pieces are sent. */
+function resumeNote() {
+  const box = $("resume"), busy = xfers.some(x => x.up && (x.state === "go" || x.state === "lock" || x.state === "wait"));
+  const open = D.items.filter(i => i.up && i.t === "f" && MC.has(i.m) && Date.now() / 1000 - i.at > 90);
+  box.hidden = !open.length || busy || tab === "trash"; box.replaceChildren(); if (box.hidden) return;
+  box.append(h("p", {}, h("b", { text: open.length === 1 ? "An upload did not finish: " : open.length + " uploads did not finish. " }), open.length === 1 ? (MC.get(open[0].m) || {}).n : "Pick the same file again to carry on where it stopped."));
+  for (const i of open.slice(0, 5)) {
+    const nm = (MC.get(i.m) || {}).n || "file";
+    box.append(h("div", { class: "rs" }, h("span", { text: nm + " · " + fmt((MC.get(i.m) || {}).s) }), h("button", { type: "button", class: "btn pri", "data-resume": i.id, text: "Resume", "aria-label": "Resume " + nm, onclick: () => { resumeId = i.id; $("pickres").click(); } }), h("button", { type: "button", class: "btn", text: "Discard", "aria-label": "Discard " + nm, onclick: async () => { await post("put_abort", { id: i.id }); await refresh(); } })));
+  }
+}
+let resumeId = "";
+async function resumeUpload(file) {
+  const i = byId.get(resumeId), m = i && MC.get(i.m); resumeId = "";
+  if (!i || !m) return;
+  if (file.size !== m.s || (m.n && file.name !== m.n && !(await confirmBox("Different Name", "This file is called " + file.name + ", the unfinished one is " + m.n + ". Carry on anyway?", "Carry On")))) { if (file.size !== m.s) toast("That is not the same file: its size is different.", true); return; }
+  const c = xfer("Uploading " + m.n, m.n, file.size, true); c.set("lock", "Checking what arrived");
+  try {
+    const raw = await rawKeyOf(i), fk = await fileKey(raw, ["encrypt"]); raw.fill(0);
+    const r = await HF("api.php?action=put_status&id=" + i.id, { cache: "no-store" }), j = await r.json().catch(() => ({}));
+    if (!j.ok) throw new Error(j.error || "That upload is not open any more.");
+    let sent = 0; await sendPieces(file, fk, i.id, i.c, c, new Set(j.have), () => sent, v => { sent = v; }, true);
+    c.done("Finished · " + fmt(file.size)); toast("Uploaded: " + m.n); await refresh();
+  } catch (e) { if (c.stopped) c.set("stop", "Stopped. Press Resume to carry on."); else c.fail(why(e)); await refresh(); }
+}
+
+/** (1.80.0) Storage: what takes the room, the biggest files, empty folders and files that look the same (same name and size). Everything is worked out here from the opened names. */
+const BUCKETS = [["image", "Pictures"], ["video", "Videos"], ["audio", "Audio"], ["doc", "Documents"], ["zip", "Archives"], ["other", "Other"]];
+const bucketOf = i => { const n = nameOf(i), k = kindOf(n); return k === "image" || k === "video" || k === "audio" || k === "zip" ? k : (k === "pdf" || k === "text" || DOCS.includes(ext(n)) ? "doc" : "other"); };
+function storageInfo() {
+  const files = live().filter(i => i.t === "f"), by = {}; for (const b of BUCKETS) by[b[0]] = 0;
+  for (const f of files) by[bucketOf(f)] += sizeOf(f) || 0;
+  const trashBytes = D.items.filter(i => !i.up && i.t === "f" && i.del > 0).reduce((a, f) => a + (sizeOf(f) || 0), 0);
+  const big = files.slice().sort((a, b) => (sizeOf(b) || 0) - (sizeOf(a) || 0)).slice(0, 8);
+  const empty = live().filter(f => f.t === "d" && !D.items.some(k => !k.up && k.del === 0 && k.p === f.id));
+  /* "photo (2).jpg" counts as "photo.jpg" */
+  const groups = new Map(); for (const f of files) { const k = nameOf(f).replace(/ \(\d+\)(\.[A-Za-z0-9]{1,8})?$/, "$1").toLowerCase() + "|" + sizeOf(f); if (!(sizeOf(f) > 0)) continue; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(f); }
+  const dups = [...groups.values()].filter(g => g.length > 1).map(g => g.slice().sort((a, b) => dateOf(a) - dateOf(b)));
+  return { by, trashBytes, big, empty, dups, total: Object.values(by).reduce((a, b) => a + b, 0) };
+}
+async function storageBox() {
+  if (!await ensureKey()) return;
+  const st = storageInfo(), box = h("div", { class: "stor" });
+  const go = async (act) => { dlg.close(); await act(); };
+  const sec = (title, sub, ...kids) => h("section", { class: "stsec" }, h("div", { class: "sth" }, h("h3", { text: title }), sub ? h("small", { text: sub }) : null), ...kids);
+  const all = st.total + st.trashBytes, pct = v => all ? Math.round(v / all * 1000) / 10 : 0;
+  /* the whole picture: one bar in colours, and a legend that doubles as the list */
+  const parts = BUCKETS.map(b => [b[0], b[1], st.by[b[0]]]).concat([["trash", "In the Trash", st.trashBytes]]);
+  box.append(sec("What Takes the Room", fmt(all) + " in all" + (D.max ? " · " + fmt(D.usage) + " of " + fmt(D.max) + " used" : ""),
+    h("div", { class: "stack", role: "img", "aria-label": "Share of the room by type" }, parts.filter(x => x[2] > 0).map(x => h("i", { class: "b-" + x[0], style: "width:" + pct(x[2]) + "%", title: x[1] + " " + fmt(x[2]) }))),
+    h("ul", { class: "stleg" }, parts.map(x => h("li", { class: "stb", "data-bucket": x[0] }, h("i", { class: "dot b-" + x[0] }), h("span", { text: x[1] }), h("small", { text: fmt(x[2]) + (x[2] ? " · " + Math.round(pct(x[2])) + "%" : "") }))))));
+  box.append(sec("Biggest Files", st.big.length ? "The biggest first" : "", st.big.length ? h("ul", { class: "stl", id: "stbig" }, st.big.map(f => h("li", {}, h("span", { class: "sic" }, FC ? FC.make(nameOf(f), "s") : svg("file")), h("span", { class: "n", text: nameOf(f), title: pathOf(f.p || "").map(nameOf).concat(nameOf(f)).join(" / ") }), h("small", { text: fmt(sizeOf(f)) }), h("button", { type: "button", class: "btn", text: "Show", "aria-label": "Show " + nameOf(f), onclick: () => go(async () => { tab = "files"; cwd = f.p || ""; q = ""; $("q").value = ""; sel.clear(); sel.add(f.id); cur = anchor = f.id; render(); }) }), h("button", { type: "button", class: "btn", text: "Trash", "aria-label": "Move " + nameOf(f) + " to the Trash", onclick: () => go(() => trash([f.id])) })))) : h("p", { class: "hint", text: "No files yet." })));
+  box.append(sec("Empty Folders", st.empty.length ? st.empty.length + (st.empty.length === 1 ? " folder" : " folders") : "", st.empty.length ? h("div", { id: "stempty" }, h("p", { class: "hint", text: st.empty.slice(0, 6).map(nameOf).join(", ") + (st.empty.length > 6 ? ", …" : "") }), h("button", { type: "button", class: "btn", id: "stclr", text: "Move Empty Folders to the Trash", onclick: () => go(() => trash(st.empty.map(f => f.id))) })) : h("p", { class: "hint", id: "stempty", text: "None. Good." })));
+  const extra = st.dups.reduce((a, g) => a + (g.length - 1) * (sizeOf(g[0]) || 0), 0);
+  box.append(sec("Files That Look the Same", st.dups.length ? "Frees " + fmt(extra) : "", st.dups.length ? h("div", { id: "stdup" }, h("p", { class: "hint", text: st.dups.slice(0, 4).map(g => nameOf(g[0]) + " (" + g.length + " copies)").join(", ") + (st.dups.length > 4 ? ", …" : "") + ". Same name (numbers like (2) ignored) and same size." }), h("button", { type: "button", class: "btn", id: "stdel", text: "Move Extra Copies to the Trash", onclick: () => go(() => trash(st.dups.flatMap(g => g.slice(1).map(f => f.id)))) }), h("p", { class: "hint", text: "The oldest copy stays. The rest go to the Trash, where you can bring them back." })) : h("p", { class: "hint", id: "stdup", text: "None found." })));
+  await openDialog("Storage", box, [{ text: "Done", pri: true, run: () => {} }], { frame: true });
+}
+/** (1.80.1) Send to Telegram. This is the one place a file leaves locked: it is opened here and sent readable through your server to your own Telegram chat, so it asks first. */
+async function sendTelegram(i) {
+  if (!await ensureKey()) return;
+  if ((sizeOf(i) || 0) > 49 * 1048576) return toast("Telegram bots can send at most 50 MB.", true);
+  const ok = await confirmBox("Send to Telegram?", "Your files are locked on your server. To send " + nameOf(i) + ", this browser opens it and sends the readable file through your server to your Telegram chat. Telegram will keep a readable copy. Send it?", "Send It");
+  if (!ok) return;
+  const p = progress("Sending " + nameOf(i), nameOf(i), sizeOf(i));
+  try {
+    const r = await readFile(i, "application/octet-stream", n => p.add(n, sizeOf(i) || 1));
+    const res = await HF("api.php?action=tg_send&name=" + encodeURIComponent(nameOf(i)), { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: r.blob }), j = await res.json().catch(() => ({}));
+    if (!j.ok) throw new Error(j.error || "Telegram did not take it.");
+    p.done("Sent to Telegram"); toast("Sent: " + nameOf(i) + ". Check Telegram.");
+  } catch (e) { p.fail(why(e)); }
+}
+/** (1.80.0) Open a stored file in Tools: it is opened here, handed over through the browser's own storage (the same way Share from the phone does), and never sent anywhere */
+async function openInTools(i) {
+  if (!await ensureKey()) return;
+  if ((sizeOf(i) || 0) > 300 * 1048576) return toast("That file is too big to hand to Tools (300 MB at most).", true);
+  const p = progress("Opening " + nameOf(i), nameOf(i), sizeOf(i));
+  try {
+    const name = nameOf(i), r = await readFile(i, MIME[ext(name)] || "application/octet-stream", n => p.add(n, sizeOf(i) || 1)), id = [...crypto.getRandomValues(new Uint8Array(10))].map(b => b.toString(16).padStart(2, "0")).join("");
+    const c = await caches.open("hub-share");
+    await c.put(shareKey(id, "f0"), new Response(r.blob)); await c.put(shareKey(id, "meta"), new Response(JSON.stringify({ title: "", text: "", url: "", files: [{ n: name, type: r.blob.type || "application/octet-stream" }] }), { headers: { "Content-Type": "application/json" } }));
+    p.done("Handed to Tools"); location.href = "../tools/?shared=" + id;
+  } catch (e) { p.fail(why(e)); }
+}
+
+/** (1.80.0) Colour labels and a short note: kept in the item's own locked details (fields lb and nt), so the server never sees them */
+const LABELS = [["", "None"], ["red", "Red"], ["orange", "Orange"], ["yellow", "Yellow"], ["green", "Green"], ["blue", "Blue"], ["purple", "Purple"], ["gray", "Gray"]];
+async function labelBox(i) {
+  if (!await ensureKey()) return;
+  const old = meta(i) || {}; let lb = old.lb || "";
+  const sw = h("div", { class: "lbs", role: "group", "aria-label": "Colour" });
+  const draw = () => sw.replaceChildren(...LABELS.map(l => h("button", { type: "button", class: "lbb" + (l[0] ? " lb-" + l[0] : " none"), "aria-label": l[1], "aria-pressed": String(lb === l[0]), title: l[1], onclick: () => { lb = l[0]; draw(); } })));
+  draw();
+  const nt = h("textarea", { id: "lnote", rows: "3", maxlength: "300", "aria-label": "Note", placeholder: "A short note, only you see it" }); nt.value = old.nt || "";
+  const r = await openDialog("Label and Note", [h("p", { text: nameOf(i) }), sw, h("label", { for: "lnote", text: "Note" }), nt], [cancelBtn, { text: "Save", pri: true, run: () => {} }]);
+  if (r !== "Save") return;
+  const next = Object.assign({}, old); if (lb) next.lb = lb; else delete next.lb; const note = nt.value.trim(); if (note) next.nt = note; else delete next.nt;
+  await run(post("rename", { id: i.id, m: await SITE.sealJson(next) }), "Saved: " + nameOf(i));
+}
+
+/** (1.80.0) Pin a folder to the sidebar: it is kept in the folder's own locked details, so it follows you to every device */
+async function pin(i) {
+  if (!await ensureKey()) return;
+  const old = meta(i) || {}, m = await SITE.sealJson(Object.assign({}, old, { pin: old.pin ? 0 : 1 }));
+  await run(post("rename", { id: i.id, m }), (old.pin ? "Unpinned: " : "Pinned: ") + nameOf(i));
+}
+function pins() {
+  const box = $("pins"), fs = live().filter(i => i.t === "d" && (meta(i) || {}).pin).sort((a, b) => nameOf(a).localeCompare(nameOf(b), undefined, { numeric: true }));
+  box.hidden = !fs.length; box.replaceChildren();
+  if (!fs.length) return;
+  box.append(h("b", { text: "Pinned" }), ...fs.map(f => h("button", { type: "button", "data-pin": f.id, "aria-pressed": String(tab === "files" && cwd === f.id), title: pathOf(f.id).map(nameOf).join(" / "), onclick: () => { tab = "files"; cwd = f.id; q = ""; $("q").value = ""; sel.clear(); render(); } }, svg("folder", "i"), h("span", { text: nameOf(f) }))));
+}
+/** (1.80.0) the filter chips under the path bar */
+function chips() {
+  const box = $("chips"); box.replaceChildren();
+  const on = tab === "files" || tab === "recent" || tab === "starred" || tab === "shared"; box.hidden = !on || !D.items.length || !unlocked; if (box.hidden) return;
+  const chip = (v, t) => h("button", { type: "button", class: "chip", "data-k": v, "aria-pressed": String(kindF === v), text: t, onclick: () => { kindF = v; render(); } });
+  const list = (id, label, cur1, opts, set) => { const s1 = h("select", { class: "sel chs", id, "aria-label": label, onchange: e => { set(e.target.value); render(); } }, opts.map(o => h("option", { value: o[0], text: o[1], selected: o[0] === cur1 }))); return s1; };
+  box.append(chip("", "All"), chip("image", "Pictures"), chip("doc", "Documents"), chip("video", "Videos"), chip("audio", "Audio"),
+    list("fsize", "Size", sizeF, [["", "Any Size"], [String(1 << 20), "Over 1 MB"], [String(10 << 20), "Over 10 MB"], [String(100 << 20), "Over 100 MB"]], v => { sizeF = v; }),
+    list("fdate", "Date", dateF, [["", "Any Time"], ["1", "Today"], ["7", "Last 7 Days"], ["30", "Last 30 Days"], ["365", "Last Year"]], v => { dateF = v; }));
+  if (q && tab === "files") box.append(h("button", { type: "button", class: "chip", id: "fscope", "aria-pressed": String(!everywhere), text: everywhere ? "Searching Everywhere" : "Searching This Folder", onclick: () => { everywhere = !everywhere; render(); } }));
+}
+/** (1.80.0) the arrow next to the path: jump to any folder */
+function jumpMenu(anchor) {
+  closeMenu();
+  const fs = folderPicker([], cwd);
+  pm = h("div", { class: "pm jump", role: "menu" }, fs.map(f => h("button", { type: "button", role: "menuitem", style: "padding-left:" + (11 + f.d * 14) + "px", "aria-current": f.id === cwd ? "true" : false, onclick: () => { closeMenu(); cwd = f.id; q = ""; $("q").value = ""; sel.clear(); render(); } }, svg("folder"), f.n)));
+  document.body.append(pm);
+  const r = anchor.getBoundingClientRect(); pm.style.left = Math.max(8, Math.min(innerWidth - pm.offsetWidth - 8, r.left)) + "px"; pm.style.top = (r.bottom + 4) + "px"; pm.style.maxHeight = Math.max(160, innerHeight - r.bottom - 20) + "px";
+  pm.querySelector("button").focus();
+  pm.addEventListener("keydown", e => { const b = [...pm.querySelectorAll("button")], k = b.indexOf(document.activeElement); if (e.key === "ArrowDown") { b[(k + 1) % b.length].focus(); e.preventDefault(); } if (e.key === "ArrowUp") { b[(k - 1 + b.length) % b.length].focus(); e.preventDefault(); } if (e.key === "Escape") { closeMenu(); anchor.focus(); } });
+}
+
+const shareFlags = i => { const l = D.shares.filter(x => x.id === i.id); return (l.some(x => x.pw) ? " · Password" : "") + (l.some(x => x.lim) ? " · " + l.filter(x => x.lim).map(x => x.dl + "/" + x.lim).join(", ") + " downloads" : ""); };
+/** (1.80.1) a folder with a colour label is painted in that colour */
+const lbCls = i => i.t === "d" && (meta(i) || {}).lb ? " lb-" + (meta(i) || {}).lb : "";
 function row(i) {
   const isD = i.t === "d", name = nameOf(i), sz = sizeOf(i), at = dateOf(i);
   const where = q && i.p ? pathOf(i.p).map(nameOf).join(" / ") : "";
   const left = tab === "trash" ? Math.max(0, Math.ceil((i.del + D.settings.trashDays * 86400 - Date.now() / 1000) / 86400)) : 0;
-  const sub = tab === "trash" ? "Removed for good in " + left + (left === 1 ? " day" : " days") : (isD ? "Folder" : fmt(sz)) + " · " + when(at) + (where ? " · in " + where : "");
-  const ck = h("input", { type: "checkbox", class: "ck", "aria-label": "Pick " + name, checked: sel.has(i.id), onchange: e => { e.target.checked ? sel.add(i.id) : sel.delete(i.id); row.sync(); } });
-  const open = h("button", { type: "button", class: "nm", title: name, onclick: () => { if (i.t === "d" || tab === "trash") return openItem(i); pick1(i.id); } },
-    h("span", { class: "ico " + icoOf(i) + (i.t === "d" ? "" : " fc") }, icoBody(i, D.settings.view === "grid" ? "m" : "s")), h("span", { class: "t" }, name, (meta(i) || {}).st ? h("span", { class: "stm", "aria-label": "Starred", text: "★" }) : null, where && tab === "files" ? h("small", { text: "in " + where }) : null));
+  const sub = tab === "trash" ? "Removed for good in " + left + (left === 1 ? " day" : " days") : (isD ? "Folder · " + fmt(bytesOf(i)) : fmt(sz)) + " · " + when(at) + (where ? " · in " + where : "");
+  const ck = h("input", { type: "checkbox", class: "ck", "aria-label": "Pick " + name, checked: sel.has(i.id), onchange: e => { anchor = cur = i.id; e.target.checked ? sel.add(i.id) : sel.delete(i.id); row.sync(); } });
+  const open = h("button", { type: "button", class: "nm", title: name, onclick: ev => { cur = i.id; if (ev.shiftKey && anchor) return range(i.id); if (ev.ctrlKey || ev.metaKey) { anchor = i.id; sel.has(i.id) ? sel.delete(i.id) : sel.add(i.id); return row.sync(); } anchor = i.id; if (i.t === "d" || tab === "trash") return openItem(i); pick1(i.id); } },
+    h("span", { class: "ico " + icoOf(i) + lbCls(i) + (i.t === "d" ? "" : " fc") }, icoBody(i, D.settings.view === "grid" ? "m" : "s")), h("span", { class: "t" }, name, (meta(i) || {}).st ? h("span", { class: "stm", "aria-label": "Starred", text: "★" }) : null, OFFSET.has(i.id) ? h("span", { class: "stm offm", title: "Kept on this device", "aria-label": "Kept on this device", text: "⬇" }) : null, (meta(i) || {}).lb && i.t !== "d" ? h("span", { class: "lbd lb-" + (meta(i) || {}).lb, role: "img", "aria-label": "Label: " + (meta(i) || {}).lb }) : null, (meta(i) || {}).nt ? h("span", { class: "ntm", title: (meta(i) || {}).nt, role: "img", "aria-label": "Has a note", text: "✎" }) : null, where && tab === "files" ? h("small", { text: "in " + where }) : null));
   const more = h("button", { type: "button", class: "ib more", "aria-label": "More for " + name, "aria-haspopup": "menu", onclick: e => menu(e.currentTarget, i) }, svg("more"));
   const shared = D.shares.some(x => x.id === i.id);
   const quick = tab === "trash" ? null : h("span", { class: "qa" },
     i.t === "f" && D.settings.shares ? h("button", { type: "button", class: "qb", "aria-label": "Share " + name, onclick: e => { e.stopPropagation(); shareBox(i); } }, "Share") : null,
     h("button", { type: "button", class: "ib qb", "aria-label": "Download " + name, title: "Download", onclick: e => { e.stopPropagation(); download([i.id]); } }, svg("down")),
-    i.t === "f" ? h("button", { type: "button", class: "ib qb", "aria-label": ((meta(i) || {}).st ? "Unstar " : "Star ") + name, title: "Star", "aria-pressed": String(!!(meta(i) || {}).st), onclick: e => { e.stopPropagation(); star(i); } }, svg("star")) : null);
-  const el = h("div", { class: "row" + (sel.has(i.id) ? " sel" : ""), "data-id": i.id, draggable: tab === "trash" ? null : "true", ondblclick: () => { if (i.t === "f") openItem(i); }, oncontextmenu: e => { e.preventDefault(); menu(more, i); } },
-    ck, open, h("span", { class: "cell vis" + (shared ? " on" : ""), text: tab === "trash" ? "" : shared ? "Anyone with the link" : "Only you" }), h("span", { class: "cell sz num", text: isD ? "" : fmt(sz) }), h("span", { class: "cell dt", text: tab === "trash" ? left + (left === 1 ? " day left" : " days left") : when(at) }), quick, more, h("span", { class: "cell meta", text: sub }));
+    h("button", { type: "button", class: "ib qb", "aria-label": "Rename " + name, title: "Rename", onclick: e => { e.stopPropagation(); rename(i); } }, svg("edit")),
+    h("button", { type: "button", class: "ib qb", "aria-label": "Move " + name + " to Trash", title: "Move to Trash", onclick: e => { e.stopPropagation(); trash([i.id]); } }, svg("trash")));
+  const el = h("div", { class: "row" + (sel.has(i.id) ? " sel" : "") + (cur === i.id ? " cur" : ""), "data-id": i.id, draggable: tab === "trash" ? null : "true", ondblclick: () => { if (i.t === "f") openItem(i); }, oncontextmenu: e => { e.preventDefault(); e.stopPropagation(); cur = i.id; if (!sel.has(i.id)) { sel.clear(); sel.add(i.id); row.sync(); } menu(more, i, { x: e.clientX, y: e.clientY }); } },
+    ck, open, h("span", { class: "cell sz num", text: fmt(isD ? bytesOf(i) : sz) }),
+    h("span", { class: "cell starc" }, i.t === "f" && tab !== "trash" ? h("button", { type: "button", class: "ib" + (popId === i.id ? " pop" : ""), "aria-label": ((meta(i) || {}).st ? "Unstar " : "Star ") + name, title: "Star", "aria-pressed": String(!!(meta(i) || {}).st), onclick: e => { e.stopPropagation(); star(i); } }, svg("star")) : null),
+    h("span", { class: "cell dt", text: tab === "trash" ? left + (left === 1 ? " day left" : " days left") : stamp(at) }),
+    h("span", { class: "cell vis" + (shared ? " on" : ""), text: tab === "trash" ? "" : shared ? "Anyone with the link" + shareFlags(i) : "Only you" }), quick, more, h("span", { class: "cell meta", text: sub }));
   if (D.settings.view === "grid") { const ic = open.querySelector(".ico"); if (ic) queueMicrotask(() => thumbWatch(ic, i)); }
   return el;
 }
-row.sync = () => { for (const r of $("list").querySelectorAll(".row")) { r.classList.toggle("sel", sel.has(r.dataset.id)); const c = r.querySelector(".ck"); if (c) c.checked = sel.has(r.dataset.id); } bulk(); details(); };
+row.sync = () => { for (const r of $("list").querySelectorAll(".row")) { r.classList.toggle("sel", sel.has(r.dataset.id)); r.classList.toggle("cur", r.dataset.id === cur); const c = r.querySelector(".ck"); if (c) c.checked = sel.has(r.dataset.id); } bulk(); details(); };
+/** (1.80.0) Shift-click: everything from the row you clicked last to this one */
+function range(id) {
+  const ids = shown().map(x => x.id), a = ids.indexOf(anchor), b = ids.indexOf(id); if (a < 0 || b < 0) return;
+  sel.clear(); for (const x of ids.slice(Math.min(a, b), Math.max(a, b) + 1)) sel.add(x); row.sync();
+}
 /* one click on a file picks it and shows it in the panel on the right: it never downloads */
-function pick1(id) { if (sel.size === 1 && sel.has(id)) sel.clear(); else { sel.clear(); sel.add(id); } row.sync(); }
+/* (1.80.11) a click on the file that is already the only pick lets go of it; the panel then closes a moment later, not at once: closing it re-lays out the list, and the second click of a double-click would land on another file */
+let keepDet = false;
+function pick1(id) { if (sel.size === 1 && sel.has(id)) { sel.clear(); keepDet = true; } else { sel.clear(); sel.add(id); } row.sync(); }
 
 function usage() {
   const u = $("usage"), max = D.max;
@@ -342,24 +574,17 @@ function usage() {
 
 /* ---------- the details panel (right side) ---------- */
 const KIND = { d: "Folder", image: "Picture", video: "Video", audio: "Sound", pdf: "PDF document", text: "Text", zip: "Zip archive" };
-function details() {
+let detWait = 0;
+function details(now) {
   const det = $("det"), fa = $("fa"), ids = [...sel];
   selbtn();
   const i = ids.length === 1 ? byId.get(ids[0]) : null;
-  /* (1.77.2) open by default: nothing (or several) picked shows a summary of what is here, with Select All. Phones keep it closed until you pick one. */
-  if (!i) {
-    const wide = matchMedia("(min-width:1101px)").matches, vis = shown();
-    if (tab === "trash" || !wide || !vis.length) { det.hidden = true; fa.classList.remove("hasdet"); selbtn(); return; }
-    const many = ids.length > 1, files = vis.filter(x => x.t === "f"), total = files.reduce((n, x) => n + (sizeOf(x) || 0), 0);
-    det.hidden = false; fa.classList.add("hasdet");
-    det.replaceChildren(h("div", { class: "dh" }, h("b", { text: many ? ids.length + " Picked" : "Details" })),
-      h("div", { class: "pv sum" }, svg(many ? "file" : "folder")),
-      h("h3", { text: many ? ids.length + " items picked" : vis.length + (vis.length === 1 ? " item here" : " items here") }),
-      h("dl", {}, h("dt", { text: "Folders" }), h("dd", { text: String(vis.length - files.length) }), h("dt", { text: "Files" }), h("dd", { text: String(files.length) }), h("dt", { text: "Size" }), h("dd", { text: fmt(total) })),
-      h("div", { class: "acts" }, h("button", { type: "button", class: "btn pri", id: "selall", onclick: toggleAll }, ids.length === vis.length ? "Clear Selection" : "Select All")),
-      h("p", { class: "hint", text: many ? "Use the bar above the list to download, move or remove them." : "Pick a file or folder to see its details here." }));
-    selbtn(); return;
-  }
+  if (!i) { clearTimeout(detWait); detWait = 0; if (keepDet && !det.hidden && !now) { keepDet = false; detWait = setTimeout(() => { detWait = 0; details(true); }, 300); return; } keepDet = false; }
+  // (1.80.3) the panel opens a moment after a pick, so a double-click (open) is not thrown off by the list narrowing under the pointer
+  else if (det.hidden && !now) { if (!detWait) detWait = setTimeout(() => { detWait = 0; details(true); }, 300); return; }
+  else { clearTimeout(detWait); detWait = 0; }
+  /* (1.80.3) closed until you pick one file or folder (it used to open with a summary of the folder) */
+  if (!i) { det.hidden = true; fa.classList.remove("hasdet"); selbtn(); return; }
   if (tab === "trash") { det.hidden = true; fa.classList.remove("hasdet"); return; }
   det.hidden = false; fa.classList.add("hasdet");
   const isD = i.t === "d", name = nameOf(i), m = meta(i) || {};
@@ -369,15 +594,16 @@ function details() {
     h("button", { type: "button", class: "btn", onclick: () => download([i.id]) }, svg("down", "i"), "Download"),
     h("button", { type: "button", class: "btn star", "aria-pressed": String(!!m.st), onclick: () => star(i) }, m.st ? "★ Starred" : "☆ Star"));
   const shares = D.shares.filter(x => x.id === i.id).length;
-  det.replaceChildren(
+  det.replaceChildren(...[
     h("div", { class: "dh" }, h("b", { text: "Details" }), h("button", { type: "button", class: "ib", "aria-label": "Close details", onclick: () => { sel.clear(); row.sync(); } }, svg("x"))),
-    (() => { const pv = h("div", { class: "pv " + icoOf(i) + (i.t === "d" ? "" : " fc") }, icoBody(i, "l")); queueMicrotask(() => thumbWatch(pv, i)); return pv; })(),
+    (() => { const pv = h("div", { class: "pv " + icoOf(i) + lbCls(i) + (i.t === "d" ? "" : " fc") }, icoBody(i, "l")); queueMicrotask(() => thumbWatch(pv, i)); return pv; })(),
     h("h3", { text: name }), acts,
+    m.nt ? h("p", { class: "dnote", text: m.nt }) : null,
     h("div", { class: "locknote" }, svg("lock"), "Locked in your browser. The server can't read it."),
     h("dl", {}, h("dt", { text: "Type" }), h("dd", { text: isD ? "Folder" : (KIND[kindOf(name)] || (/\.([A-Za-z0-9]{1,8})$/.exec(name) || [, "File"])[1].toUpperCase() + " file") }),
-      isD ? null : h("dt", { text: "Size" }), isD ? null : h("dd", { text: fmt(sizeOf(i)) }),
+      h("dt", { text: "Size" }), h("dd", { text: fmt(bytesOf(i)) }),
       h("dt", { text: "Modified" }), h("dd", { text: when(dateOf(i)) }), h("dt", { text: "Location" }), h("dd", { text: "My Files" + (where ? " / " + where : "") })),
-    !isD && D.settings.shares ? h("div", { class: "shb" }, h("b", { text: "Share link" }), h("small", { text: shares ? shares + " active. Anyone with a link opens this file." : "None yet. Anyone with a link can open this file." }), h("button", { type: "button", class: "btn", onclick: () => shareBox(i) }, shares ? "Manage Links" : "Make a Link")) : null);
+    !isD && D.settings.shares ? h("div", { class: "shb" }, h("b", { text: "Share link" }), h("small", { text: shares ? shares + " active. Anyone with a link opens this file." : "None yet. Anyone with a link can open this file." }), h("button", { type: "button", class: "btn", onclick: () => shareBox(i) }, shares ? "Manage Links" : "Make a Link")) : null].filter(Boolean));
 }
 function toggleAll() { const vis = shown(); if (sel.size === vis.length) sel.clear(); else for (const x of vis) sel.add(x.id); row.sync(); }
 /** The Select All button above the list (small screens use it too). */
@@ -385,15 +611,18 @@ function selbtn() {
   const vis = shown(), all = !!vis.length && sel.size === vis.length, ck = /** @type {HTMLInputElement | null} */ ($("lhck"));
   if (ck) { ck.checked = all; ck.indeterminate = !all && sel.size > 0; }   // (1.79.1) Select All is the box at the top of the list
   const b = $("sela"); if (!b) return; b.hidden = !vis.length || (D.settings.view !== "grid" && !matchMedia("(max-width:760px)").matches); b.textContent = sel.size && sel.size === vis.length ? "Clear Selection" : "Select All"; }
+let popId = "";   // (1.80.7) the star just set pops once
 async function star(i) {
   if (!await ensureKey()) return;
   const old = meta(i) || {}, m = await SITE.sealJson(Object.assign({}, old, { st: old.st ? 0 : 1 }));
+  popId = old.st ? "" : i.id; setTimeout(() => { popId = ""; }, 1200);
   await run(post("rename", { id: i.id, m }), (old.st ? "Star removed: " : "Starred: ") + nameOf(i));
 }
 function newMenu() {
   closeMenu();
   /** @type {any[][]} */
-  const acts = [["up", "Upload Files", () => $("pick").click()], ["folder", "New Folder", mkdir]];
+  const acts = [["up", "Upload Files", () => $("pick").click()], ["folder", "Upload Folder", () => $("pickdir").click()], ["folder", "New Folder", mkdir]];
+  if (matchMedia("(pointer:coarse)").matches) acts.splice(2, 0, ["image", "Take Photo or Video", () => $("pickcam").click()]);
   pm = h("div", { class: "pm newm", role: "menu" }, acts.map(a => h("button", { type: "button", role: "menuitem", onclick: () => { closeMenu(); a[2](); } }, svg(a[0]), a[1])));
   document.body.append(pm);
   const r = $("newb").getBoundingClientRect(); pm.style.left = r.left + "px"; pm.style.top = (r.bottom + 4) + "px"; pm.querySelector("button").focus();
@@ -403,7 +632,7 @@ function newMenu() {
 /* ---------- the little menu ---------- */
 let pm = null;
 function closeMenu() { if (pm) { pm.remove(); pm = null; } }
-function menu(anchor, i) {
+function menu(anchor, i, at) {
   closeMenu();
   /** @type {any[][]} */
   const acts = [];
@@ -412,27 +641,41 @@ function menu(anchor, i) {
     acts.push([i.t === "d" ? "folder" : "file", i.t === "d" ? "Open" : (previewable(i) ? "Preview" : "Open"), () => openItem(i)]);
     acts.push(["down", i.t === "d" ? "Download as Zip" : "Download", () => download([i.id])]);
     if (i.t === "f" && D.settings.shares) acts.push(["share", "Share Link", () => shareBox(i)]);
+    const mine = D.shares.filter(x => x.id === i.id);
+    if (i.t === "f" && mine.length) acts.push(["link", "Copy Share Link", async () => { try { await navigator.clipboard.writeText(await linkOf(i, mine[mine.length - 1].token)); toast("Link copied."); } catch (e) { toast("Could not copy. Open Share Link instead.", true); } }]);
+    if (i.t === "f" && "caches" in window) acts.push(["down", OFFSET.has(i.id) ? "Remove from This Device" : "Keep on This Device", async () => { if (OFFSET.has(i.id)) { await offDrop([i.id]); toast("Removed from this device."); render(); } else offKeep(i); }]);
+    if (i.t === "f") acts.push(["file", "Open in Tools", () => openInTools(i)], ["share", "Send to Telegram", () => sendTelegram(i)]);
+    if (i.t === "f") acts.push(["link", "Copy Link to This File", async () => { try { await navigator.clipboard.writeText(new URL("./#file=" + i.id, location.href).href); toast("Link copied. It opens this file after you log in."); } catch (e) { toast("Could not copy the link.", true); } }]);
+    acts.push(["edit", "Label and Note", () => labelBox(i)]);
+    if (i.t === "f") acts.push(["star", (meta(i) || {}).st ? "Remove Star" : "Star", () => star(i)]);
+    if (i.t === "d") acts.push(["folder", (meta(i) || {}).pin ? "Unpin from Sidebar" : "Pin to Sidebar", () => pin(i)]);
     acts.push(["edit", "Rename", () => rename(i)], ["move", "Move", () => moveBox([i.id])], ["trash", "Move to Trash", () => trash([i.id])]);
   }
   pm = h("div", { class: "pm", role: "menu" }, acts.map(a => h("button", { type: "button", role: "menuitem", onclick: () => { closeMenu(); a[2](); } }, svg(a[0]), a[1])));
   document.body.append(pm);
   const r = anchor.getBoundingClientRect(), w = pm.offsetWidth, hh = pm.offsetHeight;
-  pm.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px";
-  pm.style.top = (r.bottom + hh + 12 > innerHeight && r.top > hh ? r.top - hh - 4 : r.bottom + 4) + "px";
+  if (at) { pm.style.left = Math.max(8, Math.min(innerWidth - w - 8, at.x)) + "px"; pm.style.top = Math.max(8, Math.min(innerHeight - hh - 8, at.y)) + "px"; }
+  else {
+    pm.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px";
+    pm.style.top = (r.bottom + hh + 12 > innerHeight && r.top > hh ? r.top - hh - 4 : r.bottom + 4) + "px";
+  }
   pm.querySelector("button").focus();
   pm.addEventListener("keydown", e => { const b = [...pm.querySelectorAll("button")], k = b.indexOf(document.activeElement); if (e.key === "ArrowDown") { b[(k + 1) % b.length].focus(); e.preventDefault(); } if (e.key === "ArrowUp") { b[(k + b.length - 1) % b.length].focus(); e.preventDefault(); } if (e.key === "Escape") { closeMenu(); anchor.focus(); } });
 }
-document.addEventListener("pointerdown", e => { const t = /** @type {Element} */ (e.target); if (pm && !pm.contains(t) && !t.closest(".more") && !t.closest("#newb")) closeMenu(); });
+document.addEventListener("pointerdown", e => { const t = /** @type {Element} */ (e.target); if (pm && !pm.contains(t) && !t.closest(".more") && !t.closest("#newb") && !t.closest("#cjump")) closeMenu(); });
 
 /* ---------- picking several ---------- */
 function bulk() {
   const b = $("bulk"); b.replaceChildren();
   const ids = [...sel]; b.hidden = ids.length < 2 && !(ids.length === 1 && tab === "trash"); if (b.hidden) return;
   const btn = (t, f, o) => h("button", { type: "button", class: "btn" + (o && o.danger ? " danger" : ""), text: t, onclick: f });
-  b.append(h("b", { text: ids.length + (ids.length === 1 ? " picked" : " picked") }));
+  const total = ids.reduce((a, id) => a + bytesOf(byId.get(id) || { t: "f" }), 0);
+  b.append(h("b", { text: ids.length + (ids.length === 1 ? " item selected" : " items selected") }), total ? h("span", { class: "bsz", text: fmt(total) }) : null);
   if (tab === "trash") b.append(btn("Restore", () => restore(ids)), btn("Delete Forever", () => purge(ids), { danger: true }));
   else {
     b.append(btn("Download", () => download(ids)), btn("Move", () => moveBox(ids)));
+    const pics = ids.map(id => byId.get(id)).filter(x => x && x.t === "f" && kindOf(nameOf(x)) === "image");
+    if (D.settings.shares && ids.length > 1 && pics.length === ids.length && ids.length <= 20) b.append(btn("Share as Gallery", () => galleryBox(pics)));
     if (ids.length === 1 && byId.get(ids[0]).t === "f" && D.settings.shares) b.append(btn("Share Link", () => shareBox(byId.get(ids[0]))));
     b.append(btn("Move to Trash", () => trash(ids), { danger: true }));
   }
@@ -477,8 +720,10 @@ async function rename(i) {
   const n = await nameBox(i.t === "d" ? "Rename Folder" : "Rename File", "Name", nameOf(i), "Save");
   if (n == null || n === nameOf(i)) return;
   const old = meta(i) || {};
-  const m = await SITE.sealJson(Object.assign({}, old, { n }));
-  await run(post("rename", { id: i.id, m }), "Renamed: " + nameOf(i) + " to " + n);
+  const m = await SITE.sealJson(Object.assign({}, old, { n })), was = nameOf(i), id = i.id;
+  if (!await run(post("rename", { id, m }), "")) return;
+  const msg = "Renamed: " + was + " to " + n;
+  if (window.HUB) HUB.undo(msg, async () => { await run(post("rename", { id, m: await SITE.sealJson(old) }), "Name put back: " + was); }); else toast(msg);
 }
 function folderPicker(skip, current) {
   const skipSet = new Set(); for (const id of skip) { skipSet.add(id); (function walk(x) { for (const k of kidsOf(x)) if (k.t === "d") { skipSet.add(k.id); walk(k.id); } })(id); }
@@ -493,16 +738,27 @@ async function moveBox(ids) {
   const draw = () => { box.replaceChildren(...folderPicker(ids).map(f => h("button", { type: "button", "aria-pressed": String(f.id === to), style: "padding-left:" + (12 + f.d * 18) + "px", onclick: () => { to = f.id; draw(); } }, svg("folder", "i"), f.n))); };
   draw();
   await openDialog("Move " + (ids.length === 1 ? nameOf(byId.get(ids[0])) : ids.length + " Items"), [h("p", { text: "Pick the folder to move it into." }), box], [cancelBtn, { text: "Move Here", pri: true, run: async () => {
+    const back = ids.map(id => [id, (byId.get(id) || {}).p || ""]);
     const j = await post("move", { ids, p: to }); if (!j.ok) { derr(j.error); return false; }
-    sel.clear(); await refresh(); toast("Moved: " + what + (to === cwd ? "" : " to " + ((folderPicker(ids).filter(f => f.id === to)[0] || {}).n || "the folder")));
+    sel.clear(); await refresh(); movedMsg("Moved: " + what + (to === cwd ? "" : " to " + ((folderPicker(ids).filter(f => f.id === to)[0] || {}).n || "the folder")), back);
   } }]);
 }
 /* (1.79.3) Drag files and folders onto a folder, a folder name in the path above the list, or the Trash. A picked row drags everything picked. */
 async function moveTo(ids, to) {
   const what = ids.length === 1 ? nameOf(byId.get(ids[0])) : ids.length + " items", dest = to ? nameOf(byId.get(to)) : "My Files";
+  const back = ids.map(id => [id, (byId.get(id) || {}).p || ""]);
   const j = await post("move", { ids, p: to });
   if (!j.ok) { toast(j.error || "That did not work.", true); return; }
-  sel.clear(); await refresh(); toast("Moved: " + what + " to " + dest);
+  sel.clear(); await refresh(); movedMsg("Moved: " + what + " to " + dest, back);
+}
+/** (1.80.0) Move can be undone: each item goes back to the folder it came from */
+function movedMsg(msg, back) {
+  if (!window.HUB) return toast(msg);
+  HUB.undo(msg, async () => {
+    const by = new Map(); for (const [id, p] of back) { if (!by.has(p)) by.set(p, []); /** @type {any[]} */ (by.get(p)).push(id); }
+    for (const [p, ids] of by) await post("move", { ids, p });
+    await refresh(); toast("Moved back");
+  });
 }
 function dragSetup() {
   let ids = null, over = null;
@@ -542,6 +798,7 @@ async function trash(ids) {
 }
 async function restore(ids) { sel.clear(); await run(post("restore", { ids }), "Restored."); }
 async function purge(ids) {
+  offDrop(ids);
   if (!await confirmBox("Delete Forever?", ids.length === 1 ? "This can't be undone." : "These " + ids.length + " items can't be brought back.", "Delete Forever", true)) return;
   sel.clear(); await run(post("purge", { ids }), "Deleted.");
 }
@@ -576,21 +833,77 @@ async function download(ids) {
 /* ---------- preview ---------- */
 const previewable = i => i.t === "f" && ["image", "video", "audio", "pdf", "text"].includes(kindOf(nameOf(i))) && (sizeOf(i) || 0) <= PREVIEW_MAX;
 const pdlg = $("pdlg"), pbox = $("pbox");
-async function preview(i) {
+/** (1.80.0) a small, safe Markdown: headings, bold, italic, code, links (http and https only), lists, quotes, rules. Everything is made with textContent, never HTML. */
+function mdInline(text) {
+  const out = document.createDocumentFragment(), re = /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)|(\[[^\]]+\]\((https?:\/\/[^)\s]+)\))/g;
+  let at = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > at) out.append(text.slice(at, m.index));
+    if (m[1]) out.append(h("code", { text: m[1].slice(1, -1) }));
+    else if (m[2]) out.append(h("b", { text: m[2].slice(2, -2) }));
+    else if (m[3]) out.append(h("i", { text: m[3].slice(1, -1) }));
+    else out.append(h("a", { href: m[5], target: "_blank", rel: "noopener noreferrer", text: m[4].slice(1, m[4].indexOf("]")) }));
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) out.append(text.slice(at));
+  return out;
+}
+function markdown(src) {
+  const root = h("div", { class: "md" }), lines = src.replace(/\r/g, "").split("\n");
+  let k = 0, para = [], list = null;
+  const flush = () => { if (para.length) { root.append(h("p", {}, mdInline(para.join(" ")))); para = []; } list = null; };
+  while (k < lines.length) {
+    const l = lines[k++]; let m;
+    if (/^```/.test(l)) { flush(); const code = []; while (k < lines.length && !/^```/.test(lines[k])) code.push(lines[k++]); k++; root.append(h("pre", { class: "mdc", text: code.join("\n") })); }
+    else if ((m = /^(#{1,6})\s+(.*)$/.exec(l))) { flush(); root.append(h("h" + m[1].length, {}, mdInline(m[2]))); }
+    else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { flush(); root.append(h("hr")); }
+    else if ((m = /^\s*(?:[-*+]|\d+\.)\s+(.*)$/.exec(l))) { if (!list) { para.length && flush(); list = h(/^\s*\d/.test(l) ? "ol" : "ul"); root.append(list); } list.append(h("li", {}, mdInline(m[1]))); }
+    else if ((m = /^>\s?(.*)$/.exec(l))) { flush(); root.append(h("blockquote", {}, mdInline(m[1]))); }
+    else if (!l.trim()) flush();
+    else { list = null; para.push(l.trim()); }
+  }
+  flush(); return root;
+}
+let pvList = /** @type {any[]} */ ([]), pvAt = 0, pvUrl = "", pvGen = 0, pvDir = 0;
+function preview(i) {
+  if (!pdlg.open) { pvList = shown().filter(previewable); pdlg.showModal(); pdlg.onclose = () => { pvGen++; if (pvUrl) URL.revokeObjectURL(pvUrl); pvUrl = ""; pbox.replaceChildren(); }; }
+  pvAt = Math.max(0, pvList.findIndex(x => x.id === i.id)); if (!pvList.length) pvList = [i];
+  return pvShow(i);
+}
+function pvStep(d) { if (pvList.length < 2) return; pvDir = d; pvAt = (pvAt + d + pvList.length) % pvList.length; pvShow(pvList[pvAt]); }
+async function pvShow(i) {
+  const gen = ++pvGen; if (pvUrl) { URL.revokeObjectURL(pvUrl); pvUrl = ""; }
   const name = nameOf(i), k = kindOf(name), mime = MIME[ext(name)] || (k === "text" ? "text/plain" : "application/octet-stream");
-  pbox.replaceChildren(h("div", { class: "ph" }, h("b", { text: name }), h("button", { type: "button", class: "btn", text: "Download", onclick: () => download([i.id]) }), h("button", { type: "button", class: "btn", text: "Close", onclick: () => pdlg.close() })), h("div", { class: "pv", id: "pv", text: "Opening…" }));
-  pdlg.showModal(); let url = "";
-  pdlg.onclose = () => { if (url) URL.revokeObjectURL(url); pbox.replaceChildren(); };
+  const tb = (t, f, label, id) => h("button", { type: "button", class: "btn pb", text: t, id, "aria-label": label || t, onclick: f });
+  const many = pvList.length > 1, img = k === "image";
+  const zoom = /** @type {any} */ ({ z: 1 });
+  const setZoom = z => { zoom.z = Math.max(.25, Math.min(6, z)); const im = pbox.querySelector("img"); if (im) { im.style.maxWidth = zoom.z === 1 ? "100%" : "none"; im.style.maxHeight = zoom.z === 1 ? "" : "none"; im.style.width = zoom.z === 1 ? "" : Math.round(zoom.z * (zoom.w || im.naturalWidth || 400)) + "px"; } const zl = $("pzl"); if (zl) zl.textContent = Math.round(zoom.z * 100) + "%"; };
+  pbox.replaceChildren(h("div", { class: "ph" }, h("b", { text: name, title: name }), many ? h("span", { class: "pcount", id: "pcount", text: (pvAt + 1) + " of " + pvList.length }) : null,
+    many ? tb("‹", () => pvStep(-1), "Previous", "pprev") : null, many ? tb("›", () => pvStep(1), "Next", "pnext") : null,
+    img ? tb("−", () => setZoom(zoom.z / 1.25), "Zoom Out", "pzo") : null, img ? h("span", { class: "pcount", id: "pzl", text: "100%" }) : null, img ? tb("+", () => setZoom(zoom.z * 1.25), "Zoom In", "pzi") : null, img ? tb("Fit", () => setZoom(1), "Fit to Window", "pfit") : null,
+    tb("Full Screen", () => { const pv = $("pv"); if (document.fullscreenElement) document.exitFullscreen(); else if (pv && pv.requestFullscreen) pv.requestFullscreen().catch(() => {}); }, "Full Screen", "pfs"),
+    i.t === "f" && D.settings.shares ? tb("Share", () => { pdlg.close(); shareBox(i); }, "Share", "pshare") : null,
+    tb("Download", () => download([i.id]), "Download", "pdl"), tb("Close", () => pdlg.close(), "Close", "pclose")), h("div", { class: "pv", id: "pv", text: "Opening…" }));
+  const fb = $(pvDir > 0 && $("pnext") ? "pnext" : pvDir < 0 && $("pprev") ? "pprev" : $("pnext") ? "pnext" : "pclose"); if (fb) fb.focus();   // the key stays inside the preview
+  pbox.onkeydown = e => { if (e.key === "ArrowLeft") { e.preventDefault(); pvStep(-1); } else if (e.key === "ArrowRight") { e.preventDefault(); pvStep(1); } else if (img && (e.key === "+" || e.key === "=")) setZoom(zoom.z * 1.25); else if (img && e.key === "-") setZoom(zoom.z / 1.25); else if (img && e.key === "0") setZoom(1); };
+  pbox.onwheel = e => { if (img && e.ctrlKey) { e.preventDefault(); setZoom(zoom.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); } };
   try {
-    const r = await readFile(i, mime), pv = $("pv"); if (!pdlg.open) return;
+    const r = await readFile(i, mime), pv = $("pv"); if (!pdlg.open || gen !== pvGen) return;
     pv.replaceChildren();
-    if (k === "text") { const t = await r.blob.slice(0, 600000).text(); pv.append(h("pre", { text: t + (r.size > 600000 ? "\n\n… (only the start is shown)" : "") })); return; }
-    url = URL.createObjectURL(r.blob);
-    if (k === "image") pv.append(h("img", { src: url, alt: name }));
-    else if (k === "video") pv.append(h("video", { src: url, controls: true }));
-    else if (k === "audio") pv.append(h("audio", { src: url, controls: true }));
-    else pv.append(h("iframe", { src: url, title: name }));
-  } catch (e) { const pv = $("pv"); if (pv) pv.textContent = why(e); }
+    if (k === "text") { const t = await r.blob.slice(0, 600000).text(), more = r.size > 600000 ? "\n\n… (only the start is shown)" : ""; if (gen !== pvGen) return; if (ext(name) === "md") { pv.classList.add("mdv"); pv.append(markdown(t + more)); } else pv.append(h("pre", { text: t + more })); return; }
+    pvUrl = URL.createObjectURL(r.blob);
+    if (k === "image") {
+      const heic = /^hei[cf]$/.test(ext(name));
+      const im = h("img", { src: pvUrl, alt: name, onload: e => { zoom.w = e.target.naturalWidth; }, onerror: () => {
+        // (1.80.3) HEIC is a picture, but only Safari and a few browsers can draw it: elsewhere the preview says so and offers Tools' converter
+        if (!heic || gen !== pvGen) return;
+        pv.replaceChildren(h("p", { class: "pvno", text: "This browser cannot show HEIC pictures. Open it in Tools to convert it to JPG or PNG, or download it." }), h("button", { type: "button", class: "btn pri", text: "Open in Tools", onclick: () => { pdlg.close(); openInTools(i); } }));
+      } }); pv.append(im);
+    }
+    else if (k === "video") pv.append(h("video", { src: pvUrl, controls: true }));
+    else if (k === "audio") pv.append(h("audio", { src: pvUrl, controls: true }));
+    else pv.append(h("iframe", { src: pvUrl, title: name }));
+  } catch (e) { const pv = $("pv"); if (pv && gen === pvGen) pv.textContent = why(e); }
 }
 
 /* ---------- uploads (and downloads): the Transfers box ----------
@@ -694,7 +1007,14 @@ async function doUploads(jobs, base) {
     c.retry = () => { c.stopped = false; c.frac = 0; c.got = 0; c.set("wait", "Ready to upload"); queue = queue.then(() => one(j)).then(() => refresh()).catch(e => toast(e.message || "Upload stopped.", true)); };
     try {
       c.set("lock", "Locking in your browser");
-      const parent = await folderFor(j.e.parts); await uploadOne(j.e.file, parent, c); okN++; okName = j.e.file.name;
+      const parent = await folderFor(j.e.parts);
+      const same = live().find(x => x.t === "f" && x.p === parent && nameOf(x) === j.e.file.name);
+      if (same) {
+        const ch = await clashChoice(j.e.file.name);
+        if (ch === "skip") { c.set("stop", "Skipped. The same name is already there."); return; }
+        if (ch === "replace") { await post("trash", { ids: [same.id] }); await refresh(); toast("The old " + j.e.file.name + " is in the Trash."); }
+      }
+      await uploadOne(j.e.file, parent, c); okN++; okName = j.e.file.name;
       c.done("Uploaded · " + fmt(j.e.file.size));
     } catch (x) { if (c.stopped) c.set("stop", "Stopped. Nothing was kept."); else c.fail(why(x) || "Upload failed. Try again."); }
   };
@@ -702,7 +1022,19 @@ async function doUploads(jobs, base) {
   await refresh();
   if (okN) toast(okN === 1 ? "Uploaded: " + okName : "Uploaded " + okN + " files, the last one " + okName);
 }
-async function uploadOne(file, parent, p) {
+/** (1.80.0) A file with this name is already in the folder: Keep Both (the new one gets a number), Replace (the old one goes to the Trash), or Skip. "Do this for the rest" remembers the answer for this batch. */
+let clashAll = "";
+async function clashChoice(name) {
+  if (clashAll) return clashAll;
+  const all = h("input", { type: "checkbox", id: "clall" });
+  let ch = "skip";
+  const r = await openDialog("Name Already Used", [h("p", { text: "A file called " + name + " is already in this folder." }), h("label", { class: "chk", for: "clall" }, all, " Do this for the rest")],
+    [{ text: "Skip", run: () => { ch = "skip"; } }, { text: "Replace", run: () => { ch = "replace"; } }, { text: "Keep Both", pri: true, run: () => { ch = "keep"; } }]);
+  if (r == null) ch = "skip";
+  if (all.checked) { clashAll = ch; setTimeout(() => { clashAll = ""; }, 60000); }
+  return ch;
+}
+async function uploadOne(file, parent, p, resume) {
   const raw = crypto.getRandomValues(new Uint8Array(32)), fk = await fileKey(raw, ["encrypt"]);
   const n = Math.max(1, Math.ceil(file.size / PIECE)), z = file.size + n * OVER;
   const name = uniqueName(parent, file.name || "file", "f");
@@ -711,18 +1043,24 @@ async function uploadOne(file, parent, p) {
   const st = await post("put_start", { p: parent, m, k, c: n, z });
   if (!st.ok) throw new Error(st.error || "Could not start.");
   const id = st.id; let sent = 0;
+  await sendPieces(file, fk, id, n, p, new Set(), () => sent, v => { sent = v; });
+}
+/** The pieces of one file, one by one. have: pieces the server already holds (Resume skips them). A failed or stopped upload is thrown away on the server unless keep is set. */
+async function sendPieces(file, fk, id, n, p, have, getSent, setSent, keep) {
+  let sent = getSent();
   try {
     for (let i = 0; i < n; i++) {
+      if (have.has(i)) { sent += Math.min(PIECE, file.size - i * PIECE); setSent(sent); p.add(sent, file.size || 1, true); continue; }
       const plain = await file.slice(i * PIECE, Math.min(file.size, (i + 1) * PIECE)).arrayBuffer();
       const body = await lockPiece(fk, plain, i, n);
       let r = null;
       for (let t = 0; t < 3 && !(r && r.ok); t++) { r = await HF("api.php?action=put_chunk&id=" + id + "&n=" + i, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body }).catch(() => null); if (r && !r.ok && r.status !== 502 && r.status !== 504) break; }
       if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; throw new Error(j.error || "A piece did not arrive."); }
-      sent += plain.byteLength; p.add(sent, file.size || 1, true);
+      sent += plain.byteLength; setSent(sent); p.add(sent, file.size || 1, true);
       if (p.stopped) throw new Error("Stopped");   // (1.66.0) × on its card: the half file is thrown away below
     }
     const dn = await post("put_done", { id }); if (!dn.ok) throw new Error(dn.error || "The file did not finish.");
-  } catch (e) { await post("put_abort", { id }); throw e; }
+  } catch (e) { if (!keep) await post("put_abort", { id }); throw e; }
 }
 /* what was dropped: files, and folders with everything in them */
 async function dropped(dt) {
@@ -742,6 +1080,46 @@ async function dropped(dt) {
 }
 
 /* ---------- share links ---------- */
+/** (1.80.0) The proof of a link's password: PBKDF2 of the password with the file key as salt. The server keeps only a hash of it; share.js makes the same proof. */
+async function shareProof(password, raw) {
+  const salt = new Uint8Array(raw.length + 12); salt.set(te.encode("hub-share-pw"), 0); salt.set(raw, 12);
+  const base = await crypto.subtle.importKey("raw", te.encode(password), "PBKDF2", false, ["deriveBits"]);
+  return b64u(new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 150000 }, base, 256)));
+}
+const linkOf = async (i, token) => { const raw = await rawKeyOf(i); const u = new URL("share.html", location.href); u.searchParams.set("t", token); u.hash = b64u(raw); raw.fill(0); return u.href; };
+/** a line about each link: password, downloads used, end date */
+const shareNote = x => [x.pw ? "Password" : "", x.lim ? x.dl + " of " + x.lim + " downloads used" : "", x.exp ? "ends " + when(x.exp * 1000) : "never ends"].filter(Boolean).join(" · ");
+/** (1.80.0) a QR code of a link, made here (the library is the one Settings uses) */
+let qrLoad = null;
+function qrMake(text, into) {
+  if (!qrLoad) qrLoad = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "../hub/core/assets/vendor/qrcode.js"; sc.onload = res; sc.onerror = rej; document.head.append(sc); });
+  return qrLoad.then(() => { const q = /** @type {any} */ (window).qrcode(0, "M"); q.addData(text); q.make(); into.innerHTML = q.createImgTag(5, 8); const im = into.querySelector("img"); if (im) im.setAttribute("alt", "QR code of the link"); }).catch(() => { into.textContent = "Could not make the QR code."; });
+}
+/** (1.80.1) One link for several pictures: each picture gets its own share link (same end date, limit and password), and the gallery link holds them all */
+async function galleryBox(pics) {
+  if (!await ensureKey()) return;
+  const exp = h("select", { id: "gexp", "aria-label": "Link ends" }, [["0", "Never"], ["86400", "After 1 day"], ["604800", "After 7 days"], ["2592000", "After 30 days"]].map(o => h("option", { value: o[0], text: o[1] })));
+  const pw = h("input", { type: "password", id: "gpw", autocomplete: "new-password", placeholder: "No password", "aria-label": "Password" });
+  const out = h("div", { class: "links" });
+  await openDialog("Share " + pics.length + " Pictures", [h("p", { text: "Makes one link that shows all " + pics.length + " pictures together. Each picture also has its own link, so you can remove them one by one in Shared Links. Pictures stay locked in your browser: the keys are in the link, after the #." }),
+    h("div", { class: "shend" }, h("label", { for: "gexp", text: "The link ends" }), exp, h("label", { for: "gpw", text: "Password (optional)" }), pw), out],
+  [{ text: "Make the Gallery Link", pri: true, left: true, run: async () => {
+    const ts = [], ks = [];
+    for (const i of pics) {
+      const raw = await rawKeyOf(i), fk = await fileKey(raw, ["encrypt"]), m1 = meta(i) || { n: nameOf(i), s: sizeOf(i) };
+      const body = { id: i.id, sm: await V.seal(fk, JSON.stringify({ n: m1.n, ty: m1.ty || "", s: m1.s })), exp: +exp.value ? Math.floor(Date.now() / 1000) + +exp.value : 0, lim: 0 };
+      if (pw.value) body.pw = await shareProof(pw.value, raw);
+      const j = await post("share_create", body); if (!j.ok) { derr(j.error); raw.fill(0); return false; }
+      ts.push(j.token); ks.push(b64u(raw)); raw.fill(0);
+    }
+    const u = new URL("share.html", location.href); u.searchParams.set("t", ts.join(",")); u.hash = ks.join(",");
+    await refresh();
+    const fld = h("div", { class: "uf-host" }); fld.innerHTML = HUB.linkField({ value: u.href, prefix: "Link", readonly: true, label: "Gallery link" });
+    out.replaceChildren(h("div", { class: "lk" }, h("div", { class: "meta", text: "Gallery link for " + pics.length + " pictures" }), h("div", { class: "linkbox" }, fld)));
+    try { await navigator.clipboard.writeText(u.href); toast("Gallery link made and copied."); } catch (e) { toast("Gallery link made."); }
+    return false;
+  } }, { text: "Done", run: () => {} }]);
+}
 async function shareBox(i) {
   if (!await ensureKey()) return;
   const raw = await rawKeyOf(i), fk = await fileKey(raw, ["encrypt"]);
@@ -755,10 +1133,12 @@ async function shareBox(i) {
       const url = linkFor(s.token), fld = h("div", { class: "uf-host" });
       fld.innerHTML = HUB.linkField({ value: url, prefix: "Link", readonly: true, label: "Share link" });
       fld.querySelector("input").addEventListener("focus", e => e.target.select());
-      return h("div", { class: "lk" }, h("div", { class: "meta", text: "Made " + when(s.at * 1000) + (s.exp ? " · ends " + when(s.exp * 1000) : " · never ends") }),
+      const qr = h("div", { class: "qrbox", hidden: true });
+      return h("div", { class: "lk" }, h("div", { class: "meta", "data-meta": s.token, text: "Made " + when(s.at * 1000) + " · " + shareNote(s) }),
         h("div", { class: "linkbox" }, fld,
-          h("button", { type: "button", class: "btn danger", text: "Remove", onclick: async () => { const j = await post("share_delete", { token: s.token }); if (!j.ok) return derr(j.error); await refresh(); draw(); } })));
-    }) : [h("p", { text: "No link yet. Make one, and send it to the person who should have this file." })]));
+          h("button", { type: "button", class: "btn", text: "QR Code", "aria-expanded": "false", onclick: e => { qr.hidden = !qr.hidden; e.currentTarget.setAttribute("aria-expanded", String(!qr.hidden)); if (!qr.hidden && !qr.firstChild) qrMake(url, qr); } }),
+          h("button", { type: "button", class: "btn danger", text: "Remove", onclick: async () => { const j = await post("share_delete", { token: s.token }); if (!j.ok) return derr(j.error); await refresh(); draw(); } })), qr);
+    }) : [h("p", { class: "shnone", text: "No link yet. Choose the options below, then press Make a New Link. The link is copied for you." })]));
   };
   draw();
   /* (1.77.2) one window, no steps: your links on top, then how long the next one lasts. Making a link copies it for you. */
@@ -766,15 +1146,25 @@ async function shareBox(i) {
   const make = async () => {
     const meta1 = meta(i) || { n: nameOf(i), s: sizeOf(i) };
     const sm = await V.seal(fk, JSON.stringify({ n: meta1.n, ty: meta1.ty || "", s: meta1.s }));
-    const e = +exp.value, j = await post("share_create", { id: i.id, sm, exp: e ? Math.floor(Date.now() / 1000) + e : 0 });
+    const e = +exp.value, pwv = pw.value, body = { id: i.id, sm, exp: e ? Math.floor(Date.now() / 1000) + e : 0, lim: +lim.value || 0 };
+    if (pwv) body.pw = await shareProof(pwv, raw);
+    const j = await post("share_create", body);
     if (!j.ok) { derr(j.error); return false; }
+    pw.value = "";
     await refresh(); draw();
     const made = D.shares.filter(x => x.id === i.id).find(x => x.token === j.token) || D.shares.filter(x => x.id === i.id).slice(-1)[0];
     toast(made && await copyNew(linkFor(made.token)) ? "Link made and copied." : "Link made."); return true;
   };
-  const ends = h("div", { class: "shend" }, h("label", { for: "dexp", text: "The next link ends" }), exp);
-  await openDialog("Share " + nameOf(i), [FC ? h("div", { class: "shfc" }, FC.make(nameOf(i), "m"), h("b", { text: nameOf(i) })) : null, h("p", { text: "Anyone with the link can open this one file. The key to unlock it is in the link itself (after the #), so it never reaches your server, and the file stays locked there." }), box, ends],
-    [{ text: "Make a New Link", pri: true, left: true, run: async () => { await make(); return false; } }, { text: "Done", run: () => {} }]);
+  const pw = h("input", { type: "password", id: "dpw", autocomplete: "new-password", placeholder: "No password", "aria-label": "Password for the next link" });
+  const lim = h("select", { id: "dlim", "aria-label": "Downloads allowed" }, [["0", "No limit"], ["1", "1 download"], ["5", "5 downloads"], ["10", "10 downloads"], ["50", "50 downloads"]].map(o => h("option", { value: o[0], text: o[1] })));
+  const ends = h("div", { class: "shend" }, h("label", { for: "dexp", text: "Link Ends" }), exp, h("label", { for: "dlim", text: "Downloads Allowed" }), lim, h("label", { for: "dpw", class: "shw", text: "Password (Optional)" }), h("div", { class: "shw" }, pw),
+    h("small", { class: "pwn shw", text: "With a password, the person needs it and the link. Your server only keeps a fingerprint of it, never the password." }));
+  await openDialog("Share " + nameOf(i), [
+    FC ? h("div", { class: "shfc" }, FC.make(nameOf(i), "m"), h("div", { class: "shfn" }, h("b", { text: nameOf(i) }), h("small", { text: fmt(sizeOf(i)) }))) : null,
+    h("p", { class: "shintro", text: "Anyone with the link can open this file, and nothing else. The key that unlocks it is part of the link (after the #), so your server never sees it and the file stays locked there." }),
+    h("h3", { text: "Your Links" }), box,
+    h("h3", { text: "New Link" }), ends],
+    [{ text: "Done", run: () => {} }, { text: "Make a New Link", pri: true, run: async () => { await make(); return false; } }], { frame: true });
   raw.fill(0);
 }
 
@@ -861,24 +1251,91 @@ async function sharedBox(id) {
 }
 async function load() {
   let j = null;
+  await offScan(); let cached = false;
   try { const r = await HF("api.php?action=list", { cache: "no-store" }); j = await r.json(); } catch (e) { j = null; }
+  if (!j && OFFSET.size) { try { const c = await offCache(), r = c && await c.match(offList()); if (r) { j = await r.json(); cached = true; } } catch (e) { j = null; } }
   if (!j) { $("sync").textContent = "Could not reach the server."; return; }
   if (j.private && !j.auth) return privateScreen(j);
-  apply(j); await names(); started = true;
+  apply(j); await names(); started = true; offView = cached; if (!cached) offSaveList();
   // (1.72.0) the site search finds files by name once they are opened here: only the names (and their folder), in this tab only
   if (unlocked) { try { sessionStorage.setItem("hub-find-files", JSON.stringify(live().filter(i => MC.has(i.m)).slice(0, 3000).map(i => ({ n: nameOf(i), d: i.p && byId.get(i.p) ? nameOf(byId.get(i.p)) : "", t: i.t === "f" ? dateOf(i) : 0 })))); } catch (e) { /* too big: no names */ } }
+  // (1.80.2) a link to one file (made by Attach File in Tasks and Cards, or Copy Link to This File): open its folder and show it
+  const hf = /^#file=([A-Za-z0-9_-]+)$/.exec(location.hash);
+  if (hf) { history.replaceState(null, "", location.pathname + location.search); const fi = byId.get(hf[1]); if (fi && fi.t === "f" && fi.del === 0) { tab = "files"; cwd = fi.p || ""; sel.clear(); sel.add(fi.id); cur = anchor = fi.id; render(); openItem(fi); } else { render(); toast("That file is not in Files any more."); } }
   const hq = /^#q=(.+)$/.exec(location.hash);   // a search result: show the file
   if (hq) { try { q = decodeURIComponent(hq[1]); } catch (e) { q = ""; } tab = "files"; $("q").value = q; history.replaceState(null, "", location.pathname + location.search); }
   render();
   const sh = new URLSearchParams(location.search).get("shared");
   if (sh) { history.replaceState(null, "", location.pathname + location.hash); sharedBox(sh); }
 }
+/** (1.80.0) the page's keys: arrows move, Enter opens, Space picks, F2 renames, Delete removes, Ctrl+A picks all, / searches, Escape clears */
+function keys(e) {
+  const t = /** @type {Element} */ (document.activeElement), typing = /INPUT|TEXTAREA|SELECT/.test(t?.tagName || "") && !(t.classList && t.classList.contains("ck")), dlgOpen = !!document.querySelector("dialog[open]");
+  if (dlgOpen) return;
+  if (e.key === "/" && !typing) { e.preventDefault(); $("q").focus(); return; }
+  if (typing || e.altKey || !started) return;
+  if (pm && (e.key.startsWith("Arrow") || e.key === "Enter" || e.key === " ")) return;   // the open menu has its own keys
+  const vis = shown(), ids = vis.map(x => x.id), at = ids.indexOf(cur), grid = D.settings.view === "grid";
+  const cols = grid ? Math.max(1, Math.round($("list").clientWidth / (($("list").querySelector(".row") || { clientWidth: 1 }).clientWidth + 12))) : 1;
+  const go = n => { if (!ids.length) return; n = Math.max(0, Math.min(ids.length - 1, n)); cur = ids[n]; if (e.shiftKey) { if (!anchor) anchor = ids[Math.max(0, at)]; range(cur); } else { anchor = cur; } row.sync(); const el = $("list").querySelector('.row[data-id="' + cur + '"]'); if (el) { el.scrollIntoView({ block: "nearest" }); } };
+  const i = byId.get(cur);
+  if (e.key === "ArrowDown") { e.preventDefault(); go(at < 0 ? 0 : at + cols); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); go(at < 0 ? 0 : at - cols); }
+  else if (e.key === "ArrowRight" && grid) { e.preventDefault(); go(at < 0 ? 0 : at + 1); }
+  else if (e.key === "ArrowLeft" && grid) { e.preventDefault(); go(at < 0 ? 0 : at - 1); }
+  else if (e.key === "Home") { e.preventDefault(); go(0); }
+  else if (e.key === "End") { e.preventDefault(); go(ids.length - 1); }
+  else if (e.key === "Enter" && i && !/BUTTON|A/.test(t?.tagName || "")) { e.preventDefault(); openItem(i); }
+  else if (e.key === " " && i && !/BUTTON|A/.test(t?.tagName || "")) { e.preventDefault(); anchor = i.id; sel.has(i.id) ? sel.delete(i.id) : sel.add(i.id); row.sync(); }
+  else if (e.key === "F2" && tab !== "trash") { const x = i || (sel.size === 1 ? byId.get([...sel][0]) : null); if (x) { e.preventDefault(); rename(x); } }
+  else if ((e.key === "Delete" || e.key === "Backspace") && (sel.size || i)) { e.preventDefault(); const ids2 = sel.size ? [...sel] : [i.id]; tab === "trash" ? purge(ids2) : trash(ids2); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") { e.preventDefault(); for (const x of vis) sel.add(x.id); row.sync(); }
+  else if (e.key === "Escape") { if (sel.size) { sel.clear(); row.sync(); } else if (cur) { cur = ""; row.sync(); } }
+}
+/** (1.80.0) On a phone: swipe a row left for Trash and right for Star, and pull the list down to reload it */
+function phone() {
+  let sx = 0, sy = 0, row1 = null, dx = 0, mode = "", pull = 0;
+  const reset = () => { if (row1) { row1.style.transform = ""; row1.classList.remove("swl", "swr"); } row1 = null; mode = ""; dx = 0; };
+  document.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1 || document.querySelector("dialog[open]")) return; const t = e.touches[0]; sx = t.clientX; sy = t.clientY; dx = 0; mode = ""; pull = 0;
+    const r = /** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest("#list .row"); row1 = r && tab !== "trash" && D.settings.view !== "grid" ? /** @type {HTMLElement} */ (r) : null;
+  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    const t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
+    if (!mode) { if (Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my) * 1.6 && row1) mode = "swipe"; else if (my > 12 && Math.abs(my) > Math.abs(mx) && scrollY <= 0 && !row1) mode = "pull"; else if (Math.abs(my) > 12) { mode = "scroll"; } }
+    if (mode === "swipe" && row1) { dx = Math.max(-140, Math.min(140, mx)); row1.style.transform = "translateX(" + dx + "px)"; row1.classList.toggle("swl", dx < -8); row1.classList.toggle("swr", dx > 8); }
+    if (mode === "pull") pull = my;
+  }, { passive: true });
+  document.addEventListener("touchend", () => {
+    const r = row1, d = dx, m = mode, pl = pull; reset(); pull = 0;
+    if (m === "swipe" && r) { const i = byId.get(/** @type {any} */ (r).dataset.id); if (!i) return; if (d <= -90) trash([i.id]); else if (d >= 90 && i.t === "f") star(i); }
+    else if (m === "pull" && pl > 90) refresh().then(ok => { if (ok) toast("Up to date."); });
+  }, { passive: true });
+  document.addEventListener("touchcancel", () => { reset(); pull = 0; }, { passive: true });
+}
+function areaMenu(at) {
+  closeMenu();
+  /** @type {any[][]} */
+  const acts = [["up", "Upload Files", () => $("pick").click()], ["folder", "Upload Folder", () => $("pickdir").click()], ["folder", "New Folder", mkdir]];
+  pm = h("div", { class: "pm newm", role: "menu" }, acts.map(a => h("button", { type: "button", role: "menuitem", onclick: () => { closeMenu(); a[2](); } }, svg(a[0]), a[1])));
+  document.body.append(pm);
+  pm.style.left = Math.max(8, Math.min(innerWidth - pm.offsetWidth - 8, at.x)) + "px"; pm.style.top = Math.max(8, Math.min(innerHeight - pm.offsetHeight - 8, at.y)) + "px";
+  pm.querySelector("button").focus();
+  pm.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+}
 function wire() {
   $("up").onclick = $("uph").onclick = () => $("pick").click();
   $("newb").onclick = e => { e.stopPropagation(); if (pm && pm.classList.contains("newm")) closeMenu(); else newMenu(); };
   $("mk").onclick = $("mkh").onclick = mkdir;
   $("psets").onclick = settingsBox;
+  $("stbtn").onclick = storageBox;
+  phone();
   $("pick").onchange = e => { uploadAll([...e.target.files].map(f => ({ file: f, parts: [] }))); e.target.value = ""; };
+  $("pickdir").onchange = e => { const fl = [...e.target.files]; uploadAll(fl.map(f => ({ file: f, parts: String(f.webkitRelativePath || "").split("/").slice(0, -1) }))); e.target.value = ""; };
+  $("pickcam").onchange = e => { uploadAll([...e.target.files].map(f => ({ file: f, parts: [] }))); e.target.value = ""; };
+  $("pickres").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) resumeUpload(f); };
+  /* (1.80.0) paste a picture or a file anywhere on the page: it is uploaded here */
+  document.addEventListener("paste", e => { const fl = [...((e.clipboardData && e.clipboardData.files) || [])]; if (!fl.length || tab !== "files" || document.querySelector("dialog[open]") || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || "")) return; e.preventDefault(); uploadAll(fl.map((f, k) => ({ file: f.name && f.name !== "image.png" ? f : new File([f], "Pasted " + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + (k ? " " + (k + 1) : "") + "." + (ext(f.name) || (f.type.split("/")[1] || "png")), { type: f.type, lastModified: Date.now() }), parts: [] }))); });
   $("sela").onclick = toggleAll;
   $("empty").onclick = async () => { if (await confirmBox("Empty the Trash?", "Everything in the Trash is deleted for good. This can't be undone.", "Empty Trash", true)) await run(post("empty_trash"), "Trash emptied."); };
   $("tabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; tab = b.dataset.t; sel.clear(); q = ""; $("q").value = ""; render(); };
@@ -891,7 +1348,14 @@ function wire() {
   window.addEventListener("dragleave", () => { depth = Math.max(0, depth - 1); if (!depth) dz.classList.remove("over"); });
   window.addEventListener("dragover", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault(); });
   window.addEventListener("drop", async e => { depth = 0; dz.classList.remove("over"); if (![...(e.dataTransfer?.types || [])].includes("Files") || tab !== "files") return; e.preventDefault(); uploadAll(await dropped(/** @type {DataTransfer} */ (e.dataTransfer))); });
-  document.addEventListener("keydown", e => { if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "") && !document.querySelector("dialog[open]")) { e.preventDefault(); $("q").focus(); } });
+  document.addEventListener("keydown", keys);
+  /* (1.80.0) right-click on the empty part of the list, and a long press on a phone */
+  $("drop").addEventListener("contextmenu", e => { if (e.target.closest(".row") || tab !== "files" || !unlocked) return; e.preventDefault(); areaMenu({ x: e.clientX, y: e.clientY }); });
+  let lp = 0, lpx = 0, lpy = 0;
+  $("list").addEventListener("pointerdown", e => { if (e.pointerType !== "touch") return; const r = e.target.closest(".row"); if (!r) return; lpx = e.clientX; lpy = e.clientY; clearTimeout(lp); lp = setTimeout(() => { const i = byId.get(r.dataset.id); if (!i) return; cur = i.id; if (!sel.has(i.id)) { sel.clear(); sel.add(i.id); row.sync(); } menu(r.querySelector(".more") || r, i, { x: lpx, y: lpy }); lpHit = Date.now(); }, 520); });
+  for (const t of ["pointerup", "pointercancel"]) $("list").addEventListener(t, () => clearTimeout(lp));
+  $("list").addEventListener("pointermove", e => { if (Math.abs(e.clientX - lpx) > 10 || Math.abs(e.clientY - lpy) > 10) clearTimeout(lp); });
+  $("list").addEventListener("contextmenu", e => { if (/** @type {any} */ (e).pointerType === "touch" || Date.now() - lpHit < 800) e.preventDefault(); });
 }
 wire();
 load();

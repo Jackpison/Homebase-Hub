@@ -14,10 +14,10 @@ declare(strict_types=1);
  *  GET  list                    { items, shares, settings, usage, free, max }   (visitors: { private: true, auth: false })
  *  GET  chunk?id=&n=            one piece of a file, as a plain download (still locked: the browser opens it)
  *  POST mkdir {p, m}            a folder         POST rename {id, m}      POST move {ids, p}
- *  POST put_start {p, m, k, c, z}   starts a file (c pieces, z bytes in all); POST put_chunk?id=&n= (the piece, raw); POST put_done {id}; POST put_abort {id}
+ *  GET put_status?id=  the pieces an open upload already has (Resume);  POST put_start {p, m, k, c, z}   starts a file (c pieces, z bytes in all); POST put_chunk?id=&n= (the piece, raw); POST put_done {id}; POST put_abort {id}
  *  POST trash {ids}  restore {ids, p?}  purge {ids}  empty_trash
- *  POST share_create {id, sm, exp}  share_delete {token}  settings {settings}
- *  GET  s_meta?t=  /  s_chunk?t=&n=     a share link's file, for anyone who has the link (the key is in the part of the link after #, never sent here)
+ *  POST share_create {id, sm, exp, pw?, lim?}  share_delete {token}  settings {settings}
+ *  GET  s_meta?t=  /  s_chunk?t=&n=     a share link's file, for anyone who has the link (a link with a password also needs the header X-Share-Proof) (the key is in the part of the link after #, never sent here)
  *
  * Every POST passes the same-site checks and the site's security check. Names, types and keys arrive already locked ("enc1:..."):
  * this file only checks their shape. Pieces are stored under random names with no extension and are only ever sent as downloads.
@@ -51,10 +51,19 @@ function piece_out(string $id, int $n, int $c): never {
 if ($action === 's_meta' || $action === 's_chunk') {
     if ($method !== 'GET') hub_json(405, ['ok' => false, 'error' => 'Use GET.']);
     header('Content-Type: application/json; charset=utf-8');
-    $s = fl_share_get((string)($_GET['t'] ?? ''));
-    if ($s === null) hub_json(404, ['ok' => false, 'error' => 'This link has ended or was removed.']);   // missing, ended and removed look the same
-    if ($action === 's_meta') hub_json(200, ['ok' => true, 'sm' => $s['sm'], 'c' => $s['c'], 'z' => $s['z'], 'exp' => $s['exp']]);
-    piece_out($s['id'], num($_GET['n'] ?? null), $s['c']);
+    $tok = (string)($_GET['t'] ?? ''); $n = num($_GET['n'] ?? null);
+    $s = fl_share_get($tok, null, $action === 's_chunk' && $n > 0);
+    if ($s === null) hub_json(404, ['ok' => false, 'error' => 'This link has ended or was removed.']);   // missing, ended, used up and removed look the same
+    $proof = (string)($_SERVER['HTTP_X_SHARE_PROOF'] ?? '');
+    if ($s['pw']) {   // (1.80.0) a link with a password: no name, size or piece without the proof
+        $pr = fl_share_proof($tok, $proof);
+        if ($pr === 'wait') hub_json(429, ['ok' => false, 'pw' => true, 'error' => 'Too many wrong passwords. Wait ten minutes and try again.']);
+        if ($pr === 'need' && $action === 's_meta') hub_json(200, ['ok' => true, 'pw' => true]);
+        if ($pr !== 'ok') hub_json(403, ['ok' => false, 'pw' => true, 'error' => $pr === 'wrong' ? 'That password is not right.' : 'This link needs its password.']);
+    }
+    if ($action === 's_meta') hub_json(200, ['ok' => true, 'sm' => $s['sm'], 'c' => $s['c'], 'z' => $s['z'], 'exp' => $s['exp'], 'lim' => $s['lim'], 'left' => $s['lim'] > 0 ? max(0, $s['lim'] - $s['dl']) : null]);
+    if ($n === 0) fl_share_count($tok);
+    piece_out($s['id'], $n, $s['c']);
 }
 
 header('Content-Type: application/json; charset=utf-8');
@@ -68,6 +77,11 @@ if ($method === 'GET') {
         if (!fl_id_ok($id) || !$i || $i['t'] !== 'f' || !empty($i['up'])) hub_json(404, ['ok' => false, 'error' => 'Not found.']);
         if (ob_get_level()) @ob_end_clean();   // a binary download is not compressed again
         piece_out($id, num($_GET['n'] ?? null), $i['c']);
+    }
+    if ($action === 'put_status') {
+        $have = fl_put_have(fl_load(), (string)($_GET['id'] ?? ''));
+        if ($have === null) hub_json(404, ['ok' => false, 'error' => 'That upload is not open any more.']);
+        hub_json(200, ['ok' => true, 'have' => $have]);
     }
     if ($action !== 'list') hub_json(400, ['ok' => false, 'error' => 'Unknown action.']);
     $d = fl_load();
@@ -89,8 +103,9 @@ function ids_in(array $b): array {
     foreach ($ids as $id) if (!fl_id_ok($id)) hub_json(400, ['ok' => false, 'error' => 'Bad data.']);
     return array_values(array_unique($ids));
 }
-function done(array $r, array $extra = []): never {
+function done(array $r, array $extra = [], string $log = ''): never {
     if (!$r['ok']) hub_json((int)($r['code'] ?? 400), ['ok' => false, 'error' => $r['error']]);
+    if ($log !== '') fl_act($log);   // (1.80.0) one line in Logs > Activity
     hub_json(200, ['ok' => true, 'rev' => $r['data']['rev']] + $extra);
 }
 
@@ -104,6 +119,24 @@ if ($action === 'put_chunk') {
     if (strlen($raw) > FL_PIECE_MAX) hub_json(413, ['ok' => false, 'error' => 'That piece is too big.']);
     if (strlen($raw) < 28) hub_json(400, ['ok' => false, 'error' => 'That piece is too small to be real.']);
     if (!hub_write(fl_blob_path($id, $n), $raw)) hub_json(500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']);
+    hub_json(200, ['ok' => true]);
+}
+
+/* ---------- (1.80.1) Send to Telegram: the browser opened the file and sends it readable, on purpose, after asking you. Only the logged-in owner, only to the chat set up in Telegram Setup. ---------- */
+if ($action === 'tg_send') {
+    require_once __DIR__ . '/../hub/core/lib/notify.php';
+    $d = nt_load();
+    if (empty($d['token']) || empty($d['chat'])) hub_json(400, ['ok' => false, 'error' => 'Telegram is not set up. Open Settings, Telegram Setup first.']);
+    $body = (string)file_get_contents('php://input', false, null, 0, 50 * 1048576 + 1);
+    if (strlen($body) > 49 * 1048576) hub_json(413, ['ok' => false, 'error' => 'Telegram bots can send at most 50 MB.']);
+    if ($body === '') hub_json(400, ['ok' => false, 'error' => 'There was nothing to send.']);
+    $name = fl_tg_name($_GET['name'] ?? '');
+    $tmp = fl_dir() . '/tg-' . bin2hex(random_bytes(6)) . '.tmp';
+    if (@file_put_contents($tmp, $body) === false) hub_json(500, ['ok' => false, 'error' => 'Could not write a temporary file.']);
+    $r = nt_tg_file((string)$d['token'], (string)$d['chat'], $tmp, $name, '📎 ' . nt_h($name));
+    @unlink($tmp);
+    if (empty($r['ok'])) hub_json(502, ['ok' => false, 'error' => (string)($r['description'] ?? 'Telegram refused the file.')]);
+    hub_act('files', 'Sent a file to Telegram');
     hub_json(200, ['ok' => true]);
 }
 
@@ -125,7 +158,7 @@ case 'put_start':
     done($r, ['id' => $out['id'] ?? '']);
 case 'put_done':
     $id = $one();
-    done(fl_modify(function (array &$d) use ($id) { return fl_op_put_done($d, $id); }));
+    done(fl_modify(function (array &$d) use ($id) { return fl_op_put_done($d, $id); }), [], 'uploaded');
 case 'put_abort':
     $id = $one();
     done(fl_modify(function (array &$d) use ($id) {
@@ -140,22 +173,22 @@ case 'move':
     done(fl_modify(function (array &$d) use ($ids, $p) { return fl_op_move($d, $ids, $p); }));
 case 'trash':
     $ids = ids_in($b);
-    done(fl_modify(function (array &$d) use ($ids) { return fl_op_trash($d, $ids); }));
+    done(fl_modify(function (array &$d) use ($ids) { return fl_op_trash($d, $ids); }), [], 'trashed');
 case 'restore':
     $ids = ids_in($b); $p = array_key_exists('p', $b) ? $pid() : null;
     done(fl_modify(function (array &$d) use ($ids, $p) { return fl_op_restore($d, $ids, $p); }));
 case 'purge':
     $ids = ids_in($b);
-    done(fl_modify(function (array &$d) use ($ids) { return fl_op_purge($d, $ids); }));
+    done(fl_modify(function (array &$d) use ($ids) { return fl_op_purge($d, $ids); }), [], 'purged');
 case 'empty_trash':
-    done(fl_modify(function (array &$d) { return fl_op_empty_trash($d); }));
+    done(fl_modify(function (array &$d) { return fl_op_empty_trash($d); }), [], 'purged');
 case 'share_create':
-    $id = $one(); $sm = $str('sm'); $exp = (int)($b['exp'] ?? 0); $out = [];
-    $r = fl_modify(function (array &$d) use ($id, $sm, $exp, &$out) { return fl_op_share_create($d, $id, $sm, $exp, $out); });
-    done($r, ['token' => $out['token'] ?? '']);
+    $id = $one(); $sm = $str('sm'); $exp = (int)($b['exp'] ?? 0); $pw = $str('pw'); $lim = (int)($b['lim'] ?? 0); $out = [];
+    $r = fl_modify(function (array &$d) use ($id, $sm, $exp, $pw, $lim, &$out) { return fl_op_share_create($d, $id, $sm, $exp, $out, $pw, $lim); });
+    done($r, ['token' => $out['token'] ?? ''], 'shared');
 case 'share_delete':
     $t = $str('token'); if (!fl_token_ok($t)) hub_json(400, ['ok' => false, 'error' => 'Bad data.']);
-    done(fl_modify(function (array &$d) use ($t) { return fl_op_share_delete($d, $t); }));
+    done(fl_modify(function (array &$d) use ($t) { return fl_op_share_delete($d, $t); }), [], 'unshared');
 case 'settings':
     $in = is_array($b['settings'] ?? null) ? $b['settings'] : [];
     $r = fl_modify(function (array &$d) use ($in) {

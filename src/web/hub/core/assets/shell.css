@@ -310,7 +310,7 @@ html[data-ix-bar][data-ix-app="info"] .top{display:none}
 /* its title,search and buttons are all replaced by the bar */
 html[data-ix-app="tools"] .search{display:none!important}
 /* Tools' own search box: the bar has it */
-html[data-ix-app="home"][data-ix-bar] .corner{top:auto!important;right:auto!important;left:max(16px,env(safe-area-inset-left))!important;bottom:max(14px,env(safe-area-inset-bottom))!important}   /* (1.79.11) bottom left */
+html[data-ix-app="home"][data-ix-bar] .corner{top:auto!important;bottom:max(14px,env(safe-area-inset-bottom))!important}   /* (1.80.0) back at the bottom right, where it was: the credit, then the refresh button */
 html[data-ix-app="home"][data-ix-bar][data-ix-nav="dock"] .corner{bottom:auto!important;top:max(14px,env(safe-area-inset-top))!important}
 /* the pages' own bottom edit bars move up above the dock */
 html[data-ix-nav="dock"][data-ix-app="links"] .editbar,html[data-ix-nav="dock"][data-ix-app="info"] #ebar,html[data-ix-nav="dock"][data-ix-app="home"] .toolbar{margin-bottom:calc(var(--ix-dock) + 24px)!important}
@@ -684,22 +684,6 @@ label.ix-srow{cursor:pointer}
 .ix-ob .hint{display:block;margin-top:6px}
 .ix-sdlg .ix-sb details.ix-opt+details.ix-opt{margin-top:12px;padding-top:12px;border-top:1px solid color-mix(in srgb,currentColor 9%,transparent)}
 
-/* ---------- (1.77.2) the button hover: a colour sweeps in diagonally from the lower right corner and the text changes colour. Adapted from Uiverse.io by
-   doniaskima, "btn-31" (https://uiverse.io/doniaskima). It was Uiverse's CristianMontoya98 "nasty-fish-9" slanted fill from 1.65.0 to 1.77.1. Every text button on every page (the same
-   list as the shared button look above); icon buttons, choice buttons and disabled ones keep theirs. Your accent fills a plain button,
-   white fills the main one, red a delete button. Only with a mouse (no hover on touch screens), and keyboard focus gets it too. ---------- */
-:where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn){position:relative;isolation:isolate;overflow:hidden}
-:where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase)::after{
-  content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:var(--ix-accent,#ffc21a);clip-path:polygon(100% 100%,100% 100%,100% 100%,100% 100%);transition:clip-path .28s ease;pointer-events:none}
-:where(html .btn.pri,html .btn.primary,html .ix-btn.pri,html .ix-sdlg .ix-sf button.pri,html .ix-sdlg .ix-sf [type=submit],html .ix-sdlg .act .pri,html .ix-sdlg .df .pri,html .ix-sdlg .df .primary)::after{background:#fff}
-:where(html .btn.danger,html .ix-btn.danger,html .ix-sdlg .danger)::after{background:#e5484d}
-@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
-  :where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase):not(:disabled):is(:hover,:focus-visible)::after{clip-path:polygon(100% 0,0 0,0 100%,100% 100%)}
-  :where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase):not(:disabled):is(:hover,:focus-visible){color:var(--ix-ink,#000)!important;transition:color .28s}
-  :where(html .btn.pri,html .btn.primary,html .ix-btn.pri,html .ix-sdlg .ix-sf button.pri,html .ix-sdlg .ix-sf [type=submit],html .ix-sdlg .act .pri,html .ix-sdlg .df .pri,html .ix-sdlg .df .primary):not(:disabled):is(:hover,:focus-visible){color:#111!important}
-  :where(html .btn.danger,html .ix-btn.danger,html .ix-sdlg .danger):not(:disabled):is(:hover,:focus-visible){color:#fff!important}
-}
-
 /* ---------- (1.65.0) Hold to Delete: a red fill runs across the button (or fills an icon button's circle) while it is held ---------- */
 [data-hold]{position:relative;isolation:isolate;overflow:hidden;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 [data-hold]::before{content:"";position:absolute;z-index:-1;inset:0;background:rgba(229,72,77,.85);transform:scaleX(0);transform-origin:left center;pointer-events:none}
@@ -974,17 +958,17 @@ html[data-ix-nav="dock"] #ix-toast,html[data-ix-nav="dock"] #ix-bell{bottom:calc
 .ix-nc.in{opacity:1;transform:none}
 #ix-nlist .ix-nc{opacity:1;transform:none;box-shadow:none;background:var(--ix-s2)}
 .ix-nc.bad{border-color:color-mix(in srgb,var(--ix-err) 45%,var(--ix-line2))}
-.ix-nt{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#4ade80,#16a34a);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px -6px rgba(22,163,74,.7)}
-.ix-nt.bad{background:linear-gradient(145deg,#fb7185,#dc2626);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px rgba(220,38,38,.7)}
-.ix-nt.act{background:linear-gradient(145deg,#a5b4fc,#4f46e5);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px rgba(79,70,229,.7)}
-.ix-nt.del{background:linear-gradient(145deg,#fdba74,#ea580c);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px rgba(234,88,12,.7)}
-.ix-nt.box{background:linear-gradient(145deg,#60a5fa,#2563eb);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px rgba(37,99,235,.7)}
-.ix-nt.send{background:linear-gradient(145deg,#38bdf8,#0284c7);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px rgba(2,132,199,.7)}
-.ix-nt.copy{background:linear-gradient(145deg,#c4b5fd,#7c3aed);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px rgba(124,58,237,.7)}
-.ix-nt.lock{background:linear-gradient(145deg,#fcd34d,#d97706);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px -6px rgba(217,119,6,.7)}
-.ix-nt.sync{background:linear-gradient(145deg,#5eead4,#0d9488);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px rgba(13,148,136,.7)}
-.ix-nt.plus{background:linear-gradient(145deg,#86efac,#15803d);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px rgba(21,128,61,.7)}
-.ix-nt svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ix-ntl{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#4ade80,#16a34a);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px -6px rgba(22,163,74,.7)}
+.ix-ntl.bad{background:linear-gradient(145deg,#fb7185,#dc2626);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px rgba(220,38,38,.7)}
+.ix-ntl.act{background:linear-gradient(145deg,#a5b4fc,#4f46e5);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px rgba(79,70,229,.7)}
+.ix-ntl.del{background:linear-gradient(145deg,#fdba74,#ea580c);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px rgba(234,88,12,.7)}
+.ix-ntl.box{background:linear-gradient(145deg,#60a5fa,#2563eb);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px rgba(37,99,235,.7)}
+.ix-ntl.send{background:linear-gradient(145deg,#38bdf8,#0284c7);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px rgba(2,132,199,.7)}
+.ix-ntl.copy{background:linear-gradient(145deg,#c4b5fd,#7c3aed);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px rgba(124,58,237,.7)}
+.ix-ntl.lock{background:linear-gradient(145deg,#fcd34d,#d97706);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px -6px rgba(217,119,6,.7)}
+.ix-ntl.sync{background:linear-gradient(145deg,#5eead4,#0d9488);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px rgba(13,148,136,.7)}
+.ix-ntl.plus{background:linear-gradient(145deg,#86efac,#15803d);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px rgba(21,128,61,.7)}
+.ix-ntl svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .ix-nb{flex:1;min-width:0}
 .ix-nm{font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .ix-nb small{display:block;margin-top:2px;color:var(--ix-mu);font-size:12.5px}
@@ -996,7 +980,9 @@ html[data-ix-nav="dock"] #ix-toast,html[data-ix-nav="dock"] #ix-bell{bottom:calc
 #ix-bell.ix-quiet{width:38px;height:38px;opacity:.6;box-shadow:none}
 #ix-bell.ix-quiet:hover,#ix-bell.ix-quiet:focus-visible{opacity:1}
 #ix-bell svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#ix-bell b{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--ix-accent);color:#111;font:700 11px/18px var(--ix-font);text-align:center}
+#ix-bell b{position:absolute;top:5px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--ix-accent);box-shadow:0 0 0 2px var(--ix-s1);animation:ix-dotin .3s cubic-bezier(.3,1.5,.5,1)}
+@keyframes ix-dotin{from{transform:scale(0)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#ix-bell b{animation:none}}
 #ix-nlist{position:fixed;right:16px;bottom:16px;z-index:2147483004;width:min(400px,calc(100vw - 32px));max-height:min(520px,calc(100vh - 32px));display:flex;flex-direction:column;border:1px solid var(--ix-line2);border-radius:18px;background:var(--ix-s1);color:var(--ix-tx);box-shadow:0 18px 48px -10px rgba(0,0,0,.65);font:14px var(--ix-font)}
 html[data-ix-nav="dock"] #ix-nlist{bottom:calc(var(--ix-dock) + 34px + env(safe-area-inset-bottom,0px))}
 .ix-nlh{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--ix-line)}
@@ -1051,7 +1037,7 @@ html[data-ix-glass]:not([data-ix-gsolid]) #ix-ebar{background:color-mix(in srgb,
 
 /* (1.79.9) messages wear the colour of the page they came from */
 .ix-nc[style*="--pc"]{border-left:3px solid var(--pc)}
-.ix-nc[style*="--pc"] .ix-nt:not(.bad){background:linear-gradient(145deg,color-mix(in srgb,var(--pc) 65%,#fff),var(--pc));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px var(--pc)}
+.ix-nc[style*="--pc"] .ix-ntl:not(.bad){background:linear-gradient(145deg,color-mix(in srgb,var(--pc) 65%,#fff),var(--pc));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px var(--pc)}
 .ix-nc[style*="--pc"] .ix-nb small{color:color-mix(in srgb,var(--pc) 70%,#fff)}
 /* (1.79.10) the theme button is only its icon: white on dark, black on light, no tile */
 #ix-bar .ix-ib[data-ix="theme"] .ix-tt,#ix-bar .ix-ib[data-ix="theme"]:hover .ix-tt{background:none;box-shadow:none}
@@ -1069,9 +1055,68 @@ html.ix-hide[data-ix-flat][data-ix-nav="top"] #ix-bar{transform:translateY(calc(
 #ix-bar #ix-bell.ix-bb{position:relative;right:auto;bottom:auto;z-index:auto;width:32px;height:32px;border:0;border-radius:10px;background:none;box-shadow:none;opacity:1;color:inherit;display:grid;place-items:center;flex:none;cursor:pointer}
 #ix-bar #ix-bell.ix-bb[hidden]{display:none}
 #ix-bar #ix-bell.ix-bb.ix-quiet{opacity:.85}
+#ix-bar #ix-bell.ix-bb b{top:3px;right:3px}
 #ix-bar #ix-bell.ix-bb:hover{background:color-mix(in srgb,currentColor 12%,transparent);opacity:1}
 #ix-bar #ix-bell.ix-bb b{top:-3px;right:-3px}
 .ix-nlh .ix-nlq{border:1px solid var(--ix-line2);color:var(--ix-tx)}
 @media (hover:none),(pointer:coarse){.ix-nlh [data-keys]{display:none}}
 html[data-ix-nav="top"] #ix-nlist.ix-under{top:calc(var(--ix-top-now,60px) + 6px);bottom:auto;right:16px}
-html[data-ix-app="home"][data-ix-bar]:not([data-ix-nav="dock"]) .corner #nextBg{order:-1}   /* (1.79.12) the refresh button first, then the credit */
+
+/* (1.80.2) Attach a File: a small picker over the page's own dialog */
+dialog.ix-fp{width:min(460px,calc(100% - 24px));max-height:min(520px,calc(100dvh - 24px));padding:18px 20px;border:1px solid var(--ix-line,rgba(128,128,128,.3));border-radius:16px;background:var(--ix-s1,#1a1a1a);color:inherit}
+dialog.ix-fp[open]{display:flex;flex-direction:column;gap:10px}
+dialog.ix-fp::backdrop{background:rgba(0,0,0,.6)}
+.ix-fp h2{margin:0;font-size:19px}
+.ix-fp input{width:100%;padding:10px 12px;font:inherit;color:inherit;background:transparent;border:1px solid var(--ix-line,rgba(128,128,128,.4));border-radius:10px}
+.ix-fpl{flex:1;min-height:80px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.ix-fpl button{text-align:left;padding:10px 12px;font:inherit;color:inherit;background:transparent;border:0;border-radius:8px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ix-fpl button:hover,.ix-fpl button:focus-visible{background:rgba(128,128,128,.18)}
+.ix-fpl p{margin:8px 4px;opacity:.7}
+.ix-fpx{align-self:flex-end;padding:9px 16px;font:inherit;color:inherit;background:transparent;border:1px solid var(--ix-line,rgba(128,128,128,.4));border-radius:10px;cursor:pointer}
+
+/* ---------- (1.80.5) the button hover. Buttons in windows, and main buttons: a lighter or inverted fill sweeps in from the left (Fill Sweep).
+   Buttons on the page itself: a soft tint and a brighter edge (Soft Glow). Both shrink a little when pressed. Icon buttons, choice buttons, busy
+   buttons and hold-to-confirm buttons keep their own. Only with a mouse, and not when the device asks for less motion. This replaces the old
+   diagonal fill from the lower right corner (1.77.2 to 1.80.4). ---------- */
+:where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn,dialog .act button,dialog .df .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase):not(.square):is(dialog *,.ix-sdlg *,#ix-dlg *,.sheet *,.pri,.primary,.ix-srow>button){position:relative;isolation:isolate;overflow:hidden}
+:where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn,dialog .act button,dialog .df .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase):not(.square):is(dialog *,.ix-sdlg *,#ix-dlg *,.sheet *,.pri,.primary,.ix-srow>button)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--ix-tx,#f3f1ec);transform:translateX(-101%);pointer-events:none}
+:where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn,dialog .act button,dialog .df .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase):not(.square):is(.pri,.primary)::before{background:#fff}
+:where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn,dialog .act button,dialog .df .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase):not(.square):is(.danger)::before{background:#e5484d}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  :where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn,dialog .act button,dialog .df .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase):not(.square):is(dialog *,.ix-sdlg *,#ix-dlg *,.sheet *,.pri,.primary,.ix-srow>button){transition:color .25s,border-color .25s,transform .12s}
+  :where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn,dialog .act button,dialog .df .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase):not(.square):is(dialog *,.ix-sdlg *,#ix-dlg *,.sheet *,.pri,.primary,.ix-srow>button)::before{transition:transform .28s cubic-bezier(.3,.7,.2,1)}
+  :where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn,dialog .act button,dialog .df .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase):not(.square):is(dialog *,.ix-sdlg *,#ix-dlg *,.sheet *,.pri,.primary,.ix-srow>button):not(:disabled):hover::before{transform:none}
+  :where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn,dialog .act button,dialog .df .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase):not(.square):is(dialog *,.ix-sdlg *,#ix-dlg *,.sheet *,.pri,.primary,.ix-srow>button):not(:disabled):hover{color:var(--ix-s1,#151516)!important;border-color:var(--ix-tx,#f3f1ec)!important}
+  :where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn,dialog .act button,dialog .df .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase):not(.square):is(.pri,.primary):not(:disabled):hover{color:#111!important;border-color:#fff!important}
+  :where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn,dialog .act button,dialog .df .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase):not(.square):is(.danger):not(:disabled):hover{color:#fff!important;border-color:#e5484d!important}
+  :where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn,dialog .act button,dialog .df .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase):not(.square):not(:is(dialog *,.ix-sdlg *,#ix-dlg *,.sheet *,.pri,.primary,.ix-srow>button)){transition:background-color .18s,border-color .18s,transform .12s}
+  :where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn,dialog .act button,dialog .df .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase):not(.square):not(:is(dialog *,.ix-sdlg *,#ix-dlg *,.sheet *,.pri,.primary,.ix-srow>button)):not(:disabled):hover{background-color:color-mix(in srgb,currentColor 9%,transparent)!important;border-color:color-mix(in srgb,currentColor 38%,transparent)!important}
+  :where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn,dialog .act button,dialog .df .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase):not(.square):is(.danger):not(:is(dialog *,.ix-sdlg *,#ix-dlg *,.sheet *,.pri,.primary,.ix-srow>button)):not(:disabled):hover{background-color:color-mix(in srgb,#ff6b6b 14%,transparent)!important;border-color:#ff6b6b!important}
+  :where(html .btn,html .ix-btn,html .ix-sdlg .ix-sf button,html .ix-sdlg .act button,html .ix-sdlg .actions button,html .ix-sdlg .df button,html .ix-srow>button,html .sheet .sf .btn,dialog .act button,dialog .df .btn):not(.ib):not(.ix-ib):not([role=radio]):not(.busy):not([data-hold]):not(.ix-erase):not(.square):not(:disabled):active{transform:scale(.97)}
+}
+
+/* (1.80.7) small state effects (plain SVG and CSS; every one stops when the device asks for less motion) */
+@keyframes ix-draw{from{stroke-dashoffset:26}to{stroke-dashoffset:0}}
+@keyframes ix-ring{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(9deg)}60%{transform:rotate(-6deg)}78%{transform:rotate(3deg)}}
+@keyframes ix-blink{0%{transform:scaleY(.15)}60%{transform:scaleY(1.12)}100%{transform:none}}
+@keyframes ix-drop{0%{transform:translateY(-4px);opacity:.3}55%{transform:translateY(2px);opacity:1}100%{transform:none}}
+.ix-draw path{stroke-dasharray:26;stroke-dashoffset:26;animation:ix-draw .35s .04s ease-out forwards}
+#ix-bell.ix-ring svg,#ix-bell.ix-ring img{animation:ix-ring .7s ease-in-out;transform-origin:50% 14%}
+.ix-eye.ix-blink svg{animation:ix-blink .3s ease-out}
+.ix-ib.ix-bk:hover svg,.ix-ib.ix-bk:focus-visible svg{animation:ix-drop .45s ease-out}
+@media (prefers-reduced-motion:reduce){.ix-draw path{animation:none;stroke-dashoffset:0}#ix-bell.ix-ring svg,#ix-bell.ix-ring img,.ix-eye.ix-blink svg,.ix-ib.ix-bk:hover svg{animation:none}}
+
+/* (1.80.9) a multi-line box in a Settings-style window (Links > Edit Link > Extra Links): the same look as the one-line fields */
+.ix-sdlg .ix-sb .ix-ob textarea{display:block;width:100%;min-height:92px;resize:vertical;font:inherit;font-size:15px;line-height:1.5;color:inherit;border-radius:12px;padding:11px 13px;background:color-mix(in srgb,currentColor 5%,transparent);border:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.ix-sdlg .ix-sb .ix-ob textarea::placeholder{color:color-mix(in srgb,currentColor 45%,transparent)}
+.ix-sdlg .ix-sb .ix-ob textarea:focus{outline:none;border-color:color-mix(in srgb,currentColor 55%,transparent)}
+.ix-sdlg .ix-sb .ix-ob .hint{margin:8px 2px 0;font-size:13px;line-height:1.45}
+/* (1.80.9) the bar's bell is the flat yellow one: its own colours, a little larger than the outline it replaces */
+#ix-bell img.ix-bell3{width:22px;height:22px;display:block;pointer-events:none}
+#ix-bell.ix-quiet img.ix-bell3{opacity:.85}
+/* (1.80.9) a smaller alerts dot */
+#ix-bell b{width:7px;height:7px;box-shadow:0 0 0 1.5px var(--ix-s1)}
+#ix-bar #ix-bell.ix-bb b{top:2px;right:2px}
+/* (1.80.10) the bell button is as wide as the other bar buttons, so the spacing around it is even */
+#ix-bar #ix-bell.ix-bb{width:38px;height:38px;border-radius:999px}
+#ix-bell img.ix-bell3{width:24px;height:24px}

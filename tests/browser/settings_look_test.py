@@ -7,7 +7,7 @@ wider than a 390 px phone on Files, on every Settings section and on Home, Links
     python3 tests/browser/settings_look_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8985)"""
 import os, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import SEED, Site, Checks, stop_all, browser_login, browser_set_passphrase, browser_unlock, wait_js, browser_name, launch, until, CSP_REPORTER, hold, page_errors
+from helpers import SEED, Site, Checks, stop_all, browser_login, browser_set_passphrase, browser_unlock, wait_js, browser_name, launch, until, CSP_REPORTER, hold, page_errors, toasts_gone
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
@@ -147,8 +147,8 @@ try:
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.getElementById('ix-bar')", 15000)
         rr = pg.evaluate("(() => { const bar = document.getElementById('ix-bar'), f = () => bar.getBoundingClientRect().top; const a = [f(), parseFloat(getComputedStyle(bar).borderTopLeftRadius)]; document.documentElement.setAttribute('data-ix-flat', ''); const b = [f(), parseFloat(getComputedStyle(bar).borderTopLeftRadius)]; document.documentElement.removeAttribute('data-ix-flat'); return [a, b]; })()")
         wait_js(pg, "!!document.querySelector('#ix-bar .ix-tools #ix-bell')", 5000)
-        bi = pg.evaluate("(() => { const t = document.querySelector('#ix-bar .ix-tools'), b = t && t.querySelector('#ix-bell'), th = t && t.querySelector('[data-ix=theme]'); return [!!b, !!(b && th && b.nextElementSibling === th), !document.querySelector('body > #ix-bell')]; })()")
-        check('L16k (1.79.12) with the bar showing, the Alerts bell sits in the bar right before the theme button, not floating', bi == [True, True, True], bi)
+        bi = pg.evaluate("(() => { const t = document.querySelector('#ix-bar .ix-tools'), b = t && t.querySelector('#ix-bell'), th = t && t.querySelector('[data-ix=theme]'); return [!!b, !!(b && th && th.nextElementSibling === b), !document.querySelector('body > #ix-bell')]; })()")
+        check('L16k (1.80.6) with the bar showing, the Alerts bell sits in the bar right after the theme button, not floating', bi == [True, True, True], bi)
         check('L16i (1.79.10) the top bar floats with rounded corners, and Rounded Bar off makes it flat across the top', rr[0][0] > 4 and rr[0][1] >= 16 and rr[1][0] == 0 and rr[1][1] == 0, rr)
         s.php("$x = hub_settings(); $x['homeBar'] = true; hub_settings_save($x);")
         pg.set_viewport_size({'width': 393, 'height': 852}); pg.goto(s.base + '/web/home/'); wait_js(pg, "!!document.getElementById('ix-bar') && !!document.getElementById('greet')", 20000)
@@ -232,9 +232,9 @@ try:
         def press_hold(ms):   # a held press is a duration on purpose: mouse down, keep it for ms inside the page, mouse up
             pg.locator('#ix-clclear').scroll_into_view_if_needed(); bb = pg.locator('#ix-clclear').bounding_box()
             pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); pg.mouse.down(); pg.evaluate('(ms) => new Promise(r => setTimeout(r, ms))', ms); pg.mouse.up()
-        press_hold(300); pg.evaluate('() => new Promise(r => setTimeout(r, 700))')
+        toasts_gone(pg); press_hold(300); pg.evaluate('() => new Promise(r => setTimeout(r, 700))')
         check('L30n pressing it for a moment does nothing: the connection is still there', pg.evaluate("!!document.querySelector('#ix-cloud .ix-clsum')"))
-        press_hold(1400)
+        toasts_gone(pg); press_hold(1400)   # the 'Hold the button' message of the short press sits over the button until it fades
         wait_js(pg, "!document.querySelector('#ix-cloud .ix-clsum') && !document.getElementById('ix-clform').hidden", 15000)
         gone = pg.evaluate("[document.getElementById('ix-clbucket').value, document.getElementById('ix-clak').value, document.getElementById('ix-clsk').placeholder, !!document.getElementById('ix-clclear')]")
         check('L30o holding it disconnects: the summary is gone, the form is open and empty (no saved secret), and the button is gone', gone == ['', '', '', False], gone)

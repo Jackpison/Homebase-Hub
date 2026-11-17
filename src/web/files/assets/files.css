@@ -58,8 +58,8 @@ select.sel{height:36px;border:1px solid var(--line);border-radius:9px;background
 .dropmsg{display:none;position:absolute;inset:0;place-items:center;background:color-mix(in srgb,var(--acc) 14%,var(--box));border:2px dashed var(--acc);border-radius:14px;font-weight:700;z-index:3;pointer-events:none}
 .drop.over .dropmsg{display:grid}
 .list{display:flex;flex-direction:column}
-.lh{display:grid;grid-template-columns:34px minmax(0,1fr) 170px 100px 130px 44px;gap:8px;align-items:center;padding:8px 12px;color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-bottom:1px solid var(--line)}
-.row{display:grid;grid-template-columns:34px minmax(0,1fr) 170px 100px 130px 44px;gap:8px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--line);min-height:50px}
+.lh{display:grid;grid-template-columns:34px minmax(0,1fr) var(--cSize) var(--cStar) var(--cMod) var(--cAcc) var(--cMore);gap:8px;align-items:center;padding:8px 12px;color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr) var(--cSize) var(--cStar) var(--cMod) var(--cAcc) var(--cMore);gap:8px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--line);min-height:50px}
 .row:last-child{border-bottom:0}
 .row:hover{background:color-mix(in srgb,var(--fg) 4%,transparent)}
 .row.sel{background:color-mix(in srgb,var(--acc) 10%,transparent)}
@@ -90,7 +90,7 @@ select.sel{height:36px;border:1px solid var(--line);border-radius:9px;background
 .list.grid .ico svg{width:40px;height:40px}
 .list.grid .ico img.th,.fdet .pv img.th{width:100%;height:100%;object-fit:cover;display:block}
 .list.grid .t{padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.list.grid .cell.dt,.list.grid .cell.meta,.list.grid .cell.vis,.list.grid .qa{display:none}
+.list.grid .cell.dt,.list.grid .cell.meta,.list.grid .cell.vis,.list.grid .cell.starc,.list.grid .qa{display:none}
 .list.grid .ib.more{position:absolute;top:12px;right:12px;background:color-mix(in srgb,var(--panel) 85%,transparent)}
 .list.grid .cell.sz{font-size:12.5px;color:var(--mute);padding:0 4px 2px}
 .fdet .pv.hasth{overflow:hidden;padding:0}
@@ -161,7 +161,7 @@ dialog input:focus,dialog select:focus{outline:0;border-color:var(--acc)}
   .row{grid-template-columns:34px minmax(0,1fr) 44px;grid-template-areas:"ck nm more" "ck meta more"}
   .row .ck{grid-area:ck;align-self:start;margin-top:12px}
   .row .nm{grid-area:nm}
-  .row .cell.sz,.row .cell.dt,.row .cell.vis,.row .qa{display:none}
+  .row .cell.sz,.row .cell.dt,.row .cell.vis,.row .cell.starc,.row .qa{display:none}
   .row .meta{grid-area:meta;display:block}
   .row .ib.more{grid-area:more}
   .top .lbl{display:none}
@@ -296,3 +296,165 @@ html[data-ix-nav="side"] .fdet{top:16px}
 #dlg .limin{display:flex;gap:8px;align-items:center;margin:0}
 #dlg .limin input{width:110px}
 #dlg .limin select{width:auto}
+
+/* (1.80.0) keyboard cursor, filter chips, pinned folders, jump menu */
+.row.cur{outline:2px solid color-mix(in srgb,var(--acc) 70%,transparent);outline-offset:-2px}
+.list.grid .row.cur{outline-offset:1px;border-radius:14px}
+.chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.chip{height:32px;padding:0 13px;border:1px solid var(--line);border-radius:99px;background:var(--box);color:var(--fg);font-weight:600;font-size:13.5px;cursor:pointer}
+.chip:hover{border-color:var(--acc)}
+.chip[aria-pressed="true"]{background:color-mix(in srgb,var(--acc) 16%,var(--box));border-color:var(--acc);color:var(--acc-tx)}
+select.chs{height:32px;font-size:13.5px;padding:0 8px}
+.pins{display:flex;flex-direction:column;gap:2px;margin:10px 0 0}
+.pins b{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);padding:4px 10px}
+.pins button{display:flex;align-items:center;gap:10px;border:0;background:none;padding:8px 10px;border-radius:9px;cursor:pointer;color:var(--fg);font-weight:600;text-align:left;min-width:0}
+.pins button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pins button:hover,.pins button[aria-pressed="true"]{background:color-mix(in srgb,var(--acc) 13%,transparent)}
+.pins .i{width:16px;height:16px;flex:none}
+.crumbs .cjump{padding:4px 8px;font-size:12px}
+.pm.jump{overflow:auto;min-width:230px;max-width:min(360px,92vw)}
+.pm.jump button[aria-current="true"]{color:var(--acc-tx)}
+#pbox .ph{flex-wrap:wrap}
+#pbox .pb{height:34px;min-width:34px;padding:0 10px}
+#pbox .pcount{color:var(--mute);font-size:13px;white-space:nowrap}
+#pbox .pv.mdv{display:block;padding:18px 22px}
+#pbox .md{max-width:760px;margin:0 auto;line-height:1.6;font-size:15px}
+#pbox .md h1,#pbox .md h2,#pbox .md h3,#pbox .md h4{margin:1.1em 0 .4em;line-height:1.25}
+#pbox .md h1{font-size:1.7em}#pbox .md h2{font-size:1.35em}#pbox .md h3{font-size:1.15em}
+#pbox .md p{margin:.6em 0}
+#pbox .md code{background:color-mix(in srgb,var(--fg) 10%,transparent);padding:1px 5px;border-radius:5px;font:13px ui-monospace,Menlo,Consolas,monospace}
+#pbox .md pre.mdc{background:color-mix(in srgb,var(--fg) 8%,transparent);border-radius:8px;padding:12px;overflow:auto}
+#pbox .md blockquote{margin:.6em 0;padding:2px 14px;border-left:3px solid var(--acc);color:var(--mute)}
+#pbox .md a{color:var(--acc-tx)}
+#pbox .md hr{border:0;border-top:1px solid var(--line);margin:1.2em 0}
+#pbox .pv:fullscreen{background:#000;max-height:none;height:100%}
+#pbox .pv:fullscreen img,#pbox .pv:fullscreen video{max-height:100vh;max-width:100vw}
+
+/* (1.80.0) resume, labels, notes */
+.note.resume{flex-direction:column;align-items:stretch;gap:8px}
+.note.resume p{margin:0}
+.note.resume .rs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.note.resume .rs span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-left:7px;vertical-align:middle;background:var(--lbc,#888)}
+.lb-red{--lbc:#ef5350}.lb-orange{--lbc:#ff9800}.lb-yellow{--lbc:#fbc02d}.lb-green{--lbc:#43a047}.lb-blue{--lbc:#1e88e5}.lb-purple{--lbc:#8e24aa}.lb-gray{--lbc:#9e9e9e}
+.ntm{margin-left:6px;color:var(--mute);font-size:12px}
+.lbs{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 12px}
+.lbb{flex:none;box-sizing:border-box;width:30px;min-width:30px;max-width:30px;height:30px;min-height:30px;max-height:30px;padding:0;border-radius:50%;border:2px solid transparent;background:var(--lbc,transparent);cursor:pointer}
+.lbb.none{border-color:var(--line);background:var(--field)}
+.lbb[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 2px var(--box) inset}
+.dnote{margin:8px 0;padding:8px 10px;border-radius:9px;background:color-mix(in srgb,var(--fg) 6%,transparent);white-space:pre-wrap;font-size:13.5px}
+dialog textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--fg);padding:9px 10px;font:inherit;resize:vertical}
+.chk{display:flex;align-items:center;gap:8px}
+
+/* (1.80.0) share link options and QR code */
+.shend{display:grid;gap:6px}
+.shend .pwn{color:var(--mute)}
+.qrbox{margin:8px 0 0;padding:10px;background:#fff;border-radius:10px;width:fit-content}
+.qrbox img{display:block;image-rendering:pixelated}
+.lk .linkbox{flex-wrap:wrap}
+
+/* (1.80.0) storage view, phone bar and swipes */
+.stbtn{margin-top:10px;width:100%}
+.stor{display:grid;gap:12px}
+.stsec{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px 16px}
+.sth{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.sth h3{margin:0;font-size:15px}
+.sth small{color:var(--mute)}
+.stack{display:flex;height:12px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--fg) 10%,transparent);gap:2px}
+.stack i{display:block;height:100%;min-width:3px}
+.stleg{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px}
+.stb{display:flex;align-items:center;gap:9px;font-size:13.5px}
+.stb span{flex:1;min-width:0}
+.stb small{color:var(--mute);white-space:nowrap}
+.stb .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.b-image{background:#42a5f5}.b-video{background:#ab47bc}.b-audio{background:#26a69a}.b-doc{background:#ffa726}.b-zip{background:#8d6e63}.b-other{background:#9e9e9e}.b-trash{background:var(--late)}
+.stl{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.stl li{display:flex;align-items:center;gap:10px;padding:6px 4px;border-radius:9px}
+.stl li:hover{background:color-mix(in srgb,var(--fg) 5%,transparent)}
+.stl .sic{flex:none;display:grid;place-items:center;width:34px}
+.stl .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stl small{color:var(--mute);white-space:nowrap}
+.stl .btn{height:30px;font-size:13px;padding:0 11px;flex:none}
+.hint{color:var(--mute);margin:4px 0 8px}
+@media (max-width:560px){.stl li{flex-wrap:wrap}.stl .n{flex-basis:calc(100% - 50px)}}
+.row{position:relative;transition:transform .12s}
+.row.swl{background:color-mix(in srgb,var(--late) 18%,transparent)}
+.row.swr{background:color-mix(in srgb,var(--acc) 18%,transparent)}
+@media (max-width:760px){
+  .stbtn{width:auto}
+}
+
+/* (1.80.1) a colour label paints a folder */
+.lbb.none{position:relative}
+.lbb.none::after{content:"";position:absolute;left:5px;right:5px;top:50%;border-top:2px solid var(--mute);transform:rotate(-45deg)}
+
+/* (1.80.1) each filter chip has its colour (the same colours as the Storage view) */
+.chip{--cc:var(--acc)}
+.chip[data-k="image"]{--cc:#42a5f5}.chip[data-k="doc"]{--cc:#ffa726}.chip[data-k="video"]{--cc:#ab47bc}.chip[data-k="audio"]{--cc:#26a69a}
+.chip[data-k]{border-color:color-mix(in srgb,var(--cc) 40%,var(--line));color:color-mix(in srgb,var(--cc) 55%,var(--fg))}
+.chip[data-k]:hover{border-color:var(--cc)}
+.chip[data-k][aria-pressed="true"]{background:color-mix(in srgb,var(--cc) 22%,var(--box));border-color:var(--cc);color:var(--cc)}
+
+/* (1.80.1) from the inspiration pictures: a dark pill with the picked items floats at the bottom, folders and files have their own parts, and the header counts both */
+.bulk{position:fixed;left:50%;transform:translateX(-50%);top:auto;bottom:calc(var(--ix-dock,0px) + 24px + env(safe-area-inset-bottom,0px));z-index:40;max-width:calc(100% - 20px);justify-content:center;gap:6px;
+  background:#16161b;color:#f2f2f2;border:1px solid #2c2c34;border-radius:16px;padding:8px 10px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.bulk b{margin:0 4px 0 6px;font-size:13.5px;white-space:nowrap}
+.bulk .bsz{background:#2a2a33;border-radius:99px;padding:3px 10px;font-size:12.5px;margin-right:6px;white-space:nowrap}
+.bulk .btn{background:transparent;border-color:transparent;color:#f2f2f2;height:34px}
+.bulk .btn:hover{background:#2a2a33;border-color:transparent}
+.bulk .btn.danger{color:#ff8a8a}
+.cnt{color:var(--mute);font-size:13.5px;white-space:nowrap}
+.list.grid .gh{grid-column:1/-1;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:700;padding:4px 2px 0}
+.list.grid .gh:not(:first-child){margin-top:10px}
+
+/* (1.80.3) list view: the current row is an inset line that follows the rounded frame, and the first and last rows share its corners */
+.list:not(.grid) .row.cur{outline:0;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 70%,transparent)}
+.list:not(.grid) .row:last-child{border-radius:0 0 13px 13px}
+.list:not(.grid) .row:first-child{border-radius:13px 13px 0 0}
+.list:not(.grid) .row:first-child:last-child{border-radius:13px}
+.pvno{margin:0 0 12px;text-align:center;color:var(--mute);max-width:420px}
+#pv:has(.pvno){display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+
+/* (1.80.3) the Star column: a star you press, filled when starred */
+.row .starc{overflow:visible}
+.row .starc .ib{width:30px;height:30px;border:0;background:none;color:var(--mute);display:inline-grid;place-items:center;border-radius:8px;cursor:pointer}
+.row .starc .ib:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.row .starc .ib svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.row .starc .ib[aria-pressed=true]{color:var(--acc)}.row .starc .ib[aria-pressed=true] svg{fill:currentColor}
+.zone .zbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}.zone .zsub{display:block;margin-top:4px;line-height:1.5}
+
+/* (1.80.4) list columns, their headers, and the row actions that sit just before Size */
+.list{--cSize:92px;--cStar:56px;--cMod:176px;--cAcc:120px;--cMore:44px}
+.lh{text-transform:none;letter-spacing:0;font-size:14.5px;font-weight:500;padding-top:12px;padding-bottom:12px}
+.row .cell.dt,.row .cell.vis,.row .cell.sz{font-size:15px;color:color-mix(in srgb,var(--fg) 78%,transparent)}
+.row .cell.vis.on{color:var(--acc)}
+.row .qa{right:calc(12px + var(--cMore) + var(--cAcc) + var(--cMod) + var(--cStar) + var(--cSize) + 40px);padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+/* (1.80.7) folders: the flat two-tone folder, no tile. A colour label (lb-red, lb-blue...) repaints the front and a darker back. */
+.ico.d,.pv.d{--ff:#fcd053;--fb:#feae26;background:none;box-shadow:none}
+.ico.d[class*="lb-"],.pv.d[class*="lb-"]{--ff:var(--lbc);--fb:color-mix(in srgb,var(--lbc) 74%,#000)}
+.fold{display:block}.fold .ff{fill:var(--ff)}.fold .fb{fill:var(--fb)}
+.ico.d .fold{width:30px;height:30px}
+.list.grid .ico.d .fold{width:64px;height:64px}
+.pv.d .fold{width:104px;height:104px}
+.fdet .pv.d,.pv.d{background:none}
+
+/* (1.80.4) Share window: framed, a file header, Your Links, and New Link with two choices side by side */
+.shintro{margin:0 0 4px;color:var(--mute);font-size:14px;line-height:1.5}
+.shfc .shfn{display:flex;flex-direction:column;gap:2px;min-width:0}.shfc .shfn small{color:var(--mute)}
+.shnone{margin:0;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;color:var(--mute);font-size:14px}
+.ix-sb .shend{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+.ix-sb .shend label{align-self:end}
+.ix-sb .shend .shw{grid-column:1/-1}
+.ix-sb .shend select,.ix-sb .shend input{width:100%;height:42px;background:var(--box);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit}
+.ix-sb .shend select:focus,.ix-sb .shend input:focus{border-color:var(--acc);outline:0}
+.ix-sb .shend .pwn{font-size:12.5px;line-height:1.45}
+@media (max-width:520px){.ix-sb .shend{grid-template-columns:1fr}}
+/* (1.80.4) with the details panel open the list is narrow: Access and the hover actions step aside (the panel has the same actions) */
+.fa.hasdet .list{--cAcc:-8px}
+.fa.hasdet .lh,.fa.hasdet .row{grid-template-columns:34px minmax(0,1fr) var(--cSize) var(--cStar) var(--cMod) var(--cMore)}
+.fa.hasdet .row .cell.vis,.fa.hasdet .lh>span:nth-child(6),.fa.hasdet .row .qa{display:none}
+
+/* (1.80.7) the star pops once when it is set */
+@keyframes starpop{0%{transform:scale(1)}40%{transform:scale(1.35) rotate(-10deg)}100%{transform:scale(1)}}
+.ib.pop[aria-pressed=true] svg{animation:starpop .45s ease-out}
+@media (prefers-reduced-motion:reduce){.ib.pop[aria-pressed=true] svg{animation:none}}

@@ -31,7 +31,7 @@
   window.fetch._ixHost = true;
 })();
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.79.12" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.80.11" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
@@ -361,8 +361,8 @@
      where it came from and when. A message that goes away on its own is still kept in the list behind the bell (this tab's last 30), so
      nothing is missed when it was not looked at. Hovering a card keeps it; the cross closes it. toast() keeps its old form, so every page
      and every pane calls it the same way. bad: a problem (red, stays longer); sticky: stays until closed; act: {label, run} adds a button, such as Undo. */
-  var NOTE_MAX = 4, NOTE_KEEP = 30, noteHist = [], noteSeen = 0;
-  try { noteHist = JSON.parse(sessionStorage.getItem('ix-notes') || '[]').filter(function (n) { return n && typeof n.m === 'string'; }).slice(-NOTE_KEEP); noteSeen = +sessionStorage.getItem('ix-notes-seen') || 0; } catch (e) {}
+  var NOTE_MAX = 4, NOTE_KEEP = 30, noteHist = [], noteSeen = 0, noteNew = 0;   // noteNew: messages since the list was last opened (the history is capped, so its length cannot count them)
+  try { noteHist = JSON.parse(sessionStorage.getItem('ix-notes') || '[]').filter(function (n) { return n && typeof n.m === 'string'; }).slice(-NOTE_KEEP); noteSeen = +sessionStorage.getItem('ix-notes-seen') || 0; noteNew = +sessionStorage.getItem('ix-notes-new') || 0; } catch (e) {}
   var NOTE_SRC = { home: 'Home', links: 'Links', info: 'Info', cards: 'Cards', tasks: 'Tasks', files: 'Files', tools: 'Tools', settings: 'Settings' };
   /* (1.77.2) each message gets the icon and color of what it did: saved, deleted, backed up, sent, copied, locked, updated, added, or a problem */
   var NOTE_ICON = { bad: 'M12 3l10 18H2zM12 10v5M12 18h.01', ok: 'M5 12l5 5 9-10', act: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
@@ -387,14 +387,14 @@
     var t = tab && (tab.querySelector('span:not(.tslot):not(.lk)') || tab).textContent.trim().slice(0, 40), w = h && h.textContent.trim().slice(0, 40);
     return { p: (NOTE_SRC[APP] || 'Homebase Hub') + (t ? ' › ' + t : ''), w: w && w !== t ? w : '' };
   }
-  /* (1.77.2) every message is also kept on this device (the last 300, in Settings > Logs), after the tab and its short list are gone */
+  /* (1.77.2) every message is also kept on this device (the last 30 days, in Settings > Logs), after the tab and its short list are gone */
   /* (1.79.12) The list in Settings > Logs is shared by every device: each message is kept here at once and sent to the site when this browser is logged in
      (a line that could not be sent waits and goes with the next one). Reading it brings the other devices' lines in too. */
   var noteTimer = 0, noteBusy = false, NOTE_LOCAL = ['Files', 'Cards'];
   function noteNewId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function noteLogGet() { try { return (JSON.parse(ls.get('hub-notelog') || '[]') || []).filter(function (n) { return n && typeof n.m === 'string'; }); } catch (e) { return []; } }
   function notePendGet() { try { return (JSON.parse(ls.get('hub-notepend') || '[]') || []).filter(function (x) { return typeof x === 'string'; }); } catch (e) { return []; } }
-  function noteLogPut(a) { try { ls.set('hub-notelog', JSON.stringify(a.slice(-300))); } catch (x) {} }
+  function noteLogPut(a) { try { ls.set('hub-notelog', JSON.stringify(a.filter(function (n) { return !n.ts || n.ts > Date.now() - 30 * 864e5; }).slice(-3000))); } catch (x) {} }   // (1.80.6) 30 days, at most 3000
   function noteLogAdd(e) {
     try { var a = noteLogGet(); a.push(e); noteLogPut(a); var p = notePendGet(); p.push(e.id); ls.set('hub-notepend', JSON.stringify(p.slice(-300))); noteFlushSoon(2000); } catch (x) {}
   }
@@ -423,38 +423,43 @@
       if (!j || !j.ok) return noteLogGet();
       var by = {}, out = [];
       (j.items || []).concat(noteLogGet()).forEach(function (n) { if (n && n.id && !by[n.id]) { by[n.id] = 1; out.push(n); } else if (n && !n.id) out.push(n); });
-      out.sort(function (x, y) { return (x.ts || 0) - (y.ts || 0); }); out = out.slice(-300);
+      out.sort(function (x, y) { return (x.ts || 0) - (y.ts || 0); }); out = out.filter(function (n) { return !n.ts || n.ts > Date.now() - 30 * 864e5; }).slice(-3000);
       noteLogPut(out); return out;
     }, function () { return noteLogGet(); });
   }
   /** Clear: the list on this device and, when logged in, on the site (so every device). */
-  function noteLogClear() {
-    try { ls.set('hub-notelog', '[]'); ls.set('hub-notepend', '[]'); } catch (x) {}
-    return isAdmin() ? api('notelog_clear', {}).then(function () {}, function () {}) : Promise.resolve();
+  function noteLogClear(before) {   // (1.80.8) before: only the lines older than this time (ms) go
+    try {
+      if (before) { noteLogPut(noteLogGet().filter(function (n) { return (n.ts || 0) >= before; })); }
+      else { ls.set('hub-notelog', '[]'); ls.set('hub-notepend', '[]'); }
+    } catch (x) {}
+    return isAdmin() ? api('notelog_clear', before ? { before: before } : {}).then(function () {}, function () {}) : Promise.resolve();
   }
-  function noteSave() { try { sessionStorage.setItem('ix-notes', JSON.stringify(noteHist.slice(-NOTE_KEEP))); sessionStorage.setItem('ix-notes-seen', String(noteSeen)); } catch (e) {} }
+  function noteSave() { try { sessionStorage.setItem('ix-notes', JSON.stringify(noteHist.slice(-NOTE_KEEP))); sessionStorage.setItem('ix-notes-seen', String(noteSeen)); sessionStorage.setItem('ix-notes-new', String(noteNew)); } catch (e) {} }
   function noteAgo(ts) { var s = Math.max(0, Math.round((Date.now() - ts) / 1000)); return s < 45 ? 'now' : s < 3600 ? Math.round(s / 60) + 'm ago' : Math.round(s / 3600) + 'h ago'; }
   /* (1.79.9) every message wears the colour of the page (or Settings) it came from, so the source can be guessed at a glance */
   function noteColor(n) { var a = n.a; if (!a) Object.keys(NOTE_SRC).forEach(function (k) { if (String(n.s) === NOTE_SRC[k]) a = k; }); return a === 'settings' || !PAGE_TILE[a] ? '#8b5cf6' : pageColor(a); }
-  function noteTile(kind) { return '<span class="ix-nt ' + kind + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + NOTE_ICON[kind] + '"/></svg></span>'; }
+  function noteTile(kind) { return '<span class="ix-ntl ' + kind + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + NOTE_ICON[kind] + '"/></svg></span>'; }
   function noteBell() {
-    var b = document.getElementById('ix-bell'), n = noteHist.length - noteSeen, box = document.getElementById('ix-toast'), live = box && box.querySelector('.ix-nc');
+    var b = document.getElementById('ix-bell'), n = noteNew, box = document.getElementById('ix-toast'), live = box && box.querySelector('.ix-nc');
     var tools = document.querySelector('#ix-bar .ix-tools');   // (1.79.12) with the bar showing, the bell sits in it next to the theme button; without a bar it floats in the corner
     if (live && !tools) { if (b) b.hidden = true; return; }   // (1.77.2) the bell stays on every page, so the alerts can always be read again; the number shows only what was missed
     if (!b) {
       b = document.createElement('button'); b.type = 'button'; b.id = 'ix-bell'; b.setAttribute('aria-label', 'Alerts you may have missed'); b.title = 'Alerts';
       b.onclick = function () { noteList(); };
     }
-    if (tools) { if (b.parentNode !== tools) tools.insertBefore(b, tools.querySelector('[data-ix="theme"]') || tools.firstChild); b.classList.add('ix-bb'); }
+    if (tools) { if (b.parentNode !== tools) { var th = tools.querySelector('[data-ix="theme"]'); tools.insertBefore(b, th ? th.nextSibling : tools.firstChild); } /* (1.80.6) order: theme, alerts, backup, settings */ b.classList.add('ix-bb'); }
     else { if (b.parentNode !== document.body) document.body.appendChild(b); b.classList.remove('ix-bb'); }
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>' + (n > 0 ? '<b>' + Math.min(n, 9) + (n > 9 ? '+' : '') + '</b>' : ''); b.classList.toggle('ix-quiet', n <= 0); b.hidden = false;
+    b.innerHTML = '<img class="ix-bell3" alt="" width="22" height="22" src="data:image/png;base64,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">' + (n > 0 ? '<b aria-hidden="true"></b>' : ''); b.classList.toggle('ix-quiet', n <= 0); b.setAttribute('aria-label', n > 0 ? 'Alerts: ' + n + ' new' : 'Alerts you may have missed'); b.hidden = false;
   }
+  /* (1.80.7) the bell rings once when a new message arrives (not when it is only redrawn) */
+  function noteRing() { var b = document.getElementById('ix-bell'); if (!b) return; b.classList.remove('ix-ring'); void b.offsetWidth; b.classList.add('ix-ring'); clearTimeout(b.__r); b.__r = setTimeout(function () { b.classList.remove('ix-ring'); }, 900); }
   noteFlushSoon(4000);   // lines that were not sent yet (this browser was logged out, or offline) go once the page is up
   whenBody(noteBell);   // the bell is there from the first moment on every page
   /* the list behind the bell: the last messages of this tab, newest first */
   function noteList() {
     var old = document.getElementById('ix-nlist'); if (old) { old.remove(); return; }
-    noteSeen = noteHist.length; noteSave(); noteBell();
+    noteSeen = noteHist.length; noteNew = 0; noteSave(); noteBell();
     var l = document.createElement('div'); l.id = 'ix-nlist'; l.setAttribute('role', 'dialog'); l.setAttribute('aria-label', 'Alerts');
     l.innerHTML = '<div class="ix-nlh"><b>Alerts</b><span>' + (noteHist.length ? '' : 'Nothing yet') + '</span><button type="button" class="ix-nlc" ' + (noteHist.length ? '' : 'hidden ') + 'data-clear>Clear</button><button type="button" class="ix-nlc ix-nlq" data-logs>Logs</button><button type="button" class="ix-nlc ix-nlq" data-keys>Shortcuts</button><button type="button" class="ix-nlx" aria-label="Close">×</button></div><div class="ix-nlb">' +
       noteHist.slice().reverse().map(function (n) { return '<div class="ix-nc ' + (n.b ? 'bad' : '') + '" style="--pc:' + noteColor(n) + '">' + noteTile(n.k && NOTE_ICON[n.k] ? n.k : n.b ? 'bad' : 'ok') + '<div class="ix-nb"><div class="ix-nm"></div><small>' + esc(n.p || n.s) + ' · ' + esc(noteAgo(n.ts)) + '</small></div></div>'; }).join('') + '</div>';
@@ -464,7 +469,7 @@
     l.querySelector('.ix-nlx').onclick = function () { l.remove(); };
     l.querySelector('[data-keys]').onclick = function () { l.remove(); showKeys(); };
     l.querySelector('[data-logs]').onclick = function () { l.remove(); settings('logs'); };   // (1.79.9) the full list is in Settings > Logs
-    var c = l.querySelector('[data-clear]'); if (c) c.onclick = function () { noteHist = []; noteSeen = 0; noteSave(); l.remove(); };
+    var c = l.querySelector('[data-clear]'); if (c) c.onclick = function () { noteHist = []; noteSeen = 0; noteNew = 0; noteSave(); l.remove(); };
     l.querySelector('.ix-nlx').focus();
     l.addEventListener('keydown', function (e) { if (e.key === 'Escape') { l.remove(); } });
     /* (1.79.9) a press anywhere outside the list (the bell itself toggles it) puts it back to the bell */
@@ -497,7 +502,7 @@
     if (same) { clearTimeout(+same.dataset.tm); same.remove(); }
     else {
       var wh = noteWhere(), e = { id: noteNewId(), m: msg, b: !!bad, k: noteKind(msg, bad, act), s: NOTE_SRC[APP] || 'Homebase Hub', a: APP, ts: Date.now(), p: wh.p, w: wh.w, d: detail ? String(detail).slice(0, 200) : '' };
-      noteHist.push(e); noteHist = noteHist.slice(-NOTE_KEEP); noteSave();
+      noteHist.push(e); noteHist = noteHist.slice(-NOTE_KEEP); noteNew++; noteSave(); noteBell(); noteRing();   // (1.80.5) the bell shows its dot at once, even while the message is still on screen
       if (!NOTE_HINT.test(msg)) noteLogAdd(e);   // (1.78.0) a hint ("Hold the button down to confirm.") is shown, but it is not something that got done: it stays out of Settings > Logs
     }
     var c = document.createElement('div'), kind = noteKind(msg, bad, act);
@@ -508,10 +513,10 @@
     var arm = function (ms) { clearTimeout(+c.dataset.tm); if (!sticky) c.dataset.tm = String(setTimeout(gone, ms)); };
     if (act && act.label) {
       var ab = document.createElement('button'); ab.type = 'button'; ab.className = 'ix-tact'; ab.textContent = act.label;
-      ab.onclick = function () { noteSeen = noteHist.length; noteSave(); gone(); act.run(); };
+      ab.onclick = function () { gone(); act.run(); };
       c.insertBefore(ab, c.querySelector('.ix-nx'));
     }
-    c.querySelector('.ix-nx').onclick = function () { noteSeen = noteHist.length; noteSave(); gone(); };
+    c.querySelector('.ix-nx').onclick = function () { gone(); };   // (1.80.5) closing a message does not clear the bell's dot: opening the list does
     c.addEventListener('pointerenter', function () { clearTimeout(+c.dataset.tm); });
     c.addEventListener('pointerleave', function () { arm(2500); });
     // (1.77.2) like Magic UI's Animated List: the newest message is on top and springs in from nothing; the others slide to their new place
@@ -759,6 +764,15 @@
     /* (1.64.3) Encrypt first: "Encrypt All Private Tabs" has the word private and took the green lock of Hide From Visitors; now it keeps its own purple shield */
     [/encrypt|passphrase|recovery/i, 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM9.5 12.5h5v3.5h-5zM10.5 12.5v-1a1.5 1.5 0 0 1 3 0v1', '179,146,240'],
     [/only me|private|lock|password/i, 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', '80,200,140'],
+    /* (1.80.1) Home Settings and Widgets: each row has an icon that fits it */
+    [/hide from visitors/i, 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', '80,200,140'],
+    [/home tour|tour\b/i, 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z', '255,194,26'],
+    [/^\s*edit bar/i, 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4', '179,146,240'],
+    [/countdown/i, 'M9 3h6M12 8v5l3 2M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', '255,107,129'],
+    [/world clock|time zone/i, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', '91,141,255'],
+    [/weather/i, 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.5 4 4 0 0 1 17 18z', '76,201,240'],
+    [/pinned note|note\b/i, 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4', '255,194,26'],
+    [/show the clock|^\s*clock/i, 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', '255,194,26'],
     [/google|icons?\b/i, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', '255,138,92'],
     [/colou?r|ribbon|accent|palette/i, 'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2-.5-1.2.3-2.5 1.6-2.5H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01', '255,107,129'],
     [/visit|count|analytics/i, 'M5 20V10M12 20V4M19 20v-7', '91,141,255'],
@@ -1565,7 +1579,7 @@
       dlg.querySelector('.ix-box').classList.add('ix-login');
       $('#ix-eye').onclick = function () {
         var on = $('#ix-pw').type === 'password';
-        $('#ix-pw').type = on ? 'text' : 'password'; this.innerHTML = svg(on ? ICON.eyeoff : ICON.eye);
+        $('#ix-pw').type = on ? 'text' : 'password'; this.innerHTML = svg(on ? ICON.eyeoff : ICON.eye); this.classList.remove('ix-blink'); void this.offsetWidth; this.classList.add('ix-blink');
         this.setAttribute('aria-pressed', String(on)); this.setAttribute('aria-label', on ? 'Hide Password' : 'Show Password'); this.title = this.getAttribute('aria-label');
         $('#ix-pw').focus();
       };
@@ -2104,6 +2118,7 @@
            readonly, mono, open (an arrow that opens the link), copy (default on), copyText (what Copy puts on the clipboard, if not the field),
            show (what a read-only field shows, if not the value), copyId, placeholder, label (for screen readers), required, cls }.
      Returns HTML. HUB.linkValue(input) gives the whole address back, HUB.linkSet(input, url) fills it. */
+  var UF_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true" class="ix-draw"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';   // (1.80.7) the copy icon turns into a check that draws itself
   var UF_COPY = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
   function linkField(o) {
     var a = function (k, v) { return v == null || v === false ? '' : ' ' + k + (v === true ? '' : '="' + esc(v) + '"'); };
@@ -2143,7 +2158,7 @@
   }
   function ufCopied(b, ok) {
     var tip = b.querySelector('.ix-uf-tip');
-    clearTimeout(b.__t); b.classList.toggle('done', ok); if (tip) tip.textContent = ok ? 'COPIED' : 'COPY';
+    clearTimeout(b.__t); var was = b.classList.contains('done'); b.classList.toggle('done', ok); if (was !== ok) { var sv = b.querySelector('svg'); if (sv) sv.outerHTML = ok ? UF_CHECK : UF_COPY; } if (tip) tip.textContent = ok ? 'COPIED' : 'COPY';
     b.setAttribute('aria-label', ok ? 'Copied' : 'Copy'); if (ok) announce('Copied');
     if (ok) b.__t = setTimeout(function () { ufCopied(b, false); }, 1600);
   }
@@ -2571,6 +2586,37 @@
   }
   function sealJson(o) { return seal(JSON.stringify(o)); }
   function openJson(s) { return open(s).then(function (t) { return JSON.parse(t); }); }
-  window.HubSite = { key: key, status: status, seal: seal, open: open, sealJson: sealJson, openJson: openJson, relock: relock, isSealed: V.isEnc,
+  /* (1.80.2) Attach File: Tasks and Cards pick a file from Files and get a link that opens it there. The names are opened here with the site key,
+     as in Files; nothing but the id goes into the link. Resolves {id, name, link}, or null when closed. */
+  function pickFile() {
+    return key().then(function () {
+      return window.HUB.fetch(new URL('../files/api.php?action=list', location.href).href, { cache: 'no-store' }).then(function (r) { return r.json(); });
+    }).then(function (j) {
+      var items = (j.items || []).filter(function (i) { return i.t === 'f' && i.del === 0 && !i.up && i.m; });
+      return Promise.all(items.map(function (i) { return openJson(i.m).then(function (m) { return { id: i.id, name: m.n, size: m.s, at: m.mt || i.at * 1000 }; }, function () { return null; }); }));
+    }).then(function (all) {
+      var list = all.filter(Boolean).sort(function (a, b) { return b.at - a.at; });
+      return new Promise(function (done) {
+        var d = document.createElement('dialog'); d.className = 'ix-fp'; d.setAttribute('aria-labelledby', 'ix-fpt');
+        var h = document.createElement('h2'); h.id = 'ix-fpt'; h.textContent = 'Attach a File';
+        var q = document.createElement('input'); q.type = 'search'; q.placeholder = 'Search Your Files'; q.setAttribute('aria-label', 'Search Your Files'); q.autocomplete = 'off';
+        var ul = document.createElement('div'); ul.className = 'ix-fpl';
+        var x = document.createElement('button'); x.type = 'button'; x.className = 'ix-fpx'; x.textContent = 'Cancel';
+        var fin = function (v) { d.close(); d.remove(); done(v); };
+        function draw() {
+          var w = q.value.trim().toLowerCase(); ul.textContent = ''; var n = 0;
+          list.forEach(function (f) {
+            if (w && f.name.toLowerCase().indexOf(w) < 0) return; if (++n > 200) return;
+            var b = document.createElement('button'); b.type = 'button'; b.textContent = f.name;
+            b.onclick = function () { fin({ id: f.id, name: f.name, link: new URL('../files/#file=' + f.id, location.href).href }); }; ul.appendChild(b);
+          });
+          if (!n) { var e = document.createElement('p'); e.textContent = list.length ? 'No file has that name.' : 'There are no files in Files yet.'; ul.appendChild(e); }
+        }
+        q.oninput = draw; x.onclick = function () { fin(null); }; d.addEventListener('cancel', function (e) { e.preventDefault(); fin(null); });
+        d.append(h, q, ul, x); document.body.appendChild(d); draw(); d.showModal(); q.focus();
+      });
+    });
+  }
+  window.HubSite = { pickFile: pickFile, key: key, status: status, seal: seal, open: open, sealJson: sealJson, openJson: openJson, relock: relock, isSealed: V.isEnc,
     unlocked: function () { return !!cached; }, kid: function () { return cachedKid; }, forget: function () { cached = null; cachedKid = ''; stat = null; return V.devForget(NAME); } };
 })();

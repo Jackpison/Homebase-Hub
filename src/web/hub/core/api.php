@@ -142,7 +142,7 @@ case 'notify_today':
     if ($action === 'notify_save') {
         if (!empty($b['clearToken'])) { $d['token'] = ''; $d['chat'] = ''; $d['chatName'] = ''; $d['on'] = false; }
         if (isset($b['chat'])) { $c = trim((string)$b['chat']); if ($c !== '' && !preg_match('/^-?\d{3,20}$/', $c)) hub_json(400, ['ok' => false, 'error' => 'The chat ID is a number, like 123456789.']); if ($c !== $d['chat']) $d['chatName'] = ''; $d['chat'] = $c; }
-        foreach (['on', 'tasks', 'timed', 'backup', 'login', 'bkEnc'] as $k) if (isset($b[$k])) $d[$k] = !empty($b[$k]);
+        foreach (['on', 'tasks', 'timed', 'backup', 'login', 'secsum', 'bkEnc'] as $k) if (isset($b[$k])) $d[$k] = !empty($b[$k]);
         if (isset($b['bkEvery'])) $d['bkEvery'] = in_array((int)$b['bkEvery'], [0, 1, 3, 7, 14, 30], true) ? (int)$b['bkEvery'] : 0;
         if (isset($b['hour'])) $d['hour'] = max(0, min(23, (int)$b['hour']));
         if ($d['on'] && ($d['token'] === '' || $d['chat'] === '')) $d['on'] = false;
@@ -647,7 +647,8 @@ case 'notelog_add':   // a logged-in browser sends the messages it showed ({item
 case 'notelog_clear':   // Logs > Notifications > Clear for every device
     need_post(); need_admin();
     require_once __DIR__ . '/lib/notelog.php';
-    hub_json(200, ['ok' => true, 'cleared' => nl_clear()]);
+    $before = (int)(body()['before'] ?? 0);   // (1.80.8) with a time (ms): only the lines older than it go
+    hub_json(200, ['ok' => true, 'cleared' => $before > 0 ? nl_prune($before) : nl_clear()]);
 
 case 'session_revoke':   // log out one device from the list ({id}); the one you are using is "Log Out Here"
     need_post(); need_admin();

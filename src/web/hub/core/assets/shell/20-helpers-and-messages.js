@@ -54,8 +54,8 @@
      where it came from and when. A message that goes away on its own is still kept in the list behind the bell (this tab's last 30), so
      nothing is missed when it was not looked at. Hovering a card keeps it; the cross closes it. toast() keeps its old form, so every page
      and every pane calls it the same way. bad: a problem (red, stays longer); sticky: stays until closed; act: {label, run} adds a button, such as Undo. */
-  var NOTE_MAX = 4, NOTE_KEEP = 30, noteHist = [], noteSeen = 0;
-  try { noteHist = JSON.parse(sessionStorage.getItem('ix-notes') || '[]').filter(function (n) { return n && typeof n.m === 'string'; }).slice(-NOTE_KEEP); noteSeen = +sessionStorage.getItem('ix-notes-seen') || 0; } catch (e) {}
+  var NOTE_MAX = 4, NOTE_KEEP = 30, noteHist = [], noteSeen = 0, noteNew = 0;   // noteNew: messages since the list was last opened (the history is capped, so its length cannot count them)
+  try { noteHist = JSON.parse(sessionStorage.getItem('ix-notes') || '[]').filter(function (n) { return n && typeof n.m === 'string'; }).slice(-NOTE_KEEP); noteSeen = +sessionStorage.getItem('ix-notes-seen') || 0; noteNew = +sessionStorage.getItem('ix-notes-new') || 0; } catch (e) {}
   var NOTE_SRC = { home: 'Home', links: 'Links', info: 'Info', cards: 'Cards', tasks: 'Tasks', files: 'Files', tools: 'Tools', settings: 'Settings' };
   /* (1.77.2) each message gets the icon and color of what it did: saved, deleted, backed up, sent, copied, locked, updated, added, or a problem */
   var NOTE_ICON = { bad: 'M12 3l10 18H2zM12 10v5M12 18h.01', ok: 'M5 12l5 5 9-10', act: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
@@ -80,14 +80,14 @@
     var t = tab && (tab.querySelector('span:not(.tslot):not(.lk)') || tab).textContent.trim().slice(0, 40), w = h && h.textContent.trim().slice(0, 40);
     return { p: (NOTE_SRC[APP] || 'Homebase Hub') + (t ? ' › ' + t : ''), w: w && w !== t ? w : '' };
   }
-  /* (1.77.2) every message is also kept on this device (the last 300, in Settings > Logs), after the tab and its short list are gone */
+  /* (1.77.2) every message is also kept on this device (the last 30 days, in Settings > Logs), after the tab and its short list are gone */
   /* (1.79.12) The list in Settings > Logs is shared by every device: each message is kept here at once and sent to the site when this browser is logged in
      (a line that could not be sent waits and goes with the next one). Reading it brings the other devices' lines in too. */
   var noteTimer = 0, noteBusy = false, NOTE_LOCAL = ['Files', 'Cards'];
   function noteNewId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function noteLogGet() { try { return (JSON.parse(ls.get('hub-notelog') || '[]') || []).filter(function (n) { return n && typeof n.m === 'string'; }); } catch (e) { return []; } }
   function notePendGet() { try { return (JSON.parse(ls.get('hub-notepend') || '[]') || []).filter(function (x) { return typeof x === 'string'; }); } catch (e) { return []; } }
-  function noteLogPut(a) { try { ls.set('hub-notelog', JSON.stringify(a.slice(-300))); } catch (x) {} }
+  function noteLogPut(a) { try { ls.set('hub-notelog', JSON.stringify(a.filter(function (n) { return !n.ts || n.ts > Date.now() - 30 * 864e5; }).slice(-3000))); } catch (x) {} }   // (1.80.6) 30 days, at most 3000
   function noteLogAdd(e) {
     try { var a = noteLogGet(); a.push(e); noteLogPut(a); var p = notePendGet(); p.push(e.id); ls.set('hub-notepend', JSON.stringify(p.slice(-300))); noteFlushSoon(2000); } catch (x) {}
   }
@@ -116,38 +116,43 @@
       if (!j || !j.ok) return noteLogGet();
       var by = {}, out = [];
       (j.items || []).concat(noteLogGet()).forEach(function (n) { if (n && n.id && !by[n.id]) { by[n.id] = 1; out.push(n); } else if (n && !n.id) out.push(n); });
-      out.sort(function (x, y) { return (x.ts || 0) - (y.ts || 0); }); out = out.slice(-300);
+      out.sort(function (x, y) { return (x.ts || 0) - (y.ts || 0); }); out = out.filter(function (n) { return !n.ts || n.ts > Date.now() - 30 * 864e5; }).slice(-3000);
       noteLogPut(out); return out;
     }, function () { return noteLogGet(); });
   }
   /** Clear: the list on this device and, when logged in, on the site (so every device). */
-  function noteLogClear() {
-    try { ls.set('hub-notelog', '[]'); ls.set('hub-notepend', '[]'); } catch (x) {}
-    return isAdmin() ? api('notelog_clear', {}).then(function () {}, function () {}) : Promise.resolve();
+  function noteLogClear(before) {   // (1.80.8) before: only the lines older than this time (ms) go
+    try {
+      if (before) { noteLogPut(noteLogGet().filter(function (n) { return (n.ts || 0) >= before; })); }
+      else { ls.set('hub-notelog', '[]'); ls.set('hub-notepend', '[]'); }
+    } catch (x) {}
+    return isAdmin() ? api('notelog_clear', before ? { before: before } : {}).then(function () {}, function () {}) : Promise.resolve();
   }
-  function noteSave() { try { sessionStorage.setItem('ix-notes', JSON.stringify(noteHist.slice(-NOTE_KEEP))); sessionStorage.setItem('ix-notes-seen', String(noteSeen)); } catch (e) {} }
+  function noteSave() { try { sessionStorage.setItem('ix-notes', JSON.stringify(noteHist.slice(-NOTE_KEEP))); sessionStorage.setItem('ix-notes-seen', String(noteSeen)); sessionStorage.setItem('ix-notes-new', String(noteNew)); } catch (e) {} }
   function noteAgo(ts) { var s = Math.max(0, Math.round((Date.now() - ts) / 1000)); return s < 45 ? 'now' : s < 3600 ? Math.round(s / 60) + 'm ago' : Math.round(s / 3600) + 'h ago'; }
   /* (1.79.9) every message wears the colour of the page (or Settings) it came from, so the source can be guessed at a glance */
   function noteColor(n) { var a = n.a; if (!a) Object.keys(NOTE_SRC).forEach(function (k) { if (String(n.s) === NOTE_SRC[k]) a = k; }); return a === 'settings' || !PAGE_TILE[a] ? '#8b5cf6' : pageColor(a); }
-  function noteTile(kind) { return '<span class="ix-nt ' + kind + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + NOTE_ICON[kind] + '"/></svg></span>'; }
+  function noteTile(kind) { return '<span class="ix-ntl ' + kind + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + NOTE_ICON[kind] + '"/></svg></span>'; }
   function noteBell() {
-    var b = document.getElementById('ix-bell'), n = noteHist.length - noteSeen, box = document.getElementById('ix-toast'), live = box && box.querySelector('.ix-nc');
+    var b = document.getElementById('ix-bell'), n = noteNew, box = document.getElementById('ix-toast'), live = box && box.querySelector('.ix-nc');
     var tools = document.querySelector('#ix-bar .ix-tools');   // (1.79.12) with the bar showing, the bell sits in it next to the theme button; without a bar it floats in the corner
     if (live && !tools) { if (b) b.hidden = true; return; }   // (1.77.2) the bell stays on every page, so the alerts can always be read again; the number shows only what was missed
     if (!b) {
       b = document.createElement('button'); b.type = 'button'; b.id = 'ix-bell'; b.setAttribute('aria-label', 'Alerts you may have missed'); b.title = 'Alerts';
       b.onclick = function () { noteList(); };
     }
-    if (tools) { if (b.parentNode !== tools) tools.insertBefore(b, tools.querySelector('[data-ix="theme"]') || tools.firstChild); b.classList.add('ix-bb'); }
+    if (tools) { if (b.parentNode !== tools) { var th = tools.querySelector('[data-ix="theme"]'); tools.insertBefore(b, th ? th.nextSibling : tools.firstChild); } /* (1.80.6) order: theme, alerts, backup, settings */ b.classList.add('ix-bb'); }
     else { if (b.parentNode !== document.body) document.body.appendChild(b); b.classList.remove('ix-bb'); }
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>' + (n > 0 ? '<b>' + Math.min(n, 9) + (n > 9 ? '+' : '') + '</b>' : ''); b.classList.toggle('ix-quiet', n <= 0); b.hidden = false;
+    b.innerHTML = '<img class="ix-bell3" alt="" width="22" height="22" src="data:image/png;base64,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">' + (n > 0 ? '<b aria-hidden="true"></b>' : ''); b.classList.toggle('ix-quiet', n <= 0); b.setAttribute('aria-label', n > 0 ? 'Alerts: ' + n + ' new' : 'Alerts you may have missed'); b.hidden = false;
   }
+  /* (1.80.7) the bell rings once when a new message arrives (not when it is only redrawn) */
+  function noteRing() { var b = document.getElementById('ix-bell'); if (!b) return; b.classList.remove('ix-ring'); void b.offsetWidth; b.classList.add('ix-ring'); clearTimeout(b.__r); b.__r = setTimeout(function () { b.classList.remove('ix-ring'); }, 900); }
   noteFlushSoon(4000);   // lines that were not sent yet (this browser was logged out, or offline) go once the page is up
   whenBody(noteBell);   // the bell is there from the first moment on every page
   /* the list behind the bell: the last messages of this tab, newest first */
   function noteList() {
     var old = document.getElementById('ix-nlist'); if (old) { old.remove(); return; }
-    noteSeen = noteHist.length; noteSave(); noteBell();
+    noteSeen = noteHist.length; noteNew = 0; noteSave(); noteBell();
     var l = document.createElement('div'); l.id = 'ix-nlist'; l.setAttribute('role', 'dialog'); l.setAttribute('aria-label', 'Alerts');
     l.innerHTML = '<div class="ix-nlh"><b>Alerts</b><span>' + (noteHist.length ? '' : 'Nothing yet') + '</span><button type="button" class="ix-nlc" ' + (noteHist.length ? '' : 'hidden ') + 'data-clear>Clear</button><button type="button" class="ix-nlc ix-nlq" data-logs>Logs</button><button type="button" class="ix-nlc ix-nlq" data-keys>Shortcuts</button><button type="button" class="ix-nlx" aria-label="Close">×</button></div><div class="ix-nlb">' +
       noteHist.slice().reverse().map(function (n) { return '<div class="ix-nc ' + (n.b ? 'bad' : '') + '" style="--pc:' + noteColor(n) + '">' + noteTile(n.k && NOTE_ICON[n.k] ? n.k : n.b ? 'bad' : 'ok') + '<div class="ix-nb"><div class="ix-nm"></div><small>' + esc(n.p || n.s) + ' · ' + esc(noteAgo(n.ts)) + '</small></div></div>'; }).join('') + '</div>';
@@ -157,7 +162,7 @@
     l.querySelector('.ix-nlx').onclick = function () { l.remove(); };
     l.querySelector('[data-keys]').onclick = function () { l.remove(); showKeys(); };
     l.querySelector('[data-logs]').onclick = function () { l.remove(); settings('logs'); };   // (1.79.9) the full list is in Settings > Logs
-    var c = l.querySelector('[data-clear]'); if (c) c.onclick = function () { noteHist = []; noteSeen = 0; noteSave(); l.remove(); };
+    var c = l.querySelector('[data-clear]'); if (c) c.onclick = function () { noteHist = []; noteSeen = 0; noteNew = 0; noteSave(); l.remove(); };
     l.querySelector('.ix-nlx').focus();
     l.addEventListener('keydown', function (e) { if (e.key === 'Escape') { l.remove(); } });
     /* (1.79.9) a press anywhere outside the list (the bell itself toggles it) puts it back to the bell */
@@ -190,7 +195,7 @@
     if (same) { clearTimeout(+same.dataset.tm); same.remove(); }
     else {
       var wh = noteWhere(), e = { id: noteNewId(), m: msg, b: !!bad, k: noteKind(msg, bad, act), s: NOTE_SRC[APP] || 'Homebase Hub', a: APP, ts: Date.now(), p: wh.p, w: wh.w, d: detail ? String(detail).slice(0, 200) : '' };
-      noteHist.push(e); noteHist = noteHist.slice(-NOTE_KEEP); noteSave();
+      noteHist.push(e); noteHist = noteHist.slice(-NOTE_KEEP); noteNew++; noteSave(); noteBell(); noteRing();   // (1.80.5) the bell shows its dot at once, even while the message is still on screen
       if (!NOTE_HINT.test(msg)) noteLogAdd(e);   // (1.78.0) a hint ("Hold the button down to confirm.") is shown, but it is not something that got done: it stays out of Settings > Logs
     }
     var c = document.createElement('div'), kind = noteKind(msg, bad, act);
@@ -201,10 +206,10 @@
     var arm = function (ms) { clearTimeout(+c.dataset.tm); if (!sticky) c.dataset.tm = String(setTimeout(gone, ms)); };
     if (act && act.label) {
       var ab = document.createElement('button'); ab.type = 'button'; ab.className = 'ix-tact'; ab.textContent = act.label;
-      ab.onclick = function () { noteSeen = noteHist.length; noteSave(); gone(); act.run(); };
+      ab.onclick = function () { gone(); act.run(); };
       c.insertBefore(ab, c.querySelector('.ix-nx'));
     }
-    c.querySelector('.ix-nx').onclick = function () { noteSeen = noteHist.length; noteSave(); gone(); };
+    c.querySelector('.ix-nx').onclick = function () { gone(); };   // (1.80.5) closing a message does not clear the bell's dot: opening the list does
     c.addEventListener('pointerenter', function () { clearTimeout(+c.dataset.tm); });
     c.addEventListener('pointerleave', function () { arm(2500); });
     // (1.77.2) like Magic UI's Animated List: the newest message is on top and springs in from nothing; the others slide to their new place

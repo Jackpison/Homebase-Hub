@@ -859,12 +859,12 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-cmdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
 #ix-page .ix-cmdc{position:relative;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:14px;border:1px solid var(--ix-line);background:var(--ix-s2);text-align:left;cursor:pointer;font:inherit;color:inherit}
 #ix-page .ix-cmdc:hover,#ix-page .ix-cmdc:focus-visible{border-color:var(--ix-accent)}
-#ix-page .ix-cmdc em{position:absolute;top:10px;right:12px;font-style:normal;font-size:11.5px;font-weight:700;color:var(--ix-mu2);opacity:0;transition:opacity .15s}
+#ix-page .ix-cmdc em{position:absolute;top:25px;right:26px;transform:translateY(-50%);font-style:normal;font-size:11.5px;font-weight:700;color:var(--ix-mu2);opacity:0;transition:opacity .15s}
 #ix-page .ix-cmdc:hover em,#ix-page .ix-cmdc:focus-visible em,#ix-page .ix-cmdc.ok em{opacity:1}
 #ix-page .ix-cmdc.ok{border-color:var(--ix-ok)}
 #ix-page .ix-cmdc.ok em{color:var(--ix-ok)}
 @media (hover:none){#ix-page .ix-cmdc em{opacity:1}}
-#ix-page .ix-cmdc code{color:var(--ix-tx);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ix-page .ix-cmdc code{color:var(--ix-tx);font-size:13px;padding-right:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ix-page .ix-cmdc span{color:var(--ix-mu);font-size:12.5px}
 
 /* (1.77.1) a field in a card is as wide as a field needs to be, not the whole page (Start Over, passwords, tokens) */
@@ -1027,3 +1027,38 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 
 /* (1.79.9) Logs: each row's tile wears its page's colour; the little labels are plain white on dark and black on light */
 #ix-page .ix-lgr[style*="--pc"] .ix-nt:not(.bad){background:linear-gradient(145deg,color-mix(in srgb,var(--pc) 65%,#fff),var(--pc));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px var(--pc)}
+
+/* (1.80.6) the Time Zone and other drop-downs in Settings: smaller, regular weight, so "India Standard Time, IST (UTC+5:30)" fits whole; a longer name ends in … */
+#ix-page select.ix-sel{font-size:14px;font-weight:500;padding:0 8px 0 12px;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+
+/* (1.80.6) Logs: Previous, "Page 2 of 5", Next under 100 lines */
+#ix-page .ix-lgpg{justify-content:space-between;margin-top:14px}
+
+/* (1.80.8) Logs: search row, and a pager with First, Previous, a page box, Next, Last */
+#ix-page .ix-lgf{flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+#ix-page .ix-lgf input[type=search]{flex:1 1 200px;min-width:0}
+#ix-page .ix-lgpb{display:inline-flex;gap:6px}
+#ix-page .ix-lgpn input{width:64px;height:34px;text-align:center;margin:0 4px;padding:0 6px}
+#ix-page #ix-lgage{width:auto;flex:none;height:38px;font-size:14px}
+
+/* (1.80.8) Settings: a line that says what is wrong (or fine), what its button does, and the button */
+#ix-page .ix-fix{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:6px 0;border-radius:14px;border:1px solid var(--ix-line);background:var(--ix-s2);flex-wrap:wrap}
+#ix-page .ix-fixm{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;font-weight:800;color:#fff;background:var(--ix-mu2)}
+#ix-page .ix-fixm.warn{background:#ea7a1a}#ix-page .ix-fixm.good{background:#22a559}#ix-page .ix-fixm.info{background:#3b82f6}
+#ix-page .ix-fixt{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px}
+#ix-page .ix-fixt span{color:var(--ix-mu);font-size:13.5px}
+#ix-page .ix-fix .ix-btn{flex:none}
+
+/* (1.80.9) Overview: Open Logs sits below the list with room, not stuck to its edge */
+#ix-gl .ix-row{margin-top:14px}
+/* (1.80.9) Logs and Activity: one bar (search, time, kind, "..." menu) and a line of chips under it */
+#ix-page .ix-lgbar.ix-lgf{flex-wrap:wrap;justify-content:flex-start;gap:8px;margin:6px 0 4px}
+#ix-page .ix-lgbar.ix-lgf input[type=search]{flex:1 1 200px;min-width:0}
+#ix-page .ix-lgbar.ix-lgf select{width:auto;flex:none;height:38px;font-size:14px}
+#ix-page .ix-lgchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+#ix-page .ix-lgchips i{font-style:normal;font-size:12.5px;padding:3px 11px;border-radius:999px;color:var(--ix-mu);background:color-mix(in srgb,currentColor 8%,transparent)}
+/* (1.80.10) Logs and Activity: the second line holds the chips on the left and the buttons on the right */
+#ix-page .ix-lgact{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 10px}
+#ix-page .ix-lgact .ix-lgchips{margin:0}
+#ix-page .ix-lgbtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+#ix-page .ix-lgbtns .ix-btn,#ix-page .ix-lgbtns select{height:38px}
