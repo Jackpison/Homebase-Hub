@@ -44,12 +44,6 @@ def chip(cls, ac, icon, title, sub):
     return '<div class="chip %s %s"><span class="ci">%s</span><span>%s<small>%s</small></span></div>' % (cls, ac, I(icon), e(title), e(sub))
 
 
-LOOKS = [('gold', 'Gold'), ('sky', 'Sky'), ('mint', 'Mint'), ('pink', 'Pink'), ('violet', 'Violet'), ('orange', 'Orange')]
-def looks_row():
-    return ('<div class="looks" role="group" aria-label="Pick a look for this website"><span>Try a look</span>' +
-            ''.join('<button class="look l-%s" type="button" data-look="%s" aria-label="%s look" aria-pressed="%s"></button>' % (k, k, n, 'true' if k == 'gold' else 'false') for k, n in LOOKS) + '</div>')
-
-
 # ---------------------------------------------------------------- the seven app pages
 # Each: what it is, the facts worth a glance, the everyday problems it solves, the details we are proud of, and the
 # numbered points on its screenshot (tour = text, hot = where on the picture, in percent).
@@ -86,7 +80,7 @@ FEATURES = [
                   ('settings', 'One bar while you edit', 'Press the gear, choose Edit This Page, and Colors, Fetch Icons, Import Bookmarks and Links Settings sit in one bar at the bottom.')],
          tour=[('Tabs and categories', 'Group links in categories, and the categories in tabs.'), ('Icons on your server', 'Fetch Icons saves each link\'s icon, so pages load without asking other sites.'),
                ('Private and encrypted tabs', 'Make a tab private, or encrypt it with your passphrase.')],
-         hot=[(12, 13), (9, 31), (56, 13)], everyday=('Bookmarks stuck in one browser', 'Import from any browser, preview first, undo anytime')),
+         hot=[(8, 15), (4, 29), (42, 15)], everyday=('Bookmarks stuck in one browser', 'Import from any browser, preview first, undo anytime')),
     dict(id='info', name='Info', ac='a-info', icon='note', url='yourdomain.com/web/info',
          h1='Notes you can *actually find*.',
          lead='Notes in tabs. Each tab holds 1 to 12 boxes, or is written as one document with an outline.',
@@ -196,6 +190,15 @@ def problem_cards(items, cols=''):
     return '<div class="cards %s">%s</div>' % (cols, out)
 
 
+def tour_video():
+    """The two-minute tour: a poster first, and nothing is downloaded until someone presses play (preload none)."""
+    return ('<figure class="lp-video"><video controls preload="none" playsinline poster="video/tour-poster.webp" width="1920" height="1080" '
+            'aria-label="Homebase Hub in two minutes: a captioned tour of every page and the Settings">'
+            '<source src="video/tour.webm" type="video/webm"><source src="video/tour.mp4" type="video/mp4">Your browser cannot play this video. <a href="video/tour.mp4">Download it</a> instead.</video>'
+            '<figcaption>A tour of the real app with example data. The captions are in the picture.</figcaption>'
+            '<details class="lp-vd"><summary>What the video shows</summary><p>Home with its clock and widgets; Links with tabs, search and import; Info notes and documents; Cards; Tasks with a list, a calendar and analytics; Files; the 47 Tools; eight parts of Settings; switching between light and dark; and the same site on a phone.</p></details></figure>')
+
+
 def band():
     return ('<section class="s" id="start"><div class="band"><div><h2>Up and running in three steps.</h2><p>No database and no command line. A file manager is enough.</p>'
             '<div class="btns"><a class="btn dark lg" href="%s">%sDownload {{VER}}</a></div></div>'
@@ -212,63 +215,116 @@ def chat_html(first_note=True):
     return chat, buttons
 
 
+# ---------------------------------------------------------------- the Home page: the hero stage and the scroll tour
+# Pictures: (page id, file, light copy or None, accent class, name, heading, text). They are real screenshots of the app.
+LP = [('home', 'home-2', None, 'a-home', 'Home', 'Your start page', 'A clock, a photo or animated background, and small widgets: the tasks due today, a countdown, the weather and the time in other cities.'),
+      ('links', 'links', 'links-light', 'a-links', 'Links', 'Every bookmark, in tabs', 'Group links into tabs. Make a tab private, or lock it so the server cannot read it. Bring your bookmarks in from any browser.'),
+      ('info', 'info', 'info-light', 'a-info', 'Info', 'Notes in boxes', 'Keep Wi-Fi details, snippets and the things you look up again. Each tab can be private or locked.'),
+      ('cards', 'cards', 'cards-light', 'a-cards', 'Cards', 'Your cards, kept private', 'A tidy place for card details with the same lock as the rest of the site.'),
+      ('tasks', 'tasks', 'tasks-light', 'a-tasks', 'Tasks', 'Tasks that repeat and remind', 'Lists, a calendar, repeats, and a calendar link for Google, Apple or Outlook. Telegram can send the day\'s list.'),
+      ('files', 'files', None, 'a-files', 'Files', 'Files locked in your browser', 'Upload, preview and share. Names and contents are locked here, so the server cannot read them.'),
+      ('tools', 'tools', 'tools-light', 'a-tools', 'Tools', '%d small tools' % NT, 'Merge a PDF, resize a picture, make a QR code or work out a loan. They run in your browser.')]
+LP_PHONE = [('home', 'Home', 'm-home', 'a-home'), ('links', 'Links', 'm-links', 'a-links'), ('info', 'Info', 'm-info', 'a-info'), ('cards', 'Cards', 'm-cards', 'a-cards'), ('tasks', 'Tasks', 'm-tasks', 'a-tasks'), ('files', 'Files', 'm-files', 'a-files'), ('tools', 'Tools', 'm-tools', 'a-tools'), ('set', 'Settings', 'm-settings', 'a-gold')]
+
+
+def lp_img(f, light, alt, w=1440, h=900, cls='', first=False):
+    return '<img %ssrc="img/%s.webp"%s alt="%s" width="%d" height="%d" %s>' % (
+        'class="%s" ' % cls if cls else '', f, ' data-light="img/%s.webp"' % light if light else '', e(alt), w, h, 'fetchpriority="high" decoding="async"' if first else 'loading="lazy" decoding="async"')
+
+
+def lp_stage():
+    """The hero's picture: a browser that walks through the seven pages (and a phone that does the same), switched by Desktop and Phone."""
+    tabs = ''.join('<button class="lp-tab %s" type="button" role="tab" aria-selected="%s">%s</button>' % (ac, 'true' if i == 0 else 'false', n) for i, (_, _, _, ac, n, _, _) in enumerate(LP))
+    shots = ''.join(lp_img(f, l, 'The %s page of Homebase Hub on a computer' % n, 1440, 900, 'on' if i == 0 else '', i == 0) for i, (_, f, l, _, n, _, _) in enumerate(LP))
+    ptabs = ''.join('<button class="lp-tab lp-ptab %s" type="button" role="tab" aria-selected="%s">%s</button>' % (ac, 'true' if i == 0 else 'false', n) for i, (_, n, _, ac) in enumerate(LP_PHONE))
+    pshots = ''.join(lp_img(f, None, 'The %s page of Homebase Hub on a phone' % n, 390, 844, 'on' if i == 0 else '') for i, (_, n, f, _) in enumerate(LP_PHONE))
+    return ('<div class="lp-stage" data-view="d"><div class="lp-vsw" role="group" aria-label="Show the site on"><button type="button" aria-pressed="true" data-v="d">Desktop</button><button type="button" aria-pressed="false" data-v="p">Phone</button><button type="button" aria-pressed="false" data-v="v">Video</button></div>'
+            '<div class="lp-frame"><div class="lp-tabs" role="tablist" aria-label="Pages of Homebase Hub">%s</div><div class="lp-shots">%s</div></div>'
+            '<div class="lp-phone">%s</div>'
+            '<div class="lp-vbox"><video controls preload="none" playsinline poster="video/tour-poster.webp" width="1920" height="1080" aria-label="Homebase Hub in two minutes: a captioned tour of every page and the Settings"><source src="video/tour.webm" type="video/webm"><source src="video/tour.mp4" type="video/mp4">Your browser cannot play this video. <a href="video/tour.mp4">Download it</a> instead.</video></div>'
+            '<div class="lp-pbig"><div class="lp-ptabs" role="tablist" aria-label="Pages on a phone">%s</div><div class="lp-dev">%s</div></div></div>'
+            % (tabs, shots, lp_img('m-home', None, 'Homebase Hub on a phone', 390, 844), ptabs, pshots))
+
+
+def lp_tour():
+    """The tour: the picture stays while the text beside it changes (script on, wide screens); otherwise every page has its own picture and text."""
+    pics = ''.join(lp_img(f, l, 'The %s page' % n, 1440, 900, 'on' if i == 0 else '') for i, (_, f, l, _, n, _, _) in enumerate(LP))
+    steps = ''.join('<div class="lp-step %s%s" id="p-%s"><span class="lp-tag">%s</span><h3>%s</h3><p>%s</p><div class="lp-pic">%s</div><a class="btn ac" href="features/%s/">Explore %s%s</a></div>' % (
+        ac, ' on' if i == 0 else '', k, n, e(h), e(t), lp_img(f, l, 'The %s page' % n, 1440, 900), k, n, I('arrow')) for i, (k, f, l, ac, n, h, t) in enumerate(LP))
+    return '<div class="lp-story" id="screenshots"><div class="lp-pin"><div class="lp-stick"><div class="lp-win"><div class="lp-bar" aria-hidden="true"><i></i><i></i><i></i></div><div class="lp-shots">%s</div></div></div><div class="lp-steps">%s</div></div></div>' % (pics, steps)
+
+
+def lp_marquee():
+    cats, tools = load_tools()
+    names = ''.join('<span>%s</span>' % e(t['name']) for t in tools[:14])
+    return '<div class="lp-marq" aria-label="Some of the built-in tools"><div>%s%s</div></div>' % (names, names.replace('<span>', '<span aria-hidden="true">'))
+
+
 # ---------------------------------------------------------------- the pages
 def home():
-    tabs = ''.join(tour_tab(f, i == 4) for i, f in enumerate(FEATURES))   # Tasks is shown first
-    panels = ''.join(tour_panel(f) for f in FEATURES)
-    problems = problem_cards([(f['ac'], f['everyday'][0], f['everyday'][1], f['icon'], f['name'].upper()) for f in FEATURES])
-    chat, buttons = chat_html()
-    cats, tools = load_tools()
-    count = {c['id']: sum(1 for t in tools if t['cat'] == c['id']) for c in cats}
-    cat_ac = {'images': 'a-cards', 'photos': 'a-home', 'pdf': 'a-tasks', 'utilities': 'a-tools', 'calculators': 'a-gold', 'documents': 'a-links'}
-    toolcards = ''.join('<a class="card hv %s" href="tools/"><div class="ico">%s</div><h3>%s</h3><p>%s</p><span class="more">%d tools%s</span></a>' % (
-        cat_ac[c['id']], I({'images': 'image', 'photos': 'image', 'pdf': 'note', 'utilities': 'tools', 'calculators': 'chart', 'documents': 'table'}[c['id']]), e(c['name']),
-        e(', '.join(t['name'] for t in tools if t['cat'] == c['id'])[:70].rsplit(',', 1)[0] + ' and more'), count[c['id']], I('arrow')) for c in cats)
-    around = ''.join('<a class="card hv %s" href="%s"><div class="ico">%s</div><h3>%s</h3><p>%s</p><span class="more">%s%s</span></a>' % (ac, href, I(ic), e(t), e(p), e(m), I('arrow')) for ac, href, ic, t, p, m in [
-        ('a-tg', 'telegram/', 'send', 'Telegram', 'A daily digest, Due Now messages with Done, Skip and Snooze, and backups sent to your chat.', 'See Telegram'),
-        ('a-links', 'screenshots/', 'image', 'Screenshots', 'Every page and the windows where you change it, in dark and light.', 'See them all'),
-        ('a-home', 'phone/', 'phone', 'On your phone', 'Add the site to your home screen and it opens like an app, with its own icon.', 'See how'),
-        ('a-info', 'guide.html', 'book', 'The guide', 'Every page and every setting, step by step, with screenshots of the real app (PDF).', 'Read the guide'),
-        ('a-cards', 'security.html', 'shield', 'Security', 'What protects your data, and what does not, in plain words.', 'Read Security')])
-    secure = ''.join('<div class="card %s"><div class="ico">%s</div><h3>%s</h3><p>%s</p></div>' % (ac, I(ic), e(t), e(p)) for ac, ic, t, p in [
-        ('a-info', 'key', 'One login, done properly', 'Two-step login, recovery codes, trusted browsers, a device list, and logins paused after five wrong tries.'),
-        ('a-links', 'lock', 'Encrypted where you choose', 'Encrypted tabs in Links and Info, and encrypted backup files. The keys are made in your browser.'),
-        ('a-home', 'shield', 'Data closed to browsers', 'Your data files answer 404 to a browser, even on a server that ignores .htaccess.'),
-        ('a-tasks', 'undo', 'Updates you can undo', 'Each update is checked first, needs your password, and Go Back restores the last version.')])
-    moments = ''.join('<div class="moment %s"><div class="time">%s</div><h3>%s</h3><p>%s</p><div class="fix">%s</div></div>' % (ac, t, e(h), e(p), e(f)) for ac, t, h, p, f in [
-        ('a-home', '07:30', 'Open your start page', 'A fresh photo, every page one click away in the bar, and search on / for Links, Info, Tasks and Tools.', 'Home'),
-        ('a-tools', '12:10', 'Sort out a PDF', 'Merge, compress or sign it in your browser with the PDF tools.', 'Tools'),
-        ('a-tasks', '21:00', 'The bill is due', 'A Telegram message arrives with Done, Skip and Snooze. One tap and it is handled.', 'Tasks and Telegram')])
-    stats = ''.join('<div class="stat %s"><b>%s</b><span>%s</span></div>' % (ac, n, e(t)) for ac, n, t in [
-        ('a-home', '7', 'pages, one login'), ('a-tools', str(NT), 'tools in your browser'), ('a-links', '141', 'ready-made looks'), ('a-cards', '0', 'databases to run'), ('a-tasks', '3', 'browser engines tested')])
-    more = ''.join('<a class="card hv %s" href="%s"><h3>%s</h3><p>%s</p><span class="more">Open%s</span></a>' % (ac, href, e(t), e(p), I('arrow')) for ac, href, t, p in [
-        ('a-home', 'guide.html', 'The guide', 'Every page and every setting, step by step (PDF).'), ('a-info', 'faq/', 'Questions and answers', 'Hosting, updates, privacy and more.'),
-        ('a-tasks', 'changelog.html', 'Changelog', 'What changed in every version.'), ('a-links', REPO, 'Source code', 'Read it, build it, report an issue.')])
-    body = f'''<section class="hero">{SHAPES}
-<div class="in hgrid"><div class="hcopy"><span class="pill"><i class="dot"></i>Free and open source. No database.</span>
-<h1>Your whole day, in one <span class="grad">private place.</span></h1>
-<p class="lead">Start page, bookmarks, notes, cards, tasks and {NT} tools that run in your browser. One login, one look, on your own hosting.</p>
-<div class="cta"><a class="btn pri lg" href="{LATEST}">{I('download')}Download {{{{VER}}}}</a><a class="btn lg" href="#features">Take the tour{I('arrow')}</a></div>
-<ul class="trust"><li>PHP 8.3 or newer</li><li>GPL-3.0</li><li>Accessibility-checked</li></ul>{looks_row()}</div>
-<div class="hart">{frame('shot-links.webp', 1440, 709, 'Links page with bookmarks in tabs and categories', 'yourdomain.com/web/links', True)}
-{chip('c1', 'a-links', 'link', 'Import bookmarks', 'Preview first, undo anytime')}{chip('c2', 'a-cards', 'image', '141 looks', 'Pick yours')}{chip('c3', 'a-info', 'lock', 'Encrypted tabs', 'Keys made in your browser')}</div></div></section>
-<section class="stats" aria-label="Homebase Hub at a glance"><div class="in">{stats}</div></section>
-<section class="s" id="features"><div class="in"><span class="eyebrow">The tour</span><h2>Seven pages. One home.</h2>
-<p class="intro">Each page has its own colour and its own job. They share one bar, one login and one Settings page, so it feels like one app.</p>
-<div id="screenshots"><div class="tabs" role="tablist" aria-label="The seven pages">{tabs}</div>{panels}</div></div></section>
-<section class="s" id="pages"><div class="in"><span class="eyebrow">Around the pages</span><h2>More than seven pages.</h2><div class="cards c4">{around}</div></div></section>
-<section class="s" id="everyday"><div class="in"><span class="eyebrow">Everyday life, improved</span><h2>The small annoyances, gone.</h2><p class="intro">What changes the day you install it.</p>{problems}</div></section>
-<section class="s" id="day"><div class="in"><span class="eyebrow">A day with Homebase Hub</span><h2>One ordinary day, made calmer.</h2><div class="cards">{moments}</div></div></section>
-<section class="s" id="telegram"><div class="in tg"><div class="a-tg"><span class="eyebrow">Telegram</span><h2>Reminders where you already are.</h2>
-<p class="intro">Connect your own Telegram bot and the site tells you what needs you. It only answers your own chat. Tap a command to see the kind of reply you get.</p><div class="cmds">{buttons}</div>
-<div class="btns"><a class="btn ac" href="telegram/">Everything Telegram does{I('arrow')}</a></div></div>{chat}</div></section>
-<section class="s" id="tools"><div class="in"><span class="eyebrow">Tools</span><h2>{NT} tools. Zero extra apps.</h2><p class="intro">Small tools that run in your browser: crop, resize and convert images, merge and sign PDFs, read text from photos, remove backgrounds, work out loans and savings, make invoices, scan QR codes and more.</p>
-<div class="cards c4">{toolcards}</div><div class="btns"><a class="btn ac a-tools" href="tools/">Find a tool{I('search')}</a></div></div></section>
-<section class="s" id="private"><div class="in"><span class="eyebrow">Security</span><h2>Private, and tested like it matters.</h2>
-<p class="intro">Your data lives in one folder on your own hosting, closed to browsers. Nothing is sent anywhere unless you set it up. Updates are tried against 65 checks with damaged and hostile files, and the site is checked in three browser engines.</p>
-<div class="cards c4">{secure}</div><div class="btns"><a class="btn" href="security.html">Read what protects your data, and what does not{I('arrow')}</a></div></div></section>
-{band()}
-<section class="s" id="more"><div class="in"><span class="eyebrow">Keep reading</span><h2>Learn more.</h2><div class="cards c4">{more}</div></div></section>'''
+    stats = ''.join('<div class="stat %s"><b data-n="%s">%s</b><span>%s</span></div>' % (ac, n, n, e(t)) for ac, n, t in [
+        ('a-home', '7', 'pages, one site'), ('a-tools', str(NT), 'tools that run in your browser'), ('a-links', '1', 'login for everything'), ('a-cards', '0', 'databases to set up')])
+    # the four things that get simpler: (accent, tag, heading, before, after, picture, light copy or None, alt, wide)
+    changes = ''.join('<article class="card lp-bx %s%s"><span class="lp-tag">%s</span><h3>%s</h3><div class="lp-ba">%s<div class="y"><em>After</em>%s</div></div><div class="lp-pic">%s</div></article>' % (
+        ac, ' wide' if wide else '', e(tag), e(h), '<div class="x"><em>Before</em>%s</div>' % e(bf) if bf else '', e(af), lp_img(f, l, alt, 1440, 900)) for ac, tag, h, bf, af, f, l, alt, wide in [
+        ('a-files', 'Files', 'Files the server cannot read', 'Files sit in a cloud that can read their names.', 'Names and contents are locked in your browser. Share links can have a password and a download limit.', 'files', None, 'The Files page with a locked file selected', True),
+        ('a-tasks', 'Tasks', 'Reminders that find you', '', 'Repeating tasks, a calendar link for Google, Apple or Outlook, and a daily list on Telegram if you want it.', 'tasks-calendar-link', None, 'Tasks settings with the calendar link', False),
+        ('a-links', 'Links and Info', 'One tabbed home for links and notes', '', 'Tabs of links and boxes of notes. Make a tab private, or lock it.', 'links', 'links-light', 'The Links page with tabs', False),
+        ('a-tools', 'Updates', 'Updating without crossing your fingers', 'Copy files over a live site and hope.', 'The update is checked first, needs your password and takes a snapshot. Go Back undoes it.', 's-updates', None, 'Settings, Updates page with Upload the Zip, Check it, Review the Changes and Apply', True)])
+    promises = ''.join('<div class="card %s"><h3>%s</h3><p>%s</p></div>' % (ac, e(t), p) for ac, t, p in [
+        ('a-home', 'Your data stays yours', 'It lives in <code>site-data/</code> on your server. Updates never touch it.'),
+        ('a-links', 'No quiet calls out', 'The site asks no other server for anything unless you turn a feature on.'),
+        ('a-info', 'Keys stay in the browser', 'The server never sees a passphrase or a key for locked data.'),
+        ('a-tools', 'Safe updates', 'A zip is checked before anything changes, and a snapshot comes first.')])
+    feats = ''.join('<div class="card %s"><h3>%s</h3><p>%s</p></div>' % (ac, e(t), e(p)) for ac, t, p in [
+        ('a-home', 'Start page', 'A Home page with a clock, your photo or a design, and cards for the things you check every day.'),
+        ('a-links', 'Links', 'Bookmarks in tabs. Import them from any browser, look at the preview first, and undo it if you do not like it.'),
+        ('a-info', 'Info', 'Notes in boxes: Wi-Fi details, snippets, lists. Each tab can be private or locked.'),
+        ('a-cards', 'Cards', 'Things you keep safe, such as loyalty or membership cards, locked with your passphrase.'),
+        ('a-tasks', 'Tasks', 'To-dos that can repeat. Get a calendar link for Google, Apple or Outlook, and a daily list on Telegram.'),
+        ('a-files', 'Files', 'Upload files and share one with a link. Names and contents are locked in your browser, so your server holds only scrambled data.'),
+        ('a-tools', '%d tools' % NT, 'Merge or sign a PDF, resize an image, make a QR code and more. They run in your browser, so your files are not uploaded.'),
+        ('a-gold', '141 looks', 'Pick colours and backgrounds in Settings. It works in light and dark, and on a phone.'),
+        ('a-tg', 'Backup and Restore', 'Download an encrypted backup, or send one to a WebDAV folder or an S3 bucket. Restore it any time.')])
+    ways = (('a-home', 'Any PHP host', 'Download the zip from Releases, extract it over your site folder, open the site and set a password.', '<a class="btn" href="%s">Open Releases</a>' % LATEST),
+            ('a-links', 'Docker', 'The image is public and follows every release.', '<div class="lp-cmd"><code id="lp-c1">docker pull ghcr.io/jackpison/homebase-hub:latest</code><button type="button" data-copy="lp-c1">Copy</button></div>'),
+            ('a-info', 'A fresh Ubuntu or Debian server', 'One install script sets up the web server for you. Its steps are in the repo\'s <code>deploy/vps</code> folder.', '<a class="btn" href="%s/tree/main/deploy">See Deploy Files</a>' % REPO))
+    ways = ''.join('<div class="card %s"><h3>%s</h3><p>%s</p>%s</div>' % (ac, e(t), p, x) for ac, t, p, x in ways)
+    sec = ''.join('<div class="card %s"><h3>%s</h3><p>%s</p></div>' % (ac, e(t), e(p)) for ac, t, p in [
+        ('a-info', 'One login', 'Your password is stored as a hash, never as text. Add two-step login or a passkey if you want.'),
+        ('a-links', 'Locked in your browser', 'One passphrase locks Cards, Files, private tabs and backups. The server never gets it.'),
+        ('a-home', 'No quiet calls out', 'The site asks no other server for anything unless you turn a feature on.')])
+    body = f"""<div class="lp-prog" aria-hidden="true"></div>
+<section class="hero">{SHAPES}
+<div class="in hgrid"><div class="hcopy"><span class="pill"><i class="dot"></i>Self-hosted. No database. One login.</span>
+<h1 aria-label="Your links, notes, tasks and files on one site you own."><span class="lp-w">Your</span> <span class="lp-w i1">links,</span> <span class="lp-w i2">notes,</span> <span class="lp-w i3">tasks</span> <span class="lp-w i4">and</span> <span class="lp-w i5">files</span> <span class="lp-w i6">on</span> <span class="lp-w i7 grad">one site you own.</span></h1>
+<p class="lead">Homebase Hub is one PHP site with seven pages and one Settings page. Run it on any PHP host, Docker or a small server. Your data stays in a folder you control.</p>
+<div class="cta"><a class="btn pri lg" href="{LATEST}">{I('download')}Download {{{{VER}}}}</a><a class="btn lg" href="#pages">Take the tour{I('arrow')}</a></div>
+<ul class="trust"><li>PHP 8.3 or newer</li><li>GPL-3.0</li><li>Docker ready</li></ul></div>
+<div class="hart">{lp_stage()}</div></div></section>
+<section class="stats n4" aria-label="Homebase Hub at a glance"><div class="in">{stats}</div></section>
+{lp_marquee()}
+<section class="s" id="pages"><div class="in"><span class="eyebrow">Seven pages</span><h2>Scroll through what you get.</h2>
+<p class="intro">These are real screenshots of the app. Each page has its own colour and its own job, and they share one bar, one login and one Settings page.</p>
+{lp_tour()}
+<div class="btns"><a class="btn" href="features/">All the features{I('arrow')}</a></div></div></section>
+<section class="s" id="why"><div class="in lp-why"><span class="eyebrow">Why it exists</span>
+<p class="lp-scrub" id="lp-scrub">Bookmarks live in one browser, notes in another app, files in a cloud you do not run. Homebase Hub puts them in one place, on a server you choose, behind one login.</p>
+<p class="intro">There is no database to set up and no account on someone else's server. Copy the folder, open the site and set a password. It does not call other servers on its own: a feature that needs to, such as Telegram reminders or the weather widget, stays off until you turn it on.</p></div></section>
+<section class="s" id="changes"><div class="in"><span class="eyebrow">What changes</span><h2>Four things that get simpler.</h2><div class="lp-bento">{changes}</div></div></section>
+<section class="s"><div class="in"><span class="eyebrow">What the project promises</span><h2>Rules the code has to keep.</h2><div class="cards c4">{promises}</div></div></section>
+<section class="s"><div class="in"><div class="lp-offer"><div><h2>Free. No account. About five minutes.</h2><p>No launch price and no countdown. Pick the way that fits your server. If something goes wrong, open an issue on GitHub.</p></div>
+<div class="btns"><a class="btn dark" href="#install">Choose an Install</a><a class="btn ghost" href="{REPO}/issues">Open an Issue</a></div></div></div></section>
+<section class="s" id="features"><div class="in"><span class="eyebrow">Features</span><h2>What you get, in plain words.</h2><p class="intro">Everything is already inside the download. You do not add plugins or set up a database.</p>
+<div class="cards">{feats}</div><div class="btns"><a class="btn pri" href="features/">See All Features</a></div></div></section>
+<section class="s" id="install"><div class="in"><span class="eyebrow">Install</span><h2>Pick one way.</h2><p class="intro">New to this? The first way needs no command line: download a zip, upload it, open your site and set a password. It takes about five minutes.</p>
+<div class="cards">{ways}</div><div class="btns"><a class="btn pri" href="install.html">Full Install Steps</a></div></div></section>
+<section class="s" id="guide"><div class="in"><span class="eyebrow">Guide</span><h2>A step-by-step guide, with screenshots.</h2><p class="intro">It covers every page and every setting of the real app, from the first install to recovery when something goes wrong.</p>
+<div class="btns"><a class="btn pri" href="guide.html">Read the Guide</a></div></div></section>
+<section class="s" id="security"><div class="in"><span class="eyebrow">Security</span><h2>What protects your data, and what does not.</h2><p class="intro">In plain words. Nothing here needs you to be an expert.</p>
+<div class="cards">{sec}</div><div class="btns"><a class="btn pri" href="security.html">Read the Security Details</a></div></div></section>
+<section class="s lp-final"><div class="in"><h2>Own the one page you open every day.</h2><p class="intro">Version {{{{VER}}}} is the current release. The changelog lists every change since 1.0.0.</p>
+<div class="btns"><a class="btn pri lg" href="{LATEST}">{I('download')}Download Homebase Hub</a><a class="btn lg" href="{REPO}">Read the Code{I('arrow')}</a></div></div></section>"""
     return dict(slug='index', title='Homebase Hub: a self-hosted start page, bookmarks, notes and tasks', cls='',
                 desc='Homebase Hub is a self-hosted start page with bookmarks, notes, cards, tasks and %d browser tools. One login, private, on your own server. Free and open source.' % NT, body=body)
 
@@ -280,7 +336,7 @@ def features_hub():
         ('a-links', 'screenshots/', 'image', 'Screenshots', 'Every page, and the settings of each.'), ('a-tools', 'tools/', 'search', 'Tool finder', 'Search all %d tools by name or by what they do.' % NT), ('a-tg', 'telegram/', 'send', 'Telegram', 'Digest, Due Now buttons, commands and backups.'),
         ('a-home', 'phone/', 'phone', 'On your phone', 'Install the site like an app, on iPhone, Android or a computer.'), ('a-info', 'security.html', 'shield', 'Security', 'What protects your data, and what does not.')])
     body = f'''<section class="hero">{SHAPES_Q}
-<div class="in"><div class="crumb"><b>Features</b></div><h1>Seven pages. <span class="grad">One home.</span></h1><p class="lead">Each page does one job and has its own colour. They share the same bar, login, backup and Settings. Pick one to see what it does.</p></div></section>
+<div class="in"><div class="crumb"><a href="index.html">Home</a> / <b>Features</b></div><h1>Seven pages. <span class="grad">One home.</span></h1><p class="lead">Each page does one job and has its own colour. They share the same bar, login, backup and Settings. Pick one to see what it does.</p></div></section>
 <section class="in"><div class="cards c2">{cards}</div></section>
 <section class="s"><div class="in"><span class="eyebrow">And around them</span><h2>Everything else.</h2><div class="cards c4">{extra}</div></div></section>{band()}'''
     return dict(slug='features', title='Features: Homebase Hub', cls='', desc='The seven pages of Homebase Hub: Home, Links, Info, Cards, Tasks, Files and Tools, and what each one does for your everyday life.', body=body)
@@ -494,6 +550,7 @@ def screenshots():
             '<h1>Every page, <span class="grad">and its settings.</span></h1><p class="lead">The real site with example data: the highlights of each page, then the windows where you change it. Click a picture to see it full size.</p>'
             '<div class="gtheme" role="group" aria-label="Show the pictures in"><button type="button" class="chipbtn" data-theme-shots="dark" aria-pressed="true">Dark</button>'
             '<button type="button" class="chipbtn" data-theme-shots="light" aria-pressed="false">Light</button><small>Light switches the pictures marked Light too.</small></div></div></section>'
+            '<section class="in lp-vsec"><h2 class="gh">Watch the Tour</h2>' + tour_video() + '</section>'
             '<section class="in shots-page"><div class="tabs" role="tablist" aria-label="Pages">%s</div>%s</section>'
             '<dialog id="lb" class="lb" aria-label="Picture"><button type="button" class="lbx" aria-label="Close">%s</button><img alt=""><p></p>'
             '<button type="button" class="lbp" aria-label="Previous picture">%s</button><button type="button" class="lbn" aria-label="Next picture">%s</button></dialog>%s'

@@ -3,7 +3,7 @@
   * every link, image and in-page anchor resolves, in every page and in the README's links to the website; the sitemap lists real pages;
   * the site's security policy is respected: no inline style or script, no event handler attributes, nothing from other sites;
   * page basics: a title, a description, one h1, alt text on every image, a canonical address;
-  * in a real browser: the tour tabs (mouse, keyboard, #p-... links, and with scripts off), the look picker, light and dark following
+  * in a real browser: the tour tabs (mouse, keyboard, #p-... links, and with scripts off), light and dark following
     the device with the toggle on top, the example Telegram chat, the tool finder, the question search and the phone menu;
   * no sideways scrolling at 390 and 1280 pixels, and no console error or policy violation;
   * moving between pages: the fade (where the browser has it) and the header that hides while scrolling down;
@@ -161,28 +161,72 @@ try:
         dark_icons = icon(); pg.click('.mode'); until(lambda: icon() == [False, True], 3000); light_icons = icon(); pg.click('.mode'); until(lambda: icon() == [True, False], 3000)
         check('W14b the theme button shows a sun in dark mode and a moon in light mode', dark_icons == [True, False] and light_icons == [False, True], (dark_icons, light_icons)); c2.close()
 
-        # the tour
-        c2 = ctx(); pg = c2.new_page(); pg.goto(B + '/'); settle(pg)
-        vis = lambda: pg.evaluate("[...document.querySelectorAll('#screenshots [role=tabpanel]')].filter(p => !p.hidden).map(p => p.id)")
-        check('W15 the tour opens on Tasks, with one panel showing', vis() == ['p-tasks'] and pg.get_attribute('#t-tasks', 'aria-selected') == 'true', vis())
-        pg.click('#t-links'); check('W16 clicking Links shows Links only', vis() == ['p-links'] and pg.get_attribute('#t-tasks', 'aria-selected') == 'false', vis())
-        pg.focus('#t-links'); pg.keyboard.press('ArrowRight'); pg.keyboard.press('ArrowRight')
-        check('W17 the arrow keys move between tabs (Links, Info, Cards)', vis() == ['p-cards'], vis())
-        pg.keyboard.press('End'); check('W18 End goes to the last tab (Tools)', vis() == ['p-tools'], vis())
-        n = pg.evaluate("document.querySelectorAll('#screenshots .hot').length"); check('W19 the numbered dots are on the pictures (%d)' % n, n >= 15, n)
-        pg.goto(B + '/#p-info'); until(lambda: vis() == ['p-info'], 3000); check('W20 a link like /#p-info (used by the README) opens that tab', vis() == ['p-info'], vis()); c2.close()
+        # the hero stage and the tour on Home
+        c2 = ctx(reduced_motion='reduce'); pg = c2.new_page(); pg.goto(B + '/'); settle(pg)   # nothing turns by itself, so the first picture stays
+        hero_on = lambda: pg.evaluate("[...document.querySelectorAll('.lp-frame .lp-shots img')].findIndex(i => i.classList.contains('on'))")
+        check('W15 the hero shows the Home page first, with seven tabs and one picture on', hero_on() == 0 and pg.locator('.lp-frame .lp-tab').count() == 7 and pg.get_attribute('.lp-frame .lp-tab >> nth=0', 'aria-selected') == 'true', hero_on())
+        pg.click('.lp-frame .lp-tab >> nth=1'); until(lambda: hero_on() == 1, 3000)
+        check('W16 clicking a hero tab shows that page and marks the tab', hero_on() == 1 and pg.get_attribute('.lp-frame .lp-tab >> nth=1', 'aria-selected') == 'true' and pg.get_attribute('.lp-frame .lp-tab >> nth=0', 'aria-selected') == 'false', hero_on())
+        pg.click('.lp-vsw button[data-v=p]'); until(lambda: pg.is_visible('.lp-dev'), 3000)
+        check('W17 Phone swaps the browser for a phone with its own tabs, and Desktop swaps back', pg.is_visible('.lp-dev') and not pg.is_visible('.lp-frame') and pg.locator('.lp-ptabs .lp-tab').count() == 8, pg.is_visible('.lp-frame'))
+        pg.click('.lp-vsw button[data-v=d]'); until(lambda: pg.is_visible('.lp-frame'), 3000)
+        steps = lambda: pg.evaluate("[...document.querySelectorAll('.lp-step')].filter(s => s.classList.contains('on')).map(s => s.id)")
+        pic = lambda: pg.evaluate("[...document.querySelectorAll('.lp-stick .lp-shots img')].filter(i => i.classList.contains('on')).map(i => i.getAttribute('src'))")
+        top = pg.evaluate("document.querySelector('.lp-story').getBoundingClientRect().top + window.scrollY")
+        pg.evaluate("document.documentElement.style.scrollBehavior = 'auto'")
+        pg.evaluate("window.scrollTo(0, %d)" % (top + 3 * 0.55 * 900 + 10)); until(lambda: steps() == ['p-cards'], 3000)
+        check('W18 scrolling the tour changes the text and the picture together (Cards: its text, and its picture)', steps() == ['p-cards'] and len(pic()) == 1 and 'cards' in pic()[0], (steps(), pic()))
+        pg.goto(B + '/#p-info'); settle(pg); until(lambda: steps() == ['p-info'], 3000)
+        check('W19 a link like /#p-info (used by the README) opens the tour at that page', steps() == ['p-info'] and 'info' in pic()[0], (steps(), pic()))
+        c2.close()
         c2 = ctx(java_script_enabled=False); pg = c2.new_page(); pg.goto(B + '/')   # no script runs: the loaded page is final
-        shown = pg.evaluate("[...document.querySelectorAll('#screenshots [role=tabpanel]')].filter(p => p.offsetParent !== null).length")
-        check('W21 with scripts off the whole tour is still there (all 7 panels, no tabs)', shown == 7 and not pg.is_visible('#screenshots [role=tablist]'), shown); c2.close()
+        shown = pg.evaluate("[...document.querySelectorAll('.lp-step .lp-pic')].filter(p => p.offsetParent !== null).length")
+        check('W21 with scripts off the whole tour is still there (all 7 pages with their pictures, no tabs)', shown == 7 and not pg.is_visible('.lp-tabs') and not pg.is_visible('.lp-vsw'), shown); c2.close()
+        pg = ctx().new_page(); pg.goto(B + '/features/links/'); settle(pg); n = pg.evaluate("document.querySelectorAll('.hot').length")
+        check('W20 the numbered dots are on the pictures of a feature page (%d)' % n, n >= 3, n); pg.context.close()
 
-        # the look picker
-        c2 = ctx(); pg = c2.new_page(); pg.goto(B + '/'); settle(pg)
-        btn = lambda: pg.evaluate("getComputedStyle(document.querySelector('.hcopy .btn.pri')).backgroundColor")
-        a = btn(); pg.click('.hcopy .look[data-look=pink]'); until(lambda: btn() == 'rgb(255, 95, 162)', 3000)
-        check('W22 picking the pink look re-colours the buttons and marks the choice', a != btn() and btn() == 'rgb(255, 95, 162)' and pg.get_attribute('.hcopy .look[data-look=pink]', 'aria-pressed') == 'true', (a, btn()))
-        pg.goto(B + '/faq/'); settle(pg)
-        check('W23 the look is remembered on other pages', pg.evaluate("document.documentElement.dataset.look") == 'pink')
-        pg.click('.foot .look[data-look=gold]'); check('W24 gold puts it back', pg.evaluate("document.documentElement.dataset.look") is None); c2.close()
+        # the two-minute video: the third choice beside Desktop and Phone on Home, and on Screenshots, with a poster and nothing downloaded until it is played
+        for path, tag in (('/', 'Home'), ('/screenshots/', 'Screenshots')):
+            c6 = ctx(); pg = c6.new_page(); asked = []
+            pg.on('request', lambda rq: asked.append(rq.url) if '/video/tour.' in rq.url else None)
+            pg.goto(B + path); settle(pg)
+            if path == '/':
+                pg.click('.lp-vsw [data-v=v]'); shown = pg.evaluate("(() => { const r = document.querySelector('.lp-vbox video').getBoundingClientRect(); return r.width > 300 && !document.querySelector('.lp-frame').offsetParent })()")
+                check('W61 the Video choice replaces the browser picture with the video', shown, shown)
+            v = pg.evaluate("(() => { const v = document.querySelector('video'); return v && {pre: v.preload, poster: !!v.poster, name: !!v.getAttribute('aria-label'), src: [...v.querySelectorAll('source')].map(s => s.getAttribute('type'))}; })()")
+            quiet = not asked
+            pg.evaluate("document.querySelector('video').play().catch(() => {})")
+            played = until(lambda: any('/video/tour.' in u for u in asked), 5000)
+            check('W58 %s: the video has a poster, a name and two formats, and nothing is downloaded until it is played' % tag, bool(v) and v['pre'] == 'none' and v['poster'] and v['name'] and v['src'] == ['video/webm', 'video/mp4'] and quiet and played, (v, quiet, played)); c6.close()
+        # the little phone beside the browser follows the page that is showing, for all seven pages (Cards and Files had no phone picture)
+        c4 = ctx(); pg = c4.new_page(); pg.goto(B + '/'); settle(pg)
+        want = ['m-home', 'm-links', 'm-info', 'm-cards', 'm-tasks', 'm-files', 'm-tools']; got = []
+        for n, k in enumerate(want):
+            pg.click('.lp-frame .lp-tab >> nth=%d' % n)
+            got.append(until(lambda: k in (pg.get_attribute('.lp-phone img', 'src') or ''), 3000))
+        check('W56 the little phone shows the same page as the browser, for all seven pages', all(got), got); c4.close()
+        # the four "What changes" cards on Home each show their screenshot (a rule once hid every picture), and the doc pages open with a breadcrumb
+        c7 = ctx(); pg = c7.new_page(); pg.goto(B + '/'); settle(pg)
+        pics = pg.evaluate("[...document.querySelectorAll('#changes .lp-bx .lp-pic img')].map(i => { const r = i.getBoundingClientRect(); return r.width > 100 && r.height > 40 })")
+        check('W59 every "What changes" card shows its picture', len(pics) == 4 and all(pics), pics)
+        crumbs = []
+        for n in ('install.html', 'guide.html', 'security.html', 'about.html', 'features/'):
+            pg.goto(B + '/' + n); settle(pg); crumbs.append(pg.evaluate("(document.querySelector('.crumb') || {}).textContent"))
+        check('W60 Install, Guide, Security, Licence and Features open with a Home / page breadcrumb', crumbs == ['Home / Install', 'Home / Guide', 'Home / Security', 'Home / Licence', 'Home / Features'], crumbs); pg.goto(B + '/features/'); settle(pg); bb = pg.locator('.card.hv').first.bounding_box(); pg.mouse.move(bb['x'] + 60, bb['y'] + 60); pg.mouse.move(bb['x'] + 90, bb['y'] + 80)
+        lit = until(lambda: pg.evaluate("(() => { const c = document.querySelector('.card.hv'); return c.classList.contains('sp-on') && c.style.getPropertyValue('--mx') !== '' })()"), 3000)
+        check('W62 a card lights up where the pointer is, and the light goes when it leaves', lit, lit); pg.mouse.move(2, 2)
+        check('W62 the light is gone after the pointer leaves', until(lambda: pg.evaluate("!document.querySelector('.sp-on')"), 3000), None); c7.close()
+        # the theme switch grows as a circle from the button, then settles: the theme changes and the helper class is gone afterwards
+        c5 = ctx(); pg = c5.new_page(); pg.goto(B + '/'); settle(pg)
+        t0 = pg.evaluate("document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')"); t1 = 'dark' if t0 == 'light' else 'light'
+        pg.click('.mode'); ch = until(lambda: pg.evaluate("document.documentElement.dataset.theme") == t1, 3000); gone = until(lambda: not pg.evaluate("document.documentElement.classList.contains('vt-circ')"), 3000)
+        check('W57 the theme switch changes the theme and leaves nothing behind (the circle effect cleans up)', ch and gone, (t0, t1, ch, gone)); c5.close()
+        # a section that has scrolled into view must keep its layout (the reveal once reused the page container's class and indented the heading)
+        c3 = ctx(); pg = c3.new_page(); pg.goto(B + '/'); settle(pg)
+        pg.evaluate("document.documentElement.style.scrollBehavior='auto'; window.scrollTo(0, document.getElementById('install').getBoundingClientRect().top + scrollY - 60)")
+        until(lambda: pg.evaluate("document.querySelector('#install .card:nth-child(3)').classList.contains('lp-on')"), 4000)
+        lay = pg.evaluate("(() => { const L = s => document.querySelector(s).getBoundingClientRect(); return {h2: L('#install h2').left - L('#install .eyebrow').left, pad: getComputedStyle(document.querySelector('#install h2')).paddingLeft, c: [1, 2, 3].map(n => Math.round(L('#install .card:nth-child(' + n + ')').width))}; })()")
+        check('W55 a revealed section keeps its layout: the heading lines up with its label and the three cards are one width', lay['h2'] == 0 and lay['pad'] == '0px' and len(set(lay['c'])) == 1, lay); c3.close()
 
         # the example Telegram chat
         c2 = ctx(); pg = c2.new_page(); pg.goto(B + '/telegram/'); settle(pg)
@@ -257,7 +301,7 @@ try:
         # the text itself (each line of it) and the buttons, outside the app picture on the right
         TXT = ("(() => { const out = [], w = document.createTreeWalker(document.querySelector('.hero .in'), NodeFilter.SHOW_TEXT); let n;"
                " while ((n = w.nextNode())) { if (!n.textContent.trim() || n.parentElement.closest('.hart')) continue; const r = document.createRange(); r.selectNodeContents(n); out.push(...r.getClientRects()); }"
-               " document.querySelectorAll('.hero .in :is(.btn, .look, .chipbtn)').forEach(e => { if (!e.closest('.hart')) out.push(e.getBoundingClientRect()); }); return out.filter(r => r.width && r.height); })()")
+               " document.querySelectorAll('.hero .in :is(.btn, .chipbtn)').forEach(e => { if (!e.closest('.hart')) out.push(e.getBoundingClientRect()); }); return out.filter(r => r.width && r.height); })()")
         SH = "[...document.querySelectorAll('.hero .sh')].map(e => e.getBoundingClientRect()).filter(r => r.width && getComputedStyle(document.querySelector('.shapes')).display != 'none')"
         cover = []
         for width in (1280, 1600):
