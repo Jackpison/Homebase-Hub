@@ -1,30 +1,44 @@
 /* ---------- drawing ---------- */
+// (1.82.3) the cards are redrawn only when what they show has changed (each minute most of them have not): no flicker, focus and hover stay, less work
+function setHtml(/** @type {any} */ el, /** @type {string} */ html){ if (el.__h !== html){ el.innerHTML = html; el.__h = html; } }
 function renderWidgets(quiet = false){
   renderClock();
-  const a = /** @type {HTMLElement} */ (document.activeElement), keep = a && a.dataset && a.dataset.w && !$('#wPanel').contains(a) ? [/** @type {HTMLElement} */ (a.parentNode).id, a.dataset.w] : null;
+  const a = /** @type {HTMLElement} */ (document.activeElement), keep = a && a.dataset && a.dataset.w && !$('#wPanel').contains(a) ? [a.closest('.wfree') ? 'wFree' : /** @type {HTMLElement} */ (a.parentNode).id, a.dataset.w] : null;   // (1.82.3) a free card sits in a wrapper: its row is #wFree
   const list = wShowNow() ? WCFG.list.filter(w => w.on && W_META[w.id]).map(w => w.id) : [];   // Widgets > Show Widgets off: none
   const dock = WCFG && WCFG.style === 'dock';
   if (wOpen && !list.includes(wOpen)) wOpen = '';
   document.body.classList.toggle('has-widgets', list.length > 0);
   document.body.classList.toggle('w-open', !!wOpen);
   document.body.dataset.wstyle = WCFG ? WCFG.style : '';
+  document.body.dataset.cardspos = WCFG && WCFG.cardsPos || 'bottom'; document.body.dataset.clockpos = WCFG ? WCFG.clockPos || 'center' : document.body.dataset.clockpos;   // (1.82.0)
+  { const lk = WCFG && WCFG.look || {}; document.body.dataset.wtint = lk.tint || 'glass'; document.body.dataset.wcorner = lk.corner || 'round'; if (lk.accent) document.body.style.setProperty('--wacc', lk.accent); else document.body.style.removeProperty('--wacc'); }   // (1.82.1) Widgets > Look
+  document.body.classList.toggle('can-move', !!WCFG);   // the handles to drag the clock and the cards show for you only
 
   // Glass Dock: chips under the clock for Today and Countdown, and a dock with every widget
   const chips = dock ? ['today', 'countdown', 'weather'].filter(id => list.includes(id)).map(id => ({ id, s:summary(id) })).filter(c => c.s.chip) : [];
   $('#wChips').hidden = !chips.length;
-  $('#wChips').innerHTML = chips.map(c => `<button type="button" class="lg wchip" data-w="${c.id}" aria-controls="wPanel" aria-expanded="${wOpen === c.id}">${c.s.hot ? '<i class="dot"></i>' : ''}${c.s.pic ? svgI(W_PIC[c.s.pic] || '') : ''}${esc(c.s.chip)}</button>`).join('');
+  setHtml($('#wChips'), chips.map(c => `<button type="button" class="lg wchip" data-w="${c.id}" aria-controls="wPanel" aria-expanded="${wOpen === c.id}">${c.s.hot ? '<i class="dot"></i>' : ''}${c.s.pic ? svgI(W_PIC[c.s.pic] || '') : ''}${esc(c.s.chip)}</button>`).join(''));
   $('#wDock').hidden = !dock || !list.length;
-  $('#wDock').innerHTML = dock ? list.map(id => `<button type="button" class="wdb" data-w="${id}" aria-controls="wPanel" aria-expanded="${wOpen === id}" aria-label="${esc(W_META[id].name)}">${svgI(W_META[id].icon)}<span>${esc(W_META[id].short)}</span></button>`).join('') : '';
+  setHtml($('#wDock'), dock ? list.map(id => `<button type="button" class="wdb" data-w="${id}" aria-controls="wPanel" aria-expanded="${wOpen === id}" aria-label="${esc(W_META[id].name)}">${svgI(W_META[id].icon)}<span>${esc(W_META[id].short)}</span></button>`).join('') : '');
 
   // Glance and Expand: one small glass card per widget
-  $('#wCards').hidden = dock || !list.length;
-  $('#wCards').style.setProperty('--n', list.length <= 6 ? list.length : Math.ceil(list.length / 2));   // one row, or two even rows
-  $('#wCards').innerHTML = !dock ? list.map(id => {
+  // (1.82.1) a widget with a place of its own on the page grid is drawn there (#wFree); the others keep the usual layout (#wCards)
+  const cells = freeOk() && WCFG && WCFG.pos ? WCFG.pos.cards || {} : {}, freeIds = dock ? [] : list.filter(id => cells[id]), autoIds = dock ? [] : list.filter(id => !cells[id]);
+  const cardAcc = (WCFG && WCFG.look && WCFG.look.cardAccent) || {};   // (1.82.3) a color for one card
+  const card = id => {
     const s = summary(id);
-    return `<button type="button" class="lg wcard" data-w="${id}" aria-controls="wPanel" aria-expanded="${wOpen === id}">
+    return `<button type="button" class="lg wcard" data-w="${id}" aria-controls="wPanel" aria-expanded="${wOpen === id}"${cardAcc[id] ? ` style="--wacc:${cardAcc[id]}"` : ''}>
       <span class="wc-h"><span>${esc(s.title || W_META[id].name)}</span>${s.alert ? `<em>${esc(s.alert)}</em>` : ''}</span>
       ${s.big ? `<b class="wc-big">${esc(s.big)}</b>` : ''}<span class="wc-s">${esc(s.small || '')}</span></button>`;
-  }).join('') : '';
+  };
+  // (1.82.1) a free card sits in a wrapper with its own size handle (a button cannot hold another button)
+  const freeCard = id => `<div class="wfc" style="--gx:${cells[id].x};--gy:${cells[id].y};--ws:${cells[id].s || 1}">${card(id)}<button type="button" class="wrs" data-w="${id}" aria-label="Resize ${esc(W_META[id].name)} (Alt + Plus or Minus)" title="Drag to resize"></button></div>`;
+  $('#wCards').hidden = dock || !autoIds.length;
+  $('#wCards').classList.toggle('many', autoIds.length > 7);   // a column down the side holds two rows of cards when there are many
+  $('#wCards').style.setProperty('--n', autoIds.length <= 6 ? autoIds.length : Math.ceil(autoIds.length / 2));   // one row, or two even rows
+  setHtml($('#wCards'), autoIds.map(card).join(''));
+  $('#wFree').hidden = !freeIds.length;
+  setHtml($('#wFree'), freeIds.map(freeCard).join(''));
   if (!quiet || wOpen === 'worldclock') renderPanel();   // each minute: only World Clock's open panel changes (never one you type in)
   if (keep) $(`#${keep[0]} [data-w="${keep[1]}"]`)?.focus();
 }
@@ -34,25 +48,34 @@ function renderWidgets(quiet = false){
 function placePanel(){
   const p = $('#wPanel');
   if (p.hidden){ document.body.classList.remove('w-cover'); return; }
-  const anchor = document.body.dataset.wstyle === 'glance' ? $('#wCards') : $('#wDock');
-  if (!anchor || anchor.hidden) return;
-  const top = anchor.getBoundingClientRect().top, gap = 14;
-  p.style.top = 'auto';
-  p.style.bottom = Math.round(innerHeight - top + gap) + 'px';
-  p.style.maxHeight = Math.max(160, Math.min(560, Math.round(top - gap - 12))) + 'px';
-  const pt = p.getBoundingClientRect().top;
-  document.body.classList.toggle('w-cover', [$('#clock'), $('#wChips')].some(el => !el.hidden && el.getBoundingClientRect().bottom > pt - 8));
+  const glance = document.body.dataset.wstyle === 'glance', anchor = glance ? $('#wCards') : $('#wDock');
+  const open = glance ? document.querySelector('.wcard[aria-expanded="true"]') : null;
+  // above the row of cards or the dock; beside the cards (a side column, or a card with a place of its own): in the middle of the page
+  const above = !!anchor && !anchor.hidden && (!glance || (document.body.dataset.cardspos === 'bottom' && !(open && open.closest('#wFree'))) || innerWidth < 900);
+  p.dataset.where = above ? 'above' : 'middle';
+  if (above){
+    const top = anchor.getBoundingClientRect().top, gap = 14;
+    p.style.top = 'auto';
+    p.style.bottom = Math.round(innerHeight - top + gap) + 'px';
+    p.style.maxHeight = Math.max(160, Math.min(560, Math.round(top - gap - 12))) + 'px';
+  } else { p.style.top = ''; p.style.bottom = ''; p.style.maxHeight = ''; }
+  const pr = p.getBoundingClientRect();
+  document.body.classList.toggle('w-cover', [$('#clock'), $('#wChips')].some(el => { if (el.hidden) return false; const r = el.getBoundingClientRect(); return r.bottom > pr.top - 8 && r.top < pr.bottom + 8 && r.right > pr.left && r.left < pr.right; }));
 }
 addEventListener('resize', () => placePanel());
 function renderPanel(){
   const p = $('#wPanel');
   if (!wOpen){ if (!p.hidden){ p.hidden = true; } placePanel(); return; }
   const keep = document.activeElement && p.contains(document.activeElement) ? document.activeElement.id : '';
-  if (wOpen === 'pad' && !p.hidden && $('#wPad')) return;   // never redraw the pad while you type
+  if (wOpen === 'pad' && !p.hidden && $('#wPad')) return;
+  if (!mwForce && !p.hidden && p.dataset.shown === wOpen && p.contains(document.activeElement) && document.activeElement.matches('input, select')) return;   // (1.82.6) never redraw while you type or choose in Habit Streaks, Search or Converter   // never redraw the pad while you type
   p.hidden = false;
   p.dataset.shown = wOpen;
   $('#wPanelTitle').textContent = wOpen === 'note' && WD.info && pinnedBox().box && !pinnedBox().tab.enc ? pinnedBox().box.title : W_META[wOpen].name;
   $('#wBody').innerHTML = panelHTML(wOpen);
+  $('#wPanelIcon').innerHTML = svgI(W_META[wOpen].icon);   // (1.82.1) every panel: a picture, the name, a count
+  const due = $$('#wBody .wrow:not(.wev)').length;
+  $('#wPanelCount').hidden = !due; $('#wPanelCount').textContent = String(due);
   placePanel();
   if (keep && document.getElementById(keep)) document.getElementById(keep).focus();
 }
@@ -68,7 +91,8 @@ function panelHTML(id){
       return `<label class="wrow${late > 0 ? ' late' : ''}"><input type="checkbox" data-done="${esc(x.id)}" data-due="${esc(x.due)}"><span class="wr-n">${esc(x.name)}</span>${when ? `<span class="wr-t">${esc(when)}</span>` : ''}</label>`;
     }).join('');
     const evs = (WD.events || []).map(e => `<div class="wrow wev" style="--ec:${esc(e.cal.color)}"><span class="wr-n">${esc(e.s)}</span><span class="wr-t">${esc(e.t || 'All day')} · ${esc(e.cal.name)}</span></div>`).join('');
-    return `<div class="wlist">${rows || (evs ? '' : '<p class="wmsg">Nothing due today.</p>')}${evs ? '<p class="wmsg small">From Your Calendars</p>' + evs : ''}</div>
+    const rems = (WD.rem || []).map(x => `<a class="wrow${x.d < t ? ' late' : ''}" href="../info/#${encodeURIComponent(x.tab)}"><span class="wr-n">${esc(x.n)}</span><span class="wr-t">${x.d === t ? 'Reminder today' : 'Reminder · ' + esc(dShortW(x.d))}</span></a>`).join('');
+    return `<div class="wlist">${rows || (evs || rems ? '' : '<p class="wmsg">Nothing due today.</p>')}${rems ? '<p class="wmsg small">Reminders From Info</p>' + rems : ''}${evs ? '<p class="wmsg small">From Your Calendars</p>' + evs : ''}</div>
       <form class="wqa" id="wQaForm"><input type="text" id="wQa" maxlength="300" autocomplete="off" placeholder="+ Add a task, press Enter" aria-label="Quick Add" aria-describedby="wQaHint"></form>
       <p class="wmsg small" id="wQaHint">For example: Pay rent 5 Nov, or Netflix 649 monthly</p>${more('../tasks/', 'Open Tasks')}`;
   }
@@ -145,7 +169,7 @@ function panelHTML(id){
     if (!WD.pad) return '<p class="wmsg">Loading…</p>';
     return `<textarea id="wPad" rows="6" maxlength="20000" aria-label="Scratch Pad" placeholder="Type anything. It saves by itself.">${esc(WD.pad.text)}</textarea><p class="wmsg small" id="wPadState" aria-live="polite">Saves by itself</p>`;
   }
-  return '';
+  return mwPanel(id);
 }
 
 /* the month calendar: today, and the days that have a task (repeating tasks included) */

@@ -42,23 +42,44 @@
      above one in the bottom half, and stays on the screen. Buttons whose name is already visible get none. The names stay for screen readers
      (aria-label); the browser's own title tooltip is moved into data-tip so two never show at once. */
   function tipTarget(n) {
-    var bt = n && n.closest && n.closest('#ix-ebar .ix-eb, #ix-bar [data-tip], #ix-drawer [data-tip], [data-tip].ix-tipme');
+    var bt = n && n.closest && n.closest('#ix-ebar .ix-eb, #ix-bar [data-tip], #ix-drawer [data-tip], [data-tip].ix-tipme, [data-hint]');
     if (!bt) return null;
+    if (bt.hasAttribute('data-hint')) return hintsOn() ? bt : null;   // (1.82.5) a longer hint on a row, a field or a button with its own name
     var vis = (bt.innerText || '').trim();   // a visible name: no tooltip needed
     return vis ? null : bt;
+  }
+  /* (1.82.9) A hover hint is a small glass card: the name of the setting in bold, then the sentence. Only a setting whose answer matters at a glance
+     (a switch or a choice listed in HINT_STATE) also gets a footer with what it is now, like On now or Now: Refined. Built with DOM calls, so the
+     hint text is never read as markup. */
+  function hintCard(t, bt) {
+    t.textContent = '';
+    var lab = bt.querySelector('.g-label, .ix-slabel, label'), name = lab ? (lab.firstChild ? lab.firstChild.textContent : '') : (bt.getAttribute('aria-label') || '');
+    name = (name || '').trim(); if (name.length > 40) name = '';
+    if (name) { var b = document.createElement('b'); b.className = 'hh'; b.textContent = name; t.appendChild(b); }
+    var kind = bt.getAttribute('data-hint-kind');
+    if (kind) { var k = document.createElement('i'); k.className = 'hl'; k.textContent = kind === 'warn' ? 'Heads up' : 'Try this'; t.appendChild(k); }
+    var p = document.createElement('p'); p.className = 'hp'; p.textContent = bt.getAttribute('data-hint'); t.appendChild(p);
+    if (bt.hasAttribute('data-hint-key')) { var kb = document.createElement('kbd'); kb.className = 'hk'; kb.textContent = bt.getAttribute('data-hint-key'); t.appendChild(kb); }
+    if (bt.hasAttribute('data-hint-state')) {
+      var cb = bt.querySelector('input[type=checkbox]'), sel = bt.querySelector('select'), now = cb ? (cb.checked ? 'On now' : 'Off now') : sel && sel.selectedIndex >= 0 ? 'Now: ' + sel.options[sel.selectedIndex].text : '';
+      if (now) { var f = document.createElement('div'); f.className = 'hf'; f.textContent = now; t.appendChild(f); }
+    }
   }
   function tipShow(bt) {
     var t = document.getElementById('ix-ebtip');
     if (!bt) { if (t) t.remove(); return; }
-    if (!t) { t = document.createElement('div'); t.id = 'ix-ebtip'; t.setAttribute('aria-hidden', 'true'); document.body.appendChild(t); }
+    var host = bt.closest('dialog[open]') || document.body;   // (1.82.5) a dialog covers the page, so the hint is drawn inside it
+    if (!t) { t = document.createElement('div'); t.id = 'ix-ebtip'; t.setAttribute('aria-hidden', 'true'); }
+    if (t.parentNode !== host) host.appendChild(t);
     if (t._for === bt) return;
-    t._for = bt; t.textContent = bt.getAttribute('data-tip'); t.className = '';
+    var hint = bt.hasAttribute('data-hint');
+    t._for = bt; if (hint) hintCard(t, bt); else t.textContent = bt.getAttribute('data-tip'); t.className = hint ? 'hint' : ''; t.style.animationDelay = hint ? hintDelay() + 'ms' : '';
     var r = bt.getBoundingClientRect(), below = r.top + r.height / 2 < innerHeight / 2;
     var left = Math.max(8, Math.min(innerWidth - t.offsetWidth - 8, r.left + r.width / 2 - t.offsetWidth / 2));
     t.style.left = left + 'px';
     t.style.top = (below ? r.bottom + 10 : r.top - t.offsetHeight - 10) + 'px';
     t.style.setProperty('--ix-ax', Math.round(r.left + r.width / 2 - left) + 'px');
-    t.className = (below ? 'below' : '') + (bt.closest('#ix-ebar') ? ' eb' : '');
+    t.className = (below ? 'below' : '') + (bt.closest('#ix-ebar') ? ' eb' : '') + (hint ? ' hint' : '') + (hint && bt.getAttribute('data-hint-kind') ? ' k-' + bt.getAttribute('data-hint-kind') : '');
   }
   ['mouseover', 'focusin'].forEach(function (k) { document.addEventListener(k, function (e) { tipShow(tipTarget(e.target)); }, true); });
   ['mouseout', 'focusout'].forEach(function (k) { document.addEventListener(k, function (e) { var to = tipTarget(e.relatedTarget); if (!to || to !== tipTarget(e.target)) tipShow(to); }, true); });
@@ -126,7 +147,7 @@
     bar.innerHTML = html;
     fillBrand(bar, true);
     bar.style.setProperty('--hc', pageColor(APP));
-    placeLine();
+    placeLineSoon();
     if (qv && (q = document.getElementById('ix-q'))) { q.value = qv; if (had) q.focus(); }
     bindInlineSearch();
     markEditing();
@@ -165,7 +186,10 @@
     var top = nav === 'dock' ? (pill ? pill.getBoundingClientRect().top : A.top - 6) - L.top : B.bottom - L.top - 3;
     line.style.cssText = 'left:' + (A.left - L.left + 10) + 'px;top:' + top + 'px;width:' + Math.max(8, A.width - 20) + 'px;height:3px';
   }
-  addEventListener('resize', function () { placeLine(); });
+  /* (1.82.7) the line is measured once per frame, just before it is drawn, together with the page's own layout (measuring it while the bar was still being built made the browser lay the page out twice) */
+  var lineT = 0;
+  function placeLineSoon() { if (lineT) return; lineT = requestAnimationFrame(function () { lineT = 0; placeLine(); }); }
+  addEventListener('resize', placeLineSoon);
   /* Start page with the bar switched off: its corner shows reload and ONE gear button instead of Edit.
      Logged out it opens the login; logged in it lists editing, the other sections and Settings. */
   function cornerButton() {

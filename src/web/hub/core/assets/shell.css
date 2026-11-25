@@ -446,6 +446,19 @@ html[data-ix-ebar] [data-hub-ebar]{display:none!important}
 #ix-ebtip.below::after{bottom:auto;top:-6px;border:0;border-left:2px solid var(--ix-accent,#ffc21a);border-top:2px solid var(--ix-accent,#ffc21a);border-radius:2px 0 0 0}
 html[data-theme="light"] #ix-ebtip{background:rgba(250,249,247,.94);color:#1d1a16;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),0 10px 24px -8px rgba(0,0,0,.35)}
 @keyframes ix-tipin{from{opacity:0;transform:translateY(3px)}}
+/* (1.82.5) a hover hint: a short sentence that wraps, with the same pointer as the other tooltips */
+#ix-ebtip.hint{white-space:normal;max-width:min(280px,calc(100vw - 24px));font-weight:500;font-size:13px;line-height:1.4;padding:9px 13px;text-align:left}
+/* (1.82.9) the hint card: icon tile and name, the sentence, then what it is now */
+#ix-ebtip.hint .hh{display:block;font-size:13px;font-weight:700;margin:0 0 3px}
+#ix-ebtip.hint .hp{margin:0}
+#ix-ebtip.hint .hl{display:block;font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ix-accent,#ffc21a);margin:0 0 2px}
+#ix-ebtip.hint.k-warn{border-left:3px solid #ff9f43}
+#ix-ebtip.hint.k-warn .hl{color:#ff9f43}
+#ix-ebtip.hint .hk{display:inline-block;margin-top:7px;padding:1px 7px;border-radius:6px;background:rgba(255,255,255,.12);font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:inherit}
+html[data-theme="light"] #ix-ebtip.hint .hk{background:rgba(0,0,0,.08)}
+html[data-theme="light"] #ix-ebtip.hint.k-warn .hl{color:#b35900}
+#ix-ebtip.hint .hf{margin:8px -13px -9px;padding:6px 13px;border-top:1px solid rgba(255,255,255,.1);font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--ix-accent,#ffc21a)}
+html[data-theme="light"] #ix-ebtip.hint .hf{border-top-color:rgba(0,0,0,.1);color:#8a5a00}
 #ix-ebtip.below{animation-name:ix-tipdn}@keyframes ix-tipdn{from{opacity:0;transform:translateY(-3px)}}
 @media (prefers-reduced-motion:reduce){#ix-ebtip{animation:none}}
 body.boxedit #ix-ebar{display:none}
@@ -1112,11 +1125,26 @@ dialog.ix-fp::backdrop{background:rgba(0,0,0,.6)}
 .ix-sdlg .ix-sb .ix-ob textarea:focus{outline:none;border-color:color-mix(in srgb,currentColor 55%,transparent)}
 .ix-sdlg .ix-sb .ix-ob .hint{margin:8px 2px 0;font-size:13px;line-height:1.45}
 /* (1.80.9) the bar's bell is the flat yellow one: its own colours, a little larger than the outline it replaces */
-#ix-bell img.ix-bell3{width:22px;height:22px;display:block;pointer-events:none}
-#ix-bell.ix-quiet img.ix-bell3{opacity:.85}
 /* (1.80.9) a smaller alerts dot */
 #ix-bell b{width:7px;height:7px;box-shadow:0 0 0 1.5px var(--ix-s1)}
 #ix-bar #ix-bell.ix-bb b{top:2px;right:2px}
 /* (1.80.10) the bell button is as wide as the other bar buttons, so the spacing around it is even */
 #ix-bar #ix-bell.ix-bb{width:38px;height:38px;border-radius:999px}
-#ix-bell img.ix-bell3{width:24px;height:24px}
+
+/* (1.82.1) Home: the bell sits in the top-right buttons, as a round glass button like Different Background (its glass comes from Home's own stylesheet) */
+.corner #ix-bell.ix-bc{position:relative;right:auto;bottom:auto;z-index:auto;width:40px;height:40px;flex:none;color:#fff;opacity:1}
+.corner #ix-bell.ix-bc b{top:6px;right:7px}
+
+/* (1.82.1) first-use tips */
+#ix-ftip{position:fixed;z-index:2147483005;width:min(320px,calc(100vw - 16px));padding:14px 16px;border-radius:16px;background:var(--ix-s1);color:var(--ix-tx);border:1px solid var(--ix-line2);box-shadow:0 18px 44px -10px rgba(0,0,0,.55);font:14px/1.45 var(--ix-font);animation:ix-ftipin .25s ease-out}
+#ix-ftip::after{content:"";position:absolute;left:var(--ix-ax,50%);width:12px;height:12px;margin-left:-6px;background:var(--ix-s1);transform:rotate(45deg)}
+#ix-ftip.below::after{top:-7px;border-left:1px solid var(--ix-line2);border-top:1px solid var(--ix-line2);border-radius:3px 0 0 0}
+#ix-ftip.above::after{bottom:-7px;border-right:1px solid var(--ix-line2);border-bottom:1px solid var(--ix-line2);border-radius:0 0 3px 0}
+#ix-ftip b{display:block;font-size:15px;margin-bottom:4px}
+#ix-ftip p{margin:0 0 12px;color:var(--ix-mu)}
+#ix-ftip .ix-ftip-a{display:flex;gap:8px;flex-wrap:wrap}
+@keyframes ix-ftipin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#ix-ftip{animation:none}}
+#ix-ftip .ix-btn{font:600 13px var(--ix-font);padding:8px 14px;border-radius:10px;border:1px solid var(--ix-line2);background:var(--ix-s2,var(--ix-s1));color:var(--ix-tx);cursor:pointer}
+#ix-ftip .ix-btn.pri{background:var(--ix-accent);border-color:transparent;color:var(--ix-ink,#000)}
+#ix-ftip .ix-btn:hover{filter:brightness(1.1)}

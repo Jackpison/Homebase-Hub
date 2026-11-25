@@ -457,13 +457,17 @@ async function saveHomeBar(on){
   if (!r.ok || !j.ok) throw new Error(j.error || 'Could not save the bar setting. Reload the page and try again.');
 }
 /* Widgets: their own window (the edit pill's Widgets button) */
-let widgetsDraft = null;
+let widgetsDraft = null, widgetsOrig = { clockPos:'center', cardsPos:'bottom' };
 function openWidgets(){
   widgetsDraft = structuredClone(ADMIN.widgets);
   const w = widgetsDraft;
   $('#wShow').checked = wShowNow();
   seg($('#wStyle'), w.style);
   $('#wClock').checked = w.clock;
+  seg($('#wClockPos'), w.clockPos || 'center'); seg($('#wCardsPos'), w.cardsPos || 'bottom');
+  const lk = w.look || {}; seg($('#wTint'), lk.tint || 'glass'); seg($('#wCorner'), lk.corner || 'round'); $('#wAccent').value = lk.accent || '#ffd45c'; $('#wAccent').dataset.set = lk.accent ? '1' : '';
+  widgetsOrig = { clockPos:w.clockPos || 'center', cardsPos:w.cardsPos || 'bottom' };
+  drawLayouts(); fillCardSel();
   $('#wCdName').value = w.countdown.name; $('#wCdDate').value = w.countdown.date; $('#wCdTime').value = w.countdown.time || '';
   drawWidgetList();
   fillNotePicker();
@@ -530,6 +534,10 @@ $('#saveWidgets').addEventListener('click', e => withBusy(e.currentTarget, async
   w.zones = zones;
   w.weather = { town:$('#wTown').value.trim(), unit:$('#wUnit [aria-checked="true"]')?.dataset.v === 'f' ? 'f' : 'c' };
   w.clock = $('#wClock').checked;
+  w.look = { tint:$('#wTint [aria-checked="true"]')?.dataset.v || 'glass', corner:$('#wCorner [aria-checked="true"]')?.dataset.v || 'round', accent:$('#wAccent').dataset.set ? $('#wAccent').value : '', cardAccent:(widgetsDraft.look && widgetsDraft.look.cardAccent) || {} };
+  w.clockPos = $('#wClockPos [aria-checked="true"]')?.dataset.v || 'center'; w.cardsPos = $('#wCardsPos [aria-checked="true"]')?.dataset.v || 'bottom';
+  if (w.clockPos !== widgetsOrig.clockPos && w.pos) w.pos.clock = null;   // choosing a place here replaces a place you dragged to
+  if (w.cardsPos !== widgetsOrig.cardsPos && w.pos) w.pos.cards = {};
   w.countdown = { name:$('#wCdName').value.trim(), date:$('#wCdDate').value, time:$('#wCdTime').value };
   w.note = { tab:tab || '', box:box || '' };
   ADMIN.widgets = w;
@@ -540,6 +548,59 @@ $('#saveWidgets').addEventListener('click', e => withBusy(e.currentTarget, async
   } catch (err){ ADMIN.widgets = prev; toast(err.message, true); }
 }));
 
+
+/* (1.82.1) Widgets > Layout and Card Look: Reset Layout, and the look shows on the page while you choose (Cancel puts it back) */
+function previewLook(){
+  const b = document.body, t = $('#wTint [aria-checked="true"]')?.dataset.v || 'glass', c = $('#wCorner [aria-checked="true"]')?.dataset.v || 'round';
+  b.dataset.wtint = t; b.dataset.wcorner = c;
+  if ($('#wAccent').dataset.set) b.style.setProperty('--wacc', $('#wAccent').value); else b.style.removeProperty('--wacc');
+}
+['#wTint', '#wCorner'].forEach(id => $(id).addEventListener('click', () => setTimeout(previewLook, 0)));
+$('#wAccent').addEventListener('input', () => { $('#wAccent').dataset.set = '1'; previewLook(); });
+$('#wAccentReset').addEventListener('click', () => { $('#wAccent').value = '#ffd45c'; $('#wAccent').dataset.set = ''; previewLook(); });
+$('#wResetLayout').addEventListener('click', () => {
+  if (!widgetsDraft) return;
+  widgetsDraft.pos = { clock:null, cards:{} }; widgetsOrig = { clockPos:'center', cardsPos:'bottom' }; seg($('#wClockPos'), 'center'); seg($('#wCardsPos'), 'bottom');
+  toast('Layout reset. Press Save Widgets to keep it.');
+});
+$('#widgetsSheet').addEventListener('close', () => { if (WCFG) renderWidgets(true); });   // the page goes back to what is saved (after Save, to what was just saved)
+
+
+/* (1.82.3) Saved layouts (the places, sizes and look under a name, up to six) and a color for one card */
+const readLook = () => ({ tint:$('#wTint [aria-checked="true"]')?.dataset.v || 'glass', corner:$('#wCorner [aria-checked="true"]')?.dataset.v || 'round', accent:$('#wAccent').dataset.set ? $('#wAccent').value : '', cardAccent:{ ...((widgetsDraft.look && widgetsDraft.look.cardAccent) || {}) } });
+function drawLayouts(){
+  const L = widgetsDraft.layouts || [];
+  $('#wLayList').innerHTML = L.map((l, i) => `<div class="g-row"><span class="g-label">${esc(l.name)}</span><span class="inline"><button type="button" class="btn" data-lay-use="${i}">Use</button><button type="button" class="btn" data-lay-del="${i}" aria-label="Delete ${esc(l.name)}">Delete</button></span></div>`).join('');
+  $('#wLaySave').disabled = L.length >= 6;
+}
+$('#wLaySave').addEventListener('click', () => {
+  if (!widgetsDraft) return;
+  const name = $('#wLayName').value.trim().slice(0, 30); if (!name){ toast('Give the layout a name first.', true); $('#wLayName').focus(); return; }
+  const L = widgetsDraft.layouts = (widgetsDraft.layouts || []).filter(l => l.name !== name);
+  if (L.length >= 6){ toast('Six layouts are the most. Delete one first.', true); return; }
+  L.push({ name, clockPos:$('#wClockPos [aria-checked="true"]')?.dataset.v || 'center', cardsPos:$('#wCardsPos [aria-checked="true"]')?.dataset.v || 'bottom', pos:structuredClone(widgetsDraft.pos || { clock:null, cards:{} }), look:readLook() });
+  $('#wLayName').value = ''; drawLayouts(); toast(`“${name}” is saved. Press Save Widgets to keep it.`);
+});
+$('#wLayList').addEventListener('click', e => {
+  const t = /** @type {Element} */ (e.target), use = t.closest('[data-lay-use]'), del = t.closest('[data-lay-del]');
+  if (!widgetsDraft || !(use || del)) return;
+  const L = widgetsDraft.layouts || [];
+  if (del){ L.splice(Number(/** @type {HTMLElement} */ (del).dataset.layDel), 1); drawLayouts(); return; }
+  const l = L[Number(/** @type {HTMLElement} */ (use).dataset.layUse)]; if (!l) return;
+  widgetsDraft.pos = structuredClone(l.pos); widgetsDraft.look = structuredClone(l.look); widgetsOrig = { clockPos:l.clockPos, cardsPos:l.cardsPos };
+  seg($('#wClockPos'), l.clockPos); seg($('#wCardsPos'), l.cardsPos); seg($('#wTint'), l.look.tint); seg($('#wCorner'), l.look.corner);
+  $('#wAccent').value = l.look.accent || '#ffd45c'; $('#wAccent').dataset.set = l.look.accent ? '1' : ''; fillCardSel(); previewLook();
+  toast(`“${l.name}” is chosen. Press Save Widgets to keep it.`);
+});
+function fillCardSel(){
+  const sel = /** @type {HTMLSelectElement} */ ($('#wCardSel')), keep = sel.value;
+  sel.innerHTML = Object.keys(W_META).map(id => `<option value="${id}">${esc(W_META[id].name)}</option>`).join(''); if (keep) sel.value = keep;
+  cardAccShow();
+}
+function cardAccShow(){ const c = (widgetsDraft && widgetsDraft.look && widgetsDraft.look.cardAccent) || {}, id = /** @type {HTMLSelectElement} */ ($('#wCardSel')).value; $('#wCardAcc').value = c[id] || '#ffd45c'; }
+$('#wCardSel').addEventListener('change', cardAccShow);
+$('#wCardAcc').addEventListener('input', () => { if (!widgetsDraft) return; widgetsDraft.look = widgetsDraft.look || {}; (widgetsDraft.look.cardAccent = widgetsDraft.look.cardAccent || {})[/** @type {HTMLSelectElement} */ ($('#wCardSel')).value] = $('#wCardAcc').value; });
+$('#wCardAccReset').addEventListener('click', () => { if (!widgetsDraft || !widgetsDraft.look || !widgetsDraft.look.cardAccent) return; delete widgetsDraft.look.cardAccent[/** @type {HTMLSelectElement} */ ($('#wCardSel')).value]; cardAccShow(); });
 /* ======================================================================
    BACKGROUND SHEET
    ====================================================================== */
@@ -576,38 +637,35 @@ function openBg(){
   renderThumbs(ADMIN.uploadsAdmin || []);
   openSheet('bgSheet');
 }
-/* Theme cards: Starter (comes with the app; Remove hides it, Bring Back shows it again) and Online Photos (the sources below) */
+/* Theme picker (1.82.8): a big preview of the theme in use, and one row of round chips to switch. Edit, Export and Remove show under the preview for the chosen theme. */
 function renderThemes(){
   const st = ADMIN.starterInfo || [], on = bgDraft.theme || 'online', off = !!bgDraft.starterOff;
   const thumb = i => `<img src="${esc(media(i.poster || i.url))}" alt="" loading="lazy">`;
+  const chip = id => `<span class="dz-chip" style="--dzg:${esc(dzGrad(id))}"></span>`;
   const vids = st.filter(i => i.type === 'video').length, pics = st.length - vids;
   const what = [vids ? vids + (vids === 1 ? ' video' : ' videos') : '', pics ? pics + (pics === 1 ? ' photo' : ' photos') : ''].filter(Boolean).join(', ');
-  const mosaic = list => { const k = list.length >= 5 ? 5 : Math.min(list.length, 3); return { n:k, html:list.slice(0, k).join('') }; };   // 1, 2, 3 or 5 pictures fill the frame
-  const card = (id, name, about, thumbs, acts) => { const m = Array.isArray(thumbs) ? mosaic(thumbs) : { n:0, html:thumbs };
-    return `<div class="theme${on === id ? ' on' : ''}" data-theme="${id}"><div class="theme-mos" data-n="${m.n}">${m.html}</div>
-    <div class="theme-b"><b>${name}${on === id ? ' <span class="pill">In Use</span>' : ''}</b><small>${about}</small><div class="theme-acts">${acts}</div></div></div>`; };
   const dids = Object.keys(ADMIN.designsInfo || {});
-  const mixCard = card('mix', 'Mix Everything', 'A bit of everything, in turn', [...st.slice(0, 2).map(thumb), ...dids.slice(0, 3).map(id => `<span class="dz-chip" style="--dzg:${esc(dzGrad(id))}"></span>`)],
-    on === 'mix' ? '' : '<button type="button" class="btn small primary" data-t="use-mix">Use</button>');
-  const dcard = dids.length ? card('designs', 'Animated Designs', dids.filter(id => dzDraft(id).on).length + ' of ' + dids.length + ' designs, drawn live', dids.slice(0, 5).map(id => `<span class="dz-chip" style="--dzg:${esc(dzGrad(id))}"></span>`),
-      on === 'designs' ? '' : '<button type="button" class="btn small primary" data-t="use-designs">Use</button>') : '';
-  $('#themeRows').innerHTML = mixCard + dcard + (off
-      ? `<div class="theme off"><div class="theme-b"><b>Starter</b><small>Removed. It comes with the app, so you can bring it back.</small><div class="theme-acts"><button type="button" class="btn small" data-t="back">Bring Back Starter</button></div></div></div>`
-      : card('starter', 'Starter', esc(what || 'Comes with the app') + (st[0]?.type === 'video' ? ' · ' + esc(st[0].credit) + ' first' : ''), st.map(thumb),
-          (on === 'starter' ? '' : '<button type="button" class="btn small primary" data-t="use-starter">Use</button>') + '<button type="button" class="btn small danger" data-t="remove">Remove</button>'))
-    + card('online', 'Online Photos', 'The photo sources below. New photos arrive by themselves.', '<span class="theme-ph">Picsum · Bing · Wikimedia · Wallhaven</span>',
-        on === 'online' ? '' : '<button type="button" class="btn small primary" data-t="use-online">Use</button>')
-    + (bgDraft.themes || []).map(t => {
-        const ups = (ADMIN.uploadsAdmin || []).filter(u => t.items.includes(u.url));
-        const th = ups.length ? ups.map(u => u.type === 'video' ? `<video src="${esc(media(u.url))}#t=0.5" muted preload="metadata"></video>` : `<img src="${esc(media(u.url))}" alt="" loading="lazy">`) : '<span class="theme-ph">No backgrounds yet</span>';
-        const id = 't:' + t.id;
-        const dn = t.items.filter(u => u.startsWith('design:') && dzInfo()[u.slice(7)]).length;
-        return card(id, esc(t.name), (ups.length + dn) + ((ups.length + dn) === 1 ? ' background' : ' backgrounds') + ' · your own', dn && !ups.length ? t.items.filter(u => u.startsWith('design:') && dzInfo()[u.slice(7)]).map(u => `<span class="dz-chip" style="--dzg:${esc(dzGrad(u.slice(7)))}"></span>`) : th,
-          (on === id || !(ups.length + dn) ? '' : `<button type="button" class="btn small primary" data-t="use" data-id="${t.id}">Use</button>`)
-          + `<button type="button" class="btn small" data-t="edit" data-id="${t.id}">Edit</button><button type="button" class="btn small" data-t="export" data-id="${t.id}"${ups.length ? '' : ' disabled'}>Export</button>`);
-      }).join('')
-    + ((bgDraft.themes || []).length < 8 ? `<div class="theme new"><div class="theme-mos"><span class="theme-ph">+</span></div><div class="theme-b"><b>New Theme</b><small>Make one from your uploads, or import a theme file.</small>
-        <div class="theme-acts"><button type="button" class="btn small" data-t="new">Make a Theme</button><button type="button" class="btn small" data-t="import">Import</button></div></div></div>` : '');
+  const list = [];   // { id, name, about, pics: [html], pick, acts, dim }
+  list.push({ id:'mix', short:'Mix', name:'Mix Everything', about:'A bit of everything, in turn', pics:[...st.slice(0, 2).map(thumb), ...dids.slice(0, 3).map(chip)], pick:'data-t="use-mix"' });
+  if (dids.length) list.push({ id:'designs', short:'Designs', name:'Animated Designs', about:dids.filter(id => dzDraft(id).on).length + ' of ' + dids.length + ' drawn live. Choose them in the Animated tab.', pics:dids.slice(0, 5).map(chip), pick:'data-t="use-designs"' });
+  if (off) list.push({ id:'starter-off', name:'Starter', about:'Removed. It comes with the app, so you can bring it back.', pics:[], dim:true, pick:'data-t="back"', acts:'<button type="button" class="btn small primary" data-t="back">Bring Back Starter</button>' });
+  else list.push({ id:'starter', name:'Starter', about:esc(what || 'Comes with the app') + (st[0]?.type === 'video' ? ' · ' + esc(st[0].credit) + ' first' : ''), pics:st.map(thumb), pick:'data-t="use-starter"', acts:'<button type="button" class="btn small danger" data-t="remove">Remove Starter</button>' });
+  list.push({ id:'online', short:'Online', name:'Online Photos', about:'New photos from the sources you set up in the Sources tab.', pics:[], ph:'Always new', pick:'data-t="use-online"' });
+  (bgDraft.themes || []).forEach(t => {
+    const ups = (ADMIN.uploadsAdmin || []).filter(u => t.items.includes(u.url));
+    const dz = t.items.filter(u => u.startsWith('design:') && dzInfo()[u.slice(7)]), n = ups.length + dz.length;
+    const pics = ups.length ? ups.map(u => u.type === 'video' ? `<video src="${esc(media(u.url))}#t=0.5" muted preload="metadata"></video>` : `<img src="${esc(media(u.url))}" alt="" loading="lazy">`) : dz.map(u => chip(u.slice(7)));
+    list.push({ id:'t:' + t.id, name:esc(t.name), about:n + (n === 1 ? ' background' : ' backgrounds') + ' · yours', pics, ph:'No backgrounds yet', pick:n ? `data-t="use" data-id="${t.id}"` : `data-t="edit" data-id="${t.id}"`,
+      acts:`<button type="button" class="btn small" data-t="edit" data-id="${t.id}">Edit</button><button type="button" class="btn small" data-t="export" data-id="${t.id}"${ups.length ? '' : ' disabled'}>Export</button>` });
+  });
+  const cur = list.find(x => x.id === on) || list.find(x => x.id === 'online');
+  const k = cur.pics.length >= 5 ? 5 : Math.min(cur.pics.length, 3);
+  const face = x => x.pics.length ? x.pics[0] : '<span class="theme-blank"></span>';
+  $('#themeRows').innerHTML = `<div class="theme-big" data-theme-now="${esc(cur.id)}"><div class="theme-mos" data-n="${k}">${cur.pics.length ? cur.pics.slice(0, k).join('') : `<span class="theme-ph">${esc(cur.ph || 'No pictures')}</span>`}</div>
+      <div class="theme-cap"><b>${cur.name}</b><small>${cur.about}</small></div></div>
+    <div class="theme-chips" role="group" aria-label="Themes">${list.map(x => `<button type="button" class="theme${x.id === on ? ' on' : ''}${x.dim ? ' dim' : ''}" data-theme="${esc(x.id)}" ${x.pick} aria-pressed="${x.id === on}" aria-label="${esc(x.name.replace(/&[a-z#0-9]+;/g, ''))}"><span class="theme-face">${face(x)}</span><span class="theme-nm">${x.short || x.name}</span></button>`).join('')}
+      ${(bgDraft.themes || []).length < 8 ? '<button type="button" class="theme new" data-t="new" aria-label="New Theme"><span class="theme-face"><span class="theme-plus">+</span></span><span class="theme-nm">New</span></button>' : ''}</div>
+    <div class="theme-acts">${cur.acts || ''}<button type="button" class="btn small" data-t="import">Import a Theme File</button></div>`;
 }
 $('#themeRows').addEventListener('click', e => {
   const b = e.target.closest('[data-t]'); if (!b) return;
@@ -866,11 +924,17 @@ $('#customRows').addEventListener('click', e => {
 });
 function renderKeys(){
   $('#keyRows').innerHTML = Object.entries(ADMIN.keyInfo).map(([k, info]) => `
-    <div class="g-row stack">
+    <div class="g-row stack" data-rt="API Key">
       <span class="g-label">${esc(info.name)} key<small>${esc(info.help)} <a href="${esc(info.url)}" target="_blank" rel="noopener" class="ext">Get a Free Key</a></small></span>
-      <input type="text" data-key="${k}" value="${esc(bgDraft.keys[k] || '')}" placeholder="Paste your ${esc(info.name)} key" autocomplete="off" spellcheck="false">
+      <div class="keyin"><input type="password" data-key="${k}" value="${esc(bgDraft.keys[k] || '')}" placeholder="Paste your ${esc(info.name)} key" autocomplete="off" spellcheck="false" aria-label="${esc(info.name)} key"><button type="button" class="btn" data-keyshow="${k}" aria-pressed="false">Show</button></div>
     </div>`).join('');
 }
+// (1.82.8) keys are hidden while you look at the sheet (a screenshot or a glance over the shoulder shows dots); Show reveals one
+$('#keyRows').addEventListener('click', e => {
+  const b = e.target.closest('[data-keyshow]'); if (!b) return;
+  const inp = $(`#keyRows [data-key="${b.dataset.keyshow}"]`), show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; b.setAttribute('aria-pressed', String(show));
+});
 $('#keyRows').addEventListener('input', e => {
   const k = e.target.dataset.key; if (!k) return;
   bgDraft.keys[k] = e.target.value.trim(); renderSources();
@@ -1099,10 +1163,17 @@ const W_META = {
   recent:    { name:'Recent Links',   short:'Links',     icon:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>' },
   files:     { name:'Recent Files',   short:'Files',     icon:'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>' },
   status:    { name:'Server Status',  short:'Status',    icon:'<path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/>' },
+  // (1.82.6) six more: your favorite links, a timer, habits, a search box, how far the year is, and a unit converter
+  most:      { name:'Most Used Links', short:'Most Used', icon:'<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>' },
+  focus:     { name:'Focus Timer',    short:'Focus',     icon:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5M12 2.5V5"/>' },
+  habits:    { name:'Habit Streaks',  short:'Habits',    icon:'<path d="M4 12.5l4.5 4.5L14 10.5M15 18h5M15 13.5h5M15 9h5"/>' },
+  search:    { name:'Search',         short:'Search',    icon:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>' },
+  year:      { name:'Year Progress',  short:'Year',      icon:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>' },
+  convert:   { name:'Converter',      short:'Convert',   icon:'<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>' },
   weather:   { name:'Weather',        short:'Weather',   icon:'<path d="M8 3v1.5M3.5 8H2M4.8 4.8l1 1M12 6.5A4 4 0 0 0 5 9"/><path d="M8 20h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.6A2.8 2.8 0 0 0 8 20z"/>' },
 };
 let WCFG = PUB.widgets || null;   // null: a visitor, or logged out
-const WD = { tasks:null, tasksErr:'', set:{}, info:null, infoErr:'', tools:null, pad:null, padErr:'', weather:null, weatherErr:'', events:[], recent:null, files:null, status:null, statusErr:'' };
+const WD = { tasks:null, tasksErr:'', set:{}, info:null, infoErr:'', tools:null, pad:null, padErr:'', weather:null, weatherErr:'', events:[], recent:null, files:null, status:null, statusErr:'', most:null, mostErr:'', rem:[] };
 let wOpen = '', calMonth = '';
 
 /* dates: Tasks uses the site's time zone (Settings > General), so "today" here is the same day as on the Tasks page */
@@ -1131,6 +1202,10 @@ function renderClock(){
   clearTimeout(clockT);
   const on = !!(WCFG ? WCFG.clock : PUB.clock);
   $('#clock').hidden = !on;
+  document.body.dataset.clockpos = (WCFG ? WCFG.clockPos : PUB.clockPos) || 'center';   // (1.82.0)
+  const cell = freeOk() ? (WCFG ? WCFG.pos && WCFG.pos.clock : PUB.clockCell) : null;   // (1.82.1) a place of its own on the page grid, for everyone who sees the clock
+  document.body.classList.toggle('clock-free', !!cell);
+  if (cell){ document.body.style.setProperty('--cx', String(cell.x)); document.body.style.setProperty('--cy', String(cell.y)); document.body.style.setProperty('--cs', String((WCFG ? WCFG.pos && WCFG.pos.clockScale : PUB.clockScale) || 1)); }
   if (!on) return;
   const now = new Date(), h = now.getHours();
   $('#greet').textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Good night';
@@ -1189,6 +1264,15 @@ function billsNow(){
 }
 function moneyW(v, c){ try { return new Intl.NumberFormat(c === 'INR' ? 'en-IN' : undefined, c ? { style:'currency', currency:c, maximumFractionDigits:2, minimumFractionDigits:0 } : { maximumFractionDigits:2 }).format(v); } catch { return String(v); } }
 const dShortW = s => dParse(s).toLocaleDateString(undefined, { day:'numeric', month:'short' });
+/* (1.82.6) Info reminders: boxes with a reminder date that has come (never from a locked tab) show in Today */
+async function loadRem(){
+  try {
+    const j = await siteJSON('../info/api.php'), t = siteToday(), out = [];
+    for (const tab of j.tabs || []) if (!tab.enc) for (const b of tab.boxes || []) if (b && /^\d{4}-\d{2}-\d{2}$/.test(b.rem || '') && b.rem <= t) out.push({ tab:tab.id, id:b.id, n:String(b.title || 'Box').slice(0, 80), d:b.rem });
+    WD.rem = out.sort((a, b) => a.d.localeCompare(b.d)).slice(0, 8);
+  } catch { WD.rem = []; }
+  renderWidgets();
+}
 async function loadInfo(){
   try { WD.info = await siteJSON('../info/api.php'); WD.infoErr = ''; } catch (e){ WD.infoErr = e.message; }
   renderWidgets();
@@ -1221,6 +1305,9 @@ function loadWidgets(){
   if (wOn('recent')) loadRecent();
   if (wOn('files')) loadFilesW();
   if (wOn('status')) loadStatus();
+  if (wOn('most')) loadMost();
+  if (wOn('today')) loadRem();
+  if (wOn('focus')) focusResume();
   if (wOn('note') && WCFG.note.box) loadInfo();
   if (wOn('tools')) loadTools();
   if (wOn('pad')) loadPad();
@@ -1389,36 +1476,50 @@ function summary(id){
     if (!WD.pad) return { small:'…' };
     return { small: WD.pad.text.slice(0, 120) || 'Empty. Click to write a quick note.' };
   }
-  return {};
+  return mwSummary(id);
 }
 
 /* ---------- drawing ---------- */
+// (1.82.3) the cards are redrawn only when what they show has changed (each minute most of them have not): no flicker, focus and hover stay, less work
+function setHtml(/** @type {any} */ el, /** @type {string} */ html){ if (el.__h !== html){ el.innerHTML = html; el.__h = html; } }
 function renderWidgets(quiet = false){
   renderClock();
-  const a = /** @type {HTMLElement} */ (document.activeElement), keep = a && a.dataset && a.dataset.w && !$('#wPanel').contains(a) ? [/** @type {HTMLElement} */ (a.parentNode).id, a.dataset.w] : null;
+  const a = /** @type {HTMLElement} */ (document.activeElement), keep = a && a.dataset && a.dataset.w && !$('#wPanel').contains(a) ? [a.closest('.wfree') ? 'wFree' : /** @type {HTMLElement} */ (a.parentNode).id, a.dataset.w] : null;   // (1.82.3) a free card sits in a wrapper: its row is #wFree
   const list = wShowNow() ? WCFG.list.filter(w => w.on && W_META[w.id]).map(w => w.id) : [];   // Widgets > Show Widgets off: none
   const dock = WCFG && WCFG.style === 'dock';
   if (wOpen && !list.includes(wOpen)) wOpen = '';
   document.body.classList.toggle('has-widgets', list.length > 0);
   document.body.classList.toggle('w-open', !!wOpen);
   document.body.dataset.wstyle = WCFG ? WCFG.style : '';
+  document.body.dataset.cardspos = WCFG && WCFG.cardsPos || 'bottom'; document.body.dataset.clockpos = WCFG ? WCFG.clockPos || 'center' : document.body.dataset.clockpos;   // (1.82.0)
+  { const lk = WCFG && WCFG.look || {}; document.body.dataset.wtint = lk.tint || 'glass'; document.body.dataset.wcorner = lk.corner || 'round'; if (lk.accent) document.body.style.setProperty('--wacc', lk.accent); else document.body.style.removeProperty('--wacc'); }   // (1.82.1) Widgets > Look
+  document.body.classList.toggle('can-move', !!WCFG);   // the handles to drag the clock and the cards show for you only
 
   // Glass Dock: chips under the clock for Today and Countdown, and a dock with every widget
   const chips = dock ? ['today', 'countdown', 'weather'].filter(id => list.includes(id)).map(id => ({ id, s:summary(id) })).filter(c => c.s.chip) : [];
   $('#wChips').hidden = !chips.length;
-  $('#wChips').innerHTML = chips.map(c => `<button type="button" class="lg wchip" data-w="${c.id}" aria-controls="wPanel" aria-expanded="${wOpen === c.id}">${c.s.hot ? '<i class="dot"></i>' : ''}${c.s.pic ? svgI(W_PIC[c.s.pic] || '') : ''}${esc(c.s.chip)}</button>`).join('');
+  setHtml($('#wChips'), chips.map(c => `<button type="button" class="lg wchip" data-w="${c.id}" aria-controls="wPanel" aria-expanded="${wOpen === c.id}">${c.s.hot ? '<i class="dot"></i>' : ''}${c.s.pic ? svgI(W_PIC[c.s.pic] || '') : ''}${esc(c.s.chip)}</button>`).join(''));
   $('#wDock').hidden = !dock || !list.length;
-  $('#wDock').innerHTML = dock ? list.map(id => `<button type="button" class="wdb" data-w="${id}" aria-controls="wPanel" aria-expanded="${wOpen === id}" aria-label="${esc(W_META[id].name)}">${svgI(W_META[id].icon)}<span>${esc(W_META[id].short)}</span></button>`).join('') : '';
+  setHtml($('#wDock'), dock ? list.map(id => `<button type="button" class="wdb" data-w="${id}" aria-controls="wPanel" aria-expanded="${wOpen === id}" aria-label="${esc(W_META[id].name)}">${svgI(W_META[id].icon)}<span>${esc(W_META[id].short)}</span></button>`).join('') : '');
 
   // Glance and Expand: one small glass card per widget
-  $('#wCards').hidden = dock || !list.length;
-  $('#wCards').style.setProperty('--n', list.length <= 6 ? list.length : Math.ceil(list.length / 2));   // one row, or two even rows
-  $('#wCards').innerHTML = !dock ? list.map(id => {
+  // (1.82.1) a widget with a place of its own on the page grid is drawn there (#wFree); the others keep the usual layout (#wCards)
+  const cells = freeOk() && WCFG && WCFG.pos ? WCFG.pos.cards || {} : {}, freeIds = dock ? [] : list.filter(id => cells[id]), autoIds = dock ? [] : list.filter(id => !cells[id]);
+  const cardAcc = (WCFG && WCFG.look && WCFG.look.cardAccent) || {};   // (1.82.3) a color for one card
+  const card = id => {
     const s = summary(id);
-    return `<button type="button" class="lg wcard" data-w="${id}" aria-controls="wPanel" aria-expanded="${wOpen === id}">
+    return `<button type="button" class="lg wcard" data-w="${id}" aria-controls="wPanel" aria-expanded="${wOpen === id}"${cardAcc[id] ? ` style="--wacc:${cardAcc[id]}"` : ''}>
       <span class="wc-h"><span>${esc(s.title || W_META[id].name)}</span>${s.alert ? `<em>${esc(s.alert)}</em>` : ''}</span>
       ${s.big ? `<b class="wc-big">${esc(s.big)}</b>` : ''}<span class="wc-s">${esc(s.small || '')}</span></button>`;
-  }).join('') : '';
+  };
+  // (1.82.1) a free card sits in a wrapper with its own size handle (a button cannot hold another button)
+  const freeCard = id => `<div class="wfc" style="--gx:${cells[id].x};--gy:${cells[id].y};--ws:${cells[id].s || 1}">${card(id)}<button type="button" class="wrs" data-w="${id}" aria-label="Resize ${esc(W_META[id].name)} (Alt + Plus or Minus)" title="Drag to resize"></button></div>`;
+  $('#wCards').hidden = dock || !autoIds.length;
+  $('#wCards').classList.toggle('many', autoIds.length > 7);   // a column down the side holds two rows of cards when there are many
+  $('#wCards').style.setProperty('--n', autoIds.length <= 6 ? autoIds.length : Math.ceil(autoIds.length / 2));   // one row, or two even rows
+  setHtml($('#wCards'), autoIds.map(card).join(''));
+  $('#wFree').hidden = !freeIds.length;
+  setHtml($('#wFree'), freeIds.map(freeCard).join(''));
   if (!quiet || wOpen === 'worldclock') renderPanel();   // each minute: only World Clock's open panel changes (never one you type in)
   if (keep) $(`#${keep[0]} [data-w="${keep[1]}"]`)?.focus();
 }
@@ -1428,25 +1529,34 @@ function renderWidgets(quiet = false){
 function placePanel(){
   const p = $('#wPanel');
   if (p.hidden){ document.body.classList.remove('w-cover'); return; }
-  const anchor = document.body.dataset.wstyle === 'glance' ? $('#wCards') : $('#wDock');
-  if (!anchor || anchor.hidden) return;
-  const top = anchor.getBoundingClientRect().top, gap = 14;
-  p.style.top = 'auto';
-  p.style.bottom = Math.round(innerHeight - top + gap) + 'px';
-  p.style.maxHeight = Math.max(160, Math.min(560, Math.round(top - gap - 12))) + 'px';
-  const pt = p.getBoundingClientRect().top;
-  document.body.classList.toggle('w-cover', [$('#clock'), $('#wChips')].some(el => !el.hidden && el.getBoundingClientRect().bottom > pt - 8));
+  const glance = document.body.dataset.wstyle === 'glance', anchor = glance ? $('#wCards') : $('#wDock');
+  const open = glance ? document.querySelector('.wcard[aria-expanded="true"]') : null;
+  // above the row of cards or the dock; beside the cards (a side column, or a card with a place of its own): in the middle of the page
+  const above = !!anchor && !anchor.hidden && (!glance || (document.body.dataset.cardspos === 'bottom' && !(open && open.closest('#wFree'))) || innerWidth < 900);
+  p.dataset.where = above ? 'above' : 'middle';
+  if (above){
+    const top = anchor.getBoundingClientRect().top, gap = 14;
+    p.style.top = 'auto';
+    p.style.bottom = Math.round(innerHeight - top + gap) + 'px';
+    p.style.maxHeight = Math.max(160, Math.min(560, Math.round(top - gap - 12))) + 'px';
+  } else { p.style.top = ''; p.style.bottom = ''; p.style.maxHeight = ''; }
+  const pr = p.getBoundingClientRect();
+  document.body.classList.toggle('w-cover', [$('#clock'), $('#wChips')].some(el => { if (el.hidden) return false; const r = el.getBoundingClientRect(); return r.bottom > pr.top - 8 && r.top < pr.bottom + 8 && r.right > pr.left && r.left < pr.right; }));
 }
 addEventListener('resize', () => placePanel());
 function renderPanel(){
   const p = $('#wPanel');
   if (!wOpen){ if (!p.hidden){ p.hidden = true; } placePanel(); return; }
   const keep = document.activeElement && p.contains(document.activeElement) ? document.activeElement.id : '';
-  if (wOpen === 'pad' && !p.hidden && $('#wPad')) return;   // never redraw the pad while you type
+  if (wOpen === 'pad' && !p.hidden && $('#wPad')) return;
+  if (!mwForce && !p.hidden && p.dataset.shown === wOpen && p.contains(document.activeElement) && document.activeElement.matches('input, select')) return;   // (1.82.6) never redraw while you type or choose in Habit Streaks, Search or Converter   // never redraw the pad while you type
   p.hidden = false;
   p.dataset.shown = wOpen;
   $('#wPanelTitle').textContent = wOpen === 'note' && WD.info && pinnedBox().box && !pinnedBox().tab.enc ? pinnedBox().box.title : W_META[wOpen].name;
   $('#wBody').innerHTML = panelHTML(wOpen);
+  $('#wPanelIcon').innerHTML = svgI(W_META[wOpen].icon);   // (1.82.1) every panel: a picture, the name, a count
+  const due = $$('#wBody .wrow:not(.wev)').length;
+  $('#wPanelCount').hidden = !due; $('#wPanelCount').textContent = String(due);
   placePanel();
   if (keep && document.getElementById(keep)) document.getElementById(keep).focus();
 }
@@ -1462,7 +1572,8 @@ function panelHTML(id){
       return `<label class="wrow${late > 0 ? ' late' : ''}"><input type="checkbox" data-done="${esc(x.id)}" data-due="${esc(x.due)}"><span class="wr-n">${esc(x.name)}</span>${when ? `<span class="wr-t">${esc(when)}</span>` : ''}</label>`;
     }).join('');
     const evs = (WD.events || []).map(e => `<div class="wrow wev" style="--ec:${esc(e.cal.color)}"><span class="wr-n">${esc(e.s)}</span><span class="wr-t">${esc(e.t || 'All day')} · ${esc(e.cal.name)}</span></div>`).join('');
-    return `<div class="wlist">${rows || (evs ? '' : '<p class="wmsg">Nothing due today.</p>')}${evs ? '<p class="wmsg small">From Your Calendars</p>' + evs : ''}</div>
+    const rems = (WD.rem || []).map(x => `<a class="wrow${x.d < t ? ' late' : ''}" href="../info/#${encodeURIComponent(x.tab)}"><span class="wr-n">${esc(x.n)}</span><span class="wr-t">${x.d === t ? 'Reminder today' : 'Reminder · ' + esc(dShortW(x.d))}</span></a>`).join('');
+    return `<div class="wlist">${rows || (evs || rems ? '' : '<p class="wmsg">Nothing due today.</p>')}${rems ? '<p class="wmsg small">Reminders From Info</p>' + rems : ''}${evs ? '<p class="wmsg small">From Your Calendars</p>' + evs : ''}</div>
       <form class="wqa" id="wQaForm"><input type="text" id="wQa" maxlength="300" autocomplete="off" placeholder="+ Add a task, press Enter" aria-label="Quick Add" aria-describedby="wQaHint"></form>
       <p class="wmsg small" id="wQaHint">For example: Pay rent 5 Nov, or Netflix 649 monthly</p>${more('../tasks/', 'Open Tasks')}`;
   }
@@ -1539,7 +1650,7 @@ function panelHTML(id){
     if (!WD.pad) return '<p class="wmsg">Loading…</p>';
     return `<textarea id="wPad" rows="6" maxlength="20000" aria-label="Scratch Pad" placeholder="Type anything. It saves by itself.">${esc(WD.pad.text)}</textarea><p class="wmsg small" id="wPadState" aria-live="polite">Saves by itself</p>`;
   }
-  return '';
+  return mwPanel(id);
 }
 
 /* the month calendar: today, and the days that have a task (repeating tasks included) */
@@ -1576,6 +1687,203 @@ function calendarHTML(){
     <div class="wcal" role="grid" aria-label="${esc(title)}">${cells}</div>${WD.tasksErr ? `<p class="wmsg small">${esc(WD.tasksErr)}</p>` : ''}<a class="wmore" href="../tasks/">Open Tasks</a>`;
 }
 
+/* ======================================================================
+   SIX MORE WIDGETS (1.82.6)
+   Most Used Links, Focus Timer, Habit Streaks, Search, Year Progress and Converter.
+   Most Used Links reads Links from this site. Focus Timer and Habit Streaks keep their data in this browser only (like Recent Links).
+   Search opens a search site only when you press Enter. Year Progress and Converter work out everything on the page itself.
+   ====================================================================== */
+/** @type {Record<string, [string, string]>} */
+const MW_ENGINES = { ddg:['DuckDuckGo', 'https://duckduckgo.com/?q='], wiki:['Wikipedia', 'https://en.wikipedia.org/w/index.php?search='], yt:['YouTube', 'https://www.youtube.com/results?search_query='], maps:['OpenStreetMap', 'https://www.openstreetmap.org/search?query='] };
+/** @type {Record<string, [string, number]>} */
+const MW_FOCUS = { focus:['Focus', 25], short:['Short Break', 5], long:['Long Break', 15] };
+/** @type {Record<string, Record<string, [string, number]>>} */
+const MW_UNITS = {   // every unit is its size in the first one of its group (a temperature is worked out on its own)
+  Length: { m:['Meters', 1], km:['Kilometers', 1000], cm:['Centimeters', 0.01], mm:['Millimeters', 0.001], mi:['Miles', 1609.344], yd:['Yards', 0.9144], ft:['Feet', 0.3048], in:['Inches', 0.0254] },
+  Weight: { kg:['Kilograms', 1], g:['Grams', 0.001], mg:['Milligrams', 0.000001], lb:['Pounds', 0.45359237], oz:['Ounces', 0.028349523125] },
+  Temperature: { c:['Celsius', 0], f:['Fahrenheit', 0], k:['Kelvin', 0] },
+  Volume: { l:['Liters', 1], ml:['Milliliters', 0.001], gal:['US Gallons', 3.785411784], cup:['US Cups', 0.2365882365], floz:['US Fluid Ounces', 0.0295735295625] },
+  Speed: { kmh:['Kilometers per Hour', 1], mph:['Miles per Hour', 1.609344], ms:['Meters per Second', 3.6], kn:['Knots', 1.852] },
+};
+let mwForce = false;   // true: draw the open panel even while you are typing in it
+const mwLoad = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch { return d; } };
+const mwSave = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked: it just won't be remembered */ } };
+
+/* ---------- Most Used Links: what you opened most in Links (never from a locked tab) ---------- */
+async function loadMost(){
+  try {
+    const j = await siteJSON('../links/api.php'), vis = j.visits || {}, seen = new Set(), all = [];
+    if (j.auth && j.data) for (const t of j.data.tabs || []) if (!t.encrypted) for (const c of t.categories || []) for (const l of c.links || []){
+      if (!l || l.divider || !l.url || !/^https?:/i.test(l.url) || seen.has(l.url) || !(vis[l.url] | 0)) continue;
+      seen.add(l.url); all.push({ u:l.url, n:String(l.title || l.url).slice(0, 80), c:vis[l.url] | 0 });
+    }
+    WD.most = all.sort((a, b) => b.c - a.c).slice(0, 6); WD.mostErr = '';
+  } catch (e){ WD.mostErr = e.message; }
+  renderWidgets();
+}
+
+/* ---------- Focus Timer ---------- */
+const focusState = () => { const s = mwLoad('hub-focus', null); return s && MW_FOCUS[s.mode] ? s : { mode:'focus', end:0, left:MW_FOCUS.focus[1] * 60000, done:{} }; };
+let focusT = 0;
+const focusLeft = s => s.end ? Math.max(0, s.end - Date.now()) : s.left;
+const clockMS = ms => { const t = Math.ceil(ms / 1000); return pad2(Math.floor(t / 60)) + ':' + pad2(t % 60); };
+function focusTick(){
+  const s = focusState(), left = focusLeft(s);
+  if (s.end && left <= 0){
+    const t = siteToday(); s.done = { [t]:(s.done[t] | 0) + (s.mode === 'focus' ? 1 : 0) };
+    s.end = 0; s.left = MW_FOCUS[s.mode][1] * 60000; mwSave('hub-focus', s);
+    toast(s.mode === 'focus' ? 'Focus time is over. Take a break.' : 'Break is over.');
+    clearInterval(focusT); focusT = 0; renderWidgets(); return;
+  }
+  const txt = clockMS(left);
+  document.querySelectorAll('[data-w="focus"] .wc-big, #wFocusT').forEach(el => { if (el.textContent !== txt) el.textContent = txt; });
+}
+function focusResume(){ clearInterval(focusT); focusT = 0; if (focusState().end){ focusT = setInterval(focusTick, 500); focusTick(); } }
+function focusAct(a, mode){
+  const s = focusState();
+  if (a === 'mode'){ s.mode = mode; s.end = 0; s.left = MW_FOCUS[mode][1] * 60000; }
+  if (a === 'start'){ s.end = Date.now() + (s.left > 0 ? s.left : MW_FOCUS[s.mode][1] * 60000); }
+  if (a === 'pause'){ s.left = focusLeft(s); s.end = 0; }
+  if (a === 'reset'){ s.end = 0; s.left = MW_FOCUS[s.mode][1] * 60000; }
+  mwSave('hub-focus', s); focusResume(); renderWidgets();
+}
+
+/* ---------- Habit Streaks ---------- */
+const habits = () => (mwLoad('hub-habits', []) || []).filter(h => h && typeof h.n === 'string' && Array.isArray(h.d)).slice(0, 8);
+function habitStreak(h, t){   // days in a row, counted up to today (or yesterday while today is still open)
+  const d = new Set(h.d); let n = 0, c = d.has(t) ? t : dStr(new Date(+dParse(t) - 86400000));
+  while (d.has(c) && n < 1000){ n++; const p = dParse(c); p.setDate(p.getDate() - 1); c = dStr(p); }
+  return n;
+}
+function habitToggle(id){
+  const l = habits(), h = l.find(x => x.id === id), t = siteToday(); if (!h) return;
+  h.d = h.d.includes(t) ? h.d.filter(x => x !== t) : [...h.d, t].sort().slice(-400);
+  mwSave('hub-habits', l); renderWidgets();
+}
+
+/* ---------- Year Progress ---------- */
+function yearNow(){
+  const t = siteToday(), d = dParse(t), y = d.getFullYear(), start = new Date(y, 0, 1), len = Math.round((+new Date(y + 1, 0, 1) - +start) / 86400000);
+  const day = Math.round((+d - +start) / 86400000) + 1, mlen = new Date(y, d.getMonth() + 1, 0).getDate(), wd = (d.getDay() + (WD.set.week === 'mon' ? 6 : 0)) % 7;
+  return { y, day, len, left:len - day, pct:Math.floor(day / len * 100), mon:d.toLocaleDateString(undefined, { month:'long' }), md:d.getDate(), mlen, wd:wd + 1 };
+}
+
+/* ---------- Converter ---------- */
+const cv = { cat:'Length', from:'km', to:'mi', val:'1' };
+function convert(cat, from, to, v){
+  if (cat === 'Temperature'){
+    const c = from === 'c' ? v : from === 'f' ? (v - 32) * 5 / 9 : v - 273.15;
+    return to === 'c' ? c : to === 'f' ? c * 9 / 5 + 32 : c + 273.15;
+  }
+  return v * MW_UNITS[cat][from][1] / MW_UNITS[cat][to][1];
+}
+function convertText(){
+  const v = parseFloat(String(cv.val).replace(',', '.'));
+  if (!isFinite(v)) return '';
+  const r = convert(cv.cat, cv.from, cv.to, v);
+  return new Intl.NumberFormat(undefined, { maximumSignificantDigits:8 }).format(r) + ' ' + MW_UNITS[cv.cat][cv.to][0];
+}
+
+/* ---------- the cards and the panels ---------- */
+function mwSummary(id){
+  if (id === 'most'){
+    if (WD.mostErr) return { small:WD.mostErr };
+    if (!WD.most) return { small:'…' };
+    return { small: WD.most.length ? WD.most.slice(0, 3).map(x => x.n).join(' · ') : 'Open links in Links and your favorites show up here' };
+  }
+  if (id === 'focus'){
+    const s = focusState(), left = focusLeft(s), n = s.done[siteToday()] | 0;
+    return { big:clockMS(left), small:MW_FOCUS[s.mode][0] + (s.end ? ' · running' : left < MW_FOCUS[s.mode][1] * 60000 ? ' · paused' : '') + (n ? ' · ' + plural(n, 'session', 'sessions') + ' today' : '') };
+  }
+  if (id === 'habits'){
+    const l = habits(), t = siteToday();
+    if (!l.length) return { small:'Add a habit and tick it off each day' };
+    const done = l.filter(h => h.d.includes(t)).length, best = l.map(h => [habitStreak(h, t), h.n]).sort((a, b) => b[0] - a[0])[0];
+    return { big:done + ' of ' + l.length, small:best[0] ? best[1] + ': ' + plural(best[0], 'day', 'days') + ' in a row' : 'Done today', alert:done < l.length ? '' : 'All done' };
+  }
+  if (id === 'search') return { small:'Type and press Enter' };
+  if (id === 'year'){ const y = yearNow(); return { big:y.pct + '%', small:'Day ' + y.day + ' of ' + y.len + ' · ' + plural(y.left, 'day', 'days') + ' left' }; }
+  if (id === 'convert') return { small:'Length, weight, temperature, volume and speed' };
+  return {};
+}
+function mwPanel(id){
+  if (id === 'most'){
+    const more = '<a class="wmore" href="../links/">Open Links</a>';
+    if (WD.mostErr) return `<p class="wmsg">${esc(WD.mostErr)}</p>`;
+    if (!WD.most) return '<p class="wmsg">Loading…</p>';
+    if (!WD.most.length) return '<p class="wmsg">Open links in Links and the ones you use most show up here.</p>' + more;
+    return `<div class="wlist">${WD.most.map(x => `<a class="wrow" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span class="wr-n">${esc(x.n)}</span><span class="wr-t">${plural(x.c, 'visit', 'visits')}</span></a>`).join('')}</div>${more}`;
+  }
+  if (id === 'focus'){
+    const s = focusState(), run = !!s.end, n = s.done[siteToday()] | 0;
+    return `<p class="wfocus" id="wFocusT" role="timer" aria-label="Time left">${clockMS(focusLeft(s))}</p>
+      <div class="wseg" role="group" aria-label="Timer Length">${Object.entries(MW_FOCUS).map(([k, m]) => `<button type="button" class="wbtn${k === s.mode ? ' on' : ''}" data-fmode="${k}" aria-pressed="${k === s.mode}">${m[0]} ${m[1]}</button>`).join('')}</div>
+      <div class="wseg"><button type="button" class="wbtn on" data-fact="${run ? 'pause' : 'start'}" id="wFocusGo">${run ? 'Pause' : 'Start'}</button><button type="button" class="wbtn" data-fact="reset">Reset</button></div>
+      <p class="wmsg small">${n ? plural(n, 'focus session', 'focus sessions') + ' finished today. ' : ''}Kept in this browser only.</p>`;
+  }
+  if (id === 'habits'){
+    const l = habits(), t = siteToday();
+    return `<div class="wlist">${l.map(h => { const on = h.d.includes(t), n = habitStreak(h, t);
+      return `<div class="wrow whab${on ? ' on' : ''}"><button type="button" class="wtick" data-hab="${esc(h.id)}" aria-pressed="${on}" aria-label="${esc(h.n)}: done today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><span class="wr-n">${esc(h.n)}</span><span class="wr-t">${plural(n, 'day', 'days')}</span><button type="button" class="wx" data-habdel="${esc(h.id)}" aria-label="Remove ${esc(h.n)}">×</button></div>`; }).join('')}</div>
+      ${l.length ? '' : '<p class="wmsg">Add a habit, then tick it off each day to build a streak.</p>'}
+      ${l.length < 8 ? `<form class="wqa" id="wHabForm"><input type="text" id="wHab" maxlength="40" autocomplete="off" placeholder="+ Add a habit, press Enter" aria-label="New Habit"></form>` : '<p class="wmsg small">Eight habits is the most.</p>'}
+      <p class="wmsg small">Kept in this browser only.</p>`;
+  }
+  if (id === 'search'){
+    const e = mwLoad('hub-search-engine', 'ddg');
+    return `<form class="wqa wsearch" id="wSearchForm"><input type="search" id="wSq" maxlength="200" autocomplete="off" placeholder="Search and press Enter" aria-label="Search"><select id="wSe" aria-label="Search With">${Object.entries(MW_ENGINES).map(([k, v]) => `<option value="${k}"${k === e ? ' selected' : ''}>${v[0]}</option>`).join('')}</select></form>
+      <p class="wmsg small">Nothing is sent until you press Enter. The search opens in a new tab.</p>`;
+  }
+  if (id === 'year'){
+    const y = yearNow(), bar = (label, a, b, note) => `<div class="wbarr"><span class="wz-n">${label}<small>${note}</small></span><div class="wbar" role="img" aria-label="${label}: ${Math.floor(a / b * 100)} percent"><i style="width:${Math.min(100, a / b * 100).toFixed(1)}%"></i></div><b>${Math.floor(a / b * 100)}%</b></div>`;
+    return `<div class="wbars">${bar(String(y.y), y.day, y.len, 'Day ' + y.day + ' of ' + y.len + ' · ' + plural(y.left, 'day', 'days') + ' left')}${bar(esc(y.mon), y.md, y.mlen, 'Day ' + y.md + ' of ' + y.mlen)}${bar('This Week', y.wd, 7, 'Day ' + y.wd + ' of 7')}</div>`;
+  }
+  if (id === 'convert'){
+    const u = MW_UNITS[cv.cat], opt = sel => Object.entries(u).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${v[0]}</option>`).join('');
+    return `<div class="wcv"><select id="wCvCat" aria-label="What to Convert">${Object.keys(MW_UNITS).map(c => `<option${c === cv.cat ? ' selected' : ''}>${c}</option>`).join('')}</select>
+      <input type="text" id="wCvVal" inputmode="decimal" autocomplete="off" value="${esc(cv.val)}" aria-label="Amount">
+      <select id="wCvFrom" aria-label="From">${opt(cv.from)}</select><select id="wCvTo" aria-label="To">${opt(cv.to)}</select></div>
+      <p class="wcvout" id="wCvOut" aria-live="polite">${esc(convertText())}</p><p class="wmsg small">Worked out on this page. Nothing is sent anywhere.</p>`;
+  }
+  return '';
+}
+
+/* ---------- what you press and type ---------- */
+$('#wBody').addEventListener('click', e => {
+  const t = /** @type {HTMLElement} */ (e.target), b = /** @type {HTMLElement | null} */ (t.closest('[data-fmode],[data-fact],[data-hab],[data-habdel]'));
+  if (!b) return;
+  if (b.dataset.fmode) focusAct('mode', b.dataset.fmode);
+  else if (b.dataset.fact) focusAct(b.dataset.fact);
+  else if (b.dataset.hab){ habitToggle(b.dataset.hab); $(`[data-hab="${b.dataset.hab}"]`)?.focus(); }
+  else if (b.dataset.habdel){ mwSave('hub-habits', habits().filter(h => h.id !== b.dataset.habdel)); renderWidgets(); $('#wHab')?.focus(); }
+});
+$('#wBody').addEventListener('submit', e => {
+  const f = /** @type {HTMLElement} */ (e.target);
+  if (f.id === 'wHabForm'){
+    e.preventDefault();
+    const inp = $('#wHab'), n = inp.value.trim().slice(0, 40), l = habits();
+    if (!n || l.length >= 8) return;
+    l.push({ id:Date.now().toString(36), n, d:[] }); mwSave('hub-habits', l);
+    mwForce = true; renderWidgets(); mwForce = false; $('#wHab')?.focus();
+  }
+  if (f.id === 'wSearchForm'){
+    e.preventDefault();
+    const q = $('#wSq').value.trim(), k = $('#wSe').value; if (!q || !MW_ENGINES[k]) return;
+    mwSave('hub-search-engine', k);
+    window.open(MW_ENGINES[k][1] + encodeURIComponent(q), '_blank', 'noopener,noreferrer');
+  }
+});
+$('#wBody').addEventListener('input', e => {
+  if (!e.target.id || !e.target.id.startsWith('wCv')) return;
+  cv.val = $('#wCvVal').value; $('#wCvOut').textContent = convertText();
+});
+$('#wBody').addEventListener('change', e => {
+  const id = e.target.id; if (!id || !id.startsWith('wCv')) return;
+  if (id === 'wCvCat'){ cv.cat = e.target.value; const k = Object.keys(MW_UNITS[cv.cat]); cv.from = k[0]; cv.to = k[1] || k[0]; mwForce = true; renderPanel(); mwForce = false; $('#wCvCat').focus(); return; }
+  if (id === 'wCvFrom') cv.from = e.target.value;
+  if (id === 'wCvTo') cv.to = e.target.value;
+  $('#wCvOut').textContent = convertText();
+});
 /* ---------- opening, closing and acting ---------- */
 function openWidget(id){
   wOpen = wOpen === id ? '' : id;
@@ -1584,7 +1892,7 @@ function openWidget(id){
   if (wOpen === 'note' && !WD.info && WCFG.note.box) loadInfo();
   if (wOpen === 'tools') loadTools();   // a tool you opened since Home loaded
   renderWidgets();
-  if (wOpen) ($('#wQa') || $('#wPad') || $('#wClose')).focus();
+  if (wOpen) ($('#wQa') || $('#wPad') || $('#wSq') || $('#wHab') || $('#wCvVal') || $('#wClose')).focus();
 }
 function closeWidget(){
   if (!wOpen) return;
@@ -1653,11 +1961,207 @@ addEventListener('pagehide', () => savePad(true));
 /* logged in or out after the page loaded (Edit, Log Out, or another tab) */
 function setWidgets(cfg){
   WCFG = cfg || null;
-  if (!WCFG){ Object.assign(WD, { tasks:null, tasksErr:'', set:{}, info:null, infoErr:'', tools:null, pad:null, padErr:'', weather:null, weatherErr:'' }); wOpen = ''; }
+  if (!WCFG){ Object.assign(WD, { tasks:null, tasksErr:'', set:{}, info:null, infoErr:'', tools:null, pad:null, padErr:'', weather:null, weatherErr:'', most:null, mostErr:'', rem:[] }); wOpen = ''; }
   renderWidgets();
   loadWidgets();
 }
 
+/* ---------- (1.82.1) the page grid: put the clock and every widget where you like ----------
+   The page has an invisible grid of 24 columns by 16 rows. Drag a card (or the clock by its handle) and it snaps to a cell; the grid shows
+   while you drag. A widget with a place of its own is saved like any Widgets setting; the others keep the usual layout (Widgets > Layout).
+   Alt + arrow keys move the focused card or clock handle by one cell. Under 900 px wide the usual layout is always used. */
+const GRID_COLS = 24, GRID_ROWS = 16;
+const freeOk = () => innerWidth >= 900;
+let mv = /** @type {any} */ (null), justDragged = false, kb = false;   // kb: Move mode from the keyboard
+function say(/** @type {string} */ msg){
+  let l = document.getElementById('wLive');
+  if (!l){ l = document.createElement('div'); l.id = 'wLive'; l.className = 'sr'; l.setAttribute('role', 'status'); document.body.append(l); }
+  l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 30);
+}
+document.addEventListener('focusin', e => { if (kb && !(/** @type {Element} */ (e.target)).closest('.pgrip, .crs, .wcard[data-w]')) kb = false; });
+const clampN = (/** @type {number} */ n, /** @type {number} */ lo, /** @type {number} */ hi) => Math.max(lo, Math.min(hi, n));
+const cellFromRect = (/** @type {number} */ left, /** @type {number} */ top) => ({ x: clampN(Math.round(left / (innerWidth / GRID_COLS)), 0, GRID_COLS - 1), y: clampN(Math.round(top / (innerHeight / GRID_ROWS)), 0, GRID_ROWS - 1) });
+const cellFromPoint = (/** @type {number} */ x, /** @type {number} */ y) => ({ x: clampN(Math.floor(x / (innerWidth / GRID_COLS)), 0, GRID_COLS - 1), y: clampN(Math.floor(y / (innerHeight / GRID_ROWS)), 0, GRID_ROWS - 1) });
+async function savePlace(/** @type {(w: any) => void} */ change, /** @type {boolean} */ undo = true){
+  const wasEditing = editing;
+  try { if (!ADMIN) ADMIN = await api('admin_data'); } catch (err){ toast(err.message, true); return; }   // outside Edit the full settings are not loaded yet
+  const before = JSON.stringify(ADMIN.widgets), posBefore = JSON.stringify(ADMIN.widgets.pos || { clock:null, cards:{} });
+  ADMIN.widgets.pos = ADMIN.widgets.pos || { clock:null, cards:{} };
+  change(ADMIN.widgets);
+  if (JSON.stringify(ADMIN.widgets) !== before){
+    try {
+      await saveAll(''); setWidgets(ADMIN.widgets);
+      const H = /** @type {any} */ (window).HUB;   // (1.82.3) Moved, with Undo for a few seconds
+      if (undo && H && H.undo) H.undo('Moved', () => savePlace(w => { w.pos = JSON.parse(posBefore); }, false)); else toast('Saved');
+    } catch (err){ ADMIN.widgets = JSON.parse(before); setWidgets(ADMIN.widgets); toast(err.message, true); }
+  }
+  if (!wasEditing) ADMIN = null;
+}
+// (1.82.3) a piece dropped on another card or the clock goes to the nearest free cell instead
+function clearCell(/** @type {any} */ d){
+  const others = [...document.querySelectorAll('.wcard:not(.wdim):not(.wghost), #clock:not(.wdim):not(.wghost)')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+  const at = (/** @type {{x:number,y:number}} */ c) => d.kind === 'card' ? { x:Math.min(c.x * innerWidth / GRID_COLS, innerWidth - 236 * d.s), y:Math.min(c.y * innerHeight / GRID_ROWS, innerHeight - 100 * d.s) } : { x:(c.x + .5) * innerWidth / GRID_COLS - d.w / 2, y:(c.y + .5) * innerHeight / GRID_ROWS - d.h / 2 };
+  const fits = (/** @type {{x:number,y:number}} */ c) => { const p = at(c); return p.x >= 0 && p.y >= 0 && p.x + d.w <= innerWidth && p.y + d.h <= innerHeight && !others.some(r => p.x < r.right + 6 && p.x + d.w + 6 > r.left && p.y < r.bottom + 6 && p.y + d.h + 6 > r.top); };
+  if (fits(d.cell)) return;
+  let best = null, bd = 1e9;
+  for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++){
+    const c = { x:d.cell.x + dx, y:d.cell.y + dy }, dist = dx * dx + dy * dy;
+    if (dist < bd && c.x >= 0 && c.y >= 0 && c.x < GRID_COLS && c.y < GRID_ROWS && fits(c)){ best = c; bd = dist; }
+  }
+  if (best) d.cell = best;
+}
+function gridShow(/** @type {{x:number,y:number,w:number,h:number} | null} */ box){
+  let g = document.getElementById('mvGrid');
+  if (!g){ g = document.createElement('div'); g.id = 'mvGrid'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<i></i>'; document.body.append(g); }
+  g.hidden = !box; if (!box) return;
+  const c = /** @type {HTMLElement} */ (g.firstElementChild);
+  c.style.cssText = `left:${box.x}px;top:${box.y}px;width:${box.w}px;height:${box.h}px`;
+}
+// (1.82.3) guide lines: when the target lines up with the edge or middle of another piece, a thin line shows it
+function guideShow(/** @type {{x:number,y:number,w:number,h:number}} */ b, /** @type {DOMRect[]} */ others){
+  const g = document.getElementById('mvGrid'); if (!g) return;
+  g.querySelectorAll('.gl').forEach(n => n.remove());
+  const xs = [b.x, b.x + b.w / 2, b.x + b.w], ys = [b.y, b.y + b.h / 2, b.y + b.h];
+  let vx = null, hy = null;
+  for (const r of others){
+    for (const a of xs) for (const c of [r.left, r.left + r.width / 2, r.right]) if (vx === null && Math.abs(a - c) < 3) vx = c;
+    for (const a of ys) for (const c of [r.top, r.top + r.height / 2, r.bottom]) if (hy === null && Math.abs(a - c) < 3) hy = c;
+  }
+  if (vx !== null){ const l = document.createElement('i'); l.className = 'gl gv'; l.style.left = vx + 'px'; g.append(l); }
+  if (hy !== null){ const l = document.createElement('i'); l.className = 'gl gh'; l.style.top = hy + 'px'; g.append(l); }
+}
+function moveBegin(/** @type {PointerEvent} */ e, /** @type {HTMLElement} */ el, /** @type {string} */ kind, /** @type {string} */ id){
+  const r = el.getBoundingClientRect();
+  mv = { s:kind === 'clock' ? (document.body.classList.contains('clock-free') ? Number(getComputedStyle(document.body).getPropertyValue('--cs')) || 1 : 1) : Number(getComputedStyle(el).getPropertyValue('--ws')) || 1, kind, id, el, sx:e.clientX, sy:e.clientY, ox:e.clientX - r.left, oy:e.clientY - r.top, w:r.width, h:r.height, started:false, cell:null, ghost:null, pid:e.pointerId, raf:0, px:e.clientX, py:e.clientY };
+}
+// the piece in your hand follows the pointer by transform (no layout work), lifts a little, and glides into its cell when you let go
+const lift = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ k) => `translate3d(${x}px,${y}px,0) scale(${mv.s * k})`;
+function moveStart(){
+  mv.started = true; document.body.classList.add('moving');
+  const r = mv.el.getBoundingClientRect(), g = /** @type {HTMLElement} */ (mv.el.cloneNode(true));
+  g.querySelectorAll('[id]').forEach(n => n.removeAttribute('id')); g.querySelectorAll('.pgrip, .crs').forEach(n => n.remove()); g.removeAttribute('id'); g.removeAttribute('data-w');
+  g.classList.add('wghost'); g.style.cssText = `position:fixed;left:0;top:0;right:auto;bottom:auto;width:${mv.w / mv.s}px;margin:0;z-index:11;pointer-events:none;transform-origin:0 0;will-change:transform;transform:${lift(r.left, r.top, 1)}`;
+  document.body.append(g); mv.ghost = g; mv.el.classList.add('wdim');
+  mv.others = [...document.querySelectorAll('.wcard:not(.wdim):not(.wghost), #clock:not(.wdim):not(.wghost)')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+  requestAnimationFrame(() => { if (mv && mv.ghost === g) g.classList.add('wlift'); });
+}
+function movePoint(/** @type {number} */ x, /** @type {number} */ y){
+  mv.px = x; mv.py = y;
+  if (mv.raf) return;   // once a frame is enough
+  mv.raf = requestAnimationFrame(() => { if (mv){ mv.raf = 0; moveFrame(mv); } });
+}
+function moveFrame(/** @type {any} */ d){
+  const left = clampN(d.px - d.ox, 0, innerWidth - d.w), top = clampN(d.py - d.oy, 0, innerHeight - d.h);
+  if (d.ghost) d.ghost.style.transform = `translate3d(${left}px,${top}px,0) scale(${d.s * 1.03})`;
+  if (d.kind === 'card'){
+    d.cell = cellFromRect(left, top); const bx = { x:d.cell.x * innerWidth / GRID_COLS, y:d.cell.y * innerHeight / GRID_ROWS, w:d.w, h:d.h }; gridShow(bx); guideShow(bx, d.others || []);
+  } else {
+    d.cell = cellFromPoint(left + d.w / 2, top + d.h / 2);
+    const bx = { x:(d.cell.x + .5) * innerWidth / GRID_COLS - d.w / 2, y:(d.cell.y + .5) * innerHeight / GRID_ROWS - d.h / 2, w:d.w, h:d.h }; gridShow(bx); guideShow(bx, d.others || []);
+  }
+}
+function moveEnd(/** @type {boolean} */ commit){
+  if (!mv) return;
+  const d = mv; mv = null; cancelAnimationFrame(d.raf);
+  if (!d.started) return;
+  if (commit){ moveFrame(d); if (d.cell) clearCell(d); }   // the last pointer position counts, even if no frame was drawn for it
+  document.body.classList.remove('moving'); gridShow(null);
+  justDragged = true; setTimeout(() => { justDragged = false; }, 0);   // the click that ends a drag must not open the widget
+  const done = () => { d.ghost?.remove(); d.el.classList.remove('wdim'); };
+  if (!commit || !d.cell){ done(); return; }
+  // glide the piece onto its cell, keep it there until the saved page is drawn, then hand over
+  const c = d.cell, g = d.ghost;
+  const tx = d.kind === 'card' ? Math.min(c.x * innerWidth / GRID_COLS, innerWidth - 236 * d.s) : (c.x + .5) * innerWidth / GRID_COLS - d.w / 2, ty = d.kind === 'card' ? Math.min(c.y * innerHeight / GRID_ROWS, innerHeight - 100 * d.s) : (c.y + .5) * innerHeight / GRID_ROWS - d.h / 2;
+  if (g){ g.classList.remove('wlift'); g.classList.add('wdrop'); g.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${d.s})`; }
+  const t0 = Date.now();
+  savePlace(w => { if (d.kind === 'clock') w.pos.clock = c; else w.pos.cards[d.id] = Object.assign({}, c, d.s && d.s !== 1 ? { s:d.s } : {}); }).then(() => { setTimeout(done, Math.max(0, 200 - (Date.now() - t0))); });
+}
+document.addEventListener('pointerdown', e => {
+  const t = /** @type {Element} */ (e.target); if (!WCFG || e.button || editing || !freeOk() || !t.closest) return;
+  const grip = /** @type {HTMLElement | null} */ (t.closest('.pgrip')), card = /** @type {HTMLElement | null} */ (t.closest('.wcard[data-w]'));
+  if (grip){ e.preventDefault(); moveBegin(e, /** @type {HTMLElement} */ (document.getElementById('clock')), 'clock', ''); moveStart(); movePoint(e.clientX, e.clientY); }
+  else if (card) moveBegin(e, card, 'card', card.dataset.w || '');
+  if (mv){ try { (grip || card)?.setPointerCapture(e.pointerId); } catch { /* the page still follows the pointer */ } }
+});
+document.addEventListener('pointermove', e => {
+  if (!mv || e.pointerId !== mv.pid) return;
+  if (!mv.started){ if (Math.hypot(e.clientX - mv.sx, e.clientY - mv.sy) < 7) return; moveStart(); }
+  movePoint(e.clientX, e.clientY);
+});
+document.addEventListener('pointerup', () => moveEnd(true));
+document.addEventListener('pointercancel', () => moveEnd(false));
+document.addEventListener('click', e => { if (justDragged){ e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+document.addEventListener('keydown', e => {
+  const t = /** @type {Element} */ (e.target);
+  if (mv && mv.started && e.key === 'Escape'){ moveEnd(false); return; }
+  if (!WCFG || editing || !freeOk() || !t.closest) return;
+  // (1.82.3) M on a focused card or the clock handle starts Move mode: arrows move it, Plus and Minus resize it, Enter or Escape puts it down
+  const onPiece = !!t.closest('.pgrip, .crs, .wcard[data-w]');
+  if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'm' && onPiece){ e.preventDefault(); kb = !kb; say(kb ? 'Move mode. Arrow keys move, Plus and Minus resize, Enter puts it down.' : 'Placed.'); return; }
+  if (kb && (e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); e.stopPropagation(); kb = false; say('Placed.'); return; }
+  if (!(e.altKey || (kb && onPiece)) || !e.key.startsWith('Arrow')) return;
+  const grip = t.closest('.pgrip'), card = /** @type {HTMLElement | null} */ (t.closest('.wcard[data-w]'));
+  if (!grip && !card) return;
+  e.preventDefault();
+  const id = card ? card.dataset.w || '' : '', pos = WCFG.pos || { clock:null, cards:{} };
+  let cur = card ? pos.cards[id] : pos.clock;
+  if (!cur){ const r = /** @type {HTMLElement} */ (card || document.getElementById('clock')).getBoundingClientRect(); cur = card ? cellFromRect(r.left, r.top) : cellFromPoint(r.left + r.width / 2, r.top + r.height / 2); }
+  const dx = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, dy = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+  const to = { x:clampN(cur.x + dx, 0, GRID_COLS - 1), y:clampN(cur.y + dy, 0, GRID_ROWS - 1) };
+  savePlace(w => { if (card) w.pos.cards[id] = Object.assign({}, to, cur.s ? { s:cur.s } : {}); else w.pos.clock = to; }).then(() => { const sel = card ? `.wcard[data-w="${id}"]` : '.pgrip'; /** @type {HTMLElement | null} */ (document.querySelector(sel))?.focus(); });
+});
+// when the window crosses 900 px the usual layout (narrow) or the free places (wide) are drawn
+let wasFree = freeOk();
+addEventListener('resize', () => { const f = freeOk(); if (f !== wasFree){ wasFree = f; if (WCFG) renderWidgets(true); else renderClock(); } });
+
+/* ---------- (1.82.1) resize: a card from 0.7 to 2 times, the clock from 0.5 to 2.5 times, in steps of 0.05 ---------- */
+const SCALE_LIM = { card:[0.7, 2], clock:[0.5, 2.5] };
+const snap05 = (/** @type {number} */ n, /** @type {number[]} */ lim) => clampN(Math.round(n / 0.05) * 0.05, lim[0], lim[1]);
+let rz = /** @type {any} */ (null);
+document.addEventListener('pointerdown', e => {
+  const t = /** @type {Element} */ (e.target); if (!WCFG || e.button || editing || !freeOk() || !t.closest) return;
+  const h = /** @type {HTMLElement | null} */ (t.closest('.wrs, .crs')); if (!h) return;
+  e.preventDefault(); e.stopPropagation();
+  const clock = h.classList.contains('crs'), box = /** @type {HTMLElement} */ (clock ? document.getElementById('clock') : h.closest('.wfc')), r = box.getBoundingClientRect();
+  const s0 = clock ? Number(getComputedStyle(document.body).getPropertyValue('--cs')) || 1 : Number(getComputedStyle(box).getPropertyValue('--ws')) || 1;
+  rz = { clock, box, id:h.dataset.w || '', s0, s:s0, pid:e.pointerId, ox:clock ? r.left + r.width / 2 : r.left, oy:clock ? r.top + r.height / 2 : r.top, d0:clock ? Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) : Math.max(8, e.clientX - r.left) };
+  document.body.classList.add('moving'); try { h.setPointerCapture(e.pointerId); } catch { /* the page still follows the pointer */ }
+}, true);
+document.addEventListener('pointermove', e => {
+  if (!rz || e.pointerId !== rz.pid) return;
+  const d = rz.clock ? Math.hypot(e.clientX - rz.ox, e.clientY - rz.oy) : Math.max(8, e.clientX - rz.ox);
+  rz.s = snap05(rz.s0 * d / Math.max(8, rz.d0), rz.clock ? SCALE_LIM.clock : SCALE_LIM.card);
+  if (rz.clock){ document.body.classList.add('clock-free'); document.body.style.setProperty('--cs', String(rz.s)); } else rz.box.style.setProperty('--ws', String(rz.s));
+});
+function resizeEnd(/** @type {boolean} */ commit){
+  if (!rz) return; const d = rz; rz = null; document.body.classList.remove('moving'); justDragged = true; setTimeout(() => { justDragged = false; }, 0);
+  if (!commit || d.s === d.s0) { if (d.clock && !(WCFG && WCFG.pos && WCFG.pos.clock) && !PUB.clockCell) renderClock(); return; }
+  scaleSave(d.clock, d.id, d.s);
+}
+let keySaveT = /** @type {any} */ (0);
+function scaleSave(/** @type {boolean} */ clock, /** @type {string} */ id, /** @type {number} */ s){
+  const sv = s === 1 ? undefined : s;
+  return savePlace(w => {
+    if (clock){ if (!w.pos.clock){ const r = /** @type {HTMLElement} */ (document.getElementById('clock')).getBoundingClientRect(); w.pos.clock = cellFromPoint(r.left + r.width / 2, r.top + r.height / 2); } w.pos.clockScale = s; }
+    else if (w.pos.cards[id]){ const c = Object.assign({}, w.pos.cards[id]); if (sv) c.s = sv; else delete c.s; w.pos.cards[id] = c; }
+  });
+}
+document.addEventListener('pointerup', () => resizeEnd(true));
+document.addEventListener('pointercancel', () => resizeEnd(false));
+document.addEventListener('keydown', e => {
+  const t = /** @type {Element} */ (e.target);
+  if (!WCFG || editing || !freeOk() || !(e.altKey || kb) || !['+', '=', '-', '_'].includes(e.key) || !t.closest) return;
+  const clock = !!t.closest('.pgrip, .crs'), card = /** @type {HTMLElement | null} */ (t.closest('.wfc'));
+  if (!clock && !card) return;
+  e.preventDefault();
+  const cur = clock ? Number(getComputedStyle(document.body).getPropertyValue('--cs')) || 1 : Number(getComputedStyle(/** @type {HTMLElement} */ (card)).getPropertyValue('--ws')) || 1;
+  const to = snap05(cur + (e.key === '-' || e.key === '_' ? -0.05 : 0.05), clock ? SCALE_LIM.clock : SCALE_LIM.card);
+  if (to === cur) return;
+  const id = card ? card.querySelector('.wcard')?.getAttribute('data-w') || '' : '';
+  if (clock) document.body.style.setProperty('--cs', String(to)); else /** @type {HTMLElement} */ (card).style.setProperty('--ws', String(to));   // seen at once
+  clearTimeout(keySaveT);   // saved once, a moment after the last key
+  keySaveT = setTimeout(() => { scaleSave(clock, id, to).then(() => { /** @type {HTMLElement | null} */ (document.querySelector(clock ? '.pgrip' : `.wcard[data-w="${id}"]`))?.focus(); }); }, 350);
+});
 /* ======================================================================
    HOME TOUR (1.69.0): four cards in the Stepper (shell.js), each lighting up a part of the page. It opens once, on the first visit
    after the site is set up (New Site Setup leaves "hl-tour-due"), and any time from Home Settings > Take the Tour.
@@ -1695,7 +2199,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden || !WCFG || Date.now() - wSeen < 30000) return;
   wSeen = Date.now();
   if (wOn('weather') && (!WD.weather || WD.weather.saved < Date.now() / 1000 - 1800)) loadWeather();
-  if (wOn('recent')) loadRecent(); if (wOn('files')) loadFilesW(); if (wOn('status')) loadStatus();
+  if (wOn('recent')) loadRecent(); if (wOn('files')) loadFilesW(); if (wOn('status')) loadStatus(); if (wOn('most')) loadMost();
   if (wOn('today') || wOn('calendar') || wOn('bills')) loadTasks(); else renderWidgets();
 });
 // ?bg=picsum | bing | wikimedia | wallhaven | artic | unsplash | pixabay | pixabay_video | upload  forces a source (handy for testing)
@@ -1703,7 +2207,7 @@ BG.start();
 $('#nextBg').addEventListener('click', () => BG.next());
 addEventListener('keydown', e => {
   if (/** @type {Element} */ (e.target).matches('input, textarea') || $$('dialog[open]').length) return;
-  if (e.key === 'e') { if (editing) exitEdit(); else $('#editBtn').click(); }
+  if (e.key.toLowerCase() === 'e' && !e.ctrlKey && !e.metaKey && !e.altKey) { if (editing) exitEdit(); else $('#editBtn').click(); }   // (1.82.1) also with Caps Lock on
   if (e.key === 'Escape' && editing) exitEdit();
 });
 })();

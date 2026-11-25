@@ -17,6 +17,16 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.82.9 | Hover Hints are now small cards with the setting's name, a clear sentence and, for switches, what it is now; 24 new hints and clearer wording for first-time users |
+| 1.82.8 | Home: a new theme picker in Background (a big preview and a row of round choices), tidier API Keys with Show and Hide, a roomier Widgets Card Look; Links: the hover address no longer covers extra link buttons |
+| 1.82.7 | Faster Settings, Tasks and Info: Settings opens at once instead of building every time zone first |
+| 1.82.6 | Home: six more widgets (Most Used Links, Focus Timer, Habit Streaks, Search, Year Progress, Converter) and tidier Widgets settings; Info: pin a box, reminders that show in Today, Recently Edited First, search rows for every box |
+| 1.82.5 | Hover Hints: a short sentence with a pointer when you point at a setting or a button, with an on/off switch and a speed choice in Features; the first-use tips point at what they explain; the Home bell is always in the top-right corner |
+| 1.82.4 | A new line-style alerts bell on every page, a fix for cards dropping above where you let go, and tidier Saved Layouts settings |
+| 1.82.3 | Home: widgets never land on each other, Undo after a move, Move mode (M), Saved Layouts, a color for one card, guide lines; Links: Most Used shows with counts hidden; more first-use tips |
+| 1.82.2 | Home: dragging a widget or the clock is smoother, and the piece glides into its place |
+| 1.82.1 | Home: put the clock and every widget anywhere on an invisible page grid, resize them, choose a card look; first-use tips; the bell moves to the top-right buttons on Home |
+| 1.82.0 | Home: compact Glance cards that never reach the clock, the clock and the cards can sit left, center or right (drag them or choose in Widgets), and cleaner widget panels |
 | 1.81.1 | Links: a dark square logo (X, Swizzin) keeps its symbol on the dark theme instead of turning into a white square |
 | 1.81.0 | Links gets a new look (Page Style: Refined, Panels or Classic), the site address on hover, a Most Used strip, and all-black or all-white logos made visible |
 | 1.80.11 | Files no longer opens the wrong file when you double-click one that is already picked |
@@ -181,6 +191,157 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.82.9
+
+### Everywhere
+
+- Hover Hints are now small cards: the name of the setting in bold, then one sentence. For a switch or a choice that matters at a glance, a footer shows what it is now, like On now or Off now.
+- A hint about something that contacts another website says Heads Up. A hint that shows a way to do it says Try This, and shows the key to press when there is one.
+- 24 new hints: Home Background (Slow Zoom, Darken, Change Background, keywords, Add Custom Source and more), Links, Info, Cards and Tasks.
+- Clearer wording for Hide From Visitors, Show the Bar on the Home Page, Show Widgets, Widget Style, Show the Clock, Icons from Google, Log Out and more.
+
+---
+
+## 1.82.8
+
+### Home
+
+- Background > Main has a new theme picker: one big preview of the theme in use, and a row of round choices under it. Click one to switch. Edit, Export and Remove show for the one you chose.
+- API Keys in Background > Sources now have their icon, use the full row width, and stay hidden until you press **Show**.
+- Rows added to a settings sheet after it opened now get their icon too.
+- Widgets > Card Look: the Accent Color row has room, and Corners says what it does.
+
+### Links
+
+- The site address shown on hover now sits under the link when the row has extra link buttons, so it no longer covers them.
+
+---
+
+## 1.82.7
+
+### Everywhere
+
+- Faster: Settings opens without first building the list of about 400 time zones. Your saved zone shows at once and the rest of the list fills in a moment later (or the instant you open it). The list is the same as before.
+- Faster: Tasks and Info reuse one date formatter instead of making a new one for every date they show.
+- The line under the current page in the bar is measured once per frame, together with the page's own layout, instead of while the bar is still being built.
+
+---
+
+## 1.82.6
+
+### Home
+
+- New widgets, all off until you turn them on in Widgets:
+  - Most Used Links: the six links you open most in Links (never from a locked tab).
+  - Focus Timer: a 25 minute focus timer with short and long breaks. It is kept in this browser only.
+  - Habit Streaks: up to eight habits you tick each day, with the days in a row. It is kept in this browser only.
+  - Search: type and press Enter to search DuckDuckGo, Wikipedia, YouTube or OpenStreetMap in a new tab. Nothing is sent before you press Enter.
+  - Year Progress: how far the year, the month and the week are.
+  - Converter: length, weight, temperature, volume and speed, worked out on the page.
+- Widgets settings is tidier: Widget Details, Layout and Saved Layouts, and Card Look are folded away until you open them.
+- Today also lists the Info boxes whose reminder date has come.
+
+### Info
+
+- A box can be pinned to the top of its tab (Box Settings, Pin to the Top). A pinned box shows a Pinned chip.
+- A box can have a reminder date (Box Settings, Reminder). A date that is today or past shows a red chip, and the box also shows in Today on Home. A locked tab can't have a reminder.
+- Sort: Recently Edited First puts the boxes you saved last at the top of each tab. It only changes how they are shown on this device.
+- Search shows a row for every box with a match (up to four per tab), not just the first.
+
+### Everywhere
+
+- Fixed: the 1.82.5 notes said about 70 Hover Hints. The number is 62.
+
+---
+
+## 1.82.5
+
+### Everywhere
+
+- New: Hover Hints. Point at a setting or a button on a computer and wait a moment: a short sentence appears in a bubble with a small pointer to the thing it explains. 62 are in place across Home Settings and Widgets, Links, Info, Cards, Tasks and Files, including the smaller settings inside them.
+- Hints also show inside open Settings windows, and wrap on narrow screens.
+- Features, Hover Hints turns hints on or off and sets how fast they appear (Fast, Normal or Slow). It is kept on this device. Touch screens have no hover, so they show none.
+- The first-use tips now have a pointer to the thing they explain.
+- Fixed: on Home the alerts bell could stay at the bottom right instead of the top-right corner, because the page script ran before the corner buttons were drawn. The bell now moves to the corner as soon as the page has loaded.
+
+---
+
+## 1.82.4
+
+### Home
+
+- Fixed: a card dropped in free space could land one or two rows above where you let go, because the card in your hand counted as being in the way. It now lands on the cell the dashed box showed.
+- Fixed: Saved Layouts and Color for One Card in Widgets were squeezed into a narrow column. They now have the same layout as the rest.
+- The alerts bell in the top-right buttons is placed there whenever those buttons are on the page.
+
+### Everywhere
+
+- The alerts bell is now a line bell in the same style as the other icons, on every page and in the bar, with a small dot for new alerts. It replaces the yellow picture.
+
+---
+
+## 1.82.3
+
+### Home
+
+- A widget dropped on another widget or on the clock goes to the nearest free place instead.
+- After you move or resize a widget, a message offers Undo for a few seconds.
+- Move mode from the keyboard: focus a widget or the clock handle and press M. The arrow keys move it, Plus and Minus resize it, Enter or Escape puts it down. A screen reader says when the mode starts and ends.
+- On touch screens the move and size handles stay in view (there is no hover).
+- Fixed: after a widget with its own place was focused, drawing the cards again could stop with an error.
+- Saved Layouts: keep the places, sizes and look under a name (up to six) in Widgets, and switch between them.
+- A color for one card: pick a widget in Widgets, Card Look, and give just that card its own color.
+- Guide lines show while you drag when a card lines up with the edge or middle of another.
+- The cards are redrawn only when what they show has changed, so there is no flicker each minute and the page does less work.
+
+### Links
+
+- Fixed: Most Used did not show when Show Visit Counts was off. It now shows (without numbers), once two different links have been opened.
+
+### Everywhere
+
+- More first-use tips: Backup and Import, Settings and Help, Search Options, and a note or two for each of Home, Links, Info, Cards, Tasks, Files and Tools.
+
+---
+
+## 1.82.2
+
+### Home
+
+- Dragging a widget card or the clock is smoother: the piece follows the pointer without slowing the page, lifts a little while you hold it, and glides into its place when you let go.
+- The frosted blur is paused while you drag, so the page keeps up on slower computers.
+
+---
+
+## 1.82.1
+
+### Home
+
+- Drag any widget card to a place of your own on an invisible page grid (24 by 16). The clock has a handle to do the same. Alt with an arrow key moves one step.
+- Drag the small corner of a card to make it smaller or bigger (0.7 to 2 times), and the clock too (0.5 to 2.5 times). Alt with Plus or Minus does it from the keyboard.
+- New Card Look in Widgets: Glass, Dark, Light or Solid, Round, Soft or Square corners, and an accent colour. Reset Layout puts everything back.
+- Cleaner panels and Dock, and many cards now fit in a column down the side.
+- The bell sits in the top-right buttons, between Different Background and Edit.
+- The E key now works with Caps Lock on.
+- Free places are used on screens 900 px wide or more; phones keep the usual layout.
+
+### Everywhere
+
+- First-use tips: one short note per visit, next to the thing it explains, for the person who runs the site. Got It remembers it on that device and Skip Tips turns them off. Settings, Features can show them all again, or one page's tips.
+
+---
+
+## 1.82.0
+
+### Home
+
+- **Glance cards are compact.** Short cards in two slim rows no longer reach the clock, even with many widgets.
+- **Clock Position** and **Cards Position** in Widgets: put the clock on the left, center or right, and the cards along the bottom or down the left or right side.
+- Drag the clock or the cards by their small handle to move them. The Left and Right arrow keys on a handle do the same.
+- Widget panels have a clean header with a line under it. Today shows how many tasks are due beside its title.
 
 ---
 

@@ -8,12 +8,17 @@ require_once $site . '/web/tasks/lib.php';
 
 /* ---------- widget settings ---------- */
 $w = clean_widgets([]);
-t('a site with no widget settings gets the default: Glass Dock, the clock, every widget in order; Scratch Pad, World Clock, Weather and the four of 1.72.0 (Upcoming Bills, Recent Links, Recent Files, Server Status) off',
-  $w['style'] === 'dock' && $w['clock'] === true && array_column($w['list'], 'id') === WIDGET_IDS && array_column($w['list'], 'on') === [true, true, true, true, true, false, true, false, false, false, false, false, false]
+t('a site with no widget settings gets the default: Glass Dock, the clock, every widget in order; Scratch Pad, World Clock, Weather and the four of 1.72.0 (Upcoming Bills, Recent Links, Recent Files, Server Status) off, and so are the six of 1.82.6 (Most Used Links, Focus Timer, Habit Streaks, Search, Year Progress, Converter)',
+  $w['style'] === 'dock' && $w['clock'] === true && array_column($w['list'], 'id') === WIDGET_IDS && array_column($w['list'], 'on') === [true, true, true, true, true, false, true, false, false, false, false, false, false, false, false, false, false, false, false]
   && $w['zones'] === [] && $w['weather'] === ['town' => '', 'unit' => 'c'], json_encode($w));
 $w = clean_widgets(['style' => 'glance', 'clock' => false, 'list' => [['id' => 'pad', 'on' => true], ['id' => 'nope', 'on' => true], ['id' => 'today', 'on' => false], ['id' => 'pad', 'on' => false], 'x']]);
 t('your order is kept, an unknown widget and a second copy are dropped, missing ones come after (in their default state)',
   $w['style'] === 'glance' && $w['clock'] === false && array_slice(array_column($w['list'], 'id'), 0, 2) === ['pad', 'today'] && $w['list'][0]['on'] && !$w['list'][1]['on'] && count($w['list']) === count(WIDGET_IDS), json_encode($w['list']));
+t('the six widgets of 1.82.6 are known and kept in a saved list (a layout with them in the middle survives), and still switch off',
+  count(array_intersect(['most', 'focus', 'habits', 'search', 'year', 'convert'], WIDGET_IDS)) === 6
+  && clean_widgets(['list' => [['id' => 'focus', 'on' => true], ['id' => 'year', 'on' => false]]])['list'][0] === ['id' => 'focus', 'on' => true]
+  && clean_widgets(['list' => [['id' => 'focus', 'on' => true]]])['list'][1]['id'] === 'today'
+  && json_decode(json_encode(clean_layout(['pos' => ['cards' => ['habits' => ['x' => 3, 'y' => 4]]]])['pos']), true)['cards']['habits'] === ['x' => 3, 'y' => 4]);
 t('Show Widgets is on at first, and can be turned off', clean_widgets([])['show'] === true && clean_widgets(['show' => false])['show'] === false);
 t('Glass Tint is Light at first, keeps Dark or Solid, and anything else falls back to Light',
   clean_site([])['panel']['tint'] === 'light' && clean_site(['panel' => ['tint' => 'solid']])['panel']['tint'] === 'solid' && clean_site(['panel' => ['tint' => 'pink']])['panel']['tint'] === 'light');
@@ -138,3 +143,42 @@ t('...and restoring it brings the pad back', pad_read()['text'] === 'Spare key i
 $old = $bk['home']; unset($old['pad']); pad_write('kept');
 bk_import(['home' => $old], ['home' => true]);
 t('a backup from before 1.51 (no pad) leaves the pad as it is', pad_read()['text'] === 'kept');
+
+// (1.82.0) where the Glance cards and the clock sit
+$w = clean_widgets([]);
+t('cards sit at the bottom and the clock in the centre at first', $w['cardsPos'] === 'bottom' && $w['clockPos'] === 'center');
+$w = clean_widgets(['cardsPos' => 'left', 'clockPos' => 'right']);
+t('cards can sit left or right and the clock left or right', $w['cardsPos'] === 'left' && $w['clockPos'] === 'right');
+$w = clean_widgets(['cardsPos' => 'top', 'clockPos' => '<b>']);
+t('an unknown place falls back to the bottom and the centre', $w['cardsPos'] === 'bottom' && $w['clockPos'] === 'center');
+
+// (1.82.1) free places on the page grid, and the widgets' own look
+$w = clean_widgets([]);
+t('no free places and the usual look at first', $w['pos']['clock'] === null && count((array) $w['pos']['cards']) === 0 && $w['pos']['clockScale'] === 1.0 && (array) array_diff_key($w['look'], ['cardAccent' => 1]) === ['tint' => 'glass', 'corner' => 'round', 'accent' => '']);
+$w = clean_widgets(['pos' => ['clock' => ['x' => 99, 'y' => -4], 'cards' => ['today' => ['x' => '5', 'y' => 3.6], 'nope' => ['x' => 1, 'y' => 1], 'pad' => ['x' => 'a', 'y' => 2], 'quote' => 'x']]]);
+$cards = (array) $w['pos']['cards'];
+t('a place is a whole cell inside the grid; unknown widgets and bad cells are dropped', $w['pos']['clock'] === ['x' => 23, 'y' => 0] && $cards === ['today' => ['x' => 5, 'y' => 4]], json_encode($w['pos']));
+$w = clean_widgets(['look' => ['tint' => 'dark', 'corner' => 'square', 'accent' => '#FFAA00']]);
+t('the card style, the corners and a hex accent are kept', array_diff_key($w['look'], ['cardAccent' => 1]) === ['tint' => 'dark', 'corner' => 'square', 'accent' => '#ffaa00']);
+$w = clean_widgets(['look' => ['tint' => 'x', 'corner' => '<b>', 'accent' => 'red']]);
+t('an unknown style, corner or accent falls back', (array) array_diff_key($w['look'], ['cardAccent' => 1]) === ['tint' => 'glass', 'corner' => 'round', 'accent' => '']);
+
+// (1.82.1) resizing: a card and the clock can be made smaller or bigger, inside limits
+$w = clean_widgets(['pos' => ['clockScale' => 9, 'cards' => ['today' => ['x' => 1, 'y' => 1, 's' => 1.333], 'quote' => ['x' => 2, 'y' => 2, 's' => 0.1], 'pad' => ['x' => 3, 'y' => 3, 's' => 'big'], 'weather' => ['x' => 4, 'y' => 4, 's' => 1]]]]);
+$cards = (array) $w['pos']['cards'];
+t('the clock size stops at 2.5 times', $w['pos']['clockScale'] === 2.5);
+t('a card size is rounded to a step and stays between 0.7 and 2', $cards['today']['s'] === 1.35 && $cards['quote']['s'] === 0.7 && !isset($cards['pad']['s']) && !isset($cards['weather']['s']), json_encode($cards));
+t('the clock size can be as small as half', clean_widgets(['pos' => ['clockScale' => 0.2]])['pos']['clockScale'] === 0.5);
+
+// (1.82.3) one card's own colour, and saved layouts
+$w = clean_widgets(['look' => ['cardAccent' => ['today' => '#AABBCC', 'quote' => 'red', 'nope' => '#112233']]]);
+t('a card keeps its own hex colour (lower case), a bad colour or an unknown card is dropped', (array) $w['look']['cardAccent'] === ['today' => '#aabbcc'], json_encode($w['look']['cardAccent']));
+$w = clean_widgets(['layouts' => [
+    ['name' => '  Work  ', 'clockPos' => 'left', 'cardsPos' => 'right', 'pos' => ['clock' => ['x' => 99, 'y' => 2], 'cards' => ['today' => ['x' => 1, 'y' => 1, 's' => 1.5]]], 'look' => ['tint' => 'dark']],
+    ['name' => '', 'clockPos' => 'left'],
+    'junk',
+]]);
+t('a saved layout keeps its name, places and look; nameless or broken ones are dropped', count($w['layouts']) === 1 && $w['layouts'][0]['name'] === 'Work' && $w['layouts'][0]['clockPos'] === 'left' && $w['layouts'][0]['pos']['clock']['x'] === 23 && $w['layouts'][0]['pos']['cards']->today['s'] === 1.5 && $w['layouts'][0]['look']['tint'] === 'dark', json_encode($w['layouts']));
+$many = []; for ($i = 0; $i < 10; $i++) $many[] = ['name' => 'L' . $i];
+t('at most six layouts are kept', count(clean_widgets(['layouts' => $many])['layouts']) === 6);
+t('a layout inside a layout is not kept', !isset(clean_widgets(['layouts' => [['name' => 'A', 'layouts' => [['name' => 'B']]]]])['layouts'][0]['layouts']));

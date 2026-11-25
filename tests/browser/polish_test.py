@@ -6,6 +6,7 @@ swipe in Tasks (touch), the count-up numbers in Cards, and the Presets screen wi
 the What's New light, Erase Everything, the hover glow and the edit bar. 1.67.0: the bar's colour tiles, line, search border and tray.
     python3 tests/browser/polish_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8979)"""
 import json, os, re, subprocess, sys
+from urllib.parse import urlparse
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import SEED, Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_set_passphrase, page_errors
 from playwright.sync_api import sync_playwright
@@ -393,6 +394,91 @@ try:
               tv[0] == '#f4f4f1' and tv[1] == '0.8' and json.loads(kept2) == {'tone': 1, 'rim': 80} and ('0.956' in tv[2] or tv[2].startswith('rgba(244')), (tv, kept2))
         s.php("hub_settings_update(function ($x) { $x['glassFx'] = []; $x['glass'] = false; $x['homeBar'] = false; return $x; });")
         op.context.close()
+        # ---- (1.82.1) first-use tips: one note per visit, remembered on the device, Skip Tips turns them off, Features brings them back ----
+        tc = b.new_context(viewport={'width': 1440, 'height': 900}); tc.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })")
+        tpg = tc.new_page(); page_errors(tpg, errs); browser_login(tpg, s.base)
+        tpg.goto(s.base + '/web/links/'); wait_js(tpg, "document.querySelectorAll('.cat').length > 0", 20000)
+        tpg.evaluate("localStorage.removeItem('ix-tips')"); tpg.reload()
+        t1 = until(lambda: tpg.evaluate("(document.getElementById('ix-ftip') || {}).textContent || ''"), 9000)
+        tpg.evaluate("document.querySelector('#ix-ftip [data-ix-tip=ok]').click()")
+        gone = until(lambda: tpg.evaluate("!document.getElementById('ix-ftip')"), 3000); seen1 = tpg.evaluate("localStorage.getItem('ix-tips')")
+        tpg.reload(); t2 = until(lambda: tpg.evaluate("(document.getElementById('ix-ftip') || {}).textContent || ''"), 9000)
+        tpg.evaluate("document.querySelector('#ix-ftip [data-ix-tip=off]').click()"); off_s = tpg.evaluate("localStorage.getItem('ix-tips')")
+        tpg.reload(); until(lambda: tpg.evaluate('performance.now()') > 4500, 8000, 250); none = tpg.evaluate("!document.getElementById('ix-ftip')")
+        tpg.evaluate("window.__ixShell.tips.reset()"); tpg.reload(); t3 = until(lambda: tpg.evaluate("(document.getElementById('ix-ftip') || {}).textContent || ''"), 9000)
+        arrow = tpg.evaluate("(() => { const e = document.getElementById('ix-ftip'); return e ? [/below|above/.test(e.className), getComputedStyle(e, '::after').content, e.style.getPropertyValue('--ix-ax')] : null; })()")
+        # ---- (1.82.5) hover hints: a sentence in the tooltip bubble with a pointer, drawn inside an open dialog; Features turns them off ----
+        tpg.evaluate("localStorage.removeItem('ix-hints')"); tpg.reload(); wait_js(tpg, "document.querySelectorAll('.cat').length > 0", 20000)
+        tpg.evaluate("document.getElementById('settingsBtn').click()"); tpg.wait_for_selector('#setDlg[open]')
+        until(lambda: tpg.evaluate("!!document.querySelector('.ix-srow[data-hint]')"), 4000)
+        for _try in range(3):   # the dialog moves focus to its first field as it opens, which clears a hint: point again if so
+            tpg.mouse.move(5, 5); tpg.hover('.ix-srow:has(#sVisits) label')
+            hint = until(lambda: tpg.evaluate("(() => { const t = document.getElementById('ix-ebtip'); return t && t.className.includes('hint') && t.closest('dialog') ? [t.textContent, getComputedStyle(t, '::after').content, t.getBoundingClientRect().width <= 281] : null; })()"), 1500)
+            if hint: break
+        card_h = tpg.evaluate("(() => { const t = document.getElementById('ix-ebtip'); return t ? [!!t.querySelector('b.hh'), (t.querySelector('.hf') || {}).textContent || '', t.querySelector('.hp') ? t.querySelector('.hp').textContent : ''] : null; })()")
+        warn_h = None
+        for _try in range(3):
+            tpg.mouse.move(5, 5); tpg.hover('.ix-srow:has(#sWebIcons) label')
+            warn_h = until(lambda: tpg.evaluate("(() => { const t = document.getElementById('ix-ebtip'); return t && t.classList.contains('k-warn') ? [(t.querySelector('.hl') || {}).textContent, (t.querySelector('.hf') || {}).textContent || ''] : null; })()"), 1500)
+            if warn_h: break
+        dbg_h = tpg.evaluate("(() => { const t = document.getElementById('ix-ebtip'); const r = document.querySelector('.ix-srow:has(#sVisits)'); return [t ? [t.className, t.parentNode.tagName] : null, r ? r.hasAttribute('data-hint') : 'no row', document.querySelectorAll('[data-hint]').length]; })()")
+        tpg.evaluate("localStorage.setItem('ix-hints', JSON.stringify({off: 1}))"); tpg.mouse.move(5, 5); tpg.hover('.ix-srow:has(#sHost) label')
+        until(lambda: tpg.evaluate('performance.now()') > 0, 500, 100)
+        gone_h = until(lambda: tpg.evaluate("!document.getElementById('ix-ebtip')"), 2000)
+        tc.close()
+        check('P85 (1.82.5) a hover hint shows a sentence in a bubble with a pointer inside the open dialog, and Hover Hints off stops it; a first-use tip has a pointer too',
+              bool(hint) and 'counts' in hint[0].lower() and hint[1] != 'none' and hint[2] and gone_h and bool(arrow) and arrow[0] and arrow[1] != 'none', (hint, gone_h, arrow, dbg_h))
+        check('P88 (1.82.9) a hover hint is a small card: the setting name in bold, the sentence, and (for a switch) what it is now; a caution hint says Heads Up and has its own edge',
+              bool(card_h) and card_h[0] and card_h[1] in ('On now', 'Off now') and 'counts' in card_h[2].lower() and bool(warn_h) and warn_h[0] == 'Heads up' and warn_h[1] in ('On now', 'Off now'), (card_h, warn_h))
+        # ---- (1.82.6) six more Home widgets: Most Used Links, Focus Timer, Habit Streaks, Search, Year Progress, Converter ----
+        mc = b.new_context(viewport={'width': 1440, 'height': 900}); mc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1');localStorage.setItem('ix-seen-ver','9.9.9');localStorage.setItem('ix-tips',JSON.stringify({off:1}))}catch(e){}")
+        mp = mc.new_page(); page_errors(mp, errs); browser_login(mp, s.base)
+        mp.goto(s.base + '/web/home/'); wait_js(mp, "!!document.getElementById('wDock') && !!document.querySelector('#ix-ebar, #editBtn, .corner')", 20000)
+        mp.evaluate("document.getElementById('editBtn') && document.getElementById('editBtn').click()")
+        mp.click('#ix-ebar [data-tip="Widgets"]'); mp.wait_for_selector('#widgetsSheet[open]', timeout=5000)
+        folds = mp.evaluate("[...document.querySelectorAll('.wfold')].map(d => d.open)")   # the three long parts start folded
+        ids = ['most', 'focus', 'habits', 'search', 'year', 'convert']
+        for i in ids: mp.check('#wList [data-wl=%s]' % i)
+        mp.click('#saveWidgets'); until(lambda: not mp.evaluate("document.getElementById('widgetsSheet').open"), 10000)
+        mp.click('#ix-ebar [data-ix-done]'); until(lambda: mp.evaluate("document.querySelectorAll('#wDock [data-w]').length") >= 11, 10000)
+        have = mp.evaluate("[...document.querySelectorAll('#wDock [data-w]')].map(x => x.dataset.w)")
+        # Year Progress: a percentage and three bars
+        mp.click('#wDock [data-w=year]'); mp.wait_for_selector('#wBody .wbar', timeout=5000)
+        yr = mp.evaluate("[document.querySelectorAll('#wBody .wbar').length, /^\\d+%$/.test(document.querySelector('#wBody .wbarr b').textContent)]")
+        # Converter: 1 km is 0.62137 miles, 100 C is 212 F, a change of group picks new units
+        mp.click('#wDock [data-w=convert]'); mp.wait_for_selector('#wCvVal', timeout=5000)
+        mp.fill('#wCvVal', '10'); c1 = mp.inner_text('#wCvOut')
+        mp.select_option('#wCvCat', 'Temperature'); mp.fill('#wCvVal', '100'); mp.select_option('#wCvFrom', 'c'); mp.select_option('#wCvTo', 'f'); c2 = mp.inner_text('#wCvOut')
+        # Habit Streaks: add two habits, tick one, the card says 1 of 2, and it is still there after a reload
+        mp.click('#wDock [data-w=habits]'); mp.wait_for_selector('#wHab', timeout=5000)
+        mp.fill('#wHab', 'Read'); mp.keyboard.press('Enter'); until(lambda: mp.evaluate("document.querySelectorAll('.whab').length") == 1, 3000)
+        mp.fill('#wHab', 'Walk'); mp.keyboard.press('Enter'); until(lambda: mp.evaluate("document.querySelectorAll('.whab').length") == 2, 3000)
+        mp.click('[data-hab]:first-of-type >> nth=0'); until(lambda: mp.evaluate("document.querySelectorAll('.wtick[aria-pressed=true]').length") == 1, 3000)
+        h1 = mp.evaluate("[document.querySelector('.whab .wr-t').textContent, document.getElementById('wHab') ? document.getElementById('wHab').value : 'gone']")
+        mp.reload(wait_until='domcontentloaded'); until(lambda: mp.evaluate("document.querySelectorAll('#wDock [data-w]').length") >= 11, 10000)
+        mp.click('#wDock [data-w=habits]'); mp.wait_for_selector('.whab', timeout=5000)
+        h2 = mp.evaluate("[document.querySelectorAll('.whab').length, document.querySelectorAll('.wtick[aria-pressed=true]').length]")
+        # Focus Timer: starts, counts down, pauses; the choice of length is kept
+        mp.click('#wDock [data-w=focus]'); mp.wait_for_selector('#wFocusT', timeout=5000)
+        f0 = mp.inner_text('#wFocusT'); mp.click('#wFocusGo'); until(lambda: mp.inner_text('#wFocusT') != f0, 4000)
+        f1 = mp.inner_text('#wFocusT'); mp.click('#wFocusGo'); f2 = mp.inner_text('#wFocusGo'); st = mp.evaluate("JSON.parse(localStorage.getItem('hub-focus')).end")
+        mp.click('[data-fmode=short]'); f3 = mp.inner_text('#wFocusT')
+        # Search: nothing is sent until Enter; Enter opens a new tab on the chosen site
+        mp.click('#wDock [data-w=search]'); mp.wait_for_selector('#wSq', timeout=5000)
+        asked = []; mp.context.on('request', lambda r: asked.append(r.url) if urlparse(r.url).hostname == 'duckduckgo.com' else None)
+        mp.fill('#wSq', 'homebase hub'); quiet = not asked
+        with mp.context.expect_page(timeout=8000) as np2:
+            mp.keyboard.press('Enter')
+        srch = np2.value.url; np2.value.close()
+        # Most Used Links: the links with visits, never an invented one
+        mp.click('#wDock [data-w=most]'); mp.wait_for_selector('#wBody .wlist, #wBody .wmsg', timeout=8000)
+        mu = mp.evaluate("document.querySelector('#wBody').textContent.trim().length > 0")
+        mc.close()
+        check('P86 (1.82.6) six more Home widgets work: Year Progress shows percentages and bars; Converter turns 10 km into miles and 100 C into 212 F; Habit Streaks keeps habits and ticks after a reload; Focus Timer counts down, pauses and switches length; Search sends nothing until Enter and then opens the search in a new tab; Most Used Links opens',
+              folds == [False, False, False] and all(i in have for i in ids) and yr == [3, True] and c1.startswith('6.2137') and c2.startswith('212') and h1[0] == '1 day' and h1[1] == '' and h2 == [2, 1]
+              and f0 == '25:00' and f1 != f0 and f2 == 'Start' and st == 0 and f3 == '05:00' and quiet and urlparse(srch).hostname == 'duckduckgo.com' and any('q=homebase' in u for u in asked) and mu, (folds, have, yr, c1, c2, h1, h2, f0, f1, f2, st, f3, quiet, srch, mu))
+        check('P84 (1.82.1) a first-use tip shows once per visit, Got It remembers it (the next visit shows the next tip), Skip Tips stops them, and Show All Tips Again brings them back',
+              bool(t1) and gone and '"seen":["' in seen1 and bool(t2) and t2 != t1 and '"off":1' in off_s and none and t3 == t1, (t1, gone, seen1, t2, off_s, none, t3))
         # ---- (1.68.5) Where > Settings Windows: the page shows through a glass window (a light layer behind it, 55% of its own colour) ----
         s.php("hub_settings_update(function ($x) { $x['glassFx'] = ['wwin' => 1, 'frost' => 0, 'tint' => 10]; return $x; });")
         wp = b.new_context(viewport={'width': 1440, 'height': 900}).new_page(); page_errors(wp, errs); browser_login(wp, s.base)
@@ -456,7 +542,7 @@ try:
         check('P71g (1.80.7) in light mode the Cards holder dots are as bright as in dark mode (52% light, not the 26% text shade)', dl[0] == '52%' and dl[1] != '52%', dl)
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.querySelector('#tabs .tab') && !!document.getElementById('ix-bell')", 20000)
         pg.evaluate("HUB.toast('Ring check')")
-        ring = until(lambda: pg.evaluate("getComputedStyle(document.querySelector('#ix-bell img')).animationName") == 'ix-ring', 3000)
+        ring = until(lambda: pg.evaluate("getComputedStyle(document.querySelector('#ix-bell svg')).animationName") == 'ix-ring', 3000)
         check('P72b (1.80.7) the bell rings when a new message arrives', ring)
         bk = pg.evaluate("(() => { const b = document.querySelector('.ix-ib.ix-bk'); return !!b; })()")
         if bk:
@@ -549,6 +635,14 @@ try:
         until(lambda: not pg.evaluate("document.getElementById('setDlg').open"), 4000)
         kept = pg.evaluate("[JSON.parse(localStorage.getItem('bm-look') || '{}').cls, document.documentElement.classList.contains('lk-panels'), !!document.querySelector('.row>a.main[data-host]'), getComputedStyle(document.querySelector('.cat'), '::before').height]")
         check('P79 (1.81.0) Panels is kept for the next visit (before the page paints), rows carry their site address, and a panel has its accent line', kept[0] == ['lk-panels'] and kept[1] and kept[2] and kept[3] == '3px', kept)
+        # (1.82.8) a row with extra link buttons shows its address under the link (not on top of the first chip); a plain row keeps it beside the link
+        hov = pg.evaluate("""(() => { const rows = [...document.querySelectorAll('.row')].filter(r => r.querySelector(':scope > a.main[data-host]'));
+          const plain = rows.find(r => !r.querySelector(':scope > a.extra')) || rows[0], withx = rows[1] || rows[0], clone = withx.cloneNode(true);
+          if (!clone.querySelector(':scope > a.extra')) { const x = document.createElement('a'); x.className = 'extra'; x.textContent = 'Github'; clone.querySelector(':scope > a.main').after(x); }
+          withx.parentNode.insertBefore(clone, withx);
+          const pos = r => { const cs = getComputedStyle(r.querySelector(':scope > a.main'), '::after'); return [parseFloat(cs.left), parseFloat(cs.top), cs.zIndex]; };
+          const a = pos(plain), b = pos(clone); clone.remove(); return [a, b]; })()""")
+        check('P87 (1.82.8) Links, hover address: on a row with extra link buttons it sits under the link (left 2px, above the next row), on a plain row it stays beside the link', hov[0][0] > 20 and hov[1][0] <= 3 and hov[1][1] > 10 and hov[1][2] == '6', hov)
         pg.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
         pg.evaluate("document.querySelectorAll('.row img')[1].src = 'data:image/svg+xml;base64,' + btoa('<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\" fill=\"#fafafa\"/></svg>')")
         until(lambda: pg.evaluate("document.querySelectorAll('.row img.ainv').length") > 0, 4000)
@@ -573,6 +667,15 @@ try:
         pg.reload(); wait_js(pg, "document.querySelectorAll('.row').length > 0", 20000)
         mu = pg.evaluate("(() => { const m = document.querySelector('.most'); return m ? [m.querySelectorAll('a').length, !!m.querySelector('.vc'), m.nextElementSibling.className] : null; })()")
         check('P82 (1.81.0) Most Used shows above the page once links have been opened, and is not shown before', nm == 0 and us >= 2 and bool(mu) and mu[0] >= 2 and mu[1] and mu[2] == 'board', [nm, us, mu])
+        # (1.82.3) Most Used shows even when Show Visit Counts hides the numbers
+        pg.evaluate("document.getElementById('settingsBtn').click()"); pg.wait_for_selector('#setDlg[open]')
+        pg.uncheck('#sVisits'); pg.evaluate("[...document.querySelectorAll('#setDlg button')].find(b => /Save/.test(b.textContent)).click()")
+        until(lambda: not pg.evaluate("document.getElementById('setDlg').open"), 4000)
+        mu2 = until(lambda: pg.evaluate("(() => { const m = document.querySelector('.most'); return m ? [m.querySelectorAll('a').length, !!m.querySelector('.vc'), document.querySelectorAll('.vc').length] : null; })()"), 4000)
+        pg.evaluate("document.getElementById('settingsBtn').click()"); pg.wait_for_selector('#setDlg[open]')
+        pg.check('#sVisits'); pg.evaluate("[...document.querySelectorAll('#setDlg button')].find(b => /Save/.test(b.textContent)).click()")
+        until(lambda: not pg.evaluate("document.getElementById('setDlg').open"), 4000)
+        check('P82b (1.82.3) Most Used still shows when Show Visit Counts is off, with no numbers on the page', bool(mu2) and mu2[0] >= 2 and mu2[1] is False and mu2[2] == 0, mu2)
         pg.evaluate("document.getElementById('settingsBtn').click()"); pg.wait_for_selector('#setDlg[open]')
         pg.uncheck('#sMost'); pg.evaluate("[...document.querySelectorAll('#setDlg button')].find(b => /Save/.test(b.textContent)).click()")
         until(lambda: not pg.evaluate("document.getElementById('setDlg').open"), 4000)
@@ -584,9 +687,9 @@ try:
         until(lambda: not pg.evaluate("document.getElementById('setDlg').open"), 4000)
         s.req(s.base + '/web/links/api.php?action=save', json.dumps({'data': prev}).encode(), 'POST', hdr)
         pg.goto(s.base + '/web/links/'); wait_js(pg, "document.querySelectorAll('.cat').length > 0", 20000)
-        bl = pg.evaluate("(() => { const i = document.querySelector('#ix-bell img.ix-bell3'); return i ? [i.src.startsWith('data:image/png'), getComputedStyle(i).width, i.naturalWidth > 0] : null; })()")
-        check('P76 (1.80.10) the bar bell is the flat yellow bell picture the owner supplied (an image, 24 px)', bool(bl) and bl[0] and bl[1] == '24px' and bl[2], bl)
-        gp = pg.evaluate("(() => { const r = e => e.getBoundingClientRect(), t = r(document.querySelector('#ix-bar [data-ix=theme]')), b = r(document.getElementById('ix-bell')), n = document.getElementById('ix-bell').nextElementSibling, x = r(n); const ic = r(document.querySelector('#ix-bell img')); return [Math.round(b.left - t.right), Math.round(x.left - b.right), Math.round(b.width), Math.round(t.width)]; })()")
+        bl = pg.evaluate("(() => { const i = document.querySelector('#ix-bell svg'); return i ? [!document.querySelector('#ix-bell img'), Math.round(i.getBoundingClientRect().width)] : null; })()")
+        check('P76 (1.82.4) the bar bell is the line bell like the other bar icons (an svg, no picture)', bool(bl) and bl[0] and 16 <= bl[1] <= 28, bl)
+        gp = pg.evaluate("(() => { const r = e => e.getBoundingClientRect(), t = r(document.querySelector('#ix-bar [data-ix=theme]')), b = r(document.getElementById('ix-bell')), n = document.getElementById('ix-bell').nextElementSibling, x = r(n); const ic = r(document.querySelector('#ix-bell svg')); return [Math.round(b.left - t.right), Math.round(x.left - b.right), Math.round(b.width), Math.round(t.width)]; })()")
         check('P78 (1.80.10) the bell button is as wide as the theme button and sits the same distance from it and from the next button', abs(gp[0] - gp[1]) <= 1 and gp[2] == gp[3], gp)
         pg.evaluate("HUB.toast('Dot size')"); pg.wait_for_selector('#ix-bell b', timeout=3000)
         dot = pg.evaluate("getComputedStyle(document.querySelector('#ix-bell b')).width")

@@ -215,7 +215,7 @@ try:
         hs = hp.evaluate("[!!document.querySelector('#settingsSheet #sHomeBar'), document.querySelector('#settingsSheet').textContent.includes('Show the Bar on the Home Page'), !document.querySelector('#settingsSheet #wStyle')]")
         check('P37 Home Settings has Show the Bar on the Home Page, and the widgets are no longer in it', hs == [True, True, True], hs)
         hp.evaluate("document.getElementById('settingsSheet').close()")
-        hp.click('#ix-ebar [data-tip="Widgets"]'); hp.wait_for_selector('#widgetsSheet[open]', timeout=5000)
+        hp.click('#ix-ebar [data-tip="Widgets"]'); hp.wait_for_selector('#widgetsSheet[open]', timeout=5000); hp.evaluate("document.querySelectorAll('.wfold').forEach(d => d.open = true)")
         until(lambda: hp.evaluate("document.querySelectorAll('#wNote optgroup').length > 0"), 10000)
         hp.click('#wStyle [data-v=glance]'); hp.check('#wList [data-wl=pad]')
         hp.fill('#wCdName', 'Lakeside Weekend'); hp.fill('#wCdDate', hp.evaluate("(() => { const tz = (window.HUB && HUB.state && HUB.state().tz) || 'Asia/Kolkata'; const d = new Date(new Intl.DateTimeFormat('en-CA', { timeZone:tz }).format(new Date()) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 12); return d.toISOString().slice(0, 10); })()"))   # 12 days from today in the site's time zone (not this computer's)
@@ -254,13 +254,13 @@ try:
         q1 = hp.evaluate("document.querySelector('#wBody blockquote').textContent"); hp.click('#wQuoteNext'); q2 = hp.evaluate("document.querySelector('#wBody blockquote').textContent")
         check('P34 Quote of the Day shows a quote, and Another Quote shows a different one', len(q1) > 5 and q2 != q1 and hp.evaluate("document.activeElement.id") == 'wQuoteNext', (q1, q2))
         hp.evaluate("document.getElementById('editBtn').click()"); hp.wait_for_selector('#ix-ebar:not([hidden])', timeout=10000)
-        hp.click('#ix-ebar [data-tip="Widgets"]'); hp.wait_for_selector('#widgetsSheet[open]', timeout=5000)
+        hp.click('#ix-ebar [data-tip="Widgets"]'); hp.wait_for_selector('#widgetsSheet[open]', timeout=5000); hp.evaluate("document.querySelectorAll('.wfold').forEach(d => d.open = true)")
         hp.uncheck('#wShow'); hp.click('#saveWidgets'); until(lambda: not hp.evaluate("document.getElementById('widgetsSheet').open"), 10000)
         hp.click('#ix-ebar [data-ix-done]'); settle(hp)
         off = hp.evaluate("[document.querySelectorAll('#wCards .wcard, #wDock .wdb').length, document.body.classList.contains('has-widgets'), !document.getElementById('clock').hidden]")
         check('P38 Widgets > Show Widgets off hides every widget (the clock stays)', off == [0, False, True], off)
         hp.evaluate("document.getElementById('editBtn').click()"); hp.wait_for_selector('#ix-ebar:not([hidden])', timeout=10000)
-        hp.click('#ix-ebar [data-tip="Widgets"]'); hp.wait_for_selector('#widgetsSheet[open]', timeout=5000); hp.check('#wShow'); hp.click('#saveWidgets')
+        hp.click('#ix-ebar [data-tip="Widgets"]'); hp.wait_for_selector('#widgetsSheet[open]', timeout=5000); hp.evaluate("document.querySelectorAll('.wfold').forEach(d => d.open = true)"); hp.check('#wShow'); hp.click('#saveWidgets')
         until(lambda: not hp.evaluate("document.getElementById('widgetsSheet').open"), 10000); hp.click('#ix-ebar [data-ix-done]')
         def home_bar(on):
             hp.evaluate("document.getElementById('editBtn').click()"); hp.wait_for_selector('#ix-ebar:not([hidden])', timeout=10000)
@@ -298,7 +298,7 @@ try:
         def placed(style, w, h, wid):
             subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; $s = load_site(); $s['widgets']['style'] = '%s'; write_json(SITE_FILE, clean_site($s));" % (D, style)], check=True)
             pc = b.new_context(user_agent=UA, viewport={'width': w, 'height': h}); pc.add_cookies(cookies); pc.route('**/*', handle); pc.add_init_script(TRACK_REQUESTS)
-            pc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1');localStorage.setItem('hl-wshow','1')}catch(e){}"); pp = pc.new_page(); pp.goto(B + '/web/home/', wait_until='domcontentloaded')
+            pc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1');localStorage.setItem('hl-wshow','1');localStorage.setItem('ix-seen-ver','%s')}catch(e){}" % ver); pp = pc.new_page(); pp.goto(B + '/web/home/', wait_until='domcontentloaded')
             sel = '#wCards' if style == 'glance' else '#wDock'
             until(lambda: pp.evaluate("document.querySelectorAll('%s [data-w]').length") == 9, 10000); settle(pp)
             out = []
@@ -310,6 +310,99 @@ try:
             pc.close(); return out
         g = placed('glance', 1280, 800, ['quote', 'weather', 'today']); d = placed('dock', 1280, 700, ['weather', 'today'])
         check('P41 an open widget sits above the cards or the dock (never on them), stays on screen, and the clock makes way when there is no room', g == [3, 3, 3] and d == [3, 3], (g, d))
+        # P41b (1.82.1): the page grid. Compact Glance cards stay below the clock; any card can be dragged to a place of its own, and so can the clock; the
+        # look (card style, corners, accent) shows; Reset Layout and the arrow keys; the E key works with Caps Lock on
+        def place_cfg(patch):
+            php = "require '%s/web/home/lib.php'; $s = load_site(); $s['widgets'] = clean_widgets(array_replace_recursive($s['widgets'], json_decode('%s', true))); write_json(SITE_FILE, $s);" % (D, json.dumps(patch))
+            subprocess.run(['php', '-r', php], check=True)
+            pc = b.new_context(user_agent=UA, viewport={'width': 1440, 'height': 800}); pc.add_cookies(cookies); pc.route('**/*', handle); pc.add_init_script(TRACK_REQUESTS)
+            pc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1');localStorage.setItem('hl-wshow','1')}catch(e){}"); pp = pc.new_page(); pp.goto(B + '/web/home/', wait_until='domcontentloaded')
+            until(lambda: pp.evaluate("document.querySelectorAll('.wcard').length") > 3, 10000); settle(pp); return pc, pp
+        base = {'style': 'glance', 'clockPos': 'center', 'cardsPos': 'bottom', 'pos': {'clock': None, 'cards': {}}, 'look': {'tint': 'glass', 'corner': 'round', 'accent': ''}}
+        pc, pp = place_cfg(base)
+        bot = pp.evaluate("(() => { const k = [...document.querySelectorAll('#wCards .wcard')].map(e => e.getBoundingClientRect()), c = document.getElementById('date').getBoundingClientRect(); return [Math.max(...k.map(r => r.height)) <= 92, Math.min(...k.map(r => r.top)) > c.bottom + 4]; })()")
+        cb = pp.locator('.wcard[data-w=today]').bounding_box(); pp.mouse.move(cb['x'] + 40, cb['y'] + 30); pp.mouse.down(); pp.mouse.move(300, 200, steps=6)
+        grid_on = pp.evaluate("!!document.getElementById('mvGrid') && !document.getElementById('mvGrid').hidden")
+        pp.mouse.up(); card_free = until(lambda: pp.evaluate("!!document.querySelector('#wFree .wcard[data-w=today]')"), 8000)
+        card_saved = subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; echo json_encode(load_site()['widgets']['pos']['cards']);" % D], capture_output=True, text=True).stdout
+        panel_closed = pp.evaluate("document.getElementById('wPanel').hidden")
+        pp.mouse.move(720, 380); until(lambda: pp.evaluate("getComputedStyle(document.querySelector('#clock .pgrip')).opacity") == '1', 3000)
+        gb = pp.locator('#clock .pgrip').bounding_box(); pp.mouse.move(gb['x'] + 10, gb['y'] + 10); pp.mouse.down(); pp.mouse.move(1150, 180, steps=6); pp.mouse.up()
+        clock_free = until(lambda: pp.evaluate("document.body.classList.contains('clock-free')"), 8000)
+        clock_saved = subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; echo json_encode(load_site()['widgets']['pos']['clock']);" % D], capture_output=True, text=True).stdout
+        pp.locator('#clock .pgrip').focus(); pp.keyboard.press('Alt+ArrowLeft'); stepped = until(lambda: pp.evaluate("document.body.style.getPropertyValue('--cx')") == str(json.loads(clock_saved)['x'] - 1), 8000)   # one cell left of where the drag put it
+        pc.close()
+        # (1.82.1) resize: a free card and the clock grow and shrink by their handle (within limits) and by Alt and Plus or Minus; the sizes are saved; the bell sits in the top-right buttons
+        pc, pp = place_cfg({'pos': {'clock': {'x': 12, 'y': 6}, 'cards': {'today': {'x': 2, 'y': 3}}}, 'clockScale': 1})
+        w0 = pp.locator('#wFree .wfc').bounding_box()['width']
+        pp.locator('#wFree .wfc').hover(); hb = pp.locator('#wFree .wrs').bounding_box(); pp.mouse.move(hb['x'] + 8, hb['y'] + 8); pp.mouse.down(); pp.mouse.move(hb['x'] + 150, hb['y'] + 60, steps=5); pp.mouse.up()
+        card_big = until(lambda: pp.evaluate("document.querySelector('#wFree .wfc').getBoundingClientRect().width") > w0 + 40, 8000)
+        saved_pos = lambda: (pp.evaluate('0'), subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; echo json_encode(load_site()['widgets']['pos']);" % D], capture_output=True, text=True).stdout)[1]   # (the evaluate lets the page's own requests through)
+        card_saved_s = until(lambda: '"s":1.' in saved_pos() or '"s":2' in saved_pos(), 8000)
+        pp.locator('#wFree .wcard').focus(); [pp.keyboard.press('Alt+-') for _ in range(22)]
+        card_min = until(lambda: pp.evaluate("getComputedStyle(document.querySelector('#wFree .wfc')).getPropertyValue('--ws')") in ('0.7', '0.7000000000000001'), 20000)
+        pp.locator('#clock').hover(); cr = pp.locator('#clock .crs').bounding_box(); pp.mouse.move(cr['x'] + 8, cr['y'] + 8); pp.mouse.down(); pp.mouse.move(cr['x'] + 160, cr['y'] + 90, steps=5); pp.mouse.up()
+        clock_s = until(lambda: float(json.loads(saved_pos())['clockScale']) > 1.2, 8000)
+        bell = pp.evaluate("(() => { const b = document.getElementById('ix-bell'); return !!b && !!b.closest('.corner') && b.nextElementSibling === document.getElementById('editBtn') && b.previousElementSibling === document.getElementById('nextBg') && !!b.querySelector('svg') && !b.querySelector('img'); })()")
+        # (1.82.5) the bell is first made floating (shell.js runs before the corner is in the page) and must move into the corner when the page has loaded, with no new alert
+        pp.evaluate("document.body.appendChild(document.getElementById('ix-bell')); document.getElementById('ix-bell').classList.remove('ix-bc')")
+        bell_float = pp.evaluate("document.getElementById('ix-bell').parentNode === document.body")
+        pp.evaluate("document.querySelectorAll('#ix-toast').forEach(e => e.remove()); dispatchEvent(new Event('load'))")   # (a toast on screen keeps the bell hidden, so none is left)
+        bell_back = until(lambda: pp.evaluate("!!document.getElementById('ix-bell').closest('.corner')"), 3000)
+        final_pos = saved_pos(); pc.close()
+        check('P41g (1.82.5) a bell that starts floating at the bottom right moves into the top-right corner once the page has loaded', bell_float and bell_back, (bell_float, bell_back))
+        check('P41c (1.82.1) a free card and the clock resize by their handle and by Alt with Plus or Minus (the smallest card is 0.7), the size is saved, and the bell sits between Different Background and Edit',
+              card_big and card_saved_s and card_min and clock_s and bell, (card_big, card_saved_s, final_pos, card_min, clock_s, bell))
+        # (1.82.3) a card dropped on another goes to the nearest free cell; a move offers Undo; M starts Move mode on the keyboard (arrows move, Enter puts down)
+        pc, pp = place_cfg({'pos': {'clock': {'x': 12, 'y': 3}, 'cards': {'today': {'x': 2, 'y': 3}, 'calendar': {'x': 12, 'y': 10}}}, 'clockScale': 1})
+        cal0 = json.loads(saved_pos())['cards']['calendar']
+        cb = pp.locator('#wFree .wcard[data-w=calendar]').bounding_box(); tb = pp.locator('#wFree .wcard[data-w=today]').bounding_box()
+        pp.mouse.move(cb['x'] + 30, cb['y'] + 20); pp.mouse.down(); pp.mouse.move(tb['x'] + 40, tb['y'] + 25, steps=8); pp.mouse.up()
+        moved = until(lambda: json.loads(saved_pos())['cards']['calendar'] != cal0, 8000)
+        no_overlap = until(lambda: pp.evaluate("(() => { const a = document.querySelector('#wFree .wcard[data-w=calendar]').getBoundingClientRect(), b = document.querySelector('#wFree .wcard[data-w=today]').getBoundingClientRect(); return !(a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top); })()"), 8000)
+        undo_btn = until(lambda: pp.evaluate("[...document.querySelectorAll('#ix-toast button')].some(b => /Undo/.test(b.textContent))"), 8000)
+        pp.evaluate("[...document.querySelectorAll('#ix-toast button')].find(b => /Undo/.test(b.textContent)).click()")
+        undone = until(lambda: json.loads(saved_pos())['cards']['calendar'] == cal0, 8000)
+        pp.locator('#wFree .wcard[data-w=today]').focus(); pp.keyboard.press('m'); pp.keyboard.press('ArrowDown')
+        kb_moved = until(lambda: json.loads(saved_pos())['cards']['today']['y'] == 4, 8000)
+        pp.locator('#wFree .wcard[data-w=today]').focus(); pp.keyboard.press('Enter'); pp.keyboard.press('ArrowDown'); pp.evaluate('0')
+        kb_off = json.loads(saved_pos())['cards']['today']['y'] == 4
+        pc.close()
+        check('P41d (1.82.3) a card dropped on another goes to the nearest free cell, the move offers Undo and Undo puts it back, and M starts Move mode (arrows move, Enter puts it down)',
+              moved and no_overlap and undo_btn and undone and kb_moved and kb_off, (moved, no_overlap, undo_btn, undone, kb_moved, kb_off))
+        # (1.82.4) a card dropped in free space lands exactly on the cell the dashed box showed (the card in your hand is not an obstacle)
+        pc, pp = place_cfg({'pos': {'clock': {'x': 12, 'y': 3}, 'cards': {'today': {'x': 2, 'y': 3}, 'calendar': {'x': 12, 'y': 10}}}, 'clockScale': 1})
+        cb = pp.locator('#wFree .wcard[data-w=calendar]').bounding_box()
+        pp.mouse.move(cb['x'] + 30, cb['y'] + 20); pp.mouse.down(); pp.mouse.move(8 * 60 + 30, 6 * 50 + 20, steps=8); pp.mouse.up()
+        dropped = until(lambda: json.loads(saved_pos())['cards']['calendar'] == {'x': 8, 'y': 6}, 8000)
+        pc.close()
+        check('P41f (1.82.4) a card dropped in free space lands on the cell it was dropped on, not somewhere above it', dropped, dropped)
+        # (1.82.3) saved layouts, a color for one card, guide lines while dragging
+        pc, pp = place_cfg({'pos': {'clock': {'x': 12, 'y': 3}, 'cards': {'today': {'x': 2, 'y': 3}, 'calendar': {'x': 2, 'y': 10}}}, 'look': {'cardAccent': {'quote': '#ff0000'}}, 'layouts': []})
+        acc = pp.evaluate("(document.querySelector('.wcard[data-w=quote]') || {style:{}}).style.cssText")
+        cb = pp.locator('#wFree .wcard[data-w=calendar]').bounding_box(); pp.mouse.move(cb['x'] + 30, cb['y'] + 20); pp.mouse.down(); pp.mouse.move(cb['x'] + 30, cb['y'] - 60, steps=6)
+        guide = until(lambda: pp.evaluate("!!document.querySelector('#mvGrid .gl')"), 4000)
+        pp.keyboard.press('Escape'); pp.mouse.up()
+        pp.keyboard.press('Escape'); until(lambda: pp.evaluate("!!window.HUB && HUB.isAdmin() && !document.body.classList.contains('moving')"), 8000)
+        for _try in range(3):   # the click is repeated if the page was still busy with the drag
+            pp.evaluate("document.getElementById('editBtn').click()")
+            if until(lambda: pp.evaluate("!!document.querySelector('#ix-ebar:not([hidden])')"), 4000): break
+        pp.wait_for_selector('#ix-ebar [data-tip="Widgets"]', timeout=15000); pp.click('#ix-ebar [data-tip="Widgets"]'); pp.wait_for_selector('#widgetsSheet[open]', timeout=5000); pp.evaluate("document.querySelectorAll('.wfold').forEach(d => d.open = true)")
+        pp.fill('#wLayName', 'Work'); pp.click('#wLaySave'); listed = pp.evaluate("document.getElementById('wLayList').textContent.includes('Work')")
+        pp.click('#saveWidgets'); until(lambda: not pp.evaluate("document.getElementById('widgetsSheet').open"), 10000)
+        lay = until(lambda: 'Work' in subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; echo json_encode(load_site()['widgets']['layouts']);" % D], capture_output=True, text=True).stdout, 8000)
+        pc.close()
+        check('P41e (1.82.3) a card can have its own color, guide lines show while dragging, and a layout is saved by name and listed',
+              '--wacc' in acc and '#ff0000' in acc and guide and listed and lay, (acc, guide, listed, lay))
+        pc, pp = place_cfg({'pos': {'clock': None, 'cards': {}}, 'look': {'tint': 'solid', 'corner': 'square', 'accent': '#7cc7ff'}})
+        lk = pp.evaluate("(() => { const c = getComputedStyle(document.querySelector('.wcard')); return [document.body.dataset.wtint, document.body.dataset.wcorner, c.borderTopLeftRadius, c.backdropFilter, getComputedStyle(document.body).getPropertyValue('--wacc').trim()]; })()")
+        pc.close()
+        pc, pp = place_cfg(base)
+        pp.keyboard.press('Shift+E'); capped = until(lambda: pp.evaluate("document.body.classList.contains('editing')"), 8000)
+        pc.close()
+        check('P41b (1.82.1) compact Glance cards stay below the clock; any card and the clock can be dragged onto the page grid (the grid shows) and the place is saved; Alt and an arrow key step it; Card Style, Corners and Accent show; the E key works with Caps Lock on',
+              all(bot) and grid_on and card_free and '"today"' in card_saved and panel_closed and clock_free and clock_saved.strip() != 'null' and stepped
+              and lk[:3] == ['solid', 'square', '5px'] and lk[3] == 'none' and lk[4] == '#7cc7ff' and capped, (bot, grid_on, card_free, card_saved, panel_closed, clock_free, clock_saved, stepped, lk, capped))
         # P40: the glass. (1.68.4) one glass for the whole site, set in Settings > Appearance > Glass (Home Settings > Glass is only a link now).
         # The computer's "reduce transparency" (Windows: Transparency effects off) does not turn it into a dark block.
         def glass(fx=None, reduce=False):

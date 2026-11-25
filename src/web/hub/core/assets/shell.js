@@ -31,7 +31,7 @@
   window.fetch._ixHost = true;
 })();
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.81.1" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.82.9" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
@@ -449,13 +449,18 @@
       b.onclick = function () { noteList(); };
     }
     if (tools) { if (b.parentNode !== tools) { var th = tools.querySelector('[data-ix="theme"]'); tools.insertBefore(b, th ? th.nextSibling : tools.firstChild); } /* (1.80.6) order: theme, alerts, backup, settings */ b.classList.add('ix-bb'); }
-    else { if (b.parentNode !== document.body) document.body.appendChild(b); b.classList.remove('ix-bb'); }
-    b.innerHTML = '<img class="ix-bell3" alt="" width="22" height="22" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAQRUlEQVR42u2de5Bk1V3HP79zb7/nsewyARZYQGoTHiFEQy2Q1MJsCBCjJijsomXKVGA1JMairESqUmBmV6NVVmmljAkpjEEt/9Ed9Q8rEguJM2w2Cz5SCWooAmKFYBECbPYxj37ce8/PP865/Ri6d2emu2fuTLhVXTPT03Pnnu/39z6/c46wAa5Dewn2TZO89huMjW7jTrXcrsrbEssEQCi8IoZvB4a/P/YKf3POg8ynf5P1sUmWH05BUBBBFz/NLwfCVD5gJwqNBBLrPhcYyAduNJHlmTjmYPkz/LVOYTiICugbBKwG/L0YmSZZfIAHSyU+mkRQbWBFAEHEP7+CoqgqlPMYk4Nqlc+VP8O9upeAaWxWScguAXsJZJpk7n6+ODLCPYsLRKoEIpjT/p1iAVsZIZyb53Njv+dIkIyao0wSoIcIZB/J3AN8cKTMXy0uEinkZPnaowJxuUSuWmdf+XeYTu/5BgHLMT3AsSlGSzHP5HOcU4/gTJK/9LKKLeaQesSLczWuOPePWPQDzpQpMpkT/ykCAS0m3FEucV49wopgEC8u0slW89UuUgLGYGoRtlJix0iR2wSUKYKsDTd7BDzdhPM2QEU8wDFoAzQCfPRDAIT+K+59jVqfE0URVAy3AXBl9hxxmDnzcwirf0Fx8XmutFVEY4yUwIwagjFBRgVTEsgJ4kNPFDQBIsVWFZ1XkpOKnbNGqwgN3jo1hWECcVFtdojIFAHMEIgQz0C867cZ13MN+YlAwq2CFKVD0pdCKOAchdfpXAK2qqInleClZOLAS3ZU9nCy3cm/4YRTyZ/CcAAVQfURxpJy/uMSMWXKkgOEpIutp4s/WPo7Axj/G+VplD/h6frD8hEiPUTAXqzI+mrDuhPgY/sEQB8v7CfU+ynJxSxAU0alP7sGQBHIA1WeItJPyWTjqyn5crDpVX68CNAZQtlDrI/mdzLC5ynKLdSABgkQDPTpFItgKRAiQKRf4LnGJ+XD1NbTJMm6g/8v+dspyZ+SYysLxE3DMTxP76R9C4ZFfZIFc6fcXPv+epGw5mGogughAtlDrDP532JE/paErcyT+KDA9JaV9kSg3SnISkTOIBhOEJGX6xixh/Wx/BWyj0QPrX2eIGsNPjMe/NnC7zPOp5gjwSLI6YBX0NgDLiAhLgY17n2N/c8rfqCYEiEJLzGvk3JL4zlVjMja+QRZH7OT+122mgc4RYwlQLo9h7h408ZgchCeBfmtEI6DKbn3xIBamP8O1F92xKw0qLEkVAho8BzV+vW8hx9xAFkrxyxrDv5M4aOM8yDzZwBfG2CKUNwBxQsgHPUprzc9qo4gyUF8Co4fZtX5lRIzRsic/pPc2PhpnSFkkmQtQtQ18QFNm/+14g0U+TwLJN3B9z9q5IA/6wYYfasDXxOwdbANb47sIMUw5BQR4/Jenc3fJ3uImV4bbIauAarecx4ZH4fqU4RyIXXs622+tEAduQpKl7hEQONW4Ud84q6xrz1Y930/JqilBUqIxRDT0J9ksvEMigzbHwy/FDGNkX0kOlP9LFvkQk4SI93+r3UkjF0Dhe2g9U7gbRXqL0H0GsTzThuwYKM2J6z9iKIQA6MUqPNZgffqGgioDN307CPRw8UbKegsNZ9gdf1wAuPXQOFC0For2tEIFp+H2ouQLHqQjf89re8HZ64TSgTUuVl21x8bdn4gQzY/zszM5p+gIruodiPAO9zK5TByBdgU/BxEx2HuWxCdcFFPh9Uamn9MKBOwoI/LZGNy2GGpGSL4gQiWx/M/w6jsYrEX+DHkJqDyZudgwYHfeBVOHIV4zkVDTSlXhlxNDljEkpcb9XDpWhHsMBO04Xn6A02UPoGbGOmRmgmMXN4COA0rT/27M0sSDjbiWW52UARs8qsA7N1gYageIpCDWJ3JvZ2c7GYh9aZdpL+wHXLbfLQjLrGae8ppQ7+OtR9cqgDyAf1nxkVIVIdjroejARP+YY35JcoYX9HvIv0GShe3EivJQfUFF+lIjnWcuDLEJFQ4mzC/Z5hYDfymCsKkL2xZfo46oF1ifk0g3OpeGjsybB2q/7uekt85lADF8D4XSGwUDXDJi3Je7jJC3kLdVyC7xf2Fcx3YqfQ3XoZkrmekusbwGxoIyLvSTH5jEDDr7xmb66lgoNuDe8DzZ/t6js+C6y+RmVYlQWgAyk7OK1wEfup0w0RBotf0TD00gaACwYgvKRiXZEXHs2J+3IMqCRVyoFf6yE42ggakMeNl3vVKV/MTjntHax3o8SmfB2SqVUlxUfCVw/IDZrBP6+roqgQI53vj0/2hw7G2hFYgPrke8f6yBgXs3Bh5QGo5jjAGbPH9O93r/UGl7Q8UknkyeIkfwwUATA5eQoaj79VSCaTc/XHVmRxTaGXCWEiqZK5TUn0GIzIBMIya0GBHnDqpgga9Y8mUgLyf1fIZsTYYcFVzEPLvraKOqbrxDLpEPRyRs6KnxzHtPNFWVKSJ14YM+gClyKMUO8xspgmIbZ5WU2B30WoHW9XVgLIHvngZCXxOQ9ZNkLtyWiCdbVsq1KqtlpJUA4ZfYu5TA6RAdTSffQKmPdxqK4QI2kS4zaji6j5iWm9p4jUgoyZIKBHGpWEkY8MxQSYYwxUztbsTDpf4gAF3OQzcCVMgjMc7tDyTBKRlaOwEgU/me9WBUg1oRkGZ1ABHQQHBBts6tDzTGiByDoH0iBnUhaCID0NxnQ3ZXUvtyxHJ9k4hyzIBiVx0WkCbc7xeyGwt2wQEAiI7su+EX/UoGi7uXYYAguKSvKFGpi9VEC7NPgF7m570kt6FOAFT7qwD2WqW4U8nVF1Bbnaw0UI4QCEREVS/wlkoF3UnwEdAQamtDpRksw7UToBzUZfqDEXZQy0da7Y0IG1mLed+gpCtROjrm2+tc8Cm6KMe4xywrXkyMrqfRgwY2U4xf2FnQpMlAtLoQMxVlNoUt930qDrzI3lHhhgHvq1nWwOUhDIhda7KLgHNO+qu3o9nXat5OhGPQLLQ6gnKsBt2eY3s8n4ggwRMeolX2eVtZvd7h+OdWhGfynII2mmG0Hd2jDUrBOgURgTVmdIFCFfQOI0DDsdodUKoJ0CyDb9iXH+TXK2HRyZE0EF1ypkBSb+7T5hcT4USCUl3B1zq7ISwddd826wLZVb+hRhLhTFs47pBYjcoAhx6Cbf6dv3X7+SgvhPCtDngZMHlAGIg+0bI+jm+WwfpB/oeuY+JE32WAvAe6r3uq5DfRmvLJAPx8Y3ggDvNkMgt+h/k2EMyiOnJ/kUvjf9/ULyWolxEA/v6+/oKaG5rp/1vHNsY4DsNMNRRcuxkrvQOAeVQ//j1T0CzOqi3U0iN/VLzkzjnG4y22f8axCey1Am3vKJECTD2js6xrxMBqojsIdajlFC9jVqve1rXByqh8wUSuDbEbJcguuNVA6z+gj5CYRBmqL/RzxIoCHH+Jiqyg3ov8xNC/pw25RC3BCmLs2BnwquOZUQuoZx/d9M3rBsBr/pdaa3s96uBe5ufcItvPTFuCWr0Kq2V7xvoEqxDTe4WUKb7vd3qzY9BUL5euAS31V7eL/XtnITXBlSugMplLu43eWj8EE482d/C6vWLhtS3NdWJuJw99Rf6WdBt+jA/RkBJuIcRCmi35Etd4a1wHpCkG7u5Ve0bz/y0kjLXtl5E+IiANtdErJUGNNPwI2xBC88SsI2om/RHDvzxa/1+k8Z9PX7YV0BlY5KgKDkg1tewjTcz6TYDXM0cgVml9AciKEn+1xjlbCK/40+3q3hhkzUkhMYrfsW7YcNeghBhGZMJTH6/CMrs6tZVmVVJ/yxWn2QMI/ey2G3ixbeahOOQf5NfhOdnv2ovsikuQaiiwG/qEUaZxa6mQGdWJf0HsdTyH2eU84i6hZ4+9i/ucBmwWif90XGIjm1M59sNuwaWMdlOkv91OYhdjRasiACdwjBJot+ovAnDJ1ho7pyx5Epc1bN4QZv0G6h+32fCwia5DAsohk/q4ZEJJklWupBvZRpwwE9GN6IpRmUrcTfb72P/0g7f/5O4zDc5BfUfbBbpb5mhGMuIbMM2Pi2CrrR3dNkf9jufKEfzbwH5TxIC9HX7mTvTY4putyvJeQIKMP9fsPicnw9WNtGlGL+Wpq5X8e7Gs7D8vGD5GjCdSr88QImc33+zh/Rf4iZf0p0ok3nnfDeT9HfmxpYyOQLuF0FX0j8qK5L+r+cvJ5Bvd5d+H+UEFThrty8zbHrpb2mBoBgSYr2aGxvPLFcLzIqkP+G+3tKPk/7yTgc6fquZ5JRzvuu7+cbwtUC9FsB9K9GCMxKgU37PtyOFS8nJncyj9Nx4aRsUzvdZr7iPLf6P3/9N2ORXwDxKKL+oXytcKvuWFxGdWQPSCfeIu6hQROkRR6Zxf9DaaCk6BrX/2+zS3+4LXI3IcFcHdn0S4HpgjN5EtHTJUReXkm4rLIGz+5sr7l9OiUIRvakDu9US0Gy4PUoJOJ+4W9jpfFAT8PrLDvSF70L9h5s18ulNgcNoux6ltJz+oeV1R89hKJxJW/yOJyefcCbH1le3ofbmoMEwt7wA57QfShmUW1kAefWM/VPpqToatXa5/XG60vBE5TVuZXE5bexnZqlZYNKj5Oky7bj0CdKcQH8cJd86jPSon6gJ+tIAoLXsKNAvk+ku8kyU5qAGGP1yB3b9EJCeLCG7o29S1y8xToj69ts3rnblbzBOSF2/JLujby53y+PlliJc9PMEBeL8I2wxk/xI3aE42ty8uf8Qbm0B04HcJcVgqxhO2FnCxvu43vdSL2OKciXVUBeS/gNlzsr/MaHspwA0fM2t3+HYNQO+dcZYfwLjHG4+xUD/jGONe+X9y3O+KyagnQQAPRJej5gPYeWdJHpu32GPZcuaaYFiMW4ivY+bxATyMoE+gdq/lHfFR5diNHAC2s1Re6VPn2SMaJWbfS4gVFC+x6PkuaZ7d93AgE+3pn+ci/l5ahiKq9S9GlZubpGYVoxX2hmxYqn1/0D9UYCIkMh1nOobm4f5V4q8g2SIBKRl44gnZDfHB3JDJWDa4bDawGl1JnAfSfMIQkVW/XqInCqC4R9JvHVuPzJssC9DhJDjEVVEZwj7enZnCZJ+DnhY/7Mk02f4cwrA0+S52Bf9Bq0FCXkMNZ7mBd7OAUf3eh9tu+5pVXrStXyYGoY/pOAnN4YRduYQAv5ADhJzwJ3cnYHxZ6KEIkwhXEnIAv9GiatZJMEMaBdvJaZMyCJHqXAD30HX8wTVTGlAUwsOgOyjgeVDxNQIMQPRBMWSIyRijoS7snKQc6YI8NGV1UMEcjdPUeODhAgBBtsHYJaEEIMQU+dO2c9309M93iCgV91pilD283cscgchC5QJUFa6qZxFiakQYDhJnQ/I3XxVpwizpgGZnCtsnj/2ED9FhS9SZBcNoI47QFJ6nG2rPnoqIuSAKt9gjnvkY/x3ls6RzzwBHSTsJeD97Ac+huFtabsRSZtOGF+XCXDHRSjfQvkCv8LD4pPGLIKfaQKg87x3fYgcZW5B+VngWpSLULb4I7JOYPgeypMIX+F5HpODfnuNdT4z/kzX/wMVFuY0Sa/CewAAAABJRU5ErkJggg==">' + (n > 0 ? '<b aria-hidden="true"></b>' : ''); b.classList.toggle('ix-quiet', n <= 0); b.setAttribute('aria-label', n > 0 ? 'Alerts: ' + n + ' new' : 'Alerts you may have missed'); b.hidden = false;
+    else if (document.querySelector('.corner')) { var cn = document.querySelector('.corner'), eb = cn.querySelector('#editBtn'); if (b.parentNode !== cn) cn.insertBefore(b, eb); b.classList.remove('ix-bb'); b.classList.add('ix-bc'); /* (1.82.1) on Home the bell sits in the top-right buttons, between Different Background and Edit; (1.82.3) there it is the same line bell as the gear and refresh */ }
+    else { if (b.parentNode !== document.body) document.body.appendChild(b); b.classList.remove('ix-bb', 'ix-bc'); }
+    b.innerHTML = svg(ICON.bell) + (n > 0 ? '<b aria-hidden="true"></b>' : ''); b.classList.toggle('ix-quiet', n <= 0); b.setAttribute('aria-label', n > 0 ? 'Alerts: ' + n + ' new' : 'Alerts you may have missed'); b.hidden = false;
   }
   /* (1.80.7) the bell rings once when a new message arrives (not when it is only redrawn) */
   function noteRing() { var b = document.getElementById('ix-bell'); if (!b) return; b.classList.remove('ix-ring'); void b.offsetWidth; b.classList.add('ix-ring'); clearTimeout(b.__r); b.__r = setTimeout(function () { b.classList.remove('ix-ring'); }, 900); }
   noteFlushSoon(4000);   // lines that were not sent yet (this browser was logged out, or offline) go once the page is up
   whenBody(noteBell);   // the bell is there from the first moment on every page
+  /* (1.82.5) On Home this script runs before the corner buttons are in the page, so the bell is first made floating at the bottom right.
+     It moves to its place once the page is read (and again after everything loads), without waiting for the next alert. */
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', noteBell);
+  addEventListener('load', noteBell);
   /* the list behind the bell: the last messages of this tab, newest first */
   function noteList() {
     var old = document.getElementById('ix-nlist'); if (old) { old.remove(); return; }
@@ -787,6 +792,7 @@
     [/export|import|backup/i, 'M12 4v11m-4-4 4 4 4-4M5 20h14', '255,138,92'],
     [/title|name|page/i, 'M13 21h8M15 5l4 4M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z', '91,141,255'],
     [/welcome|hello|greeting/i, 'M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z', '255,194,26'],
+    [/api key|token/i, 'M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4', '255,194,26'],
     [/tint|opacity|blur|glass/i, 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z', '179,146,240'],
     [/widget|clock|show/i, 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', '76,201,240']
   ];
@@ -818,7 +824,10 @@
   function sdlgAll() { [].forEach.call(document.querySelectorAll('dialog.ix-sdlg'), sdlgBuild); [].forEach.call(document.querySelectorAll('dialog.sheet .sb'), function (b) { sdlgDecorateSheet(b); }); }
   function sdlgDecorateSheet(b) {   // Home's own sheets (1.64.3): the same tiles on every row (a row with a field or slider under it too), the same Save Settings dimming, and the focus off the X
     if (b._ixT) return; b._ixT = true;
-    [].forEach.call(b.querySelectorAll('.g-row'), function (r) { var lab = r.querySelector('.g-label'); if (lab && !r.querySelector('.ix-rt')) r.insertBefore(rowTile(r.getAttribute('data-rt') || (lab.firstChild ? lab.firstChild.textContent : '')), r.firstChild); });
+    var tiles = function () { [].forEach.call(b.querySelectorAll('.g-row'), function (r) { var lab = r.querySelector('.g-label'); if (lab && !r.querySelector('.ix-rt')) r.insertBefore(rowTile(r.getAttribute('data-rt') || (lab.firstChild ? lab.firstChild.textContent : '')), r.firstChild); }); };
+    tiles();
+    // (1.82.8) rows the page draws later (API keys, sources, custom sources) get their tile too; before, they had an empty space where it belongs
+    if (window.MutationObserver) { var tq = 0; new MutationObserver(function () { if (!tq) tq = requestAnimationFrame(function () { tq = 0; tiles(); }); }).observe(b, { childList: true, subtree: true }); }
     var d = b.closest('dialog'); if (!d) return;
     sdlgFocus(d, b, d.querySelector('.sh .x'));
   }
@@ -868,23 +877,44 @@
      above one in the bottom half, and stays on the screen. Buttons whose name is already visible get none. The names stay for screen readers
      (aria-label); the browser's own title tooltip is moved into data-tip so two never show at once. */
   function tipTarget(n) {
-    var bt = n && n.closest && n.closest('#ix-ebar .ix-eb, #ix-bar [data-tip], #ix-drawer [data-tip], [data-tip].ix-tipme');
+    var bt = n && n.closest && n.closest('#ix-ebar .ix-eb, #ix-bar [data-tip], #ix-drawer [data-tip], [data-tip].ix-tipme, [data-hint]');
     if (!bt) return null;
+    if (bt.hasAttribute('data-hint')) return hintsOn() ? bt : null;   // (1.82.5) a longer hint on a row, a field or a button with its own name
     var vis = (bt.innerText || '').trim();   // a visible name: no tooltip needed
     return vis ? null : bt;
+  }
+  /* (1.82.9) A hover hint is a small glass card: the name of the setting in bold, then the sentence. Only a setting whose answer matters at a glance
+     (a switch or a choice listed in HINT_STATE) also gets a footer with what it is now, like On now or Now: Refined. Built with DOM calls, so the
+     hint text is never read as markup. */
+  function hintCard(t, bt) {
+    t.textContent = '';
+    var lab = bt.querySelector('.g-label, .ix-slabel, label'), name = lab ? (lab.firstChild ? lab.firstChild.textContent : '') : (bt.getAttribute('aria-label') || '');
+    name = (name || '').trim(); if (name.length > 40) name = '';
+    if (name) { var b = document.createElement('b'); b.className = 'hh'; b.textContent = name; t.appendChild(b); }
+    var kind = bt.getAttribute('data-hint-kind');
+    if (kind) { var k = document.createElement('i'); k.className = 'hl'; k.textContent = kind === 'warn' ? 'Heads up' : 'Try this'; t.appendChild(k); }
+    var p = document.createElement('p'); p.className = 'hp'; p.textContent = bt.getAttribute('data-hint'); t.appendChild(p);
+    if (bt.hasAttribute('data-hint-key')) { var kb = document.createElement('kbd'); kb.className = 'hk'; kb.textContent = bt.getAttribute('data-hint-key'); t.appendChild(kb); }
+    if (bt.hasAttribute('data-hint-state')) {
+      var cb = bt.querySelector('input[type=checkbox]'), sel = bt.querySelector('select'), now = cb ? (cb.checked ? 'On now' : 'Off now') : sel && sel.selectedIndex >= 0 ? 'Now: ' + sel.options[sel.selectedIndex].text : '';
+      if (now) { var f = document.createElement('div'); f.className = 'hf'; f.textContent = now; t.appendChild(f); }
+    }
   }
   function tipShow(bt) {
     var t = document.getElementById('ix-ebtip');
     if (!bt) { if (t) t.remove(); return; }
-    if (!t) { t = document.createElement('div'); t.id = 'ix-ebtip'; t.setAttribute('aria-hidden', 'true'); document.body.appendChild(t); }
+    var host = bt.closest('dialog[open]') || document.body;   // (1.82.5) a dialog covers the page, so the hint is drawn inside it
+    if (!t) { t = document.createElement('div'); t.id = 'ix-ebtip'; t.setAttribute('aria-hidden', 'true'); }
+    if (t.parentNode !== host) host.appendChild(t);
     if (t._for === bt) return;
-    t._for = bt; t.textContent = bt.getAttribute('data-tip'); t.className = '';
+    var hint = bt.hasAttribute('data-hint');
+    t._for = bt; if (hint) hintCard(t, bt); else t.textContent = bt.getAttribute('data-tip'); t.className = hint ? 'hint' : ''; t.style.animationDelay = hint ? hintDelay() + 'ms' : '';
     var r = bt.getBoundingClientRect(), below = r.top + r.height / 2 < innerHeight / 2;
     var left = Math.max(8, Math.min(innerWidth - t.offsetWidth - 8, r.left + r.width / 2 - t.offsetWidth / 2));
     t.style.left = left + 'px';
     t.style.top = (below ? r.bottom + 10 : r.top - t.offsetHeight - 10) + 'px';
     t.style.setProperty('--ix-ax', Math.round(r.left + r.width / 2 - left) + 'px');
-    t.className = (below ? 'below' : '') + (bt.closest('#ix-ebar') ? ' eb' : '');
+    t.className = (below ? 'below' : '') + (bt.closest('#ix-ebar') ? ' eb' : '') + (hint ? ' hint' : '') + (hint && bt.getAttribute('data-hint-kind') ? ' k-' + bt.getAttribute('data-hint-kind') : '');
   }
   ['mouseover', 'focusin'].forEach(function (k) { document.addEventListener(k, function (e) { tipShow(tipTarget(e.target)); }, true); });
   ['mouseout', 'focusout'].forEach(function (k) { document.addEventListener(k, function (e) { var to = tipTarget(e.relatedTarget); if (!to || to !== tipTarget(e.target)) tipShow(to); }, true); });
@@ -952,7 +982,7 @@
     bar.innerHTML = html;
     fillBrand(bar, true);
     bar.style.setProperty('--hc', pageColor(APP));
-    placeLine();
+    placeLineSoon();
     if (qv && (q = document.getElementById('ix-q'))) { q.value = qv; if (had) q.focus(); }
     bindInlineSearch();
     markEditing();
@@ -991,7 +1021,10 @@
     var top = nav === 'dock' ? (pill ? pill.getBoundingClientRect().top : A.top - 6) - L.top : B.bottom - L.top - 3;
     line.style.cssText = 'left:' + (A.left - L.left + 10) + 'px;top:' + top + 'px;width:' + Math.max(8, A.width - 20) + 'px;height:3px';
   }
-  addEventListener('resize', function () { placeLine(); });
+  /* (1.82.7) the line is measured once per frame, just before it is drawn, together with the page's own layout (measuring it while the bar was still being built made the browser lay the page out twice) */
+  var lineT = 0;
+  function placeLineSoon() { if (lineT) return; lineT = requestAnimationFrame(function () { lineT = 0; placeLine(); }); }
+  addEventListener('resize', placeLineSoon);
   /* Start page with the bar switched off: its corner shows reload and ONE gear button instead of Edit.
      Logged out it opens the login; logged in it lists editing, the other sections and Settings. */
   function cornerButton() {
@@ -1182,6 +1215,202 @@
   // another tab changed the theme
   window.addEventListener('storage', function (e) { if (e.key === 'hub-theme' && e.newValue && e.newValue !== H.getAttribute('data-theme')) applyTheme(e.newValue === 'light' ? 'light' : 'dark'); });
 
+  /* ---------- (1.82.1) First-use tips: one small note per visit, next to the thing it explains, for the person who runs the site.
+     "Got It" remembers it on this device; "Skip Tips" turns them all off. Features in Settings brings them back (all, or one page's).
+     Browsers driven by a script (navigator.webdriver) never get tips, so tests and screenshots stay clean. ---------- */
+  var TIPS = [
+    { id: 'search', page: '*', sel: '#ix-bar [data-ix="search"]', title: 'Search Everything', text: 'Press / or Ctrl + K on any page to search Links, Info, Tasks and Tools at once.' },
+    { id: 'edit', page: '*', sel: '#ix-bar [data-ix="edit"]', title: 'Edit This Page', text: 'Press the pencil to change this page. Its own tools appear in a bar at the bottom.' },
+    { id: 'theme', page: '*', sel: '#ix-bar [data-ix="theme"]', title: 'Light or Dark', text: 'Switch between Light and Dark here. Settings, Appearance holds colours, glass and sizes.' },
+    { id: 'home-place', page: 'home', sel: '#wFree .wcard, #wCards .wcard, #clock', title: 'Put Widgets Anywhere', text: 'On a computer, drag a card to any place on the page, drag the little corner to resize it, and drag the clock by its handle. Alt with an arrow key moves it a step.' },
+    { id: 'home-edit', page: 'home', sel: '#editBtn, #ix-bar [data-ix="edit"]', title: 'Press E to Edit', text: 'The E key opens Edit on Home: widgets, background and the look of the cards.' },
+    { id: 'links-tabs', page: 'links', sel: '#tabs', title: 'Tabs and Categories', text: 'Links live in tabs. Open the pencil menu to add tabs, import bookmarks, fetch icons and change colours.' },
+    { id: 'backup', page: '*', sel: '#ix-bar [data-ix="backup"]', title: 'Backup and Import', text: 'Make a copy of your whole site here, or bring in bookmarks and files from elsewhere. A copy is also kept just before every update, so Go Back works.' },
+    { id: 'menu', page: '*', sel: '#ix-bar [data-ix="menu"], #ix-bar [data-ix="sheet"]', title: 'Settings and Help', text: 'Settings, Features, Health and Logs live here. Features shows what each page can do, and brings these tips back.' },
+    { id: 'filters', page: '*', sel: '#ix-bar [data-ix="filters"]', title: 'Search Options', text: 'Choose where the search looks, so Links, Info, Tasks and Tools do not all answer at once.' },
+    { id: 'home-widgets', page: 'home', sel: '#wFree .wcard, #wCards .wcard, #wDock .wdb', title: 'Open a Widget', text: 'Click a card to open its panel: tasks, calendar, a note, recent tools and more. Edit, then Widgets, chooses which show and how they look.' },
+    { id: 'home-bg', page: 'home', sel: '#nextBg', title: 'A New Background', text: 'Press this for the next photo. Each photo keeps its credit in the corner. On a phone, pull down from the top.' },
+    { id: 'home-layouts', page: 'home', sel: '#clock', title: 'Save a Layout', text: 'Once you like where things sit, Edit, Widgets, Saved Layouts keeps it under a name, like Work, so you can switch back and forth.' },
+    { id: 'links-search', page: 'links', sel: '#q', title: 'Find a Link Fast', text: 'Type to filter every tab at once. Press Esc to clear. Links you open most show above the page as Most Used.' },
+    { id: 'links-private', page: 'links', sel: '#tabs', title: 'Locked Tabs', text: 'A tab can be encrypted with your own passphrase. The key is made in your browser and never reaches the server.' },
+    { id: 'info-search', page: 'info', sel: '#q', title: 'Search Your Notes', text: 'The search reads the text inside your notes, not only their titles.' },
+    { id: 'info-tabs', page: 'info', sel: '#tabs', title: 'Tabs Hold Notes', text: 'Each tab holds one to twelve boxes, or one long document with an outline. Closed tabs can be brought back.' },
+    { id: 'cards-filter', page: 'cards', sel: '#fq, #filters', title: 'Filter Your Cards', text: 'Type to filter, or use the buttons to show only some kinds. Cards can be locked with a password.' },
+    { id: 'cards-lock', page: 'cards', sel: '#lockBtn', title: 'Lock Your Cards', text: 'Lock Cards with its own password. Locked data is handled in your browser only.' },
+    { id: 'tasks-add', page: 'tasks', sel: '#qadd, #add', title: 'Add a Task Quickly', text: 'Type a task and press Enter. Plain words like "tomorrow" or "friday" set the date for you.' },
+    { id: 'tasks-views', page: 'tasks', sel: '#views', title: 'List, Calendar and More', text: 'Switch between the list, the calendar and the charts. You can export as CSV or a calendar file.' },
+    { id: 'files-up', page: 'files', sel: '#ix-bar [data-ix="edit"], #app, main', title: 'Your Files, Your Server', text: 'Upload by dragging files onto the page. A file can be shared with a link, and locked shares are encrypted in your browser.' },
+    { id: 'tools-search', page: 'tools', sel: '#root', title: 'Tools That Run Here', text: 'Everything in Tools runs in your browser. Nothing you type or drop in is sent anywhere. Press / to search them.' },
+    { id: 'info-boxes', page: 'info', sel: '#ix-bar [data-ix="edit"]', title: 'Boxes You Can Arrange', text: 'Each tab holds up to 12 boxes. Edit the page to size and place them, or write the tab as one document.' }
+  ];
+  var tipState = function () { var s = null; try { s = JSON.parse(ls.get('ix-tips') || 'null'); } catch (e) { s = null; } return s && Array.isArray(s.seen) ? s : { seen: [], off: 0 }; };
+  var tipSave = function (s) { ls.set('ix-tips', JSON.stringify(s)); };
+  var tipsApi = {
+    pages: ['home', 'links', 'info', 'cards', 'tasks', 'files', 'tools'],
+    isOff: function () { return !!tipState().off; },
+    setOff: function (v) { var s = tipState(); s.off = v ? 1 : 0; tipSave(s); },
+    reset: function (page) { var s = tipState(); s.off = 0; s.seen = page ? s.seen.filter(function (id) { return !TIPS.some(function (t) { return t.id === id && (t.page === page || t.page === '*'); }); }) : []; tipSave(s); },
+    has: function (page) { return TIPS.some(function (t) { return t.page === page; }); }
+  };
+  function firstTipHide(mark) {
+    var el = document.getElementById('ix-ftip'); if (!el) return;
+    if (mark) { var s = tipState(); if (s.seen.indexOf(el.dataset.tip) < 0) s.seen.push(el.dataset.tip); tipSave(s); }
+    el.remove();
+  }
+  function firstTipShow() {
+    if (!S.admin || navigator.webdriver || tipState().off || document.getElementById('ix-ftip') || document.querySelector('dialog[open], body.editing')) return;
+    var seen = tipState().seen, pick = null, target = null;
+    TIPS.some(function (t) {
+      if ((t.page !== '*' && t.page !== APP) || seen.indexOf(t.id) >= 0) return false;
+      var e = Array.prototype.slice.call(document.querySelectorAll(t.sel)).filter(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; })[0];
+      if (!e) return false; pick = t; target = e; return true;
+    });
+    if (!pick) return;
+    var el = document.createElement('div'); el.id = 'ix-ftip'; el.dataset.tip = pick.id; el.setAttribute('role', 'status');
+    el.innerHTML = '<b></b><p></p><div class="ix-ftip-a"><button type="button" class="ix-btn pri" data-ix-tip="ok">Got It</button><button type="button" class="ix-btn" data-ix-tip="off">Skip Tips</button></div>';
+    el.querySelector('b').textContent = pick.title; el.querySelector('p').textContent = pick.text;
+    el.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-ix-tip]') : null; if (!b) return; if (b.dataset.ixTip === 'off') tipsApi.setOff(true); firstTipHide(true); });
+    document.body.appendChild(el);
+    var r = target.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, below = r.bottom + 12 + h < innerHeight;
+    var lx = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    el.style.left = lx + 'px'; el.style.setProperty('--ix-ax', Math.round(Math.max(22, Math.min(w - 22, r.left + r.width / 2 - lx))) + 'px'); el.className = below ? 'below' : 'above';   // the pointer shows which thing it explains
+    el.style.top = Math.max(8, below ? r.bottom + 12 : r.top - 12 - h) + 'px';
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('ix-ftip')) firstTipHide(true); });
+  setTimeout(firstTipShow, 2600);
+  document.addEventListener('hub:login', function () { setTimeout(firstTipShow, 1500); });
+  /* ---------- (1.82.5) Hover hints: a short plain sentence on a setting, a field or a button, drawn in the tooltip bubble with a pointer to the thing.
+     Added by id after the page and its dialogs are built (a row gets the hint, so pointing anywhere on it works). Off, or slower or faster, in
+     Settings, Features, Hover Hints (kept on this device). Touch screens have no hover, so they get none. ---------- */
+  var HINTS = {
+    /* Home: Settings */
+    sTitle: 'The name in the browser tab and in the bookmark list.',
+    sPrivate: 'When on, only you can see this page. Visitors get a login screen first.',
+    sHomeBar: 'Shows the menu bar on Home. Turn it off for a plain page: a small corner button still opens the same menu.',
+    sEditBar: 'Icons Only is smaller, and each name shows when you point at it. Icons and Text writes the name under every tool.',
+    /* Home: Widgets */
+    wShow: 'Shows or hides the cards and the dock. Nothing is deleted: your cards and notes come back when you turn it on.',
+    wStyle: 'Glass Dock keeps a few small chips under the clock, and the dock opens each card. Glance and Expand puts small cards along the bottom; click one to open it.',
+    wClock: 'The big time, date and greeting. Visitors see it even when the cards are hidden.',
+    wClockPos: 'Where the clock sits. On a computer you can also drag it, or press M and move it with the arrow keys.',
+    wCardsPos: 'Where the dock of cards sits. Drag a card on a computer to put it anywhere.',
+    wResetLayout: 'Puts the clock and the cards back where they started. Undo is offered.',
+    wLayName: 'Type a name, like Work, then press Save. Choose it later to switch the whole layout back.',
+    wLaySave: 'Keeps the clock, the card places, the sizes and the look under this name. You can keep six.',
+    wTint: 'How see-through the cards are, from clear glass to solid.',
+    wCorner: 'How round the corners of the cards are.',
+    wAccent: 'The colour of highlights, buttons and the lines on the cards.',
+    wCardSel: 'Pick one card, then give only that card its own colour.',
+    wCardAcc: 'The colour for the card you picked. Reset takes it back to the accent colour.',
+    wCdName: 'What you are counting down to, like Holiday.',
+    wCdDate: 'The day it happens. The card shows the days left.',
+    wNote: 'A note on the page. It is saved on the server like the rest of Home.',
+    wZones: 'Cities for the World Clock card, one per line, like Europe/London.',
+    /* Links: Settings */
+    sWebIcons: 'Off by default. If you turn it on, link icons come from Google, so Google learns which sites you save.',
+    sVisits: 'Counts clicks on each link. Visitors are counted too, but only you see the numbers.',
+    sStyle: 'The look of the link rows. Refined is calm, the others are bolder.',
+    sHost: 'Shows the address next to a link when you point at it, so you can tell similar links apart.',
+    sMost: 'A strip of your most opened links above the page. It does not need the counts to be shown.',
+    sTextBtn: 'Adds a button in the edit bar for the text sizes.',
+    versionsBtn: 'Earlier saved copies of this page. Pick one to go back.',
+    exportBtn: 'Downloads your links as a file you can keep or open in another browser.',
+    importBtn: 'Adds links from a file you exported before. Nothing is lost: it is added to what you have.',
+    importBmBtn: 'Brings in bookmarks from your browser (a bookmarks file).',
+    iconsBtn: 'Looks up icons for links that have none. It contacts the icon service, and only when you press this.',
+    colorsBtn: 'Choose the colours of the page, in dark and light.',
+    textBtn: 'Choose the text sizes of the page.',
+    /* Info */
+    gin: 'The name in the browser tab and in the bookmark list.',
+    spriv: 'Visitors get a login screen instead of this page.',
+    setsizes: 'Choose the text sizes for this page.',
+    /* Cards */
+    tcols: 'Which columns the Excel and PDF exports have, and in what order.',
+    tonlyme: 'Visitors must log in first. They see nothing of this page.',
+    fq: 'Type part of a name, a bank or a number. Press Esc to clear it.',
+    sortSel: 'Changes the order of the cards. It does not change the cards.',
+    lockBtn: 'Locks the cards with their own password. The password never leaves your browser.',
+    /* Tasks */
+    's-soon': 'How many days ahead a task counts as Due Soon. A task’s own Remind Me comes first.',
+    's-start': 'The page that opens first when you open Tasks.',
+    's-week': 'The day the calendar week starts on.',
+    's-calon': 'Makes a private link so your due dates show in Google or Apple Calendar. Keep the link to yourself.',
+    's-calcopy': 'Copy the link and paste it into your calendar app. Anyone with the link can see your due dates.',
+    's-calnew': 'Makes a new link and stops the old one from working.',
+    's-onlyme': 'Visitors must log in first. They see nothing of this page.',
+    qadd: 'Type a task and press Enter. Words like tomorrow or friday set the date for you.',
+    xcsv: 'Downloads your tasks as a spreadsheet file.',
+    xics: 'Downloads your due dates as a calendar file.',
+    /* Files */
+    newb: 'Starts a new folder, a note or an upload, depending on the page.',
+    stbtn: 'How much space your files use on the server.',
+    sort: 'Changes the order of the list. It does not move files.',
+    up: 'Pick files from this device. You can also drag them onto the page.',
+    mk: 'Makes a new folder here.',
+    /* (1.82.9) More hints, for first-time visitors: each says what the setting does in plain words */
+    bgMotion: 'Slowly zooms the photo so the page feels alive. Turn it off if it distracts you.',
+    bgDim: 'Darkens the picture so the clock and cards are easy to read. Raise it for bright photos.',
+    bgRotate: 'How often the background changes. On Refresh picks a new one each time you open Home.',
+    bgQuery: 'Words that decide which photos you get, like mountains or ocean. Separate them with commas.',
+    bgChance: 'How often one of your own uploaded pictures is chosen instead of an online photo.',
+    bgVideo: 'How often a video is shown instead of a still photo.',
+    addCustom: 'Adds another photo website. Most people never need this.',
+    lTitleFetch: 'Reads the page name from the web address for you. It contacts that website, and only when you press this.',
+    lIconFetch: 'Finds the small icon of this website. It asks the icon service, and only when you press this.',
+    bxpin: 'Keeps this box at the top of the page, above the others.',
+    bxrem: 'Pick a day to be reminded. Today on Home shows the box when that day comes.',
+    bxhc: 'The color of this box. Use Default goes back to the color of the page.',
+    sortBtn: 'Switch between your own order and the boxes you changed most recently.',
+    fmore: 'More ways to narrow the list, like bank, network and type.',
+    fclear: 'Removes every filter so all the cards show again.',
+    's-range': 'Which tasks show when you open the page. Where I Left Off remembers your last choice.',
+    's-sort': 'The order tasks are listed in when the page opens. Where I Left Off remembers your last choice.',
+    's-dates': 'How dates are written, like 16 Oct 2026 or Oct 16, 2026.',
+    's-cur': 'The currency shown for a task that has a price but no currency of its own.',
+    fgroup: 'Puts the tasks under headings, like Today and This Week, or by month, year or category.',
+    'e-remind': 'When to remind you before the due date. Page Default uses the choice in Tasks settings.',
+    'e-rep': 'How often the task comes back. Doesn\u2019t Repeat keeps it a one-time task.',
+    'e-on': 'For monthly or yearly tasks: the same date each time, the last day of the month, or a weekday like the 2nd Tuesday.',
+    q: 'Type to search this page. Press / to jump here from anywhere.',
+    /* Everywhere */
+    themeBtn: 'Switches between Light and Dark.',
+    editBtn: 'Opens the tools to change this page. Press Done when you finish.',
+    settingsBtn: 'Settings for this page, like its title and its look.',
+    logoutBtn: 'Logs you out on this device. Your other devices stay logged in.',
+    doneBtn: 'Saves your changes and closes the edit tools.'
+  };
+  /* hints whose card also shows what the setting is now (On now, Off now, Now: the choice): the ones where the answer changes what the person sees */
+  var HINT_STATE = ['sPrivate', 'sHomeBar', 'wShow', 'wClock', 'sWebIcons', 'sVisits', 'sHost', 'sMost', 'tonlyme', 's-onlyme', 'spriv', 'sStyle', 'sortSel', 'wStyle'];
+  /* how a hint card looks: warn = a caution (outside services, links that expose things), tip = a way to try it; keys = the key to press */
+  var HINT_KIND = { sWebIcons: 'warn', iconsBtn: 'warn', lTitleFetch: 'warn', lIconFetch: 'warn', 's-calon': 'warn', 's-calcopy': 'warn', qadd: 'tip', fq: 'tip', bgQuery: 'tip', wLayName: 'tip' };
+  var HINT_KEY = { qadd: 'Enter', fq: 'Esc', wClockPos: 'M', q: '/' };
+  var HINT_SLOW = { fast: 120, normal: 450, slow: 900 };
+  function hintPref() { try { return JSON.parse(localStorage.getItem('ix-hints') || '{}') || {}; } catch (e) { return {}; } }
+  function hintSave(o) { try { localStorage.setItem('ix-hints', JSON.stringify(o)); } catch (e) { /* private window */ } }
+  function hintsOn() { return !hintPref().off && !(window.matchMedia && matchMedia('(hover:none)').matches); }
+  function hintDelay() { return HINT_SLOW[hintPref().delay] || HINT_SLOW.normal; }
+  function hintApply() {
+    Object.keys(HINTS).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var row = el.closest('.ix-srow, .g-row') || el;
+      if (row.hasAttribute('data-hint') || (row.hasAttribute('data-tip') && row === el)) return;
+      row.setAttribute('data-hint', HINTS[id]);
+      if (HINT_STATE.indexOf(id) >= 0) row.setAttribute('data-hint-state', '1');
+      if (HINT_KIND[id]) row.setAttribute('data-hint-kind', HINT_KIND[id]);
+      if (HINT_KEY[id]) row.setAttribute('data-hint-key', HINT_KEY[id]);
+    });
+  }
+  var hintsApi = {
+    isOn: function () { return !hintPref().off; },
+    setOn: function (v) { var o = hintPref(); o.off = v ? 0 : 1; hintSave(o); tipShow(null); },
+    delay: function () { return hintPref().delay || 'normal'; },
+    setDelay: function (d) { var o = hintPref(); o.delay = HINT_SLOW[d] ? d : 'normal'; hintSave(o); }
+  };
+  var hintT = 0;
+  function hintLater() { clearTimeout(hintT); hintT = setTimeout(function () { hintApply(); }, 250); }
+  document.addEventListener('DOMContentLoaded', function () { hintApply(); try { new MutationObserver(hintLater).observe(document.body, { childList: true, subtree: true }); } catch (e) { /* no observer: hints stay as first applied */ } });
+  if (document.readyState !== 'loading') { hintApply(); hintLater(); }
   /* ---------- 7. one search for the whole site (Links, Info, Tools; Cards keeps its own) ----------
      Filters (scope, one tab, which fields, whole words) are remembered in this browser.
      Typing "links: text", "info: text" or "tools: text" is a shortcut for the scope. */
@@ -1821,7 +2050,7 @@
     applyColors: applyColors, applyAttrs: applyAttrs, PG_APPS: PG_APPS, CORE: CORE, ASSETS: ASSETS, COLOR_DEFAULT: COLOR_DEFAULT, setTheme: setTheme, pageList: pageList,
     applyFavicon: applyFavicon, SIZE_SPEC: SIZE_SPEC, PAGE_DEF: PAGE_DEF, FONTS: FONTS, COLOR_KEYS: COLOR_KEYS, when: when, previewWith: previewWith,
     previewTheme: previewTheme, restoreTheme: restoreTheme, storeTheme: storeTheme, resolveTheme: resolveTheme,
-    stepper: stepper, linkField: linkField, offline: function () { return offline; }, pageColor: pageColor, noteColor: noteColor, pageTile: function (id) { var x = PAGE_TILE[id]; return x ? '<svg viewBox="0 0 24 24">' + x[1] + '</svg>' : ''; } };
+    stepper: stepper, tips: tipsApi, hints: hintsApi, linkField: linkField, offline: function () { return offline; }, pageColor: pageColor, noteColor: noteColor, pageTile: function (id) { var x = PAGE_TILE[id]; return x ? '<svg viewBox="0 0 24 24">' + x[1] + '</svg>' : ''; } };
 
   /* ---------- (1.69.0) Stepper: a flow of a few steps in one box. Ported to plain JavaScript from React Bits' Stepper (David Haz, MIT +
      Commons Clause; credited in THIRD-PARTY.md). The current step sits on a raised tile that slides along; a finished step turns into a tick
