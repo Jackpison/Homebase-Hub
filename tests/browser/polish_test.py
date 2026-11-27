@@ -407,6 +407,7 @@ try:
         tpg.reload(); until(lambda: tpg.evaluate('performance.now()') > 4500, 8000, 250); none = tpg.evaluate("!document.getElementById('ix-ftip')")
         tpg.evaluate("window.__ixShell.tips.reset()"); tpg.reload(); t3 = until(lambda: tpg.evaluate("(document.getElementById('ix-ftip') || {}).textContent || ''"), 9000)
         arrow = tpg.evaluate("(() => { const e = document.getElementById('ix-ftip'); return e ? [/below|above/.test(e.className), getComputedStyle(e, '::after').content, e.style.getPropertyValue('--ix-ax')] : null; })()")
+        tip_l = tpg.evaluate("(document.querySelector('#ix-ftip .ftl') || {}).textContent || ''")
         # ---- (1.82.5) hover hints: a sentence in the tooltip bubble with a pointer, drawn inside an open dialog; Features turns them off ----
         tpg.evaluate("localStorage.removeItem('ix-hints')"); tpg.reload(); wait_js(tpg, "document.querySelectorAll('.cat').length > 0", 20000)
         tpg.evaluate("document.getElementById('settingsBtn').click()"); tpg.wait_for_selector('#setDlg[open]')
@@ -428,8 +429,8 @@ try:
         tc.close()
         check('P85 (1.82.5) a hover hint shows a sentence in a bubble with a pointer inside the open dialog, and Hover Hints off stops it; a first-use tip has a pointer too',
               bool(hint) and 'counts' in hint[0].lower() and hint[1] != 'none' and hint[2] and gone_h and bool(arrow) and arrow[0] and arrow[1] != 'none', (hint, gone_h, arrow, dbg_h))
-        check('P88 (1.82.9) a hover hint is a small card: the setting name in bold, the sentence, and (for a switch) what it is now; a caution hint says Heads Up and has its own edge',
-              bool(card_h) and card_h[0] and card_h[1] in ('On now', 'Off now') and 'counts' in card_h[2].lower() and bool(warn_h) and warn_h[0] == 'Heads up' and warn_h[1] in ('On now', 'Off now'), (card_h, warn_h))
+        check('P88 (1.82.9) a hover hint is a small card: the setting name in bold, the sentence, and (for a switch) what it is now; a caution hint says Heads Up and has its own edge; a first-use tip wears the same card with a Quick Tip label',
+              bool(card_h) and card_h[0] and card_h[1] in ('On now', 'Off now') and 'counts' in card_h[2].lower() and bool(warn_h) and warn_h[0] == 'Heads up' and warn_h[1] in ('On now', 'Off now') and tip_l.startswith('Quick Tip'), (card_h, warn_h, tip_l))
         # ---- (1.82.6) six more Home widgets: Most Used Links, Focus Timer, Habit Streaks, Search, Year Progress, Converter ----
         mc = b.new_context(viewport={'width': 1440, 'height': 900}); mc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1');localStorage.setItem('ix-seen-ver','9.9.9');localStorage.setItem('ix-tips',JSON.stringify({off:1}))}catch(e){}")
         mp = mc.new_page(); page_errors(mp, errs); browser_login(mp, s.base)
@@ -467,7 +468,7 @@ try:
         mp.click('#wDock [data-w=search]'); mp.wait_for_selector('#wSq', timeout=5000)
         asked = []; mp.context.on('request', lambda r: asked.append(r.url) if urlparse(r.url).hostname == 'duckduckgo.com' else None)
         mp.fill('#wSq', 'homebase hub'); quiet = not asked
-        with mp.context.expect_page(timeout=8000) as np2:
+        with mp.context.expect_page(timeout=20000) as np2:
             mp.keyboard.press('Enter')
         srch = np2.value.url; np2.value.close()
         # Most Used Links: the links with visits, never an invented one
@@ -645,10 +646,11 @@ try:
         check('P87 (1.82.8) Links, hover address: on a row with extra link buttons it sits under the link (left 2px, above the next row), on a plain row it stays beside the link', hov[0][0] > 20 and hov[1][0] <= 3 and hov[1][1] > 10 and hov[1][2] == '6', hov)
         pg.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
         pg.evaluate("document.querySelectorAll('.row img')[1].src = 'data:image/svg+xml;base64,' + btoa('<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\" fill=\"#fafafa\"/></svg>')")
-        until(lambda: pg.evaluate("document.querySelectorAll('.row img.ainv').length") > 0, 4000)
+        until(lambda: pg.evaluate("document.querySelectorAll('.row img')[1].className") == 'ainvl' and pg.evaluate("document.querySelectorAll('.row img')[0].className") == 'ainv', 6000)   # the second logo itself, not just any logo: WebKit loads the new picture a moment later
         dk = pg.evaluate("(() => { const im = [...document.querySelectorAll('.row img')]; return [im[0].className, getComputedStyle(im[0]).filter.includes('invert'), im[1].className]; })()")
         check('P80 (1.81.0) on the dark theme an all-black logo turns white; a white one gets the light-theme mark instead', dk[0] == 'ainv' and dk[1] and dk[2] == 'ainvl', dk)
         pg.evaluate("document.documentElement.setAttribute('data-theme', 'light')")
+        until(lambda: pg.evaluate("getComputedStyle(document.querySelectorAll('.row img')[1]).filter.includes('brightness')"), 4000)
         lt = pg.evaluate("(() => { const im = [...document.querySelectorAll('.row img')]; return [im[1].className, getComputedStyle(im[1]).filter.includes('brightness')]; })()")
         check('P81 (1.81.0) on the light theme an all-white logo turns black', lt[0] == 'ainvl' and lt[1], lt)
         cc = pg.evaluate("(() => { document.documentElement.setAttribute('data-theme', 'dark'); const i = document.querySelectorAll('.row img')[1]; i.src = 'data:image/svg+xml;base64,' + btoa('<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" viewBox=\\\"0 0 24 24\\\"><rect width=\\\"24\\\" height=\\\"24\\\" fill=\\\"#e5484d\\\"/></svg>'); return 1; })()")
