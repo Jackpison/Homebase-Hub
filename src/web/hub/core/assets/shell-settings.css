@@ -954,7 +954,8 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-ec.ix-row1 .ix-ec-t{font-size:16px}
 #ix-page .ix-ec.ix-row1>.ix-ec-b{margin:0;padding:0;border:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
 #ix-page .ix-ec.ix-row1 .ix-ec-b>*{margin:0}
-#ix-page .ix-ec.ix-row1 .ix-ec-b input[type=text],#ix-page .ix-ec.ix-row1 .ix-ec-b select{width:min(280px,100%)}
+#ix-page .ix-ec.ix-row1 .ix-ec-b input[type=text]{width:min(280px,100%)}
+#ix-page .ix-ec.ix-row1 .ix-ec-b select{width:min(340px,100%)}   /* (1.84.1) 60 px wider: the styled list puts its arrow inside the box */
 #ix-page .ix-ec.ix-row1 .ix-ec-b .ix-row{margin:0;flex-wrap:nowrap}
 #ix-page .ix-ec.ix-row1 .ix-logoprev{width:36px;height:36px;border-radius:10px}
 @media (max-width:640px){#ix-page .ix-ec.ix-row1{grid-template-columns:minmax(0,1fr)}#ix-page .ix-ec.ix-row1>.ix-ec-b{justify-content:flex-start}#ix-page .ix-ec.ix-row1 .ix-ec-b input[type=text],#ix-page .ix-ec.ix-row1 .ix-ec-b select{width:100%}#ix-page .ix-ec.ix-row1 .ix-ec-b .ix-row{flex-wrap:wrap}}
@@ -1002,6 +1003,7 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 
 /* (1.80.6) the Time Zone and other drop-downs in Settings: smaller, regular weight, so "India Standard Time, IST (UTC+5:30)" fits whole; a longer name ends in … */
 #ix-page select.ix-sel{font-size:14px;font-weight:500;padding:0 8px 0 12px;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#ix-page select.ix-sel selectedcontent{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* (1.80.6) Logs: Previous, "Page 2 of 5", Next under 100 lines */
 #ix-page .ix-lgpg{justify-content:space-between;margin-top:14px}
