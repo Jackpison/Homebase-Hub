@@ -970,6 +970,9 @@ input[type=range]:active::-moz-range-thumb{transform:scale(1.14)}
 html[data-ix-nav="dock"] #ix-toast,html[data-ix-nav="dock"] #ix-bell{bottom:calc(var(--ix-dock) + 34px + env(safe-area-inset-bottom,0px))}
 .ix-nc{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--ix-line2);border-radius:16px;background:var(--ix-s1);color:var(--ix-tx);box-shadow:0 12px 32px -8px rgba(0,0,0,.55);pointer-events:auto;opacity:0;transform:scale(0);transform-origin:top center;transition:opacity .2s ease,transform .45s cubic-bezier(.34,1.45,.5,1)}
 .ix-nc.in{opacity:1;transform:none}
+/* a toast never blocks what is under it (a dialog's Save button sits in the same corner); only its own buttons take a click */
+#ix-toast .ix-nc{pointer-events:none}
+#ix-toast .ix-nc button{pointer-events:auto}
 #ix-nlist .ix-nc{opacity:1;transform:none;box-shadow:none;background:var(--ix-s2)}
 .ix-nc.bad{border-color:color-mix(in srgb,var(--ix-err) 45%,var(--ix-line2))}
 .ix-ntl{--k:#22c55e;flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:var(--k);background:color-mix(in srgb,var(--k) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 28%,transparent)}

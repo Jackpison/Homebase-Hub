@@ -214,6 +214,7 @@ Nothing to migrate by hand unless an entry says so.
 ### Everywhere
 
 - The Alerts list is redesigned: New and Earlier groups, a colored tile per alert, and clearer toasts. Undo on a light toast is easier to read.
+- A toast no longer sits on top of a window's Save button: you can click through it, and only its own buttons take clicks.
 - The search box in Dark mode has a calmer, clearer color.
 - The first-use tip label reads Quick Tip without a number.
 
