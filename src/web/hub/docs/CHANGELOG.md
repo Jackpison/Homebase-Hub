@@ -208,7 +208,7 @@ Nothing to migrate by hand unless an entry says so.
 
 ### Home
 
-- The Back to Row button on a free card shows only when you point at the card, so it no longer sits on the card all the time. On a touch screen it still shows while you move a card.
+- The Back to Row button on a free card shows only when you point at the card, so it no longer sits on the card all the time. On a touch screen it stays visible, since there is no pointer.
 
 ---
 
