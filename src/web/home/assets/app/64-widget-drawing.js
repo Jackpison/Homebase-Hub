@@ -32,7 +32,7 @@ function renderWidgets(quiet = false){
       ${s.big ? `<b class="wc-big">${esc(s.big)}</b>` : ''}<span class="wc-s">${esc(s.small || '')}</span></button>`;
   };
   // (1.82.1) a free card sits in a wrapper with its own size handle (a button cannot hold another button)
-  const freeCard = id => `<div class="wfc" style="--gx:${cells[id].x};--gy:${cells[id].y};--ws:${cells[id].s || 1}">${card(id)}<button type="button" class="wrs" data-w="${id}" aria-label="Resize ${esc(W_META[id].name)} (Alt + Plus or Minus)" title="Drag to resize"></button></div>`;
+  const freeCard = id => `<div class="wfc" style="--gx:${cells[id].x};--gy:${cells[id].y};--ws:${cells[id].s || 1}">${card(id)}<button type="button" class="wrs" data-w="${id}" aria-label="Resize ${esc(W_META[id].name)} (Alt + Plus or Minus)" title="Drag to resize"></button><button type="button" class="wbk" data-w="${id}" aria-label="Put ${esc(W_META[id].name)} back in the row" title="Back to the Row"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button></div>`;
   $('#wCards').hidden = dock || !autoIds.length;
   $('#wCards').classList.toggle('many', autoIds.length > 7);   // a column down the side holds two rows of cards when there are many
   $('#wCards').style.setProperty('--n', autoIds.length <= 6 ? autoIds.length : Math.ceil(autoIds.length / 2));   // one row, or two even rows

@@ -218,6 +218,12 @@ try:
         hp.click('#ix-ebar [data-tip="Widgets"]'); hp.wait_for_selector('#widgetsSheet[open]', timeout=5000); hp.evaluate("document.querySelectorAll('.wfold').forEach(d => d.open = true)")
         until(lambda: hp.evaluate("document.querySelectorAll('#wNote optgroup').length > 0"), 10000)
         hp.click('#wStyle [data-v=glance]'); hp.check('#wList [data-wl=pad]')
+        # (1.83.3) Card Look shows a live preview that follows the choices, and the quick color dots set the accent
+        pv0 = hp.evaluate("(() => { const c = document.querySelector('#wPv .wcard'); return !!c && getComputedStyle(c).display !== 'none' && c.getBoundingClientRect().width > 60; })()")
+        hp.evaluate("document.querySelector('#wCorner [data-v=square]').click(); document.querySelector('#wTint [data-v=light]').click(); document.querySelector('.wpick[data-for=wAccent] .ix-apk [data-c=\"#f472b6\"]').click()")
+        pv1 = until(lambda: hp.evaluate("(() => { const c = getComputedStyle(document.querySelector('#wPv .wcard')); return document.body.dataset.wcorner === 'square' && document.body.dataset.wtint === 'light' && parseFloat(c.borderTopLeftRadius) < 8 && document.getElementById('wAccent').value === '#f472b6'; })()"), 4000)
+        hp.evaluate("document.querySelector('#wCorner [data-v=round]').click(); document.querySelector('#wTint [data-v=glass]').click(); document.getElementById('wAccentReset').click()")
+        check('P41i (1.83.3) the Card Look preview shows cards that follow the style and corners you pick (a square light card is less round), and a color from the picker sets the accent', pv0 and pv1, (pv0, pv1))
         hp.fill('#wCdName', 'Lakeside Weekend'); hp.fill('#wCdDate', hp.evaluate("(() => { const tz = (window.HUB && HUB.state && HUB.state().tz) || 'Asia/Kolkata'; const d = new Date(new Intl.DateTimeFormat('en-CA', { timeZone:tz }).format(new Date()) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 12); return d.toISOString().slice(0, 10); })()"))   # 12 days from today in the site's time zone (not this computer's)
         note = hp.evaluate("(() => { const o = document.querySelector('#wNote optgroup option'); document.getElementById('wNote').value = o.value; return o.textContent })()")
         enc = hp.evaluate("[...document.querySelectorAll('#wNote optgroup')].map(g => g.label)")
@@ -377,6 +383,27 @@ try:
         dropped = until(lambda: json.loads(saved_pos())['cards']['calendar'] == {'x': 8, 'y': 6}, 8000)
         pc.close()
         check('P41f (1.82.4) a card dropped in free space lands on the cell it was dropped on, not somewhere above it', dropped, dropped)
+        # (1.83.3) Back to the Row: the button on a free card, Undo, a drop on the row band (with the place in the row), and Backspace in Move mode
+        pc, pp = place_cfg({'pos': {'clock': {'x': 12, 'y': 3}, 'cards': {'today': {'x': 2, 'y': 3}, 'calendar': {'x': 12, 'y': 10}}}, 'clockScale': 1})
+        def order():
+            return json.loads(subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; echo json_encode(array_column(load_site()['widgets']['list'], 'id'));" % D], capture_output=True, text=True).stdout)
+        order0 = order()
+        mark = pp.evaluate("(() => { const b = document.querySelector('#wFree .wfc .wbk'); return !!b && getComputedStyle(b).display !== 'none' && Number(getComputedStyle(b).opacity) > 0.4; })()")
+        pp.evaluate("document.querySelector('#wFree .wfc:has(.wcard[data-w=today]) .wbk').click()")
+        back = until(lambda: 'today' not in json.loads(saved_pos())['cards'] and pp.evaluate("!!document.querySelector('#wCards .wcard[data-w=today]')"), 8000)
+        long_undo = until(lambda: pp.evaluate("[...document.querySelectorAll('#ix-toast .ix-nc')].some(c => /Back in the row/.test(c.textContent) && c.querySelector('.ix-tact'))"), 8000)
+        pp.evaluate("[...document.querySelectorAll('#ix-toast button')].find(b => /Undo/.test(b.textContent)).click()")
+        undone = until(lambda: 'today' in json.loads(saved_pos())['cards'] and pp.evaluate("!!document.querySelector('#wFree .wcard[data-w=today]')"), 8000)
+        cb = pp.locator('#wFree .wcard[data-w=calendar]').bounding_box(); rb = pp.evaluate("(() => { const r = document.getElementById('wCards').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()")
+        pp.mouse.move(cb['x'] + 30, cb['y'] + 20); pp.mouse.down(); pp.mouse.move(rb[0] + 4, rb[1] + rb[3] / 2, steps=8)
+        band_on = until(lambda: pp.evaluate("!!document.querySelector('#mvRow.hot') && !document.querySelector('#mvRow .mi').hidden"), 3000)
+        pp.mouse.up()
+        in_row = until(lambda: 'calendar' not in json.loads(saved_pos())['cards'] and order().index('calendar') + 1 == order().index('countdown'), 8000)   # dropped at the start of the row: right before the first card in it
+        pp.locator('#wFree .wcard[data-w=today]').focus(); pp.keyboard.press('m'); pp.keyboard.press('Backspace')
+        kb_back = until(lambda: 'today' not in json.loads(saved_pos())['cards'], 8000)
+        pc.close()
+        check('P41h (1.83.3) a free card has a Back to Row button, the move offers a longer Undo, a drop on the row band puts it in the row at that place, and Backspace in Move mode does the same',
+              mark and back and long_undo and undone and band_on and in_row and kb_back, (mark, back, long_undo, undone, band_on, in_row, kb_back, order0))
         # (1.82.3) saved layouts, a color for one card, guide lines while dragging
         pc, pp = place_cfg({'pos': {'clock': {'x': 12, 'y': 3}, 'cards': {'today': {'x': 2, 'y': 3}, 'calendar': {'x': 2, 'y': 10}}}, 'look': {'cardAccent': {'quote': '#ff0000'}}, 'layouts': []})
         acc = pp.evaluate("(document.querySelector('.wcard[data-w=quote]') || {style:{}}).style.cssText")

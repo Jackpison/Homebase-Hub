@@ -32,7 +32,7 @@ function openWidgets(){
   seg($('#wStyle'), w.style);
   $('#wClock').checked = w.clock;
   seg($('#wClockPos'), w.clockPos || 'center'); seg($('#wCardsPos'), w.cardsPos || 'bottom');
-  const lk = w.look || {}; seg($('#wTint'), lk.tint || 'glass'); seg($('#wCorner'), lk.corner || 'round'); $('#wAccent').value = lk.accent || '#ffd45c'; $('#wAccent').dataset.set = lk.accent ? '1' : '';
+  const lk = w.look || {}; seg($('#wTint'), lk.tint || 'glass'); seg($('#wCorner'), lk.corner || 'round'); $('#wAccent').value = lk.accent || '#ffd45c'; $('#wAccent').dataset.set = lk.accent ? '1' : ''; accSync();
   widgetsOrig = { clockPos:w.clockPos || 'center', cardsPos:w.cardsPos || 'bottom' };
   drawLayouts(); fillCardSel();
   $('#wCdName').value = w.countdown.name; $('#wCdDate').value = w.countdown.date; $('#wCdTime').value = w.countdown.time || '';
@@ -121,6 +121,7 @@ function previewLook(){
   const b = document.body, t = $('#wTint [aria-checked="true"]')?.dataset.v || 'glass', c = $('#wCorner [aria-checked="true"]')?.dataset.v || 'round';
   b.dataset.wtint = t; b.dataset.wcorner = c;
   if ($('#wAccent').dataset.set) b.style.setProperty('--wacc', $('#wAccent').value); else b.style.removeProperty('--wacc');
+  accSync();
 }
 ['#wTint', '#wCorner'].forEach(id => $(id).addEventListener('click', () => setTimeout(previewLook, 0)));
 $('#wAccent').addEventListener('input', () => { $('#wAccent').dataset.set = '1'; previewLook(); });
@@ -159,12 +160,35 @@ $('#wLayList').addEventListener('click', e => {
   $('#wAccent').value = l.look.accent || '#ffd45c'; $('#wAccent').dataset.set = l.look.accent ? '1' : ''; fillCardSel(); previewLook();
   toast(`“${l.name}” is chosen. Press Save Widgets to keep it.`);
 });
+// (1.83.3) the Settings > Appearance > Colors picker, here for Accent Color and Color for One Card: ten colors that grow under the mouse, your own color, a hex box
+const ACC_SW = ['#ffc21a', '#fb923c', '#e11d48', '#f472b6', '#a78bfa', '#8b5cf6', '#3b82f6', '#0ea5e9', '#10b981', '#84cc16'];
+const tickOn = (/** @type {string} */ c) => { const n = parseInt(c.slice(1), 16); return ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 140 ? '#111' : '#fff'; };
+document.querySelectorAll('.wpick').forEach(g => {
+  const f = /** @type {HTMLInputElement} */ (document.getElementById(/** @type {HTMLElement} */ (g).dataset.for || '')), row = /** @type {HTMLElement} */ (g.querySelector('.ix-apk')), hx = /** @type {HTMLInputElement} */ (g.querySelector('.ix-hex'));
+  row.innerHTML = ACC_SW.map((c, i) => `<button type="button" data-c="${c}" data-hex="${c}" style="--c:${c}" aria-label="Color ${c}" aria-pressed="false" tabindex="${i ? -1 : 0}"><svg class="ix-apt" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="${tickOn(c)}"/></svg></button>`).join('');
+  const put = (/** @type {string} */ c) => { f.value = c; f.dispatchEvent(new Event('input', { bubbles:true })); };
+  const btns = /** @type {HTMLElement[]} */ ([...row.querySelectorAll('button')]);
+  btns.forEach((b, i) => {
+    b.addEventListener('click', () => put(b.dataset.c || '#ffc21a'));
+    b.addEventListener('keydown', e => { const d = /** @type {any} */ ({ ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1 })[e.key]; if (!d) return; e.preventDefault(); const n = btns[(i + d + btns.length) % btns.length]; btns.forEach(x => { x.tabIndex = -1; }); n.tabIndex = 0; n.focus(); });
+  });
+  hx.addEventListener('input', () => { let v = hx.value.trim().replace(/^#/, ''); if (/^[0-9a-f]{3}$/i.test(v)) v = v.replace(/./g, '$&$&'); const ok = /^[0-9a-f]{6}$/i.test(v); hx.classList.toggle('bad', !ok); if (ok) put('#' + v.toLowerCase()); });
+  hx.addEventListener('blur', () => { hx.value = f.value; hx.classList.remove('bad'); });
+  f.addEventListener('input', () => accSync());
+});
+function accSync(){
+  document.querySelectorAll('.wpick').forEach(g => {
+    const f = /** @type {HTMLInputElement} */ (document.getElementById(/** @type {HTMLElement} */ (g).dataset.for || '')), hx = /** @type {HTMLInputElement} */ (g.querySelector('.ix-hex')), v = f.value.toLowerCase();
+    if (document.activeElement !== hx){ hx.value = v; hx.classList.remove('bad'); }
+    g.querySelectorAll('.ix-apk button').forEach(b => { const on = /** @type {HTMLElement} */ (b).dataset.c === v; b.setAttribute('aria-pressed', String(on)); });
+  });
+}
 function fillCardSel(){
   const sel = /** @type {HTMLSelectElement} */ ($('#wCardSel')), keep = sel.value;
   sel.innerHTML = Object.keys(W_META).map(id => `<option value="${id}">${esc(W_META[id].name)}</option>`).join(''); if (keep) sel.value = keep;
   cardAccShow();
 }
-function cardAccShow(){ const c = (widgetsDraft && widgetsDraft.look && widgetsDraft.look.cardAccent) || {}, id = /** @type {HTMLSelectElement} */ ($('#wCardSel')).value; $('#wCardAcc').value = c[id] || '#ffd45c'; }
+function cardAccShow(){ const c = (widgetsDraft && widgetsDraft.look && widgetsDraft.look.cardAccent) || {}, id = /** @type {HTMLSelectElement} */ ($('#wCardSel')).value; $('#wCardAcc').value = c[id] || '#ffd45c'; accSync(); }
 $('#wCardSel').addEventListener('change', cardAccShow);
 $('#wCardAcc').addEventListener('input', () => { if (!widgetsDraft) return; widgetsDraft.look = widgetsDraft.look || {}; (widgetsDraft.look.cardAccent = widgetsDraft.look.cardAccent || {})[/** @type {HTMLSelectElement} */ ($('#wCardSel')).value] = $('#wCardAcc').value; });
 $('#wCardAccReset').addEventListener('click', () => { if (!widgetsDraft || !widgetsDraft.look || !widgetsDraft.look.cardAccent) return; delete widgetsDraft.look.cardAccent[/** @type {HTMLSelectElement} */ ($('#wCardSel')).value]; cardAccShow(); });

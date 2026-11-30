@@ -43,6 +43,10 @@ $ps = hub_public_state();
 t('the public state carries the Glass values and Hide the Bar', array_key_exists('glassFx', $ps) && array_key_exists('barHide', $ps));
 t('Rounded Bar is on unless switched off, and the public state carries it (1.79.10)', hub_clean_settings([])['barRound'] === true && hub_clean_settings(['barRound' => false])['barRound'] === false && hub_clean_settings(['barRound' => 'x'])['barRound'] === true && array_key_exists('barRound', $ps));
 
+// (1.83.3) Appearance > Look: Buttons, Effects and Sliders are whole numbers from 1 to 4 (0, the built-in look, is not stored)
+t('Look keeps 1 to 4 for buttons, effects and sliders, drops 0, other numbers and text, and the public state carries it', hub_clean_settings(['ui' => ['btn' => 2, 'fx' => '3', 'rng' => 4]])['ui'] === ['btn' => 2, 'fx' => 3, 'rng' => 4]
+  && hub_clean_settings(['ui' => ['btn' => 0, 'fx' => 5, 'rng' => -1]])['ui'] === [] && hub_clean_settings(['ui' => ['btn' => 'pill', 'fx' => 2.5, 'x' => 1]])['ui'] === [] && hub_clean_settings(['ui' => 'x'])['ui'] === [] && hub_clean_settings([])['ui'] === [] && array_key_exists('ui', $ps));
+
 // (1.68.4) one glass: Home's own glass look moves into it once
 t('Home\'s built-in glass (light, 40%, 22 px) moves nothing: the site takes the shared default', hub_glass_from_panel(['tint' => 'light', 'opacity' => 0.4, 'blur' => 22]) === []);
 t('Home set to Solid becomes the Solid glass', hub_glass_from_panel(['tint' => 'solid', 'opacity' => 0.4, 'blur' => 22]) === ['solid' => 1]);

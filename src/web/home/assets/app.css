@@ -210,10 +210,10 @@ html[data-ix-bar][data-ix-nav="dock"] body[data-wstyle="dock"] .wpanel{bottom:ca
 @media (max-width:640px) and (max-height:700px){ .time{font-size:33px} }
 
 /* ================= sheets ================= */
-.sheet{border:0;padding:0;margin:auto;width:min(480px,calc(100% - 24px));max-height:min(86vh,820px);border-radius:var(--r-sheet);
+.sheet{border:0;padding:0;margin:auto;width:min(720px,calc(100% - 24px));max-height:min(90vh,900px);border-radius:var(--r-sheet);
   background:var(--s-bg);color:var(--s-ink);font-family:var(--font);box-shadow:0 40px 100px -20px rgba(0,0,0,.55);overflow:hidden}
 .sheet.narrow{width:min(400px,calc(100% - 24px))}
-.sheet.wide{width:min(620px,calc(100% - 24px))}
+.sheet.wide{width:min(900px,calc(100% - 24px))}   /* (1.83.3) was 620 */
 .sheet[open]{display:flex;animation:pop .26s cubic-bezier(.2,.9,.3,1.15)}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}}
 .sheet::backdrop{background:rgba(4,5,10,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
@@ -631,3 +631,56 @@ body.moving .wghost{background-color:color-mix(in srgb,var(--ix-gtc,#101114) 55%
 .theme.new .theme-face{border:2px dashed var(--s-mute);box-shadow:none;place-items:center;background:none}
 .theme-blank{background:linear-gradient(135deg,#3a6ea5,#6bb3d9 55%,#d9e8f2)}
 .theme-plus{display:grid;place-items:center;font-size:1.5rem;color:var(--s-mute)}
+/* (1.83.3) Back to the Row: a small button on a card with its own place (yours to see), and the band shown while you drag a card */
+.wfc .wbk{display:none}
+body.can-move .wfc .wbk{display:grid;place-items:center;position:absolute;right:-6px;top:-6px;width:22px;height:22px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.62);color:#fff;cursor:pointer;opacity:.7;transition:opacity .15s,transform .15s}
+body.can-move .wfc:hover .wbk,.wbk:focus-visible,body.moving .wbk{opacity:1}
+.wbk:hover{transform:scale(1.12)}
+#mvRow{position:fixed;inset:0;z-index:9;pointer-events:none}
+#mvRow[hidden]{display:none}
+#mvRow .mb{position:absolute;display:grid;place-items:center;border:2px dashed rgba(255,255,255,.55);border-radius:20px;background:rgba(255,255,255,.07);transition:background .15s,border-color .15s}
+#mvRow .mb b{position:absolute;left:0;right:0;top:-28px;font:600 13px/1.2 system-ui,sans-serif;color:#fff;letter-spacing:.02em;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+#mvRow.hot .mb{border-color:#fff;background:rgba(255,255,255,.18)}
+#mvRow .mi{position:absolute;background:#ffd45c;border-radius:3px;box-shadow:0 0 8px rgba(255,212,92,.8)}
+#mvRow .mi[hidden]{display:none}
+
+/* ---------- (1.83.3) the Widgets sheet, tidied: fields that match, folds that are cards, pickers you can see, round colors ---------- */
+.sheet input[type=time],.sheet input[type=date]{width:100%;background:var(--s-bg);border:1.5px solid var(--s-line);border-radius:var(--r-ctl);padding:10px 12px;color:var(--s-ink);font:inherit;color-scheme:dark light;min-height:44px}
+.sheet input[type=time]:focus{outline:none;border-color:var(--accent)}
+.wcd{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wcd>#wCdName{grid-column:1/-1}
+.wcd>input{min-width:0;flex:none;width:100%}
+.wfold{margin:12px 0;border:0;padding:0;background:none}
+.wfold>summary{position:relative;cursor:pointer;list-style:none;padding:14px 44px 14px 16px;border-radius:16px;background:var(--s-bg2);font-weight:650;display:flex;flex-direction:column;gap:2px;transition:background .15s}
+.wfold>summary:hover{background:var(--s-bg3)}
+.wfold>summary small{font-weight:400;opacity:.72;font-size:12.5px}
+.wfold>summary::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);opacity:.6;transition:transform .2s}
+.wfold[open]>summary{border-bottom:0;margin-bottom:10px}
+.wfold[open]>summary::after{transform:rotate(-135deg);margin-top:-2px}
+/* Card Style and Corners: tiles that show the choice */
+#wTint,#wCorner{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:none;padding:0;width:100%;align-self:stretch;flex-wrap:nowrap}
+#wCorner{grid-template-columns:repeat(3,1fr)}
+#wTint button,#wCorner button{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:9px 9px 8px;border:1.5px solid var(--s-line);border-radius:14px;background:var(--s-bg);color:var(--s-mute);font-size:.84rem;font-weight:550;box-shadow:none;transition:border-color .15s,color .15s,transform .15s}
+#wTint button:hover,#wCorner button:hover{border-color:color-mix(in srgb,var(--s-ink) 35%,transparent);transform:translateY(-1px)}
+#wTint button[aria-checked="true"],#wCorner button[aria-checked="true"]{border-color:var(--accent);color:var(--s-ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 24%,transparent);background:var(--s-bg)}
+#wTint button::before,#wCorner button::before{content:"";display:block;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.18)}
+#wTint [data-v=glass]::before{background:linear-gradient(135deg,rgba(255,255,255,.4),rgba(255,255,255,.1)),linear-gradient(120deg,#2d6a9f,#6b4fa0)}
+#wTint [data-v=dark]::before{background:#15161a}
+#wTint [data-v=light]::before{background:#f3f3f0;border-color:rgba(0,0,0,.15)}
+#wTint [data-v=solid]::before{background:#34363e}
+#wCorner button::before{background:color-mix(in srgb,var(--accent) 55%,#2a2c33);border:0;height:46px;width:72%;margin:0 auto}
+#wCorner [data-v=round]::before{border-radius:18px}
+#wCorner [data-v=soft]::before{border-radius:11px}
+#wCorner [data-v=square]::before{border-radius:3px}
+@media (max-width:420px){#wTint{grid-template-columns:repeat(2,1fr)}}
+/* colors: the same picker as Settings > Appearance > Colors (its styles are in shell.css), sized to fit the sheet */
+.wpick{gap:6px 14px}
+.wpick .ix-apk{padding:26px 4px 4px}
+.wpick .ix-hex{background:var(--s-bg);border:1.5px solid var(--s-line);color:var(--s-ink)}
+.wpick .btn{margin-left:auto}
+@media (max-width:480px){.wpick .ix-sw .ix-apk button,.wpick .ix-apk button{width:26px}.wpick .ix-apk button::after{width:32px;height:32px}.wpick .ix-apk .ix-apt{left:8px;top:8px}}
+/* (1.83.3) a photo source: its tile sits beside the name, the "photos saved" line under the name (it was under the tile) */
+.g-row.stack.src-row{row-gap:4px}
+.g-row.stack.src-row>.src-head{grid-column:2;grid-row:1;min-width:0}
+.g-row.stack.src-row>.src-status,.g-row.stack.src-row>.src-err{grid-column:2;grid-row:2;margin-top:0}
+.dz-gone{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;margin-top:8px;border-radius:12px;background:var(--s-bg2);color:var(--s-mute);font-size:.88rem}

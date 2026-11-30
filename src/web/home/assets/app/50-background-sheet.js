@@ -17,11 +17,25 @@ $('#bgSheet .bgtabs').addEventListener('keydown', e => {
   const to = k === 'ArrowRight' ? (i + 1) % ids.length : k === 'ArrowLeft' ? (i + ids.length - 1) % ids.length : k === 'Home' ? 0 : k === 'End' ? ids.length - 1 : -1;
   if (to < 0) return; e.preventDefault(); showBgTab(ids[to], true);
 });
+/* (1.83.3) tabs you switched off (Main > Tabs) are not shown; Main stays */
+function renderBgTabs(){
+  const off = /** @type {string[]} */ (bgDraft && bgDraft.tabsOff || []);
+  document.querySelectorAll('#bgSheet [data-bgt]').forEach(el => { const b = /** @type {HTMLElement} */ (el); b.hidden = off.includes(b.dataset.bgt || ''); });
+  document.querySelectorAll('#bgTabSwitches [data-tab]').forEach(el => { const c = /** @type {HTMLInputElement} */ (el); c.checked = !off.includes(c.dataset.tab || ''); });
+  if (off.includes(bgTab)) showBgTab('main', false);
+}
+$('#bgTabSwitches').addEventListener('change', e => {
+  const c = /** @type {HTMLInputElement | null} */ (/** @type {Element} */ (e.target).closest('input[data-tab]')); if (!c || !bgDraft) return;
+  const off = new Set(bgDraft.tabsOff || []); if (c.checked) off.delete(c.dataset.tab); else off.add(c.dataset.tab);
+  bgDraft.tabsOff = ['animated', 'sources', 'uploads'].filter(t => off.has(t));
+  if (off.has('animated') && bgDraft.theme === 'designs') bgDraft.theme = 'online';
+  renderBgTabs(); renderThemes();
+});
 function openBg(){
   bgDraft = structuredClone(ADMIN.bg); showBgTab(bgTab, false);
   bgDraft.custom = bgDraft.custom || [];
   customDirty = false;
-  renderDesigns(); renderThemes(); renderSources(); renderKeys(); renderCustom();
+  renderDesigns(); renderThemes(); renderSources(); renderKeys(); renderCustom(); renderBgTabs();
   $('#bgQuery').value = bgDraft.query;
   $('#bgVideo').value = Math.round(bgDraft.videoChance * 100);
   $('#videoVal').textContent = $('#bgVideo').value + '%';
@@ -41,7 +55,7 @@ function renderThemes(){
   const chip = id => `<span class="dz-chip" style="--dzg:${esc(dzGrad(id))}"></span>`;
   const vids = st.filter(i => i.type === 'video').length, pics = st.length - vids;
   const what = [vids ? vids + (vids === 1 ? ' video' : ' videos') : '', pics ? pics + (pics === 1 ? ' photo' : ' photos') : ''].filter(Boolean).join(', ');
-  const dids = Object.keys(ADMIN.designsInfo || {});
+  const dids = (bgDraft.tabsOff || []).includes('animated') ? [] : Object.keys(ADMIN.designsInfo || {}).filter(id => !dzDraft(id).removed);   // (1.83.3)
   const list = [];   // { id, name, about, pics: [html], pick, acts, dim }
   list.push({ id:'mix', short:'Mix', name:'Mix Everything', about:'A bit of everything, in turn', pics:[...st.slice(0, 2).map(thumb), ...dids.slice(0, 3).map(chip)], pick:'data-t="use-mix"' });
   if (dids.length) list.push({ id:'designs', short:'Designs', name:'Animated Designs', about:dids.filter(id => dzDraft(id).on).length + ' of ' + dids.length + ' drawn live. Choose them in the Animated tab.', pics:dids.slice(0, 5).map(chip), pick:'data-t="use-designs"' });

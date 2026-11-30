@@ -96,6 +96,7 @@ function default_site(): array
             'rotate'       => 0,
             'custom'       => [],
             'theme'        => 'starter',   // a new site starts with the Starter photos; the Animated Designs (1.74.0) are one click away in Background
+            'tabsOff'      => [],          // (1.83.3) Background tabs switched off: any of animated, sources, uploads (animated also keeps the designs out of the rotation)
             'designs'      => [],          // (1.74.0) per design: ['on' => in the rotation, 'opts' => your options]; missing = on, with the design's own settings
             'starterOff'   => false,
             'themes'       => [],          // your own themes: [{id, name, items: ['uploads/…']}]
@@ -199,8 +200,9 @@ function clean_site(array $in): array
             'custom'       => $custom,
             'starterOff'   => $starterOff = (bool) ($b['starterOff'] ?? false),
             'themes'       => $themes = clean_themes($b['themes'] ?? []),
+            'tabsOff'      => $tabsOff = clean_tabs_off($b['tabsOff'] ?? []),
             'designs'      => clean_designs($b['designs'] ?? []),
-            'theme'        => theme_ok((string) ($b['theme'] ?? ''), $starterOff, $themes) ? (string) $b['theme'] : 'online',
+            'theme'        => ($themeIn = ((string) ($b['theme'] ?? '') === 'designs' && in_array('animated', $tabsOff, true)) ? 'online' : (string) ($b['theme'] ?? '')) !== '' && theme_ok($themeIn, $starterOff, $themes) ? $themeIn : 'online',
         ],
         'panel' => [
             'opacity' => max(0, min(1, (float) ($pn['opacity'] ?? $def['panel']['opacity']))),
@@ -667,12 +669,19 @@ function design_clean_opts(string $id, $in): array
     }
     return $out;
 }
+/** (1.83.3) Background tabs the person switched off: only animated, sources and uploads, each once, in that order. */
+function clean_tabs_off($in): array
+{
+    $in = is_array($in) ? $in : [];
+    return array_values(array_filter(['animated', 'sources', 'uploads'], fn($t) => in_array($t, $in, true)));
+}
 function clean_designs($in): array
 {
     $out = [];
     foreach (is_array($in) ? $in : [] as $id => $d) {
         if (!is_string($id) || !isset(designs_registry()[$id]) || !is_array($d)) continue;
-        $out[$id] = ['on' => ($d['on'] ?? true) !== false, 'opts' => design_clean_opts($id, $d['opts'] ?? [])];
+        $removed = ($d['removed'] ?? false) === true;   // (1.83.3) a removed design is out of the list and out of the rotation until it is restored
+        $out[$id] = ['on' => !$removed && ($d['on'] ?? true) !== false, 'opts' => design_clean_opts($id, $d['opts'] ?? [])] + ($removed ? ['removed' => true] : []);
     }
     return $out;
 }
@@ -689,6 +698,7 @@ function design_item(string $id, array $site): ?array
 function designs_items(array $site): array
 {
     $out = [];
+    if (in_array('animated', $site['bg']['tabsOff'] ?? [], true)) return [];   // (1.83.3) Animated Designs switched off in Background
     foreach (array_keys(designs_registry()) as $id) {
         if (($site['bg']['designs'][$id]['on'] ?? true) === false) continue;
         if ($i = design_item($id, $site)) $out[] = $i;

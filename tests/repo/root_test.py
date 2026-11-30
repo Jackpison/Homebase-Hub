@@ -9,6 +9,7 @@ ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 ROOT = {
     '.github': 'workflows',
     '.gitignore': 'git',
+    '.gitattributes': 'git: marks the joined scripts as generated, so GitHub folds them in diffs',
     'AGENTS.md': 'the instructions for AI helpers (tools look for it in the root)',
     'CHANGELOG.md': 'the copy of the changelog people read on GitHub (release.py keeps it equal)',
     'LICENSE': 'GitHub shows it from the root',

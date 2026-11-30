@@ -103,6 +103,37 @@ try:
         own = pg.evaluate("(PUB.bg.own || []).map(i => i.url)")
         check('H6 the saved choice reaches the page: Orb is out of the rotation, the other 15 are in', 'design:orb' not in own and len(own) == 15, own)
 
+        # (1.83.3) Remove a design, Restore All, and switch the Animated tab off
+        def open_bg():
+            wait_js(pg, "!!document.querySelector('[data-hub=toggle]')", 30000)
+            if not pg.evaluate("document.body.classList.contains('editing')"): pg.evaluate("document.querySelector('[data-hub=toggle]').click()"); wait_js(pg, "document.body.classList.contains('editing')", 15000)
+            pg.evaluate("document.querySelector('[data-open=bgSheet]').click()"); wait_js(pg, "document.getElementById('bgSheet').open && document.querySelectorAll('#designRows .dz').length >= 15", 30000)
+        def save_bg():
+            pg.evaluate("document.getElementById('saveBg').click()"); until(lambda: not pg.evaluate("document.getElementById('bgSheet').open"), 10000)
+        pg.goto(s.base + '/web/home/', wait_until='commit', timeout=90000)
+        open_bg()
+        pg.evaluate("document.querySelector('#bgSheet [data-bgt=animated]').click()")
+        pg.evaluate("document.querySelector('#designRows [data-id=galaxy] [data-z=rm]').click()")
+        shown = pg.evaluate("[document.querySelectorAll('#designRows .dz').length, !!document.querySelector('#designRows .dz-gone'), !document.querySelector('#designRows [data-id=galaxy]')]")
+        save_bg()
+        gone = until(lambda: (site_bg().get('designs') or {}).get('galaxy', {}).get('removed') is True and (site_bg().get('designs') or {}).get('galaxy', {}).get('on') is False, 10000)
+        open_bg(); pg.evaluate("document.querySelector('#bgSheet [data-bgt=animated]').click()")
+        still_gone = pg.evaluate("!document.querySelector('#designRows [data-id=galaxy]') && !!document.querySelector('#designRows [data-z=restore]')")
+        pg.evaluate("document.querySelector('#designRows [data-z=restore]').click()"); back_in = pg.evaluate("!!document.querySelector('#designRows [data-id=galaxy]')")
+        save_bg()
+        restored = until(lambda: 'removed' not in ((site_bg().get('designs') or {}).get('galaxy') or {}) and (site_bg().get('designs') or {}).get('galaxy', {}).get('on') is True, 10000)
+        open_bg()
+        pg.evaluate("document.querySelector('#bgTabSwitches [data-tab=animated]').click()")
+        hid = pg.evaluate("[document.querySelector('#bgSheet [data-bgt=animated]').hidden, !document.querySelector('#bgSheet [data-bgt=sources]').hidden]")
+        save_bg()
+        tabs_off = until(lambda: site_bg().get('tabsOff') == ['animated'], 10000)
+        pg.goto('about:blank'); pg.goto(s.base + '/web/home/', wait_until='commit', timeout=90000); wait_js(pg, "!!window.PUB", 60000)
+        none_in = pg.evaluate("(PUB.bg.own || []).filter(i => String(i.url).startsWith('design:')).length") == 0
+        open_bg(); pg.evaluate("document.querySelector('#bgTabSwitches [data-tab=animated]').click()"); pg.evaluate("document.querySelector('#themeRows .theme[data-theme=designs]').click()"); save_bg()   # back on for the tests after this one
+        until(lambda: not site_bg().get('tabsOff'), 10000)
+        check('H5b (1.83.3) a design can be removed (it leaves the list, shows "1 removed", is kept out of the rotation) and Restore All brings it back; the Animated tab can be switched off in Main > Tabs: its tab goes and no design is in the rotation',
+              shown == [15, True, True] and gone and still_gone and back_in and restored and hid == [True, True] and tabs_off and none_in, (shown, gone, still_gone, back_in, restored, hid, tabs_off, none_in))
+
         # a phone: no computers-only design is ever requested
         ph = b.new_context(**p.devices['Pixel 7']); ph.add_init_script(CSP_REPORTER); asked = []
         pp = ph.new_page(); pp.on('request', lambda r: asked.append(r.url) if '/designs/' in r.url else None); perr = []; page_errors(pp, perr)

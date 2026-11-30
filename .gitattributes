@@ -1,0 +1,7 @@
+# Joined scripts: made by scripts/make-parts.py and scripts/make-admin.py from their parts. Edit the parts; GitHub folds these in diffs.
+src/web/hub/core/assets/shell.js linguist-generated=true
+src/web/hub/core/assets/shell-admin.js linguist-generated=true
+src/web/home/assets/app.js linguist-generated=true
+src/web/tasks/assets/tasks.js linguist-generated=true
+src/web/links/assets/links.js linguist-generated=true
+src/web/info/assets/info.js linguist-generated=true
