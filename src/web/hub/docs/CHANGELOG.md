@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.84.3 | Widgets in four groups, Widget Details only for widgets that are on, Show Grid and Handles on Home, and a fuller Live Preview in Look |
 | 1.84.2 | Closed dropdown boxes show their text centered with a clean arrow, and the Back to Row button on a free card shows only when you point at the card |
 | 1.84.1 | Every dropdown list is a rounded card in the site's colors, and Card Look in Widgets is tidier: a slim preview that stays in view, compact Card Style and Corners tiles, and a color bar that fits the window |
 | 1.84.0 | Home: a Back to Row button and a drop band for widgets, a redesigned Widgets and Background window, Buttons, Effects and Sliders choices in Look, remove Animated designs or whole Background tabs, a redesigned Alerts list and dark search box, and wider settings windows |
@@ -197,6 +198,25 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.84.3
+
+### Home
+
+- Widgets: the list is in four groups (Time, Your Stuff, Tools, Site). The arrows move a widget past the next one in its own group.
+- Widget Details shows the settings of a widget only while that widget is on (Countdown, Pinned Note, World Clock, Weather). With none of them on, the part is hidden.
+- The window remembers which part you left open (Widget Details, Layout or Card Look) on this device.
+- New in Widgets > Layout: **Show Grid and Handles**. It draws the page grid and keeps every handle in view on every card, so you can see where things will land. Off at first, this device only.
+
+### Settings
+
+- Look > Buttons, Effects and Sliders: the Live Preview now shows buttons (including Delete and Disabled), chips you can switch on and off, a text link, a field, a list and two sliders, in four small groups. The old Preset sample is gone.
+
+### Everywhere
+
+- A dropdown in a settings row is at least 150 px wide, so short lists like Page Style match the rest.
 
 ---
 
