@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.84.2 | Closed dropdown boxes show their text centered with a clean arrow, and the Back to Row button on a free card shows only when you point at the card |
 | 1.84.1 | Every dropdown list is a rounded card in the site's colors, and Card Look in Widgets is tidier: a slim preview that stays in view, compact Card Style and Corners tiles, and a color bar that fits the window |
 | 1.84.0 | Home: a Back to Row button and a drop band for widgets, a redesigned Widgets and Background window, Buttons, Effects and Sliders choices in Look, remove Animated designs or whole Background tabs, a redesigned Alerts list and dark search box, and wider settings windows |
 | 1.83.2 | Info: the Reminder date field in Box Settings has the same round corner as every other field |
@@ -196,6 +197,18 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.84.2
+
+### Everywhere
+
+- A closed dropdown box now shows its text centered up and down, with a small arrow on the right that turns when the list is open. Before, the text sat at the top of the box in Font, Backup, Logs and other places.
+
+### Home
+
+- The Back to Row button on a free card shows only when you point at the card, so it no longer sits on the card all the time. On a touch screen it still shows while you move a card.
 
 ---
 
