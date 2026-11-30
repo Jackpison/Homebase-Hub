@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.84.1 | Every dropdown list is a rounded card in the site's colors, and Card Look in Widgets is tidier: a slim preview that stays in view, compact Card Style and Corners tiles, and a color bar that fits the window |
 | 1.84.0 | Home: a Back to Row button and a drop band for widgets, a redesigned Widgets and Background window, Buttons, Effects and Sliders choices in Look, remove Animated designs or whole Background tabs, a redesigned Alerts list and dark search box, and wider settings windows |
 | 1.83.2 | Info: the Reminder date field in Box Settings has the same round corner as every other field |
 | 1.83.1 | A bigger search box that reads Ctrl + K, a clearer dark-mode search field with no yellow glow, and a tidier Only in Tab filter |
@@ -195,6 +196,20 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.84.1
+
+### Everywhere
+
+- Every dropdown list (Settings, Links, Tasks, Files, Cards, Home windows) opens as a rounded card in the site's own colors, with a highlighted row under the pointer and a tick on the chosen item. It works in Chrome and Edge 135 or newer; other browsers keep their own list, in the same Light or Dark colors as before.
+
+### Home
+
+- Widgets > Card Look: the preview is a slim strip that stays at the top while you choose, with two small cards on a soft background.
+- Card Style and Corners are smaller tiles, each with its own icon.
+- The Accent Color and Color for One Card bars now fill the row and fit a narrow or a wide window.
 
 ---
 
