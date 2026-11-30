@@ -76,6 +76,9 @@
     [/hide from visitors/i, 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', '80,200,140'],
     [/home tour|tour\b/i, 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z', '255,194,26'],
     [/^\s*edit bar/i, 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4', '179,146,240'],
+    /* (1.84.1) Card Look: a stack of layers for Card Style, a rounded corner for Corners */
+    [/^\s*card style/i, 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5', '179,146,240'],
+    [/^\s*corners/i, 'M5 20V12a7 7 0 0 1 7-7h8M5 20h.01M20 5h.01', '76,201,240'],
     [/countdown/i, 'M9 3h6M12 8v5l3 2M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', '255,107,129'],
     [/world clock|time zone/i, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', '91,141,255'],
     [/weather/i, 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.5 4 4 0 0 1 17 18z', '76,201,240'],

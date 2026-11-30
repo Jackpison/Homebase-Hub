@@ -660,18 +660,18 @@ body.can-move .wfc:hover .wbk,.wbk:focus-visible,body.moving .wbk{opacity:1}
 /* Card Style and Corners: tiles that show the choice */
 #wTint,#wCorner{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:none;padding:0;width:100%;align-self:stretch;flex-wrap:nowrap}
 #wCorner{grid-template-columns:repeat(3,1fr)}
-#wTint button,#wCorner button{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:9px 9px 8px;border:1.5px solid var(--s-line);border-radius:14px;background:var(--s-bg);color:var(--s-mute);font-size:.84rem;font-weight:550;box-shadow:none;transition:border-color .15s,color .15s,transform .15s}
+#wTint button,#wCorner button{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:7px 8px 6px;border:1.5px solid var(--s-line);border-radius:12px;background:var(--s-bg);color:var(--s-mute);font-size:.8rem;font-weight:550;box-shadow:none;transition:border-color .15s,color .15s,transform .15s}
 #wTint button:hover,#wCorner button:hover{border-color:color-mix(in srgb,var(--s-ink) 35%,transparent);transform:translateY(-1px)}
 #wTint button[aria-checked="true"],#wCorner button[aria-checked="true"]{border-color:var(--accent);color:var(--s-ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 24%,transparent);background:var(--s-bg)}
-#wTint button::before,#wCorner button::before{content:"";display:block;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.18)}
+#wTint button::before,#wCorner button::before{content:"";display:block;height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.18)}
 #wTint [data-v=glass]::before{background:linear-gradient(135deg,rgba(255,255,255,.4),rgba(255,255,255,.1)),linear-gradient(120deg,#2d6a9f,#6b4fa0)}
 #wTint [data-v=dark]::before{background:#15161a}
 #wTint [data-v=light]::before{background:#f3f3f0;border-color:rgba(0,0,0,.15)}
 #wTint [data-v=solid]::before{background:#34363e}
-#wCorner button::before{background:color-mix(in srgb,var(--accent) 55%,#2a2c33);border:0;height:46px;width:72%;margin:0 auto}
-#wCorner [data-v=round]::before{border-radius:18px}
-#wCorner [data-v=soft]::before{border-radius:11px}
-#wCorner [data-v=square]::before{border-radius:3px}
+#wCorner button::before{background:color-mix(in srgb,var(--accent) 55%,#2a2c33);border:0;height:26px;width:56px;margin:0 auto}
+#wCorner [data-v=round]::before{border-radius:13px}
+#wCorner [data-v=soft]::before{border-radius:7px}
+#wCorner [data-v=square]::before{border-radius:2px}
 @media (max-width:420px){#wTint{grid-template-columns:repeat(2,1fr)}}
 /* colors: the same picker as Settings > Appearance > Colors (its styles are in shell.css), sized to fit the sheet */
 .wpick{gap:6px 14px}
@@ -684,3 +684,18 @@ body.can-move .wfc:hover .wbk,.wbk:focus-visible,body.moving .wbk{opacity:1}
 .g-row.stack.src-row>.src-head{grid-column:2;grid-row:1;min-width:0}
 .g-row.stack.src-row>.src-status,.g-row.stack.src-row>.src-err{grid-column:2;grid-row:2;margin-top:0}
 .dz-gone{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;margin-top:8px;border-radius:12px;background:var(--s-bg2);color:var(--s-mute);font-size:.88rem}
+
+/* (1.84.1) Widgets > Card Look: the preview is one slim strip that stays in view: two small cards side by side on a soft wallpaper, the label inside it */
+.wpv{position:sticky;top:0;z-index:3;display:flex;flex-direction:column;margin:2px 0 12px;padding:8px;border:1px solid var(--s-line);border-radius:16px;background:var(--s-bg);box-shadow:0 -16px 0 var(--s-bg),0 10px 16px -12px rgba(0,0,0,.7)}
+.wpv small{order:2;margin:6px 4px 0;font-size:.7rem;font-weight:600;color:var(--s-mute)}
+.wpvbg{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;border-radius:11px;background:radial-gradient(120% 140% at 0% 0%,#3b82c4 0%,transparent 55%),radial-gradient(120% 140% at 100% 100%,#c0577a 0%,transparent 55%),linear-gradient(135deg,#2d4f8f,#6b4fa0)}
+.wpv .wcard{min-height:0;padding:8px 12px;gap:1px;cursor:default;pointer-events:none}
+.wpv .wc-h{font-size:12px}
+.wpv .wc-big{font-size:18px}
+.wpv .wc-s{display:none}
+/* (1.84.1) the color bar fills the row and its colors share the width, so it fits a narrow or a wide window */
+#widgetsSheet .wpick{flex-wrap:wrap;gap:8px 12px}
+#widgetsSheet .wpick .ix-apk{flex:1 1 260px;min-width:0}
+#widgetsSheet .wpick .ix-apk button{flex:1 1 0;width:auto;min-width:0}
+#widgetsSheet .wpick .ix-apk button::after{width:100%;height:40px}
+#widgetsSheet .wpick .ix-apk button::before{left:50%}

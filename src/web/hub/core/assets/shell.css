@@ -1278,3 +1278,19 @@ html[data-ix-rng="4"] input[type=range]::-moz-range-thumb{background:var(--rc);b
 :is(#ix-page,.sheet) .ix-sw{display:flex;gap:10px 22px;align-items:center;flex-wrap:wrap}
 :is(#ix-page,.sheet) input.ix-hex{width:92px;height:34px;padding:0 8px;border-radius:8px;font:13px ui-monospace,Menlo,Consolas,monospace;text-align:center}
 :is(#ix-page,.sheet) input.ix-hex.bad{border-color:var(--ix-err,#e5484d)}
+
+/* (1.84.1) Every dropdown on every page: the open list is a rounded card in the site's own colours (hover row, accent tick on the chosen one), not the browser's grey box.
+   It needs a browser that can style the list (appearance: base-select, Chrome and Edge 135 or newer); the others keep their own list, which still takes the dark or light colours above. */
+@supports (appearance:base-select){
+  select,::picker(select){appearance:base-select}
+  select{cursor:pointer}
+  select::picker-icon{color:currentColor;opacity:.7;transition:rotate .2s}
+  select:open::picker-icon{rotate:180deg}
+  ::picker(select){box-sizing:border-box;margin-top:6px;padding:6px;border:1px solid var(--ix-line2,rgba(255,255,255,.16));border-radius:14px;background:var(--ix-s1,#1b1b1f);color:var(--ix-tx,#fff);box-shadow:0 18px 40px -12px rgba(0,0,0,.55);max-height:min(320px,55vh)}
+  :is(#ix-page,#dlg,#ix-dlg,.ix-sdlg,.sheet,body) select option{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;background:none;color:var(--ix-tx,#fff);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+  :is(#ix-page,#dlg,#ix-dlg,.ix-sdlg,.sheet,body) select option:is(:hover,:focus-visible){background:var(--ix-s3,#2a2a30);outline:0}
+  :is(#ix-page,#dlg,#ix-dlg,.ix-sdlg,.sheet,body) select option:checked{background:color-mix(in srgb,var(--ix-accent,#ffc21a) 20%,transparent);font-weight:650}
+  select option::checkmark{order:1;margin-left:auto;color:var(--ix-accent,#ffc21a)}
+  select optgroup{font-weight:700;font-size:12px;opacity:.7;padding:6px 12px 2px}
+  @media (prefers-reduced-motion:reduce){select::picker-icon{transition:none}}
+}
