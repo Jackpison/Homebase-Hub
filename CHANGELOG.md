@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.84.0 | Home: a Back to Row button and a drop band for widgets, a redesigned Widgets and Background window, Buttons, Effects and Sliders choices in Look, remove Animated designs or whole Background tabs, a redesigned Alerts list and dark search box, and wider settings windows |
 | 1.83.2 | Info: the Reminder date field in Box Settings has the same round corner as every other field |
 | 1.83.1 | A bigger search box that reads Ctrl + K, a clearer dark-mode search field with no yellow glow, and a tidier Only in Tab filter |
 | 1.83.0 | A clearer search box in Light and Dark with a Ctrl K key, Quick Actions in Ctrl+K (go to a page, switch Light and Dark, Edit, Settings, Backup and more), and first-use tips in the same card look |
@@ -194,6 +195,27 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.84.0
+
+### Home
+
+- A widget you moved off its row has a **Back to Row** button. In Move mode a band shows where it will land (a yellow line marks the spot), you can reorder inside a row, and Backspace or Delete puts the widget back. Undo now stays for 15 seconds and restores both the place and the order.
+- The Widgets window is tidier: a Card Look preview stays in view while you choose, Card Style and Corners are picture tiles, the date and time fields match, and Accent Color and Color for One Card use the same color picker as the rest of Hub. Show Widgets and Show the Clock sit together.
+- In Background you can **Remove** an Animated design (and **Restore All** later), and switch the Animated, Sources and Uploads tabs off under Main > Tabs. Sources rows put the icon beside the name.
+
+### Settings
+
+- **Look** has a new section, **Buttons, Effects and Sliders**, with five choices each and a Live Preview.
+- Settings windows are wider (about 810 px; Home windows 720 px and 900 px for wide ones), so there is more room.
+
+### Everywhere
+
+- The Alerts list is redesigned: New and Earlier groups, a colored tile per alert, and clearer toasts. Undo on a light toast is easier to read.
+- The search box in Dark mode has a calmer, clearer color.
+- The first-use tip label reads Quick Tip without a number.
 
 ---
 
