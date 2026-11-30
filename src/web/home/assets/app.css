@@ -635,6 +635,8 @@ body.moving .wghost{background-color:color-mix(in srgb,var(--ix-gtc,#101114) 55%
 .wfc .wbk{display:none}
 body.can-move .wfc .wbk{display:grid;place-items:center;position:absolute;right:-6px;top:-6px;width:22px;height:22px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.62);color:#fff;cursor:pointer;opacity:.7;transition:opacity .15s,transform .15s}
 body.can-move .wfc:hover .wbk,.wbk:focus-visible,body.moving .wbk{opacity:1}
+/* (1.84.2) with a mouse the button waits out of sight until you point at the widget; a touch screen has no pointing, so it stays */
+@media (hover:hover){body.can-move .wfc .wbk{opacity:0}body.can-move .wfc:hover .wbk,body.can-move .wfc:focus-within .wbk,body.can-move .wbk:focus-visible,body.moving .wbk{opacity:1}}
 .wbk:hover{transform:scale(1.12)}
 #mvRow{position:fixed;inset:0;z-index:9;pointer-events:none}
 #mvRow[hidden]{display:none}

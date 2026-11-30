@@ -1283,9 +1283,11 @@ html[data-ix-rng="4"] input[type=range]::-moz-range-thumb{background:var(--rc);b
    It needs a browser that can style the list (appearance: base-select, Chrome and Edge 135 or newer); the others keep their own list, which still takes the dark or light colours above. */
 @supports (appearance:base-select){
   select,::picker(select){appearance:base-select}
-  select{cursor:pointer}
-  select::picker-icon{color:currentColor;opacity:.7;transition:rotate .2s}
-  select:open::picker-icon{rotate:180deg}
+  select{cursor:pointer;display:inline-flex;align-items:center;justify-content:space-between;gap:8px;box-sizing:border-box;line-height:1.25;text-align:left}
+  select[hidden],select.ix-sgc-h{display:none}
+  select selectedcontent{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  select::picker-icon{content:"";flex:none;width:.45em;height:.45em;margin:-.2em 2px 0 0;border:solid currentColor;border-width:0 2px 2px 0;rotate:45deg;opacity:.7;transition:rotate .2s,margin .2s}
+  select:open::picker-icon{rotate:225deg;margin-top:.2em}
   ::picker(select){box-sizing:border-box;margin-top:6px;padding:6px;border:1px solid var(--ix-line2,rgba(255,255,255,.16));border-radius:14px;background:var(--ix-s1,#1b1b1f);color:var(--ix-tx,#fff);box-shadow:0 18px 40px -12px rgba(0,0,0,.55);max-height:min(320px,55vh)}
   :is(#ix-page,#dlg,#ix-dlg,.ix-sdlg,.sheet,body) select option{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;background:none;color:var(--ix-tx,#fff);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
   :is(#ix-page,#dlg,#ix-dlg,.ix-sdlg,.sheet,body) select option:is(:hover,:focus-visible){background:var(--ix-s3,#2a2a30);outline:0}

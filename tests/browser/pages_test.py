@@ -388,7 +388,8 @@ try:
         def order():
             return json.loads(subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; echo json_encode(array_column(load_site()['widgets']['list'], 'id'));" % D], capture_output=True, text=True).stdout)
         order0 = order()
-        mark = pp.evaluate("(() => { const b = document.querySelector('#wFree .wfc .wbk'); return !!b && getComputedStyle(b).display !== 'none' && Number(getComputedStyle(b).opacity) > 0.4; })()")
+        pp.hover('#wFree .wfc')   # with a mouse the button shows when the widget is pointed at (a touch screen always shows it)
+        mark = bool(until(lambda: pp.evaluate("(() => { const b = document.querySelector('#wFree .wfc .wbk'); return !!b && getComputedStyle(b).display !== 'none' && Number(getComputedStyle(b).opacity) > 0.4; })()"), 3000))
         pp.evaluate("document.querySelector('#wFree .wfc:has(.wcard[data-w=today]) .wbk').click()")
         back = until(lambda: 'today' not in json.loads(saved_pos())['cards'] and pp.evaluate("!!document.querySelector('#wCards .wcard[data-w=today]')"), 8000)
         long_undo = until(lambda: pp.evaluate("[...document.querySelectorAll('#ix-toast .ix-nc')].some(c => /Back in the row/.test(c.textContent) && c.querySelector('.ix-tact'))"), 8000)
