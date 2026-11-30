@@ -1245,7 +1245,7 @@ html[data-ix-rng="4"] input[type=range]::-moz-range-thumb{background:var(--rc);b
 .ix-uil small{font-weight:400;color:var(--ix-mu)}
 .ix-uir{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
 .ix-uir input[type=range]{flex:1 1 140px;min-width:110px}
-.ix-uir :is(.fbtn,.ix-preset){height:40px;padding:0 14px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);border-radius:10px;font:inherit;font-size:14px;cursor:pointer}
+.ix-uir :is(.fbtn){height:40px;padding:0 14px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);border-radius:10px;font:inherit;font-size:14px;cursor:pointer}
 
 /* (1.83.3) moved here from Settings so the Widgets sheet on Home uses the same picker (:is(#ix-page,.sheet)). (1.65.3) the Accent Color picker: adapted from Uiverse.io by Cobp, "horrible-quail-18" (https://uiverse.io/Cobp/horrible-quail-18, MIT).
    Ten squares side by side; on a computer the one under the mouse (or keyboard focus) grows 1.5x and its neighbours 1.3x and 1.15x, with the
@@ -1287,6 +1287,7 @@ html[data-ix-rng="4"] input[type=range]::-moz-range-thumb{background:var(--rc);b
   select[hidden],select.ix-sgc-h{display:none}
   select selectedcontent{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   select::picker-icon{content:"";flex:none;width:.45em;height:.45em;margin:-.2em 2px 0 0;border:solid currentColor;border-width:0 2px 2px 0;rotate:45deg;opacity:.7;transition:rotate .2s,margin .2s}
+  .ix-srow>select{min-width:150px}
   select:open::picker-icon{rotate:225deg;margin-top:.2em}
   ::picker(select){box-sizing:border-box;margin-top:6px;padding:6px;border:1px solid var(--ix-line2,rgba(255,255,255,.16));border-radius:14px;background:var(--ix-s1,#1b1b1f);color:var(--ix-tx,#fff);box-shadow:0 18px 40px -12px rgba(0,0,0,.55);max-height:min(320px,55vh)}
   :is(#ix-page,#dlg,#ix-dlg,.ix-sdlg,.sheet,body) select option{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;background:none;color:var(--ix-tx,#fff);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
@@ -1296,3 +1297,12 @@ html[data-ix-rng="4"] input[type=range]::-moz-range-thumb{background:var(--rc);b
   select optgroup{font-weight:700;font-size:12px;opacity:.7;padding:6px 12px 2px}
   @media (prefers-reduced-motion:reduce){select::picker-icon{transition:none}}
 }
+
+/* (1.84.3) Live Preview in Buttons, Effects and Sliders: four small groups side by side (one column on a narrow window) */
+.ix-uig{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.ix-uic{padding:12px;border-radius:10px;background:color-mix(in srgb,var(--ix-tx) 4%,transparent)}
+.ix-uih2{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ix-mu)}
+.ix-uic .ix-uir{margin-top:10px}
+.ix-uic input[type=text]{flex:1 1 120px;min-width:0;height:40px;padding:0 12px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);border-radius:10px;font:inherit;font-size:14px}
+.ix-uic input[type=text]:focus{outline:none;border-color:var(--ix-accent)}
+.ix-uic select.ix-sel{flex:0 1 150px;min-width:0}

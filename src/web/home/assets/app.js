@@ -461,7 +461,7 @@ let widgetsDraft = null, widgetsOrig = { clockPos:'center', cardsPos:'bottom' };
 function openWidgets(){
   widgetsDraft = structuredClone(ADMIN.widgets);
   const w = widgetsDraft;
-  $('#wShow').checked = wShowNow();
+  $('#wShow').checked = wShowNow(); $('#wGrid').checked = wGridOn();
   seg($('#wStyle'), w.style);
   $('#wClock').checked = w.clock;
   seg($('#wClockPos'), w.clockPos || 'center'); seg($('#wCardsPos'), w.cardsPos || 'bottom');
@@ -469,27 +469,50 @@ function openWidgets(){
   widgetsOrig = { clockPos:w.clockPos || 'center', cardsPos:w.cardsPos || 'bottom' };
   drawLayouts(); fillCardSel();
   $('#wCdName').value = w.countdown.name; $('#wCdDate').value = w.countdown.date; $('#wCdTime').value = w.countdown.time || '';
-  drawWidgetList();
+  drawWidgetList(); wFoldRestore();
   fillNotePicker();
   drawZones();
   $('#wTown').value = w.weather.town; seg($('#wUnit'), w.weather.unit);
   openSheet('widgetsSheet');
 }
 /* Settings > Widgets: tick the ones to show, and move them up or down (the dock and the cards follow this order) */
+/* (1.84.3) The list is shown in four groups. The arrows move a widget past the next one of its own group; the dock and the cards follow the one list order. */
+const W_GROUPS = [['Time', ['countdown', 'calendar', 'worldclock', 'weather', 'year', 'focus', 'habits']], ['Your Stuff', ['today', 'note', 'pad', 'bills', 'quote']], ['Tools', ['tools', 'search', 'convert', 'most']], ['Site', ['recent', 'files', 'status']]];
+const wGroupOf = id => (W_GROUPS.find(g => g[1].includes(id)) || ['More'])[0];
 function drawWidgetList(){
-  const l = widgetsDraft.list;
-  $('#wList').innerHTML = l.map((w, i) => `<div class="g-row wl-row">
+  const l = widgetsDraft.list, names = [...W_GROUPS.map(g => g[0]), 'More'];
+  const near = (i, by) => { const g = wGroupOf(l[i].id); for (let j = i + by; j >= 0 && j < l.length; j += by) if (wGroupOf(l[j].id) === g) return j; return -1; };
+  $('#wList').innerHTML = names.map(n => {
+    const rows = l.map((w, i) => [w, i]).filter(([w]) => wGroupOf(w.id) === n); if (!rows.length) return '';
+    return `<h4 class="wl-gh">${esc(n)}</h4>` + rows.map(([w, i]) => `<div class="g-row wl-row">
       <label class="wl-on"><input type="checkbox" class="switch" data-wl="${w.id}"${w.on ? ' checked' : ''}><span>${esc(W_META[w.id].name)}</span></label>
-      <span class="wl-mv"><button type="button" class="btn small" data-wmove="${i}" data-by="-1" aria-label="Move ${esc(W_META[w.id].name)} Up"${i ? '' : ' disabled'}>↑</button><button type="button" class="btn small" data-wmove="${i}" data-by="1" aria-label="Move ${esc(W_META[w.id].name)} Down"${i < l.length - 1 ? '' : ' disabled'}>↓</button></span>
+      <span class="wl-mv"><button type="button" class="btn small" data-wmove="${i}" data-by="-1" aria-label="Move ${esc(W_META[w.id].name)} Up"${near(i, -1) < 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn small" data-wmove="${i}" data-by="1" aria-label="Move ${esc(W_META[w.id].name)} Down"${near(i, 1) < 0 ? ' disabled' : ''}>↓</button></span>
     </div>`).join('');
+  }).join('');
+  wDetailsSync();
 }
-$('#wList').addEventListener('change', e => { const c = e.target.closest('[data-wl]'); if (c) widgetsDraft.list.find(w => w.id === c.dataset.wl).on = c.checked; });
+/* Widget Details: a widget's own settings show only while that widget is on; with none of them on, the whole fold is hidden */
+function wDetailsSync(){
+  const on = new Set(widgetsDraft.list.filter(w => w.on).map(w => w.id));
+  document.querySelectorAll('#widgetsSheet [data-wf]').forEach(r => { const h = /** @type {HTMLElement} */ (r); h.hidden = !on.has(h.dataset.wf || ''); });
+  document.querySelectorAll('#wDetails .group').forEach(g => { /** @type {HTMLElement} */ (g).hidden = ![...g.querySelectorAll('[data-wf]')].some(r => !(/** @type {HTMLElement} */ (r)).hidden); });
+  $('#wDetails').hidden = ![...$('#wDetails').querySelectorAll('[data-wf]')].some(r => !(/** @type {HTMLElement} */ (r)).hidden);
+}
+$('#wList').addEventListener('change', e => { const c = e.target.closest('[data-wl]'); if (c){ widgetsDraft.list.find(w => w.id === c.dataset.wl).on = c.checked; wDetailsSync(); } });
 $('#wList').addEventListener('click', e => {
   const b = e.target.closest('[data-wmove]'); if (!b) return;
-  const l = widgetsDraft.list, i = +b.dataset.wmove, j = i + +b.dataset.by;
-  [l[i], l[j]] = [l[j], l[i]]; drawWidgetList();
-  $(`[data-wmove="${j}"][data-by="${b.dataset.by}"]`)?.focus() || $(`[data-wmove="${j}"]`)?.focus();
+  const l = widgetsDraft.list, i = +b.dataset.wmove, by = +b.dataset.by, g = wGroupOf(l[i].id);
+  let j = i + by; while (j >= 0 && j < l.length && wGroupOf(l[j].id) !== g) j += by;
+  if (j < 0 || j >= l.length) return;
+  const id = l[i].id; l.splice(j, 0, l.splice(i, 1)[0]); drawWidgetList();
+  const ni = l.findIndex(w => w.id === id);
+  $(`[data-wmove="${ni}"][data-by="${by}"]:not(:disabled)`)?.focus() || $(`[data-wmove="${ni}"]:not(:disabled)`)?.focus();
 });
+/* remember which fold you left open (this device; only a click on its title counts) */
+const wFoldKey = 'hl-wfold';
+function wFoldRestore(){ let o = ''; try { o = localStorage.getItem(wFoldKey) || ''; } catch {} document.querySelectorAll('#widgetsSheet .wfold').forEach((d, i) => { /** @type {HTMLDetailsElement} */ (d).open = String(i) === o; }); }
+document.querySelectorAll('#widgetsSheet .wfold > summary').forEach((s, i) => s.addEventListener('click', () => { const d = /** @type {HTMLDetailsElement} */ (s.parentNode); try { localStorage.setItem(wFoldKey, d.open ? '' : String(i)); } catch {} }));
+$('#wGrid').addEventListener('change', e => { try { localStorage.setItem('hl-wgrid', /** @type {HTMLInputElement} */ (e.target).checked ? '1' : '0'); } catch {} document.body.classList.toggle('wshowh', !!WCFG && wGridOn()); });
 $('#wStyle').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; widgetsDraft.style = b.dataset.v; seg($('#wStyle'), b.dataset.v); });
 /* World Clock: three rows of name and time zone; the browser offers its list of time zones */
 function drawZones(){
@@ -1271,6 +1294,7 @@ async function siteJSON(url, body, opts = {}){
 }
 /* (1.79.12) Show Widgets is a choice of this device. Without one, a phone shows none and a computer follows the site's setting. */
 const wShowNow = () => { if (!WCFG) return false; let d = null; try { d = localStorage.getItem('hl-wshow'); } catch {} return d === '1' ? true : d === '0' ? false : !!WCFG.show && !matchMedia('(max-width:640px)').matches; };
+const wGridOn = () => { try { return localStorage.getItem('hl-wgrid') === '1'; } catch { return false; } };   // this device only
 const wOn = id => wShowNow() && WCFG.list.some(w => w.id === id && w.on);
 async function loadTasks(){
   try { const j = await siteJSON('../tasks/api.php'); WD.tasks = j.auth ? j.tasks : []; WD.set = j.settings || {}; WD.tasksErr = ''; }
@@ -1535,6 +1559,7 @@ function renderWidgets(quiet = false){
   document.body.dataset.cardspos = WCFG && WCFG.cardsPos || 'bottom'; document.body.dataset.clockpos = WCFG ? WCFG.clockPos || 'center' : document.body.dataset.clockpos;   // (1.82.0)
   { const lk = WCFG && WCFG.look || {}; document.body.dataset.wtint = lk.tint || 'glass'; document.body.dataset.wcorner = lk.corner || 'round'; if (lk.accent) document.body.style.setProperty('--wacc', lk.accent); else document.body.style.removeProperty('--wacc'); }   // (1.82.1) Widgets > Look
   document.body.classList.toggle('can-move', !!WCFG);   // the handles to drag the clock and the cards show for you only
+  document.body.classList.toggle('wshowh', !!WCFG && wGridOn());   // (1.84.3) Widgets > Layout > Show Grid and Handles
 
   // Glass Dock: chips under the clock for Today and Countdown, and a dock with every widget
   const chips = dock ? ['today', 'countdown', 'weather'].filter(id => list.includes(id)).map(id => ({ id, s:summary(id) })).filter(c => c.s.chip) : [];

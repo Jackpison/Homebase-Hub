@@ -190,6 +190,9 @@ try:
         for seg_ in ('btn', 'fx', 'rng'): pg.evaluate("document.querySelector('#ix-pc [data-seg=ui-%s] [data-v=\"0\"]').click()" % seg_)
         back0 = pg.evaluate("[document.documentElement.dataset.ixBtn, document.documentElement.dataset.ixFx, document.documentElement.dataset.ixRng]")
         check('S11u (1.83.3) Look has Buttons, Effects and Sliders with five choices each; a choice shows at once (Pill makes round buttons) and the first choice removes it', five == [5, 5, 5] and shown == ['2', '4', '1'] and pill.startswith('999') and back0 == [None, None, None], (five, shown, pill, back0))
+        # (1.84.3) the Live Preview shows buttons, chips and a link, a field and a list, and sliders; a sample chip switches on and off; nothing in it is styled by hand-me-down rules (no plain text button)
+        lp = pg.evaluate("(() => { const u = document.querySelector('#ix-pc .ix-uisamp'); const c = u.querySelector('.fbtn'); const a = c.getAttribute('aria-pressed'); c.click(); const b = c.getAttribute('aria-pressed'); c.click(); return [[...u.querySelectorAll('.ix-uih2')].map(e => e.textContent), a, b, u.querySelectorAll('input[type=range]').length, !!u.querySelector('select') && !!u.querySelector('input[type=text]'), getComputedStyle(u.querySelector('.fbtn')).borderTopWidth] })()")
+        check('S11v (1.84.3) Look > Live Preview has Buttons, Chips and Links, Field and List, and Sliders; a sample chip switches on and off', lp[0] == ['Buttons', 'Chips and Links', 'Field and List', 'Sliders'] and lp[1] == 'false' and lp[2] == 'true' and lp[3] == 2 and lp[4] and lp[5] != '0px', lp)
         ok = at('#look', "!!document.querySelector('#ix-font')")
         cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent)")
         check('S13 Look shows the bar too; the accent and the glass switch are on their own tabs',

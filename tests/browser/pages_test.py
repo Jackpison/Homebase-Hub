@@ -229,6 +229,13 @@ try:
         enc = hp.evaluate("[...document.querySelectorAll('#wNote optgroup')].map(g => g.label)")
         hp.click('#wList [data-wmove=\"5\"][data-by=\"-1\"]')   # Scratch Pad one up
         hp.check('#wList [data-wl=worldclock]'); hp.check('#wList [data-wl=weather]')
+        # (1.84.3) the list is in four groups, a widget's own settings show only while it is on, the open fold is remembered, and Show Grid and Handles draws the grid
+        wg = hp.evaluate("[[...document.querySelectorAll('#wList .wl-gh')].map(h => h.textContent), [...document.querySelectorAll('#wDetails [data-wf]')].filter(r => !r.hidden).map(r => r.dataset.wf)]")
+        hp.uncheck('#wList [data-wl=countdown]'); off1 = hp.evaluate("document.querySelector('#wDetails [data-wf=countdown]').hidden && getComputedStyle(document.querySelector('#wDetails [data-wf=countdown]')).display === 'none'"); hp.check('#wList [data-wl=countdown]')
+        hp.click('#widgetsSheet .wfold:nth-of-type(2) > summary'); f1 = hp.evaluate("localStorage.getItem('hl-wfold')"); hp.click('#widgetsSheet .wfold:nth-of-type(2) > summary'); f2 = hp.evaluate("localStorage.getItem('hl-wfold')")
+        hp.check('#wGrid'); g1 = hp.evaluate("(() => { const b = document.body, e = b.classList.contains('editing'); b.classList.remove('editing'); const r = b.classList.contains('wshowh') && getComputedStyle(b, '::before').backgroundImage.includes('gradient'); if (e) b.classList.add('editing'); return r; })()");  hp.uncheck('#wGrid'); g2 = hp.evaluate("!document.body.classList.contains('wshowh') && getComputedStyle(document.body, '::before').content === 'none'")
+        check('P25b (1.84.3) Widgets: the list is in Time, Your Stuff, Tools and Site; a widget\'s own settings hide while it is off; the fold you leave open is remembered; Show Grid and Handles draws the grid',
+              wg[0] == ['Time', 'Your Stuff', 'Tools', 'Site'] and wg[1] == ['countdown', 'note', 'worldclock', 'weather'] and off1 and f1 == '' and f2 == '1' and g1 and g2, (wg, off1, f1, f2, g1, g2))
         hp.fill('[data-zt=\"0\"]', 'Mars/Nowhere'); hp.click('#saveWidgets'); until(lambda: 'not a time zone' in hp.evaluate("document.getElementById('ix-toast').textContent"), 5000)
         badzone = hp.evaluate("[document.getElementById('widgetsSheet').open, document.getElementById('ix-toast').textContent]")
         hp.fill('[data-zt=\"0\"]', 'Asia/Tokyo'); hp.fill('[data-zn=\"0\"]', 'Aunt Mei'); hp.fill('#wTown', 'Bengaluru')
@@ -238,7 +245,7 @@ try:
         hp.click('#ix-ebar [data-ix-done]'); until(lambda: hp.evaluate("document.querySelectorAll('#wCards .wcard').length") == 9, 10000); settle(hp)
         cards = hp.evaluate("[...document.querySelectorAll('#wCards .wcard')].map(c => [c.dataset.w, c.querySelector('.wc-h span').textContent])")
         check('P25 Settings > Widgets switches to Glance and Expand, turns the Scratch Pad on, moves it, and sets the countdown and the note (no encrypted tab offered)',
-              [c[0] for c in cards] == ['today', 'countdown', 'note', 'tools', 'pad', 'calendar', 'quote', 'worldclock', 'weather'] and cards[1][1] == 'Lakeside Weekend' and cards[2][1] == note and hp.evaluate("document.getElementById('wDock').hidden")
+              [c[0] for c in cards] == ['today', 'countdown', 'pad', 'note', 'tools', 'calendar', 'quote', 'worldclock', 'weather'] and cards[1][1] == 'Lakeside Weekend' and cards[3][1] == note and hp.evaluate("document.getElementById('wDock').hidden")
               and 'Trip Notes' in enc, (cards, note, enc))
         hp.click('#wCards [data-w=countdown]'); hp.wait_for_selector('#wBody .wcount', timeout=5000)
         check('P26 the countdown opens to the days left', hp.evaluate("document.querySelector('#wBody .wcount b').textContent") == '12', hp.evaluate("document.getElementById('wBody').textContent"))

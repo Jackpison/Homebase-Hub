@@ -701,3 +701,13 @@ body.can-move .wfc:hover .wbk,.wbk:focus-visible,body.moving .wbk{opacity:1}
 #widgetsSheet .wpick .ix-apk button{flex:1 1 0;width:auto;min-width:0}
 #widgetsSheet .wpick .ix-apk button::after{width:100%;height:40px}
 #widgetsSheet .wpick .ix-apk button::before{left:50%}
+
+/* (1.84.3) Widgets: the list is shown in groups, and a widget's own settings show only while it is on */
+#widgetsSheet [data-wf][hidden],#widgetsSheet #wDetails[hidden],#widgetsSheet #wDetails .group[hidden]{display:none}
+#wList .wl-gh{margin:0;padding:12px 16px 4px;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.6}
+#wList .wl-gh:first-child{padding-top:10px}
+
+/* (1.84.3) Widgets > Layout > Show Grid and Handles: the grid and every handle stay in view (this device only; off at first) */
+body.wshowh.can-move:not(.editing)::before{content:"";position:fixed;inset:0;z-index:4;pointer-events:none;background-image:linear-gradient(to right,rgba(255,255,255,.09) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.09) 1px,transparent 1px);background-size:calc(100vw / 24) calc(100vh / 16)}
+body.wshowh.can-move:not(.editing) :is(.pgrip,.wrs,.crs,.wbk){opacity:1}
+body.wshowh.can-move:not(.editing) .wcards>.wcard::after{content:"";position:absolute;top:9px;right:10px;width:12px;height:12px;pointer-events:none;opacity:.6;background:radial-gradient(circle,currentColor 1.3px,transparent 1.6px) 0 0/6px 6px}

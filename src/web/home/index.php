@@ -224,17 +224,17 @@ if (!empty($site['private']) && !hub_admin()) {
         <h3>Widgets, in This Order</h3>
         <div class="field">
           <div class="group" id="wList"></div></div>
-        <details class="wfold"><summary>Widget Details<small>Countdown, Pinned Note, World Clock and Weather</small></summary>
+        <details class="wfold" id="wDetails"><summary>Widget Details<small>Countdown, Pinned Note, World Clock and Weather</small></summary>
         <div class="group">
-          <div class="g-row stack"><span class="g-label">Countdown<small>The days left until a date you choose, counting down live to the time you add.</small></span>
+          <div class="g-row stack" data-wf="countdown"><span class="g-label">Countdown<small>The days left until a date you choose, counting down live to the time you add.</small></span>
             <div class="inline wcd"><input type="text" id="wCdName" maxlength="40" placeholder="Goa Trip" aria-label="Countdown Name"><input type="date" id="wCdDate" aria-label="Countdown Date"><input type="time" id="wCdTime" aria-label="Countdown Time (optional)"></div></div>
-          <label class="g-row stack"><span class="g-label">Pinned Note<small>One box from Info. Boxes in encrypted tabs can't be shown here.</small></span>
+          <label class="g-row stack" data-wf="note"><span class="g-label">Pinned Note<small>One box from Info. Boxes in encrypted tabs can't be shown here.</small></span>
             <select id="wNote"><option value="">None</option></select></label>
         </div>
         <div class="group">
-          <div class="g-row stack"><span class="g-label">World Clock<small>Up to three places. Type a city's time zone, like Europe/London, and a name if you like.</small></span>
+          <div class="g-row stack" data-wf="worldclock"><span class="g-label">World Clock<small>Up to three places. Type a city's time zone, like Europe/London, and a name if you like.</small></span>
             <div class="wzedit" id="wZones"></div></div>
-          <div class="g-row stack"><span class="g-label">Weather<small>Asks Open-Meteo for your town, at most every 30 minutes. Off until you turn it on.</small></span>
+          <div class="g-row stack" data-wf="weather"><span class="g-label">Weather<small>Asks Open-Meteo for your town, at most every 30 minutes. Off until you turn it on.</small></span>
             <div class="inline"><input type="text" id="wTown" maxlength="60" placeholder="Bengaluru" aria-label="Town for Weather" autocomplete="off">
               <div class="seg" id="wUnit" role="radiogroup" aria-label="Temperature"><button type="button" role="radio" data-v="c">°C</button><button type="button" role="radio" data-v="f">°F</button></div></div></div>
         </div>
@@ -245,6 +245,8 @@ if (!empty($site['private']) && !hub_admin()) {
             <div class="seg" id="wClockPos" role="radiogroup" aria-label="Clock Position"><button type="button" role="radio" data-v="left">Left</button><button type="button" role="radio" data-v="center">Center</button><button type="button" role="radio" data-v="right">Right</button></div></div>
           <div class="g-row stack"><span class="g-label">Cards Position<small>For Glance and Expand: the cards along the bottom, or down the left or right side. Drag any card to put it anywhere on the page; the page has an invisible grid it snaps to. Alt and an arrow key move a card one step.</small></span>
             <div class="seg" id="wCardsPos" role="radiogroup" aria-label="Cards Position"><button type="button" role="radio" data-v="bottom">Bottom</button><button type="button" role="radio" data-v="left">Left</button><button type="button" role="radio" data-v="right">Right</button></div></div>
+          <label class="g-row"><span class="g-label">Show Grid and Handles<small>Draws the page grid and shows the handles on every card all the time, so you can see where things will land. This device only.</small></span>
+            <input type="checkbox" class="switch" id="wGrid"></label>
           <div class="g-row"><span class="g-label">Reset Layout<small>Puts the clock and every card back in the usual place.</small></span>
             <button type="button" class="btn" id="wResetLayout">Reset</button></div>
         </div>

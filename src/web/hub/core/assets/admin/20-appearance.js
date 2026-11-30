@@ -9,12 +9,18 @@
       '<div class="ix-uih">Buttons</div>' + seg('ui-btn', [['0', 'Classic'], ['1', 'Square'], ['2', 'Pill'], ['3', 'Outline'], ['4', 'Solid']], (draft.ui || {}).btn | 0) +
       '<div class="ix-uih">Effects</div>' + seg('ui-fx', [['0', 'Normal'], ['1', 'Off'], ['2', 'Subtle'], ['3', 'Rich'], ['4', 'Glow']], (draft.ui || {}).fx | 0) +
       '<div class="ix-uih">Sliders</div>' + seg('ui-rng', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Chunky'], ['3', 'Square'], ['4', 'Glow']], (draft.ui || {}).rng | 0) +
-      '<div class="ix-uisamp"><b class="ix-uil">Live Preview <small>Hover and press the buttons</small></b><div class="ix-uir"><button type="button" class="ix-btn">Button</button><button type="button" class="ix-btn pri">Primary</button><button type="button" class="fbtn" aria-pressed="false">Chip</button><button type="button" class="ix-preset">Preset</button></div><div class="ix-uir"><input type="range" min="0" max="100" value="60" style="--p:60%" aria-label="Slider preview"><input type="range" min="0" max="100" value="30" style="--p:30%" aria-label="Second slider preview"></div></div>' +
+      '<div class="ix-uisamp"><b class="ix-uil">Live Preview <small>Point at things and press them. Nothing here is saved.</small></b><div class="ix-uig">' +
+        '<div class="ix-uic"><span class="ix-uih2">Buttons</span><div class="ix-uir"><button type="button" class="ix-btn">Button</button><button type="button" class="ix-btn pri">Primary</button><button type="button" class="ix-btn danger">Delete</button><button type="button" class="ix-btn" disabled>Disabled</button></div></div>' +
+        '<div class="ix-uic"><span class="ix-uih2">Chips and Links</span><div class="ix-uir"><button type="button" class="fbtn" aria-pressed="false">Off</button><button type="button" class="fbtn" aria-pressed="true">On</button><button type="button" class="fbtn" aria-pressed="false">Another</button><button type="button" class="ix-linkbtn">A text link</button></div></div>' +
+        '<div class="ix-uic"><span class="ix-uih2">Field and List</span><div class="ix-uir"><input type="text" placeholder="A text field" aria-label="Field preview"><select class="ix-sel" aria-label="List preview"><option>First choice</option><option>Second choice</option><option>Third choice</option></select></div></div>' +
+        '<div class="ix-uic"><span class="ix-uih2">Sliders</span><div class="ix-uir"><input type="range" min="0" max="100" value="60" style="--p:60%" aria-label="Slider preview"><input type="range" min="0" max="100" value="30" style="--p:30%" aria-label="Second slider preview"></div></div>' +
+      '</div></div>' +
       '<h3>Text Sizes</h3><p>Make the text on Info or Cards bigger or smaller. Links has its own, in Links Settings.</p>' +
       '<div class="ix-row"><button type="button" class="ix-btn" data-ts="info">' + svg(ICON.type) + 'Info Text Sizes</button><button type="button" class="ix-btn" data-ts="cards">' + svg(ICON.type) + 'Cards Text Sizes</button></div>';
     bindSeg(p, function (k, v) { if (k.indexOf('ui-') === 0){ draft.ui = draft.ui || {}; draft.ui[k.slice(3)] = v | 0; preview(); return; } draft[k] = v; if (k === 'theme') K.previewTheme(v); });
     p.querySelector('#ix-font').onchange = function (e) { draft.font = e.target.value; p.querySelector('#ix-fontc').hidden = draft.font !== 'custom'; if (draft.font === 'custom') p.querySelector('#ix-fontc').focus(); preview(); };
     p.querySelector('#ix-fontc').oninput = function (e) { draft.fontCustom = e.target.value; preview(); };
+    p.querySelectorAll('.ix-uisamp .fbtn').forEach(function (b) { b.onclick = function () { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); }; });   // (1.84.3) the sample chips switch on and off
     p.querySelectorAll('[data-ts]').forEach(function (b) { b.onclick = function () { textSizes(b.dataset.ts); }; });
     pBar(p);
   }
