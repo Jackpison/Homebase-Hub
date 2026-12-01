@@ -1306,3 +1306,9 @@ html[data-ix-rng="4"] input[type=range]::-moz-range-thumb{background:var(--rc);b
 .ix-uic input[type=text]{flex:1 1 120px;min-width:0;height:40px;padding:0 12px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);border-radius:10px;font:inherit;font-size:14px}
 .ix-uic input[type=text]:focus{outline:none;border-color:var(--ix-accent)}
 .ix-uic select.ix-sel{flex:0 1 150px;min-width:0}
+
+/* (1.84.4) Page tours (Take the Tour in a page's Settings): the same card as the Home Tour, and the lit part of the page */
+.ix-tour{position:fixed;z-index:2147483005;left:50%;bottom:max(110px,calc(env(safe-area-inset-bottom) + 96px));transform:translateX(-50%);width:min(420px,calc(100% - 32px));color:#fff}
+.ix-tour .ix-st-frame{--ix-tx:#fff;--ix-mu:rgba(255,255,255,.72)}
+.ix-tour-h{margin:0 0 4px;font-size:17px}.ix-tour-p{margin:0;font-size:14px;line-height:1.5;opacity:.85}
+.ix-spot{outline:2px solid var(--ix-accent,#ffc21a)!important;outline-offset:6px;border-radius:16px;box-shadow:0 0 0 8px color-mix(in srgb,var(--ix-accent,#ffc21a) 25%,transparent)!important;transition:outline-offset .3s}

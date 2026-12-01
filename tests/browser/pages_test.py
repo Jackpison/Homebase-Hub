@@ -640,7 +640,7 @@ try:
         ring = cp.evaluate("(() => { const s = getComputedStyle(document.querySelector('#hlist input')); return [s.outlineStyle, s.borderColor] })()"); cp.click('#hcancel')
         cctx.close()
         check('P61 Cards Settings looks like Links and Info: General (Page Title), Privacy (Hide From Visitors, locked on), then Look with Text Sizes, Edit Bar (buttons) and Column Order rows',
-              cs == [['General', 'Privacy', 'Look'], [['Page Title', 'INPUT'], ['Hide From Visitors', 'INPUT'], ['Text Sizes', 'BUTTON'], ['Edit Bar', 'DIV'], ['Column Order', 'BUTTON']]], cs)
+              cs == [['General', 'Privacy', 'Look'], [['Page Title', 'INPUT'], ['Cards Tour', 'BUTTON'], ['Hide From Visitors', 'INPUT'], ['Text Sizes', 'BUTTON'], ['Edit Bar', 'DIV'], ['Column Order', 'BUTTON']]], cs)
         check('P62 Cards: Banks has its own icon (not Add Card\'s) and one window like Holders: every bank with its cards, a rename moves the cards, a link is kept, a wrong link is refused, Cancel changes nothing; a holder\'s name box gets a clean border, not a cut-off outline',
               idict.get('Banks') and idict.get('Banks') != idict.get('Add Card') and brows and all(x[1].endswith('card') or x[1].endswith('cards') for x in brows) and kept
               and badlink[0] and 'https://' in badlink[1] and 'Lakeside Bank' in renamed and old not in renamed and link and ring[0] == 'none' and not cerr, (icons, brows, kept, badlink, link, ring, cerr))
@@ -821,6 +821,28 @@ try:
               vpos and all(x[0] and x[1] and 0 <= x[2] <= 16 for x in vpos), vpos)
         check('P46 Links visit counts: a visitor\'s click counts (no number shown to them); you see it; Show Visit Counts off hides the numbers and your clicks still count',
               any(host_of(x) == 'example.org' for x in sent) and vis_badge == 0 and shown[:1] == ['1'] and after_off.get('counted') is True and after_off.get('count') == 2 and hidden == 0, (sent[:1], vis_badge, shown, after_off, hidden))
+        # ---- (1.84.4) Take the Tour in each page's Settings, and the Tour Quick Action in Ctrl+K (Tools has no Settings window)
+        tc = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); tc.add_cookies(cookies); tc.route('**/*', handle)
+        tc.add_init_script("try{localStorage.setItem('ix-seen-ver','%s');localStorage.setItem('ix-tips',JSON.stringify({off:1}))}catch(e){}" % ver)
+        tp = tc.new_page(); tours = {}
+        for name, ready, opener in (('links', '.cat', "document.getElementById('settingsBtn').click()"), ('info', '#panels', "document.querySelector('[data-e=settings]').click()"),
+                                    ('cards', '#list .row.item', "document.querySelector('[data-a=title]').click()"), ('tasks', '#list', "document.getElementById('psets').click()"), ('files', '#list', "document.getElementById('psets').click()")):
+            tp.goto(B + '/web/%s/' % name, wait_until='domcontentloaded'); until(lambda: tp.evaluate("!!document.querySelector('%s')" % ready), 15000)
+            tp.evaluate(opener); until(lambda: tp.evaluate("!!document.querySelector('[data-hub-tour]')"), 8000)
+            tp.evaluate("document.querySelector('[data-hub-tour]').click()"); until(lambda: tp.evaluate("!!document.getElementById('ix-tour')"), 6000)
+            dots = tp.evaluate("document.querySelectorAll('#ix-tour .ix-st-dots button').length"); lit = until(lambda: tp.evaluate("!!document.querySelector('.ix-spot')"), 3000)
+            shut = tp.evaluate("![...document.querySelectorAll('dialog')].some(d => d.open)")
+            for _ in range(8):
+                if not tp.evaluate("!!document.getElementById('ix-tour')"): break
+                tp.evaluate("(() => { const b = document.querySelectorAll('#ix-tour .ix-st-foot button'); b[b.length - 1].click() })()"); tp.evaluate('0')
+            tours[name] = (dots, bool(lit), shut, until(lambda: not tp.evaluate("!!document.getElementById('ix-tour') || !!document.querySelector('.ix-spot')"), 3000) is not None)
+        tp.goto(B + '/web/tools/', wait_until='domcontentloaded'); until(lambda: tp.evaluate("!!document.getElementById('tools-q')"), 20000)
+        # on Tools Ctrl+K belongs to the page's own search, so the bar's search box is used
+        tp.click('#ix-bar .ix-search input'); tp.keyboard.type('tour'); until(lambda: tp.evaluate("!!document.querySelector('.ix-act[data-act=tour]')"), 5000)
+        tp.evaluate("document.querySelector('.ix-act[data-act=tour]').click()"); tools_tour = until(lambda: tp.evaluate("!!document.getElementById('ix-tour')"), 6000)
+        check('P91 (1.84.4) Links, Info, Cards, Tasks and Files Settings each have Take the Tour: the window closes, a four-step tour lights up the page and it closes at the end; Tools has the tour in Ctrl+K',
+              all(v[0] == 4 and v[1] and v[2] and v[3] for v in tours.values()) and len(tours) == 5 and bool(tools_tour), (tours, tools_tour))
+        tc.close()
         b.close()
 finally:
     php.terminate(); shutil.rmtree(D, ignore_errors=True)

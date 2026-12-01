@@ -1198,6 +1198,8 @@ async function settingsBox() {
   const td = h("select", { id: "dtd", "aria-label": "Keep Trash" }, [7, 14, 30, 60, 90].map(d => h("option", { value: d, selected: d === s.trashDays, text: d + " days" })));
   const row = (id, name, help, ctl) => h("div", { class: "ix-srow" }, h("label", { for: id }, name, h("small", { text: help })), ctl);
   await openDialog("Files Settings", [
+    h("h3", { text: "General" }),
+    row("dtour", "Files Tour", "A short look at folders, upload, sharing and Trash.", h("button", { type: "button", class: "btn", id: "dtour", "data-hub-tour": true, text: "Take the Tour" })),
     h("h3", { text: "Privacy" }),
     row("donly", "Hide From Visitors", "Always on: visitors must log in to see Files.", only),
     h("h3", { text: "Storage" }),
