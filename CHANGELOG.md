@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.84.4 | Take the Tour in the Settings of Links, Info, Cards, Tasks and Files, and a tour for every page in Ctrl+K |
 | 1.84.3 | Widgets in four groups, Widget Details only for widgets that are on, Show Grid and Handles on Home, and a fuller Live Preview in Look |
 | 1.84.2 | Closed dropdown boxes show their text centered with a clean arrow, and the Back to Row button on a free card shows only when you point at the card |
 | 1.84.1 | Every dropdown list is a rounded card in the site's colors, and Card Look in Widgets is tidier: a slim preview that stays in view, compact Card Style and Corners tiles, and a color bar that fits the window |
@@ -198,6 +199,15 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.84.4
+
+### Everywhere
+
+- **Take the Tour** now sits at the top of General in Links Settings, Info Settings, Cards Settings, Tasks Settings and Files Settings. It closes the window and lights up the page, one short card at a time (four steps). It never opens by itself.
+- Ctrl+K and the search box have a **Take the Page Tour** action on every page, including Tools, which has no Settings window. Type tour to find it. On Tools use the search box in the bar, because Ctrl+K belongs to the page's own search there.
 
 ---
 
