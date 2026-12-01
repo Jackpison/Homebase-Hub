@@ -83,7 +83,7 @@ try:
         fs = pg.evaluate("""(() => { const d = document.querySelector('dialog[open]'), t = d.querySelector('#dtd');
             const row = x => x.closest('.ix-srow'), same = x => { const a = x.getBoundingClientRect(), l = row(x).querySelector('label').getBoundingClientRect(); return a.left > l.right - 2 && Math.abs(a.top + a.height / 2 - (l.top + l.height / 2)) < 30; };
             return [d.querySelectorAll('.ix-grp').length, d.querySelectorAll('.ix-rt').length >= 4, same(t)]; })()""")
-        check('L7 Files Settings: four cards with tiles; the Trash choice sits small at the right of its row (1.79.9: the storage limit is a typed number)', fs == [4, True, True], fs)
+        check('L7 Files Settings: five cards with tiles (General with the tour, 1.84.4); the Trash choice sits small at the right of its row (1.79.9: the storage limit is a typed number)', fs == [5, True, True], fs)
         pg.keyboard.press('Escape')
 
         pg.goto(s.base + '/web/tasks/'); pg.wait_for_selector('#sdlg', state='attached'); pg.evaluate("document.getElementById('sdlg').showModal()")
