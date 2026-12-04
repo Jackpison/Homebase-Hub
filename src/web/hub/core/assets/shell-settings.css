@@ -737,6 +737,8 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-ph .ix-subt,#ix-page .ix-ph .ix-subseg{margin-top:16px}
 /* cards: a head, a thin line, then the rows (each row: name and hint on the left, its control on the right) */
 #ix-page .ix-ec.ix-auto .ix-ec-b{margin-top:16px;padding-top:6px;border-top:1px solid var(--ix-line)}
+/* (1.84.7) the Overview card (General) has no line above its four status tiles */
+#ix-page .ix-ec.ix-auto .ix-ec-b:has(>#ix-gl){border-top:0;padding-top:0}
 #ix-page .ix-ec.ix-auto .ix-ec-b>.ix-tg{padding:13px 0}
 #ix-page .ix-ec.ix-auto .ix-ec-b>.ix-tg:first-child{padding-top:8px}
 @media (max-width:600px){#ix-page .ix-phs{width:100%}#ix-page .ix-pht{width:42px;height:42px}#ix-page .ix-ph .ix-phx h2{font-size:22px}}

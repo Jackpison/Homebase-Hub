@@ -716,6 +716,10 @@ try:
             gp.evaluate(SWIPE, [195, 200, 200, 420]); gp.wait_for_timeout(300); pulled = gp.evaluate("window.__pulled")
             gp.evaluate(SWIPE, [195, 200, 200, 240]); gp.wait_for_timeout(300); small = gp.evaluate("window.__pulled")
             overs = gp.evaluate("document.documentElement.style.overscrollBehaviorY")
+            # (1.84.7) on a touch screen the clock's grip and resize handle are out of sight until Show Grid and Handles is on
+            GR = "(() => { const g = document.querySelector('.clock .pgrip'), r = document.querySelector('.clock .crs'); if (!g || !r) return null; const a = getComputedStyle(g), b = getComputedStyle(r); return [a.opacity, a.pointerEvents, b.opacity, b.pointerEvents]; })()"
+            grip_hidden = gp.evaluate(GR); gp.evaluate("document.body.classList.add('wshowh')"); until(lambda: (gp.evaluate(GR) or ['0'])[0] != '0', 3000); grip_shown = gp.evaluate(GR); gp.evaluate("document.body.classList.remove('wshowh')")
+            check('P65b (1.84.7) on a phone the clock\'s drag grip and resize handle are hidden and cannot be touched; Show Grid and Handles brings them back', grip_hidden == ['0', 'none', '0', 'none'] and grip_shown is not None and float(grip_shown[0]) > .5 and grip_shown[1] == 'auto' and grip_shown[3] == 'auto', (grip_hidden, grip_shown))
             gctx.close()
             dctx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); dctx.add_cookies(cookies); dctx.route('**/*', handle); dp = dctx.new_page()
             dp.goto(B + '/web/links/', wait_until='domcontentloaded'); until(lambda: dp.evaluate("document.readyState === 'complete'"), 15000); dp.wait_for_selector('#tabs [role=tab]', timeout=10000); settle(dp)

@@ -118,6 +118,8 @@ try:
         ok = at('#general', "!!document.querySelector('#ix-name')")
         gen = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent), document.querySelectorAll('#ix-pane .ix-subt').length]")
         check('S10c General holds Overview (1.80.9, first), Site Name, Site Logo and Time Zone, and no tabs (the Site Address card was removed in 1.80.6): Start Here was removed in 1.78.0', ok and gen == [['Overview', 'Site Name', 'Site Logo', 'Time Zone'], 0] and at('#setup', h2 + " === 'General'"), gen)
+        gl_line = pg.evaluate("(() => { const b = document.querySelector('#ix-gl'); return b ? [getComputedStyle(b.parentElement).borderTopWidth, document.querySelectorAll('#ix-gl .ix-hcards > *').length] : null; })()")
+        check('S10l (1.84.7) General > Overview shows its four status tiles with no line above them', gl_line is not None and gl_line[0] == '0px' and gl_line[1] == 4, gl_line)
         rows = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec')].map(c => [c.querySelector('.ix-ec-t').textContent, c.classList.contains('ix-row1')])")
         check('S10i (1.79.7) a card with one control is a slim row (Site Name, Site Logo, Time Zone); Overview is a full card', rows == [['Overview', False], ['Site Name', True], ['Site Logo', True], ['Time Zone', True]], rows)
         tzw = pg.evaluate("(() => { const s = document.querySelector('#ix-tz'); return [s.scrollWidth, s.clientWidth, getComputedStyle(s).fontSize]; })()")
