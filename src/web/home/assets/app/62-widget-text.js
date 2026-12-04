@@ -30,7 +30,7 @@ function cdLive(date, time){
     return `${days}d ${pad2(h)}h ${pad2(Math.floor(s / 60))}m ${pad2(s % 60)}s`;
   } catch { return ''; }
 }
-function cdTick(){ document.querySelectorAll('.wcl').forEach(e => { const el = /** @type {HTMLElement} */ (e); el.textContent = cdLive(el.dataset.d || '', el.dataset.t || ''); }); }
+function cdTick(){ if (document.hidden) return; document.querySelectorAll('.wcl').forEach(e => { const el = /** @type {HTMLElement} */ (e); el.textContent = cdLive(el.dataset.d || '', el.dataset.t || ''); }); }
 setInterval(cdTick, 1000);
 /* Quote of the Day: short sayings, all long out of copyright, kept here (nothing is fetched). One a day; Another Quote shows the next. */
 const QUOTES = [

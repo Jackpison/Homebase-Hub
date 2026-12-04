@@ -22,13 +22,16 @@ const IC={check:"M5 12.5l4.5 4.5L19 7.5",edit:"M13 21h8M15 5l4 4M16.376 3.622a1 
 
 /* ---------- the site's time zone (Settings > General; India Standard Time by default) ---------- */
 const TZ=()=>(window.HUB&&HUB.tz&&HUB.tz())||"Asia/Kolkata";
+const partsMemo=new Map();
 const tzFmt=new Map();   // (1.82.7) one formatter per time zone: making a new one for every date took most of the time Tasks needed to open
 function partsTz(date){
   try{
     const z=TZ();let f=tzFmt.get(z);if(!f){f=new Intl.DateTimeFormat("en-CA",{timeZone:z,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});tzFmt.set(z,f)}
+    const mk=z+"|"+Math.floor(date.getTime()/60000),hit=partsMemo.get(mk);if(hit)return hit;   // (1.84.10) a minute is the finest part shown: the same minute gives the same answer
     const p=f.formatToParts(date);
     const g=t=>(p.find(x=>x.type===t)||{}).value;
-    return{d:g("year")+"-"+g("month")+"-"+g("day"),t:g("hour")+":"+g("minute")};
+    const r={d:g("year")+"-"+g("month")+"-"+g("day"),t:g("hour")+":"+g("minute")};
+    if(partsMemo.size>3000)partsMemo.clear();partsMemo.set(mk,r);return r;
   }catch(e){return{d:ymd(date),t:pad(date.getHours())+":"+pad(date.getMinutes())}}
 }
 const nowTz=()=>partsTz(new Date());
@@ -38,7 +41,8 @@ const today=()=>parse(todayS());
 const t12=hm=>{if(!hm)return"";const[h,m]=hm.split(":").map(Number);return(h%12||12)+":"+pad(m)+" "+(h<12?"AM":"PM")};
 const LOC=()=>SET.dates==="us"?"en-US":"en-IN";   // Tasks Settings > Dates
 const WS=()=>SET.week==="mon"?1:0;                  // Tasks Settings > Week Starts On
-const fmtD=(s,o)=>parse(s).toLocaleDateString(LOC(),o||{day:"numeric",month:"short",year:"numeric"});
+const dfCache=new Map();   // (1.84.10) one date formatter per language and shape: toLocaleDateString made a new one for every task (2000 tasks took 130 ms here)
+const fmtD=(s,o)=>{const k=LOC()+(o?JSON.stringify(o):"");let f=dfCache.get(k);if(!f){f=new Intl.DateTimeFormat(LOC(),o||{day:"numeric",month:"short",year:"numeric"});dfCache.set(k,f)}return f.format(parse(s))};
 const fmtLong=s=>{const d=parse(s);return d.toLocaleDateString(LOC(),{weekday:"long"})+", "+d.getDate()+" "+MONTHS[d.getMonth()]+" "+d.getFullYear()};
 const weekEnd=s=>addDays(s,6);   // "This Week" = today and the next 6 days (rolling, so it never ends on a Saturday with nothing in it)
 const monthEnd=s=>s.slice(0,8)+pad(dim(+s.slice(0,4),+s.slice(5,7)-1));

@@ -294,6 +294,8 @@ html.ix-hide[data-ix-bar][data-ix-nav="top"] .side{transform:translateY(var(--ix
 .mc i{width:8px;height:8px;border-radius:50%;background:var(--cc)}
 .mt.notes{cursor:help}
 .amt{font-weight:700;text-align:right;white-space:nowrap;font-size:15px;min-width:70px}
+/* (1.84.10) rows off the screen are not laid out or painted until they scroll near: a list of 2000 tasks opens much faster */
+#list .row:not(.swiping){content-visibility:auto;contain-intrinsic-size:auto 61px}
 .row .act{display:flex}
 .row .act .ib{width:32px;height:32px;opacity:0;transition:opacity .12s}
 .row:hover .act .ib,.row:focus-within .act .ib,.row .act .ib:focus-visible{opacity:1}

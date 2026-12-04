@@ -3,7 +3,7 @@
 (fetched by the server from their address, shown read-only in the Calendar and the day panel, the address never shown in full).
 A small local server stands in for a calendar on the internet (port 8125, allowed by tests/lib/prepend.php only).
     python3 tests/browser/tasks_more_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8989)"""
-import datetime, http.server, os, sys, threading, zoneinfo
+import json, datetime, http.server, os, sys, threading, zoneinfo
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, page_errors
 from playwright.sync_api import sync_playwright
@@ -91,6 +91,15 @@ try:
         pg.evaluate("document.getElementById('psets').click()"); wait_js(pg, "document.getElementById('sdlg').open && !!document.querySelector('#s-subs [data-subdel]')", 5000)
         pg.once('dialog', lambda d: d.accept()); pg.click('#s-subs [data-subdel]'); until(lambda: pg.evaluate("SUBS.cals.length === 0 && SUBS.events.length === 0"), 8000)
         check('R6 Stop Following removes the calendar and its events', True)
+        # (1.84.10) a long list: the date formatter is cached and rows off the screen are not drawn until they are near; the text is unchanged
+        st = s.req(s.base + '/web/tasks/api.php'); H = {'Content-Type': 'application/json', 'X-Hub-CSRF': s.csrf}
+        many = [{'id': 'm%04d' % i, 'name': 'Long list %d' % i, 'due': '2026-12-%02d' % (1 + i % 28), 'repeat': {'n': 1, 'unit': 'none'}} for i in range(300)]
+        sv = s.req(s.base + '/web/tasks/api.php', data=json.dumps({'action': 'save', 'rev': st['rev'], 'tasks': many, 'log': {}, 'settings': st.get('settings', {})}).encode(), method='POST', hdr=H)
+        pg.goto(s.base + '/web/tasks/'); wait_js(pg, "typeof T !== 'undefined' && document.querySelectorAll('#list .row').length >= 300", 20000)
+        same = pg.evaluate("""(() => { const shapes = [undefined, {day: 'numeric', month: 'short'}, {weekday: 'long', day: 'numeric', month: 'long'}, {weekday: 'short', day: 'numeric', month: 'short'}];
+          return ['2026-12-05', '2027-02-28', '2026-01-01'].every(d => shapes.every(o => fmtD(d, o) === parse(d).toLocaleDateString(LOC(), o || {day: 'numeric', month: 'short', year: 'numeric'}))); })()""")
+        cv = pg.evaluate("getComputedStyle(document.querySelector('#list .row')).contentVisibility")
+        check('R8 300 tasks: the list draws every row, rows off the screen are skipped until near (content-visibility), and the date text is the same as before', sv.get('ok') and same and cv == 'auto', (sv.get('ok'), same, cv))
         check('R7 no page error', not errs, errs)
         b.close()
 finally:
