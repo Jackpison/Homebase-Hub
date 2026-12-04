@@ -186,7 +186,7 @@ html.ix-hide[data-ix-bar][data-ix-nav="top"] .ag{transform:translateY(var(--ix-h
 .search .x{position:absolute;right:3px;top:3px}
 .sel{height:36px;padding:0 8px;border-radius:9px;border:1px solid var(--line);background:var(--box);font-weight:600;font-size:13.5px;cursor:pointer}
 .search input:focus,.sel:focus,.f select:focus,dialog input:focus,dialog select:focus,dialog textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
-.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:8px;overflow-x:auto;scrollbar-width:none}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{border:0;background:none;padding:8px 14px;cursor:pointer;color:var(--mute);font-weight:600;font-size:14px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
 .tabs button[aria-pressed="true"]{color:var(--fg);border-bottom-color:var(--acc)}

@@ -36,6 +36,8 @@ html[data-theme="light"]{
    and slides with a transform. */
 html{--ix-top-now:var(--ix-top);--ix-hide-dy:calc(var(--ix-safe-top) - var(--ix-top))}
 html[data-ix-bar][data-ix-nav="top"] body{padding-top:var(--ix-top)!important}
+/* (1.84.6) Cards and Info put the status-bar room on the page itself (the html element), not on body, so with the top bar it was counted twice (about 55 px too much space above the content in the iPhone app). The bar's own height already holds it. */
+html[data-ix-bar][data-ix-nav="top"]{padding-top:0!important}
 html[data-ix-bar][data-ix-nav="side"] body{padding-left:var(--ix-side)!important}
 html[data-ix-bar][data-ix-nav="dock"] body{padding-bottom:calc(var(--ix-dock) + 28px)!important}
 html[data-ix-app="home"][data-ix-bar] body{padding:0!important}

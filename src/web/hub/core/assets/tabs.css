@@ -9,6 +9,8 @@
 /* What Links and Info share for their tabs (tabs.js, 1.63.0): the dragged tab, and the Edit Tab window. Colours come from the page
    (currentColor and the accent), so the window looks right on both. */
 body.dragtabs,body.dragtabs *{cursor:grabbing!important}
+/* (1.84.6) a tab strip scrolls sideways only: on an iPhone it also bounced up and down when a finger moved a little off the line, and showed its names cut off */
+.tabs{overflow-y:hidden;overscroll-behavior-y:none}
 .tabi.dragging{z-index:5;will-change:transform}
 .tabi.dragging .tab{transform:scale(1.06);box-shadow:0 12px 28px rgba(0,0,0,.4)}
 
