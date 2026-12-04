@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.84.8 | Appearance > Look is easier to read: each choice is a list with a short hint, and one Live Preview shows them all |
 | 1.84.7 | On a phone the Home clock's drag grip and resize handle are hidden until you turn on Show Grid and Handles, and General > Overview loses the line above its four tiles |
 | 1.84.6 | On an iPhone the Cards and Info pages no longer have extra space under the bar, and the Links and Info tab strips no longer bounce up and down |
 | 1.84.5 | Look has six new choices (Focus Ring, Switches, Fields, Corners, Spacing, Motion), a calmer Alerts list with chip buttons, and tab strips on a phone scroll by touch instead of changing the page |
@@ -202,6 +203,17 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.84.8
+
+### Settings
+
+- **Appearance > Look** is simpler. The nine choices (Buttons, Effects, Switches, Fields, Sliders, Focus Ring, Corners, Spacing, Motion) are now rows with a short hint and a list on the right, like the other Settings pages. They sit in two cards: **Buttons and Controls**, and **Shape, Spacing and Motion**.
+- One **Live Preview** card under them shows buttons, chips, fields, sliders, switches, corners and spacing together. Nothing in it is saved.
+- The thin line under every card title in Settings is gone, so cards look the same everywhere.
+- **General > Overview:** less empty space around **Needs You**.
 
 ---
 
