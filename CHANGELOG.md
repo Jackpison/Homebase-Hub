@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.84.6 | On an iPhone the Cards and Info pages no longer have extra space under the bar, and the Links and Info tab strips no longer bounce up and down |
 | 1.84.5 | Look has six new choices (Focus Ring, Switches, Fields, Corners, Spacing, Motion), a calmer Alerts list with chip buttons, and tab strips on a phone scroll by touch instead of changing the page |
 | 1.84.4 | Take the Tour in the Settings of Links, Info, Cards, Tasks and Files, and a tour for every page in Ctrl+K |
 | 1.84.3 | Widgets in four groups, Widget Details only for widgets that are on, Show Grid and Handles on Home, and a fuller Live Preview in Look |
@@ -200,6 +201,15 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.84.6
+
+### Phone
+
+- **Cards** and **Info** had about 55 px of extra space between the bar and the first row when the site ran as an app on an iPhone, because the status-bar room was counted twice. It is counted once now, like on Links.
+- The tab strips on **Links**, **Info** and **Tasks** only scroll sideways. On an iPhone a finger that moved a little up or down made the tab names bounce and show cut off.
 
 ---
 
