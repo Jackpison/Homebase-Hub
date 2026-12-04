@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.84.10 | Tasks opens much faster with a long list; Home's code is split into smaller files; a check that odd requests and script-like text do no harm |
 | 1.84.9 | Appearance > Look shows a live sample in every row, and Settings card descriptions fit on one line |
 | 1.84.8 | Appearance > Look is easier to read: each choice is a list with a short hint, and one Live Preview shows them all |
 | 1.84.7 | On a phone the Home clock's drag grip and resize handle are hidden until you turn on Show Grid and Handles, and General > Overview loses the line above its four tiles |
@@ -204,6 +205,23 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.84.10
+
+### Tasks
+
+- A very long list opens much faster. In a test with 2,000 tasks on a slowed-down computer, the page was stuck for about 1.5 seconds instead of about 4.6. Dates are formatted once and reused, and rows far down the list are drawn only when you scroll near them. What you see is the same.
+
+### Home
+
+- The Countdown widget no longer redraws every second while the tab is hidden.
+
+### Behind the scenes
+
+- Home's biggest file is split into four smaller ones. Nothing changes on screen.
+- New checks send odd and hostile requests to every part of the site, save many things at the same moment, and save script-like text everywhere to be sure it stays plain text. None found a problem.
 
 ---
 
