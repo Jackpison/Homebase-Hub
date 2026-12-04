@@ -502,7 +502,7 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-ec.ix-auto .ix-ec-b>:first-child{margin-top:0}
 #ix-page .ix-ec.ix-auto .ix-ec-b>.ix-tg:last-child{border-bottom:0;padding-bottom:0}
 #ix-page .ix-ec.ix-auto .ix-ec-b>.ix-note:last-child{margin-bottom:0}
-#ix-page .ix-ec.ix-auto .ix-ec-d{font-size:13.5px}
+#ix-page .ix-ec.ix-auto .ix-ec-d{font-size:13.5px;max-width:90ch}
 #ix-page .ix-newbody{max-height:340px;overflow:auto;padding:2px 14px 6px;border:1px solid var(--ix-line);border-radius:14px;background:var(--ix-bg)}
 #ix-page .ix-mypre{margin:0 0 12px}
 #ix-page .ix-mypre>summary{cursor:pointer;color:var(--ix-accent-tx);font-weight:700;padding:4px 0}

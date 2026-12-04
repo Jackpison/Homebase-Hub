@@ -1258,6 +1258,22 @@ html[data-ix-rng="4"] input[type=range]::-webkit-slider-runnable-track{box-shado
 html[data-ix-rng="4"] input[type=range]::-webkit-slider-thumb{background:var(--rc);box-shadow:0 0 0 4px color-mix(in srgb,var(--rc) 30%,transparent),0 0 16px var(--rc)}
 html[data-ix-rng="4"] input[type=range]::-moz-range-thumb{background:var(--rc);box-shadow:0 0 0 4px color-mix(in srgb,var(--rc) 30%,transparent),0 0 16px var(--rc)}
 .ix-uisamp{margin:10px 0 0}
+/* (1.84.9) the small live sample in the middle of a Look row: it uses the real controls, so it shows the choice at once */
+.ix-eg{display:flex;align-items:center;justify-content:center;gap:10px;flex:1 1 auto;min-width:0;pointer-events:auto}
+.ix-eg input[type=text]{width:130px;min-width:0;height:34px;padding:0 10px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);border-radius:10px;font:inherit;font-size:13px}
+.ix-eg input[type=range]{width:140px;min-width:0}
+#ix-page .ix-eg input[type=text]{width:130px;flex:none}
+.ix-eg .ix-btn,.ix-eg .fbtn{height:34px;padding:0 14px;font-size:13px}
+.ix-eg-foc{outline:2px solid var(--ix-accent);outline-offset:2px}
+.ix-eg-box{display:inline-block;padding:8px 14px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-mu);font-size:12.5px;border-radius:12px}
+.ix-eg-rows{width:150px;border:1px solid var(--ix-line2);background:var(--ix-s2);border-radius:12px;padding:0 10px}
+#ix-page .ix-eg-rows .ix-tg{line-height:1.2;border-bottom:1px solid var(--ix-line);font-size:12px;padding:12px 0}
+#ix-page .ix-eg-rows .ix-tg:first-child{padding-top:12px}
+#ix-page .ix-eg-rows .ix-tg:last-child{border-bottom:0;padding-bottom:12px}
+.ix-eg-dot{width:14px;height:14px;border-radius:50%;background:var(--ix-accent);animation:ix-egd 1.6s ease-in-out infinite alternate}
+.ix-eg-trk{width:130px;padding:4px 0}
+@keyframes ix-egd{from{transform:translateX(0)}to{transform:translateX(112px)}}
+@media (max-width:760px){.ix-eg{display:none}}
 .ix-uisamp input[type=range]{flex:1 1 120px;min-width:100px}
 .ix-uisamp{display:block}
 .ix-uir{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
@@ -1266,10 +1282,10 @@ html[data-ix-rng="4"] input[type=range]::-moz-range-thumb{background:var(--rc);b
 
 /* ---------- (1.84.5) Appearance > Look: Focus Ring, Switches, Fields, Corners, Spacing and Motion. 0 (no attribute) is the built-in look. ---------- */
 /* Focus Ring (data-ix-foc): 1 Thin, 2 Bold, 3 Glow, 4 Double. Shows only for the keyboard, as before. */
-html[data-ix-foc="1"] :focus-visible{outline:1px solid var(--ix-accent,currentColor)!important;outline-offset:2px!important}
-html[data-ix-foc="2"] :focus-visible{outline:4px solid var(--ix-accent,currentColor)!important;outline-offset:2px!important}
-html[data-ix-foc="3"] :focus-visible{outline:none!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ix-accent,#ffc21a) 65%,transparent),0 0 14px color-mix(in srgb,var(--ix-accent,#ffc21a) 55%,transparent)!important}
-html[data-ix-foc="4"] :focus-visible{outline:2px solid var(--ix-accent,currentColor)!important;outline-offset:3px!important;box-shadow:0 0 0 2px var(--ix-s1,#151516)!important}
+html[data-ix-foc="1"] :is(:focus-visible,.ix-eg-foc){outline:1px solid var(--ix-accent,currentColor)!important;outline-offset:2px!important}
+html[data-ix-foc="2"] :is(:focus-visible,.ix-eg-foc){outline:4px solid var(--ix-accent,currentColor)!important;outline-offset:2px!important}
+html[data-ix-foc="3"] :is(:focus-visible,.ix-eg-foc){outline:none!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ix-accent,#ffc21a) 65%,transparent),0 0 14px color-mix(in srgb,var(--ix-accent,#ffc21a) 55%,transparent)!important}
+html[data-ix-foc="4"] :is(:focus-visible,.ix-eg-foc){outline:2px solid var(--ix-accent,currentColor)!important;outline-offset:3px!important;box-shadow:0 0 0 2px var(--ix-s1,#151516)!important}
 /* Switches (data-ix-sw): 1 Small, 2 Square, 3 Outline, 4 Big. The ball is a pill the width of the inside, pushed half way out (see .ix-sw above), so each size sets its own push. */
 html[data-ix-sw="1"] :is(input.ix-sw,#ix-page .ix-tg input[type=checkbox],input.switch){width:40px;height:20px;border-radius:10px}
 html[data-ix-sw="1"] :is(input.ix-sw,#ix-page .ix-tg input[type=checkbox],input.switch)::after{border-radius:10px;transform:translateX(-17px)}
@@ -1294,8 +1310,8 @@ html[data-ix-cor="1"]{--ix-cr:3px;--ix-crs:2px}
 html[data-ix-cor="2"]{--ix-cr:26px;--ix-crs:14px}
 html[data-ix-cor="3"]{--ix-cr:34px;--ix-crs:22px}
 html[data-ix-cor]{--ix-win-radius:var(--ix-cr)}
-html[data-ix-cor] :is(#ix-page .ix-ec,#ix-dlg,.ix-sdlg,.sheet,#ix-nlist,.ix-nc,.wcard,.ix-uic,.ix-uisamp,.ix-uibox){border-radius:var(--ix-cr)}
-html[data-ix-cor] :is(#ix-nlist .ix-nc,.ix-uic,.ix-uibox){border-radius:calc(var(--ix-cr) * .6)}
+html[data-ix-cor] :is(#ix-page .ix-ec,#ix-dlg,.ix-sdlg,.sheet,#ix-nlist,.ix-nc,.wcard,.ix-uic,.ix-uisamp,.ix-eg-box,.ix-eg-rows){border-radius:var(--ix-cr)}
+html[data-ix-cor] :is(#ix-nlist .ix-nc,.ix-uic,.ix-eg-box,.ix-eg-rows){border-radius:calc(var(--ix-cr) * .6)}
 html[data-ix-cor]:not([data-ix-fld="3"]):not([data-ix-fld="4"]) :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]){border-radius:var(--ix-crs)}
 /* Spacing (data-ix-den): 1 Compact, 2 Roomy: the rows and cards of Settings and the rows of windows */
 html[data-ix-den="1"] #ix-page .ix-tg{padding-block:7px}
@@ -1310,10 +1326,7 @@ html[data-ix-den="2"] .ix-srow{margin-bottom:20px}
 html[data-ix-den="2"] .ix-grp>.ix-srow{padding-block:17px}
 /* Motion (data-ix-mot): 1 Always Reduce: what the device setting does, whatever the device says */
 html[data-ix-mot] *,html[data-ix-mot] ::before,html[data-ix-mot] ::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}
-.ix-uibox{padding:4px 14px;border:1px solid var(--ix-line);background:var(--ix-s1);border-radius:16px}
-.ix-uibox .ix-tg:last-child{border-bottom:0}
 .ix-uic textarea{flex:1 1 100%;min-width:0;padding:9px 12px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);border-radius:10px;font:inherit;font-size:14px;resize:none}
-.ix-uic-w{grid-column:1/-1}
 
 /* (1.83.3) moved here from Settings so the Widgets sheet on Home uses the same picker (:is(#ix-page,.sheet)). (1.65.3) the Accent Color picker: adapted from Uiverse.io by Cobp, "horrible-quail-18" (https://uiverse.io/Cobp/horrible-quail-18, MIT).
    Ten squares side by side; on a computer the one under the mouse (or keyboard focus) grows 1.5x and its neighbours 1.3x and 1.15x, with the

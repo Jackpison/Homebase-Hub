@@ -1,8 +1,19 @@
   /* Appearance > Look: the theme, the font and the text sizes, then the bar (style, behaviour, tabs; they had a tab of their own before 1.78.0). Accent Color is on Colors, the glass switch on Glass. */
   /* (1.84.8) one row per Look choice: its name and what it changes on the left, a list on the right (the same as the toggle rows elsewhere in Settings) */
+  var EG = {   /* the sample in the middle of each row: real controls, so the choice shows at once; the page's own look rules style them */
+    btn: '<button type="button" class="ix-btn pri" tabindex="-1">Save</button><button type="button" class="ix-btn" tabindex="-1">Cancel</button>',
+    fx: '<button type="button" class="ix-btn" tabindex="-1">Point at me</button>',
+    sw: '<input type="checkbox" class="ix-sw" checked tabindex="-1"><input type="checkbox" class="ix-sw" tabindex="-1">',
+    fld: '<input type="text" placeholder="A text box" tabindex="-1">',
+    rng: '<input type="range" min="0" max="100" value="60" style="--p:60%" tabindex="-1">',
+    foc: '<button type="button" class="ix-btn ix-eg-foc" tabindex="-1">Tab lands here</button>',
+    cor: '<span class="ix-eg-box">A card</span>',
+    den: '<span class="ix-eg-rows"><span class="ix-tg"><span>Row one</span></span><span class="ix-tg"><span>Row two</span></span></span>',
+    mot: '<span class="ix-eg-trk"><span class="ix-eg-dot"></span></span>'
+  };
   function uiRows(list) {
     return list.map(function (r) {
-      return '<div class="ix-tg"><span>' + r[1] + '<small>' + r[2] + '</small></span><select class="ix-sel" data-ui="' + r[0] + '" aria-label="' + r[1] + '">' + r[3].map(function (o) {
+      return '<div class="ix-tg"><span>' + r[1] + '<small>' + r[2] + '</small></span><span class="ix-eg" aria-hidden="true">' + (EG[r[0]] || '') + '</span><select class="ix-sel" data-ui="' + r[0] + '" aria-label="' + r[1] + '">' + r[3].map(function (o) {
         return '<option value="' + o[0] + '"' + (((draft.ui || {})[r[0]] | 0) === (o[0] | 0) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'; }).join('');
   }
   function pLook(p) {
@@ -11,7 +22,7 @@
       '<h3>Font</h3><p>One font for every page.</p><select id="ix-font" class="ix-sel" aria-label="Font">' +
         FONTS.map(function (f) { return '<option value="' + f[0] + '"' + (draft.font === f[0] || (!draft.font && f[0] === 'default') ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') + '</select>' +
       '<input type="text" id="ix-fontc" maxlength="40" placeholder="A font installed on your device, like Calibri" value="' + esc(draft.fontCustom || '') + '" aria-label="Font Name"' + (draft.font === 'custom' ? '' : ' hidden') + '>' +
-      '<h3>Buttons and Controls</h3><p>How buttons, switches, fields and sliders look on every page. Classic is the usual look.</p>' +
+      '<h3>Buttons and Controls</h3><p>How controls look on every page. Classic is the usual look.</p>' +
       uiRows([
         ['btn', 'Buttons', 'Their shape and fill', [['0', 'Classic'], ['1', 'Square'], ['2', 'Pill'], ['3', 'Outline'], ['4', 'Solid']]],
         ['fx', 'Effects', 'The glow when you point at a button', [['0', 'Normal'], ['1', 'Off'], ['2', 'Subtle'], ['3', 'Rich'], ['4', 'Glow']]],
@@ -19,18 +30,16 @@
         ['fld', 'Fields', 'Text boxes and lists in Settings and windows', [['0', 'Classic'], ['1', 'Outline'], ['2', 'Filled'], ['3', 'Underline'], ['4', 'Pill']]],
         ['rng', 'Sliders', 'The track and the handle', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Chunky'], ['3', 'Square'], ['4', 'Glow']]],
         ['foc', 'Focus Ring', 'The outline that follows the keyboard', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold'], ['3', 'Glow'], ['4', 'Double']]]]) +
-      '<h3>Shape, Spacing and Motion</h3><p>How round things are, how much room they have, and whether they move. Classic is the usual look.</p>' +
+      '<h3>Shape, Spacing and Motion</h3><p>Roundness, room and motion on every page.</p>' +
       uiRows([
         ['cor', 'Corners', 'Windows, cards and fields', [['0', 'Classic'], ['1', 'Sharp'], ['2', 'Rounder'], ['3', 'Roundest']]],
         ['den', 'Spacing', 'The room between rows in Settings and windows', [['0', 'Classic'], ['1', 'Compact'], ['2', 'Roomy']]],
         ['mot', 'Motion', 'Animations on every page', [['0', 'Follow Device'], ['1', 'Always Reduce']]]]) +
-      '<h3>Live Preview</h3><p>Point at things and press them. Press Tab to see the focus ring. Nothing here is saved.</p>' +
+      '<h3>Live Preview</h3><p>Chips, links and fields together. Nothing in it is saved.</p>' +
       '<div class="ix-uisamp"><div class="ix-uig">' +
         '<div class="ix-uic"><span class="ix-uih2">Buttons</span><div class="ix-uir"><button type="button" class="ix-btn">Button</button><button type="button" class="ix-btn pri">Primary</button><button type="button" class="ix-btn danger">Delete</button><button type="button" class="ix-btn" disabled>Disabled</button></div></div>' +
         '<div class="ix-uic"><span class="ix-uih2">Chips and Links</span><div class="ix-uir"><button type="button" class="fbtn" aria-pressed="false">Off</button><button type="button" class="fbtn" aria-pressed="true">On</button><button type="button" class="fbtn" aria-pressed="false">Another</button><button type="button" class="ix-linkbtn">A text link</button></div></div>' +
         '<div class="ix-uic"><span class="ix-uih2">Fields</span><div class="ix-uir"><input type="text" placeholder="A text field" aria-label="Field preview"><select class="ix-sel" aria-label="List preview"><option>First choice</option><option>Second choice</option><option>Third choice</option></select><textarea rows="2" placeholder="A longer note" aria-label="Note preview"></textarea></div></div>' +
-        '<div class="ix-uic"><span class="ix-uih2">Sliders and Switches</span><div class="ix-uir"><input type="range" min="0" max="100" value="60" style="--p:60%" aria-label="Slider preview"><input type="range" min="0" max="100" value="30" style="--p:30%" aria-label="Second slider preview"></div><div class="ix-uir"><input type="checkbox" class="ix-sw" checked aria-label="Switch on preview"><input type="checkbox" class="ix-sw" aria-label="Switch off preview"></div></div>' +
-        '<div class="ix-uic ix-uic-w"><span class="ix-uih2">Corners and Spacing</span><div class="ix-uibox"><div class="ix-tg"><span>First setting<small>Cards, windows and rows follow your choices</small></span><input type="checkbox" checked aria-label="First setting preview"></div><div class="ix-tg"><span>Second setting</span><input type="checkbox" aria-label="Second setting preview"></div></div></div>' +
       '</div></div>' +
       '<h3>Text Sizes</h3><p>Make the text on Info or Cards bigger or smaller. Links has its own, in Links Settings.</p>' +
       '<div class="ix-row"><button type="button" class="ix-btn" data-ts="info">' + svg(ICON.type) + 'Info Text Sizes</button><button type="button" class="ix-btn" data-ts="cards">' + svg(ICON.type) + 'Cards Text Sizes</button></div>';
