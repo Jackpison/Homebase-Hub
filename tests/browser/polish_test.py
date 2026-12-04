@@ -470,6 +470,7 @@ try:
         mp.fill('#wSq', 'homebase hub'); quiet = not asked
         with mp.context.expect_page(timeout=20000) as np2:
             mp.keyboard.press('Enter')
+        until(lambda: np2.value.url not in ('', 'about:blank'), 10000)   # WebKit reports an empty address until the new tab has started loading
         srch = np2.value.url; np2.value.close()
         # Most Used Links: the links with visits, never an invented one
         mp.click('#wDock [data-w=most]'); mp.wait_for_selector('#wBody .wlist, #wBody .wmsg', timeout=8000)
@@ -477,7 +478,7 @@ try:
         mc.close()
         check('P86 (1.82.6) six more Home widgets work: Year Progress shows percentages and bars; Converter turns 10 km into miles and 100 C into 212 F; Habit Streaks keeps habits and ticks after a reload; Focus Timer counts down, pauses and switches length; Search sends nothing until Enter and then opens the search in a new tab; Most Used Links opens',
               folds == [False, False, False] and all(i in have for i in ids) and yr == [3, True] and c1.startswith('6.2137') and c2.startswith('212') and h1[0] == '1 day' and h1[1] == '' and h2 == [2, 1]
-              and f0 == '25:00' and f1 != f0 and f2 == 'Start' and st == 0 and f3 == '05:00' and quiet and urlparse(srch).hostname == 'duckduckgo.com' and any('q=homebase' in u for u in asked) and mu, (folds, have, yr, c1, c2, h1, h2, f0, f1, f2, st, f3, quiet, srch, mu))
+              and f0 == '25:00' and f1 != f0 and f2 == 'Start' and st == 0 and f3 == '05:00' and quiet and urlparse(srch).hostname == 'duckduckgo.com' and any('q=homebase' in u for u in asked) and mu, (folds, have, yr, c1, c2, h1, h2, f0, f1, f2, st, f3, quiet, srch, asked, mu))
         check('P84 (1.82.1) a first-use tip shows once per visit, Got It remembers it (the next visit shows the next tip), Skip Tips stops them, and Show All Tips Again brings them back',
               bool(t1) and gone and '"seen":["' in seen1 and bool(t2) and t2 != t1 and '"off":1' in off_s and none and t3 == t1, (t1, gone, seen1, t2, off_s, none, t3))
         # ---- (1.68.5) Where > Settings Windows: the page shows through a glass window (a light layer behind it, 55% of its own colour) ----
