@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.84.7 | On a phone the Home clock's drag grip and resize handle are hidden until you turn on Show Grid and Handles, and General > Overview loses the line above its four tiles |
 | 1.84.6 | On an iPhone the Cards and Info pages no longer have extra space under the bar, and the Links and Info tab strips no longer bounce up and down |
 | 1.84.5 | Look has six new choices (Focus Ring, Switches, Fields, Corners, Spacing, Motion), a calmer Alerts list with chip buttons, and tab strips on a phone scroll by touch instead of changing the page |
 | 1.84.4 | Take the Tour in the Settings of Links, Info, Cards, Tasks and Files, and a tour for every page in Ctrl+K |
@@ -201,6 +202,18 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.84.7
+
+### Home
+
+- On a phone or tablet, the small dotted square and the small circle next to the clock (they drag and resize it) no longer sit on screen all the time. They stay hidden, and cannot be touched by mistake, until you turn on **Widgets > Layout > Show Grid and Handles** for that device. A computer with a mouse still shows them when you point at the clock.
+
+### Settings
+
+- **General > Overview:** the grey line above the four status tiles (Last Backup, Last Login, Security, Version) is gone.
 
 ---
 
