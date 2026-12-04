@@ -527,37 +527,43 @@
     };
   }
   /* Appearance > Look: the theme, the font and the text sizes, then the bar (style, behaviour, tabs; they had a tab of their own before 1.78.0). Accent Color is on Colors, the glass switch on Glass. */
+  /* (1.84.8) one row per Look choice: its name and what it changes on the left, a list on the right (the same as the toggle rows elsewhere in Settings) */
+  function uiRows(list) {
+    return list.map(function (r) {
+      return '<div class="ix-tg"><span>' + r[1] + '<small>' + r[2] + '</small></span><select class="ix-sel" data-ui="' + r[0] + '" aria-label="' + r[1] + '">' + r[3].map(function (o) {
+        return '<option value="' + o[0] + '"' + (((draft.ui || {})[r[0]] | 0) === (o[0] | 0) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'; }).join('');
+  }
   function pLook(p) {
     p.innerHTML = '<h3>Theme</h3><p>The default look. The sun/moon button in the bar changes it just for you.</p>' +
       seg('theme', [['auto', 'Follow Device'], ['dark', 'Dark'], ['light', 'Light']], draft.theme) +
       '<h3>Font</h3><p>One font for every page.</p><select id="ix-font" class="ix-sel" aria-label="Font">' +
         FONTS.map(function (f) { return '<option value="' + f[0] + '"' + (draft.font === f[0] || (!draft.font && f[0] === 'default') ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') + '</select>' +
       '<input type="text" id="ix-fontc" maxlength="40" placeholder="A font installed on your device, like Calibri" value="' + esc(draft.fontCustom || '') + '" aria-label="Font Name"' + (draft.font === 'custom' ? '' : ' hidden') + '>' +
-      '<h3>Buttons, Effects and Sliders</h3><p>Pick how buttons, hover effects and sliders look on every page. The first choice is the usual look.</p>' +
-      '<div class="ix-uih">Buttons</div>' + seg('ui-btn', [['0', 'Classic'], ['1', 'Square'], ['2', 'Pill'], ['3', 'Outline'], ['4', 'Solid']], (draft.ui || {}).btn | 0) +
-      '<div class="ix-uih">Effects</div>' + seg('ui-fx', [['0', 'Normal'], ['1', 'Off'], ['2', 'Subtle'], ['3', 'Rich'], ['4', 'Glow']], (draft.ui || {}).fx | 0) +
-      '<div class="ix-uih">Sliders</div>' + seg('ui-rng', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Chunky'], ['3', 'Square'], ['4', 'Glow']], (draft.ui || {}).rng | 0) +
-      '<div class="ix-uisamp"><b class="ix-uil">Live Preview <small>Point at things and press them. Nothing here is saved.</small></b><div class="ix-uig">' +
+      '<h3>Buttons and Controls</h3><p>How buttons, switches, fields and sliders look on every page. Classic is the usual look.</p>' +
+      uiRows([
+        ['btn', 'Buttons', 'Their shape and fill', [['0', 'Classic'], ['1', 'Square'], ['2', 'Pill'], ['3', 'Outline'], ['4', 'Solid']]],
+        ['fx', 'Effects', 'The glow when you point at a button', [['0', 'Normal'], ['1', 'Off'], ['2', 'Subtle'], ['3', 'Rich'], ['4', 'Glow']]],
+        ['sw', 'Switches', 'The on and off switches', [['0', 'Classic'], ['1', 'Small'], ['2', 'Square'], ['3', 'Outline'], ['4', 'Big']]],
+        ['fld', 'Fields', 'Text boxes and lists in Settings and windows', [['0', 'Classic'], ['1', 'Outline'], ['2', 'Filled'], ['3', 'Underline'], ['4', 'Pill']]],
+        ['rng', 'Sliders', 'The track and the handle', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Chunky'], ['3', 'Square'], ['4', 'Glow']]],
+        ['foc', 'Focus Ring', 'The outline that follows the keyboard', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold'], ['3', 'Glow'], ['4', 'Double']]]]) +
+      '<h3>Shape, Spacing and Motion</h3><p>How round things are, how much room they have, and whether they move. Classic is the usual look.</p>' +
+      uiRows([
+        ['cor', 'Corners', 'Windows, cards and fields', [['0', 'Classic'], ['1', 'Sharp'], ['2', 'Rounder'], ['3', 'Roundest']]],
+        ['den', 'Spacing', 'The room between rows in Settings and windows', [['0', 'Classic'], ['1', 'Compact'], ['2', 'Roomy']]],
+        ['mot', 'Motion', 'Animations on every page', [['0', 'Follow Device'], ['1', 'Always Reduce']]]]) +
+      '<h3>Live Preview</h3><p>Point at things and press them. Press Tab to see the focus ring. Nothing here is saved.</p>' +
+      '<div class="ix-uisamp"><div class="ix-uig">' +
         '<div class="ix-uic"><span class="ix-uih2">Buttons</span><div class="ix-uir"><button type="button" class="ix-btn">Button</button><button type="button" class="ix-btn pri">Primary</button><button type="button" class="ix-btn danger">Delete</button><button type="button" class="ix-btn" disabled>Disabled</button></div></div>' +
         '<div class="ix-uic"><span class="ix-uih2">Chips and Links</span><div class="ix-uir"><button type="button" class="fbtn" aria-pressed="false">Off</button><button type="button" class="fbtn" aria-pressed="true">On</button><button type="button" class="fbtn" aria-pressed="false">Another</button><button type="button" class="ix-linkbtn">A text link</button></div></div>' +
-        '<div class="ix-uic"><span class="ix-uih2">Field and List</span><div class="ix-uir"><input type="text" placeholder="A text field" aria-label="Field preview"><select class="ix-sel" aria-label="List preview"><option>First choice</option><option>Second choice</option><option>Third choice</option></select></div></div>' +
-        '<div class="ix-uic"><span class="ix-uih2">Sliders</span><div class="ix-uir"><input type="range" min="0" max="100" value="60" style="--p:60%" aria-label="Slider preview"><input type="range" min="0" max="100" value="30" style="--p:30%" aria-label="Second slider preview"></div></div>' +
-      '</div></div>' +
-      '<h3>Focus, Switches and Fields</h3><p>More ways to change the look of every page. The first choice is the usual look.</p>' +
-      '<div class="ix-uih">Focus Ring</div>' + seg('ui-foc', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold'], ['3', 'Glow'], ['4', 'Double']], (draft.ui || {}).foc | 0) +
-      '<div class="ix-uih">Switches</div>' + seg('ui-sw', [['0', 'Classic'], ['1', 'Small'], ['2', 'Square'], ['3', 'Outline'], ['4', 'Big']], (draft.ui || {}).sw | 0) +
-      '<div class="ix-uih">Fields</div>' + seg('ui-fld', [['0', 'Classic'], ['1', 'Outline'], ['2', 'Filled'], ['3', 'Underline'], ['4', 'Pill']], (draft.ui || {}).fld | 0) +
-      '<div class="ix-uih">Corners</div>' + seg('ui-cor', [['0', 'Classic'], ['1', 'Sharp'], ['2', 'Rounder'], ['3', 'Roundest']], (draft.ui || {}).cor | 0) +
-      '<div class="ix-uih">Spacing</div>' + seg('ui-den', [['0', 'Classic'], ['1', 'Compact'], ['2', 'Roomy']], (draft.ui || {}).den | 0) +
-      '<div class="ix-uih">Motion</div>' + seg('ui-mot', [['0', 'Follow Device'], ['1', 'Always Reduce']], (draft.ui || {}).mot | 0) +
-      '<div class="ix-uisamp"><b class="ix-uil">Live Preview <small>Press Tab to see the focus ring. Nothing here is saved.</small></b><div class="ix-uig">' +
-        '<div class="ix-uic"><span class="ix-uih2">Switches</span><div class="ix-uir"><input type="checkbox" class="ix-sw" checked aria-label="Switch on preview"><input type="checkbox" class="ix-sw" aria-label="Switch off preview"></div></div>' +
-        '<div class="ix-uic"><span class="ix-uih2">Fields</span><div class="ix-uir"><input type="text" placeholder="A text field" aria-label="Second field preview"><select class="ix-sel" aria-label="Second list preview"><option>First choice</option><option>Second choice</option></select><textarea rows="2" placeholder="A longer note" aria-label="Note preview"></textarea></div></div>' +
+        '<div class="ix-uic"><span class="ix-uih2">Fields</span><div class="ix-uir"><input type="text" placeholder="A text field" aria-label="Field preview"><select class="ix-sel" aria-label="List preview"><option>First choice</option><option>Second choice</option><option>Third choice</option></select><textarea rows="2" placeholder="A longer note" aria-label="Note preview"></textarea></div></div>' +
+        '<div class="ix-uic"><span class="ix-uih2">Sliders and Switches</span><div class="ix-uir"><input type="range" min="0" max="100" value="60" style="--p:60%" aria-label="Slider preview"><input type="range" min="0" max="100" value="30" style="--p:30%" aria-label="Second slider preview"></div><div class="ix-uir"><input type="checkbox" class="ix-sw" checked aria-label="Switch on preview"><input type="checkbox" class="ix-sw" aria-label="Switch off preview"></div></div>' +
         '<div class="ix-uic ix-uic-w"><span class="ix-uih2">Corners and Spacing</span><div class="ix-uibox"><div class="ix-tg"><span>First setting<small>Cards, windows and rows follow your choices</small></span><input type="checkbox" checked aria-label="First setting preview"></div><div class="ix-tg"><span>Second setting</span><input type="checkbox" aria-label="Second setting preview"></div></div></div>' +
       '</div></div>' +
       '<h3>Text Sizes</h3><p>Make the text on Info or Cards bigger or smaller. Links has its own, in Links Settings.</p>' +
       '<div class="ix-row"><button type="button" class="ix-btn" data-ts="info">' + svg(ICON.type) + 'Info Text Sizes</button><button type="button" class="ix-btn" data-ts="cards">' + svg(ICON.type) + 'Cards Text Sizes</button></div>';
-    bindSeg(p, function (k, v) { if (k.indexOf('ui-') === 0){ draft.ui = draft.ui || {}; draft.ui[k.slice(3)] = v | 0; preview(); return; } draft[k] = v; if (k === 'theme') K.previewTheme(v); });
+    bindSeg(p, function (k, v) { draft[k] = v; if (k === 'theme') K.previewTheme(v); });
+    p.querySelectorAll('select[data-ui]').forEach(function (sel) { sel.onchange = function () { draft.ui = draft.ui || {}; draft.ui[sel.dataset.ui] = sel.value | 0; preview(); }; });   // (1.84.8) the Look choices are lists, like Font
     p.querySelector('#ix-font').onchange = function (e) { draft.font = e.target.value; p.querySelector('#ix-fontc').hidden = draft.font !== 'custom'; if (draft.font === 'custom') p.querySelector('#ix-fontc').focus(); preview(); };
     p.querySelector('#ix-fontc').oninput = function (e) { draft.fontCustom = e.target.value; preview(); };
     p.querySelectorAll('.ix-uisamp .fbtn').forEach(function (b) { b.onclick = function () { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); }; });   // (1.84.3) the sample chips switch on and off
