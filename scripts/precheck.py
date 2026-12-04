@@ -46,6 +46,7 @@ SERVER_MAP = [
     ('src/web/hub/core/lib/*', ['core_test']),
     ('src/web/hub/core/*.php', ['core_test']),
     ('src/web/files/*.php', ['files_test']),
+    ('src/web/*/api.php', ['fuzz_test']),
 ]
 
 

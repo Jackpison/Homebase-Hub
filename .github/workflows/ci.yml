@@ -171,6 +171,11 @@ jobs:
         run: |
           set -o pipefail
           python3 tests/server/core_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "core"
+      - name: Hostile input (odd requests to every action, many writes at once)
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          python3 tests/server/fuzz_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "fuzz"
 
       - name: Files, server side (locked names, limit, Trash, share links)
         if: success() || failure()
@@ -246,7 +251,8 @@ jobs:
             "import|tests/browser/import_test.py build/site-update-*.zip --browser chromium" \
             "app|tests/browser/app_test.py build/site-update-*.zip" \
             "settings|tests/browser/settings_test.py build/site-update-*.zip" \
-            "search|tests/browser/search_test.py build/site-update-*.zip --browser chromium"
+            "search|tests/browser/search_test.py build/site-update-*.zip --browser chromium" \
+            "inert|tests/browser/inert_test.py build/site-update-*.zip --browser chromium"
       - name: Tools half in Chromium (Tools, website, encryption, sharing, the designs)
         if: matrix.browser == 'chromium' && matrix.part == 'tools' && steps.build.outcome == 'success'
         run: |
