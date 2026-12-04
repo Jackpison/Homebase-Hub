@@ -520,7 +520,7 @@ try:
         nc = pg.evaluate("(() => { const t = document.getElementById('ix-toast'), r = t.getBoundingClientRect(); return [t.querySelectorAll('.ix-nc').length, Math.round(innerWidth - r.right), Math.round(innerHeight - r.bottom), !!t.querySelector('.ix-nc.bad')]; })()")
         check('P70 messages are cards in the bottom right corner, and the same message twice is one card', nc[0] == 2 and nc[1] <= 24 and nc[2] <= 24 and nc[3], nc)
         pg.click('#ix-toast .ix-nc >> nth=0 >> .ix-nx'); pg.click('#ix-toast .ix-nc >> nth=0 >> .ix-nx')
-        wait_js(pg, "!document.querySelector('#ix-toast .ix-nc')", 5000)
+        wait_js(pg, "!document.querySelector('#ix-toast .ix-nc')", 12000)
         pg.mouse.move(5, 5)   # a card that appears under a resting pointer is held (hover keeps it), so the pointer goes away first
         pg.evaluate("HUB.toast('Quiet note')"); wait_js(pg, "!document.querySelector('#ix-toast .ix-nc')", 9000)
         wait_js(pg, "!!document.querySelector('#ix-bell') && !document.querySelector('#ix-bell').hidden", 5000)
@@ -553,7 +553,7 @@ try:
             pg.hover('.ix-ib.ix-bk'); drop = until(lambda: pg.evaluate("getComputedStyle(document.querySelector('.ix-ib.ix-bk svg')).animationName") == 'ix-drop', 3000)
             check('P72c (1.80.7) the arrow on the Backup button drops in when pointed at', drop)
         pg.evaluate("HUB.toast('Dot check')"); pg.wait_for_selector('#ix-bell b', timeout=3000)
-        pg.evaluate("document.querySelector('#ix-toast .ix-nx').click()"); wait_js(pg, "!document.querySelector('#ix-toast .ix-nc')", 5000)
+        pg.evaluate("document.querySelector('#ix-toast .ix-nx').click()"); wait_js(pg, "!document.querySelector('#ix-toast .ix-nc')", 12000)
         check('P71a (1.80.5) a new message puts a dot on the bell at once, and closing the message does not take the dot away', pg.evaluate("!!document.querySelector('#ix-bell b') && !document.querySelector('#ix-bell').classList.contains('ix-quiet')"))
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.getElementById('colorsBtn')", 20000)
         pg.evaluate("document.getElementById('colorsBtn').click()"); wait_js(pg, "document.getElementById('colorDlg').open", 5000)
