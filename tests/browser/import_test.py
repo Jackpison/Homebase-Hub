@@ -187,7 +187,7 @@ try:
         check('I35b an encrypted tab is never offered as a target', 'locked1' not in opts and 'daily' in opts, opts)
         choose('chrome.html')
         pg.mouse.move(2, 2)   # a hovered button is slightly lighter: axe must see the resting colours
-        pg.wait_for_timeout(200)   # on purpose: the hover colour fades out (a CSS transition) before axe reads the colours
+        until(lambda: pg.evaluate("(() => { const d = document.getElementById('impDlg'); return !!d && d.getAnimations({subtree: true}).length === 0; })()"), 10000)   # the dialog's fade and the hover colour have finished: axe reads the resting colours (a slow browser was caught mid-fade)
         pg.evaluate(AXE)
         viol = pg.evaluate(AXE_RUN)
         check('I36 axe (WCAG 2.1 A and AA) finds nothing in the open dialog with a preview', not viol, viol)
