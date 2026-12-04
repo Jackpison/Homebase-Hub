@@ -526,6 +526,9 @@ try:
         wait_js(pg, "!!document.querySelector('#ix-bell') && !document.querySelector('#ix-bell').hidden", 5000)
         pg.click('#ix-bell'); pg.wait_for_selector('#ix-nlist .ix-nc')
         lst = pg.evaluate("[...document.querySelectorAll('#ix-nlist .ix-nm')].map(e => e.textContent)")
+        al = pg.evaluate("(() => { const l = document.getElementById('ix-nlist'), a = l.querySelector('.ix-nla'), q = [...l.querySelectorAll('.ix-nc small')].map(e => e.textContent), n = l.querySelector('.ix-nc.new'); return { chips: [...a.querySelectorAll('button:not([hidden])')].map(b => !!b.querySelector('svg') && b.textContent.trim()), where: q, edge: n ? getComputedStyle(n).boxShadow : 'none' }; })()")
+        check('P71a1 (1.84.5) Alerts: Clear, Logs and Shortcuts are chips with an icon under the title; a message says "Links", not "Links > Links"; a new message has no coloured edge',
+              al['chips'] == ['Clear', 'Logs', 'Shortcuts'] and not any(re.match(r'^(.+) › \1 ·', w, re.I) for w in al['where']) and al['edge'] == 'none', al)
         pg.evaluate("for (let i = 0; i < 35; i++) HUB.toast('Fill ' + i)"); pg.evaluate("document.getElementById('ix-bell').click()"); pg.keyboard.press('Escape'); pg.mouse.click(5, 300)
         pg.evaluate("HUB.toast('After a full history')"); pg.wait_for_selector('#ix-bell b', timeout=3000)
         check('P71a2 (1.80.6) the bell still shows its dot when the message history is already full (30 kept)', pg.evaluate("!!document.querySelector('#ix-bell b')"))

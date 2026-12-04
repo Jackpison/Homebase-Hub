@@ -1212,6 +1212,23 @@ html:not([data-theme="light"]) .ix-fl select option,html:not([data-theme="light"
 .ix-nle b{color:var(--ix-tx);font-size:15px}
 .ix-nle span{font-size:13px;line-height:1.45;max-width:250px}
 @media (prefers-reduced-motion:reduce){#ix-nlist .ix-nc,.ix-nlh button{transition:none}}
+/* (1.84.5) Alerts: the title, the count and the close button on one line, the actions as small chips with icons under them; a calmer New highlight; a fuller empty state */
+.ix-nlh{flex-wrap:wrap;row-gap:10px}
+.ix-nlh b{flex:none}
+.ix-nlh span{flex:1;display:flex}
+.ix-nlh span em{font-style:normal;font-size:11.5px;font-weight:700;line-height:1;padding:4px 8px;border-radius:99px;color:var(--ix-accent-tx,var(--ix-tx));background:color-mix(in srgb,var(--ix-accent,#ffc21a) 20%,transparent)}
+.ix-nla{flex:0 0 100%;display:flex;flex-wrap:wrap;gap:6px}
+.ix-nlh .ix-nla button{display:inline-flex;align-items:center;gap:6px;padding:6px 11px 6px 9px;font-size:12.5px;border:1px solid var(--ix-line2);color:var(--ix-tx);background:transparent}
+.ix-nlh .ix-nla button[hidden]{display:none}
+.ix-nlh .ix-nla button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.ix-nlh .ix-nla button:hover{background:var(--ix-s2)}
+.ix-nlh .ix-nla button[data-clear]:hover{color:#ef4444;border-color:color-mix(in srgb,#ef4444 45%,transparent)}
+#ix-nlist .ix-nc.new{background:color-mix(in srgb,var(--ix-accent,#ffc21a) 7%,transparent)}
+html[data-theme="light"] #ix-nlist .ix-nc.new{background:color-mix(in srgb,var(--ix-accent,#ffc21a) 6%,#fff)}
+#ix-nlist .ix-nc.new::after{width:7px;height:7px;margin-top:-3.5px}
+.ix-nle{padding:30px 24px 34px}
+.ix-nle i{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;margin-bottom:6px;background:var(--ix-s2);box-shadow:0 0 0 8px color-mix(in srgb,var(--ix-s2) 45%,transparent),inset 0 0 0 1px var(--ix-line)}
+.ix-nle i svg{margin:0;opacity:.7}
 
 html[data-theme="light"] .ix-nc .ix-tact{color:#8a5a00;background:color-mix(in srgb,#ffc21a 22%,transparent)}
 
