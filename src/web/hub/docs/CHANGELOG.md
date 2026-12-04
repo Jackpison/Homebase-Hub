@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.84.5 | Look has six new choices (Focus Ring, Switches, Fields, Corners, Spacing, Motion), a calmer Alerts list with chip buttons, and tab strips on a phone scroll by touch instead of changing the page |
 | 1.84.4 | Take the Tour in the Settings of Links, Info, Cards, Tasks and Files, and a tour for every page in Ctrl+K |
 | 1.84.3 | Widgets in four groups, Widget Details only for widgets that are on, Show Grid and Handles on Home, and a fuller Live Preview in Look |
 | 1.84.2 | Closed dropdown boxes show their text centered with a clean arrow, and the Back to Row button on a free card shows only when you point at the card |
@@ -199,6 +200,32 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.84.5
+
+### Look
+
+- A new section, **Focus, Switches and Fields**, in Settings > Appearance > Look. Each row has a first choice, **Classic**, which is the look you have now, so nothing changes until you pick something.
+- **Focus Ring:** Thin, Bold, Glow or Double. It still shows only when you use the keyboard.
+- **Switches:** Small, Square, Outline or Big.
+- **Fields:** Outline, Filled, Underline or Pill, for the text boxes and lists in Settings, windows and sheets.
+- **Corners:** Sharp, Rounder or Roundest, for windows, sheets, Settings cards, alerts and Home widgets. The Links, Info and Cards pages keep their own corners.
+- **Spacing:** Compact or Roomy rows and cards in Settings and windows.
+- **Motion:** Always Reduce turns off animations on every page, even if your device does not ask for it.
+- The Live Preview shows switches, fields, corners and spacing. Press Tab in it to see the focus ring.
+
+### Alerts
+
+- The title, the count ("3 new") and the close button share one line. Clear, Logs and Shortcuts are small buttons with icons under it.
+- New messages have a softer highlight, and the empty list is friendlier.
+- A message says "Links", not "Links › Links", when the tab has the page's name.
+
+### Phone
+
+- Links and Info tab strips can be scrolled with a finger. Before, a small push could change the page instead.
+- Changing page with a swipe needs a clearer sideways move, so a slightly slanted scroll no longer switches pages.
 
 ---
 
