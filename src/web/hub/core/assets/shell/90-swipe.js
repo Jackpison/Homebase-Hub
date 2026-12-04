@@ -2,7 +2,8 @@
      - swipe left or right: the next or previous page, in the order of the bar (Home, Links, Info, Cards, Tasks; Tools and
        Settings are left out: their own screens use sideways moves). 1.59.1: a swipe no longer changes Links' or Info's tabs;
      - Home: pull down from the top for the next background.
-     Never while editing, in a window or menu, in a text field, on something that scrolls sideways, or with two fingers. */
+     Never while editing, in a window or menu, in a text field, on a tab strip (Links, Info, Files) or something that scrolls sideways, or with two fingers.
+     (1.84.5) Harder to start by accident: clearly sideways (2 times), a flick needs 90 px and a quick, straight move. */
   var SWIPE_APPS = ['home', 'links', 'info', 'cards', 'tasks', 'files'];
   function swipePages() { return pages().filter(function (p) { return SWIPE_APPS.indexOf(p[0]) >= 0 && (!p[4] || p[0] === APP); }); }
   function swipeTo(dir) { var list = swipePages(), at = list.findIndex(function (p) { return p[0] === APP; }); return at < 0 ? null : list[at + dir] || null; }
@@ -14,13 +15,13 @@
   /* the quick checks, made when a finger touches down: editing, a window open, a field or the bar under the finger */
   function swipeQuick(t) {
     if (editing() || document.querySelector('dialog[open], #ix-dlg.open, #ix-pop, #ix-drawer.open, #ix-sheet.open, .wpanel:not([hidden])')) return true;
-    return !t || !t.closest || !!t.closest('input, textarea, select, [contenteditable], #ix-bar, #ix-ebar, [data-no-swipe], .grip, .lgrip');
+    return !t || !t.closest || !!t.closest('input, textarea, select, [contenteditable], #ix-bar, #ix-ebar, [data-no-swipe], .grip, .lgrip, .tabs');
   }
   /* something under the finger scrolls sideways itself (a wide table, a strip of chips). (1.71.0) Asked only once the finger moves
      sideways, not on every touch: it reads the style of each box up the page. */
   function swipeScrolls(t) {
     for (var e = t; e && e !== document.body; e = e.parentElement) {
-      if (e.scrollWidth > e.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(e).overflowX)) return true;
+      if (e.scrollWidth > e.clientWidth + 1 && /(auto|scroll)/.test(getComputedStyle(e).overflowX)) return true;   // (1.84.5) any real overflow, not only 5 px: a strip a few px too wide could not be scrolled
     }
     return false;
   }
@@ -50,7 +51,7 @@
       var dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
       if (g.mode === 'wait') {
         if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-        if (Math.abs(dx) < Math.abs(dy) * 1.5) { g.mode = 'vert'; return; }
+        if (Math.abs(dx) < Math.abs(dy) * 2) { g.mode = 'vert'; return; }   // (1.84.5) clearly sideways (was 1.5 times): a slightly slanted scroll no longer moves the page
         if (swipeScrolls(g.el) || (window.getSelection && String(window.getSelection()).length)) { g.mode = 'off'; return; }
         if (reduce()) { g.mode = 'flick'; return; }
         g.mode = 'drag'; g.els = swipeLayers(); g.els.forEach(function (x) { x.style.willChange = 'transform'; }); H.classList.add('ix-swiping');
@@ -66,14 +67,14 @@
       var dx = e.changedTouches[0].clientX - gg.x, dy = e.changedTouches[0].clientY - gg.y, dt = Math.max(1, Date.now() - gg.t), dir = dx < 0 ? 1 : -1;
       if (gg.mode === 'drag') {
         if (gg.raf) { cancelAnimationFrame(gg.raf); gg.raf = 0; }
-        var w = innerWidth || 390, go = swipeTo(dir) && (Math.abs(dx) > w * 0.33 || (Math.abs(dx) > 50 && Math.abs(dx) / dt > 0.45));
+        var w = innerWidth || 390, go = swipeTo(dir) && (Math.abs(dx) > w * 0.33 || (Math.abs(dx) > 90 && Math.abs(dx) / dt > 0.5 && Math.abs(dx) > Math.abs(dy) * 2.5));
         if (!go) { back(gg); return; }
         swipeMove(gg.els, dir > 0 ? -w : w, 170);
         setTimeout(function () { swipePage(dir); }, 150);
         return;
       }
       if (dt > 700 || (window.getSelection && String(window.getSelection()).length)) return;
-      if (gg.mode === 'flick') { if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) swipePage(dir); return; }
+      if (gg.mode === 'flick') { if (Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy) * 2.5) swipePage(dir); return; }
       if (APP === 'home' && gg.top && dy > 90 && dy > Math.abs(dx) * 2) {
         var nb = document.getElementById('nextBg'); if (nb && nb.offsetParent !== null) nb.click();
       }

@@ -686,6 +686,13 @@ try:
             after = gp.evaluate(LAYER); stay = '/web/links/' in gp.url
             check('P63b (1.71.0) a sideways drag moves the page with the finger (the bar stays); let go slowly short of a third and it springs back, on the same page; the slide-in note was used up by the new page',
                   mid[0] == 'translate3d(-70px, 0px, 0px)' and not mid[1] and mid[2] and after == ['', '', False] and stay and note_used, (mid, after, stay, note_used))
+            # (1.84.5) the tab strip is never a page swipe, and a slanted or short sideways move on the page does not turn it
+            strip_blocked = gp.evaluate("window.__hubSwipe.blocked(document.querySelector('#tabs [role=tab]'))")
+            tb = gp.evaluate("(() => { const r = document.querySelector('#tabs [role=tab]').getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; })()")
+            gp.evaluate(SWIPE, [tb[0] + 90, tb[1], tb[0] - 150, tb[1] + 4]); gp.wait_for_timeout(500); on_strip = '/web/links/' in gp.url
+            gp.evaluate(SWIPE, [330, 500, 190, 590]); gp.wait_for_timeout(500); slant = '/web/links/' in gp.url
+            gp.evaluate(SWIPE, [330, 500, 250, 505]); gp.wait_for_timeout(500); short = '/web/links/' in gp.url
+            check('P63d (1.84.5) a swipe on the tab strip, a slanted one and a short one do not leave the page (a tab strip can be scrolled by touch)', strip_blocked and on_strip and slant and short, (strip_blocked, on_strip, slant, short))
             gp.goto(B + '/web/home/', wait_until='domcontentloaded'); ready(); gp.wait_for_selector('#nextBg', timeout=10000); settle(gp)
             # (1.71.0) on a phone the next background waits 3 seconds after the page is ready
             BGS = "new Set(performance.getEntriesByType('resource').filter(r => /\\/(starter|photos)\\/[^?]+\\.(jpe?g|webp|png|avif)/i.test(r.name)).map(r => r.name.split('?')[0])).size"
