@@ -1220,6 +1220,7 @@ html:not([data-theme="light"]) .ix-fl select option,html:not([data-theme="light"
 .ix-nla{flex:0 0 100%;display:flex;flex-wrap:wrap;gap:6px}
 .ix-nlh .ix-nla button{display:inline-flex;align-items:center;gap:6px;padding:6px 11px 6px 9px;font-size:12.5px;border:1px solid var(--ix-line2);color:var(--ix-tx);background:transparent}
 .ix-nlh .ix-nla button[hidden]{display:none}
+@media (hover:none),(pointer:coarse){.ix-nlh .ix-nla [data-keys]{display:none}}   /* a phone has no keyboard shortcuts to show */
 .ix-nlh .ix-nla button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
 .ix-nlh .ix-nla button:hover{background:var(--ix-s2)}
 .ix-nlh .ix-nla button[data-clear]:hover{color:#ef4444;border-color:color-mix(in srgb,#ef4444 45%,transparent)}

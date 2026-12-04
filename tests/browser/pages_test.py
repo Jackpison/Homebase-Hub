@@ -693,6 +693,10 @@ try:
             gp.evaluate(SWIPE, [330, 500, 190, 590]); slant = not until(lambda: '/web/links/' not in gp.url, 700)
             gp.evaluate(SWIPE, [330, 500, 250, 505]); short = not until(lambda: '/web/links/' not in gp.url, 700)
             check('P63d (1.84.5) a swipe on the tab strip, a slanted one and a short one do not leave the page (a tab strip can be scrolled by touch)', strip_blocked and on_strip and slant and short, (strip_blocked, on_strip, slant, short))
+            gp.evaluate("document.getElementById('ix-bell').click()"); gp.wait_for_selector('#ix-nlist .ix-nla', timeout=5000)
+            keys_shown = gp.evaluate("[getComputedStyle(document.querySelector('#ix-nlist [data-keys]')).display, getComputedStyle(document.querySelector('#ix-nlist [data-logs]')).display]")
+            gp.evaluate("document.getElementById('ix-bell').click()")
+            check('P63e (1.84.5) on a phone the Alerts list has no Shortcuts chip (no keyboard) but still has Logs', keys_shown[0] == 'none' and keys_shown[1] != 'none', keys_shown)
             gp.goto(B + '/web/home/', wait_until='domcontentloaded'); ready(); gp.wait_for_selector('#nextBg', timeout=10000); settle(gp)
             # (1.71.0) on a phone the next background waits 3 seconds after the page is ready
             BGS = "new Set(performance.getEntriesByType('resource').filter(r => /\\/(starter|photos)\\/[^?]+\\.(jpe?g|webp|png|avif)/i.test(r.name)).map(r => r.name.split('?')[0])).size"
