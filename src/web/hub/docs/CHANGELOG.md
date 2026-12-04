@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.84.9 | Appearance > Look shows a live sample in every row, and Settings card descriptions fit on one line |
 | 1.84.8 | Appearance > Look is easier to read: each choice is a list with a short hint, and one Live Preview shows them all |
 | 1.84.7 | On a phone the Home clock's drag grip and resize handle are hidden until you turn on Show Grid and Handles, and General > Overview loses the line above its four tiles |
 | 1.84.6 | On an iPhone the Cards and Info pages no longer have extra space under the bar, and the Links and Info tab strips no longer bounce up and down |
@@ -203,6 +204,16 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.84.9
+
+### Settings
+
+- **Appearance > Look:** every choice row now shows a small live example between its name and its list: a Save button for Buttons, switches for Switches, a text box for Fields, a slider for Sliders, a card for Corners, two rows for Spacing and a moving dot for Motion. It changes as you change the list. On a phone the examples are hidden.
+- The Live Preview card is smaller. It now holds Buttons, Chips and Links, and Fields. The made-up "First setting / Second setting" box is gone.
+- Card descriptions are shorter, so they stay on one line: Overview, Buttons and Controls, Shape, Spacing and Motion, and Live Preview. Descriptions on Settings cards can also run wider before they wrap.
 
 ---
 
