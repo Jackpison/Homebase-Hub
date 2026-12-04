@@ -181,9 +181,9 @@ try:
         check('S10f Logs > Activity > Clear asks for the website password, a wrong one clears nothing, the right one leaves one "Activity Cleared" line (1.79.0)', wrong and gone, (wrong, gone))
         ok = at('#nav', tabs + " === 'Look|Colors|Presets|Glass' && !!document.querySelector('#ix-pc #ix-tabl .ix-pgr') && !!document.querySelector('#ix-pc .ix-navpick')")
         cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent)")
-        check('S11 Appearance > Look holds Theme, Font, Buttons Effects and Sliders, Text Sizes, then Navigation Style (with the two bar switches) and the Tabs list (1.78.0: one tab)', ok and cards == ['Theme', 'Font', 'Buttons, Effects and Sliders', 'Text Sizes', 'Navigation Style', 'Tabs'] and pg.evaluate("!!document.querySelector('#ix-hb') && !!document.querySelector('#ix-bh')"), (pg.evaluate(tabs), cards))
+        check('S11 Appearance > Look holds Theme, Font, Buttons Effects and Sliders, Text Sizes, then Navigation Style (with the two bar switches) and the Tabs list (1.78.0: one tab)', ok and cards == ['Theme', 'Font', 'Buttons, Effects and Sliders', 'Focus, Switches and Fields', 'Text Sizes', 'Navigation Style', 'Tabs'] and pg.evaluate("!!document.querySelector('#ix-hb') && !!document.querySelector('#ix-bh')"), (pg.evaluate(tabs), cards))
         # (1.83.3) Buttons, Effects and Sliders: five choices each; a choice shows on the page at once, the first choice is the built-in look
-        five = pg.evaluate("[...document.querySelectorAll('#ix-pc [data-seg^=ui-]')].map(g => g.querySelectorAll('button').length)")
+        five = pg.evaluate("[...document.querySelectorAll('#ix-pc [data-seg=ui-btn],#ix-pc [data-seg=ui-fx],#ix-pc [data-seg=ui-rng]')].map(g => g.querySelectorAll('button').length)")
         for seg_, val in (('btn', '2'), ('fx', '4'), ('rng', '1')): pg.evaluate("document.querySelector('#ix-pc [data-seg=ui-%s] [data-v=\"%s\"]').click()" % (seg_, val))
         shown = pg.evaluate("[document.documentElement.dataset.ixBtn, document.documentElement.dataset.ixFx, document.documentElement.dataset.ixRng]")
         pill = pg.evaluate("getComputedStyle(document.querySelector('#ix-pc .ix-uisamp .ix-btn')).borderTopLeftRadius")
@@ -193,10 +193,21 @@ try:
         # (1.84.3) the Live Preview shows buttons, chips and a link, a field and a list, and sliders; a sample chip switches on and off; nothing in it is styled by hand-me-down rules (no plain text button)
         lp = pg.evaluate("(() => { const u = document.querySelector('#ix-pc .ix-uisamp'); const c = u.querySelector('.fbtn'); const a = c.getAttribute('aria-pressed'); c.click(); const b = c.getAttribute('aria-pressed'); c.click(); return [[...u.querySelectorAll('.ix-uih2')].map(e => e.textContent), a, b, u.querySelectorAll('input[type=range]').length, !!u.querySelector('select') && !!u.querySelector('input[type=text]'), getComputedStyle(u.querySelector('.fbtn')).borderTopWidth] })()")
         check('S11v (1.84.3) Look > Live Preview has Buttons, Chips and Links, Field and List, and Sliders; a sample chip switches on and off', lp[0] == ['Buttons', 'Chips and Links', 'Field and List', 'Sliders'] and lp[1] == 'false' and lp[2] == 'true' and lp[3] == 2 and lp[4] and lp[5] != '0px', lp)
+        # (1.84.5) Focus Ring, Switches, Fields, Corners, Spacing and Motion: each shows at once on the page, the first choice removes it
+        sixc = pg.evaluate("['foc', 'sw', 'fld', 'cor', 'den', 'mot'].map(k => document.querySelectorAll('#ix-pc [data-seg=ui-' + k + '] button').length)")
+        for seg_, val in (('foc', '3'), ('sw', '1'), ('fld', '3'), ('cor', '1'), ('den', '2'), ('mot', '1')): pg.evaluate("document.querySelector('#ix-pc [data-seg=ui-%s] [data-v=\"%s\"]').click()" % (seg_, val))
+        html_ = "[...['ixFoc', 'ixSw', 'ixFld', 'ixCor', 'ixDen', 'ixMot'].map(k => document.documentElement.dataset[k])]"
+        shown2 = pg.evaluate(html_)
+        until(lambda: pg.evaluate("getComputedStyle(document.querySelectorAll('#ix-pc .ix-uisamp')[1].querySelector('.ix-uibox .ix-tg')).paddingBottom") == '17px', 3000)   # a row's spacing eases in
+        look = pg.evaluate("(() => { const u = document.querySelectorAll('#ix-pc .ix-uisamp')[1], sw = u.querySelector('input.ix-sw'), f = u.querySelector('input[type=text]'), bx = u.querySelector('.ix-uibox'), t = getComputedStyle(u.querySelector('.ix-uibox .ix-tg')); return [sw.getBoundingClientRect().width, getComputedStyle(f).borderBottomWidth, getComputedStyle(f).borderTopWidth, getComputedStyle(bx).borderTopLeftRadius, t.paddingBottom, getComputedStyle(document.querySelector('#ix-pc .ix-btn')).transitionDuration]; })()")
+        for seg_ in ('foc', 'sw', 'fld', 'cor', 'den', 'mot'): pg.evaluate("document.querySelector('#ix-pc [data-seg=ui-%s] [data-v=\"0\"]').click()" % seg_)
+        back1 = pg.evaluate(html_)
+        check('S11x (1.84.5) Look: Focus Ring, Switches, Fields, Corners, Spacing and Motion have 5, 5, 5, 4, 3 and 2 choices; each shows at once (a small switch is 40 px, an underline field has only a bottom line, Sharp corners, Roomy rows, reduced motion) and the first choice removes it',
+              sixc == [5, 5, 5, 4, 3, 2] and shown2 == ['3', '1', '3', '1', '2', '1'] and look[0] == 40 and look[1] == '2px' and look[2] == '0px' and look[3] == '1.8px' and look[4] == '17px' and look[5].startswith('1e-05') and back1 == [None] * 6, (sixc, shown2, look, back1))
         ok = at('#look', "!!document.querySelector('#ix-font')")
         cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent)")
         check('S13 Look shows the bar too; the accent and the glass switch are on their own tabs',
-              ok and cards[:4] == ['Theme', 'Font', 'Buttons, Effects and Sliders', 'Text Sizes'] and pg.evaluate("!!document.querySelector('#ix-pc .ix-navpick') && !document.querySelector('#ix-glass, #ix-pc .ix-apk, #ix-look')"), cards)
+              ok and cards[:5] == ['Theme', 'Font', 'Buttons, Effects and Sliders', 'Focus, Switches and Fields', 'Text Sizes'] and pg.evaluate("!!document.querySelector('#ix-pc .ix-navpick') && !document.querySelector('#ix-glass, #ix-pc .ix-apk, #ix-look')"), cards)
         pg.click('#ix-pc [data-ts="cards"]'); wait_js(pg, "!!document.querySelector('#ix-dlg.open #ix-tzs')", 5000)
         tsz = pg.evaluate("[document.querySelector('#ix-dlg.open h2').textContent, document.querySelectorAll('#ix-dlg.open input[type=range]').length, !!document.querySelector('#ix-dlg.open .ix-tss-cards')]")
         pg.evaluate("(() => { const r = document.querySelector('#ix-dlg.open input[type=range]'); r.value = r.max; r.dispatchEvent(new Event('input')); })()")

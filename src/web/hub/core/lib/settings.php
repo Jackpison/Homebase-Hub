@@ -83,7 +83,7 @@ function hub_settings_default(): array {
         'glass'    => false,        // (1.68.0) Bar Glass: the top bar and the dock turn to glass (React Bits GlassSurface)
         'glassFx'  => [],           // (1.68.2) Settings > Appearance > Glass: {bend, edge, fringe, frost, tint, sat}; missing = the built-in look
         'glassV'   => 0,            // (1.68.4) 1 once Home's own glass look has been moved into the one glass
-        'ui'       => [],           // (1.83.3) Settings > Appearance > Look: {btn, fx, rng}, each 0 to 4 (the way buttons, effects and sliders look); missing = 0, the built-in look
+        'ui'       => [],           // (1.83.3, 1.84.5) Settings > Appearance > Look: {btn, fx, rng, foc, sw, fld, cor, den, mot}, each a whole number from 0 up to its own top (4; den 2; mot 1); missing = 0, the built-in look
         'barRound' => true,         // (1.79.10) the top bar floats with rounded corners; false = a flat bar across the top
         'barHide'  => true,         // (1.68.2) the top bar slides away while you scroll down (and the dock shrinks); false = it stays
         'editBar'  => [],           // the edit bar per page: {links: 'text'} = icons and text; missing = icons only (1.53.5)
@@ -171,14 +171,14 @@ function hub_glass_ranges(): array {
             'tone' => [0, 2], 'rim' => [0, 100], 'shadow' => [0, 80], 'solid' => [0, 1], 'photo' => [0, 1],
             'wpop' => [0, 1], 'wdrawer' => [0, 1], 'wsearch' => [0, 1], 'wwin' => [0, 1]];
 }
-/* (1.83.3) Appearance > Look: how buttons (btn), effects (fx) and sliders (rng) look. Each is a whole number from 0 to 4; 0 is the built-in look and is not stored. */
+/* (1.83.3, 1.84.5) Appearance > Look: how buttons (btn), effects (fx), sliders (rng), the focus ring (foc), switches (sw), fields (fld), corners (cor), density (den, 0 to 2) and motion (mot, 0 or 1) look. Each is a whole number from 0 to its top; 0 is the built-in look and is not stored. */
 function hub_clean_ui($in): array {
     $o = [];
     if (!is_array($in)) return $o;
-    foreach (['btn', 'fx', 'rng'] as $k) {
+    foreach (['btn' => 4, 'fx' => 4, 'rng' => 4, 'foc' => 4, 'sw' => 4, 'fld' => 4, 'cor' => 3, 'den' => 2, 'mot' => 1] as $k => $top) {
         $v = $in[$k] ?? 0;
-        if (is_string($v) && preg_match('/^[0-4]$/', $v)) $v = (int)$v;
-        if (is_int($v) && $v >= 1 && $v <= 4) $o[$k] = $v;
+        if (is_string($v) && preg_match('/^[0-9]$/', $v)) $v = (int)$v;
+        if (is_int($v) && $v >= 1 && $v <= $top) $o[$k] = $v;
     }
     return $o;
 }

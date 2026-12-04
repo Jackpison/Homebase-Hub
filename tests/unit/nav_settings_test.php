@@ -47,6 +47,11 @@ t('Rounded Bar is on unless switched off, and the public state carries it (1.79.
 t('Look keeps 1 to 4 for buttons, effects and sliders, drops 0, other numbers and text, and the public state carries it', hub_clean_settings(['ui' => ['btn' => 2, 'fx' => '3', 'rng' => 4]])['ui'] === ['btn' => 2, 'fx' => 3, 'rng' => 4]
   && hub_clean_settings(['ui' => ['btn' => 0, 'fx' => 5, 'rng' => -1]])['ui'] === [] && hub_clean_settings(['ui' => ['btn' => 'pill', 'fx' => 2.5, 'x' => 1]])['ui'] === [] && hub_clean_settings(['ui' => 'x'])['ui'] === [] && hub_clean_settings([])['ui'] === [] && array_key_exists('ui', $ps));
 
+// (1.84.5) Look grew six more choices: foc, sw, fld (0 to 4), cor (0 to 3), den (0 to 2) and mot (0 or 1); a number above its top, 0 and text are dropped
+t('Look keeps the focus ring, switches, fields, corners, spacing and motion choices up to their own top', hub_clean_settings(['ui' => ['foc' => 4, 'sw' => '3', 'fld' => 2, 'cor' => 3, 'den' => 2, 'mot' => 1]])['ui'] === ['foc' => 4, 'sw' => 3, 'fld' => 2, 'cor' => 3, 'den' => 2, 'mot' => 1]);
+t('Look drops a corners choice of 4, a spacing choice of 3, a motion choice of 2 and the usual look (0)', hub_clean_settings(['ui' => ['cor' => 4, 'den' => 3, 'mot' => 2, 'foc' => 0, 'sw' => -1, 'fld' => 'x']])['ui'] === []);
+t('Look keeps the older three next to the new ones', hub_clean_settings(['ui' => ['btn' => 2, 'mot' => 1, 'zzz' => 1]])['ui'] === ['btn' => 2, 'mot' => 1]);
+
 // (1.68.4) one glass: Home's own glass look moves into it once
 t('Home\'s built-in glass (light, 40%, 22 px) moves nothing: the site takes the shared default', hub_glass_from_panel(['tint' => 'light', 'opacity' => 0.4, 'blur' => 22]) === []);
 t('Home set to Solid becomes the Solid glass', hub_glass_from_panel(['tint' => 'solid', 'opacity' => 0.4, 'blur' => 22]) === ['solid' => 1]);

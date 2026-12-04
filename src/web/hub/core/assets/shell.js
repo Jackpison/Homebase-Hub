@@ -130,7 +130,7 @@
   addEventListener('pagereveal', function (e) {
     var d = ''; try { d = sessionStorage.getItem('ix-swd') || ''; sessionStorage.removeItem('ix-swd'); } catch (x) {}
     var m = /^([np]):(\d+)$/.exec(d), vt = e.viewTransition;
-    if (!m || Date.now() - +m[2] > 3000 || !vt || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!m || Date.now() - +m[2] > 3000 || !vt || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-ix-mot')) return;
     var c = m[1] === 'n' ? 'ix-swn' : 'ix-swp'; document.documentElement.classList.add(c);
     var off = function () { document.documentElement.classList.remove(c); };
     if (vt.finished && vt.finished.then) vt.finished.then(off, off); else off();
@@ -156,7 +156,7 @@
   }
   /* the tabs to show: hidden ones stay out, except the page you are on */
   function pages() { var off = S.off || []; return pageList().filter(function (p) { return off.indexOf(p[0]) < 0 && (!p[4] || p[0] === APP); }); }   // (1.79.0) a page turned off in Features leaves the bar
-  var reduced = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  var reduced = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-ix-mot'); };   // (1.84.5) or Look > Motion > Reduce
 
   /* ---------- 1. before the page paints: look, nav style and theme from the last visit ---------- */
   var S = {};
@@ -199,7 +199,7 @@
     if (bhl === '0' || (bhl !== '1' && S.barHide === false)) { H.setAttribute('data-ix-nohide', ''); H.classList.remove('ix-hide', 'ix-scrolling'); } else H.removeAttribute('data-ix-nohide');
     // (1.83.3) Appearance > Look: Buttons, Effects and Sliders (0 = the built-in look = no attribute)
     var ui = (S.ui && typeof S.ui === 'object' && !Array.isArray(S.ui)) ? S.ui : {};
-    ['btn', 'fx', 'rng'].forEach(function (k) { var v = ui[k] | 0; if (v >= 1 && v <= 4) H.setAttribute('data-ix-' + k, String(v)); else H.removeAttribute('data-ix-' + k); });
+    var top = { btn: 4, fx: 4, rng: 4, foc: 4, sw: 4, fld: 4, cor: 3, den: 2, mot: 1 }; Object.keys(top).forEach(function (k) { var v = ui[k] | 0; if (v >= 1 && v <= top[k]) H.setAttribute('data-ix-' + k, String(v)); else H.removeAttribute('data-ix-' + k); });
     if (S.barRound === false) H.setAttribute('data-ix-flat', ''); else H.removeAttribute('data-ix-flat');   // (1.79.10) Appearance > Rounded Bar
     var acc = (S.accentPg && S.accentPg[APP]) || S.accent || '#ffc21a';   // a page can have an accent of its own (Settings > Appearance > Colors)
     H.style.setProperty('--ix-accent', acc);
@@ -2188,7 +2188,7 @@
       var now = n > total ? fin : panes[n - 1];
       if (n > total) { fin.innerHTML = o.done || ''; }
       old.hidden = true; now.hidden = false;
-      var moving = now.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var moving = now.animate && !reduced();
       if (moving) {
         now.animate([{ transform: 'translateX(' + (dir * 36) + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.34,1.3,.64,1)' });
         var to = view.offsetHeight;
@@ -2374,7 +2374,7 @@
     if (!matchMedia('(pointer: coarse)').matches || SWIPE_APPS.indexOf(APP) < 0) return;
     var g = null;   // the gesture: where it started, its mode (wait, drag, flick, vert, off), the layers that move
     if (APP === 'home') H.style.overscrollBehaviorY = 'none';   // Home's pull-down is ours (the browser's own pull-to-reload would reload instead)
-    var reduce = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches; };
+    var reduce = function () { return reduced(); };
     var back = function (gg) { if (gg.raf) cancelAnimationFrame(gg.raf); swipeMove(gg.els, 0, 220); setTimeout(function () { swipeClear(gg.els); }, 240); };
     document.addEventListener('touchstart', function (e) {
       if (g && g.mode === 'drag') back(g);

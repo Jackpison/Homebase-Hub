@@ -130,7 +130,7 @@
       var v = o[g[0]]; if (typeof v === 'number' && isFinite(v)) { v = Math.max(g[1], Math.min(g[2], Math.round(v))); if (v !== g[3]) out[g[0]] = v; } });
     return out;
   }
-  function canonUi(o) { var out = {}; o = o && typeof o === 'object' ? o : {}; ['btn', 'fx', 'rng'].forEach(function (k) { var v = o[k] | 0; if (v >= 1 && v <= 4) out[k] = v; }); return out; }
+  function canonUi(o) { var out = {}; o = o && typeof o === 'object' ? o : {}; var top = { btn: 4, fx: 4, rng: 4, foc: 4, sw: 4, fld: 4, cor: 3, den: 2, mot: 1 }; Object.keys(top).forEach(function (k) { var v = o[k] | 0; if (v >= 1 && v <= top[k]) out[k] = v; }); return out; }
   function gLook(o) { var r = {}; GLOOK.forEach(function (k) { if (o[k] !== undefined) r[k] = o[k]; }); return JSON.stringify(r); }
   function canonAccents(a) { var out = {}; Object.keys(a || {}).sort().forEach(function (k) { if (a[k]) out[k] = a[k]; }); return out; }
   function pick(o) {

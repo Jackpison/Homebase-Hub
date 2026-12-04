@@ -689,9 +689,9 @@ try:
             # (1.84.5) the tab strip is never a page swipe, and a slanted or short sideways move on the page does not turn it
             strip_blocked = gp.evaluate("window.__hubSwipe.blocked(document.querySelector('#tabs [role=tab]'))")
             tb = gp.evaluate("(() => { const r = document.querySelector('#tabs [role=tab]').getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; })()")
-            gp.evaluate(SWIPE, [tb[0] + 90, tb[1], tb[0] - 150, tb[1] + 4]); gp.wait_for_timeout(500); on_strip = '/web/links/' in gp.url
-            gp.evaluate(SWIPE, [330, 500, 190, 590]); gp.wait_for_timeout(500); slant = '/web/links/' in gp.url
-            gp.evaluate(SWIPE, [330, 500, 250, 505]); gp.wait_for_timeout(500); short = '/web/links/' in gp.url
+            gp.evaluate(SWIPE, [tb[0] + 90, tb[1], tb[0] - 150, tb[1] + 4]); on_strip = not until(lambda: '/web/links/' not in gp.url, 700)
+            gp.evaluate(SWIPE, [330, 500, 190, 590]); slant = not until(lambda: '/web/links/' not in gp.url, 700)
+            gp.evaluate(SWIPE, [330, 500, 250, 505]); short = not until(lambda: '/web/links/' not in gp.url, 700)
             check('P63d (1.84.5) a swipe on the tab strip, a slanted one and a short one do not leave the page (a tab strip can be scrolled by touch)', strip_blocked and on_strip and slant and short, (strip_blocked, on_strip, slant, short))
             gp.goto(B + '/web/home/', wait_until='domcontentloaded'); ready(); gp.wait_for_selector('#nextBg', timeout=10000); settle(gp)
             # (1.71.0) on a phone the next background waits 3 seconds after the page is ready

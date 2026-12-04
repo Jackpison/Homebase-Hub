@@ -39,7 +39,7 @@
     if (!matchMedia('(pointer: coarse)').matches || SWIPE_APPS.indexOf(APP) < 0) return;
     var g = null;   // the gesture: where it started, its mode (wait, drag, flick, vert, off), the layers that move
     if (APP === 'home') H.style.overscrollBehaviorY = 'none';   // Home's pull-down is ours (the browser's own pull-to-reload would reload instead)
-    var reduce = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches; };
+    var reduce = function () { return reduced(); };
     var back = function (gg) { if (gg.raf) cancelAnimationFrame(gg.raf); swipeMove(gg.els, 0, 220); setTimeout(function () { swipeClear(gg.els); }, 240); };
     document.addEventListener('touchstart', function (e) {
       if (g && g.mode === 'drag') back(g);

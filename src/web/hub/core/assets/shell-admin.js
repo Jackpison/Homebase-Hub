@@ -130,7 +130,7 @@
       var v = o[g[0]]; if (typeof v === 'number' && isFinite(v)) { v = Math.max(g[1], Math.min(g[2], Math.round(v))); if (v !== g[3]) out[g[0]] = v; } });
     return out;
   }
-  function canonUi(o) { var out = {}; o = o && typeof o === 'object' ? o : {}; ['btn', 'fx', 'rng'].forEach(function (k) { var v = o[k] | 0; if (v >= 1 && v <= 4) out[k] = v; }); return out; }
+  function canonUi(o) { var out = {}; o = o && typeof o === 'object' ? o : {}; var top = { btn: 4, fx: 4, rng: 4, foc: 4, sw: 4, fld: 4, cor: 3, den: 2, mot: 1 }; Object.keys(top).forEach(function (k) { var v = o[k] | 0; if (v >= 1 && v <= top[k]) out[k] = v; }); return out; }
   function gLook(o) { var r = {}; GLOOK.forEach(function (k) { if (o[k] !== undefined) r[k] = o[k]; }); return JSON.stringify(r); }
   function canonAccents(a) { var out = {}; Object.keys(a || {}).sort().forEach(function (k) { if (a[k]) out[k] = a[k]; }); return out; }
   function pick(o) {
@@ -542,6 +542,18 @@
         '<div class="ix-uic"><span class="ix-uih2">Chips and Links</span><div class="ix-uir"><button type="button" class="fbtn" aria-pressed="false">Off</button><button type="button" class="fbtn" aria-pressed="true">On</button><button type="button" class="fbtn" aria-pressed="false">Another</button><button type="button" class="ix-linkbtn">A text link</button></div></div>' +
         '<div class="ix-uic"><span class="ix-uih2">Field and List</span><div class="ix-uir"><input type="text" placeholder="A text field" aria-label="Field preview"><select class="ix-sel" aria-label="List preview"><option>First choice</option><option>Second choice</option><option>Third choice</option></select></div></div>' +
         '<div class="ix-uic"><span class="ix-uih2">Sliders</span><div class="ix-uir"><input type="range" min="0" max="100" value="60" style="--p:60%" aria-label="Slider preview"><input type="range" min="0" max="100" value="30" style="--p:30%" aria-label="Second slider preview"></div></div>' +
+      '</div></div>' +
+      '<h3>Focus, Switches and Fields</h3><p>More ways to change the look of every page. The first choice is the usual look.</p>' +
+      '<div class="ix-uih">Focus Ring</div>' + seg('ui-foc', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold'], ['3', 'Glow'], ['4', 'Double']], (draft.ui || {}).foc | 0) +
+      '<div class="ix-uih">Switches</div>' + seg('ui-sw', [['0', 'Classic'], ['1', 'Small'], ['2', 'Square'], ['3', 'Outline'], ['4', 'Big']], (draft.ui || {}).sw | 0) +
+      '<div class="ix-uih">Fields</div>' + seg('ui-fld', [['0', 'Classic'], ['1', 'Outline'], ['2', 'Filled'], ['3', 'Underline'], ['4', 'Pill']], (draft.ui || {}).fld | 0) +
+      '<div class="ix-uih">Corners</div>' + seg('ui-cor', [['0', 'Classic'], ['1', 'Sharp'], ['2', 'Rounder'], ['3', 'Roundest']], (draft.ui || {}).cor | 0) +
+      '<div class="ix-uih">Spacing</div>' + seg('ui-den', [['0', 'Classic'], ['1', 'Compact'], ['2', 'Roomy']], (draft.ui || {}).den | 0) +
+      '<div class="ix-uih">Motion</div>' + seg('ui-mot', [['0', 'Follow Device'], ['1', 'Always Reduce']], (draft.ui || {}).mot | 0) +
+      '<div class="ix-uisamp"><b class="ix-uil">Live Preview <small>Press Tab to see the focus ring. Nothing here is saved.</small></b><div class="ix-uig">' +
+        '<div class="ix-uic"><span class="ix-uih2">Switches</span><div class="ix-uir"><input type="checkbox" class="ix-sw" checked aria-label="Switch on preview"><input type="checkbox" class="ix-sw" aria-label="Switch off preview"></div></div>' +
+        '<div class="ix-uic"><span class="ix-uih2">Fields</span><div class="ix-uir"><input type="text" placeholder="A text field" aria-label="Second field preview"><select class="ix-sel" aria-label="Second list preview"><option>First choice</option><option>Second choice</option></select><textarea rows="2" placeholder="A longer note" aria-label="Note preview"></textarea></div></div>' +
+        '<div class="ix-uic ix-uic-w"><span class="ix-uih2">Corners and Spacing</span><div class="ix-uibox"><div class="ix-tg"><span>First setting<small>Cards, windows and rows follow your choices</small></span><input type="checkbox" checked aria-label="First setting preview"></div><div class="ix-tg"><span>Second setting</span><input type="checkbox" aria-label="Second setting preview"></div></div></div>' +
       '</div></div>' +
       '<h3>Text Sizes</h3><p>Make the text on Info or Cards bigger or smaller. Links has its own, in Links Settings.</p>' +
       '<div class="ix-row"><button type="button" class="ix-btn" data-ts="info">' + svg(ICON.type) + 'Info Text Sizes</button><button type="button" class="ix-btn" data-ts="cards">' + svg(ICON.type) + 'Cards Text Sizes</button></div>';
