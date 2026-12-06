@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.84.11 | Links: each GitHub Pages project (name.github.io/Project) keeps its own icon instead of all showing the same one |
 | 1.84.10 | Tasks opens much faster with a long list; Home's code is split into smaller files; a check that odd requests and script-like text do no harm |
 | 1.84.9 | Appearance > Look shows a live sample in every row, and Settings card descriptions fit on one line |
 | 1.84.8 | Appearance > Look is easier to read: each choice is a list with a short hint, and one Live Preview shows them all |
@@ -205,6 +206,15 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.84.11
+
+### Links
+
+- Links to different projects on the same GitHub Pages address (for example `name.github.io/Homebase-Hub` and `name.github.io/RcloneExplorer`) no longer end up with the same icon. Each project now has its own saved icon, and Fetch Icons asks for each one on its own. GitLab Pages work the same way. Every other site is as before: one icon per site.
+- Links that already look the same stay that way until you fetch them again: open Fetch Icons, choose Every link, replacing the current icons, and press Fetch Icons.
 
 ---
 

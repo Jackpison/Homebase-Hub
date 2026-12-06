@@ -7,7 +7,7 @@ heavier fails here, so it is noticed before a release, not after.
 import gzip, json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import SEED, page_errors
-from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch
+from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until
 from playwright.sync_api import sync_playwright
 import subprocess
 
@@ -173,12 +173,10 @@ try:
         ip.goto(s.base + '/web/links/?gh=1#tg'); wait_js(ip, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.cat a').length === 3", 30000)
         ip.evaluate("document.getElementById('iconsBtn').click()"); ip.wait_for_selector('#iconDlg[open]'); ip.click('#iconDlg input[value=all]'); ip.click('#iconGo')
         wait_js(ip, "document.getElementById('iconStat').textContent.includes('3')", 20000)
-        saved = []
-        for _ in range(50):   # the page saves what it fetched to the server: read it back from there
+        def read_icons():   # the page saves what it fetched to the server: read it back from there
             got = s.req(s.base + '/web/links/api.php?action=get')['data']['tabs']
-            saved = [l.get('icon', '') for t in got if t['id'] == 'tg' for c in t['categories'] for l in c['links']]
-            if all(saved) and len(saved) == 3: break
-            ip.wait_for_timeout(200)
+            return [l.get('icon', '') for t in got if t['id'] == 'tg' for c in t['categories'] for l in c['links']]
+        saved = until(lambda: (r := read_icons()) if len(r := read_icons()) == 3 and all(r) else None, 10000) or read_icons()
         check('V29b Links: three projects on one GitHub Pages host are asked for one by one and each keeps its own icon', len(asked) == 3 and len(set(saved)) == 3 and all('github.io-' in (i or '') for i in saved), (asked, saved))
         # ---- (1.67.1) Links with 600 links: edit mode draws about one screen at once and the rest over the next frames ----
         cats = ",".join("['id'=>'z%d','title'=>'Cat %d','col'=>%d,'links'=>[%s]]" % (c, c, c % 4, ",".join("['id'=>'z%d_%d','title'=>'Link %d %d','url'=>'https://ex%d.example/%d']" % (c, k, c, k, k, c) for k in range(30))) for c in range(20))
