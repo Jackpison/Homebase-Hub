@@ -79,3 +79,15 @@ function visits_prune(array $data): void
         if (count($v['counts']) !== $n) hub_jput($f, json_encode($v, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
     });
 }
+
+/** The name (without extension) of a saved icon file: one per site. GitHub and GitLab Pages give every project of a person the same host
+ *  (name.github.io/Project), so each project gets its own file; the same rule is iconKey() in assets/links/30-icons-and-import.js. */
+function icon_file_key(string $host, string $path = '', ?int $port = null): string
+{
+    $key = strtolower($host);
+    if (preg_match('~\.(github|gitlab)\.io$~', $key)) {
+        $seg = strtolower(explode('/', trim($path, '/'))[0]);
+        if ($seg !== '') $key .= '-' . substr($seg, 0, 40);
+    }
+    return preg_replace('~[^a-z0-9.-]~', '_', $key) . ($port !== null ? '_' . $port : '');
+}

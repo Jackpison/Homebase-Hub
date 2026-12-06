@@ -162,6 +162,24 @@ try:
         check('V28 Links: a saved icon whose file is gone shows the first letter and asks for no missing file', ico == ['L', False] and not req404, (ico, req404))
         gp.evaluate("document.getElementById('iconsBtn').click()"); gp.wait_for_selector('#iconDlg[open]')
         check('V29 ...and Fetch Icons > Only Missing counts it', gp.inner_text('#iconCnt1').startswith('1 link'), gp.inner_text('#iconCnt1'))
+        # (1.84.11) three projects on one GitHub Pages host each get their own icon (the bulk fetch asked once per host and gave all three the same one)
+        gh = [{'id': 'tg', 'title': 'Pages', 'categories': [{'id': 'g1', 'title': 'G', 'col': 0, 'links': [{'title': n, 'url': 'https://jackpison.github.io/' + n} for n in ('Homebase-Hub', 'RcloneExplorer', 'Market-Prism')]}]}]
+        s.req(s.base + '/web/links/api.php?action=save', json.dumps({'data': {'tabs': gh}}).encode(), 'POST', hdr)
+        asked = []
+        def icon_route(route):   # the server cannot reach github.io from the test: answer as it would, a file named after the host and the project
+            u = json.loads(route.request.post_data or '{}').get('url', ''); asked.append(u)
+            route.fulfill(status=200, content_type='application/json', body=json.dumps({'icon': 'icons/jackpison.github.io-%s.png' % u.rstrip('/').split('/')[-1].lower()}))
+        ip = b.new_context(viewport={'width': 1300, 'height': 800}).new_page(); browser_login(ip, s.base); ip.route('**/web/links/api.php?action=icon*', icon_route)
+        ip.goto(s.base + '/web/links/?gh=1#tg'); wait_js(ip, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.cat a').length === 3", 30000)
+        ip.evaluate("document.getElementById('iconsBtn').click()"); ip.wait_for_selector('#iconDlg[open]'); ip.click('#iconDlg input[value=all]'); ip.click('#iconGo')
+        wait_js(ip, "document.getElementById('iconStat').textContent.includes('3')", 20000)
+        saved = []
+        for _ in range(50):   # the page saves what it fetched to the server: read it back from there
+            got = s.req(s.base + '/web/links/api.php?action=get')['data']['tabs']
+            saved = [l.get('icon', '') for t in got if t['id'] == 'tg' for c in t['categories'] for l in c['links']]
+            if all(saved) and len(saved) == 3: break
+            ip.wait_for_timeout(200)
+        check('V29b Links: three projects on one GitHub Pages host are asked for one by one and each keeps its own icon', len(asked) == 3 and len(set(saved)) == 3 and all('github.io-' in (i or '') for i in saved), (asked, saved))
         # ---- (1.67.1) Links with 600 links: edit mode draws about one screen at once and the rest over the next frames ----
         cats = ",".join("['id'=>'z%d','title'=>'Cat %d','col'=>%d,'links'=>[%s]]" % (c, c, c % 4, ",".join("['id'=>'z%d_%d','title'=>'Link %d %d','url'=>'https://ex%d.example/%d']" % (c, k, c, k, k, c) for k in range(30))) for c in range(20))
         s.php("hub_write_guarded(hub_dir('links') . '/bookmarks.php', ['settings' => new stdClass, 'tabs' => [['id'=>'zb','title'=>'Big','categories'=>[%s]]]]);" % cats)

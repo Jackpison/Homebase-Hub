@@ -52,6 +52,8 @@ const fetchIcon = url => api('icon', { url: safeUrl(url) }).then(j => j.icon).ca
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host(url))}&sz=64`;   // timeout, blocked or failing host: the service address still shows an icon
 });
 
+// (1.84.11) One saved icon per site, but GitHub and GitLab Pages give every project of a person the same host (name.github.io/Project), so each project is its own site
+const iconKey = url => { const h = host(url); try { const seg = new URL(safeUrl(url)).pathname.split('/')[1] || ''; return /\.(github|gitlab)\.io$/.test(h) && seg ? h + '/' + seg.toLowerCase() : h; } catch { return h; } };
 let bulkRunning = false, iconStop = false;
 const iconTargets = (mode, auto) => allLinks().filter(l => isWeb(l.url) && (mode === 'all' || !l.icon || isFallbackIcon(l.icon) || noFile.has(l.icon)) && !(auto && (l.noIcon || isFallbackIcon(l.icon))));
 // Fetches icons for the links picked by mode ("missing" or "all"). ui(done, total) reports progress. Returns the counts, or null if one run is already going.
@@ -64,7 +66,7 @@ async function fetchIcons(mode, auto, ui) {
   const byHost = {}, queue = [...todo];
   const worker = async () => {
     while (queue.length && S.auth && !iconStop) {
-      const l = queue.shift(), hs = host(l.url);
+      const l = queue.shift(), hs = iconKey(l.url);
       byHost[hs] ||= fetchIcon(l.url).then(icon => ({ icon }), err => ({ err }));
       const r = await byHost[hs];
       await new Promise(go => setTimeout(go, 150));
