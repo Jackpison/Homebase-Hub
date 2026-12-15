@@ -122,9 +122,9 @@ try:
         def items(app):
             pg.goto(B + '/web/%s/' % app, wait_until='domcontentloaded'); until(lambda: pg.evaluate("document.querySelectorAll('[data-hub=item]').length > 0"), 10000); settle(pg)
             return pg.evaluate("[...document.querySelectorAll('[data-hub=item]')].map((e, i) => [+(e.dataset.hubOrder || 0), i, e.dataset.hubLabel]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2])")
-        want = {'links': ['Colors', 'Fetch Icons', 'Import and Export', 'Links Settings'], 'info': ['Export', 'Info Settings'],
-                'tasks': ['Add Task', 'Spreadsheet (CSV)', 'Calendar File (.ics)', 'Print or PDF', 'Tasks Settings'],
-                'cards': ['Add Card', 'Holders', 'Banks', 'PDF (print)', 'Excel Spreadsheet', 'Cards Settings']}
+        want = {'links': ['Colors', 'Fetch Icons', 'Import and Export', 'Links Settings'], 'info': ['PDF or Text', 'Info Settings'],
+                'tasks': ['Add Task', 'Spreadsheet (CSV)', 'Calendar File (.ics)', 'PDF', 'Tasks Settings'],
+                'cards': ['Add Card', 'Holders', 'Banks', 'PDF', 'Excel (.xlsx)', 'Cards Settings']}
         got = {k: items(k) for k in want}
         check('P10 the pencil menus: Links (Colors, Fetch Icons, Import Bookmarks, Links Settings), Info, Tasks and Cards name their own settings', got == want, got)
         pg.goto(B + '/web/cards/', wait_until='domcontentloaded'); pg.evaluate("localStorage.removeItem('cards-view'); localStorage.removeItem('cards-fold')")
@@ -209,8 +209,8 @@ try:
         hp.evaluate("document.getElementById('editBtn').click()"); hp.wait_for_selector('#ix-ebar:not([hidden])', timeout=10000)
         pill = hp.evaluate("[...document.querySelectorAll('#ix-ebar .ix-eb')].map(b => b.getAttribute('aria-label'))")
         menu = hp.evaluate("[...document.querySelectorAll('[data-hub=item][data-hub-main]')].map(e => e.dataset.hubLabel)")
-        check('P36 editing shows the shared edit bar: Background, Widgets, Home Settings and Done (no Log Out); the menu offers only Home Settings for this page',
-              pill == ['Background', 'Widgets', 'Home Settings', 'Done'] and menu == ['Home Settings'] and not hp.evaluate("!!document.getElementById('logoutBtn')"), (pill, menu))
+        check('P36 editing shows the shared edit bar: Background, Widgets, Import and Export, Home Settings and Done (no Log Out); the menu offers only Home Settings for this page',
+              pill == ['Background', 'Widgets', 'Import and Export', 'Home Settings', 'Done'] and menu == ['Home Settings'] and not hp.evaluate("!!document.getElementById('logoutBtn')"), (pill, menu))
         hp.click('#ix-ebar [data-tip="Home Settings"]'); hp.wait_for_selector('#settingsSheet[open]', timeout=5000)
         hs = hp.evaluate("[!!document.querySelector('#settingsSheet #sHomeBar'), document.querySelector('#settingsSheet').textContent.includes('Show the Bar on the Home Page'), !document.querySelector('#settingsSheet #wStyle')]")
         check('P37 Home Settings has Show the Bar on the Home Page, and the widgets are no longer in it', hs == [True, True, True], hs)
@@ -503,8 +503,8 @@ try:
             ep.click('#ix-bar [data-ix=account]'); until(lambda: ep.evaluate("!!document.querySelector('#ix-pop')"), 3000)
             return ep.evaluate("[...document.querySelectorAll('#ix-pop .ix-pl')].map(x => x.textContent)")
         def ebar(): return ep.evaluate("(() => { const e = document.getElementById('ix-ebar'); return e && !e.hidden ? [...e.querySelectorAll('.ix-eb')].map(b => b.getAttribute('aria-label')) : null })()")
-        want = {'links': ['Colors', 'Fetch Icons', 'Import and Export', 'Links Settings', 'Done'], 'info': ['Export', 'Info Settings', 'Done'],
-                'cards': ['Add Card', 'Holders', 'Banks', 'Export', 'Cards Settings', 'Done'], 'tasks': ['Add Task', 'Export', 'Tasks Settings', 'Done']}
+        want = {'links': ['Colors', 'Fetch Icons', 'Import and Export', 'Links Settings', 'Done'], 'info': ['Import and Export', 'Info Settings', 'Done'],
+                'cards': ['Add Card', 'Holders', 'Banks', 'Import and Export', 'Cards Settings', 'Done'], 'tasks': ['Add Task', 'Import and Export', 'Tasks Settings', 'Done']}
         menus, bars, old, done = {}, {}, {}, {}
         for app in want:
             menus[app] = emenu(app)
@@ -539,12 +539,23 @@ try:
         emenu('tasks'); ep.click('#ix-pop button'); until(lambda: ebar() is not None, 5000)
         other = ep.evaluate("document.getElementById('ix-ebar').className"); ep.click('#ix-ebar [data-ix-done]')
         emenu('cards'); ep.click('#ix-pop button'); until(lambda: ebar() is not None, 5000)
-        ep.click('#ix-ebar [data-tip="Export"]'); until(lambda: ep.evaluate("!!document.querySelector('#ix-pop')"), 3000)
-        exp = ep.evaluate("[...document.querySelectorAll('#ix-pop .ix-pl')].map(x => x.textContent)"); ep.keyboard.press('Escape'); ep.click('#ix-ebar [data-ix-done]')
+        ep.click('#ix-ebar [data-tip="Import and Export"]'); until(lambda: ep.evaluate("!!document.querySelector('#ix-io[open]')"), 3000)
+        exp = ep.evaluate("[...document.querySelectorAll('#ix-io [data-io=x]')].map(b => b.closest('.ix-srow').querySelector('span:not(.ix-rt)').firstChild.textContent)")
+        ioparts = ep.evaluate("[...document.querySelectorAll('#ix-io .ix-sb h4')].map(h => h.textContent)")
+        with ep.expect_download(timeout=15000) as dl:
+            ep.click('#ix-io [data-io=x][data-i="1"]')
+        xname = dl.value.suggested_filename
+        ioclosed = ep.evaluate("!document.querySelector('#ix-io[open]')")
+        ep.click('#ix-ebar [data-tip="Import and Export"]'); until(lambda: ep.evaluate("!!document.querySelector('#ix-io[open]')"), 3000)
+        ep.click('#ix-io [data-io=bk]'); ep.wait_for_url('**/web/settings/**', timeout=15000); until(lambda: ep.evaluate("!!document.getElementById('ix-bksum') && !!document.querySelector('[data-part]')"), 15000)
+        only = ep.evaluate("[[...document.querySelectorAll('[data-part]')].filter(c => c.checked).map(c => c.dataset.part), document.getElementById('ix-choose').open]")
+        check('P53b (1.84.14) Cards\' Import and Export window: Import, Export and Back Up; Excel downloads; Back Up Cards opens Backup & Restore with only Cards ticked',
+              ioparts == ['Import', 'Export', 'Back Up'] and xname.endswith('.xlsx') and ioclosed and only == [['cards'], True], (ioparts, xname, ioclosed, only))
+        ep.goto(B + '/web/cards/', wait_until='domcontentloaded'); until(lambda: ep.evaluate("!!(window.HUB && HUB.state().admin) && document.readyState === 'complete'"), 15000)
         ep.goto(B + '/web/settings/', wait_until='domcontentloaded'); until(lambda: ep.evaluate("!!(window.HUB && HUB.state().admin)"), 15000); settle(ep)
         nopen = ep.evaluate("!document.querySelector('[data-ix=edit]')")
-        check('P53 the choice is kept on the server (Links still shows names after a reload) and is per page (Tasks keeps icons); Cards\' Export opens its two exports; Settings has no pencil',
-              kept and other == '' and exp == ['PDF (print)', 'Excel Spreadsheet'] and nopen, (kept, other, exp, nopen))
+        check('P53 the choice is kept on the server (Links still shows names after a reload) and is per page (Tasks keeps icons); Cards\' Import and Export lists its two exports; Settings has no pencil',
+              kept and other == '' and exp == ['PDF', 'Excel (.xlsx)'] and nopen, (kept, other, exp, nopen))
         ectx.close()
         mctx2 = b.new_context(user_agent=UA, viewport={'width': 390, 'height': 780}); mctx2.add_cookies(cookies); mctx2.route('**/*', handle); mctx2.add_init_script(TRACK_REQUESTS)
         mp2 = mctx2.new_page(); mp2.goto(B + '/web/links/', wait_until='domcontentloaded'); until(lambda: mp2.evaluate("!!(window.HUB && HUB.state().admin) && document.readyState === 'complete'"), 15000); settle(mp2)
@@ -599,9 +610,9 @@ try:
         hctx.close()
         rows_ok = lambda r: ['Text Sizes', 'Edit Bar'] == [x[0] for x in r[1] if x[0] in ('Text Sizes', 'Edit Bar')] and [x[1] for x in r[1] if x[0] == 'Text Sizes'] == ['BUTTON'] and [x[1] for x in r[1] if x[0] == 'Edit Bar'] == ['DIV'] and [x[2] for x in r[1] if x[0] == 'Text Sizes'][0] == 'Change' and [x[3] for x in r[1] if x[0] == 'Text Sizes'][0] < 200
         frame_ok = lambda r: r[2] is True and r[3][-2:] == ['Cancel', 'Save Settings'] and r[4] in ('auto', 'scroll')
-        check('P58 Links and Info Settings: a Look section with Text Sizes (a small Change button) and Edit Bar as a row of buttons; each has Hide From Visitors; Tasks Settings: General, When the Page Opens, Look, Calendar Link and Privacy, with Edit Bar in Look; every Settings window has a close X, a scrolling body and Cancel / Save Settings',
+        check('P58 Links and Info Settings: a Look section with Text Sizes (a small Change button) and Edit Bar as a row of buttons; each has Hide From Visitors; Tasks Settings: General, Privacy and Look first (1.84.14), then When the Page Opens and the calendars, with Edit Bar in Look; every Settings window has a close X, a scrolling body and Cancel / Save Settings',
               rows_ok(ls_) and rows_ok(is_) and 'Look' in ls_[0] and 'Look' in is_[0] and any(x[0] == 'Hide From Visitors' for x in ls_[1]) and any(x[0] == 'Hide From Visitors' for x in is_[1])
-              and tl == ['General', 'When the Page Opens', 'Look', 'Calendar Link', 'Calendars You Follow', 'Privacy'] and lookhas and frame_ok(ls_) and frame_ok(is_) and frame_ok(ts_), (ls_, is_, ts_, tl, lookhas))
+              and tl == ['General', 'Privacy', 'Look', 'When the Page Opens', 'Calendar Link', 'Calendars You Follow'] and lookhas and frame_ok(ls_) and frame_ok(is_) and frame_ok(ts_), (ls_, is_, ts_, tl, lookhas))
         # P60-P62 (1.53.8): the login window; Cards Settings like Links and Info; the Banks window and its own icon
         lctx2 = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); lctx2.route('**/*', handle)
         lp2 = lctx2.new_page(); lp2.goto(B + '/web/links/', wait_until='domcontentloaded'); until(lambda: lp2.evaluate("!!(window.HUB && HUB.state().admin === false)"), 15000)
@@ -639,8 +650,8 @@ try:
         cp.click('#ix-ebar [data-tip="Holders"]'); until(lambda: cp.evaluate("document.getElementById('hdlg').open"), 5000); cp.focus('#hlist input')
         ring = cp.evaluate("(() => { const s = getComputedStyle(document.querySelector('#hlist input')); return [s.outlineStyle, s.borderColor] })()"); cp.click('#hcancel')
         cctx.close()
-        check('P61 Cards Settings looks like Links and Info: General (Page Title), Privacy (Hide From Visitors, locked on), then Look with Text Sizes, Edit Bar (buttons) and Column Order rows',
-              cs == [['General', 'Privacy', 'Look'], [['Page Title', 'INPUT'], ['Cards Tour', 'BUTTON'], ['Hide From Visitors', 'INPUT'], ['Text Sizes', 'BUTTON'], ['Edit Bar', 'DIV'], ['Column Order', 'BUTTON']]], cs)
+        check('P61 Cards Settings looks like Links and Info: General (Page Title), Privacy (Hide From Visitors, Always On since 1.84.14), then Look with Column Order, Text Sizes and Edit Bar (buttons)',
+              cs == [['General', 'Privacy', 'Look'], [['Page Title', 'INPUT'], ['Cards Tour', 'BUTTON'], ['Hide From Visitors', 'SPAN'], ['Column Order', 'BUTTON'], ['Text Sizes', 'BUTTON'], ['Edit Bar', 'DIV']]], cs)
         check('P62 Cards: Banks has its own icon (not Add Card\'s) and one window like Holders: every bank with its cards, a rename moves the cards, a link is kept, a wrong link is refused, Cancel changes nothing; a holder\'s name box gets a clean border, not a cut-off outline',
               idict.get('Banks') and idict.get('Banks') != idict.get('Add Card') and brows and all(x[1].endswith('card') or x[1].endswith('cards') for x in brows) and kept
               and badlink[0] and 'https://' in badlink[1] and 'Lakeside Bank' in renamed and old not in renamed and link and ring[0] == 'none' and not cerr, (icons, brows, kept, badlink, link, ring, cerr))

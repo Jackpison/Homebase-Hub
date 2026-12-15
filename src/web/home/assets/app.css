@@ -220,7 +220,8 @@ html[data-ix-bar][data-ix-nav="dock"] body[data-wstyle="dock"] .wpanel{bottom:ca
 .sheet-in{display:flex;flex-direction:column;width:100%;max-height:inherit;min-height:0}
 .sh{display:flex;align-items:center;justify-content:space-between;padding:20px 22px 8px}
 .sh h2{font-size:1.22rem;font-weight:620;letter-spacing:-.015em}
-.x{background:var(--s-bg2);border:0;width:32px;height:32px;border-radius:50%;cursor:pointer;color:var(--s-mute);font-size:13px}
+/* (1.84.14) the close X and the framed groups as in every other Settings window */
+.x{background:transparent;border:0;width:34px;height:34px;border-radius:10px;cursor:pointer;color:var(--s-mute);font-size:15px}
 .x:hover{color:var(--s-ink);background:var(--s-bg3)}
 .sb{padding:10px 22px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:16px;min-height:0;overscroll-behavior:contain}
 .sb section{display:flex;flex-direction:column;gap:10px}
@@ -266,7 +267,7 @@ html[data-ix-bar][data-ix-nav="dock"] body[data-wstyle="dock"] .wpanel{bottom:ca
 .seg button:disabled{opacity:.4;cursor:not-allowed}
 
 
-.group{background:var(--s-bg2);border-radius:16px;overflow:hidden}
+.group{background:var(--s-bg2);border:1px solid color-mix(in srgb,var(--s-ink) 9%,transparent);border-radius:14px;overflow:hidden}
 /* Background sheet tabs (1.74.1): Main, Animated, Sources, Uploads */
 .bgtabs{flex:none;display:flex;gap:2px;padding:4px;margin:0 22px 4px;background:var(--s-bg2);border-radius:14px;box-shadow:inset 0 0 0 1px var(--s-line,rgba(255,255,255,.08));overflow-x:auto;scrollbar-width:none}
 .bgtabs button{flex:1 0 auto;background:none;border:0;border-radius:10px;padding:8px 14px;transition:background .18s,color .18s,box-shadow .18s;cursor:pointer;font:inherit;font-size:.9rem;font-weight:500;color:var(--s-mute);white-space:nowrap}
@@ -411,8 +412,6 @@ body.onlyme{min-height:100dvh;display:grid;place-items:center;background:#111;co
 @media (max-width:480px){.g-row:not(.stack):has(>.ix-sgc,>.seg){flex-wrap:wrap}.g-row:not(.stack)>.ix-sgc,.g-row:not(.stack)>.seg{max-width:100%}}
 
 /* (1.68.4) Home Settings > Glass now only points to Settings > Appearance > Glass */
-.g-note{margin:0;padding:12px 14px;font-size:13.5px;line-height:1.5;opacity:.85}
-.g-note a{color:inherit;font-weight:600;text-decoration:underline}
 
 /* (1.69.0) Home Tour: a glass card at the bottom (the Stepper, shell.js); the part it talks about gets a ring */
 .hl-tour{position:fixed;z-index:2147483005;left:50%;bottom:max(110px,calc(env(safe-area-inset-bottom) + 96px));transform:translateX(-50%);width:min(420px,calc(100% - 32px));color:#fff}

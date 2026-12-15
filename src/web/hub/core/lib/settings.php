@@ -171,11 +171,12 @@ function hub_glass_ranges(): array {
             'tone' => [0, 2], 'rim' => [0, 100], 'shadow' => [0, 80], 'solid' => [0, 1], 'photo' => [0, 1],
             'wpop' => [0, 1], 'wdrawer' => [0, 1], 'wsearch' => [0, 1], 'wwin' => [0, 1]];
 }
-/* (1.83.3, 1.84.5) Appearance > Look: how buttons (btn), effects (fx), sliders (rng), the focus ring (foc), switches (sw), fields (fld), corners (cor), density (den, 0 to 2) and motion (mot, 0 or 1) look. Each is a whole number from 0 to its top; 0 is the built-in look and is not stored. */
+/* (1.83.3, 1.84.5) Appearance > Look: how buttons (btn), effects (fx), sliders (rng), the focus ring (foc), switches (sw), fields (fld), corners (cor), density (den, 0 to 2) and motion (mot, 0 or 1) look.
+   (1.84.14) and the icons: their tile (ico, 0 to 4), shape (ics, 0 to 2) and line (icw, 0 to 2). Each is a whole number from 0 to its top; 0 is the built-in look and is not stored. */
 function hub_clean_ui($in): array {
     $o = [];
     if (!is_array($in)) return $o;
-    foreach (['btn' => 4, 'fx' => 4, 'rng' => 4, 'foc' => 4, 'sw' => 4, 'fld' => 4, 'cor' => 3, 'den' => 2, 'mot' => 1] as $k => $top) {
+    foreach (['btn' => 4, 'fx' => 4, 'rng' => 4, 'foc' => 4, 'sw' => 4, 'fld' => 4, 'cor' => 3, 'den' => 2, 'mot' => 1, 'ico' => 4, 'ics' => 2, 'icw' => 2] as $k => $top) {
         $v = $in[$k] ?? 0;
         if (is_string($v) && preg_match('/^[0-9]$/', $v)) $v = (int)$v;
         if (is_int($v) && $v >= 1 && $v <= $top) $o[$k] = $v;

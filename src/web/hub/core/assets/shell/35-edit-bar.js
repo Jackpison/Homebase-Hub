@@ -7,9 +7,11 @@
   var editBarMode = function () { return S.editBar && S.editBar[APP] === 'text' ? 'text' : 'icons'; };
   var ebarKey = '', ebarEnts = [], ebarWas = false;
   function barEntries() {
-    var all = hubItems(), out = [], groups = {};
+    var all = hubItems(), out = [], groups = {}, io = 0;
     all.filter(function (it) { return !it.main; }).concat(all.filter(function (it) { return it.main; })).forEach(function (it) {
       var run = function () { it.el.click(); };
+      if (it.main && ioHas() && !io) io = out.push({ label: 'Import and Export', icon: ICON.up, run: ioOpen });   // (1.84.14) a page without exports (Files, Home) gets it before its Settings
+      if (it.group === 'Export' && IO[APP]) { if (!io) io = out.push({ label: 'Import and Export', icon: ICON.up, run: ioOpen }); return; }   // (1.84.14) the exports fold into one window
       if (!it.group) { out.push({ label: it.label, icon: it.icon, run: run }); return; }
       var g = groups[it.group];
       if (!g) { g = groups[it.group] = { label: it.group, icon: it.icon, sub: [] }; g.run = function (btn) { popMenu(btn, g.sub); }; out.push(g); }

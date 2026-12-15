@@ -1057,3 +1057,14 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-help .ix-ec .ix-ec-i svg{width:22px;height:22px;stroke:currentColor;filter:none}
 #ix-page .ix-help .ix-ec .ix-ec-t{font-size:15.5px}
 #ix-page .ix-help .ix-ec .ix-ec-d{font-size:13.5px}
+
+/* (1.84.14) Backup & Restore in the same plain pattern: a section's one line under its heading, one Choose What to Include (the button) */
+#ix-page .ix-sectd{margin:-4px 0 12px;font-size:13px;line-height:1.5;color:var(--ix-mu);max-width:var(--ix-cw)}
+#ix-page .ix-sectd code{font-size:12px}
+#ix-page #ix-choose>summary{display:none}
+#ix-page #ix-choose[open]{margin-top:-4px}
+#ix-page .ix-autob #ix-cloud .ix-ec{padding:12px 18px}
+#ix-page .ix-autob #ix-cloud .ix-ec-i{width:36px;height:36px;border-radius:11px}
+#ix-page .ix-autob #ix-cloud .ix-ec-i svg{width:19px;height:19px}
+#ix-page .ix-autob #ix-cloud .ix-ec-t{font-size:16px}
+#ix-page .ix-autob #ix-cloud .ix-clx{font-size:14px;padding:8px 16px}

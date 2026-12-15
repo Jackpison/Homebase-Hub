@@ -163,7 +163,7 @@ if (!empty($site['private']) && !hub_admin()) {
 
 
 
-<dialog class="sheet" id="settingsSheet">
+<dialog class="sheet ix-pset" id="settingsSheet">
   <div class="sheet-in">
     <header class="sh"><h2>Home Settings</h2><button type="button" class="x" data-close aria-label="Close">✕</button></header>
     <div class="sb">
@@ -184,17 +184,15 @@ if (!empty($site['private']) && !hub_admin()) {
         </div>
       </section>
       <section>
-        <h3>Bar</h3>
+        <h3>Look</h3>
         <div class="group">
           <label class="g-row"><span class="g-label">Show the Bar on the Home Page<small>Off keeps Home clean. A corner button opens the menu.</small></span>
             <input type="checkbox" class="switch" id="sHomeBar"></label>
+          <div class="g-row" data-rt="glass"><span class="g-label">Glass<small>The widgets use the same glass as the bar.</small></span>
+            <a class="btn" href="../settings/#glass">Change</a></div>
           <label class="g-row"><span class="g-label">Edit Bar<small>Icons Only shows each name on hover.</small></span>
             <select id="sEditBar" data-ix-editbar><option value="icons">Icons Only</option><option value="text">Icons and Text</option></select></label>
         </div>
-      </section>
-      <section>
-        <h3>Glass</h3>
-        <div class="group"><p class="g-note">The widgets use the same glass as the bar: set it in <a href="../settings/#glass">Settings › Appearance › Glass</a>.</p></div>
       </section>
     </div>
     <footer class="sf"><span></span><div class="sf-r">

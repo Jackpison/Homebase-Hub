@@ -184,7 +184,7 @@
       status +
       '<div class="ix-row">' + (set ? '<button type="button" class="ix-btn" id="ix-cledit" aria-expanded="false">Edit</button>' : '') + '<button type="button" class="ix-btn" id="ix-cltest">Test Connection</button><button type="button" class="ix-btn" id="ix-clnow">' + svg(ICON.box) + 'Back Up Now</button><button type="button" class="ix-btn" id="ix-clrestore">Restore From Cloud</button>' + (set ? '<button type="button" data-hold class="ix-btn danger" id="ix-clclear" title="Hold to disconnect">Hold to Disconnect</button>' : '') + '</div>' +
       '<p class="ix-note" id="ix-clmsg" aria-live="polite"></p><div id="ix-cllist"></div>',
-      '<button type="button" class="ix-btn ix-clx" id="ix-clexp" aria-expanded="' + (clOpen ? 'true' : 'false') + '" aria-controls="ix-cloud">' + (clOpen ? 'Collapse' : 'Expand') + '</button>') + '</div>';
+      '<button type="button" class="ix-btn ix-clx" id="ix-clexp" aria-expanded="' + (clOpen ? 'true' : 'false') + '" aria-controls="ix-cloud">' + (clOpen ? 'Close' : set ? 'Details' : 'Set Up') + '</button>') + '</div>';
   }
   function wireCloud(p, c) {
     var box = p.querySelector('#ix-cloud'); if (!box) return;
@@ -196,7 +196,7 @@
         region: q('#ix-clregion').value.trim(), bucket: q('#ix-clbucket').value.trim(), dir: q('#ix-cldir').value.trim(), every: +q('#ix-clevery').value, keep: +q('#ix-clkeep').value, on: q('#ix-clon').checked };
     };
     var ex = q('#ix-clexp'), ed = q('#ix-cledit');
-    ex.onclick = function () { clOpen = !box.classList.contains('open'); box.classList.toggle('open', clOpen); ex.setAttribute('aria-expanded', clOpen ? 'true' : 'false'); ex.textContent = clOpen ? 'Collapse' : 'Expand'; };
+    ex.onclick = function () { clOpen = !box.classList.contains('open'); box.classList.toggle('open', clOpen); ex.setAttribute('aria-expanded', clOpen ? 'true' : 'false'); ex.textContent = clOpen ? 'Close' : (c.url && c.user && c.hasPass) ? 'Details' : 'Set Up'; };
     if (ed) ed.onclick = function () { var f = q('#ix-clform'), on = f.hidden; f.hidden = !on; ed.setAttribute('aria-expanded', on ? 'true' : 'false'); ed.textContent = on ? 'Close' : 'Edit'; };
     var busy = function (b, t, on) { b.disabled = on; if (on) { b.dataset.t = b.textContent; b.textContent = t; } else if (b.dataset.t) b.textContent = b.dataset.t; };
     q('#ix-cltype').onchange = function () {
@@ -281,9 +281,10 @@
               (tabs ? '<button type="button" class="ix-linkbtn" data-tabsbtn="' + k + '">Choose tabs (' + tabs.length + ')</button><div class="ix-tabs" data-tabs="' + k + '" hidden>' + tabs.map(function (t) {
                 return '<label><input type="checkbox" value="' + esc(t.id) + '" checked>' + esc(t.name || 'Tab') + (t.enc ? ' 🔒' : t.private ? ' (private)' : '') + '</label>'; }).join('') + '</div>' : '') + '</div>';
           }).join('') + '</div></details></details>' +
-        '<div class="ix-sect">Automatic Backups</div><div class="ix-autob">' +
-        '<div class="ix-rcl">' + rowCard({ ic: ICON.clock, title: 'Remind Me to Back Up', desc: due ? 'A backup is due.' : every ? 'Not due yet.' : 'No reminders. Pick how often you want one.',
-          act: '<select id="ix-every" aria-label="Remind me every">' + [0, 1, 3, 7, 14, 30].map(function (d) { return '<option value="' + d + '"' + (every === d ? ' selected' : '') + '>' + (d ? 'Every ' + d + (d > 1 ? ' Days' : ' Day') : 'Never') + '</option>'; }).join('') + '</select>' }) + '</div>' +
+        '<div class="ix-sect">Automatic Backups</div><p class="ix-sectd">Keep copies somewhere other than this server. Moving the site? Copy the whole folder: your data is in <code>site-data</code>.</p><div class="ix-autob">' +
+        // (1.84.14) the reminder is the same card as Telegram and Cloud below it
+        '<div id="ix-remind">' + ecCard(every ? 'good ix-row1' : 'ix-row1', ICON.clock, 'Remind Me to Back Up', due ? 'A backup is due.' : every ? 'Not due yet. The bell and the bar show it when it is.' : 'No reminders. Pick how often you want one.',
+          '<select id="ix-every" class="ix-sel" aria-label="Remind me every">' + [0, 1, 3, 7, 14, 30].map(function (d) { return '<option value="' + d + '"' + (every === d ? ' selected' : '') + '>' + (d ? 'Every ' + d + (d > 1 ? ' Days' : ' Day') : 'Never') + '</option>'; }).join('') + '</select>') + '</div>' +
         // (1.70.0) moved here from Telegram > Backups
         '<div id="ix-tgbk">' + ecCard(tgOn && n.bkEvery ? 'good ix-row1' : 'ix-row1', ICON.send, 'Send Backups to Telegram', 'The whole site as one file, sent to your Telegram chat at your daily message hour. ' +
             (enc.set ? 'Locked like the files you download.' : 'Not locked: anyone who gets into your Telegram could open it.') +
@@ -292,10 +293,10 @@
             '<button type="button" class="ix-btn" id="ix-tgbknow">' + svg(ICON.send) + 'Send Backup Now</button>'
             : '<button type="button" class="ix-btn pri" id="ix-tgsetup">Set Up Telegram</button>') + '</div>' +
         cloudCard(cl, enc) + '</div>' +
-        '<p class="ix-note">Keep backup files somewhere other than this server.</p>' +
         '<details class="ix-acc"><summary><span>Restore</span><small>Bring everything back from a backup file.</small></summary><div class="ix-accb">' +
+          tabHead(ICON.upload, 'Restore', 'Bring your pages and settings back from a backup file. What is there now is kept as an earlier version first.') +
           '<div id="ix-rst"></div>' +
-          '<h3 class="ix-h3" id="ix-vacc">Earlier Versions</h3><p>' + (j.versions.length ? j.versions.length + ' saved' + (newest ? ', newest ' + esc(ago(newest)) : '') : 'None yet') + '. Up to 40 per page, one every 10 minutes, kept automatically while you edit. Restoring keeps a copy first.</p>' +
+          '<div class="ix-sect" id="ix-vacc">Earlier Versions</div><p class="ix-sectd">' + (j.versions.length ? j.versions.length + ' saved' + (newest ? ', newest ' + esc(ago(newest)) : '') : 'None yet') + '. Up to 40 per page, one every 10 minutes, kept automatically while you edit. Restoring keeps a copy first.</p>' +
           '<div class="ix-row" id="ix-vf" style="margin-bottom:6px">' + seg('vf', [['all', 'All']].concat(['links', 'info', 'cards', 'tasks', 'home'].map(function (k) {
             var c = j.versions.filter(function (v) { return v.app === k; }).length; return [k, NAMES[k] + (c ? ' ' + c : '')]; })), 'all') + '</div><div id="ix-vl"></div></div></details>' +
         '<details class="ix-acc" id="ix-xacc"><summary><span>Export</span><small>Spreadsheets, JSON, and bookmarks for other browsers</small></summary><div class="ix-accb">' +
@@ -316,8 +317,8 @@
           '<label class="ix-drop" id="ix-imdrop"><input type="file" id="ix-imfile" multiple accept=".ics,.csv,.json,.zip,.md,.markdown,.txt,.html,.htm"><b>Choose a File</b><span>or drop it here. A .zip from Google Takeout or Notion is read as a whole.</span></label>' +
           '<div id="ix-imres" aria-live="polite"></div></div></details>' +
         '<details class="ix-acc ix-danger" id="ix-reset"><summary><span>Start Over</span><small>Erase all data and settings, like a new site</small></summary><div class="ix-accb">' +
-          '<div id="ix-rsst"></div></div></details>' +
-        '<p class="ix-note">Moving the site? Copy the whole folder: your data is in <code>site-data</code>.</p>';
+          tabHead(ICON.warn, 'Start Over', 'Erase everything and begin again, like a new site. Three steps, and a backup comes first.') +
+          '<div id="ix-rsst"></div></div></details>';
       wireCloud(p, cl);
       bindImport(p);   // (1.72.0) the Import tab, once it is drawn
       var chb = p.querySelector('#ix-chbtn'), chd = p.querySelector('#ix-choose');
@@ -379,6 +380,13 @@
       var syncGrp = function () { p.querySelectorAll('[data-grp]').forEach(function (g) { var cs = GRP[g.dataset.grp].map(function (k) { return p.querySelector('[data-part="' + k + '"]'); }).filter(Boolean); g.checked = cs.length > 0 && cs.every(function (c) { return c.checked; }); }); };
       p.querySelectorAll('[data-grp]').forEach(function (g) { g.onchange = function () { var on = g.checked; GRP[g.dataset.grp].forEach(function (k) { var c = p.querySelector('[data-part="' + k + '"]'); if (c) { c.checked = on; c.dispatchEvent(new Event('change')); } }); }; });
       p.querySelectorAll('[data-part]').forEach(function (c) { c.addEventListener('change', function () { bkSum(); syncGrp(); }); }); bkSum(); syncGrp();
+      // (1.84.14) Back Up This Page (a page's Import and Export window): only that page is ticked, and the choice is open to see
+      var only = ''; try { only = sessionStorage.getItem('ix-bkonly') || ''; sessionStorage.removeItem('ix-bkonly'); } catch (e) {}
+      if (only && p.querySelector('[data-part="' + only + '"]')) {
+        p.querySelectorAll('[data-part]').forEach(function (c) { var w = c.dataset.part === only; if (c.checked !== w) { c.checked = w; c.dispatchEvent(new Event('change')); } });
+        chd.open = true; chb.setAttribute('aria-expanded', 'true'); var obo = p.querySelector('.ix-onebyone'); if (obo) obo.open = true;
+        toast('Only ' + NAMES[only] + ' is picked. Press Download Backup.');
+      }
       [['ix-bkall', true], ['ix-bknone', false]].forEach(function (x) { var a = p.querySelector('#' + x[0]); if (a) a.onclick = function (e) { e.preventDefault(); p.querySelectorAll('[data-part]').forEach(function (c) { c.checked = x[1]; c.dispatchEvent(new Event('change')); }); }; });
       p.querySelector('#ix-exp').onclick = function () {
         var q = [], extra = '';

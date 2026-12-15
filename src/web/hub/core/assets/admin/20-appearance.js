@@ -9,8 +9,10 @@
     foc: '<button type="button" class="ix-btn ix-eg-foc" tabindex="-1">Tab lands here</button>',
     cor: '<span class="ix-eg-box">A card</span>',
     den: '<span class="ix-eg-rows"><span class="ix-tg"><span>Row one</span></span><span class="ix-tg"><span>Row two</span></span></span>',
-    mot: '<span class="ix-eg-trk"><span class="ix-eg-dot"></span></span>'
+    mot: '<span class="ix-eg-trk"><span class="ix-eg-dot"></span></span>',
+    ico: '<span class="ix-eg-ic"><span class="ix-rt" style="--c:#3b82f6"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><span class="ix-rt" style="--c:#22c55e"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></span><span class="ix-rt" style="--c:#a855f7"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"/></svg></span></span>'
   };
+  EG.ics = EG.ico; EG.icw = EG.ico;
   function uiRows(list) {
     return list.map(function (r) {
       return '<div class="ix-tg"><span>' + r[1] + '<small>' + r[2] + '</small></span><span class="ix-eg" aria-hidden="true">' + (EG[r[0]] || '') + '</span><select class="ix-sel" data-ui="' + r[0] + '" aria-label="' + r[1] + '">' + r[3].map(function (o) {
@@ -35,6 +37,12 @@
         ['fld', 'Fields', 'Text boxes and lists in Settings and windows', [['0', 'Classic'], ['1', 'Outline'], ['2', 'Filled'], ['3', 'Underline'], ['4', 'Pill']]],
         ['rng', 'Sliders', 'The track and the handle', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Chunky'], ['3', 'Square'], ['4', 'Glow']]],
         ['foc', 'Focus Ring', 'The outline that follows the keyboard', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold'], ['3', 'Glow'], ['4', 'Double']]]]) +
+      // (1.84.14) one icon look for every page: the tiles in the bar, the Settings menu and cards, and every settings window
+      '<h3>Icons</h3><p>The small icon tiles in the bar, in Settings and in every settings window.</p>' +
+      uiRows([
+        ['ico', 'Tile', 'What is behind each icon', [['0', 'Color'], ['1', 'Soft'], ['2', 'Outline'], ['3', 'One Color'], ['4', 'No Tile']]],
+        ['ics', 'Shape', 'The shape of the tile', [['0', 'Rounded'], ['1', 'Circle'], ['2', 'Square']]],
+        ['icw', 'Line', 'How thick the icons are drawn', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold']]]]) +
       '<h3>Shape, Spacing and Motion</h3><p>Roundness, room and motion on every page.</p>' +
       uiRows([
         ['cor', 'Corners', 'Windows, cards and fields', [['0', 'Classic'], ['1', 'Sharp'], ['2', 'Rounder'], ['3', 'Roundest']]],

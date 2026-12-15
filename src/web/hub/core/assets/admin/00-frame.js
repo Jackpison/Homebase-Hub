@@ -307,7 +307,7 @@
   var CARDIFY = { general: 1, look: 1, glass: 1, colors: 1 };
   var OFFL = function () { return K.offline(); };
   var CARD_ICON = { 'offline reading': ICON.box, 'install on your phone': ICON.down, 'keyboard shortcuts': ICON.keyboard, 'text sizes': ICON.type, 'site name': ICON.edit, 'site at a glance': ICON.pulse, 'site logo': ICON.image, 'time zone': ICON.clock, 'site address': ICON.site, 'font': ICON.type, 'theme': ICON.palette, 'buttons and controls': ICON.filter, 'shape, spacing and motion': ICON.card, 'live preview': ICON.eye, 'menu bar': ICON.menu, 'page': ICON.pages, 'text': ICON.type, 'different colors per page': ICON.grid, 'overview': ICON.pulse, 'accent color': ICON.palette,
-    'navigation style': ICON.menu, 'tabs': ICON.pages, 'glass': ICON.sparkle, 'quick picks': ICON.palette, 'fine-tune': ICON.gear, 'liquid': ICON.sparkle, 'where': ICON.grid };
+    'navigation style': ICON.menu, 'tabs': ICON.pages, 'icons': ICON.grid, 'glass': ICON.sparkle, 'quick picks': ICON.palette, 'fine-tune': ICON.gear, 'liquid': ICON.sparkle, 'where': ICON.grid };
   function cardify(pc) {
     if (!pc || !pc.querySelector(':scope > h3')) return;
     var groups = [], cur = null;

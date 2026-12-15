@@ -185,7 +185,7 @@ try:
         check('S10f Logs > Activity > Clear asks for the website password, a wrong one clears nothing, the right one leaves one "Activity Cleared" line (1.79.0)', wrong and gone, (wrong, gone))
         ok = at('#nav', tabs + " === 'Look|Colors|Presets|Glass' && !!document.querySelector('#ix-pc #ix-tabl .ix-pgr') && !!document.querySelector('#ix-pc .ix-navpick')")
         cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent)")
-        check('S11 Appearance > Look holds the everyday choices (Theme, Font, Text Sizes), then the bar (Navigation Style with the two bar switches, the Tabs list), then the finer details (Buttons and Controls, Shape Spacing and Motion, Live Preview) (1.84.12)', ok and cards == ['Theme', 'Font', 'Text Sizes', 'Navigation Style', 'Tabs', 'Buttons and Controls', 'Shape, Spacing and Motion', 'Live Preview'] and pg.evaluate("!!document.querySelector('#ix-hb') && !!document.querySelector('#ix-bh')"), (pg.evaluate(tabs), cards))
+        check('S11 Appearance > Look holds the everyday choices (Theme, Font, Text Sizes), then the bar (Navigation Style with the two bar switches, the Tabs list), then the finer details (Buttons and Controls, Shape Spacing and Motion, Live Preview) (1.84.12)', ok and cards == ['Theme', 'Font', 'Text Sizes', 'Navigation Style', 'Tabs', 'Buttons and Controls', 'Icons', 'Shape, Spacing and Motion', 'Live Preview'] and pg.evaluate("!!document.querySelector('#ix-hb') && !!document.querySelector('#ix-bh')"), (pg.evaluate(tabs), cards))
         def setui(k, v): pg.select_option('#ix-pc select[data-ui=%s]' % k, v)   # (1.84.8) the Look choices are lists
         # (1.83.3) Buttons, Effects and Sliders: five choices each; a choice shows on the page at once, the first choice is the built-in look
         five = pg.evaluate("['btn', 'fx', 'rng'].map(k => document.querySelectorAll('#ix-pc select[data-ui=' + k + '] option').length)")
@@ -212,11 +212,24 @@ try:
         # (1.84.9) every Look row has a small live sample in the middle (on a screen wide enough for it); a sample shows the current choice and the Motion dot stops with Always Reduce
         eg = pg.evaluate("[...document.querySelectorAll('#ix-pc select[data-ui]')].map(s => { const e = s.closest('.ix-tg').querySelector('.ix-eg'); return !!e && e.children.length > 0 && getComputedStyle(e).display !== 'none'; })")
         setui('mot', '1'); dot0 = pg.evaluate("getComputedStyle(document.querySelector('#ix-pc .ix-eg-dot')).animationIterationCount"); setui('mot', '0')
-        check('S11y (1.84.9) Look: each of the nine rows has a live sample between its name and its list; the Motion sample stops moving with Always Reduce', len(eg) == 9 and all(eg) and dot0 == '1', (eg, dot0))
+        check('S11y (1.84.9) Look: each of the twelve rows (three for Icons since 1.84.14) has a live sample between its name and its list; the Motion sample stops moving with Always Reduce', len(eg) == 12 and all(eg) and dot0 == '1', (eg, dot0))
+        # (1.84.14) Look > Icons: Tile (5), Shape (3) and Line (3); a choice shows at once on every icon tile (the Settings menu, the bar, the sample), the first choice removes it
+        ic3 = pg.evaluate("['ico', 'ics', 'icw'].map(k => document.querySelectorAll('#ix-pc select[data-ui=' + k + '] option').length)")
+        tilebg = "(() => { const t = document.querySelector('#ix-page .ix-snav .ix-sti'), b = document.querySelector('#ix-bar .ix-pt'), e = document.querySelector('#ix-pc .ix-eg-ic .ix-rt'); return [getComputedStyle(t).backgroundImage !== 'none', getComputedStyle(b).backgroundImage !== 'none', getComputedStyle(e).backgroundImage !== 'none', getComputedStyle(t).borderTopLeftRadius, getComputedStyle(e.querySelector('svg')).strokeWidth]; })()"
+        before = pg.evaluate(tilebg)
+        setui('ico', '2'); setui('ics', '1'); setui('icw', '2')
+        shown3 = pg.evaluate("[document.documentElement.dataset.ixIco, document.documentElement.dataset.ixIcs, document.documentElement.dataset.ixIcw]")
+        after = pg.evaluate(tilebg)
+        outline = pg.evaluate("getComputedStyle(document.querySelector('#ix-page .ix-snav .ix-sti')).boxShadow")
+        for seg_ in ('ico', 'ics', 'icw'): setui(seg_, '0')
+        back3 = pg.evaluate("[document.documentElement.dataset.ixIco, document.documentElement.dataset.ixIcs, document.documentElement.dataset.ixIcw]")
+        again = pg.evaluate(tilebg)
+        check('S11z (1.84.14) Look > Icons: Tile, Shape and Line (5, 3 and 3 choices); Outline, Circle and Bold show at once on the Settings menu, the bar and the sample (no colour fill, round, a thicker line) and Color, Rounded and Classic bring the built-in look back',
+              ic3 == [5, 3, 3] and before[:3] == [True, True, True] and shown3 == ['2', '1', '2'] and after[:3] == [False, False, False] and after[3] == '50%' and after[4] == '2.7px' and 'inset' in outline and back3 == [None] * 3 and again == before, (ic3, before, shown3, after, outline, back3, again))
         ok = at('#look', "!!document.querySelector('#ix-font')")
         cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent)")
         check('S13 Look shows the bar too; the accent and the glass switch are on their own tabs',
-              ok and cards == ['Theme', 'Font', 'Text Sizes', 'Navigation Style', 'Tabs', 'Buttons and Controls', 'Shape, Spacing and Motion', 'Live Preview'] and pg.evaluate("!!document.querySelector('#ix-pc .ix-navpick') && !document.querySelector('#ix-glass, #ix-pc .ix-apk, #ix-look')"), cards)
+              ok and cards == ['Theme', 'Font', 'Text Sizes', 'Navigation Style', 'Tabs', 'Buttons and Controls', 'Icons', 'Shape, Spacing and Motion', 'Live Preview'] and pg.evaluate("!!document.querySelector('#ix-pc .ix-navpick') && !document.querySelector('#ix-glass, #ix-pc .ix-apk, #ix-look')"), cards)
         pg.click('#ix-pc [data-ts="cards"]'); wait_js(pg, "!!document.querySelector('#ix-dlg.open #ix-tzs')", 5000)
         tsz = pg.evaluate("[document.querySelector('#ix-dlg.open h2').textContent, document.querySelectorAll('#ix-dlg.open input[type=range]').length, !!document.querySelector('#ix-dlg.open .ix-tss-cards')]")
         pg.evaluate("(() => { const r = document.querySelector('#ix-dlg.open input[type=range]'); r.value = r.max; r.dispatchEvent(new Event('input')); })()")

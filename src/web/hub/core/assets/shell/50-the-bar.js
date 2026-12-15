@@ -81,7 +81,16 @@
     t.style.setProperty('--ix-ax', Math.round(r.left + r.width / 2 - left) + 'px');
     t.className = (below ? 'below' : '') + (bt.closest('#ix-ebar') ? ' eb' : '') + (hint ? ' hint' : '') + (hint && bt.getAttribute('data-hint-kind') ? ' k-' + bt.getAttribute('data-hint-kind') : '');
   }
-  ['mouseover', 'focusin'].forEach(function (k) { document.addEventListener(k, function (e) { tipShow(tipTarget(e.target)); }, true); });
+  /* (1.84.14) a window that opens puts the focus on its first field: no hint for that (it covered the next row every time a Settings window
+     opened). Tab inside a window still shows them. */
+  function intoWindow(e) {
+    var d = e.target.closest && e.target.closest('dialog[open]'), now = Date.now(); if (!d) return false;
+    var r = e.relatedTarget;
+    if (!(r && d.contains(r))) { d._ixIn = now; return true; }   // the focus came in from outside: the window just opened
+    // the window moves it on by itself right after, from its X or from itself to the first field
+    return now - (d._ixIn || 0) < 1500 && (r === d || !!r.closest('.ix-sx,.x,[data-close],.ix-sh,.dh,.sh'));
+  }
+  ['mouseover', 'focusin'].forEach(function (k) { document.addEventListener(k, function (e) { if (k === 'focusin' && intoWindow(e)) return; tipShow(tipTarget(e.target)); }, true); });
   ['mouseout', 'focusout'].forEach(function (k) { document.addEventListener(k, function (e) { var to = tipTarget(e.relatedTarget); if (!to || to !== tipTarget(e.target)) tipShow(to); }, true); });
   ['scroll', 'pointerdown', 'keydown'].forEach(function (k) { addEventListener(k, function (e) { if (k !== 'keydown' || e.key === 'Escape') tipShow(null); }, true); });
   function tipNames(root) { [].forEach.call(root.querySelectorAll('[title]'), function (b) { var t = b.getAttribute('title'); if (!b.hasAttribute('aria-label')) b.setAttribute('aria-label', t); b.setAttribute('data-tip', t); b.removeAttribute('title'); }); }   // the name stays for screen readers

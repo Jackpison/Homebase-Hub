@@ -199,7 +199,7 @@
     if (bhl === '0' || (bhl !== '1' && S.barHide === false)) { H.setAttribute('data-ix-nohide', ''); H.classList.remove('ix-hide', 'ix-scrolling'); } else H.removeAttribute('data-ix-nohide');
     // (1.83.3) Appearance > Look: Buttons, Effects and Sliders (0 = the built-in look = no attribute)
     var ui = (S.ui && typeof S.ui === 'object' && !Array.isArray(S.ui)) ? S.ui : {};
-    var top = { btn: 4, fx: 4, rng: 4, foc: 4, sw: 4, fld: 4, cor: 3, den: 2, mot: 1 }; Object.keys(top).forEach(function (k) { var v = ui[k] | 0; if (v >= 1 && v <= top[k]) H.setAttribute('data-ix-' + k, String(v)); else H.removeAttribute('data-ix-' + k); });
+    var top = { btn: 4, fx: 4, rng: 4, foc: 4, sw: 4, fld: 4, cor: 3, den: 2, mot: 1, ico: 4, ics: 2, icw: 2 }; Object.keys(top).forEach(function (k) { var v = ui[k] | 0; if (v >= 1 && v <= top[k]) H.setAttribute('data-ix-' + k, String(v)); else H.removeAttribute('data-ix-' + k); });
     if (S.barRound === false) H.setAttribute('data-ix-flat', ''); else H.removeAttribute('data-ix-flat');   // (1.79.10) Appearance > Rounded Bar
     var acc = (S.accentPg && S.accentPg[APP]) || S.accent || '#ffc21a';   // a page can have an accent of its own (Settings > Appearance > Colors)
     H.style.setProperty('--ix-accent', acc);
@@ -636,9 +636,11 @@
   var editBarMode = function () { return S.editBar && S.editBar[APP] === 'text' ? 'text' : 'icons'; };
   var ebarKey = '', ebarEnts = [], ebarWas = false;
   function barEntries() {
-    var all = hubItems(), out = [], groups = {};
+    var all = hubItems(), out = [], groups = {}, io = 0;
     all.filter(function (it) { return !it.main; }).concat(all.filter(function (it) { return it.main; })).forEach(function (it) {
       var run = function () { it.el.click(); };
+      if (it.main && ioHas() && !io) io = out.push({ label: 'Import and Export', icon: ICON.up, run: ioOpen });   // (1.84.14) a page without exports (Files, Home) gets it before its Settings
+      if (it.group === 'Export' && IO[APP]) { if (!io) io = out.push({ label: 'Import and Export', icon: ICON.up, run: ioOpen }); return; }   // (1.84.14) the exports fold into one window
       if (!it.group) { out.push({ label: it.label, icon: it.icon, run: run }); return; }
       var g = groups[it.group];
       if (!g) { g = groups[it.group] = { label: it.group, icon: it.icon, sub: [] }; g.run = function (btn) { popMenu(btn, g.sub); }; out.push(g); }
@@ -702,6 +704,61 @@
     }).catch(function () { toast('The Edit Bar choice could not be saved.'); });
   }, true);
 
+  /* ---------- 3c. (1.84.14) Import and Export: one window on every page ----------
+     A page's export items (data-hub-group="Export", each with a data-hub-desc) fold into one edit bar button, Import and Export. Its
+     window has the same three parts on every page: Import (what this page takes in: Settings › Backup & Restore › Import reads the
+     file, or the page's own way in), Export (one row per format), and Back Up (this page alone, and its earlier versions). Links keeps
+     its own Import and Export window, which has the bookmark steps. */
+  var IO = {
+    info: { imp: 'Google Keep, Notion or text notes, as a new tab.', ver: true },
+    cards: { imp: 'A spreadsheet of cards (CSV).', ver: true },
+    tasks: { imp: 'Todoist (CSV) or a calendar file (.ics).', ver: true },
+    files: { own: 'Upload' },
+    home: { ver: true }
+  };
+  var ioHas = function () { return !!IO[APP] && S.admin === true; };
+  var ioName = function () { var p = pageList().filter(function (x) { return x[0] === APP; })[0]; return p ? p[1] : 'This Page'; };
+  function ioGo(hash, only) {
+    try { if (only) sessionStorage.setItem('ix-bkonly', only); } catch (e) {}
+    location.href = ROOT + 'web/settings/#' + hash;
+  }
+  function ioOpen() {
+    var cfg = IO[APP] || {}, name = ioName(), d = document.getElementById('ix-io');
+    if (d) d.remove();
+    var exps = hubItems().filter(function (it) { return it.group === 'Export'; });
+    var row = function (rt, title, desc, btn, attr) {
+      return '<div class="ix-srow" data-rt="' + rt + '"><span>' + esc(title) + '<small>' + esc(desc) + '</small></span><button type="button" ' + attr + '>' + esc(btn) + '</button></div>';
+    };
+    var html = '<form method="dialog"><h3>Import and Export</h3>';
+    if (cfg.imp || cfg.own) {
+      html += '<h4>Import</h4>';
+      html += cfg.own ? row('upload files', 'Upload Files', 'From this device, or drop them on the page.', 'Upload', 'data-io="own"')
+        : row('import', 'Import From Another App', cfg.imp, 'Choose File', 'data-io="imp"');
+    }
+    if (exps.length) {
+      html += '<h4>Export</h4>';
+      exps.forEach(function (it, i) { html += row('export', it.label, it.el.getAttribute('data-hub-desc') || '', 'Download', 'data-io="x" data-i="' + i + '"'); });
+    }
+    html += '<h4>Back Up</h4>' + row('back up', 'Back Up ' + name, 'One file with only ' + name + ' in it.', 'Back Up', 'data-io="bk"');
+    if (cfg.ver) html += row('earlier versions', 'Earlier Versions', 'Copies kept while you edit. Bring one back.', 'Open', 'data-io="ver"');
+    html += '<div class="act"><button type="button" class="btn" data-close>Close</button></div></form>';
+    d = document.createElement('dialog'); d.id = 'ix-io'; d.className = 'ix-sdlg ix-pset'; d.innerHTML = html;
+    document.body.appendChild(d); sdlgBuild(d);
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b || !d.contains(b)) return;
+      var k = b.getAttribute('data-io');
+      if (b.hasAttribute('data-close')) { d.close(); return; }
+      if (!k) return;
+      d.close();
+      if (k === 'x') { var it = exps[+b.getAttribute('data-i')]; if (it) it.el.click(); }
+      else if (k === 'own') runItem(cfg.own);
+      else if (k === 'imp') ioGo('backup/import');
+      else if (k === 'bk') ioGo('backup/overview', APP);
+      else if (k === 'ver') ioGo('backup/restore');
+    });
+    d.addEventListener('close', function () { setTimeout(function () { d.remove(); }, 0); });
+    d.showModal();
+  }
   /* ---------- (1.61.0) buttons instead of a dropdown ----------
      <select data-ix-seg> with 2 or 3 options becomes one row of buttons (role radiogroup). The select stays, hidden, and is the
      truth: a click sets it and fires "change"; code that sets select.value is followed on the next change or when the window opens. */
@@ -773,7 +830,24 @@
     /* (1.79.3) the two tab privacy rows: one shield with a check; blue for Private Tab, green for Encrypted Tab (they must come before the wider words below) */
     [/^\s*private tab\b/i, 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM8.7 12.3l2.4 2.4 4.2-4.6', '59,130,246'],
     [/^\s*encrypted tab\b/i, 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM8.7 12.3l2.4 2.4 4.2-4.6', '62,207,142'],
+    /* (1.84.14) rows that shared one icon get their own: Tasks' Open On, Show, Sort By, Week Strip, Dates, Due Soon and Show Amounts; Links'
+       Page Style, Show Site Address and Show Most Used */
+    [/^\s*open on/i, 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3', '95,214,138'],
+    [/^\s*show\s*$/i, 'M3 5h18l-7 8v6l-4 2v-8z', '76,201,240'],
+    [/^\s*sort by/i, 'M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4', '91,141,255'],
+    [/^\s*week strip/i, 'M3 8h18v8H3zM9 8v8M15 8v8', '255,107,129'],
+    [/^\s*dates?\s*$/i, 'M4 7h16M4 12h10M4 17h7', '179,146,240'],
+    [/^\s*due soon/i, 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4', '255,138,92'],
+    [/^\s*show amounts/i, 'M5 20V10M12 20V4M19 20v-7', '76,201,240'],
+    [/^\s*page style/i, 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5', '179,146,240'],
+    [/site address/i, 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', '76,201,240'],
+    [/most used/i, 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', '255,194,26'],
     /* (1.64.3) Encrypt first: "Encrypt All Private Tabs" has the word private and took the green lock of Hide From Visitors; now it keeps its own purple shield */
+    /* (1.84.14) the rows of Import and Export: the same four tiles on every page */
+    [/^\s*import\b|^\s*upload files/i, 'M12 19V5M6 11l6-6 6 6M5 21h14', '34,197,94'],
+    [/^\s*(export|pdf|excel|spreadsheet|calendar file|text)\b/i, 'M12 4v11M7 10l5 5 5-5M5 20h14', '59,130,246'],
+    [/^\s*back up\b/i, 'M4 7h16v13H4zM4 7l2-3h12l2 3M10 12h4', '20,184,166'],
+    [/^\s*earlier versions/i, 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2', '168,85,247'],
     [/encrypt|passphrase|recovery/i, 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM9.5 12.5h5v3.5h-5zM10.5 12.5v-1a1.5 1.5 0 0 1 3 0v1', '179,146,240'],
     [/only me|private|lock|password/i, 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', '80,200,140'],
     /* (1.80.1) Home Settings and Widgets: each row has an icon that fits it */
@@ -926,7 +1000,16 @@
     t.style.setProperty('--ix-ax', Math.round(r.left + r.width / 2 - left) + 'px');
     t.className = (below ? 'below' : '') + (bt.closest('#ix-ebar') ? ' eb' : '') + (hint ? ' hint' : '') + (hint && bt.getAttribute('data-hint-kind') ? ' k-' + bt.getAttribute('data-hint-kind') : '');
   }
-  ['mouseover', 'focusin'].forEach(function (k) { document.addEventListener(k, function (e) { tipShow(tipTarget(e.target)); }, true); });
+  /* (1.84.14) a window that opens puts the focus on its first field: no hint for that (it covered the next row every time a Settings window
+     opened). Tab inside a window still shows them. */
+  function intoWindow(e) {
+    var d = e.target.closest && e.target.closest('dialog[open]'), now = Date.now(); if (!d) return false;
+    var r = e.relatedTarget;
+    if (!(r && d.contains(r))) { d._ixIn = now; return true; }   // the focus came in from outside: the window just opened
+    // the window moves it on by itself right after, from its X or from itself to the first field
+    return now - (d._ixIn || 0) < 1500 && (r === d || !!r.closest('.ix-sx,.x,[data-close],.ix-sh,.dh,.sh'));
+  }
+  ['mouseover', 'focusin'].forEach(function (k) { document.addEventListener(k, function (e) { if (k === 'focusin' && intoWindow(e)) return; tipShow(tipTarget(e.target)); }, true); });
   ['mouseout', 'focusout'].forEach(function (k) { document.addEventListener(k, function (e) { var to = tipTarget(e.relatedTarget); if (!to || to !== tipTarget(e.target)) tipShow(to); }, true); });
   ['scroll', 'pointerdown', 'keydown'].forEach(function (k) { addEventListener(k, function (e) { if (k !== 'keydown' || e.key === 'Escape') tipShow(null); }, true); });
   function tipNames(root) { [].forEach.call(root.querySelectorAll('[title]'), function (b) { var t = b.getAttribute('title'); if (!b.hasAttribute('aria-label')) b.setAttribute('aria-label', t); b.setAttribute('data-tip', t); b.removeAttribute('title'); }); }   // the name stays for screen readers

@@ -58,7 +58,7 @@ const weekEnd=s=>addDays(s,6);   // "This Week" = today and the next 6 days (rol
 const monthEnd=s=>s.slice(0,8)+pad(dim(+s.slice(0,4),+s.slice(5,7)-1));
 
 /* ---------- data ---------- */
-const SET_DEF={currency:"INR",soon:7,start:"",range:"",cal:"",sort:"",stats:true,week:"sun",dates:"in"};
+const SET_DEF={title:"",currency:"INR",soon:7,start:"",range:"",cal:"",sort:"",stats:true,week:"sun",dates:"in"};
 let T=[],LOG=[],SET={...SET_DEF},REV=0,loaded=false;
 const LOG_MAX=500;
 const VKEY="tasks-view4";
@@ -182,7 +182,7 @@ function openWith(){
   if(SET.cal)V.cal=SET.cal==="on";
   applyLook();
 }
-function applyLook(){$("app").classList.toggle("nostats",SET.stats===false)}
+function applyLook(){$("app").classList.toggle("nostats",SET.stats===false);document.title=SET.title||"Tasks"}   // (1.84.14) Page Title, as on the other pages
 async function load(){
   // (1.72.0) instant: this tab's last copy shows at once while the fresh list loads
   const HB=window.HUB,sn=HB&&HB.snap?HB.snap.get("tasks"):null;
@@ -1329,6 +1329,7 @@ $("psets").onclick=()=>{
   $("s-soon").value=String([0,1,3,7,14,30].includes(SET.soon)?SET.soon:7);
   ["start","range","sort","cal","week","dates"].forEach(k=>$("s-"+k).value=SET[k]||SET_DEF[k]);
   $("s-stats").checked=SET.stats!==false;
+  $("s-title").value=SET.title||"";
   calDraw({on:false,link:""});calLoad();subsDraw();
   $("sdlg").showModal();
 };
@@ -1345,7 +1346,7 @@ $("s-calon").onchange=()=>calSet({on:$("s-calon").checked});
 $("s-calnew").onclick=()=>{if(confirm("Make a new link? The old link stops working, so calendars using it need the new one."))calSet({renew:true})};
 $("s-calcopy").onclick=async()=>{try{await navigator.clipboard.writeText($("s-calurl").value);snack("Link copied.")}catch{$("s-calurl").select();snack("Press Ctrl+C to copy the link.")}};
 $("sform").onsubmit=e=>{e.preventDefault();SET={...SET,currency:$("s-cur").value,soon:+$("s-soon").value,start:$("s-start").value,range:$("s-range").value,sort:$("s-sort").value,cal:$("s-cal").value,
-  week:$("s-week").value,dates:$("s-dates").value,stats:$("s-stats").checked};applyLook();render();for(const k in NF)delete NF[k];$("sdlg").close();touch();snack("Settings Saved.")};
+  week:$("s-week").value,dates:$("s-dates").value,stats:$("s-stats").checked,title:$("s-title").value.trim().slice(0,60)};applyLook();render();for(const k in NF)delete NF[k];$("sdlg").close();touch();snack("Settings Saved.")};
 
 /* ---------- exports ---------- */
 function download(name,type,text){

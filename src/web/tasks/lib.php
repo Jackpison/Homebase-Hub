@@ -84,6 +84,12 @@ function tasks_clean_one($t): ?array {
         'history' => array_slice($hist, -TASKS_HISTORY_MAX),
     ];
 }
+/** (1.84.14) A page title as it may be stored: plain text on one line, 60 characters at most. */
+function tasks_clean_title($t): string {
+    if (!is_string($t)) return '';
+    $t = trim((string)preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $t));
+    return mb_substr(preg_match('//u', $t) ? $t : '', 0, 60);
+}
 function tasks_clean_settings($s): array {
     $s = is_array($s) ? $s : [];
     $cur = strtoupper((string)($s['currency'] ?? 'INR'));
@@ -97,7 +103,8 @@ function tasks_clean_settings($s): array {
             'sort'  => $pick('sort', ['', 'due', 'due-', 'price-', 'price', 'name', 'cat'], ''),
             'stats' => array_key_exists('stats', $s) ? (bool)$s['stats'] : true,   // the summary cards above the list
             'week'  => $pick('week', ['sun', 'mon'], 'sun'),                      // the first day of the week (calendar, "This Week")
-            'dates' => $pick('dates', ['in', 'us'], 'in')];                       // 16 Oct 2026 or Oct 16, 2026
+            'dates' => $pick('dates', ['in', 'us'], 'in'),                        // 16 Oct 2026 or Oct 16, 2026
+            'title' => tasks_clean_title($s['title'] ?? '')];                    // (1.84.14) Page Title: the browser tab's name, empty = Tasks
 }
 function tasks_clean_entry($e): ?array {
     if (!is_array($e) || ($d = tasks_date($e['d'] ?? '')) === '') return null;

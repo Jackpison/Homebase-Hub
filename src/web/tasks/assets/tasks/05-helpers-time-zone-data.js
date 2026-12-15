@@ -48,7 +48,7 @@ const weekEnd=s=>addDays(s,6);   // "This Week" = today and the next 6 days (rol
 const monthEnd=s=>s.slice(0,8)+pad(dim(+s.slice(0,4),+s.slice(5,7)-1));
 
 /* ---------- data ---------- */
-const SET_DEF={currency:"INR",soon:7,start:"",range:"",cal:"",sort:"",stats:true,week:"sun",dates:"in"};
+const SET_DEF={title:"",currency:"INR",soon:7,start:"",range:"",cal:"",sort:"",stats:true,week:"sun",dates:"in"};
 let T=[],LOG=[],SET={...SET_DEF},REV=0,loaded=false;
 const LOG_MAX=500;
 const VKEY="tasks-view4";

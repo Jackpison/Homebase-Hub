@@ -14,7 +14,7 @@ function openWith(){
   if(SET.cal)V.cal=SET.cal==="on";
   applyLook();
 }
-function applyLook(){$("app").classList.toggle("nostats",SET.stats===false)}
+function applyLook(){$("app").classList.toggle("nostats",SET.stats===false);document.title=SET.title||"Tasks"}   // (1.84.14) Page Title, as on the other pages
 async function load(){
   // (1.72.0) instant: this tab's last copy shows at once while the fresh list loads
   const HB=window.HUB,sn=HB&&HB.snap?HB.snap.get("tasks"):null;

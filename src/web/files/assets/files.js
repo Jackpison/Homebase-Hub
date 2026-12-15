@@ -97,6 +97,7 @@ const post = async (action, body) => {
 
 function apply(j) {
   D = j; byId = new Map(j.items.map(i => [i.id, i]));
+  document.title = (j.settings && j.settings.title) || "Files";   // (1.84.14) Page Title, as on the other pages
   for (const id of [...sel]) if (!byId.has(id) || byId.get(id).del > 0 !== (tab === "trash")) sel.delete(id);
 }
 const live = () => D.items.filter(i => !i.up && i.del === 0);
@@ -263,13 +264,13 @@ function openDialog(title, body, buttons, o) {   // buttons: [{text, pri, danger
   return new Promise(resolve => {
     o = o || {};
     dlg.setAttribute("aria-labelledby", "dtitle");   // the window is named by its own title
-    const framed = !!o.frame; dlg.classList.toggle("ix-sdlg", framed);   // Settings: the same window as every other page's (title and X, scrolling body, footer)
+    const framed = !!o.frame; dlg.classList.toggle("ix-sdlg", framed); dlg.classList.toggle("ix-pset", !!o.pset);   // ix-pset: a page settings window (one width on every page)   // Settings: the same window as every other page's (title and X, scrolling body, footer)
     const x = h("button", { type: "button", class: "ix-sx", "aria-label": "Close", onclick: () => dform.querySelector(".act button").click() });
     x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     const err = h("p", { class: "err", id: "derr", role: "alert" });
     const parts = framed ? [h("div", { class: "ix-sh" }, h("h2", { text: title, id: "dtitle" }), x), h("div", { class: "ix-sb" }, ...[].concat(body), err)] : [h("h2", { text: title, id: "dtitle" }), ...[].concat(body), err];
     dform.replaceChildren(...parts,
-      h("div", { class: framed ? "act ix-sf" : "act" }, ...buttons.map(b => h("button", { type: "button", class: "btn" + (b.pri ? " pri" : "") + (b.danger ? " danger" : "") + (b.left ? " left" : ""), text: b.text, "data-hold": b.danger ? "" : null, title: b.danger ? "Hold to delete" : null,   // (1.65.0) a danger button is held, not clicked
+      h("div", { class: framed ? "act ix-sf" : "act" }, ...buttons.map(b => h("button", { type: "button", class: "btn" + (b.pri ? " pri" : "") + (b.danger ? " danger" : "") + (b.left ? " left" : ""), text: b.text, "data-hold": b.danger ? "" : null, "data-ix-save": b.pri && o.pset ? "" : null, title: b.danger ? "Hold to delete" : null,   // (1.65.0) a danger button is held, not clicked
 
         onclick: async ev => { const btn = ev.currentTarget; btn.disabled = true; let keep = false; try { keep = (await b.run()) === false; } finally { btn.disabled = false; } if (!keep) { dlg.close(); resolve(b.text); } } }))));
     dlg.onclose = () => resolve(null);
@@ -1194,14 +1195,20 @@ function limitControl(bytes) {
 }
 async function settingsBox() {
   const s = D.settings, lc = limitControl(s.limit || 0);
-  const sh = h("input", { type: "checkbox", id: "dsh", class: "ix-sw", checked: !!s.shares }), only = h("input", { type: "checkbox", id: "donly", class: "ix-sw", checked: true, disabled: true });
+  const sh = h("input", { type: "checkbox", id: "dsh", class: "ix-sw", checked: !!s.shares });
+  const only = h("div", { class: "ix-srow" }, h("span", {}, "Hide From Visitors", h("small", { text: "Visitors must log in to see Files. This cannot be turned off." })), h("span", { class: "ix-always", id: "donly", text: "Always On" }));
+  const ttl = h("input", { id: "dttl", maxlength: "60", placeholder: "Files", autocomplete: "off", value: s.title || "" });
+  const st = window.HUB && HUB.state ? HUB.state() : {}, eb = h("select", { id: "deb", "data-ix-editbar": "" }, [["icons", "Icons Only"], ["text", "Icons and Text"]].map(([v, t]) => h("option", { value: v, text: t, selected: (st.editBar && st.editBar.files === "text" ? "text" : "icons") === v })));
   const td = h("select", { id: "dtd", "aria-label": "Keep Trash" }, [7, 14, 30, 60, 90].map(d => h("option", { value: d, selected: d === s.trashDays, text: d + " days" })));
   const row = (id, name, help, ctl) => h("div", { class: "ix-srow" }, h("label", { for: id }, name, h("small", { text: help })), ctl);
   await openDialog("Files Settings", [
     h("h3", { text: "General" }),
+    row("dttl", "Page Title", "Shown in the browser tab.", ttl),
     row("dtour", "Files Tour", "A short look at folders, upload, sharing and Trash.", h("button", { type: "button", class: "btn", id: "dtour", "data-hub-tour": true, text: "Take the Tour" })),
     h("h3", { text: "Privacy" }),
-    row("donly", "Hide From Visitors", "Always on: visitors must log in to see Files.", only),
+    only,
+    h("h3", { text: "Look" }),
+    row("deb", "Edit Bar", "Icons Only shows each name on hover.", eb),
     h("h3", { text: "Storage" }),
     row("dlimv", "Storage Limit", "Type a size. Leave it empty for no limit.", lc.el),   // (1.79.10) the number and GB/TB sit at the right of the name, like every other row
     h("div", { class: "limx" }, lc.note),
@@ -1210,10 +1217,10 @@ async function settingsBox() {
     h("h3", { text: "Trash" }),
     row("dtd", "Keep in Trash", "Then it is deleted for good.", td)
   ], [cancelBtn, { text: "Save Settings", pri: true, run: async () => {
-    const j = await post("settings", { settings: { limit: lc.value(), shares: sh.checked, trashDays: +td.value } });
+    const j = await post("settings", { settings: { limit: lc.value(), shares: sh.checked, trashDays: +td.value, title: ttl.value.trim().slice(0, 60) } });
     if (!j.ok) { derr(j.error); return false; }
     await refresh(); toast("Saved.");
-  } }], { frame: true, rows: true });
+  } }], { frame: true, rows: true, pset: true });
 }
 
 /* ---------- start ---------- */
