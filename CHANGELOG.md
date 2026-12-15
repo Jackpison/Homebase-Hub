@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.84.13 | Tabs in two groups, In the Bar and Hidden; one focus ring on framed fields |
 | 1.84.12 | Settings feel calmer: Look puts the everyday choices first, Colors uses the same cards as every other page, and Features is in three plain parts |
 | 1.84.11 | Links: each GitHub Pages project (name.github.io/Project) keeps its own icon instead of all showing the same one |
 | 1.84.10 | Tasks opens much faster with a long list; Home's code is split into smaller files; a check that odd requests and script-like text do no harm |
@@ -207,6 +208,22 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.84.13
+
+### Settings
+
+- Appearance > Look > Tabs is now two groups: In the Bar, in its order, and Hidden.
+- Each tab has a Hide or Show button instead of a switch. Show puts the tab back at the end of the bar.
+- Each tab says what its page is for. A renamed tab says the name it had.
+- The strip that copied the bar is gone. The list shows the order.
+- The Other Font box hint is shorter, so it is no longer cut off.
+
+### Fixes
+
+- With a Focus Ring choice, the Tools search box showed a second ring inside its frame. Tools fields with a unit, Tasks Quick Add and Files search did the same. The ring is now on the frame only.
 
 ---
 
