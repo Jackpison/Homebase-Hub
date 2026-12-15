@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.84.12 | Settings feel calmer: Look puts the everyday choices first, Colors uses the same cards as every other page, and Features is in three plain parts |
 | 1.84.11 | Links: each GitHub Pages project (name.github.io/Project) keeps its own icon instead of all showing the same one |
 | 1.84.10 | Tasks opens much faster with a long list; Home's code is split into smaller files; a check that odd requests and script-like text do no harm |
 | 1.84.9 | Appearance > Look shows a live sample in every row, and Settings card descriptions fit on one line |
@@ -206,6 +207,18 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.84.12
+
+### Settings
+
+- **Appearance › Look** starts with the everyday choices (Theme, Font, Text Sizes), then the bar (Navigation Style and Tabs), then the finer details (Buttons and Controls, Shape, Spacing and Motion, Live Preview). Each card has its own icon.
+- **Live Preview** is one panel: a row of buttons, chips and a link, then a row with a field, a list and a note. No more half-empty boxes.
+- **Appearance › Colors** uses the same cards as the rest of Settings: Accent Color, Menu Bar, Page, Text and Different Colors per Page, each with an icon and one line. The loose notes under the cards are gone; where a tab's own color lives is now said in the card.
+- **Features** is in three parts: Pages, Help and Tips, and Read More. Install on Your Phone, Keyboard Shortcuts and Offline Reading look like the rows around them, the Hover Hints speed sits next to its button, and "How?" is now a How to Install button.
+- **Glass › Liquid** is described in plain words.
 
 ---
 
