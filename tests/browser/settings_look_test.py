@@ -175,6 +175,10 @@ try:
         pg.goto(s.base + '/web/settings/#colors'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-seg')", 20000)
         gap = pg.evaluate("(() => { const s = document.querySelector('#ix-pc .ix-row .ix-seg'), b = [...document.querySelectorAll('#ix-pc .ix-row button')].find(x => /^Reset/.test(x.textContent)); return Math.round(b.getBoundingClientRect().left - s.getBoundingClientRect().right); })()")
         check('L20 Colors: Reset sits next to the Dark/Light choice', 0 <= gap <= 30, gap)
+        # (1.84.12) Colors looks like the other panes: each group is a card with its own icon; no loose notes under the cards; the same on Look
+        wait_js(pg, "document.querySelectorAll('#ix-pc .ix-ec .ix-ec-t').length >= 5", 5000)
+        cc = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent), new Set([...document.querySelectorAll('#ix-pc .ix-ec-i svg path')].map(p => p.getAttribute('d'))).size, document.querySelectorAll('#ix-pc > .ix-note').length, !!document.querySelector('#ix-pc .ix-ec #ix-pgc .ix-cr')]")
+        check('L20c Colors: Accent Color, Menu Bar, Page, Text and Different Colors per Page are cards, each with its own icon, and nothing is left as a loose note', cc[0] == ['Accent Color', 'Menu Bar', 'Page', 'Text', 'Different Colors per Page'] and cc[1] == 5 and cc[2] == 0 and cc[3], cc)
 
         # ---- 1.76.0: What's New in series, Features, the storage limit ----
         pg.goto(s.base + '/web/settings/#changelog'); wait_js(pg, "!!document.querySelector('#ix-cll details.ix-cg')", 20000)
@@ -185,6 +189,9 @@ try:
         check('L27b the Fixes chip hides the versions that fixed nothing', 0 < fx < pg.evaluate("document.querySelectorAll('#ix-cll details.ix-cl').length"), fx)
         pg.goto(s.base + '/web/settings/#features'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-rc [data-ft]').length === 7", 20000)
         check('L28 Features: a row card for each of the seven pages (and the Good to Know notes below), and a tab for each', pg.evaluate("document.querySelectorAll('#ix-pane .ix-subt [role=tab]').length") == 8)
+        wait_js(pg, "[...document.querySelectorAll('#ix-pc .ix-sect')].some(x => x.textContent === 'Read More')", 10000)
+        fs = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-sect')].map(x => x.textContent), (() => { const h = document.querySelector('#ix-pc .ix-help .ix-ec .ix-ec-i'), r = document.querySelector('#ix-pc .ix-rc .ix-rc-i:not([style])'); return h && r ? [getComputedStyle(h).width, getComputedStyle(h).backgroundColor] + '' === [getComputedStyle(r).width, getComputedStyle(r).backgroundColor] + '' : false; })()]")
+        check('L28b (1.84.12) Features has three plain parts, Pages, Help and Tips, Read More; Install, Keyboard Shortcuts and Offline Reading have the same plain icon tile as the rows around them', fs[0] == ['Pages', 'Help and Tips', 'Read More'] and fs[1], fs)
         pg.goto(s.base + '/web/settings/#ft-files'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-fhl-c').length >= 5", 20000)
         check('L29 Features > Files shows what Files offers (highlights and an Open Files button) and holds no settings', pg.evaluate("[document.querySelectorAll('#ix-pc input,#ix-pc select').length, /Open Files/.test(document.querySelector('#ix-pc .ix-fhero a').textContent)]") == [0, True])
 

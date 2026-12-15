@@ -95,17 +95,19 @@
     });
   }
   function pFeatures(p) {
-    p.innerHTML = offCard() + '<div class="ix-rcl">' + FEATS.map(function (f) {
+    /* (1.84.12) three plain parts under the switches: the pages, then help and tips, then notes to read */
+    p.innerHTML = offCard() + '<div class="ix-sect">Pages</div><div class="ix-rcl">' + FEATS.map(function (f) {
       return rowCard({ ic: f.ic, color: f.c, title: esc(f.name) + (f.hl.some(function (h) { return h[2]; }) ? ' <span class="ix-cl-tag">New</span>' : ''), desc: esc(f.lead),
         act: '<a class="ix-btn" href="' + K.ROOT + f.url + '">Open</a><button type="button" class="ix-btn" data-ft="' + f.id + '">See More</button>' });
     }).join('') + '</div>';
     p.querySelectorAll('[data-ft]').forEach(function (b) { b.onclick = function () { subPane('ft-' + b.dataset.ft); }; });
     bindOff(p);
     // (1.82.1) the first-use tips: bring them all back, or turn them off
+    p.insertAdjacentHTML('beforeend', '<div class="ix-sect">Help and Tips</div>');
     var tp = document.createElement('div'); tp.className = 'ix-rcl';
     var tipRow = function () {
       var off = K.tips.isOff();
-      tp.innerHTML = rowCard({ ic: ICON.info, title: 'First-Use Tips', desc: off ? 'Tips are off. Turn them on and they show again, one at a time, as you visit each page.' : 'A short note next to a feature the first time you see it, one per visit. Open a page below and press Show Tips to see its notes again.',
+      tp.innerHTML = rowCard({ ic: ICON.bell, title: 'First-Use Tips', desc: off ? 'Tips are off. Turn them on and they show again, one at a time, as you visit each page.' : 'A short note next to a feature the first time you see it, one per visit. Open a page below and press Show Tips to see its notes again.',
         act: '<button type="button" class="ix-btn" id="ix-tipall">' + (off ? 'Turn Tips On' : 'Show All Tips Again') + '</button>' + (off ? '' : '<button type="button" class="ix-btn" id="ix-tipoff">Turn Tips Off</button>') });
       var a = tp.querySelector('#ix-tipall'), o = tp.querySelector('#ix-tipoff');
       a.onclick = function () { K.tips.reset(); toast(off ? 'Tips are on.' : 'The tips will show again, one at a time.'); tipRow(); };
@@ -124,18 +126,18 @@
       if (sel) { sel.value = d; sel.onchange = function () { K.hints.setDelay(sel.value); toast('Hints appear ' + sel.value.toLowerCase() + '.'); }; }
     };
     hintRow(); p.appendChild(hp);
+    // (1.77.2) Install on Your Phone, Keyboard Shortcuts and Offline Reading moved here from Start Here: they are help about the site, not setup
+    var hb = document.createElement('div'); hb.className = 'ix-help'; p.appendChild(hb); helpCards(hb);
     // (1.77.2) the notes that used to be a tab of What's New (how updating works and a few things worth knowing), as the same row cards
     var nb = document.createElement('div'); p.appendChild(nb);
     clLoad().then(function (cl) {
       if (!cl.notes.length) return;
-      nb.innerHTML = '<div class="ix-sect">Good to Know</div><div class="ix-rcl">' + cl.notes.map(function (x, i) {
-        return rowCard({ ic: ICON.info, title: esc(x.title), act: '<button type="button" class="ix-btn" data-note="' + i + '" aria-expanded="false">Read</button>', body: '<div class="ix-md">' + mdBlocks(x.body) + '</div>', hide: true });
+      nb.innerHTML = '<div class="ix-sect">Read More</div><div class="ix-rcl">' + cl.notes.map(function (x, i) {
+        return rowCard({ ic: ICON.file, title: esc(x.title), act: '<button type="button" class="ix-btn" data-note="' + i + '" aria-expanded="false">Read</button>', body: '<div class="ix-md">' + mdBlocks(x.body) + '</div>', hide: true });
       }).join('') + '</div>';
       nb.querySelectorAll('[data-note]').forEach(function (b) { b.onclick = function () {
         var x = b.closest('.ix-rc').querySelector('.ix-rc-x'), open = x.hidden; x.hidden = !open; b.textContent = open ? 'Hide' : 'Read'; b.setAttribute('aria-expanded', open ? 'true' : 'false'); }; });
     }).catch(function () {});
-    // (1.77.2) Install on Your Phone, Keyboard Shortcuts and Offline Reading moved here from Start Here: they are help about the site, not setup
-    var hb = document.createElement('div'); hb.className = 'ix-help'; p.appendChild(hb); helpCards(hb);
   }
   function pFeature(p, f) {
     p.innerHTML = '<div class="ix-fhero" style="--fc:' + f.c + '"><span class="ix-fhero-i" style="background:' + f.c + '">' + svg(f.ic) + '</span><div class="ix-fhero-t"><div class="ix-fhero-h">' + esc(f.name) + '</div><p>' + esc(f.lead) + '</p></div>' +

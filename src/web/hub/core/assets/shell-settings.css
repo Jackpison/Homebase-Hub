@@ -126,12 +126,10 @@
 #ix-page .ix-btn.pri.pulse{box-shadow:0 0 0 3px var(--ix-soft)}
 @media (max-width:700px){#ix-page .ix-snav hr{display:none}#ix-page .ix-snav button span{font-size:13.5px}}
 /* ---------- Settings > Colors ---------- */
-#ix-page .ix-cgrp{border:1px solid var(--ix-line);border-radius:14px;padding:12px 14px 6px;margin-top:14px;background:color-mix(in srgb,var(--ix-s2) 40%,transparent)}
-#ix-page .ix-cgrp h4{margin:0;font-size:14.5px;color:var(--ix-tx)}
-#ix-page .ix-cgrp>p{margin:2px 0 10px;font-size:12.5px;color:var(--ix-mu)}
-/* (1.74.2) Colors: two columns of light rows, a round swatch, a small code field and a small reset (the big dark boxes made it heavy) */
-#ix-page .ix-cgrp{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;max-width:none;padding:14px 18px 8px}
-#ix-page .ix-cgrp>h4,#ix-page .ix-cgrp>p{grid-column:1/-1}
+/* (1.74.2) Colors: two columns of light rows, a round swatch, a small code field and a small reset (the big dark boxes made it heavy).
+   (1.84.12) each group is a Settings card like every other pane (title, icon, one line); the rows sit in the card */
+#ix-page .ix-cgrp{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;max-width:none;margin-top:8px}
+#ix-page .ix-cgrp>.ix-sw,#ix-page .ix-cgrp>.ix-seg,#ix-page .ix-cgrp>.ix-pgrows{grid-column:1/-1}
 #ix-page .ix-cgrp .ix-cr{margin:0;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--ix-line) 60%,transparent);gap:12px}
 #ix-page .ix-cgrp .ix-cr input[type=color]{width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;box-shadow:0 0 0 2px var(--ix-line2);overflow:hidden;flex:none}
 #ix-page .ix-cgrp .ix-cr input[type=color]::-webkit-color-swatch-wrapper{padding:0}
@@ -509,8 +507,6 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-mypre .ix-dev{padding:8px 12px}
 #ix-page .ix-mypre .ix-dev-i{width:22px;height:22px;border-radius:50%}
 #ix-page label.ix-btn{cursor:pointer}
-#ix-page .ix-cgrp{border-radius:18px;padding:16px 18px 8px;background:var(--ix-s1);margin-top:14px}
-#ix-page .ix-cgrp h4{font-size:15px;font-weight:800}
 #ix-page .ix-part{border-radius:16px;background:var(--ix-s1)}
 #ix-page .ix-hc{border-radius:16px;background:var(--ix-s1)}
 #ix-page .ix-status{border-radius:12px}
@@ -532,7 +528,9 @@ html[data-ix-bar][data-ix-nav="dock"] #ix-page .ix-sf{bottom:calc(var(--ix-dock)
 #ix-page .ix-subseg button{border-radius:999px;padding:7px 14px;font-size:13.5px;white-space:nowrap}
 #ix-page .ix-subseg button[aria-selected="true"]{background:var(--ix-accent);color:var(--ix-ink);font-weight:700}
 #ix-page .ix-how{margin:4px 0 10px}
-#ix-page .ix-how>summary{display:inline-flex;cursor:pointer;color:var(--ix-accent-tx);font-weight:700;font-size:14px;list-style:none}
+#ix-page .ix-how>summary{display:inline-flex;align-items:center;height:38px;padding:0 14px;border:1px solid var(--ix-line2);border-radius:10px;background:var(--ix-s2);cursor:pointer;color:var(--ix-tx);font-weight:600;font-size:14px;list-style:none}
+#ix-page .ix-how>summary:hover{border-color:var(--ix-accent)}
+#ix-page #ix-hintdelay{width:auto;min-width:110px}   /* (1.84.12) beside Turn Hints Off, not under it */
 #ix-page .ix-how>summary::-webkit-details-marker{display:none}
 #ix-page .ix-how .ix-steps{display:block;padding:0;margin:10px 0 0}
 @media (max-width:600px){#ix-page .ix-ec .ix-seg{display:flex;width:100%;flex-wrap:nowrap}#ix-page .ix-ec .ix-seg button{flex:1;padding:10px 4px;font-size:13px;white-space:nowrap}}
@@ -552,8 +550,8 @@ html[data-ix-bar][data-ix-nav="dock"] #ix-page .ix-sf{bottom:calc(var(--ix-dock)
 /* (1.61.5) left panel: coloured icon tiles */
 #ix-page .ix-snav button{gap:11px}
 /* (1.61.5) section headings in Settings: accent text with a fading line (style B) */
-#ix-page .ix-sect,#ix-page .ix-cgrp>h4{display:flex;align-items:center;gap:10px;color:var(--ix-accent-tx,var(--ix-accent))}
-#ix-page .ix-sect::after,#ix-page .ix-cgrp>h4::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--ix-accent) 55%,transparent),transparent)}
+#ix-page .ix-sect{display:flex;align-items:center;gap:10px;color:var(--ix-accent-tx,var(--ix-accent))}
+#ix-page .ix-sect::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--ix-accent) 55%,transparent),transparent)}
 /* (1.61.6) one width for every tab: cards, folds, tables and step lists all stop at the same edge */
 #ix-page #ix-pc>:not(.ix-tabbar),#ix-page #ix-pc>.ix-tabbar~*{max-width:var(--ix-cw)}   /* the tab row itself may be wider */
 #ix-page .ix-sf{max-width:var(--ix-cw)}
@@ -715,7 +713,7 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-immap label{display:grid;gap:4px;font-size:12.5px;color:var(--ix-mu)}
 
 /* (1.74.2) Colors > Different Colors per Page: always shown; pick a page, then its two colors (a dot marks a page with its own) */
-#ix-page .ix-pgc{display:block;padding:16px 18px 10px}
+#ix-page .ix-pgc{display:block}
 #ix-page .ix-pgc .ix-seg{margin:2px 0 12px;max-width:100%}
 #ix-page .ix-pgc .ix-seg button{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;font-size:13.5px}
 #ix-page .ix-pgdot{width:7px;height:7px;border-radius:50%;background:var(--ix-accent);flex:none}
@@ -1041,3 +1039,9 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-lgact .ix-lgchips{margin:0}
 #ix-page .ix-lgbtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
 #ix-page .ix-lgbtns .ix-btn,#ix-page .ix-lgbtns select{height:38px}
+/* (1.84.12) Features > Help and Tips: Install, Keyboard Shortcuts and Offline Reading look like the row cards around them (a plain icon tile, the same size, padding and title) */
+#ix-page .ix-help .ix-ec{border-radius:16px;padding:16px 18px;margin:0 0 10px}
+#ix-page .ix-help .ix-ec .ix-ec-i{width:44px;height:44px;border-radius:12px;background:var(--ix-s2);color:var(--ix-tx);box-shadow:none}
+#ix-page .ix-help .ix-ec .ix-ec-i svg{width:22px;height:22px;stroke:currentColor;filter:none}
+#ix-page .ix-help .ix-ec .ix-ec-t{font-size:15.5px}
+#ix-page .ix-help .ix-ec .ix-ec-d{font-size:13.5px}
