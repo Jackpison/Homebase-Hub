@@ -5,7 +5,7 @@ settings, the carry-over from the old Tools, light and dark) and every tool buil
     python3 tests/browser/tools_test.py build/site-update-X.Y.Z.zip [build/tools-new] [--browser ...]
 With a second argument (python3 scripts/build-tools.py makes build/tools-new) that staging copy is swapped in first.
 Needs PHP, Playwright and axe-core (npm ci). Port 8960."""
-import io, json, os, shutil, sys, zipfile
+import base64, io, json, os, shutil, sys, zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import ROOT, FIX as FIXDIR, page_errors
@@ -110,13 +110,22 @@ try:
         data, name = go('Convert', FIX); check('I1 Image Converter: PNG to JPG', data[:3] == b'\xff\xd8\xff' and name == 'fixture-image.jpg' and img(data).size == (800, 600), name)
         open_tool('image-converter'); pg.get_by_role('button', name='AVIF', exact=True).click()
         if BROWSER == 'firefox' and int(b.version.split('.')[0]) >= 159:
-            # Firefox 159 with Playwright 1.65 starts no download for any .webp or .avif file name (a bare page with no Homebase code does the same) and leaves that page waiting for a navigation that never ends.
-            # So the download is not checked: the conversion runs in a page of its own (closed after), and the result row must appear with its size. The page the other checks use is never touched.
-            p2 = pg.context.new_page(); p2.goto(U + '#/tool/image-converter'); wait_js(p2, "!!document.querySelector('#root .dropwrap input[type=file]')")
+            # Firefox 159 with Playwright 1.65 sends no download event for a .webp or .avif file name (a bare page with no Homebase code does the same) and leaves that page waiting for a
+            # navigation that never ends. A real Firefox 159 saves the file (checked by hand, 15 Dec 2026). So this page keeps the tool's file instead of clicking the link: the name and the bytes are
+            # checked as in every other browser. The page the other checks use is never touched.
+            p2 = pg.context.new_page()
+            p2.add_init_script("""(() => { const click = HTMLAnchorElement.prototype.click;
+              HTMLAnchorElement.prototype.click = function () {
+                if (!this.download || !/^blob:/.test(this.href)) return click.apply(this, arguments);
+                const name = this.download;
+                fetch(this.href).then(r => r.arrayBuffer()).then(buf => { let t = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i++) t += String.fromCharCode(u[i]); window.__kept = { name, b64: btoa(t) }; });
+              }; })();""")
+            p2.goto(U + '#/tool/image-converter'); wait_js(p2, "!!document.querySelector('#root .dropwrap input[type=file]')")
             p2.get_by_role('button', name='AVIF', exact=True).click(); p2.set_input_files('#root .dropwrap input[type=file] >> nth=0', FIX)
             wait_js(p2, "/1 image chosen/.test(document.querySelector('#root').innerText)"); p2.get_by_role('button', name='Convert', exact=True).click()
-            wait_js(p2, "/fixture-image\\.avif\\s+[\\d.]+ KB/.test(document.querySelector('#root').innerText)", 120000)
-            check('I2 ...to AVIF (Firefox 159 and newer: the encoder finishes; the download is not checked)', True)
+            wait_js(p2, "!!window.__kept", 120000)
+            data, name = base64.b64decode(p2.evaluate('window.__kept.b64')), p2.evaluate('window.__kept.name')
+            check('I2 ...to AVIF (the AVIF encoder loads and works; on Firefox 159 and newer the file is read from the page, not from a download)', data[4:12] == b'ftypavif' and name.endswith('.avif'), (name, data[:16]))
             p2.close()
         else:
             data, name = go('Convert', FIX, 120000); check('I2 ...to AVIF (the AVIF encoder loads and works)', data[4:12] == b'ftypavif' and name.endswith('.avif'), data[:16])
