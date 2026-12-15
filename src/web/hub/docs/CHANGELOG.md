@@ -17,7 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
-| 1.84.15 | The Icons choices in Appearance > Look are saved again |
+| 1.85.0 | The Icons choices in Appearance > Look are saved; one list of Look choices for Settings and every page |
 | 1.84.14 | One settings window and one Import and Export window on every page, a calmer Backup & Restore, and a choice of icon looks, iPhone and Android among them |
 | 1.84.13 | Tabs in two groups, In the Bar and Hidden; one focus ring on framed fields |
 | 1.84.12 | Settings feel calmer: Look puts the everyday choices first, Colors uses the same cards as every other page, and Features is in three plain parts |
@@ -213,7 +213,7 @@ Nothing to migrate by hand unless an entry says so.
 
 ---
 
-## 1.84.15
+## 1.85.0
 
 ### Fixed
 
