@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.84.14 | One settings window and one Import and Export window on every page, a calmer Backup & Restore, and a choice of icon looks |
 | 1.84.13 | Tabs in two groups, In the Bar and Hidden; one focus ring on framed fields |
 | 1.84.12 | Settings feel calmer: Look puts the everyday choices first, Colors uses the same cards as every other page, and Features is in three plain parts |
 | 1.84.11 | Links: each GitHub Pages project (name.github.io/Project) keeps its own icon instead of all showing the same one |
@@ -208,6 +209,44 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.84.14
+
+### Settings Windows
+
+- Every page's settings window has the same width and buttons.
+- Each one starts with General, Privacy and Look, in that order.
+- Tasks and Files have a Page Title, like the other pages.
+- Hide From Visitors that cannot be turned off now says Always On instead of a grey switch.
+- Home's Bar and Glass sections are one Look section. Glass is a Change button.
+- A hint no longer pops up over a window as it opens.
+
+### Import and Export
+
+- Every page's edit bar has one Import and Export button. It opens the same window on every page.
+- The window has three parts: Import, Export and Back Up.
+- Export names are the same everywhere: PDF, Excel (.xlsx), Spreadsheet (CSV), Calendar File (.ics).
+- Back Up opens Backup & Restore with only that page ticked.
+- Links keeps its own Import and Export window with the bookmark steps.
+
+### Backup & Restore
+
+- Choose What to Include shows once, not twice.
+- Remind Me to Back Up, Send Backups to Telegram and Cloud Backup look alike.
+- Cloud Backup's button says Set Up or Details instead of Expand.
+- Restore and Start Over have a heading, like Export and Import.
+- The loose notes at the bottom are now one line under Automatic Backups.
+
+### Icons
+
+- Appearance > Look > Icons has three new choices for every icon tile on the site:
+  - Tile: Color, Soft, Outline, One Color or No Tile.
+  - Shape: Rounded, Circle or Square.
+  - Line: Classic, Thin or Bold.
+- They change the bar, the Settings menu and cards, every settings window and Tasks' lists.
+- With One Color, a warning keeps its own colour.
 
 ---
 
