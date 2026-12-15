@@ -1282,10 +1282,13 @@ html[data-ix-rng="4"] input[type=range]::-moz-range-thumb{background:var(--rc);b
 
 /* ---------- (1.84.5) Appearance > Look: Focus Ring, Switches, Fields, Corners, Spacing and Motion. 0 (no attribute) is the built-in look. ---------- */
 /* Focus Ring (data-ix-foc): 1 Thin, 2 Bold, 3 Glow, 4 Double. Shows only for the keyboard, as before. */
-html[data-ix-foc="1"] :is(:focus-visible,.ix-eg-foc){outline:1px solid var(--ix-accent,currentColor)!important;outline-offset:2px!important}
-html[data-ix-foc="2"] :is(:focus-visible,.ix-eg-foc){outline:4px solid var(--ix-accent,currentColor)!important;outline-offset:2px!important}
-html[data-ix-foc="3"] :is(:focus-visible,.ix-eg-foc){outline:none!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ix-accent,#ffc21a) 65%,transparent),0 0 14px color-mix(in srgb,var(--ix-accent,#ffc21a) 55%,transparent)!important}
-html[data-ix-foc="4"] :is(:focus-visible,.ix-eg-foc){outline:2px solid var(--ix-accent,currentColor)!important;outline-offset:3px!important;box-shadow:0 0 0 2px var(--ix-s1,#151516)!important}
+/* (1.84.13) a field inside its own frame (Tools search, Tasks Quick Add, Files search, the framed fields of Settings) has the ring on the frame, not a second one
+   inside it: the field was drawn as a box in a box. */
+html[data-ix-foc="1"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch):has(:is(input,textarea):focus-visible)){outline:1px solid var(--ix-accent,currentColor)!important;outline-offset:2px!important}
+html[data-ix-foc="2"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch):has(:is(input,textarea):focus-visible)){outline:4px solid var(--ix-accent,currentColor)!important;outline-offset:2px!important}
+html[data-ix-foc="3"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch):has(:is(input,textarea):focus-visible)){outline:none!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ix-accent,#ffc21a) 65%,transparent),0 0 14px color-mix(in srgb,var(--ix-accent,#ffc21a) 55%,transparent)!important}
+html[data-ix-foc="4"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch):has(:is(input,textarea):focus-visible)){outline:2px solid var(--ix-accent,currentColor)!important;outline-offset:3px!important;box-shadow:0 0 0 2px var(--ix-s1,#151516)!important}
+html[data-ix-foc] :is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,textarea):focus-visible{outline:none!important;box-shadow:none!important}
 /* Switches (data-ix-sw): 1 Small, 2 Square, 3 Outline, 4 Big. The ball is a pill the width of the inside, pushed half way out (see .ix-sw above), so each size sets its own push. */
 html[data-ix-sw="1"] :is(input.ix-sw,#ix-page .ix-tg input[type=checkbox],input.switch){width:40px;height:20px;border-radius:10px}
 html[data-ix-sw="1"] :is(input.ix-sw,#ix-page .ix-tg input[type=checkbox],input.switch)::after{border-radius:10px;transform:translateX(-17px)}

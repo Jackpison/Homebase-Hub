@@ -86,28 +86,40 @@
 #ix-page input.ix-hex{width:92px;height:34px;padding:0 8px;border-radius:8px;font:13px ui-monospace,Menlo,Consolas,monospace;text-align:center}
 #ix-page input.ix-hex.bad{border-color:var(--ix-err)}
 /* ---------- Settings > Appearance > Bar ---------- */
-/* Settings > Appearance > Bar (1.67.2): the bar as it will look, then one row per page: grip, colour tile, name, switch */
-#ix-page .ix-tabp{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:12px 14px;margin:0 0 12px;border:1px solid var(--ix-line);border-radius:14px;background:var(--ix-bg)}
-#ix-page .ix-tabp:empty{display:none}
-#ix-page .ix-tabc{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:var(--ix-tx);white-space:nowrap}
-#ix-page .ix-tabc .ix-pgt{width:22px;height:22px;border-radius:6px}
-#ix-page .ix-tabc .ix-pgt svg{width:13px;height:13px}
-#ix-page .ix-tabl{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
-#ix-page .ix-pgr{display:flex;align-items:center;gap:10px;padding:7px 10px 7px 6px;border:1px solid var(--ix-line);border-radius:12px;background:var(--ix-s1);cursor:grab;transition:border-color .15s,opacity .15s}
-#ix-page .ix-pgr:hover{border-color:var(--ix-line2)}
+/* Settings > Appearance > Look > Tabs (1.67.2; two groups since 1.84.13): In the Bar and Hidden, each one list with thin lines between the rows.
+   A row: grip, colour tile, the name (reads as text until you point at it or click it) over what the page is for, then Hide or Show */
+#ix-page .ix-tabl{margin-bottom:12px}
+#ix-page .ix-tabh{display:flex;align-items:center;gap:8px;margin:14px 2px 8px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ix-mu)}
+#ix-page .ix-tabh:first-child{margin-top:4px}
+#ix-page .ix-tabh b{min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;font-size:11px;letter-spacing:0;color:var(--ix-tx);background:var(--ix-line)}
+#ix-page .ix-tabg{border:1px solid var(--ix-line);border-radius:14px;overflow:hidden;background:var(--ix-s1)}
+#ix-page .ix-tabg[data-g=off]{background:transparent;border-style:dashed}
+#ix-page .ix-tabe{margin:0;padding:14px 16px;font-size:13px;color:var(--ix-mu)}
+#ix-page .ix-pgr{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 8px;border-bottom:1px solid var(--ix-line);transition:background .15s,opacity .15s}
+#ix-page .ix-pgr[draggable=true]{cursor:grab}
+#ix-page .ix-pgr:last-child{border-bottom:0}
+#ix-page .ix-pgr:hover{background:color-mix(in srgb,var(--ix-tx) 3%,transparent)}
 #ix-page .ix-pgr.drag{opacity:.45}
-#ix-page .ix-pgr.over{border-color:var(--ix-accent);box-shadow:0 0 0 2px var(--ix-soft)}
+#ix-page .ix-pgr.over{background:var(--ix-soft);box-shadow:inset 0 2px 0 var(--ix-accent)}
 #ix-page .ix-pgr.off .ix-pgt{filter:grayscale(1);opacity:.5}
-#ix-page .ix-pgr.off input[type=text]{opacity:.55}
-#ix-page .ix-pgr input[type=text]{flex:1;min-width:0;height:38px;font-weight:600}
+#ix-page .ix-pgr.off .ix-pgn input{color:var(--ix-mu)}
 #ix-page .ix-pgg{display:grid;place-items:center;width:20px;color:var(--ix-mu2);flex:none}
 #ix-page .ix-pgg svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
-#ix-page .ix-pgt{--c:#71717a;display:grid;place-items:center;width:32px;height:32px;border-radius:9px;flex:none;color:#fff;
+#ix-page .ix-pgt{--c:#71717a;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;flex:none;color:#fff;
   background:linear-gradient(145deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 10px -3px color-mix(in srgb,var(--c) 70%,transparent)}
-#ix-page .ix-pgt svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-#ix-page .ix-pgh{flex:none;font-size:12px;font-weight:700;color:var(--ix-mu)}
-#ix-page .ix-pgh:empty{display:none}
-#ix-page .ix-pgs{display:flex;align-items:center;margin:0 0 0 2px;cursor:pointer}
+#ix-page .ix-pgt svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#ix-page .ix-pgn{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+#ix-page .ix-pgn input[type=text]{width:100%;max-width:260px;height:30px;margin-left:-8px;padding:0 8px;font-weight:650;font-size:15px;background:transparent;border-color:transparent;cursor:text}
+#ix-page .ix-pgn input[type=text]::placeholder{color:inherit;opacity:1}
+#ix-page .ix-pgn input[type=text]:hover{background:var(--ix-s2)}
+#ix-page .ix-pgn input[type=text]:focus{background:var(--ix-s2);border-color:var(--ix-accent)}
+#ix-page .ix-pgn input[type=text]:focus::placeholder{color:var(--ix-mu)}
+#ix-page .ix-pgd{max-width:100%;font-size:12.5px;line-height:1.35;color:var(--ix-mu)}
+#ix-page .ix-pgb{flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--ix-line);background:transparent;color:var(--ix-mu);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+#ix-page .ix-pgb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ix-page .ix-pgb:hover{color:var(--ix-tx);border-color:var(--ix-line2)}
+#ix-page .ix-pgb[data-k=show]{color:var(--ix-accent-tx);border-color:color-mix(in srgb,var(--ix-accent) 40%,transparent);background:var(--ix-soft)}
+@media (max-width:560px){#ix-page .ix-pgb{padding:0 10px}#ix-page .ix-pgb[data-k=hide] span{display:none}}
 /* ---------- Settings > Reminders ---------- */
 #ix-page .ix-steps{margin:0 0 14px;padding-left:22px;color:var(--ix-mu);font-size:14px;line-height:1.55}
 #ix-page .ix-steps li{margin:3px 0}
