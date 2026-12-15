@@ -17,7 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
-| 1.84.14 | One settings window and one Import and Export window on every page, a calmer Backup & Restore, and a choice of icon looks |
+| 1.84.14 | One settings window and one Import and Export window on every page, a calmer Backup & Restore, and a choice of icon looks, iPhone and Android among them |
 | 1.84.13 | Tabs in two groups, In the Bar and Hidden; one focus ring on framed fields |
 | 1.84.12 | Settings feel calmer: Look puts the everyday choices first, Colors uses the same cards as every other page, and Features is in three plain parts |
 | 1.84.11 | Links: each GitHub Pages project (name.github.io/Project) keeps its own icon instead of all showing the same one |
@@ -242,7 +242,8 @@ Nothing to migrate by hand unless an entry says so.
 ### Icons
 
 - Appearance > Look > Icons has three new choices for every icon tile on the site:
-  - Tile: Color, Soft, Outline, One Color or No Tile.
+  - Tile: Color, Soft, Outline, One Color, No Tile, iPhone or Android.
+  - iPhone gives bright, glossy rounded squares with a white icon. Android gives round, soft tiles with the icon in a darker shade.
   - Shape: Rounded, Circle or Square.
   - Line: Classic, Thin or Bold.
 - They change the bar, the Settings menu and cards, every settings window and Tasks' lists.

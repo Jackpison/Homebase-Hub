@@ -40,7 +40,7 @@
       // (1.84.14) one icon look for every page: the tiles in the bar, the Settings menu and cards, and every settings window
       '<h3>Icons</h3><p>The small icon tiles in the bar, in Settings and in every settings window.</p>' +
       uiRows([
-        ['ico', 'Tile', 'What is behind each icon', [['0', 'Color'], ['1', 'Soft'], ['2', 'Outline'], ['3', 'One Color'], ['4', 'No Tile']]],
+        ['ico', 'Tile', 'What is behind each icon', [['0', 'Color'], ['1', 'Soft'], ['2', 'Outline'], ['3', 'One Color'], ['4', 'No Tile'], ['5', 'iPhone'], ['6', 'Android']]],
         ['ics', 'Shape', 'The shape of the tile', [['0', 'Rounded'], ['1', 'Circle'], ['2', 'Square']]],
         ['icw', 'Line', 'How thick the icons are drawn', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold']]]]) +
       '<h3>Shape, Spacing and Motion</h3><p>Roundness, room and motion on every page.</p>' +

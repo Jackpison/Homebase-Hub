@@ -224,8 +224,8 @@ try:
         for seg_ in ('ico', 'ics', 'icw'): setui(seg_, '0')
         back3 = pg.evaluate("[document.documentElement.dataset.ixIco, document.documentElement.dataset.ixIcs, document.documentElement.dataset.ixIcw]")
         again = pg.evaluate(tilebg)
-        check('S11z (1.84.14) Look > Icons: Tile, Shape and Line (5, 3 and 3 choices); Outline, Circle and Bold show at once on the Settings menu, the bar and the sample (no colour fill, round, a thicker line) and Color, Rounded and Classic bring the built-in look back',
-              ic3 == [5, 3, 3] and before[:3] == [True, True, True] and shown3 == ['2', '1', '2'] and after[:3] == [False, False, False] and after[3] == '50%' and after[4] == '2.7px' and 'inset' in outline and back3 == [None] * 3 and again == before, (ic3, before, shown3, after, outline, back3, again))
+        check('S11z (1.84.14) Look > Icons: Tile, Shape and Line (7, 3 and 3 choices: iPhone and Android since a later 1.84.14 change); Outline, Circle and Bold show at once on the Settings menu, the bar and the sample (no colour fill, round, a thicker line) and Color, Rounded and Classic bring the built-in look back',
+              ic3 == [7, 3, 3] and before[:3] == [True, True, True] and shown3 == ['2', '1', '2'] and after[:3] == [False, False, False] and after[3] == '50%' and after[4] == '2.7px' and 'inset' in outline and back3 == [None] * 3 and again == before, (ic3, before, shown3, after, outline, back3, again))
         ok = at('#look', "!!document.querySelector('#ix-font')")
         cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent)")
         check('S13 Look shows the bar too; the accent and the glass switch are on their own tabs',
