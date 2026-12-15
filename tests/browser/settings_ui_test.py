@@ -116,6 +116,16 @@ try:
               return [d.offsetWidth, b.offsetHeight, getComputedStyle(b).fontSize, heads.join('|'), !(t && t.offsetParent), document.activeElement.closest('.ix-srow').textContent.includes('Page Title')]; })()""")
             pg.keyboard.press('Escape')
         same = len({tuple(v[:3]) for v in win.values()}) == 1
+        # (1.85.0) a hint still follows the focus when you move it with Tab, so keyboard users keep them
+        pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.querySelector('[data-hub-main]') && !!window.HUB", 20000); pg.mouse.move(2, 2)
+        pg.evaluate("document.querySelector('[data-hub-main]').click()"); wait_js(pg, "!!document.querySelector('dialog.ix-pset[open] .ix-grp')", 15000)
+        tabbed = False
+        for _ in range(12):
+            pg.keyboard.press('Tab')
+            if pg.evaluate("(() => { const t = document.querySelector('#ix-ebtip'); return !!(t && t.offsetParent && t.textContent.trim()); })()"):
+                tabbed = True; break
+        check('U17t a hint shows when you move through a Settings window with Tab', tabbed)
+        pg.keyboard.press('Escape')
         check('U17w one Settings window on every page: the same width and buttons, General, Privacy, Look first, the Page Title ready to type in, and no hint over it', same and all(v[3] == 'general|privacy|look' and v[4] and v[5] for v in win.values()), win)
         pg.goto(s.base + '/web/tasks/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && typeof loaded !== 'undefined' && loaded", 20000); pg.evaluate("document.getElementById('psets').click()"); wait_js(pg, "document.getElementById('sdlg').open", 10000)
         pg.fill('#s-title', 'My Bills'); pg.click('#sdlg [data-ix-save]')

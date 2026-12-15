@@ -31,7 +31,7 @@
   window.fetch._ixHost = true;
 })();
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.84.14" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.85.0" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
@@ -185,6 +185,9 @@
     liquidHere = (gv('bend', 0) > 0 || gv('fringe', 0) > 0) && gv('solid', 0) !== 1 && (gv('photo', 1) !== 1 || APP === 'home');
     if (!liquidHere) st.setProperty('--ix-gf', 'blur(0px)');
   }
+  /* (1.84.15) Appearance > Look: each choice and its last number (0 is the built-in look). The one list in the browser: every page uses it here,
+     and Settings uses it to know what changed and what to save (shell-admin.js gets it as K.UI_TOP). The server keeps the same list: hub_clean_ui. */
+  var UI_TOP = { btn: 4, fx: 4, rng: 4, foc: 4, sw: 4, fld: 4, cor: 3, den: 2, mot: 1, ico: 6, ics: 2, icw: 2 };
   function applyAttrs() {
     H.setAttribute('data-ix-app', APP);
     H.setAttribute('data-ix-nav', S.nav || 'top');
@@ -199,7 +202,7 @@
     if (bhl === '0' || (bhl !== '1' && S.barHide === false)) { H.setAttribute('data-ix-nohide', ''); H.classList.remove('ix-hide', 'ix-scrolling'); } else H.removeAttribute('data-ix-nohide');
     // (1.83.3) Appearance > Look: Buttons, Effects and Sliders (0 = the built-in look = no attribute)
     var ui = (S.ui && typeof S.ui === 'object' && !Array.isArray(S.ui)) ? S.ui : {};
-    var top = { btn: 4, fx: 4, rng: 4, foc: 4, sw: 4, fld: 4, cor: 3, den: 2, mot: 1, ico: 6, ics: 2, icw: 2 }; Object.keys(top).forEach(function (k) { var v = ui[k] | 0; if (v >= 1 && v <= top[k]) H.setAttribute('data-ix-' + k, String(v)); else H.removeAttribute('data-ix-' + k); });
+    var top = UI_TOP; Object.keys(top).forEach(function (k) { var v = ui[k] | 0; if (v >= 1 && v <= top[k]) H.setAttribute('data-ix-' + k, String(v)); else H.removeAttribute('data-ix-' + k); });
     if (S.barRound === false) H.setAttribute('data-ix-flat', ''); else H.removeAttribute('data-ix-flat');   // (1.79.10) Appearance > Rounded Bar
     var acc = (S.accentPg && S.accentPg[APP]) || S.accent || '#ffc21a';   // a page can have an accent of its own (Settings > Appearance > Colors)
     H.style.setProperty('--ix-accent', acc);
@@ -1000,17 +1003,14 @@
     t.style.setProperty('--ix-ax', Math.round(r.left + r.width / 2 - left) + 'px');
     t.className = (below ? 'below' : '') + (bt.closest('#ix-ebar') ? ' eb' : '') + (hint ? ' hint' : '') + (hint && bt.getAttribute('data-hint-kind') ? ' k-' + bt.getAttribute('data-hint-kind') : '');
   }
-  /* (1.84.14) a window that opens puts the focus on its first field: no hint for that (it covered the next row every time a Settings window
-     opened). Tab inside a window still shows them. */
-  function intoWindow(e) {
-    var d = e.target.closest && e.target.closest('dialog[open]'), now = Date.now(); if (!d) return false;
-    var r = e.relatedTarget;
-    if (!(r && d.contains(r))) { d._ixIn = now; return true; }   // the focus came in from outside: the window just opened
-    // the window moves it on by itself right after, from its X or from itself to the first field
-    return now - (d._ixIn || 0) < 1500 && (r === d || !!r.closest('.ix-sx,.x,[data-close],.ix-sh,.dh,.sh'));
-  }
-  ['mouseover', 'focusin'].forEach(function (k) { document.addEventListener(k, function (e) { if (k === 'focusin' && intoWindow(e)) return; tipShow(tipTarget(e.target)); }, true); });
-  ['mouseout', 'focusout'].forEach(function (k) { document.addEventListener(k, function (e) { var to = tipTarget(e.relatedTarget); if (!to || to !== tipTarget(e.target)) tipShow(to); }, true); });
+  /* (1.85.0) a hint follows the focus only when you move it with the keyboard (Tab, the arrows): focus the page moves by itself, like a
+     window putting it on its first field as it opens, shows none. Before (1.84.14) only the first 1.5 s after a window opened were left out,
+     which a slow phone or computer could miss, and the hint covered the next row. */
+  /* (1.85.0) the same rule when the focus leaves a field: it shows the next field's hint only after Tab or an arrow key */
+  var keyAt = 0;
+  document.addEventListener('keydown', function (e) { if (!e.ctrlKey && !e.metaKey && !e.altKey && /^(Tab|Arrow|Home|End|Page)/.test(e.key)) keyAt = Date.now(); }, true);
+  ['mouseover', 'focusin'].forEach(function (k) { document.addEventListener(k, function (e) { if (k === 'focusin' && Date.now() - keyAt > 1000) return; tipShow(tipTarget(e.target)); }, true); });
+  ['mouseout', 'focusout'].forEach(function (k) { document.addEventListener(k, function (e) { var to = k === 'focusout' && Date.now() - keyAt > 1000 ? null : tipTarget(e.relatedTarget); if (!to || to !== tipTarget(e.target)) tipShow(to); }, true); });
   ['scroll', 'pointerdown', 'keydown'].forEach(function (k) { addEventListener(k, function (e) { if (k !== 'keydown' || e.key === 'Escape') tipShow(null); }, true); });
   function tipNames(root) { [].forEach.call(root.querySelectorAll('[title]'), function (b) { var t = b.getAttribute('title'); if (!b.hasAttribute('aria-label')) b.setAttribute('aria-label', t); b.setAttribute('data-tip', t); b.removeAttribute('title'); }); }   // the name stays for screen readers
 
@@ -2179,7 +2179,7 @@
   window.__ixShell = { S: S, esc: esc, toast: toast, noteLog: noteLogGet, noteLogSync: noteLogSync, noteLogClear: noteLogClear, noteTile: noteTile, noteKind: noteKind, noteLabel: function (k) { return NOTE_LABEL[k] || 'Done'; }, legacyCopy: legacyCopy, api: api, ICON: ICON, dollar: $, svg: svg, drawBar: drawBar, redraw: function () { lastBar = ''; drawBar(); },
     remember: remember, applySizes: applySizes, APP: APP, openDlg: openDlg, closeDlg: closeDlg, login: login, ROOT: ROOT, applyFont: applyFont,
     applyColors: applyColors, applyAttrs: applyAttrs, PG_APPS: PG_APPS, CORE: CORE, ASSETS: ASSETS, COLOR_DEFAULT: COLOR_DEFAULT, setTheme: setTheme, pageList: pageList,
-    applyFavicon: applyFavicon, SIZE_SPEC: SIZE_SPEC, PAGE_DEF: PAGE_DEF, FONTS: FONTS, COLOR_KEYS: COLOR_KEYS, when: when, previewWith: previewWith,
+    applyFavicon: applyFavicon, SIZE_SPEC: SIZE_SPEC, PAGE_DEF: PAGE_DEF, FONTS: FONTS, UI_TOP: UI_TOP, COLOR_KEYS: COLOR_KEYS, when: when, previewWith: previewWith,
     previewTheme: previewTheme, restoreTheme: restoreTheme, storeTheme: storeTheme, resolveTheme: resolveTheme,
     stepper: stepper, tips: tipsApi, hints: hintsApi, linkField: linkField, offline: function () { return offline; }, pageColor: pageColor, noteColor: noteColor, pageTile: function (id) { var x = PAGE_TILE[id]; return x ? '<svg viewBox="0 0 24 24">' + x[1] + '</svg>' : ''; } };
 

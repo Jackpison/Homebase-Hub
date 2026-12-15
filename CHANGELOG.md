@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.85.0 | The Icons choices in Appearance > Look are saved; one list of Look choices for Settings and every page |
 | 1.84.14 | One settings window and one Import and Export window on every page, a calmer Backup & Restore, and a choice of icon looks, iPhone and Android among them |
 | 1.84.13 | Tabs in two groups, In the Bar and Hidden; one focus ring on framed fields |
 | 1.84.12 | Settings feel calmer: Look puts the everyday choices first, Colors uses the same cards as every other page, and Features is in three plain parts |
@@ -209,6 +210,16 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.85.0
+
+### Fixed
+
+- Changing Tile, Shape or Line in Appearance > Look > Icons showed no Save Settings, and the choice was lost. It is saved now and shows on every page.
+- Settings now uses the same list of Look choices as every page, so a new choice cannot be left out again.
+- A hint no longer pops up over a settings window as it opens, even on a slow phone or computer. Hints still follow the keyboard when you move with Tab or the arrow keys.
 
 ---
 
