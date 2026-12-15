@@ -185,6 +185,9 @@
     liquidHere = (gv('bend', 0) > 0 || gv('fringe', 0) > 0) && gv('solid', 0) !== 1 && (gv('photo', 1) !== 1 || APP === 'home');
     if (!liquidHere) st.setProperty('--ix-gf', 'blur(0px)');
   }
+  /* (1.84.15) Appearance > Look: each choice and its last number (0 is the built-in look). The one list in the browser: every page uses it here,
+     and Settings uses it to know what changed and what to save (shell-admin.js gets it as K.UI_TOP). The server keeps the same list: hub_clean_ui. */
+  var UI_TOP = { btn: 4, fx: 4, rng: 4, foc: 4, sw: 4, fld: 4, cor: 3, den: 2, mot: 1, ico: 6, ics: 2, icw: 2 };
   function applyAttrs() {
     H.setAttribute('data-ix-app', APP);
     H.setAttribute('data-ix-nav', S.nav || 'top');
@@ -199,7 +202,7 @@
     if (bhl === '0' || (bhl !== '1' && S.barHide === false)) { H.setAttribute('data-ix-nohide', ''); H.classList.remove('ix-hide', 'ix-scrolling'); } else H.removeAttribute('data-ix-nohide');
     // (1.83.3) Appearance > Look: Buttons, Effects and Sliders (0 = the built-in look = no attribute)
     var ui = (S.ui && typeof S.ui === 'object' && !Array.isArray(S.ui)) ? S.ui : {};
-    var top = { btn: 4, fx: 4, rng: 4, foc: 4, sw: 4, fld: 4, cor: 3, den: 2, mot: 1, ico: 6, ics: 2, icw: 2 }; Object.keys(top).forEach(function (k) { var v = ui[k] | 0; if (v >= 1 && v <= top[k]) H.setAttribute('data-ix-' + k, String(v)); else H.removeAttribute('data-ix-' + k); });
+    var top = UI_TOP; Object.keys(top).forEach(function (k) { var v = ui[k] | 0; if (v >= 1 && v <= top[k]) H.setAttribute('data-ix-' + k, String(v)); else H.removeAttribute('data-ix-' + k); });
     if (S.barRound === false) H.setAttribute('data-ix-flat', ''); else H.removeAttribute('data-ix-flat');   // (1.79.10) Appearance > Rounded Bar
     var acc = (S.accentPg && S.accentPg[APP]) || S.accent || '#ffc21a';   // a page can have an accent of its own (Settings > Appearance > Colors)
     H.style.setProperty('--ix-accent', acc);
@@ -2179,7 +2182,7 @@
   window.__ixShell = { S: S, esc: esc, toast: toast, noteLog: noteLogGet, noteLogSync: noteLogSync, noteLogClear: noteLogClear, noteTile: noteTile, noteKind: noteKind, noteLabel: function (k) { return NOTE_LABEL[k] || 'Done'; }, legacyCopy: legacyCopy, api: api, ICON: ICON, dollar: $, svg: svg, drawBar: drawBar, redraw: function () { lastBar = ''; drawBar(); },
     remember: remember, applySizes: applySizes, APP: APP, openDlg: openDlg, closeDlg: closeDlg, login: login, ROOT: ROOT, applyFont: applyFont,
     applyColors: applyColors, applyAttrs: applyAttrs, PG_APPS: PG_APPS, CORE: CORE, ASSETS: ASSETS, COLOR_DEFAULT: COLOR_DEFAULT, setTheme: setTheme, pageList: pageList,
-    applyFavicon: applyFavicon, SIZE_SPEC: SIZE_SPEC, PAGE_DEF: PAGE_DEF, FONTS: FONTS, COLOR_KEYS: COLOR_KEYS, when: when, previewWith: previewWith,
+    applyFavicon: applyFavicon, SIZE_SPEC: SIZE_SPEC, PAGE_DEF: PAGE_DEF, FONTS: FONTS, UI_TOP: UI_TOP, COLOR_KEYS: COLOR_KEYS, when: when, previewWith: previewWith,
     previewTheme: previewTheme, restoreTheme: restoreTheme, storeTheme: storeTheme, resolveTheme: resolveTheme,
     stepper: stepper, tips: tipsApi, hints: hintsApi, linkField: linkField, offline: function () { return offline; }, pageColor: pageColor, noteColor: noteColor, pageTile: function (id) { var x = PAGE_TILE[id]; return x ? '<svg viewBox="0 0 24 24">' + x[1] + '</svg>' : ''; } };
 

@@ -16,3 +16,25 @@ t('the icon choices sit beside the older Look choices', hub_clean_ui(['btn' => 2
 t('Settings saves them inside ui', hub_clean_settings(['ui' => ['ico' => 2, 'icw' => 1]])['ui'] === ['ico' => 2, 'icw' => 1]);
 $js = (string)file_get_contents($site . '/web/hub/core/assets/shell/10-look-before-paint.js');
 t('every page puts them on the page before it is drawn', strpos($js, 'ico: 6, ics: 2, icw: 2') !== false);
+
+/* the bug of 1.84.14: Settings kept its own list of Look choices without the three Icons ones, so choosing Bold showed no Save and was
+   never saved. The server, the page look and Settings must name the same choices with the same last number. */
+$php = (string)file_get_contents($site . '/web/hub/core/lib/settings.php');
+$frame = (string)file_get_contents($site . '/web/hub/core/assets/admin/00-frame.js');
+preg_match("/foreach \\(\\['btn' => [^\\]]*\\]/", $php, $m1);
+$server = [];
+if ($m1) { preg_match_all("/'([a-z]+)' => (\\d+)/", $m1[0], $mm, PREG_SET_ORDER); foreach ($mm as $x) $server[$x[1]] = (int)$x[2]; }
+$tops = function (string $src, string $before): array {
+    $out = [];
+    $i = strpos($src, $before); if ($i === false) return $out;
+    if (!preg_match('/\{ btn: [^}]*\}/', substr($src, $i), $m)) return $out;
+    preg_match_all('/([a-z]+): (\d+)/', $m[0], $mm, PREG_SET_ORDER); foreach ($mm as $x) $out[$x[1]] = (int)$x[2];
+    return $out;
+};
+$page = $tops($js, 'var UI_TOP =');
+$loader = (string)file_get_contents($site . '/web/hub/core/assets/shell/75-settings-loader-and-clicks.js');
+preg_match('/function canonUi[^\n]*/', $frame, $cu);
+t('the server knows the three Icons choices', ($server['ico'] ?? 0) === 6 && ($server['ics'] ?? 0) === 2 && ($server['icw'] ?? 0) === 2);
+t('every page puts the same Look choices on the page as the server keeps', $page === $server, json_encode([$page, $server]) ?: '');
+t('Settings has no list of its own: it counts and saves with the same list every page uses (a change shows Save Settings)',
+  isset($cu[0]) && strpos($cu[0], 'var top = K.UI_TOP;') !== false && strpos($cu[0], 'btn: 4') === false && strpos($loader, 'UI_TOP: UI_TOP') !== false);

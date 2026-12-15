@@ -226,6 +226,23 @@ try:
         again = pg.evaluate(tilebg)
         check('S11z (1.84.14) Look > Icons: Tile, Shape and Line (7, 3 and 3 choices: iPhone and Android since a later 1.84.14 change); Outline, Circle and Bold show at once on the Settings menu, the bar and the sample (no colour fill, round, a thicker line) and Color, Rounded and Classic bring the built-in look back',
               ic3 == [7, 3, 3] and before[:3] == [True, True, True] and shown3 == ['2', '1', '2'] and after[:3] == [False, False, False] and after[3] == '50%' and after[4] == '2.7px' and 'inset' in outline and back3 == [None] * 3 and again == before, (ic3, before, shown3, after, outline, back3, again))
+        # (1.84.15) the 1.84.14 bug: a Look choice showed no Save Settings and was never saved (Settings' own list lacked the Icons choices).
+        # Every one of the twelve now shows Save; a saved one reaches Links and is still there after a reload of Settings.
+        keys = pg.evaluate("[...document.querySelectorAll('#ix-pc select[data-ui]')].map(s => s.dataset.ui)")
+        nosave = []
+        for k in keys:
+            setui(k, '1')
+            if not pg.evaluate("!document.getElementById('ix-sf').hidden && !document.getElementById('ix-save').disabled"): nosave.append(k)
+            setui(k, '0')
+        setui('icw', '2'); setui('ico', '5')
+        pg.click('#ix-save'); until(lambda: ((s.get('state').get('ui') or {}).get('icw')) == 2, 8000)
+        lp_ = ctx.new_page(); lp_.goto(s.base + '/web/links/', wait_until='domcontentloaded'); wait_js(lp_, "document.readyState === 'complete'", 15000)
+        onlinks = lp_.evaluate("[document.documentElement.dataset.ixIcw, document.documentElement.dataset.ixIco]"); lp_.close()
+        at('#look', "!!document.querySelector('#ix-pc select[data-ui=icw]')"); pg.reload(); wait_js(pg, "!!document.querySelector('#ix-pc select[data-ui=icw]')", 15000)
+        kept = pg.evaluate("[document.querySelector('#ix-pc select[data-ui=icw]').value, document.querySelector('#ix-pc select[data-ui=ico]').value]")
+        s.post('settings', {'settings': {'ui': {}}})
+        check('S11w (1.84.15) every Look choice (all twelve) shows Save Settings when changed; a saved Line Bold and Tile iPhone reach Links and are kept after a reload',
+              len(keys) == 12 and nosave == [] and onlinks == ['2', '5'] and kept == ['2', '5'], (keys, nosave, onlinks, kept))
         ok = at('#look', "!!document.querySelector('#ix-font')")
         cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent)")
         check('S13 Look shows the bar too; the accent and the glass switch are on their own tabs',
