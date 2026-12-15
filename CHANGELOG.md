@@ -219,6 +219,7 @@ Nothing to migrate by hand unless an entry says so.
 
 - Changing Tile, Shape or Line in Appearance > Look > Icons showed no Save Settings, and the choice was lost. It is saved now and shows on every page.
 - Settings now uses the same list of Look choices as every page, so a new choice cannot be left out again.
+- A hint no longer pops up over a settings window as it opens, even on a slow phone or computer. Hints still follow the keyboard when you move with Tab or the arrow keys.
 
 ---
 
