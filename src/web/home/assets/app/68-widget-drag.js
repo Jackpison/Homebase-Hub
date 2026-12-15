@@ -14,17 +14,17 @@ document.addEventListener('focusin', e => { if (kb && !(/** @type {Element} */ (
 const clampN = (/** @type {number} */ n, /** @type {number} */ lo, /** @type {number} */ hi) => Math.max(lo, Math.min(hi, n));
 const cellFromRect = (/** @type {number} */ left, /** @type {number} */ top) => ({ x: clampN(Math.round(left / (innerWidth / GRID_COLS)), 0, GRID_COLS - 1), y: clampN(Math.round(top / (innerHeight / GRID_ROWS)), 0, GRID_ROWS - 1) });
 const cellFromPoint = (/** @type {number} */ x, /** @type {number} */ y) => ({ x: clampN(Math.floor(x / (innerWidth / GRID_COLS)), 0, GRID_COLS - 1), y: clampN(Math.floor(y / (innerHeight / GRID_ROWS)), 0, GRID_ROWS - 1) });
-async function savePlace(/** @type {(w: any) => void} */ change, /** @type {boolean} */ undo = true){
+async function savePlace(/** @type {(w: any) => void} */ change, /** @type {boolean} */ undo = true, /** @type {string} */ label = 'Moved'){
   const wasEditing = editing;
   try { if (!ADMIN) ADMIN = await api('admin_data'); } catch (err){ toast(err.message, true); return; }   // outside Edit the full settings are not loaded yet
-  const before = JSON.stringify(ADMIN.widgets), posBefore = JSON.stringify(ADMIN.widgets.pos || { clock:null, cards:{} });
+  const before = JSON.stringify(ADMIN.widgets), posBefore = JSON.stringify(ADMIN.widgets.pos || { clock:null, cards:{} }), listBefore = JSON.stringify(ADMIN.widgets.list);
   ADMIN.widgets.pos = ADMIN.widgets.pos || { clock:null, cards:{} };
   change(ADMIN.widgets);
   if (JSON.stringify(ADMIN.widgets) !== before){
     try {
       await saveAll(''); setWidgets(ADMIN.widgets);
-      const H = /** @type {any} */ (window).HUB;   // (1.82.3) Moved, with Undo for a few seconds
-      if (undo && H && H.undo) H.undo('Moved', () => savePlace(w => { w.pos = JSON.parse(posBefore); }, false)); else toast('Saved');
+      const H = /** @type {any} */ (window).HUB;   // (1.82.3) Moved, with Undo (15 seconds since 1.83.3)
+      if (undo && H && H.undo) H.undo(label, () => savePlace(w => { w.pos = JSON.parse(posBefore); w.list = JSON.parse(listBefore); }, false), 15000); else toast('Saved');
     } catch (err){ ADMIN.widgets = JSON.parse(before); setWidgets(ADMIN.widgets); toast(err.message, true); }
   }
   if (!wasEditing) ADMIN = null;
@@ -41,6 +41,42 @@ function clearCell(/** @type {any} */ d){
     if (dist < bd && c.x >= 0 && c.y >= 0 && c.x < GRID_COLS && c.y < GRID_ROWS && fits(c)){ best = c; bd = dist; }
   }
   if (best) d.cell = best;
+}
+// (1.83.3) Back to the Row: a card with a place of its own can go back to the usual row (its button, a drop on the row band, or Backspace in Move mode);
+// dropping a card on the band also sets where in the row it goes
+function toRow(/** @type {string} */ id, /** @type {string | null} */ beforeId = undefined){   // undefined: keep its place in the order
+  return savePlace(w => {
+    delete w.pos.cards[id];
+    if (beforeId !== undefined){
+      const i = w.list.findIndex((/** @type {any} */ x) => x.id === id); if (i < 0) return;
+      const it = w.list.splice(i, 1)[0], j = beforeId ? w.list.findIndex((/** @type {any} */ x) => x.id === beforeId) : -1;
+      if (j >= 0) w.list.splice(j, 0, it); else w.list.push(it);
+    }
+  }, true, 'Back in the row');
+}
+// the band where the row goes: the row itself when it shows, otherwise the strip it would fill
+function rowBand(){
+  const row = document.getElementById('wCards');
+  if (row && !row.hidden){ const r = row.getBoundingClientRect(); if (r.width > 0) return { x:r.left - 12, y:r.top - 12, w:r.width + 24, h:r.height + 24 }; }
+  const side = document.body.dataset.cardspos;
+  if (side === 'left' || side === 'right') return { x:side === 'left' ? 16 : innerWidth - 276, y:innerHeight * .15, w:260, h:innerHeight * .7 };
+  return { x:innerWidth * .1, y:innerHeight - 124, w:innerWidth * .8, h:108 };
+}
+function rowShow(/** @type {any} */ d, /** @type {boolean} */ on){
+  let b = document.getElementById('mvRow');
+  if (!b){ b = document.createElement('div'); b.id = 'mvRow'; b.setAttribute('aria-hidden', 'true'); b.innerHTML = '<i class="mb"><b>Drop Here to Put It Back in the Row</b></i><i class="mi"></i>'; document.body.append(b); }
+  b.hidden = !d; if (!d) return;
+  const r = rowBand(), bb = /** @type {HTMLElement} */ (b.firstElementChild), mi = /** @type {HTMLElement} */ (b.lastElementChild);
+  bb.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
+  d.band = r; b.classList.toggle('hot', !!on);
+  mi.hidden = !on; if (!on) return;
+  const vert = r.h > r.w, cards = [...document.querySelectorAll('#wCards .wcard')].filter(c => c !== d.el).map(c => ({ id:/** @type {HTMLElement} */ (c).dataset.w || '', r:c.getBoundingClientRect() }));
+  const pv = vert ? d.py : d.px, hit = cards.find(c => pv < (vert ? c.r.top + c.r.height / 2 : c.r.left + c.r.width / 2));
+  d.before = hit ? hit.id : null;
+  const last = cards[cards.length - 1];
+  const x = hit ? (vert ? hit.r.left : hit.r.left - 6) : last ? (vert ? last.r.left : last.r.right + 6) : r.x + r.w / 2, y = hit ? (vert ? hit.r.top - 6 : hit.r.top) : last ? (vert ? last.r.bottom + 6 : last.r.top) : r.y + r.h / 2;
+  const len = last || hit ? (vert ? (hit || last).r.width : (hit || last).r.height) : 40;
+  mi.style.cssText = vert ? `left:${x}px;top:${y}px;width:${len}px;height:3px` : `left:${x}px;top:${y}px;width:3px;height:${len}px`;
 }
 function gridShow(/** @type {{x:number,y:number,w:number,h:number} | null} */ box){
   let g = document.getElementById('mvGrid');
@@ -75,6 +111,7 @@ function moveStart(){
   g.classList.add('wghost'); g.style.cssText = `position:fixed;left:0;top:0;right:auto;bottom:auto;width:${mv.w / mv.s}px;margin:0;z-index:11;pointer-events:none;transform-origin:0 0;will-change:transform;transform:${lift(r.left, r.top, 1)}`;
   document.body.append(g); mv.ghost = g; mv.el.classList.add('wdim');
   mv.others = [...document.querySelectorAll('.wcard:not(.wdim):not(.wghost), #clock:not(.wdim):not(.wghost)')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+  if (mv.kind === 'card' && !(WCFG && WCFG.style === 'dock')) rowShow(mv, false);
   requestAnimationFrame(() => { if (mv && mv.ghost === g) g.classList.add('wlift'); });
 }
 function movePoint(/** @type {number} */ x, /** @type {number} */ y){
@@ -85,6 +122,11 @@ function movePoint(/** @type {number} */ x, /** @type {number} */ y){
 function moveFrame(/** @type {any} */ d){
   const left = clampN(d.px - d.ox, 0, innerWidth - d.w), top = clampN(d.py - d.oy, 0, innerHeight - d.h);
   if (d.ghost) d.ghost.style.transform = `translate3d(${left}px,${top}px,0) scale(${d.s * 1.03})`;
+  if (d.kind === 'card' && d.band){   // (1.83.3) over the row band: it goes back in the row, not on a cell
+    const r = d.band; d.row = d.px >= r.x && d.px <= r.x + r.w && d.py >= r.y && d.py <= r.y + r.h; rowShow(d, d.row);
+    const c = /** @type {HTMLElement} */ (document.getElementById('mvGrid')?.firstElementChild); if (c) c.style.visibility = d.row ? 'hidden' : '';
+    if (d.row){ d.cell = null; return; }
+  }
   if (d.kind === 'card'){
     d.cell = cellFromRect(left, top); const bx = { x:d.cell.x * innerWidth / GRID_COLS, y:d.cell.y * innerHeight / GRID_ROWS, w:d.w, h:d.h }; gridShow(bx); guideShow(bx, d.others || []);
   } else {
@@ -96,10 +138,11 @@ function moveEnd(/** @type {boolean} */ commit){
   if (!mv) return;
   const d = mv; mv = null; cancelAnimationFrame(d.raf);
   if (!d.started) return;
-  if (commit){ moveFrame(d); if (d.cell) clearCell(d); }   // the last pointer position counts, even if no frame was drawn for it
-  document.body.classList.remove('moving'); gridShow(null);
+  if (commit){ moveFrame(d); if (d.cell && !d.row) clearCell(d); }   // the last pointer position counts, even if no frame was drawn for it
+  document.body.classList.remove('moving'); gridShow(null); if (d.band) rowShow(null, false);
   justDragged = true; setTimeout(() => { justDragged = false; }, 0);   // the click that ends a drag must not open the widget
   const done = () => { d.ghost?.remove(); d.el.classList.remove('wdim'); };
+  if (commit && d.row){ toRow(d.id, d.before || null).then(done); return; }
   if (!commit || !d.cell){ done(); return; }
   // glide the piece onto its cell, keep it there until the saved page is drawn, then hand over
   const c = d.cell, g = d.ghost;
@@ -129,7 +172,11 @@ document.addEventListener('keydown', e => {
   if (!WCFG || editing || !freeOk() || !t.closest) return;
   // (1.82.3) M on a focused card or the clock handle starts Move mode: arrows move it, Plus and Minus resize it, Enter or Escape puts it down
   const onPiece = !!t.closest('.pgrip, .crs, .wcard[data-w]');
-  if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'm' && onPiece){ e.preventDefault(); kb = !kb; say(kb ? 'Move mode. Arrow keys move, Plus and Minus resize, Enter puts it down.' : 'Placed.'); return; }
+  if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'm' && onPiece){ e.preventDefault(); kb = !kb; say(kb ? 'Move mode. Arrow keys move, Plus and Minus resize, Backspace puts it back in the row, Enter puts it down.' : 'Placed.'); return; }
+  if ((kb || e.altKey) && onPiece && (e.key === 'Backspace' || e.key === 'Delete')){   // (1.83.3) a card with its own place goes back in the row
+    const id = /** @type {HTMLElement | null} */ (t.closest('.wcard[data-w]'))?.dataset.w || '';
+    if (id && WCFG.pos && WCFG.pos.cards[id]){ e.preventDefault(); toRow(id).then(() => { say('Back in the row.'); /** @type {HTMLElement | null} */ (document.querySelector(`.wcard[data-w="${id}"]`))?.focus(); }); return; }
+  }
   if (kb && (e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); e.stopPropagation(); kb = false; say('Placed.'); return; }
   if (!(e.altKey || (kb && onPiece)) || !e.key.startsWith('Arrow')) return;
   const grip = t.closest('.pgrip'), card = /** @type {HTMLElement | null} */ (t.closest('.wcard[data-w]'));
@@ -193,4 +240,10 @@ document.addEventListener('keydown', e => {
   if (clock) document.body.style.setProperty('--cs', String(to)); else /** @type {HTMLElement} */ (card).style.setProperty('--ws', String(to));   // seen at once
   clearTimeout(keySaveT);   // saved once, a moment after the last key
   keySaveT = setTimeout(() => { scaleSave(clock, id, to).then(() => { /** @type {HTMLElement | null} */ (document.querySelector(clock ? '.pgrip' : `.wcard[data-w="${id}"]`))?.focus(); }); }, 350);
+});
+
+// (1.83.3) the Back to Row button on a card with its own place
+document.addEventListener('click', e => {
+  const b = /** @type {HTMLElement | null} */ ((/** @type {Element} */ (e.target)).closest?.('.wbk')); if (!b || !WCFG || editing) return;
+  e.preventDefault(); toRow(b.dataset.w || '');
 });

@@ -9,9 +9,9 @@ parameters:
     ignoreErrors:
         # Home's built-in backgrounds have no poster picture today; the check is for the day one does
         - message: '#^Strict comparison using !== between .. and .. will always evaluate to false\.$#'
-          path: ../../src/web/home/lib.php
+          path: ../../src/web/home/lib-sources.php
         - message: '#^Result of && is always false\.$#'
-          path: ../../src/web/home/lib.php
+          path: ../../src/web/home/lib-sources.php
         # a list filled by the other requests of the same shutdown function (taken by reference), so it is not empty when it runs
         - message: '#^Empty array passed to foreach\.$#'
           path: ../../src/web/hub/core/lib/settings.php

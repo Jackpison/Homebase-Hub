@@ -83,7 +83,7 @@ try:
         fs = pg.evaluate("""(() => { const d = document.querySelector('dialog[open]'), t = d.querySelector('#dtd');
             const row = x => x.closest('.ix-srow'), same = x => { const a = x.getBoundingClientRect(), l = row(x).querySelector('label').getBoundingClientRect(); return a.left > l.right - 2 && Math.abs(a.top + a.height / 2 - (l.top + l.height / 2)) < 30; };
             return [d.querySelectorAll('.ix-grp').length, d.querySelectorAll('.ix-rt').length >= 4, same(t)]; })()""")
-        check('L7 Files Settings: four cards with tiles; the Trash choice sits small at the right of its row (1.79.9: the storage limit is a typed number)', fs == [4, True, True], fs)
+        check('L7 Files Settings: six cards with tiles (General with the title and the tour, Privacy and Look since 1.84.14); the Trash choice sits small at the right of its row (1.79.9: the storage limit is a typed number)', fs == [6, True, True], fs)
         pg.keyboard.press('Escape')
 
         pg.goto(s.base + '/web/tasks/'); pg.wait_for_selector('#sdlg', state='attached'); pg.evaluate("document.getElementById('sdlg').showModal()")
@@ -93,20 +93,22 @@ try:
 
         pg.goto(s.base + '/'); wait_js(pg, "!!document.getElementById('settingsSheet')", 20000)
         pg.evaluate("document.getElementById('settingsSheet').showModal()"); pg.wait_for_timeout(300)
-        hm = pg.evaluate("""(() => { const r = id => document.getElementById(id), seg = r('sEditBar').nextElementSibling, link = document.querySelector('#settingsSheet .g-note a');
+        hm = pg.evaluate("""(() => { const r = id => document.getElementById(id), seg = r('sEditBar').nextElementSibling, link = document.querySelector('#settingsSheet a[href$="settings/#glass"]');
             const right = (ctl) => { const row = ctl.closest('.g-row'), l = row.querySelector('.g-label').getBoundingClientRect(), c = ctl.getBoundingClientRect(); return (c.left >= l.right - 2 && Math.abs((c.top + c.bottom) / 2 - (l.top + l.bottom) / 2) < 30) || c.top >= l.bottom - 2; };   // beside the label, or (1.64.3) under it at full width when they do not fit side by side
             const only = r('sPrivate').closest('.g-row'), lab = only.querySelector('.g-label').getBoundingClientRect(), tile = only.querySelector('.ix-rt').getBoundingClientRect();
             return [right(seg), !!link && /settings\/#glass$/.test(link.getAttribute('href')) && !r('pTint') && !r('pOpacity') && !r('pBlur'), Math.round(lab.left - tile.right) <= 24]; })()""")
-        check('L9 Home Settings: Edit Bar sits at the right of its label or under it; Glass is only a link to Settings > Appearance > Glass (1.68.4); Hide From Visitors starts next to its tile', hm == [True, True, True], hm)
+        check('L9 Home Settings: Edit Bar sits at the right of its label or under it; Glass is only a link to Settings > Appearance > Glass (1.68.4; a Change button in Look since 1.84.14); Hide From Visitors starts next to its tile', hm == [True, True, True], hm)
 
         # ---- the main Settings page ----
         pg.goto(s.base + '/web/settings/#nav'); wait_js(pg, "!!document.querySelector('#ix-tabl .ix-pgr')", 20000)
         sf = lambda: pg.evaluate("(() => { const f = document.getElementById('ix-sf'), b = document.getElementById('ix-save'); return [!f.hidden && !!f.offsetParent, b.disabled]; })()")
         check('L10 Tabs: no Save Settings bar until something changes (1.68.3; it used to show greyed from the start)', sf() == [False, True], sf())
-        sw = pg.evaluate("[...document.querySelectorAll('#ix-tabl [data-k=show]')].map(c => c.classList.contains('ix-sw') && c.offsetWidth)")
-        check('L11 Tabs: Show is a switch on every row', len(sw) >= 6 and all(w == 52 for w in sw), sw)
-        tl = pg.evaluate("[[...document.querySelectorAll('#ix-tabl .ix-pgr input[data-k=name]')].map(i => i.placeholder), document.querySelectorAll('#ix-tabl .ix-pgt svg').length, document.querySelectorAll('#ix-tabp .ix-tabc').length]")
-        check('L11b Tabs (1.67.2): Home is not listed (the logo is Home); each row has its page colour tile; a strip shows the bar as it will look', 'Home' not in tl[0] and len(tl[0]) == 6 and tl[1] == 6 and tl[2] == 6, tl)
+        tb = pg.evaluate("""(() => { const g = q => [...document.querySelectorAll('#ix-tabl [data-g=' + q + '] .ix-pgr')];
+            return { heads: [...document.querySelectorAll('#ix-tabl .ix-tabh')].map(h => h.firstChild.textContent), on: g('on').map(r => r.querySelector('input').placeholder),
+              off: g('off').length, empty: !!document.querySelector('#ix-tabl [data-g=off] .ix-tabe'), hide: g('on').every(r => !!r.querySelector('.ix-pgb[data-k=hide]')),
+              about: g('on').every(r => r.querySelector('.ix-pgd').textContent.length > 5), tiles: document.querySelectorAll('#ix-tabl .ix-pgt svg').length, strip: !!document.getElementById('ix-tabp') }; })()""")
+        check('L11 Tabs (1.84.13): two groups, In the Bar and Hidden (empty, with a note); every tab has a Hide button and says what its page is for', tb['heads'] == ['In the Bar', 'Hidden'] and tb['off'] == 0 and tb['empty'] and tb['hide'] and tb['about'], tb)
+        check('L11b Tabs (1.67.2): Home is not listed (the logo is Home); each row has its page colour tile; no strip copying the bar (the list is the preview)', 'Home' not in tb['on'] and len(tb['on']) == 6 and tb['tiles'] == 6 and not tb['strip'], tb)
         pg.fill('#ix-tabl input[type=text] >> nth=1', 'My Links')
         check('L12 ...renaming a tab turns Save Settings on', until(lambda: sf() == [True, False], 4000), sf())
         pg.click('#ix-discard'); until(lambda: sf()[1], 4000)
@@ -120,9 +122,31 @@ try:
             z.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); a.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: dt })); })()""")
         check('L13b ...and dragging a tab, with no click after it', until(lambda: sf() == [True, False], 4000), sf())
         pg.click('#ix-discard'); until(lambda: sf()[1], 4000)
-        pg.click('#ix-tabl .ix-pgr >> nth=3 >> [data-k=show]')
-        check('L14 ...and hiding a tab', until(lambda: sf() == [True, False], 4000), sf())
+        pg.fill('#ix-tabl input[type=text] >> nth=2', 'To Do')
+        ren = pg.evaluate("document.querySelectorAll('#ix-tabl .ix-pgd')[2].textContent")
+        check('L13c (1.84.13) ...a renamed tab says the name it had', ren == 'Renamed from Cards', ren)
+        pg.click('#ix-discard'); until(lambda: sf()[1], 4000)
+        first = pg.evaluate("document.querySelector('#ix-tabl [data-g=on] .ix-pgr input').placeholder")
+        pg.click('#ix-tabl [data-g=on] .ix-pgr >> nth=0 >> [data-k=hide]')
+        grp = lambda: pg.evaluate("[...document.querySelectorAll('#ix-tabl [data-g]')].map(g => [...g.querySelectorAll('.ix-pgr input')].map(i => i.placeholder))")
+        g1 = grp()
+        check('L14 ...and hiding a tab: it moves to Hidden, with a Show button', until(lambda: sf() == [True, False], 4000) and g1[1] == [first] and first not in g1[0] and pg.evaluate("!!document.querySelector('#ix-tabl [data-g=off] .ix-pgb[data-k=show]')"), (sf(), g1))
+        pg.click('#ix-tabl [data-g=off] [data-k=show]')
+        g2 = grp()
+        check('L14b (1.84.13) ...Show puts it back at the end of the bar', g2[1] == [] and g2[0][-1] == first and len(g2[0]) == 6, g2)
+        for _ in range(5):
+            pg.click('#ix-tabl [data-g=on] .ix-pgr >> nth=0 >> [data-k=hide]')
+        pg.click('#ix-tabl [data-g=on] .ix-pgr >> nth=0 >> [data-k=hide]')
+        g3 = grp()
+        check('L14c ...and the last tab in the bar cannot be hidden', len(g3[0]) == 1 and len(g3[1]) == 5, g3)
         pg.click('#ix-discard')
+        # (1.84.13) with a Focus Ring choice, a field inside its own frame has the ring on the frame, not a second box inside it (Tools search showed a box in a box)
+        fr = []
+        for url, inp, wrap in (('/web/tools/', '#tools-q', '.qbox'), ('/web/tools/#/tool/loan-emi', '.sfx input', '.sfx'), ('/web/tasks/', '.qa input', '.qa'), ('/web/files/', '.search input', '.search')):
+            pg.goto(s.base + url); wait_js(pg, "!!document.querySelector(%r)" % inp, 20000)
+            pg.evaluate("document.documentElement.setAttribute('data-ix-foc', '4')"); pg.focus(inp)
+            fr.append(pg.evaluate("(s => { const i = document.querySelector(s[0]), a = getComputedStyle(i), z = getComputedStyle(i.closest(s[1])); return [a.outlineStyle, a.boxShadow, z.outlineStyle]; })", [inp, wrap]))
+        check('L14d Focus Ring Double: Tools search, a Tools field with a unit (Loan EMI), Tasks Quick Add and Files search have one ring, on the frame', all(x == ['none', 'none', 'solid'] for x in fr), fr)
         pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('#ix-sf')", 20000)
         check('L15 a tab that saves at once (Security) has no Save bar', until(lambda: pg.evaluate("document.getElementById('ix-sf').hidden"), 4000))
         tiles = pg.evaluate("(() => { const t = [...document.querySelectorAll('#ix-stiles .ix-tile b')].map(b => b.textContent); return t; })()") if until(lambda: pg.evaluate("document.querySelectorAll('#ix-stiles .ix-tile').length > 4"), 15000) else []
@@ -175,6 +199,10 @@ try:
         pg.goto(s.base + '/web/settings/#colors'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-seg')", 20000)
         gap = pg.evaluate("(() => { const s = document.querySelector('#ix-pc .ix-row .ix-seg'), b = [...document.querySelectorAll('#ix-pc .ix-row button')].find(x => /^Reset/.test(x.textContent)); return Math.round(b.getBoundingClientRect().left - s.getBoundingClientRect().right); })()")
         check('L20 Colors: Reset sits next to the Dark/Light choice', 0 <= gap <= 30, gap)
+        # (1.84.12) Colors looks like the other panes: each group is a card with its own icon; no loose notes under the cards; the same on Look
+        wait_js(pg, "document.querySelectorAll('#ix-pc .ix-ec .ix-ec-t').length >= 5", 5000)
+        cc = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent), new Set([...document.querySelectorAll('#ix-pc .ix-ec-i svg path')].map(p => p.getAttribute('d'))).size, document.querySelectorAll('#ix-pc > .ix-note').length, !!document.querySelector('#ix-pc .ix-ec #ix-pgc .ix-cr')]")
+        check('L20c Colors: Accent Color, Menu Bar, Page, Text and Different Colors per Page are cards, each with its own icon, and nothing is left as a loose note', cc[0] == ['Accent Color', 'Menu Bar', 'Page', 'Text', 'Different Colors per Page'] and cc[1] == 5 and cc[2] == 0 and cc[3], cc)
 
         # ---- 1.76.0: What's New in series, Features, the storage limit ----
         pg.goto(s.base + '/web/settings/#changelog'); wait_js(pg, "!!document.querySelector('#ix-cll details.ix-cg')", 20000)
@@ -185,16 +213,19 @@ try:
         check('L27b the Fixes chip hides the versions that fixed nothing', 0 < fx < pg.evaluate("document.querySelectorAll('#ix-cll details.ix-cl').length"), fx)
         pg.goto(s.base + '/web/settings/#features'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-rc [data-ft]').length === 7", 20000)
         check('L28 Features: a row card for each of the seven pages (and the Good to Know notes below), and a tab for each', pg.evaluate("document.querySelectorAll('#ix-pane .ix-subt [role=tab]').length") == 8)
+        wait_js(pg, "[...document.querySelectorAll('#ix-pc .ix-sect')].some(x => x.textContent === 'Read More')", 10000)
+        fs = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-sect')].map(x => x.textContent), (() => { const h = document.querySelector('#ix-pc .ix-help .ix-ec .ix-ec-i'), r = document.querySelector('#ix-pc .ix-rc .ix-rc-i:not([style])'); return h && r ? [getComputedStyle(h).width, getComputedStyle(h).backgroundColor] + '' === [getComputedStyle(r).width, getComputedStyle(r).backgroundColor] + '' : false; })()]")
+        check('L28b (1.84.12) Features has three plain parts, Pages, Help and Tips, Read More; Install, Keyboard Shortcuts and Offline Reading have the same plain icon tile as the rows around them', fs[0] == ['Pages', 'Help and Tips', 'Read More'] and fs[1], fs)
         pg.goto(s.base + '/web/settings/#ft-files'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-fhl-c').length >= 5", 20000)
         check('L29 Features > Files shows what Files offers (highlights and an Open Files button) and holds no settings', pg.evaluate("[document.querySelectorAll('#ix-pc input,#ix-pc select').length, /Open Files/.test(document.querySelector('#ix-pc .ix-fhero a').textContent)]") == [0, True])
 
         # ---- 1.77.0: Cloud Backup (the card in Backup & Restore) ----
         pg.goto(s.base + '/web/settings/#backup'); wait_js(pg, "!!document.getElementById('ix-cloud')", 20000)
         fold = pg.evaluate("[document.querySelector('#ix-cloud .ix-ec-b').offsetParent === null, document.getElementById('ix-clexp').textContent, document.querySelector('#ix-cloud .ix-ec-d').textContent.length > 10]")
-        check('L30i Cloud Backup starts folded: the card shows one line and an Expand button, and the fields are out of sight', fold == [True, 'Expand', True], fold)
+        check('L30i Cloud Backup starts folded: the card shows one line and a Set Up button (1.84.14), and the fields are out of sight', fold == [True, 'Set Up', True], fold)
         pg.click('#ix-clexp')
         opened = pg.evaluate("[document.querySelector('#ix-cloud .ix-ec-b').offsetParent !== null, document.getElementById('ix-clexp').textContent, document.getElementById('ix-clexp').getAttribute('aria-expanded'), document.getElementById('ix-clform').hidden]")
-        check('L30j Expand opens it (the button says Collapse) and, with nothing saved yet, the form is shown', opened == [True, 'Collapse', 'true', False], opened)
+        check('L30j Set Up opens it (the button says Close) and, with nothing saved yet, the form is shown', opened == [True, 'Close', 'true', False], opened)
         cb = pg.evaluate("(() => [...['ix-clurl', 'ix-cluser', 'ix-clpass', 'ix-cldir', 'ix-clevery', 'ix-clkeep', 'ix-clon', 'ix-clsave', 'ix-cltest', 'ix-clnow'].map(i => !!document.getElementById(i)), document.getElementById('ix-clpass').type, document.getElementById('ix-clpass').value])()")
         check('L30 Cloud Backup: the card has its fields, a password box that is empty, and the three buttons', cb == [True] * 10 + ['password', ''], cb)
         pg.fill('#ix-clurl', 'http://8.8.8.8/dav'); pg.fill('#ix-cluser', 'me'); pg.fill('#ix-clpass', 'x'); pg.click('#ix-cltest')
@@ -217,7 +248,7 @@ try:
         sv = pg.evaluate("[document.getElementById('ix-cltype').value, document.getElementById('ix-clbucket').value, document.getElementById('ix-clregion').value, document.getElementById('ix-clak').value, document.getElementById('ix-clsk').value, document.body.innerHTML.indexOf('SECRETKEY1') < 0]")
         check('L30f saving S3 keeps the kind, bucket, region and access key, shows only "Saved" for the secret key and never puts it in the page', sv == ['s3', 'my-backups', 'eu-central-1', 'AKID', '', True], sv)
         short = pg.evaluate("[!!document.querySelector('#ix-cloud .ix-clsum'), document.getElementById('ix-clform').hidden, document.getElementById('ix-clexp').textContent, document.querySelector('#ix-cloud .ix-ec-d').textContent, document.querySelector('#ix-cloud .ix-clsum').textContent.indexOf('my-backups') >= 0, !document.querySelector('#ix-cloud .ix-clsum').textContent.includes('SECRETKEY1')]")
-        check('L30k once saved, the card stays open as left, shows a short list (kind, address, bucket, folder, copy, schedule) and the form is closed behind Edit', short[:3] == [True, True, 'Collapse'] and 'S3 bucket my-backups' in short[3] and short[4] and short[5], short)
+        check('L30k once saved, the card stays open as left, shows a short list (kind, address, bucket, folder, copy, schedule) and the form is closed behind Edit', short[:3] == [True, True, 'Close'] and 'S3 bucket my-backups' in short[3] and short[4] and short[5], short)
         pg.click('#ix-cledit')
         check('L30l Edit opens the form again (the button says Close)', pg.evaluate("[document.getElementById('ix-clform').hidden, document.getElementById('ix-cledit').textContent]") == [False, 'Close'])
         pg.click('#ix-clrestore'); wait_js(pg, "document.getElementById('ix-clmsg').textContent.length > 8 && !/Looking/.test(document.getElementById('ix-clmsg').textContent)", 20000)

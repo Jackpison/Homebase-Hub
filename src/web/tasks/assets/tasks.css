@@ -186,7 +186,7 @@ html.ix-hide[data-ix-bar][data-ix-nav="top"] .ag{transform:translateY(var(--ix-h
 .search .x{position:absolute;right:3px;top:3px}
 .sel{height:36px;padding:0 8px;border-radius:9px;border:1px solid var(--line);background:var(--box);font-weight:600;font-size:13.5px;cursor:pointer}
 .search input:focus,.sel:focus,.f select:focus,dialog input:focus,dialog select:focus,dialog textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
-.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:8px;overflow-x:auto;scrollbar-width:none}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{border:0;background:none;padding:8px 14px;cursor:pointer;color:var(--mute);font-weight:600;font-size:14px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
 .tabs button[aria-pressed="true"]{color:var(--fg);border-bottom-color:var(--acc)}
@@ -294,6 +294,8 @@ html.ix-hide[data-ix-bar][data-ix-nav="top"] .side{transform:translateY(var(--ix
 .mc i{width:8px;height:8px;border-radius:50%;background:var(--cc)}
 .mt.notes{cursor:help}
 .amt{font-weight:700;text-align:right;white-space:nowrap;font-size:15px;min-width:70px}
+/* (1.84.10) rows off the screen are not laid out or painted until they scroll near: a list of 2000 tasks opens much faster */
+#list .row:not(.swiping){content-visibility:auto;contain-intrinsic-size:auto 61px}
 .row .act{display:flex}
 .row .act .ib{width:32px;height:32px;opacity:0;transition:opacity .12s}
 .row:hover .act .ib,.row:focus-within .act .ib,.row .act .ib:focus-visible{opacity:1}

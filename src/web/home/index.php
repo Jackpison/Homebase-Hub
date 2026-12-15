@@ -71,8 +71,8 @@ if (!empty($site['private']) && !hub_admin()) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title><?= $h($site['title']) ?></title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.83.2">
-<script src="../hub/core/assets/shell.js?v=1.83.2" data-app="home"></script>
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.84.14">
+<script src="../hub/core/assets/shell.js?v=1.84.14" data-app="home"></script>
 <link rel="icon" href="<?= $h($favicon) ?>" type="<?= $iconType ?>" sizes="any">
 <link rel="manifest" href="../hub/core/api.php?action=manifest">
 <link rel="stylesheet" href="<?= $v('assets/app.css') ?>">
@@ -94,8 +94,8 @@ if (!empty($site['private']) && !hub_admin()) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title><?= $h($site['title']) ?></title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.83.2">
-<script src="../hub/core/assets/shell.js?v=1.83.2" data-app="home"></script>
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.84.14">
+<script src="../hub/core/assets/shell.js?v=1.84.14" data-app="home"></script>
 <link rel="icon" id="favicon" href="<?= $h($favicon) ?>" type="<?= $iconType ?>" sizes="any">
 <?php if ($logoOk): ?><link rel="apple-touch-icon" href="<?= $h($favicon) ?>"><?php else: ?><link rel="apple-touch-icon" href="../hub/core/assets/brand/apple-touch-icon.png"><?php endif; ?>
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
@@ -163,7 +163,7 @@ if (!empty($site['private']) && !hub_admin()) {
 
 
 
-<dialog class="sheet" id="settingsSheet">
+<dialog class="sheet ix-pset" id="settingsSheet">
   <div class="sheet-in">
     <header class="sh"><h2>Home Settings</h2><button type="button" class="x" data-close aria-label="Close">✕</button></header>
     <div class="sb">
@@ -184,17 +184,15 @@ if (!empty($site['private']) && !hub_admin()) {
         </div>
       </section>
       <section>
-        <h3>Bar</h3>
+        <h3>Look</h3>
         <div class="group">
           <label class="g-row"><span class="g-label">Show the Bar on the Home Page<small>Off keeps Home clean. A corner button opens the menu.</small></span>
             <input type="checkbox" class="switch" id="sHomeBar"></label>
+          <div class="g-row" data-rt="glass"><span class="g-label">Glass<small>The widgets use the same glass as the bar.</small></span>
+            <a class="btn" href="../settings/#glass">Change</a></div>
           <label class="g-row"><span class="g-label">Edit Bar<small>Icons Only shows each name on hover.</small></span>
             <select id="sEditBar" data-ix-editbar><option value="icons">Icons Only</option><option value="text">Icons and Text</option></select></label>
         </div>
-      </section>
-      <section>
-        <h3>Glass</h3>
-        <div class="group"><p class="g-note">The widgets use the same glass as the bar: set it in <a href="../settings/#glass">Settings › Appearance › Glass</a>.</p></div>
       </section>
     </div>
     <footer class="sf"><span></span><div class="sf-r">
@@ -213,30 +211,28 @@ if (!empty($site['private']) && !hub_admin()) {
         <div class="group">
           <label class="g-row"><span class="g-label">Show Widgets<small>Off: only the clock and your background, also for you. This device only: a phone starts with none.</small></span>
             <input type="checkbox" class="switch" id="wShow"></label>
+          <label class="g-row"><span class="g-label">Show the Clock<small>The time, the date and a greeting. Visitors see it too.</small></span>
+            <input type="checkbox" class="switch" id="wClock"></label>
         </div>
         <h3>Style</h3>
         <div class="wstyles" id="wStyle" role="radiogroup" aria-label="Widget Style">
           <button type="button" role="radio" data-v="dock"><span class="wprev dock" aria-hidden="true"><i></i><i></i><i></i></span><b>Glass Dock</b><small>A few chips under the clock. A dock opens each widget.</small></button>
           <button type="button" role="radio" data-v="glance"><span class="wprev glance" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Glance and Expand</b><small>Small widgets along the bottom. Click one to open it.</small></button>
         </div>
-        <div class="group">
-          <label class="g-row"><span class="g-label">Show the Clock<small>The time, the date and a greeting. Visitors see it too.</small></span>
-            <input type="checkbox" class="switch" id="wClock"></label>
-        </div>
         <h3>Widgets, in This Order</h3>
         <div class="field">
           <div class="group" id="wList"></div></div>
-        <details class="wfold"><summary>Widget Details<small>Countdown, Pinned Note, World Clock and Weather</small></summary>
+        <details class="wfold" id="wDetails"><summary>Widget Details<small>Countdown, Pinned Note, World Clock and Weather</small></summary>
         <div class="group">
-          <div class="g-row stack"><span class="g-label">Countdown<small>The days left until a date you choose, counting down live to the time you add.</small></span>
-            <div class="inline"><input type="text" id="wCdName" maxlength="40" placeholder="Goa Trip" aria-label="Countdown Name"><input type="date" id="wCdDate" aria-label="Countdown Date"><input type="time" id="wCdTime" aria-label="Countdown Time (optional)"></div></div>
-          <label class="g-row stack"><span class="g-label">Pinned Note<small>One box from Info. Boxes in encrypted tabs can't be shown here.</small></span>
+          <div class="g-row stack" data-wf="countdown"><span class="g-label">Countdown<small>The days left until a date you choose, counting down live to the time you add.</small></span>
+            <div class="inline wcd"><input type="text" id="wCdName" maxlength="40" placeholder="Goa Trip" aria-label="Countdown Name"><input type="date" id="wCdDate" aria-label="Countdown Date"><input type="time" id="wCdTime" aria-label="Countdown Time (optional)"></div></div>
+          <label class="g-row stack" data-wf="note"><span class="g-label">Pinned Note<small>One box from Info. Boxes in encrypted tabs can't be shown here.</small></span>
             <select id="wNote"><option value="">None</option></select></label>
         </div>
         <div class="group">
-          <div class="g-row stack"><span class="g-label">World Clock<small>Up to three places. Type a city's time zone, like Europe/London, and a name if you like.</small></span>
+          <div class="g-row stack" data-wf="worldclock"><span class="g-label">World Clock<small>Up to three places. Type a city's time zone, like Europe/London, and a name if you like.</small></span>
             <div class="wzedit" id="wZones"></div></div>
-          <div class="g-row stack"><span class="g-label">Weather<small>Asks Open-Meteo for your town, at most every 30 minutes. Off until you turn it on.</small></span>
+          <div class="g-row stack" data-wf="weather"><span class="g-label">Weather<small>Asks Open-Meteo for your town, at most every 30 minutes. Off until you turn it on.</small></span>
             <div class="inline"><input type="text" id="wTown" maxlength="60" placeholder="Bengaluru" aria-label="Town for Weather" autocomplete="off">
               <div class="seg" id="wUnit" role="radiogroup" aria-label="Temperature"><button type="button" role="radio" data-v="c">°C</button><button type="button" role="radio" data-v="f">°F</button></div></div></div>
         </div>
@@ -247,6 +243,8 @@ if (!empty($site['private']) && !hub_admin()) {
             <div class="seg" id="wClockPos" role="radiogroup" aria-label="Clock Position"><button type="button" role="radio" data-v="left">Left</button><button type="button" role="radio" data-v="center">Center</button><button type="button" role="radio" data-v="right">Right</button></div></div>
           <div class="g-row stack"><span class="g-label">Cards Position<small>For Glance and Expand: the cards along the bottom, or down the left or right side. Drag any card to put it anywhere on the page; the page has an invisible grid it snaps to. Alt and an arrow key move a card one step.</small></span>
             <div class="seg" id="wCardsPos" role="radiogroup" aria-label="Cards Position"><button type="button" role="radio" data-v="bottom">Bottom</button><button type="button" role="radio" data-v="left">Left</button><button type="button" role="radio" data-v="right">Right</button></div></div>
+          <label class="g-row"><span class="g-label">Show Grid and Handles<small>Draws the page grid and shows the handles on every card all the time, so you can see where things will land. This device only.</small></span>
+            <input type="checkbox" class="switch" id="wGrid"></label>
           <div class="g-row"><span class="g-label">Reset Layout<small>Puts the clock and every card back in the usual place.</small></span>
             <button type="button" class="btn" id="wResetLayout">Reset</button></div>
         </div>
@@ -258,15 +256,16 @@ if (!empty($site['private']) && !hub_admin()) {
         </div>
         </details>
         <details class="wfold"><summary>Card Look<small>Style, corners and colors</small></summary>
+        <div class="wpv" id="wPv" role="img" aria-label="Preview of the cards with this look"><div class="wpvbg"><span class="lg wcard" aria-hidden="true"><span class="wc-h"><span>Today</span></span><b class="wc-big">2 tasks</b><span class="wc-s">Next: Back up photos</span></span><span class="lg wcard" aria-hidden="true"><span class="wc-h"><span>Countdown</span></span><b class="wc-big">12 days</b><span class="wc-s">Goa Trip</span></span></div><small>Preview: updates as you choose</small></div>
         <div class="group">
           <div class="g-row stack"><span class="g-label">Card Style<small>Glass follows Settings › Appearance › Glass. The others are for widgets only.</small></span>
             <div class="seg" id="wTint" role="radiogroup" aria-label="Card Style"><button type="button" role="radio" data-v="glass">Glass</button><button type="button" role="radio" data-v="dark">Dark</button><button type="button" role="radio" data-v="light">Light</button><button type="button" role="radio" data-v="solid">Solid</button></div></div>
           <div class="g-row stack"><span class="g-label">Corners<small>How round the card edges are.</small></span>
             <div class="seg" id="wCorner" role="radiogroup" aria-label="Corners"><button type="button" role="radio" data-v="round">Round</button><button type="button" role="radio" data-v="soft">Soft</button><button type="button" role="radio" data-v="square">Square</button></div></div>
           <div class="g-row stack"><span class="g-label">Accent Color<small>Counts, links and the open widget. Default is gold.</small></span>
-            <span class="inline"><input type="color" id="wAccent" aria-label="Accent Color" value="#ffd45c"><button type="button" class="btn" id="wAccentReset">Default</button></span></div>
+            <span class="ix-sw wpick" data-for="wAccent"><span class="ix-apk" role="group" aria-label="Accent Color"></span><label class="ix-swc" title="Your Own Color"><input type="color" id="wAccent" aria-label="Your Own Color" value="#ffd45c"></label><input type="text" class="ix-hex" data-hex="wAccent" maxlength="7" value="#ffd45c" aria-label="Accent Color Hex" spellcheck="false"><button type="button" class="btn" id="wAccentReset">Default</button></span></div>
           <div class="g-row stack"><span class="g-label">Color for One Card<small>Pick a widget, then a color just for it.</small></span>
-            <span class="inline"><select id="wCardSel" aria-label="Widget"></select><input type="color" id="wCardAcc" aria-label="Color for This Card" value="#ffd45c"><button type="button" class="btn" id="wCardAccReset">Default</button></span></div>
+            <select id="wCardSel" aria-label="Widget"></select><span class="ix-sw wpick" data-for="wCardAcc"><span class="ix-apk" role="group" aria-label="Color for This Card"></span><label class="ix-swc" title="Your Own Color"><input type="color" id="wCardAcc" aria-label="Your Own Color" value="#ffd45c"></label><input type="text" class="ix-hex" data-hex="wCardAcc" maxlength="7" value="#ffd45c" aria-label="Color for This Card Hex" spellcheck="false"><button type="button" class="btn" id="wCardAccReset">Default</button></span></div>
         </div>
         </details>
         <datalist id="tzList"></datalist>
@@ -310,6 +309,15 @@ if (!empty($site['private']) && !hub_admin()) {
               <button type="button" data-v="15">15 min</button>
               <button type="button" data-v="30">30 min</button>
             </div></div>
+        </div>
+      </section>
+      <section>
+        <h3>Tabs</h3>
+        <p class="hint">Switch off what you do not use. Its tab goes away; nothing is deleted.</p>
+        <div class="group" id="bgTabSwitches">
+          <label class="g-row"><span class="g-label">Animated Designs<small>Off also keeps the designs out of the rotation.</small></span><input type="checkbox" class="switch" data-tab="animated" aria-label="Show the Animated tab"></label>
+          <label class="g-row"><span class="g-label">Sources<small>The online photo sources. Off hides the tab; the sources you set up keep working.</small></span><input type="checkbox" class="switch" data-tab="sources" aria-label="Show the Sources tab"></label>
+          <label class="g-row"><span class="g-label">Uploads<small>Your own pictures and videos.</small></span><input type="checkbox" class="switch" data-tab="uploads" aria-label="Show the Uploads tab"></label>
         </div>
       </section>
       </div>

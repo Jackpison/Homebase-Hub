@@ -32,13 +32,16 @@ const IC={check:"M5 12.5l4.5 4.5L19 7.5",edit:"M13 21h8M15 5l4 4M16.376 3.622a1 
 
 /* ---------- the site's time zone (Settings > General; India Standard Time by default) ---------- */
 const TZ=()=>(window.HUB&&HUB.tz&&HUB.tz())||"Asia/Kolkata";
+const partsMemo=new Map();
 const tzFmt=new Map();   // (1.82.7) one formatter per time zone: making a new one for every date took most of the time Tasks needed to open
 function partsTz(date){
   try{
     const z=TZ();let f=tzFmt.get(z);if(!f){f=new Intl.DateTimeFormat("en-CA",{timeZone:z,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});tzFmt.set(z,f)}
+    const mk=z+"|"+Math.floor(date.getTime()/60000),hit=partsMemo.get(mk);if(hit)return hit;   // (1.84.10) a minute is the finest part shown: the same minute gives the same answer
     const p=f.formatToParts(date);
     const g=t=>(p.find(x=>x.type===t)||{}).value;
-    return{d:g("year")+"-"+g("month")+"-"+g("day"),t:g("hour")+":"+g("minute")};
+    const r={d:g("year")+"-"+g("month")+"-"+g("day"),t:g("hour")+":"+g("minute")};
+    if(partsMemo.size>3000)partsMemo.clear();partsMemo.set(mk,r);return r;
   }catch(e){return{d:ymd(date),t:pad(date.getHours())+":"+pad(date.getMinutes())}}
 }
 const nowTz=()=>partsTz(new Date());
@@ -48,13 +51,14 @@ const today=()=>parse(todayS());
 const t12=hm=>{if(!hm)return"";const[h,m]=hm.split(":").map(Number);return(h%12||12)+":"+pad(m)+" "+(h<12?"AM":"PM")};
 const LOC=()=>SET.dates==="us"?"en-US":"en-IN";   // Tasks Settings > Dates
 const WS=()=>SET.week==="mon"?1:0;                  // Tasks Settings > Week Starts On
-const fmtD=(s,o)=>parse(s).toLocaleDateString(LOC(),o||{day:"numeric",month:"short",year:"numeric"});
+const dfCache=new Map();   // (1.84.10) one date formatter per language and shape: toLocaleDateString made a new one for every task (2000 tasks took 130 ms here)
+const fmtD=(s,o)=>{const k=LOC()+(o?JSON.stringify(o):"");let f=dfCache.get(k);if(!f){f=new Intl.DateTimeFormat(LOC(),o||{day:"numeric",month:"short",year:"numeric"});dfCache.set(k,f)}return f.format(parse(s))};
 const fmtLong=s=>{const d=parse(s);return d.toLocaleDateString(LOC(),{weekday:"long"})+", "+d.getDate()+" "+MONTHS[d.getMonth()]+" "+d.getFullYear()};
 const weekEnd=s=>addDays(s,6);   // "This Week" = today and the next 6 days (rolling, so it never ends on a Saturday with nothing in it)
 const monthEnd=s=>s.slice(0,8)+pad(dim(+s.slice(0,4),+s.slice(5,7)-1));
 
 /* ---------- data ---------- */
-const SET_DEF={currency:"INR",soon:7,start:"",range:"",cal:"",sort:"",stats:true,week:"sun",dates:"in"};
+const SET_DEF={title:"",currency:"INR",soon:7,start:"",range:"",cal:"",sort:"",stats:true,week:"sun",dates:"in"};
 let T=[],LOG=[],SET={...SET_DEF},REV=0,loaded=false;
 const LOG_MAX=500;
 const VKEY="tasks-view4";
@@ -178,7 +182,7 @@ function openWith(){
   if(SET.cal)V.cal=SET.cal==="on";
   applyLook();
 }
-function applyLook(){$("app").classList.toggle("nostats",SET.stats===false)}
+function applyLook(){$("app").classList.toggle("nostats",SET.stats===false);document.title=SET.title||"Tasks"}   // (1.84.14) Page Title, as on the other pages
 async function load(){
   // (1.72.0) instant: this tab's last copy shows at once while the fresh list loads
   const HB=window.HUB,sn=HB&&HB.snap?HB.snap.get("tasks"):null;
@@ -1325,6 +1329,7 @@ $("psets").onclick=()=>{
   $("s-soon").value=String([0,1,3,7,14,30].includes(SET.soon)?SET.soon:7);
   ["start","range","sort","cal","week","dates"].forEach(k=>$("s-"+k).value=SET[k]||SET_DEF[k]);
   $("s-stats").checked=SET.stats!==false;
+  $("s-title").value=SET.title||"";
   calDraw({on:false,link:""});calLoad();subsDraw();
   $("sdlg").showModal();
 };
@@ -1341,7 +1346,7 @@ $("s-calon").onchange=()=>calSet({on:$("s-calon").checked});
 $("s-calnew").onclick=()=>{if(confirm("Make a new link? The old link stops working, so calendars using it need the new one."))calSet({renew:true})};
 $("s-calcopy").onclick=async()=>{try{await navigator.clipboard.writeText($("s-calurl").value);snack("Link copied.")}catch{$("s-calurl").select();snack("Press Ctrl+C to copy the link.")}};
 $("sform").onsubmit=e=>{e.preventDefault();SET={...SET,currency:$("s-cur").value,soon:+$("s-soon").value,start:$("s-start").value,range:$("s-range").value,sort:$("s-sort").value,cal:$("s-cal").value,
-  week:$("s-week").value,dates:$("s-dates").value,stats:$("s-stats").checked};applyLook();render();for(const k in NF)delete NF[k];$("sdlg").close();touch();snack("Settings Saved.")};
+  week:$("s-week").value,dates:$("s-dates").value,stats:$("s-stats").checked,title:$("s-title").value.trim().slice(0,60)};applyLook();render();for(const k in NF)delete NF[k];$("sdlg").close();touch();snack("Settings Saved.")};
 
 /* ---------- exports ---------- */
 function download(name,type,text){

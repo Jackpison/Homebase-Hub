@@ -17,6 +17,21 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.84.14 | One settings window and one Import and Export window on every page, a calmer Backup & Restore, and a choice of icon looks, iPhone and Android among them |
+| 1.84.13 | Tabs in two groups, In the Bar and Hidden; one focus ring on framed fields |
+| 1.84.12 | Settings feel calmer: Look puts the everyday choices first, Colors uses the same cards as every other page, and Features is in three plain parts |
+| 1.84.11 | Links: each GitHub Pages project (name.github.io/Project) keeps its own icon instead of all showing the same one |
+| 1.84.10 | Tasks opens much faster with a long list; Home's code is split into smaller files; a check that odd requests and script-like text do no harm |
+| 1.84.9 | Appearance > Look shows a live sample in every row, and Settings card descriptions fit on one line |
+| 1.84.8 | Appearance > Look is easier to read: each choice is a list with a short hint, and one Live Preview shows them all |
+| 1.84.7 | On a phone the Home clock's drag grip and resize handle are hidden until you turn on Show Grid and Handles, and General > Overview loses the line above its four tiles |
+| 1.84.6 | On an iPhone the Cards and Info pages no longer have extra space under the bar, and the Links and Info tab strips no longer bounce up and down |
+| 1.84.5 | Look has six new choices (Focus Ring, Switches, Fields, Corners, Spacing, Motion), a calmer Alerts list with chip buttons, and tab strips on a phone scroll by touch instead of changing the page |
+| 1.84.4 | Take the Tour in the Settings of Links, Info, Cards, Tasks and Files, and a tour for every page in Ctrl+K |
+| 1.84.3 | Widgets in four groups, Widget Details only for widgets that are on, Show Grid and Handles on Home, and a fuller Live Preview in Look |
+| 1.84.2 | Closed dropdown boxes show their text centered with a clean arrow, and the Back to Row button on a free card shows only when you point at the card |
+| 1.84.1 | Every dropdown list is a rounded card in the site's colors, and Card Look in Widgets is tidier: a slim preview that stays in view, compact Card Style and Corners tiles, and a color bar that fits the window |
+| 1.84.0 | Home: a Back to Row button and a drop band for widgets, a redesigned Widgets and Background window, Buttons, Effects and Sliders choices in Look, remove Animated designs or whole Background tabs, a redesigned Alerts list and dark search box, and wider settings windows |
 | 1.83.2 | Info: the Reminder date field in Box Settings has the same round corner as every other field |
 | 1.83.1 | A bigger search box that reads Ctrl + K, a clearer dark-mode search field with no yellow glow, and a tidier Only in Tab filter |
 | 1.83.0 | A clearer search box in Light and Dark with a Ctrl K key, Quick Actions in Ctrl+K (go to a page, switch Light and Dark, Edit, Settings, Backup and more), and first-use tips in the same card look |
@@ -194,6 +209,243 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.84.14
+
+### Settings Windows
+
+- Every page's settings window has the same width and buttons.
+- Each one starts with General, Privacy and Look, in that order.
+- Tasks and Files have a Page Title, like the other pages.
+- Hide From Visitors that cannot be turned off now says Always On instead of a grey switch.
+- Home's Bar and Glass sections are one Look section. Glass is a Change button.
+- A hint no longer pops up over a window as it opens.
+
+### Import and Export
+
+- Every page's edit bar has one Import and Export button. It opens the same window on every page.
+- The window has three parts: Import, Export and Back Up.
+- Export names are the same everywhere: PDF, Excel (.xlsx), Spreadsheet (CSV), Calendar File (.ics).
+- Back Up opens Backup & Restore with only that page ticked.
+- Links keeps its own Import and Export window with the bookmark steps.
+
+### Backup & Restore
+
+- Choose What to Include shows once, not twice.
+- Remind Me to Back Up, Send Backups to Telegram and Cloud Backup look alike.
+- Cloud Backup's button says Set Up or Details instead of Expand.
+- Restore and Start Over have a heading, like Export and Import.
+- The loose notes at the bottom are now one line under Automatic Backups.
+
+### Icons
+
+- Appearance > Look > Icons has three new choices for every icon tile on the site:
+  - Tile: Color, Soft, Outline, One Color, No Tile, iPhone or Android.
+  - iPhone gives bright, glossy rounded squares with a white icon. Android gives round, soft tiles with the icon in a darker shade.
+  - Shape: Rounded, Circle or Square.
+  - Line: Classic, Thin or Bold.
+- They change the bar, the Settings menu and cards, every settings window and Tasks' lists.
+- With One Color, a warning keeps its own colour.
+
+---
+
+## 1.84.13
+
+### Settings
+
+- Appearance > Look > Tabs is now two groups: In the Bar, in its order, and Hidden.
+- Each tab has a Hide or Show button instead of a switch. Show puts the tab back at the end of the bar.
+- Each tab says what its page is for. A renamed tab says the name it had.
+- The strip that copied the bar is gone. The list shows the order.
+- The Other Font box hint is shorter, so it is no longer cut off.
+
+### Fixes
+
+- With a Focus Ring choice, the Tools search box showed a second ring inside its frame. Tools fields with a unit, Tasks Quick Add and Files search did the same. The ring is now on the frame only.
+
+---
+
+## 1.84.12
+
+### Settings
+
+- **Appearance › Look** starts with the everyday choices (Theme, Font, Text Sizes), then the bar (Navigation Style and Tabs), then the finer details (Buttons and Controls, Shape, Spacing and Motion, Live Preview). Each card has its own icon.
+- **Live Preview** is one panel: a row of buttons, chips and a link, then a row with a field, a list and a note. No more half-empty boxes.
+- **Appearance › Colors** uses the same cards as the rest of Settings: Accent Color, Menu Bar, Page, Text and Different Colors per Page, each with an icon and one line. The loose notes under the cards are gone; where a tab's own color lives is now said in the card.
+- **Features** is in three parts: Pages, Help and Tips, and Read More. Install on Your Phone, Keyboard Shortcuts and Offline Reading look like the rows around them, the Hover Hints speed sits next to its button, and "How?" is now a How to Install button.
+- **Glass › Liquid** is described in plain words.
+
+---
+
+## 1.84.11
+
+### Links
+
+- Links to different projects on the same GitHub Pages address (for example `name.github.io/Homebase-Hub` and `name.github.io/RcloneExplorer`) no longer end up with the same icon. Each project now has its own saved icon, and Fetch Icons asks for each one on its own. GitLab Pages work the same way. Every other site is as before: one icon per site.
+- Links that already look the same stay that way until you fetch them again: open Fetch Icons, choose Every link, replacing the current icons, and press Fetch Icons.
+
+---
+
+## 1.84.10
+
+### Tasks
+
+- A very long list opens much faster. In a test with 2,000 tasks on a slowed-down computer, the page was stuck for about 1.5 seconds instead of about 4.6. Dates are formatted once and reused, and rows far down the list are drawn only when you scroll near them. What you see is the same.
+
+### Home
+
+- The Countdown widget no longer redraws every second while the tab is hidden.
+
+### Behind the scenes
+
+- Home's biggest file is split into four smaller ones. Nothing changes on screen.
+- New checks send odd and hostile requests to every part of the site, save many things at the same moment, and save script-like text everywhere to be sure it stays plain text. None found a problem.
+
+---
+
+## 1.84.9
+
+### Settings
+
+- **Appearance > Look:** every choice row now shows a small live example between its name and its list: a Save button for Buttons, switches for Switches, a text box for Fields, a slider for Sliders, a card for Corners, two rows for Spacing and a moving dot for Motion. It changes as you change the list. On a phone the examples are hidden.
+- The Live Preview card is smaller. It now holds Buttons, Chips and Links, and Fields. The made-up "First setting / Second setting" box is gone.
+- Card descriptions are shorter, so they stay on one line: Overview, Buttons and Controls, Shape, Spacing and Motion, and Live Preview. Descriptions on Settings cards can also run wider before they wrap.
+
+---
+
+## 1.84.8
+
+### Settings
+
+- **Appearance > Look** is simpler. The nine choices (Buttons, Effects, Switches, Fields, Sliders, Focus Ring, Corners, Spacing, Motion) are now rows with a short hint and a list on the right, like the other Settings pages. They sit in two cards: **Buttons and Controls**, and **Shape, Spacing and Motion**.
+- One **Live Preview** card under them shows buttons, chips, fields, sliders, switches, corners and spacing together. Nothing in it is saved.
+- The thin line under every card title in Settings is gone, so cards look the same everywhere.
+- **General > Overview:** less empty space around **Needs You**.
+
+---
+
+## 1.84.7
+
+### Home
+
+- On a phone or tablet, the small dotted square and the small circle next to the clock (they drag and resize it) no longer sit on screen all the time. They stay hidden, and cannot be touched by mistake, until you turn on **Widgets > Layout > Show Grid and Handles** for that device. A computer with a mouse still shows them when you point at the clock.
+
+### Settings
+
+- **General > Overview:** the grey line above the four status tiles (Last Backup, Last Login, Security, Version) is gone.
+
+---
+
+## 1.84.6
+
+### Phone
+
+- **Cards** and **Info** had about 55 px of extra space between the bar and the first row when the site ran as an app on an iPhone, because the status-bar room was counted twice. It is counted once now, like on Links.
+- The tab strips on **Links**, **Info** and **Tasks** only scroll sideways. On an iPhone a finger that moved a little up or down made the tab names bounce and show cut off.
+
+---
+
+## 1.84.5
+
+### Look
+
+- A new section, **Focus, Switches and Fields**, in Settings > Appearance > Look. Each row has a first choice, **Classic**, which is the look you have now, so nothing changes until you pick something.
+- **Focus Ring:** Thin, Bold, Glow or Double. It still shows only when you use the keyboard.
+- **Switches:** Small, Square, Outline or Big.
+- **Fields:** Outline, Filled, Underline or Pill, for the text boxes and lists in Settings, windows and sheets.
+- **Corners:** Sharp, Rounder or Roundest, for windows, sheets, Settings cards, alerts and Home widgets. The Links, Info and Cards pages keep their own corners.
+- **Spacing:** Compact or Roomy rows and cards in Settings and windows.
+- **Motion:** Always Reduce turns off animations on every page, even if your device does not ask for it.
+- The Live Preview shows switches, fields, corners and spacing. Press Tab in it to see the focus ring.
+
+### Alerts
+
+- The title, the count ("3 new") and the close button share one line. Clear, Logs and Shortcuts are small buttons with icons under it.
+- New messages have a softer highlight, and the empty list is friendlier.
+- A message says "Links", not "Links › Links", when the tab has the page's name.
+
+### Phone
+
+- Links and Info tab strips can be scrolled with a finger. Before, a small push could change the page instead.
+- Changing page with a swipe needs a clearer sideways move, so a slightly slanted scroll no longer switches pages.
+
+---
+
+## 1.84.4
+
+### Everywhere
+
+- **Take the Tour** now sits at the top of General in Links Settings, Info Settings, Cards Settings, Tasks Settings and Files Settings. It closes the window and lights up the page, one short card at a time (four steps). It never opens by itself.
+- Ctrl+K and the search box have a **Take the Page Tour** action on every page, including Tools, which has no Settings window. Type tour to find it. On Tools use the search box in the bar, because Ctrl+K belongs to the page's own search there.
+
+---
+
+## 1.84.3
+
+### Home
+
+- Widgets: the list is in four groups (Time, Your Stuff, Tools, Site). The arrows move a widget past the next one in its own group.
+- Widget Details shows the settings of a widget only while that widget is on (Countdown, Pinned Note, World Clock, Weather). With none of them on, the part is hidden.
+- The window remembers which part you left open (Widget Details, Layout or Card Look) on this device.
+- New in Widgets > Layout: **Show Grid and Handles**. It draws the page grid and keeps every handle in view on every card, so you can see where things will land. Off at first, this device only.
+
+### Settings
+
+- Look > Buttons, Effects and Sliders: the Live Preview now shows buttons (including Delete and Disabled), chips you can switch on and off, a text link, a field, a list and two sliders, in four small groups. The old Preset sample is gone.
+
+### Everywhere
+
+- A dropdown in a settings row is at least 150 px wide, so short lists like Page Style match the rest.
+
+---
+
+## 1.84.2
+
+### Everywhere
+
+- A closed dropdown box now shows its text centered up and down, with a small arrow on the right that turns when the list is open. Before, the text sat at the top of the box in Font, Backup, Logs and other places.
+
+### Home
+
+- The Back to Row button on a free card shows only when you point at the card, so it no longer sits on the card all the time. On a touch screen it stays visible, since there is no pointer.
+
+---
+
+## 1.84.1
+
+### Everywhere
+
+- Every dropdown list (Settings, Links, Tasks, Files, Cards, Home windows) opens as a rounded card in the site's own colors, with a highlighted row under the pointer and a tick on the chosen item. It works in Chrome and Edge 135 or newer; other browsers keep their own list, in the same Light or Dark colors as before.
+
+### Home
+
+- Widgets > Card Look: the preview is a slim strip that stays at the top while you choose, with two small cards on a soft background.
+- Card Style and Corners are smaller tiles, each with its own icon.
+- The Accent Color and Color for One Card bars now fill the row and fit a narrow or a wide window.
+
+---
+
+## 1.84.0
+
+### Home
+
+- A widget you moved off its row has a **Back to Row** button. In Move mode a band shows where it will land (a yellow line marks the spot), you can reorder inside a row, and Backspace or Delete puts the widget back. Undo now stays for 15 seconds and restores both the place and the order.
+- The Widgets window is tidier: a Card Look preview stays in view while you choose, Card Style and Corners are picture tiles, the date and time fields match, and Accent Color and Color for One Card use the same color picker as the rest of Hub. Show Widgets and Show the Clock sit together.
+- In Background you can **Remove** an Animated design (and **Restore All** later), and switch the Animated, Sources and Uploads tabs off under Main > Tabs. Sources rows put the icon beside the name.
+
+### Settings
+
+- **Look** has a new section, **Buttons, Effects and Sliders**, with five choices each and a Live Preview.
+- Settings windows are wider (about 810 px; Home windows 720 px and 900 px for wide ones), so there is more room.
+
+### Everywhere
+
+- The Alerts list is redesigned: New and Earlier groups, a colored tile per alert, and clearer toasts. Undo on a light toast is easier to read.
+- A toast no longer sits on top of a window's Save button: you can click through it, and only its own buttons take clicks.
+- The search box in Dark mode has a calmer, clearer color.
+- The first-use tip label reads Quick Tip without a number.
 
 ---
 

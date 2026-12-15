@@ -46,7 +46,7 @@ function fl_token_ok($t): bool { return is_string($t) && (bool)preg_match('/^[A-
 function fl_enc_ok($e, int $max = 2000): bool { return is_string($e) && strlen($e) <= $max && (bool)preg_match('~^enc1:[A-Za-z0-9+/=]{20,}$~', $e); }
 function fl_blob_path(string $id, int $n): string { return fl_blob_dir() . '/' . $id . '_' . $n; }
 
-function fl_settings_default(): array { return ['limit' => FL_DEFAULT_LIMIT, 'shares' => true, 'trashDays' => 30, 'view' => 'list', 'sort' => 'name', 'bar' => '']; }
+function fl_settings_default(): array { return ['limit' => FL_DEFAULT_LIMIT, 'shares' => true, 'trashDays' => 30, 'view' => 'list', 'sort' => 'name', 'bar' => '', 'title' => '']; }
 function fl_settings_clean($s): array {
     $d = fl_settings_default(); $s = is_array($s) ? $s : [];
     if (isset($s['limit']) && is_numeric($s['limit'])) $d['limit'] = max(0, min((int)$s['limit'], 1024 * 1024 * 1024 * 1024));   // 0: only the server's free space limits
@@ -55,6 +55,7 @@ function fl_settings_clean($s): array {
     if (isset($s['view']) && in_array($s['view'], ['list', 'grid'], true)) $d['view'] = $s['view'];
     if (isset($s['sort']) && in_array($s['sort'], ['name', 'date', 'size'], true)) $d['sort'] = $s['sort'];
     if (isset($s['bar']) && in_array($s['bar'], ['', 'icons', 'text'], true)) $d['bar'] = $s['bar'];
+    if (isset($s['title']) && is_string($s['title'])) $d['title'] = mb_substr(trim((string)preg_replace('/[\x00-\x1F\x7F]+/u', ' ', preg_match('//u', $s['title']) ? $s['title'] : '')), 0, 60);   // (1.84.14) Page Title
     return $d;
 }
 

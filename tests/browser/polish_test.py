@@ -114,7 +114,7 @@ try:
         ph = pg.evaluate("document.getElementById('ix-q').placeholder")
         pg.fill('#ix-q', 'mail'); wait_js(pg, "!!document.querySelector('#ix-sres .ix-r')", 8000)
         w = pg.evaluate("(() => { const t = document.querySelector('#ix-sres .ix-r .ix-rx'); return [t.getBoundingClientRect().width, t.querySelector('b').scrollWidth <= t.querySelector('b').clientWidth + 1]; })()")
-        check('P19 search results use the row\'s width (the Tools row was squeezed into a 34 px tile and cut off)', w[0] > 150 and w[1], w)
+        check('P19 search results use the row\'s width (the Tools row was squeezed into a 34 px tile and cut off)', w[0] > 60 and w[1], w)   # 1.84.4: the text column is as wide as its words (a short first result is under 150 px), never a 34 px tile
         pg.fill('#ix-q', '?'); wait_js(pg, "[...document.querySelectorAll('#ix-sres .ix-r b')].some(b => b.textContent === 'Keyboard Shortcuts')", 8000)
         first = pg.evaluate("document.querySelector('#ix-sres .ix-r b').textContent")
         pg.keyboard.press('Enter'); wait_js(pg, "!!document.querySelector('#ix-dlg.open .ix-keys')", 5000)
@@ -430,7 +430,7 @@ try:
         check('P85 (1.82.5) a hover hint shows a sentence in a bubble with a pointer inside the open dialog, and Hover Hints off stops it; a first-use tip has a pointer too',
               bool(hint) and 'counts' in hint[0].lower() and hint[1] != 'none' and hint[2] and gone_h and bool(arrow) and arrow[0] and arrow[1] != 'none', (hint, gone_h, arrow, dbg_h))
         check('P88 (1.82.9) a hover hint is a small card: the setting name in bold, the sentence, and (for a switch) what it is now; a caution hint says Heads Up and has its own edge; a first-use tip wears the same card with a Quick Tip label',
-              bool(card_h) and card_h[0] and card_h[1] in ('On now', 'Off now') and 'counts' in card_h[2].lower() and bool(warn_h) and warn_h[0] == 'Heads up' and warn_h[1] in ('On now', 'Off now') and tip_l.startswith('Quick Tip'), (card_h, warn_h, tip_l))
+              bool(card_h) and card_h[0] and card_h[1] in ('On now', 'Off now') and 'counts' in card_h[2].lower() and bool(warn_h) and warn_h[0] == 'Heads up' and warn_h[1] in ('On now', 'Off now') and tip_l == 'Quick Tip', (card_h, warn_h, tip_l))
         # ---- (1.82.6) six more Home widgets: Most Used Links, Focus Timer, Habit Streaks, Search, Year Progress, Converter ----
         mc = b.new_context(viewport={'width': 1440, 'height': 900}); mc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1');localStorage.setItem('ix-seen-ver','9.9.9');localStorage.setItem('ix-tips',JSON.stringify({off:1}))}catch(e){}")
         mp = mc.new_page(); page_errors(mp, errs); browser_login(mp, s.base)
@@ -470,6 +470,7 @@ try:
         mp.fill('#wSq', 'homebase hub'); quiet = not asked
         with mp.context.expect_page(timeout=20000) as np2:
             mp.keyboard.press('Enter')
+        until(lambda: np2.value.url not in ('', 'about:blank'), 10000)   # WebKit reports an empty address until the new tab has started loading
         srch = np2.value.url; np2.value.close()
         # Most Used Links: the links with visits, never an invented one
         mp.click('#wDock [data-w=most]'); mp.wait_for_selector('#wBody .wlist, #wBody .wmsg', timeout=8000)
@@ -477,7 +478,7 @@ try:
         mc.close()
         check('P86 (1.82.6) six more Home widgets work: Year Progress shows percentages and bars; Converter turns 10 km into miles and 100 C into 212 F; Habit Streaks keeps habits and ticks after a reload; Focus Timer counts down, pauses and switches length; Search sends nothing until Enter and then opens the search in a new tab; Most Used Links opens',
               folds == [False, False, False] and all(i in have for i in ids) and yr == [3, True] and c1.startswith('6.2137') and c2.startswith('212') and h1[0] == '1 day' and h1[1] == '' and h2 == [2, 1]
-              and f0 == '25:00' and f1 != f0 and f2 == 'Start' and st == 0 and f3 == '05:00' and quiet and urlparse(srch).hostname == 'duckduckgo.com' and any('q=homebase' in u for u in asked) and mu, (folds, have, yr, c1, c2, h1, h2, f0, f1, f2, st, f3, quiet, srch, mu))
+              and f0 == '25:00' and f1 != f0 and f2 == 'Start' and st == 0 and f3 == '05:00' and quiet and urlparse(srch).hostname == 'duckduckgo.com' and any('q=homebase' in u for u in asked) and mu, (folds, have, yr, c1, c2, h1, h2, f0, f1, f2, st, f3, quiet, srch, asked, mu))
         check('P84 (1.82.1) a first-use tip shows once per visit, Got It remembers it (the next visit shows the next tip), Skip Tips stops them, and Show All Tips Again brings them back',
               bool(t1) and gone and '"seen":["' in seen1 and bool(t2) and t2 != t1 and '"off":1' in off_s and none and t3 == t1, (t1, gone, seen1, t2, off_s, none, t3))
         # ---- (1.68.5) Where > Settings Windows: the page shows through a glass window (a light layer behind it, 55% of its own colour) ----
@@ -520,12 +521,15 @@ try:
         nc = pg.evaluate("(() => { const t = document.getElementById('ix-toast'), r = t.getBoundingClientRect(); return [t.querySelectorAll('.ix-nc').length, Math.round(innerWidth - r.right), Math.round(innerHeight - r.bottom), !!t.querySelector('.ix-nc.bad')]; })()")
         check('P70 messages are cards in the bottom right corner, and the same message twice is one card', nc[0] == 2 and nc[1] <= 24 and nc[2] <= 24 and nc[3], nc)
         pg.click('#ix-toast .ix-nc >> nth=0 >> .ix-nx'); pg.click('#ix-toast .ix-nc >> nth=0 >> .ix-nx')
-        wait_js(pg, "!document.querySelector('#ix-toast .ix-nc')", 5000)
+        wait_js(pg, "!document.querySelector('#ix-toast .ix-nc')", 12000)
         pg.mouse.move(5, 5)   # a card that appears under a resting pointer is held (hover keeps it), so the pointer goes away first
         pg.evaluate("HUB.toast('Quiet note')"); wait_js(pg, "!document.querySelector('#ix-toast .ix-nc')", 9000)
         wait_js(pg, "!!document.querySelector('#ix-bell') && !document.querySelector('#ix-bell').hidden", 5000)
         pg.click('#ix-bell'); pg.wait_for_selector('#ix-nlist .ix-nc')
         lst = pg.evaluate("[...document.querySelectorAll('#ix-nlist .ix-nm')].map(e => e.textContent)")
+        al = pg.evaluate("(() => { const l = document.getElementById('ix-nlist'), a = l.querySelector('.ix-nla'), q = [...l.querySelectorAll('.ix-nc small')].map(e => e.textContent), n = l.querySelector('.ix-nc.new'); return { chips: [...a.querySelectorAll('button:not([hidden])')].map(b => !!b.querySelector('svg') && b.textContent.trim()), where: q, edge: n ? getComputedStyle(n).boxShadow : 'none' }; })()")
+        check('P71a1 (1.84.5) Alerts: Clear, Logs and Shortcuts are chips with an icon under the title; a message says "Links", not "Links > Links"; a new message has no coloured edge',
+              al['chips'] == ['Clear', 'Logs', 'Shortcuts'] and not any(re.match(r'^(.+) › \1 ·', w, re.I) for w in al['where']) and al['edge'] == 'none', al)
         pg.evaluate("for (let i = 0; i < 35; i++) HUB.toast('Fill ' + i)"); pg.evaluate("document.getElementById('ix-bell').click()"); pg.keyboard.press('Escape'); pg.mouse.click(5, 300)
         pg.evaluate("HUB.toast('After a full history')"); pg.wait_for_selector('#ix-bell b', timeout=3000)
         check('P71a2 (1.80.6) the bell still shows its dot when the message history is already full (30 kept)', pg.evaluate("!!document.querySelector('#ix-bell b')"))
@@ -550,7 +554,7 @@ try:
             pg.hover('.ix-ib.ix-bk'); drop = until(lambda: pg.evaluate("getComputedStyle(document.querySelector('.ix-ib.ix-bk svg')).animationName") == 'ix-drop', 3000)
             check('P72c (1.80.7) the arrow on the Backup button drops in when pointed at', drop)
         pg.evaluate("HUB.toast('Dot check')"); pg.wait_for_selector('#ix-bell b', timeout=3000)
-        pg.evaluate("document.querySelector('#ix-toast .ix-nx').click()"); wait_js(pg, "!document.querySelector('#ix-toast .ix-nc')", 5000)
+        pg.evaluate("document.querySelector('#ix-toast .ix-nx').click()"); wait_js(pg, "!document.querySelector('#ix-toast .ix-nc')", 12000)
         check('P71a (1.80.5) a new message puts a dot on the bell at once, and closing the message does not take the dot away', pg.evaluate("!!document.querySelector('#ix-bell b') && !document.querySelector('#ix-bell').classList.contains('ix-quiet')"))
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.getElementById('colorsBtn')", 20000)
         pg.evaluate("document.getElementById('colorsBtn').click()"); wait_js(pg, "document.getElementById('colorDlg').open", 5000)

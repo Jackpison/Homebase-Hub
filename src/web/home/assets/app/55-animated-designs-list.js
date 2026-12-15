@@ -14,15 +14,16 @@ function dzItem(id){
   return { url:'design:' + id, type:'design', credit:'From React Bits', link:d.link, src:'design', design:{ id, props:dzProps(id), desktop:d.desktop, gpu:d.gpu, still:d.still, dpr:d.dpr } };
 }
 function dzShow(id){ BG.nextUp = null; BG.preloading = null; BG.show(dzItem(id), { count:false }); }
+const dzIds = () => Object.keys(dzInfo()).filter(id => !dzDraft(id).removed);   // (1.83.3) removed designs are out of the list
 function renderDesigns(){
-  const ids = Object.keys(dzInfo());
+  const ids = dzIds(), gone = Object.keys(dzInfo()).length - ids.length;
   $('#designRows').innerHTML = ids.map(id => {
     const d = dzInfo()[id], here = designOk({ type:'design', design:d }), st = dzDraft(id);
     return `<div class="dz${here ? '' : ' nope'}" data-id="${id}"><span class="dz-sw" aria-hidden="true" style="--dzg:${esc(dzGrad(id))}"></span>
       <div class="dz-b"><b>${esc(d.name)}${d.desktop ? ' <span class="pill soft">Computers Only</span>' : ''}${BG.cur === 'design:' + id ? ' <span class="pill">On Screen</span>' : ''}</b><small>${esc(d.about)}${here ? '' : ' Not available on this device.'}</small></div>
       <div class="dz-a"><label class="dz-on"><input type="checkbox" class="switch" data-z="on"${st.on ? ' checked' : ''} aria-label="Include ${esc(d.name)} in Animated Designs"></label>
-      <button type="button" class="btn small" data-z="preview"${here ? '' : ' disabled'}>Preview</button><button type="button" class="btn small" data-z="opts">Options</button></div></div>`;
-  }).join('');
+      <button type="button" class="btn small" data-z="preview"${here ? '' : ' disabled'}>Preview</button><button type="button" class="btn small" data-z="opts">Options</button><button type="button" class="btn small ghost" data-z="rm" aria-label="Remove ${esc(d.name)}">Remove</button></div></div>`;
+  }).join('') + (gone ? `<div class="dz-gone"><span>${gone} removed</span><button type="button" class="btn small" data-z="restore">Restore All</button></div>` : '');
 }
 let dzEdit = '', dzTimer = 0;
 function drawDesignOpts(){
@@ -46,7 +47,9 @@ function dzSet(k, v){
 }
 $('#designRows').addEventListener('click', e => {
   const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('button[data-z]')); if (!b) return;
-  const id = /** @type {HTMLElement} */ (b.closest('[data-id]')).dataset.id;
+  const id = /** @type {HTMLElement} */ (b.closest('[data-id]') || b).dataset.id;
+  if (b.dataset.z === 'restore'){ Object.keys(dzInfo()).forEach(k => { const s = dzDraft(k); if (s.removed){ delete s.removed; s.on = true; } }); renderDesigns(); renderThemes(); return; }
+  if (b.dataset.z === 'rm'){ const s = dzDraft(id); s.removed = true; s.on = false; renderDesigns(); renderThemes(); return; }
   if (b.dataset.z === 'preview') dzShow(id);
   else if (b.dataset.z === 'opts'){ dzEdit = id; drawDesignOpts(); openSheet('designSheet'); }
 });

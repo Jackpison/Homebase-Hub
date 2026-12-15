@@ -31,7 +31,7 @@
   window.fetch._ixHost = true;
 })();
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.83.2" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.84.14" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
@@ -130,7 +130,7 @@
   addEventListener('pagereveal', function (e) {
     var d = ''; try { d = sessionStorage.getItem('ix-swd') || ''; sessionStorage.removeItem('ix-swd'); } catch (x) {}
     var m = /^([np]):(\d+)$/.exec(d), vt = e.viewTransition;
-    if (!m || Date.now() - +m[2] > 3000 || !vt || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!m || Date.now() - +m[2] > 3000 || !vt || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-ix-mot')) return;
     var c = m[1] === 'n' ? 'ix-swn' : 'ix-swp'; document.documentElement.classList.add(c);
     var off = function () { document.documentElement.classList.remove(c); };
     if (vt.finished && vt.finished.then) vt.finished.then(off, off); else off();
@@ -156,5 +156,5 @@
   }
   /* the tabs to show: hidden ones stay out, except the page you are on */
   function pages() { var off = S.off || []; return pageList().filter(function (p) { return off.indexOf(p[0]) < 0 && (!p[4] || p[0] === APP); }); }   // (1.79.0) a page turned off in Features leaves the bar
-  var reduced = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  var reduced = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-ix-mot'); };   // (1.84.5) or Look > Motion > Reduce
 

@@ -461,35 +461,58 @@ let widgetsDraft = null, widgetsOrig = { clockPos:'center', cardsPos:'bottom' };
 function openWidgets(){
   widgetsDraft = structuredClone(ADMIN.widgets);
   const w = widgetsDraft;
-  $('#wShow').checked = wShowNow();
+  $('#wShow').checked = wShowNow(); $('#wGrid').checked = wGridOn();
   seg($('#wStyle'), w.style);
   $('#wClock').checked = w.clock;
   seg($('#wClockPos'), w.clockPos || 'center'); seg($('#wCardsPos'), w.cardsPos || 'bottom');
-  const lk = w.look || {}; seg($('#wTint'), lk.tint || 'glass'); seg($('#wCorner'), lk.corner || 'round'); $('#wAccent').value = lk.accent || '#ffd45c'; $('#wAccent').dataset.set = lk.accent ? '1' : '';
+  const lk = w.look || {}; seg($('#wTint'), lk.tint || 'glass'); seg($('#wCorner'), lk.corner || 'round'); $('#wAccent').value = lk.accent || '#ffd45c'; $('#wAccent').dataset.set = lk.accent ? '1' : ''; accSync();
   widgetsOrig = { clockPos:w.clockPos || 'center', cardsPos:w.cardsPos || 'bottom' };
   drawLayouts(); fillCardSel();
   $('#wCdName').value = w.countdown.name; $('#wCdDate').value = w.countdown.date; $('#wCdTime').value = w.countdown.time || '';
-  drawWidgetList();
+  drawWidgetList(); wFoldRestore();
   fillNotePicker();
   drawZones();
   $('#wTown').value = w.weather.town; seg($('#wUnit'), w.weather.unit);
   openSheet('widgetsSheet');
 }
 /* Settings > Widgets: tick the ones to show, and move them up or down (the dock and the cards follow this order) */
+/* (1.84.3) The list is shown in four groups. The arrows move a widget past the next one of its own group; the dock and the cards follow the one list order. */
+const W_GROUPS = [['Time', ['countdown', 'calendar', 'worldclock', 'weather', 'year', 'focus', 'habits']], ['Your Stuff', ['today', 'note', 'pad', 'bills', 'quote']], ['Tools', ['tools', 'search', 'convert', 'most']], ['Site', ['recent', 'files', 'status']]];
+const wGroupOf = id => (W_GROUPS.find(g => g[1].includes(id)) || ['More'])[0];
 function drawWidgetList(){
-  const l = widgetsDraft.list;
-  $('#wList').innerHTML = l.map((w, i) => `<div class="g-row wl-row">
+  const l = widgetsDraft.list, names = [...W_GROUPS.map(g => g[0]), 'More'];
+  const near = (i, by) => { const g = wGroupOf(l[i].id); for (let j = i + by; j >= 0 && j < l.length; j += by) if (wGroupOf(l[j].id) === g) return j; return -1; };
+  $('#wList').innerHTML = names.map(n => {
+    const rows = l.map((w, i) => [w, i]).filter(([w]) => wGroupOf(w.id) === n); if (!rows.length) return '';
+    return `<h4 class="wl-gh">${esc(n)}</h4>` + rows.map(([w, i]) => `<div class="g-row wl-row">
       <label class="wl-on"><input type="checkbox" class="switch" data-wl="${w.id}"${w.on ? ' checked' : ''}><span>${esc(W_META[w.id].name)}</span></label>
-      <span class="wl-mv"><button type="button" class="btn small" data-wmove="${i}" data-by="-1" aria-label="Move ${esc(W_META[w.id].name)} Up"${i ? '' : ' disabled'}>↑</button><button type="button" class="btn small" data-wmove="${i}" data-by="1" aria-label="Move ${esc(W_META[w.id].name)} Down"${i < l.length - 1 ? '' : ' disabled'}>↓</button></span>
+      <span class="wl-mv"><button type="button" class="btn small" data-wmove="${i}" data-by="-1" aria-label="Move ${esc(W_META[w.id].name)} Up"${near(i, -1) < 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn small" data-wmove="${i}" data-by="1" aria-label="Move ${esc(W_META[w.id].name)} Down"${near(i, 1) < 0 ? ' disabled' : ''}>↓</button></span>
     </div>`).join('');
+  }).join('');
+  wDetailsSync();
 }
-$('#wList').addEventListener('change', e => { const c = e.target.closest('[data-wl]'); if (c) widgetsDraft.list.find(w => w.id === c.dataset.wl).on = c.checked; });
+/* Widget Details: a widget's own settings show only while that widget is on; with none of them on, the whole fold is hidden */
+function wDetailsSync(){
+  const on = new Set(widgetsDraft.list.filter(w => w.on).map(w => w.id));
+  document.querySelectorAll('#widgetsSheet [data-wf]').forEach(r => { const h = /** @type {HTMLElement} */ (r); h.hidden = !on.has(h.dataset.wf || ''); });
+  document.querySelectorAll('#wDetails .group').forEach(g => { /** @type {HTMLElement} */ (g).hidden = ![...g.querySelectorAll('[data-wf]')].some(r => !(/** @type {HTMLElement} */ (r)).hidden); });
+  $('#wDetails').hidden = ![...$('#wDetails').querySelectorAll('[data-wf]')].some(r => !(/** @type {HTMLElement} */ (r)).hidden);
+}
+$('#wList').addEventListener('change', e => { const c = e.target.closest('[data-wl]'); if (c){ widgetsDraft.list.find(w => w.id === c.dataset.wl).on = c.checked; wDetailsSync(); } });
 $('#wList').addEventListener('click', e => {
   const b = e.target.closest('[data-wmove]'); if (!b) return;
-  const l = widgetsDraft.list, i = +b.dataset.wmove, j = i + +b.dataset.by;
-  [l[i], l[j]] = [l[j], l[i]]; drawWidgetList();
-  $(`[data-wmove="${j}"][data-by="${b.dataset.by}"]`)?.focus() || $(`[data-wmove="${j}"]`)?.focus();
+  const l = widgetsDraft.list, i = +b.dataset.wmove, by = +b.dataset.by, g = wGroupOf(l[i].id);
+  let j = i + by; while (j >= 0 && j < l.length && wGroupOf(l[j].id) !== g) j += by;
+  if (j < 0 || j >= l.length) return;
+  const id = l[i].id; l.splice(j, 0, l.splice(i, 1)[0]); drawWidgetList();
+  const ni = l.findIndex(w => w.id === id);
+  $(`[data-wmove="${ni}"][data-by="${by}"]:not(:disabled)`)?.focus() || $(`[data-wmove="${ni}"]:not(:disabled)`)?.focus();
 });
+/* remember which fold you left open (this device; only a click on its title counts) */
+const wFoldKey = 'hl-wfold';
+function wFoldRestore(){ let o = ''; try { o = localStorage.getItem(wFoldKey) || ''; } catch {} document.querySelectorAll('#widgetsSheet .wfold').forEach((d, i) => { /** @type {HTMLDetailsElement} */ (d).open = String(i) === o; }); }
+document.querySelectorAll('#widgetsSheet .wfold > summary').forEach((s, i) => s.addEventListener('click', () => { const d = /** @type {HTMLDetailsElement} */ (s.parentNode); try { localStorage.setItem(wFoldKey, d.open ? '' : String(i)); } catch {} }));
+$('#wGrid').addEventListener('change', e => { try { localStorage.setItem('hl-wgrid', /** @type {HTMLInputElement} */ (e.target).checked ? '1' : '0'); } catch {} document.body.classList.toggle('wshowh', !!WCFG && wGridOn()); });
 $('#wStyle').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; widgetsDraft.style = b.dataset.v; seg($('#wStyle'), b.dataset.v); });
 /* World Clock: three rows of name and time zone; the browser offers its list of time zones */
 function drawZones(){
@@ -554,6 +577,7 @@ function previewLook(){
   const b = document.body, t = $('#wTint [aria-checked="true"]')?.dataset.v || 'glass', c = $('#wCorner [aria-checked="true"]')?.dataset.v || 'round';
   b.dataset.wtint = t; b.dataset.wcorner = c;
   if ($('#wAccent').dataset.set) b.style.setProperty('--wacc', $('#wAccent').value); else b.style.removeProperty('--wacc');
+  accSync();
 }
 ['#wTint', '#wCorner'].forEach(id => $(id).addEventListener('click', () => setTimeout(previewLook, 0)));
 $('#wAccent').addEventListener('input', () => { $('#wAccent').dataset.set = '1'; previewLook(); });
@@ -592,12 +616,35 @@ $('#wLayList').addEventListener('click', e => {
   $('#wAccent').value = l.look.accent || '#ffd45c'; $('#wAccent').dataset.set = l.look.accent ? '1' : ''; fillCardSel(); previewLook();
   toast(`“${l.name}” is chosen. Press Save Widgets to keep it.`);
 });
+// (1.83.3) the Settings > Appearance > Colors picker, here for Accent Color and Color for One Card: ten colors that grow under the mouse, your own color, a hex box
+const ACC_SW = ['#ffc21a', '#fb923c', '#e11d48', '#f472b6', '#a78bfa', '#8b5cf6', '#3b82f6', '#0ea5e9', '#10b981', '#84cc16'];
+const tickOn = (/** @type {string} */ c) => { const n = parseInt(c.slice(1), 16); return ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 140 ? '#111' : '#fff'; };
+document.querySelectorAll('.wpick').forEach(g => {
+  const f = /** @type {HTMLInputElement} */ (document.getElementById(/** @type {HTMLElement} */ (g).dataset.for || '')), row = /** @type {HTMLElement} */ (g.querySelector('.ix-apk')), hx = /** @type {HTMLInputElement} */ (g.querySelector('.ix-hex'));
+  row.innerHTML = ACC_SW.map((c, i) => `<button type="button" data-c="${c}" data-hex="${c}" style="--c:${c}" aria-label="Color ${c}" aria-pressed="false" tabindex="${i ? -1 : 0}"><svg class="ix-apt" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="${tickOn(c)}"/></svg></button>`).join('');
+  const put = (/** @type {string} */ c) => { f.value = c; f.dispatchEvent(new Event('input', { bubbles:true })); };
+  const btns = /** @type {HTMLElement[]} */ ([...row.querySelectorAll('button')]);
+  btns.forEach((b, i) => {
+    b.addEventListener('click', () => put(b.dataset.c || '#ffc21a'));
+    b.addEventListener('keydown', e => { const d = /** @type {any} */ ({ ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1 })[e.key]; if (!d) return; e.preventDefault(); const n = btns[(i + d + btns.length) % btns.length]; btns.forEach(x => { x.tabIndex = -1; }); n.tabIndex = 0; n.focus(); });
+  });
+  hx.addEventListener('input', () => { let v = hx.value.trim().replace(/^#/, ''); if (/^[0-9a-f]{3}$/i.test(v)) v = v.replace(/./g, '$&$&'); const ok = /^[0-9a-f]{6}$/i.test(v); hx.classList.toggle('bad', !ok); if (ok) put('#' + v.toLowerCase()); });
+  hx.addEventListener('blur', () => { hx.value = f.value; hx.classList.remove('bad'); });
+  f.addEventListener('input', () => accSync());
+});
+function accSync(){
+  document.querySelectorAll('.wpick').forEach(g => {
+    const f = /** @type {HTMLInputElement} */ (document.getElementById(/** @type {HTMLElement} */ (g).dataset.for || '')), hx = /** @type {HTMLInputElement} */ (g.querySelector('.ix-hex')), v = f.value.toLowerCase();
+    if (document.activeElement !== hx){ hx.value = v; hx.classList.remove('bad'); }
+    g.querySelectorAll('.ix-apk button').forEach(b => { const on = /** @type {HTMLElement} */ (b).dataset.c === v; b.setAttribute('aria-pressed', String(on)); });
+  });
+}
 function fillCardSel(){
   const sel = /** @type {HTMLSelectElement} */ ($('#wCardSel')), keep = sel.value;
   sel.innerHTML = Object.keys(W_META).map(id => `<option value="${id}">${esc(W_META[id].name)}</option>`).join(''); if (keep) sel.value = keep;
   cardAccShow();
 }
-function cardAccShow(){ const c = (widgetsDraft && widgetsDraft.look && widgetsDraft.look.cardAccent) || {}, id = /** @type {HTMLSelectElement} */ ($('#wCardSel')).value; $('#wCardAcc').value = c[id] || '#ffd45c'; }
+function cardAccShow(){ const c = (widgetsDraft && widgetsDraft.look && widgetsDraft.look.cardAccent) || {}, id = /** @type {HTMLSelectElement} */ ($('#wCardSel')).value; $('#wCardAcc').value = c[id] || '#ffd45c'; accSync(); }
 $('#wCardSel').addEventListener('change', cardAccShow);
 $('#wCardAcc').addEventListener('input', () => { if (!widgetsDraft) return; widgetsDraft.look = widgetsDraft.look || {}; (widgetsDraft.look.cardAccent = widgetsDraft.look.cardAccent || {})[/** @type {HTMLSelectElement} */ ($('#wCardSel')).value] = $('#wCardAcc').value; });
 $('#wCardAccReset').addEventListener('click', () => { if (!widgetsDraft || !widgetsDraft.look || !widgetsDraft.look.cardAccent) return; delete widgetsDraft.look.cardAccent[/** @type {HTMLSelectElement} */ ($('#wCardSel')).value]; cardAccShow(); });
@@ -620,11 +667,25 @@ $('#bgSheet .bgtabs').addEventListener('keydown', e => {
   const to = k === 'ArrowRight' ? (i + 1) % ids.length : k === 'ArrowLeft' ? (i + ids.length - 1) % ids.length : k === 'Home' ? 0 : k === 'End' ? ids.length - 1 : -1;
   if (to < 0) return; e.preventDefault(); showBgTab(ids[to], true);
 });
+/* (1.83.3) tabs you switched off (Main > Tabs) are not shown; Main stays */
+function renderBgTabs(){
+  const off = /** @type {string[]} */ (bgDraft && bgDraft.tabsOff || []);
+  document.querySelectorAll('#bgSheet [data-bgt]').forEach(el => { const b = /** @type {HTMLElement} */ (el); b.hidden = off.includes(b.dataset.bgt || ''); });
+  document.querySelectorAll('#bgTabSwitches [data-tab]').forEach(el => { const c = /** @type {HTMLInputElement} */ (el); c.checked = !off.includes(c.dataset.tab || ''); });
+  if (off.includes(bgTab)) showBgTab('main', false);
+}
+$('#bgTabSwitches').addEventListener('change', e => {
+  const c = /** @type {HTMLInputElement | null} */ (/** @type {Element} */ (e.target).closest('input[data-tab]')); if (!c || !bgDraft) return;
+  const off = new Set(bgDraft.tabsOff || []); if (c.checked) off.delete(c.dataset.tab); else off.add(c.dataset.tab);
+  bgDraft.tabsOff = ['animated', 'sources', 'uploads'].filter(t => off.has(t));
+  if (off.has('animated') && bgDraft.theme === 'designs') bgDraft.theme = 'online';
+  renderBgTabs(); renderThemes();
+});
 function openBg(){
   bgDraft = structuredClone(ADMIN.bg); showBgTab(bgTab, false);
   bgDraft.custom = bgDraft.custom || [];
   customDirty = false;
-  renderDesigns(); renderThemes(); renderSources(); renderKeys(); renderCustom();
+  renderDesigns(); renderThemes(); renderSources(); renderKeys(); renderCustom(); renderBgTabs();
   $('#bgQuery').value = bgDraft.query;
   $('#bgVideo').value = Math.round(bgDraft.videoChance * 100);
   $('#videoVal').textContent = $('#bgVideo').value + '%';
@@ -644,7 +705,7 @@ function renderThemes(){
   const chip = id => `<span class="dz-chip" style="--dzg:${esc(dzGrad(id))}"></span>`;
   const vids = st.filter(i => i.type === 'video').length, pics = st.length - vids;
   const what = [vids ? vids + (vids === 1 ? ' video' : ' videos') : '', pics ? pics + (pics === 1 ? ' photo' : ' photos') : ''].filter(Boolean).join(', ');
-  const dids = Object.keys(ADMIN.designsInfo || {});
+  const dids = (bgDraft.tabsOff || []).includes('animated') ? [] : Object.keys(ADMIN.designsInfo || {}).filter(id => !dzDraft(id).removed);   // (1.83.3)
   const list = [];   // { id, name, about, pics: [html], pick, acts, dim }
   list.push({ id:'mix', short:'Mix', name:'Mix Everything', about:'A bit of everything, in turn', pics:[...st.slice(0, 2).map(thumb), ...dids.slice(0, 3).map(chip)], pick:'data-t="use-mix"' });
   if (dids.length) list.push({ id:'designs', short:'Designs', name:'Animated Designs', about:dids.filter(id => dzDraft(id).on).length + ' of ' + dids.length + ' drawn live. Choose them in the Animated tab.', pics:dids.slice(0, 5).map(chip), pick:'data-t="use-designs"' });
@@ -700,15 +761,16 @@ function dzItem(id){
   return { url:'design:' + id, type:'design', credit:'From React Bits', link:d.link, src:'design', design:{ id, props:dzProps(id), desktop:d.desktop, gpu:d.gpu, still:d.still, dpr:d.dpr } };
 }
 function dzShow(id){ BG.nextUp = null; BG.preloading = null; BG.show(dzItem(id), { count:false }); }
+const dzIds = () => Object.keys(dzInfo()).filter(id => !dzDraft(id).removed);   // (1.83.3) removed designs are out of the list
 function renderDesigns(){
-  const ids = Object.keys(dzInfo());
+  const ids = dzIds(), gone = Object.keys(dzInfo()).length - ids.length;
   $('#designRows').innerHTML = ids.map(id => {
     const d = dzInfo()[id], here = designOk({ type:'design', design:d }), st = dzDraft(id);
     return `<div class="dz${here ? '' : ' nope'}" data-id="${id}"><span class="dz-sw" aria-hidden="true" style="--dzg:${esc(dzGrad(id))}"></span>
       <div class="dz-b"><b>${esc(d.name)}${d.desktop ? ' <span class="pill soft">Computers Only</span>' : ''}${BG.cur === 'design:' + id ? ' <span class="pill">On Screen</span>' : ''}</b><small>${esc(d.about)}${here ? '' : ' Not available on this device.'}</small></div>
       <div class="dz-a"><label class="dz-on"><input type="checkbox" class="switch" data-z="on"${st.on ? ' checked' : ''} aria-label="Include ${esc(d.name)} in Animated Designs"></label>
-      <button type="button" class="btn small" data-z="preview"${here ? '' : ' disabled'}>Preview</button><button type="button" class="btn small" data-z="opts">Options</button></div></div>`;
-  }).join('');
+      <button type="button" class="btn small" data-z="preview"${here ? '' : ' disabled'}>Preview</button><button type="button" class="btn small" data-z="opts">Options</button><button type="button" class="btn small ghost" data-z="rm" aria-label="Remove ${esc(d.name)}">Remove</button></div></div>`;
+  }).join('') + (gone ? `<div class="dz-gone"><span>${gone} removed</span><button type="button" class="btn small" data-z="restore">Restore All</button></div>` : '');
 }
 let dzEdit = '', dzTimer = 0;
 function drawDesignOpts(){
@@ -732,7 +794,9 @@ function dzSet(k, v){
 }
 $('#designRows').addEventListener('click', e => {
   const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('button[data-z]')); if (!b) return;
-  const id = /** @type {HTMLElement} */ (b.closest('[data-id]')).dataset.id;
+  const id = /** @type {HTMLElement} */ (b.closest('[data-id]') || b).dataset.id;
+  if (b.dataset.z === 'restore'){ Object.keys(dzInfo()).forEach(k => { const s = dzDraft(k); if (s.removed){ delete s.removed; s.on = true; } }); renderDesigns(); renderThemes(); return; }
+  if (b.dataset.z === 'rm'){ const s = dzDraft(id); s.removed = true; s.on = false; renderDesigns(); renderThemes(); return; }
   if (b.dataset.z === 'preview') dzShow(id);
   else if (b.dataset.z === 'opts'){ dzEdit = id; drawDesignOpts(); openSheet('designSheet'); }
 });
@@ -1230,6 +1294,7 @@ async function siteJSON(url, body, opts = {}){
 }
 /* (1.79.12) Show Widgets is a choice of this device. Without one, a phone shows none and a computer follows the site's setting. */
 const wShowNow = () => { if (!WCFG) return false; let d = null; try { d = localStorage.getItem('hl-wshow'); } catch {} return d === '1' ? true : d === '0' ? false : !!WCFG.show && !matchMedia('(max-width:640px)').matches; };
+const wGridOn = () => { try { return localStorage.getItem('hl-wgrid') === '1'; } catch { return false; } };   // this device only
 const wOn = id => wShowNow() && WCFG.list.some(w => w.id === id && w.on);
 async function loadTasks(){
   try { const j = await siteJSON('../tasks/api.php'); WD.tasks = j.auth ? j.tasks : []; WD.set = j.settings || {}; WD.tasksErr = ''; }
@@ -1347,7 +1412,7 @@ function cdLive(date, time){
     return `${days}d ${pad2(h)}h ${pad2(Math.floor(s / 60))}m ${pad2(s % 60)}s`;
   } catch { return ''; }
 }
-function cdTick(){ document.querySelectorAll('.wcl').forEach(e => { const el = /** @type {HTMLElement} */ (e); el.textContent = cdLive(el.dataset.d || '', el.dataset.t || ''); }); }
+function cdTick(){ if (document.hidden) return; document.querySelectorAll('.wcl').forEach(e => { const el = /** @type {HTMLElement} */ (e); el.textContent = cdLive(el.dataset.d || '', el.dataset.t || ''); }); }
 setInterval(cdTick, 1000);
 /* Quote of the Day: short sayings, all long out of copyright, kept here (nothing is fetched). One a day; Another Quote shows the next. */
 const QUOTES = [
@@ -1494,6 +1559,7 @@ function renderWidgets(quiet = false){
   document.body.dataset.cardspos = WCFG && WCFG.cardsPos || 'bottom'; document.body.dataset.clockpos = WCFG ? WCFG.clockPos || 'center' : document.body.dataset.clockpos;   // (1.82.0)
   { const lk = WCFG && WCFG.look || {}; document.body.dataset.wtint = lk.tint || 'glass'; document.body.dataset.wcorner = lk.corner || 'round'; if (lk.accent) document.body.style.setProperty('--wacc', lk.accent); else document.body.style.removeProperty('--wacc'); }   // (1.82.1) Widgets > Look
   document.body.classList.toggle('can-move', !!WCFG);   // the handles to drag the clock and the cards show for you only
+  document.body.classList.toggle('wshowh', !!WCFG && wGridOn());   // (1.84.3) Widgets > Layout > Show Grid and Handles
 
   // Glass Dock: chips under the clock for Today and Countdown, and a dock with every widget
   const chips = dock ? ['today', 'countdown', 'weather'].filter(id => list.includes(id)).map(id => ({ id, s:summary(id) })).filter(c => c.s.chip) : [];
@@ -1513,7 +1579,7 @@ function renderWidgets(quiet = false){
       ${s.big ? `<b class="wc-big">${esc(s.big)}</b>` : ''}<span class="wc-s">${esc(s.small || '')}</span></button>`;
   };
   // (1.82.1) a free card sits in a wrapper with its own size handle (a button cannot hold another button)
-  const freeCard = id => `<div class="wfc" style="--gx:${cells[id].x};--gy:${cells[id].y};--ws:${cells[id].s || 1}">${card(id)}<button type="button" class="wrs" data-w="${id}" aria-label="Resize ${esc(W_META[id].name)} (Alt + Plus or Minus)" title="Drag to resize"></button></div>`;
+  const freeCard = id => `<div class="wfc" style="--gx:${cells[id].x};--gy:${cells[id].y};--ws:${cells[id].s || 1}">${card(id)}<button type="button" class="wrs" data-w="${id}" aria-label="Resize ${esc(W_META[id].name)} (Alt + Plus or Minus)" title="Drag to resize"></button><button type="button" class="wbk" data-w="${id}" aria-label="Put ${esc(W_META[id].name)} back in the row" title="Back to the Row"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button></div>`;
   $('#wCards').hidden = dock || !autoIds.length;
   $('#wCards').classList.toggle('many', autoIds.length > 7);   // a column down the side holds two rows of cards when there are many
   $('#wCards').style.setProperty('--n', autoIds.length <= 6 ? autoIds.length : Math.ceil(autoIds.length / 2));   // one row, or two even rows
@@ -1982,17 +2048,17 @@ document.addEventListener('focusin', e => { if (kb && !(/** @type {Element} */ (
 const clampN = (/** @type {number} */ n, /** @type {number} */ lo, /** @type {number} */ hi) => Math.max(lo, Math.min(hi, n));
 const cellFromRect = (/** @type {number} */ left, /** @type {number} */ top) => ({ x: clampN(Math.round(left / (innerWidth / GRID_COLS)), 0, GRID_COLS - 1), y: clampN(Math.round(top / (innerHeight / GRID_ROWS)), 0, GRID_ROWS - 1) });
 const cellFromPoint = (/** @type {number} */ x, /** @type {number} */ y) => ({ x: clampN(Math.floor(x / (innerWidth / GRID_COLS)), 0, GRID_COLS - 1), y: clampN(Math.floor(y / (innerHeight / GRID_ROWS)), 0, GRID_ROWS - 1) });
-async function savePlace(/** @type {(w: any) => void} */ change, /** @type {boolean} */ undo = true){
+async function savePlace(/** @type {(w: any) => void} */ change, /** @type {boolean} */ undo = true, /** @type {string} */ label = 'Moved'){
   const wasEditing = editing;
   try { if (!ADMIN) ADMIN = await api('admin_data'); } catch (err){ toast(err.message, true); return; }   // outside Edit the full settings are not loaded yet
-  const before = JSON.stringify(ADMIN.widgets), posBefore = JSON.stringify(ADMIN.widgets.pos || { clock:null, cards:{} });
+  const before = JSON.stringify(ADMIN.widgets), posBefore = JSON.stringify(ADMIN.widgets.pos || { clock:null, cards:{} }), listBefore = JSON.stringify(ADMIN.widgets.list);
   ADMIN.widgets.pos = ADMIN.widgets.pos || { clock:null, cards:{} };
   change(ADMIN.widgets);
   if (JSON.stringify(ADMIN.widgets) !== before){
     try {
       await saveAll(''); setWidgets(ADMIN.widgets);
-      const H = /** @type {any} */ (window).HUB;   // (1.82.3) Moved, with Undo for a few seconds
-      if (undo && H && H.undo) H.undo('Moved', () => savePlace(w => { w.pos = JSON.parse(posBefore); }, false)); else toast('Saved');
+      const H = /** @type {any} */ (window).HUB;   // (1.82.3) Moved, with Undo (15 seconds since 1.83.3)
+      if (undo && H && H.undo) H.undo(label, () => savePlace(w => { w.pos = JSON.parse(posBefore); w.list = JSON.parse(listBefore); }, false), 15000); else toast('Saved');
     } catch (err){ ADMIN.widgets = JSON.parse(before); setWidgets(ADMIN.widgets); toast(err.message, true); }
   }
   if (!wasEditing) ADMIN = null;
@@ -2009,6 +2075,42 @@ function clearCell(/** @type {any} */ d){
     if (dist < bd && c.x >= 0 && c.y >= 0 && c.x < GRID_COLS && c.y < GRID_ROWS && fits(c)){ best = c; bd = dist; }
   }
   if (best) d.cell = best;
+}
+// (1.83.3) Back to the Row: a card with a place of its own can go back to the usual row (its button, a drop on the row band, or Backspace in Move mode);
+// dropping a card on the band also sets where in the row it goes
+function toRow(/** @type {string} */ id, /** @type {string | null} */ beforeId = undefined){   // undefined: keep its place in the order
+  return savePlace(w => {
+    delete w.pos.cards[id];
+    if (beforeId !== undefined){
+      const i = w.list.findIndex((/** @type {any} */ x) => x.id === id); if (i < 0) return;
+      const it = w.list.splice(i, 1)[0], j = beforeId ? w.list.findIndex((/** @type {any} */ x) => x.id === beforeId) : -1;
+      if (j >= 0) w.list.splice(j, 0, it); else w.list.push(it);
+    }
+  }, true, 'Back in the row');
+}
+// the band where the row goes: the row itself when it shows, otherwise the strip it would fill
+function rowBand(){
+  const row = document.getElementById('wCards');
+  if (row && !row.hidden){ const r = row.getBoundingClientRect(); if (r.width > 0) return { x:r.left - 12, y:r.top - 12, w:r.width + 24, h:r.height + 24 }; }
+  const side = document.body.dataset.cardspos;
+  if (side === 'left' || side === 'right') return { x:side === 'left' ? 16 : innerWidth - 276, y:innerHeight * .15, w:260, h:innerHeight * .7 };
+  return { x:innerWidth * .1, y:innerHeight - 124, w:innerWidth * .8, h:108 };
+}
+function rowShow(/** @type {any} */ d, /** @type {boolean} */ on){
+  let b = document.getElementById('mvRow');
+  if (!b){ b = document.createElement('div'); b.id = 'mvRow'; b.setAttribute('aria-hidden', 'true'); b.innerHTML = '<i class="mb"><b>Drop Here to Put It Back in the Row</b></i><i class="mi"></i>'; document.body.append(b); }
+  b.hidden = !d; if (!d) return;
+  const r = rowBand(), bb = /** @type {HTMLElement} */ (b.firstElementChild), mi = /** @type {HTMLElement} */ (b.lastElementChild);
+  bb.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
+  d.band = r; b.classList.toggle('hot', !!on);
+  mi.hidden = !on; if (!on) return;
+  const vert = r.h > r.w, cards = [...document.querySelectorAll('#wCards .wcard')].filter(c => c !== d.el).map(c => ({ id:/** @type {HTMLElement} */ (c).dataset.w || '', r:c.getBoundingClientRect() }));
+  const pv = vert ? d.py : d.px, hit = cards.find(c => pv < (vert ? c.r.top + c.r.height / 2 : c.r.left + c.r.width / 2));
+  d.before = hit ? hit.id : null;
+  const last = cards[cards.length - 1];
+  const x = hit ? (vert ? hit.r.left : hit.r.left - 6) : last ? (vert ? last.r.left : last.r.right + 6) : r.x + r.w / 2, y = hit ? (vert ? hit.r.top - 6 : hit.r.top) : last ? (vert ? last.r.bottom + 6 : last.r.top) : r.y + r.h / 2;
+  const len = last || hit ? (vert ? (hit || last).r.width : (hit || last).r.height) : 40;
+  mi.style.cssText = vert ? `left:${x}px;top:${y}px;width:${len}px;height:3px` : `left:${x}px;top:${y}px;width:3px;height:${len}px`;
 }
 function gridShow(/** @type {{x:number,y:number,w:number,h:number} | null} */ box){
   let g = document.getElementById('mvGrid');
@@ -2043,6 +2145,7 @@ function moveStart(){
   g.classList.add('wghost'); g.style.cssText = `position:fixed;left:0;top:0;right:auto;bottom:auto;width:${mv.w / mv.s}px;margin:0;z-index:11;pointer-events:none;transform-origin:0 0;will-change:transform;transform:${lift(r.left, r.top, 1)}`;
   document.body.append(g); mv.ghost = g; mv.el.classList.add('wdim');
   mv.others = [...document.querySelectorAll('.wcard:not(.wdim):not(.wghost), #clock:not(.wdim):not(.wghost)')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+  if (mv.kind === 'card' && !(WCFG && WCFG.style === 'dock')) rowShow(mv, false);
   requestAnimationFrame(() => { if (mv && mv.ghost === g) g.classList.add('wlift'); });
 }
 function movePoint(/** @type {number} */ x, /** @type {number} */ y){
@@ -2053,6 +2156,11 @@ function movePoint(/** @type {number} */ x, /** @type {number} */ y){
 function moveFrame(/** @type {any} */ d){
   const left = clampN(d.px - d.ox, 0, innerWidth - d.w), top = clampN(d.py - d.oy, 0, innerHeight - d.h);
   if (d.ghost) d.ghost.style.transform = `translate3d(${left}px,${top}px,0) scale(${d.s * 1.03})`;
+  if (d.kind === 'card' && d.band){   // (1.83.3) over the row band: it goes back in the row, not on a cell
+    const r = d.band; d.row = d.px >= r.x && d.px <= r.x + r.w && d.py >= r.y && d.py <= r.y + r.h; rowShow(d, d.row);
+    const c = /** @type {HTMLElement} */ (document.getElementById('mvGrid')?.firstElementChild); if (c) c.style.visibility = d.row ? 'hidden' : '';
+    if (d.row){ d.cell = null; return; }
+  }
   if (d.kind === 'card'){
     d.cell = cellFromRect(left, top); const bx = { x:d.cell.x * innerWidth / GRID_COLS, y:d.cell.y * innerHeight / GRID_ROWS, w:d.w, h:d.h }; gridShow(bx); guideShow(bx, d.others || []);
   } else {
@@ -2064,10 +2172,11 @@ function moveEnd(/** @type {boolean} */ commit){
   if (!mv) return;
   const d = mv; mv = null; cancelAnimationFrame(d.raf);
   if (!d.started) return;
-  if (commit){ moveFrame(d); if (d.cell) clearCell(d); }   // the last pointer position counts, even if no frame was drawn for it
-  document.body.classList.remove('moving'); gridShow(null);
+  if (commit){ moveFrame(d); if (d.cell && !d.row) clearCell(d); }   // the last pointer position counts, even if no frame was drawn for it
+  document.body.classList.remove('moving'); gridShow(null); if (d.band) rowShow(null, false);
   justDragged = true; setTimeout(() => { justDragged = false; }, 0);   // the click that ends a drag must not open the widget
   const done = () => { d.ghost?.remove(); d.el.classList.remove('wdim'); };
+  if (commit && d.row){ toRow(d.id, d.before || null).then(done); return; }
   if (!commit || !d.cell){ done(); return; }
   // glide the piece onto its cell, keep it there until the saved page is drawn, then hand over
   const c = d.cell, g = d.ghost;
@@ -2097,7 +2206,11 @@ document.addEventListener('keydown', e => {
   if (!WCFG || editing || !freeOk() || !t.closest) return;
   // (1.82.3) M on a focused card or the clock handle starts Move mode: arrows move it, Plus and Minus resize it, Enter or Escape puts it down
   const onPiece = !!t.closest('.pgrip, .crs, .wcard[data-w]');
-  if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'm' && onPiece){ e.preventDefault(); kb = !kb; say(kb ? 'Move mode. Arrow keys move, Plus and Minus resize, Enter puts it down.' : 'Placed.'); return; }
+  if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'm' && onPiece){ e.preventDefault(); kb = !kb; say(kb ? 'Move mode. Arrow keys move, Plus and Minus resize, Backspace puts it back in the row, Enter puts it down.' : 'Placed.'); return; }
+  if ((kb || e.altKey) && onPiece && (e.key === 'Backspace' || e.key === 'Delete')){   // (1.83.3) a card with its own place goes back in the row
+    const id = /** @type {HTMLElement | null} */ (t.closest('.wcard[data-w]'))?.dataset.w || '';
+    if (id && WCFG.pos && WCFG.pos.cards[id]){ e.preventDefault(); toRow(id).then(() => { say('Back in the row.'); /** @type {HTMLElement | null} */ (document.querySelector(`.wcard[data-w="${id}"]`))?.focus(); }); return; }
+  }
   if (kb && (e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); e.stopPropagation(); kb = false; say('Placed.'); return; }
   if (!(e.altKey || (kb && onPiece)) || !e.key.startsWith('Arrow')) return;
   const grip = t.closest('.pgrip'), card = /** @type {HTMLElement | null} */ (t.closest('.wcard[data-w]'));
@@ -2161,6 +2274,12 @@ document.addEventListener('keydown', e => {
   if (clock) document.body.style.setProperty('--cs', String(to)); else /** @type {HTMLElement} */ (card).style.setProperty('--ws', String(to));   // seen at once
   clearTimeout(keySaveT);   // saved once, a moment after the last key
   keySaveT = setTimeout(() => { scaleSave(clock, id, to).then(() => { /** @type {HTMLElement | null} */ (document.querySelector(clock ? '.pgrip' : `.wcard[data-w="${id}"]`))?.focus(); }); }, 350);
+});
+
+// (1.83.3) the Back to Row button on a card with its own place
+document.addEventListener('click', e => {
+  const b = /** @type {HTMLElement | null} */ ((/** @type {Element} */ (e.target)).closest?.('.wbk')); if (!b || !WCFG || editing) return;
+  e.preventDefault(); toRow(b.dataset.w || '');
 });
 /* ======================================================================
    HOME TOUR (1.69.0): four cards in the Stepper (shell.js), each lighting up a part of the page. It opens once, on the first visit

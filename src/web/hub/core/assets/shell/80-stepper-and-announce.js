@@ -86,7 +86,7 @@
       var now = n > total ? fin : panes[n - 1];
       if (n > total) { fin.innerHTML = o.done || ''; }
       old.hidden = true; now.hidden = false;
-      var moving = now.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var moving = now.animate && !reduced();
       if (moving) {
         now.animate([{ transform: 'translateX(' + (dir * 36) + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.34,1.3,.64,1)' });
         var to = view.offsetHeight;

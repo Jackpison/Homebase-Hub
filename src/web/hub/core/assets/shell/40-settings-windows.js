@@ -69,13 +69,33 @@
     /* (1.79.3) the two tab privacy rows: one shield with a check; blue for Private Tab, green for Encrypted Tab (they must come before the wider words below) */
     [/^\s*private tab\b/i, 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM8.7 12.3l2.4 2.4 4.2-4.6', '59,130,246'],
     [/^\s*encrypted tab\b/i, 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM8.7 12.3l2.4 2.4 4.2-4.6', '62,207,142'],
+    /* (1.84.14) rows that shared one icon get their own: Tasks' Open On, Show, Sort By, Week Strip, Dates, Due Soon and Show Amounts; Links'
+       Page Style, Show Site Address and Show Most Used */
+    [/^\s*open on/i, 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3', '95,214,138'],
+    [/^\s*show\s*$/i, 'M3 5h18l-7 8v6l-4 2v-8z', '76,201,240'],
+    [/^\s*sort by/i, 'M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4', '91,141,255'],
+    [/^\s*week strip/i, 'M3 8h18v8H3zM9 8v8M15 8v8', '255,107,129'],
+    [/^\s*dates?\s*$/i, 'M4 7h16M4 12h10M4 17h7', '179,146,240'],
+    [/^\s*due soon/i, 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4', '255,138,92'],
+    [/^\s*show amounts/i, 'M5 20V10M12 20V4M19 20v-7', '76,201,240'],
+    [/^\s*page style/i, 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5', '179,146,240'],
+    [/site address/i, 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', '76,201,240'],
+    [/most used/i, 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', '255,194,26'],
     /* (1.64.3) Encrypt first: "Encrypt All Private Tabs" has the word private and took the green lock of Hide From Visitors; now it keeps its own purple shield */
+    /* (1.84.14) the rows of Import and Export: the same four tiles on every page */
+    [/^\s*import\b|^\s*upload files/i, 'M12 19V5M6 11l6-6 6 6M5 21h14', '34,197,94'],
+    [/^\s*(export|pdf|excel|spreadsheet|calendar file|text)\b/i, 'M12 4v11M7 10l5 5 5-5M5 20h14', '59,130,246'],
+    [/^\s*back up\b/i, 'M4 7h16v13H4zM4 7l2-3h12l2 3M10 12h4', '20,184,166'],
+    [/^\s*earlier versions/i, 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2', '168,85,247'],
     [/encrypt|passphrase|recovery/i, 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM9.5 12.5h5v3.5h-5zM10.5 12.5v-1a1.5 1.5 0 0 1 3 0v1', '179,146,240'],
     [/only me|private|lock|password/i, 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', '80,200,140'],
     /* (1.80.1) Home Settings and Widgets: each row has an icon that fits it */
     [/hide from visitors/i, 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', '80,200,140'],
     [/home tour|tour\b/i, 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z', '255,194,26'],
     [/^\s*edit bar/i, 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4', '179,146,240'],
+    /* (1.84.1) Card Look: a stack of layers for Card Style, a rounded corner for Corners */
+    [/^\s*card style/i, 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5', '179,146,240'],
+    [/^\s*corners/i, 'M5 20V12a7 7 0 0 1 7-7h8M5 20h.01M20 5h.01', '76,201,240'],
     [/countdown/i, 'M9 3h6M12 8v5l3 2M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', '255,107,129'],
     [/world clock|time zone/i, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', '91,141,255'],
     [/weather/i, 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.5 4 4 0 0 1 17 18z', '76,201,240'],

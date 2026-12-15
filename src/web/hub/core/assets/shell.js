@@ -31,7 +31,7 @@
   window.fetch._ixHost = true;
 })();
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.83.2" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.84.14" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
@@ -130,7 +130,7 @@
   addEventListener('pagereveal', function (e) {
     var d = ''; try { d = sessionStorage.getItem('ix-swd') || ''; sessionStorage.removeItem('ix-swd'); } catch (x) {}
     var m = /^([np]):(\d+)$/.exec(d), vt = e.viewTransition;
-    if (!m || Date.now() - +m[2] > 3000 || !vt || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!m || Date.now() - +m[2] > 3000 || !vt || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-ix-mot')) return;
     var c = m[1] === 'n' ? 'ix-swn' : 'ix-swp'; document.documentElement.classList.add(c);
     var off = function () { document.documentElement.classList.remove(c); };
     if (vt.finished && vt.finished.then) vt.finished.then(off, off); else off();
@@ -156,7 +156,7 @@
   }
   /* the tabs to show: hidden ones stay out, except the page you are on */
   function pages() { var off = S.off || []; return pageList().filter(function (p) { return off.indexOf(p[0]) < 0 && (!p[4] || p[0] === APP); }); }   // (1.79.0) a page turned off in Features leaves the bar
-  var reduced = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  var reduced = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-ix-mot'); };   // (1.84.5) or Look > Motion > Reduce
 
   /* ---------- 1. before the page paints: look, nav style and theme from the last visit ---------- */
   var S = {};
@@ -197,6 +197,9 @@
     // (1.68.2) Settings > Appearance > Hide the Bar While Scrolling (on unless switched off)
     var bhl = ls.get('hub-barhide');   // (1.79.12) Hide the Bar While Scrolling is a choice of this device; the site's value is only the start
     if (bhl === '0' || (bhl !== '1' && S.barHide === false)) { H.setAttribute('data-ix-nohide', ''); H.classList.remove('ix-hide', 'ix-scrolling'); } else H.removeAttribute('data-ix-nohide');
+    // (1.83.3) Appearance > Look: Buttons, Effects and Sliders (0 = the built-in look = no attribute)
+    var ui = (S.ui && typeof S.ui === 'object' && !Array.isArray(S.ui)) ? S.ui : {};
+    var top = { btn: 4, fx: 4, rng: 4, foc: 4, sw: 4, fld: 4, cor: 3, den: 2, mot: 1, ico: 6, ics: 2, icw: 2 }; Object.keys(top).forEach(function (k) { var v = ui[k] | 0; if (v >= 1 && v <= top[k]) H.setAttribute('data-ix-' + k, String(v)); else H.removeAttribute('data-ix-' + k); });
     if (S.barRound === false) H.setAttribute('data-ix-flat', ''); else H.removeAttribute('data-ix-flat');   // (1.79.10) Appearance > Rounded Bar
     var acc = (S.accentPg && S.accentPg[APP]) || S.accent || '#ffc21a';   // a page can have an accent of its own (Settings > Appearance > Colors)
     H.style.setProperty('--ix-accent', acc);
@@ -385,7 +388,7 @@
   function noteWhere() {
     var tab = document.querySelector('.tabi.on .tab, .tab.active, .tab[aria-selected="true"]'), dl = [].slice.call(document.querySelectorAll('dialog[open]')).pop(), h = dl && dl.querySelector('h3, h2');
     var t = tab && (tab.querySelector('span:not(.tslot):not(.lk)') || tab).textContent.trim().slice(0, 40), w = h && h.textContent.trim().slice(0, 40);
-    return { p: (NOTE_SRC[APP] || 'Homebase Hub') + (t ? ' › ' + t : ''), w: w && w !== t ? w : '' };
+    return { p: (NOTE_SRC[APP] || 'Homebase Hub') + (t && t.toLowerCase() !== String(NOTE_SRC[APP] || '').toLowerCase() ? ' › ' + t : ''), w: w && w !== t ? w : '' };   // (1.84.5) not "Links › Links" when the tab has the page's name
   }
   /* (1.77.2) every message is also kept on this device (the last 30 days, in Settings > Logs), after the tab and its short list are gone */
   /* (1.79.12) The list in Settings > Logs is shared by every device: each message is kept here at once and sent to the site when this browser is logged in
@@ -439,6 +442,7 @@
   function noteAgo(ts) { var s = Math.max(0, Math.round((Date.now() - ts) / 1000)); return s < 45 ? 'now' : s < 3600 ? Math.round(s / 60) + 'm ago' : Math.round(s / 3600) + 'h ago'; }
   /* (1.79.9) every message wears the colour of the page (or Settings) it came from, so the source can be guessed at a glance */
   function noteColor(n) { var a = n.a; if (!a) Object.keys(NOTE_SRC).forEach(function (k) { if (String(n.s) === NOTE_SRC[k]) a = k; }); return a === 'settings' || !PAGE_TILE[a] ? '#8b5cf6' : pageColor(a); }
+  function noteP(p) { return String(p).replace(/^(.+) › \1$/i, '$1'); }   // (1.84.5) older lines said "Links › Links"
   function noteTile(kind) { return '<span class="ix-ntl ' + kind + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + NOTE_ICON[kind] + '"/></svg></span>'; }
   function noteBell() {
     var b = document.getElementById('ix-bell'), n = noteNew, box = document.getElementById('ix-toast'), live = box && box.querySelector('.ix-nc');
@@ -464,10 +468,13 @@
   /* the list behind the bell: the last messages of this tab, newest first */
   function noteList() {
     var old = document.getElementById('ix-nlist'); if (old) { old.remove(); return; }
+    var fresh = Math.min(noteNew, noteHist.length);   // what came in since the list was last open shows first, under New
     noteSeen = noteHist.length; noteNew = 0; noteSave(); noteBell();
     var l = document.createElement('div'); l.id = 'ix-nlist'; l.setAttribute('role', 'dialog'); l.setAttribute('aria-label', 'Alerts');
-    l.innerHTML = '<div class="ix-nlh"><b>Alerts</b><span>' + (noteHist.length ? '' : 'Nothing yet') + '</span><button type="button" class="ix-nlc" ' + (noteHist.length ? '' : 'hidden ') + 'data-clear>Clear</button><button type="button" class="ix-nlc ix-nlq" data-logs>Logs</button><button type="button" class="ix-nlc ix-nlq" data-keys>Shortcuts</button><button type="button" class="ix-nlx" aria-label="Close">×</button></div><div class="ix-nlb">' +
-      noteHist.slice().reverse().map(function (n) { return '<div class="ix-nc ' + (n.b ? 'bad' : '') + '" style="--pc:' + noteColor(n) + '">' + noteTile(n.k && NOTE_ICON[n.k] ? n.k : n.b ? 'bad' : 'ok') + '<div class="ix-nb"><div class="ix-nm"></div><small>' + esc(n.p || n.s) + ' · ' + esc(noteAgo(n.ts)) + '</small></div></div>'; }).join('') + '</div>';
+    l.innerHTML = '<div class="ix-nlh"><b>Alerts</b><span>' + (noteHist.length ? (fresh ? '<em>' + fresh + ' new</em>' : noteHist.length + ' recent') : '') + '</span><button type="button" class="ix-nlx" aria-label="Close">×</button>' + '<div class="ix-nla"><button type="button" class="ix-nlc" ' + (noteHist.length ? '' : 'hidden ') + 'data-clear>' + svg(NOTE_ICON.del) + 'Clear</button><button type="button" class="ix-nlc ix-nlq" data-logs>' + svg('M4 6h16M4 12h16M4 18h10') + 'Logs</button><button type="button" class="ix-nlc ix-nlq" data-keys>' + svg('M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8') + 'Shortcuts</button></div></div><div class="ix-nlb">' + (noteHist.length ? '' : '<div class="ix-nle"><i>' + svg(ICON.bell) + '</i><b>You\'re all caught up</b><span>Saves, backups and other messages show up here. Older ones stay in Logs.</span></div>') +
+      noteHist.slice().reverse().map(function (n, i) {
+        var head = fresh && i === 0 ? '<div class="ix-nlg">New</div>' : fresh && i === fresh ? '<div class="ix-nlg">Earlier</div>' : '';
+        return head + '<div class="ix-nc' + (n.b ? ' bad' : '') + (i < fresh ? ' new' : '') + '" style="--pc:' + noteColor(n) + '">' + noteTile(n.k && NOTE_ICON[n.k] ? n.k : n.b ? 'bad' : 'ok') + '<div class="ix-nb"><div class="ix-nm"></div><small><i class="ix-ns" aria-hidden="true"></i>' + esc(noteP(n.p || n.s)) + ' · ' + esc(noteAgo(n.ts)) + '</small></div></div>'; }).join('') + '</div>';
     [].forEach.call(l.querySelectorAll('.ix-nm'), function (m, i) { m.textContent = noteHist[noteHist.length - 1 - i].m; });
     var bell = document.getElementById('ix-bell'); if (bell && bell.classList.contains('ix-bb') && NAV() === 'top') l.classList.add('ix-under');   // under the bar, at the right
     document.body.appendChild(l);
@@ -531,10 +538,10 @@
     });
     requestAnimationFrame(function () { c.classList.add('in'); });
     var bell = document.getElementById('ix-bell'); if (bell && !bell.classList.contains('ix-bb')) bell.hidden = true;
-    arm(bad ? 7000 : act ? 8000 : 4500);
+    arm(bad ? 7000 : act ? (act.ms || 8000) : 4500);
   }
   function remember(st) {
-    var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'glass', 'glassFx', 'barHide', 'barRound', 'editBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'tz'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
+    var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'glass', 'glassFx', 'ui', 'barHide', 'barRound', 'editBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'tz'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
     keep.adm = !!st.admin;   // only a hint so the bar draws the right icons straight away; the server decides what is allowed
     ls.set('hub-state', JSON.stringify(keep));
   }
@@ -629,9 +636,11 @@
   var editBarMode = function () { return S.editBar && S.editBar[APP] === 'text' ? 'text' : 'icons'; };
   var ebarKey = '', ebarEnts = [], ebarWas = false;
   function barEntries() {
-    var all = hubItems(), out = [], groups = {};
+    var all = hubItems(), out = [], groups = {}, io = 0;
     all.filter(function (it) { return !it.main; }).concat(all.filter(function (it) { return it.main; })).forEach(function (it) {
       var run = function () { it.el.click(); };
+      if (it.main && ioHas() && !io) io = out.push({ label: 'Import and Export', icon: ICON.up, run: ioOpen });   // (1.84.14) a page without exports (Files, Home) gets it before its Settings
+      if (it.group === 'Export' && IO[APP]) { if (!io) io = out.push({ label: 'Import and Export', icon: ICON.up, run: ioOpen }); return; }   // (1.84.14) the exports fold into one window
       if (!it.group) { out.push({ label: it.label, icon: it.icon, run: run }); return; }
       var g = groups[it.group];
       if (!g) { g = groups[it.group] = { label: it.group, icon: it.icon, sub: [] }; g.run = function (btn) { popMenu(btn, g.sub); }; out.push(g); }
@@ -695,6 +704,61 @@
     }).catch(function () { toast('The Edit Bar choice could not be saved.'); });
   }, true);
 
+  /* ---------- 3c. (1.84.14) Import and Export: one window on every page ----------
+     A page's export items (data-hub-group="Export", each with a data-hub-desc) fold into one edit bar button, Import and Export. Its
+     window has the same three parts on every page: Import (what this page takes in: Settings › Backup & Restore › Import reads the
+     file, or the page's own way in), Export (one row per format), and Back Up (this page alone, and its earlier versions). Links keeps
+     its own Import and Export window, which has the bookmark steps. */
+  var IO = {
+    info: { imp: 'Google Keep, Notion or text notes, as a new tab.', ver: true },
+    cards: { imp: 'A spreadsheet of cards (CSV).', ver: true },
+    tasks: { imp: 'Todoist (CSV) or a calendar file (.ics).', ver: true },
+    files: { own: 'Upload' },
+    home: { ver: true }
+  };
+  var ioHas = function () { return !!IO[APP] && S.admin === true; };
+  var ioName = function () { var p = pageList().filter(function (x) { return x[0] === APP; })[0]; return p ? p[1] : 'This Page'; };
+  function ioGo(hash, only) {
+    try { if (only) sessionStorage.setItem('ix-bkonly', only); } catch (e) {}
+    location.href = ROOT + 'web/settings/#' + hash;
+  }
+  function ioOpen() {
+    var cfg = IO[APP] || {}, name = ioName(), d = document.getElementById('ix-io');
+    if (d) d.remove();
+    var exps = hubItems().filter(function (it) { return it.group === 'Export'; });
+    var row = function (rt, title, desc, btn, attr) {
+      return '<div class="ix-srow" data-rt="' + rt + '"><span>' + esc(title) + '<small>' + esc(desc) + '</small></span><button type="button" ' + attr + '>' + esc(btn) + '</button></div>';
+    };
+    var html = '<form method="dialog"><h3>Import and Export</h3>';
+    if (cfg.imp || cfg.own) {
+      html += '<h4>Import</h4>';
+      html += cfg.own ? row('upload files', 'Upload Files', 'From this device, or drop them on the page.', 'Upload', 'data-io="own"')
+        : row('import', 'Import From Another App', cfg.imp, 'Choose File', 'data-io="imp"');
+    }
+    if (exps.length) {
+      html += '<h4>Export</h4>';
+      exps.forEach(function (it, i) { html += row('export', it.label, it.el.getAttribute('data-hub-desc') || '', 'Download', 'data-io="x" data-i="' + i + '"'); });
+    }
+    html += '<h4>Back Up</h4>' + row('back up', 'Back Up ' + name, 'One file with only ' + name + ' in it.', 'Back Up', 'data-io="bk"');
+    if (cfg.ver) html += row('earlier versions', 'Earlier Versions', 'Copies kept while you edit. Bring one back.', 'Open', 'data-io="ver"');
+    html += '<div class="act"><button type="button" class="btn" data-close>Close</button></div></form>';
+    d = document.createElement('dialog'); d.id = 'ix-io'; d.className = 'ix-sdlg ix-pset'; d.innerHTML = html;
+    document.body.appendChild(d); sdlgBuild(d);
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b || !d.contains(b)) return;
+      var k = b.getAttribute('data-io');
+      if (b.hasAttribute('data-close')) { d.close(); return; }
+      if (!k) return;
+      d.close();
+      if (k === 'x') { var it = exps[+b.getAttribute('data-i')]; if (it) it.el.click(); }
+      else if (k === 'own') runItem(cfg.own);
+      else if (k === 'imp') ioGo('backup/import');
+      else if (k === 'bk') ioGo('backup/overview', APP);
+      else if (k === 'ver') ioGo('backup/restore');
+    });
+    d.addEventListener('close', function () { setTimeout(function () { d.remove(); }, 0); });
+    d.showModal();
+  }
   /* ---------- (1.61.0) buttons instead of a dropdown ----------
      <select data-ix-seg> with 2 or 3 options becomes one row of buttons (role radiogroup). The select stays, hidden, and is the
      truth: a click sets it and fires "change"; code that sets select.value is followed on the next change or when the window opens. */
@@ -766,13 +830,33 @@
     /* (1.79.3) the two tab privacy rows: one shield with a check; blue for Private Tab, green for Encrypted Tab (they must come before the wider words below) */
     [/^\s*private tab\b/i, 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM8.7 12.3l2.4 2.4 4.2-4.6', '59,130,246'],
     [/^\s*encrypted tab\b/i, 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM8.7 12.3l2.4 2.4 4.2-4.6', '62,207,142'],
+    /* (1.84.14) rows that shared one icon get their own: Tasks' Open On, Show, Sort By, Week Strip, Dates, Due Soon and Show Amounts; Links'
+       Page Style, Show Site Address and Show Most Used */
+    [/^\s*open on/i, 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3', '95,214,138'],
+    [/^\s*show\s*$/i, 'M3 5h18l-7 8v6l-4 2v-8z', '76,201,240'],
+    [/^\s*sort by/i, 'M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4', '91,141,255'],
+    [/^\s*week strip/i, 'M3 8h18v8H3zM9 8v8M15 8v8', '255,107,129'],
+    [/^\s*dates?\s*$/i, 'M4 7h16M4 12h10M4 17h7', '179,146,240'],
+    [/^\s*due soon/i, 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4', '255,138,92'],
+    [/^\s*show amounts/i, 'M5 20V10M12 20V4M19 20v-7', '76,201,240'],
+    [/^\s*page style/i, 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5', '179,146,240'],
+    [/site address/i, 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', '76,201,240'],
+    [/most used/i, 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', '255,194,26'],
     /* (1.64.3) Encrypt first: "Encrypt All Private Tabs" has the word private and took the green lock of Hide From Visitors; now it keeps its own purple shield */
+    /* (1.84.14) the rows of Import and Export: the same four tiles on every page */
+    [/^\s*import\b|^\s*upload files/i, 'M12 19V5M6 11l6-6 6 6M5 21h14', '34,197,94'],
+    [/^\s*(export|pdf|excel|spreadsheet|calendar file|text)\b/i, 'M12 4v11M7 10l5 5 5-5M5 20h14', '59,130,246'],
+    [/^\s*back up\b/i, 'M4 7h16v13H4zM4 7l2-3h12l2 3M10 12h4', '20,184,166'],
+    [/^\s*earlier versions/i, 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2', '168,85,247'],
     [/encrypt|passphrase|recovery/i, 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM9.5 12.5h5v3.5h-5zM10.5 12.5v-1a1.5 1.5 0 0 1 3 0v1', '179,146,240'],
     [/only me|private|lock|password/i, 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', '80,200,140'],
     /* (1.80.1) Home Settings and Widgets: each row has an icon that fits it */
     [/hide from visitors/i, 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', '80,200,140'],
     [/home tour|tour\b/i, 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z', '255,194,26'],
     [/^\s*edit bar/i, 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4', '179,146,240'],
+    /* (1.84.1) Card Look: a stack of layers for Card Style, a rounded corner for Corners */
+    [/^\s*card style/i, 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5', '179,146,240'],
+    [/^\s*corners/i, 'M5 20V12a7 7 0 0 1 7-7h8M5 20h.01M20 5h.01', '76,201,240'],
     [/countdown/i, 'M9 3h6M12 8v5l3 2M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', '255,107,129'],
     [/world clock|time zone/i, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', '91,141,255'],
     [/weather/i, 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.5 4 4 0 0 1 17 18z', '76,201,240'],
@@ -916,7 +1000,16 @@
     t.style.setProperty('--ix-ax', Math.round(r.left + r.width / 2 - left) + 'px');
     t.className = (below ? 'below' : '') + (bt.closest('#ix-ebar') ? ' eb' : '') + (hint ? ' hint' : '') + (hint && bt.getAttribute('data-hint-kind') ? ' k-' + bt.getAttribute('data-hint-kind') : '');
   }
-  ['mouseover', 'focusin'].forEach(function (k) { document.addEventListener(k, function (e) { tipShow(tipTarget(e.target)); }, true); });
+  /* (1.84.14) a window that opens puts the focus on its first field: no hint for that (it covered the next row every time a Settings window
+     opened). Tab inside a window still shows them. */
+  function intoWindow(e) {
+    var d = e.target.closest && e.target.closest('dialog[open]'), now = Date.now(); if (!d) return false;
+    var r = e.relatedTarget;
+    if (!(r && d.contains(r))) { d._ixIn = now; return true; }   // the focus came in from outside: the window just opened
+    // the window moves it on by itself right after, from its X or from itself to the first field
+    return now - (d._ixIn || 0) < 1500 && (r === d || !!r.closest('.ix-sx,.x,[data-close],.ix-sh,.dh,.sh'));
+  }
+  ['mouseover', 'focusin'].forEach(function (k) { document.addEventListener(k, function (e) { if (k === 'focusin' && intoWindow(e)) return; tipShow(tipTarget(e.target)); }, true); });
   ['mouseout', 'focusout'].forEach(function (k) { document.addEventListener(k, function (e) { var to = tipTarget(e.relatedTarget); if (!to || to !== tipTarget(e.target)) tipShow(to); }, true); });
   ['scroll', 'pointerdown', 'keydown'].forEach(function (k) { addEventListener(k, function (e) { if (k !== 'keydown' || e.key === 'Escape') tipShow(null); }, true); });
   function tipNames(root) { [].forEach.call(root.querySelectorAll('[title]'), function (b) { var t = b.getAttribute('title'); if (!b.hasAttribute('aria-label')) b.setAttribute('aria-label', t); b.setAttribute('data-tip', t); b.removeAttribute('title'); }); }   // the name stays for screen readers
@@ -1268,7 +1361,7 @@
     if (!pick) return;
     var el = document.createElement('div'); el.id = 'ix-ftip'; el.dataset.tip = pick.id; el.setAttribute('role', 'status');
     el.innerHTML = '<i class="ftl"></i><b></b><p></p><div class="ix-ftip-a"><button type="button" class="ix-btn pri" data-ix-tip="ok">Got It</button><button type="button" class="ix-btn" data-ix-tip="off">Skip Tips</button></div>';
-    el.querySelector('.ftl').textContent = 'Quick Tip · ' + Math.min(seen.length + 1, TIPS.length) + ' of ' + TIPS.length; el.querySelector('b').textContent = pick.title; el.querySelector('p').textContent = pick.text;
+    el.querySelector('.ftl').textContent = 'Quick Tip'; el.querySelector('b').textContent = pick.title; el.querySelector('p').textContent = pick.text;
     el.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-ix-tip]') : null; if (!b) return; if (b.dataset.ixTip === 'off') tipsApi.setOff(true); firstTipHide(true); });
     document.body.appendChild(el);
     var r = target.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, below = r.bottom + 12 + h < innerHeight;
@@ -1558,6 +1651,7 @@
     if (adm) out.push({ k: 'backup', t: 'Backup and Import', s: 'Action', w: 'backup import export restore download save copy' });
     out.push({ k: 'keys', t: 'Keyboard Shortcuts', s: 'Help', w: 'keys keyboard shortcuts hotkeys help', href: '#ix-keys' });
     if (adm) out.push({ k: 'hints', t: (hintsApi.isOn() ? 'Turn Hover Hints Off' : 'Turn Hover Hints On'), s: 'Help', w: 'hints hover help tooltips explain' });
+    if (adm && PAGE_TOURS[APP]) out.push({ k: 'tour', t: 'Take the ' + PAGE_TOURS[APP].name + ' Tour', s: 'Help', w: 'tour help guide welcome learn how' });
     if (adm) out.push({ k: 'tips', t: 'Show All Tips Again', s: 'Help', w: 'tips first use tour help welcome' });
     pages().forEach(function (p) { if (p[0] !== APP) out.push({ k: 'go', t: 'Go to ' + p[1], s: 'Page', w: p[1].toLowerCase() + ' open page', href: p[2] }); });
     if (adm) out.push({ k: 'logout', t: 'Log Out', s: 'Account', w: 'logout log out sign out leave' });
@@ -1580,6 +1674,7 @@
     else if (k === 'backup') click('#ix-bar [data-ix="backup"]');
     else if (k === 'hints') hintsApi.setOn(!hintsApi.isOn());
     else if (k === 'tips') tipsApi.reset();
+    else if (k === 'tour') setTimeout(pageTour, 250);
     else if (k === 'logout') logout();
   }
   function resultsHtml(p) {
@@ -2176,7 +2271,7 @@
       var now = n > total ? fin : panes[n - 1];
       if (n > total) { fin.innerHTML = o.done || ''; }
       old.hidden = true; now.hidden = false;
-      var moving = now.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var moving = now.animate && !reduced();
       if (moving) {
         now.animate([{ transform: 'translateX(' + (dir * 36) + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.34,1.3,.64,1)' });
         var to = view.offsetHeight;
@@ -2197,6 +2292,61 @@
     return ctl;
   }
 
+  /* ---------- (1.84.4) Page tours: Take the Tour in each page's Settings (Links, Info, Cards, Tasks, Files) and as a Quick Action in Ctrl+K (also for Tools).
+     The steps live here, one list per page; the tour is the same Stepper card as the Home Tour. It never opens by itself. A Settings row only needs a
+     button with data-hub-tour. spot is a selector for the part of the page to light up (the first one that can be seen). */
+  var PAGE_TOURS = {
+    links: { name: 'Links', steps: [
+      { h: 'Tabs and Categories', p: 'Links sit in categories, and categories sit on tabs. Use a tab for each topic, like Work or Home.', spot: '.tabi, #grid' },
+      { h: 'Find a Link', p: 'Type in the search box to find a link at once.', spot: '#q' },
+      { h: 'Edit', p: 'Press Edit to add links, move them between categories and change tabs.', spot: '#editBtn' },
+      { h: 'Make It Yours', p: 'Links Settings has Page Style, Most Used, Visit Counts and more.', spot: '' }] },
+    info: { name: 'Info', steps: [
+      { h: 'Boxes on Tabs', p: 'Each box keeps a note, a list or some code. Boxes sit on tabs.', spot: '#panels' },
+      { h: 'Find Anything', p: 'Search looks inside every box on the page.', spot: '#q' },
+      { h: 'Pins and Reminders', p: 'Pin a box to keep it on top. Give a box a reminder date and the page tells you when it is near.', spot: '#panels' },
+      { h: 'Edit', p: 'Press Edit to add boxes, move them and make a tab private.', spot: '#editBtn' }] },
+    cards: { name: 'Cards', steps: [
+      { h: 'Your Cards', p: 'Your cards in one list, with the bank, the holder and the fee dates.', spot: '#list' },
+      { h: 'Find and Filter', p: 'Search, or filter by bank, network or kind.', spot: '#fq, #filters' },
+      { h: 'Holders and Banks', p: 'The page menu has Holders and Banks, so each card picks them from a list.', spot: '' },
+      { h: 'Keep It Private', p: 'Lock Cards with a password. Locked data is encrypted in your browser.', spot: '#lockBtn' }] },
+    tasks: { name: 'Tasks', steps: [
+      { h: 'Your Tasks', p: 'Tasks with due dates, prices and repeats.', spot: '#list' },
+      { h: 'Three Views', p: 'Switch between the list, the calendar and Analytics.', spot: '#nv-list' },
+      { h: 'Add a Task', p: 'Press Add or type in Quick Add. Pick a date, and Remind Me if you like.', spot: '#add, #qadd' },
+      { h: 'Filters', p: 'Filters narrow the list by category, price or status.', spot: '#fbtn' }] },
+    files: { name: 'Files', steps: [
+      { h: 'Your Files', p: 'Folders and files live here, on your own server.', spot: '#list' },
+      { h: 'Upload', p: 'Press Upload or drop files on the page. New Folder makes a folder.', spot: '#drop, #list' },
+      { h: 'Share and Lock', p: 'A file can have a share link, or be locked with a passphrase that stays in your browser.', spot: '#list' },
+      { h: 'Trash', p: 'Deleted files wait in Trash. Files Settings sets how long they stay.', spot: '' }] },
+    tools: { name: 'Tools', steps: [
+      { h: 'Find a Tool', p: 'Type in the search box, or pick a section on the left. Every tool runs in your browser.', spot: '#tools-q' },
+      { h: 'Favourites and Recent', p: 'Star a tool to keep it in Favourites. Recent shows the ones you used last.', spot: 'a[href="#/favourites"]' },
+      { h: 'Organise', p: 'Organise lets you hide the tools you do not use.', spot: 'a[href="#/organise"]' }] }
+  };
+  function pageTour() {
+    var spec = PAGE_TOURS[APP]; if (!spec || document.getElementById('ix-tour')) return;
+    var box = document.createElement('div'); box.id = 'ix-tour'; box.className = 'ix-tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', spec.name + ' Tour');
+    document.body.appendChild(box);
+    var lit = null;
+    function spot(sel) {
+      if (lit) lit.classList.remove('ix-spot'); lit = null;
+      var l = sel ? document.querySelectorAll(sel) : [];
+      for (var i = 0; i < l.length; i++) if (l[i].offsetParent || l[i].getClientRects().length) { lit = l[i]; break; }
+      if (lit) { lit.classList.add('ix-spot'); if (lit.scrollIntoView) lit.scrollIntoView({ block: 'nearest' }); }
+    }
+    function close() { spot(null); box.remove(); }
+    stepper(box, { kind: 'dots', frame: true, complete: 'Done', skip: close, done: '', onDone: close,
+      steps: spec.steps.map(function (st) { return { title: st.h, html: '<h3 class="ix-tour-h">' + esc(st.h) + '</h3><p class="ix-tour-p">' + esc(st.p) + '</p>', enter: function () { spot(st.spot); } }; }) });
+    box.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-hub-tour]'); if (!b) return;
+    var d = b.closest('dialog'); if (d && d.open) d.close();   // the Settings window closes, then the tour opens
+    setTimeout(pageTour, 250);
+  });
   /* ---------- 13. start ---------- */
   /* One request at a time: a second caller gets the answer already on its way. */
   var refreshing = null;
@@ -2225,7 +2375,7 @@
   function refreshNow() {
     return api('state').then(function (st) {
       if (!st || !('admin' in st)) return;
-      var changed = st.nav !== S.nav || st.look !== S.look || st.accent !== S.accent || st.homeBar !== S.homeBar || st.glass !== S.glass || st.barHide !== S.barHide || st.barRound !== S.barRound || JSON.stringify(st.glassFx) !== JSON.stringify(S.glassFx) || st.font !== S.font || st.fontCustom !== S.fontCustom || JSON.stringify(st.colors) !== JSON.stringify(S.colors);
+      var changed = st.nav !== S.nav || st.look !== S.look || st.accent !== S.accent || st.homeBar !== S.homeBar || st.glass !== S.glass || st.barHide !== S.barHide || st.barRound !== S.barRound || JSON.stringify(st.ui || {}) !== JSON.stringify(S.ui || {}) || JSON.stringify(st.glassFx) !== JSON.stringify(S.glassFx) || st.font !== S.font || st.fontCustom !== S.fontCustom || JSON.stringify(st.colors) !== JSON.stringify(S.colors);
       // the site theme was changed in Settings (on any device) since this browser last looked: follow it
       var seen = ls.get('hub-theme-site');
       if (st.theme && seen !== st.theme) { if (seen) applyTheme(resolveTheme(st.theme)); ls.set('hub-theme-site', st.theme); }
@@ -2270,7 +2420,8 @@
      - swipe left or right: the next or previous page, in the order of the bar (Home, Links, Info, Cards, Tasks; Tools and
        Settings are left out: their own screens use sideways moves). 1.59.1: a swipe no longer changes Links' or Info's tabs;
      - Home: pull down from the top for the next background.
-     Never while editing, in a window or menu, in a text field, on something that scrolls sideways, or with two fingers. */
+     Never while editing, in a window or menu, in a text field, on a tab strip (Links, Info, Files) or something that scrolls sideways, or with two fingers.
+     (1.84.5) Harder to start by accident: clearly sideways (2 times), a flick needs 90 px and a quick, straight move. */
   var SWIPE_APPS = ['home', 'links', 'info', 'cards', 'tasks', 'files'];
   function swipePages() { return pages().filter(function (p) { return SWIPE_APPS.indexOf(p[0]) >= 0 && (!p[4] || p[0] === APP); }); }
   function swipeTo(dir) { var list = swipePages(), at = list.findIndex(function (p) { return p[0] === APP; }); return at < 0 ? null : list[at + dir] || null; }
@@ -2282,13 +2433,13 @@
   /* the quick checks, made when a finger touches down: editing, a window open, a field or the bar under the finger */
   function swipeQuick(t) {
     if (editing() || document.querySelector('dialog[open], #ix-dlg.open, #ix-pop, #ix-drawer.open, #ix-sheet.open, .wpanel:not([hidden])')) return true;
-    return !t || !t.closest || !!t.closest('input, textarea, select, [contenteditable], #ix-bar, #ix-ebar, [data-no-swipe], .grip, .lgrip');
+    return !t || !t.closest || !!t.closest('input, textarea, select, [contenteditable], #ix-bar, #ix-ebar, [data-no-swipe], .grip, .lgrip, .tabs');
   }
   /* something under the finger scrolls sideways itself (a wide table, a strip of chips). (1.71.0) Asked only once the finger moves
      sideways, not on every touch: it reads the style of each box up the page. */
   function swipeScrolls(t) {
     for (var e = t; e && e !== document.body; e = e.parentElement) {
-      if (e.scrollWidth > e.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(e).overflowX)) return true;
+      if (e.scrollWidth > e.clientWidth + 1 && /(auto|scroll)/.test(getComputedStyle(e).overflowX)) return true;   // (1.84.5) any real overflow, not only 5 px: a strip a few px too wide could not be scrolled
     }
     return false;
   }
@@ -2306,7 +2457,7 @@
     if (!matchMedia('(pointer: coarse)').matches || SWIPE_APPS.indexOf(APP) < 0) return;
     var g = null;   // the gesture: where it started, its mode (wait, drag, flick, vert, off), the layers that move
     if (APP === 'home') H.style.overscrollBehaviorY = 'none';   // Home's pull-down is ours (the browser's own pull-to-reload would reload instead)
-    var reduce = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches; };
+    var reduce = function () { return reduced(); };
     var back = function (gg) { if (gg.raf) cancelAnimationFrame(gg.raf); swipeMove(gg.els, 0, 220); setTimeout(function () { swipeClear(gg.els); }, 240); };
     document.addEventListener('touchstart', function (e) {
       if (g && g.mode === 'drag') back(g);
@@ -2318,7 +2469,7 @@
       var dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
       if (g.mode === 'wait') {
         if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-        if (Math.abs(dx) < Math.abs(dy) * 1.5) { g.mode = 'vert'; return; }
+        if (Math.abs(dx) < Math.abs(dy) * 2) { g.mode = 'vert'; return; }   // (1.84.5) clearly sideways (was 1.5 times): a slightly slanted scroll no longer moves the page
         if (swipeScrolls(g.el) || (window.getSelection && String(window.getSelection()).length)) { g.mode = 'off'; return; }
         if (reduce()) { g.mode = 'flick'; return; }
         g.mode = 'drag'; g.els = swipeLayers(); g.els.forEach(function (x) { x.style.willChange = 'transform'; }); H.classList.add('ix-swiping');
@@ -2334,14 +2485,14 @@
       var dx = e.changedTouches[0].clientX - gg.x, dy = e.changedTouches[0].clientY - gg.y, dt = Math.max(1, Date.now() - gg.t), dir = dx < 0 ? 1 : -1;
       if (gg.mode === 'drag') {
         if (gg.raf) { cancelAnimationFrame(gg.raf); gg.raf = 0; }
-        var w = innerWidth || 390, go = swipeTo(dir) && (Math.abs(dx) > w * 0.33 || (Math.abs(dx) > 50 && Math.abs(dx) / dt > 0.45));
+        var w = innerWidth || 390, go = swipeTo(dir) && (Math.abs(dx) > w * 0.33 || (Math.abs(dx) > 90 && Math.abs(dx) / dt > 0.5 && Math.abs(dx) > Math.abs(dy) * 2.5));
         if (!go) { back(gg); return; }
         swipeMove(gg.els, dir > 0 ? -w : w, 170);
         setTimeout(function () { swipePage(dir); }, 150);
         return;
       }
       if (dt > 700 || (window.getSelection && String(window.getSelection()).length)) return;
-      if (gg.mode === 'flick') { if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) swipePage(dir); return; }
+      if (gg.mode === 'flick') { if (Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy) * 2.5) swipePage(dir); return; }
       if (APP === 'home' && gg.top && dy > 90 && dy > Math.abs(dx) * 2) {
         var nb = document.getElementById('nextBg'); if (nb && nb.offsetParent !== null) nb.click();
       }
@@ -2532,7 +2683,7 @@
   }
 
   window.HUB = {
-    app: APP, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, undo: function (msg, run) { toast(msg, false, false, { label: 'Undo', run: run }); }, theme: themeNow, setTheme: setTheme,
+    app: APP, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, undo: function (msg, run, ms) { toast(msg, false, false, { label: 'Undo', run: run, ms: ms }); }, theme: themeNow, setTheme: setTheme,
     isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, fetch: hubFetch, esc: esc, isHex: isHex,
     bufB64u: bufB64u, b64uBuf: b64uBuf, bookmarksHtml: bookmarksHtml,   // (1.61.0) for the passkey screens of Settings
     api: api,   // (1.60) the core API with the security token, for pages without their own (Tools' presets)

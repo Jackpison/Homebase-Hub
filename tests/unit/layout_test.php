@@ -84,3 +84,17 @@ t('boot.php loads auth.php, fetch.php and settings.php once each, and each refus
 $have = ['hub_fetch' => 0, 'hub_settings' => 0, 'hub_tz' => 0, 'hub_totp_at' => 0, 'hub_csrf_ok' => 0, 'hub_act' => 0, 'hub_norm_vault' => 0, 'hub_with_lock' => 0, 'hub_dir' => 0];
 $missing = array_filter(array_keys($have), fn($f) => !function_exists($f));
 t('the functions of every part are there after boot.php has loaded', !$missing, implode(', ', $missing));
+
+// 1.84.10: Home's lib.php was split into four files; lib.php loads the other three once each, in order, each refuses a direct request, and every function is still there
+$hl = (string)file_get_contents($site . '/web/home/lib.php');
+$hp = [];
+foreach (['sources', 'files', 'pool'] as $part) {
+    $src = (string)file_get_contents($site . '/web/home/lib-' . $part . '.php');
+    $hp[$part] = substr_count($hl, "require_once __DIR__ . '/lib-$part.php';") === 1 && strpos($src, "if (!defined('DATA_DIR'))") !== false && strpos($src, 'declare(strict_types=1);') !== false;
+}
+$order = [strpos($hl, "/lib-sources.php"), strpos($hl, "/lib-files.php"), strpos($hl, "/lib-pool.php")];
+t('home/lib.php loads its three parts once each in order, and each part refuses a direct request', !in_array(false, $hp, true) && $order[0] < $order[1] && $order[1] < $order[2], json_encode([$hp, $order]));
+$fns = json_decode((string)shell_exec('php -r ' . escapeshellarg("require '" . $site . "/web/home/lib.php'; echo json_encode(array_map('function_exists', ['load_site', 'clean_custom', 'detect_mime', 'http_json', 'pool_update', 'pool_refill', 'media_url']));")), true);
+t('the functions of every part of Home are there after lib.php has loaded', is_array($fns) && !in_array(false, $fns, true), json_encode($fns));
+$direct = (string)shell_exec('php ' . escapeshellarg($site . '/web/home/lib-pool.php') . ' 2>&1');
+t('a part opened on its own does nothing (no output, no error)', trim($direct) === '', $direct);

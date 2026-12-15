@@ -118,11 +118,15 @@ try:
         ok = at('#general', "!!document.querySelector('#ix-name')")
         gen = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent), document.querySelectorAll('#ix-pane .ix-subt').length]")
         check('S10c General holds Overview (1.80.9, first), Site Name, Site Logo and Time Zone, and no tabs (the Site Address card was removed in 1.80.6): Start Here was removed in 1.78.0', ok and gen == [['Overview', 'Site Name', 'Site Logo', 'Time Zone'], 0] and at('#setup', h2 + " === 'General'"), gen)
+        wait_js(pg, "document.querySelectorAll('#ix-gl .ix-hcards > *').length === 4", 8000)   # the tiles fill in after the pane opens
+        gl_line = pg.evaluate("(() => { const b = document.querySelector('#ix-gl'); return b ? [getComputedStyle(b.parentElement).borderTopWidth, document.querySelectorAll('#ix-gl .ix-hcards > *').length] : null; })()")
+        lines = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec.ix-auto .ix-ec-b')].map(b => getComputedStyle(b).borderTopWidth)")
+        check('S10l (1.84.7, 1.84.8) General > Overview shows its four status tiles, and no Settings card has a line between its title and its content', gl_line is not None and gl_line[0] == '0px' and gl_line[1] == 4 and lines and all(x == '0px' for x in lines), (gl_line, lines))
         rows = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec')].map(c => [c.querySelector('.ix-ec-t').textContent, c.classList.contains('ix-row1')])")
         check('S10i (1.79.7) a card with one control is a slim row (Site Name, Site Logo, Time Zone); Overview is a full card', rows == [['Overview', False], ['Site Name', True], ['Site Logo', True], ['Time Zone', True]], rows)
         tzw = pg.evaluate("(() => { const s = document.querySelector('#ix-tz'); return [s.scrollWidth, s.clientWidth, getComputedStyle(s).fontSize]; })()")
         check('S10j (1.80.6) the Time Zone drop-down shows "India Standard Time, IST (UTC+5:30)" whole, not cut off', tzw[0] <= tzw[1] + 1 and tzw[2] == '14px', tzw)
-        tzn = until(lambda: pg.evaluate("document.querySelectorAll('#ix-tz option').length") > 300, 10000)
+        tzn = until(lambda: pg.evaluate("document.querySelectorAll('#ix-tz option').length > 300 && [...document.querySelectorAll('#ix-tz option')].some(o => o.value === 'Europe/London')"), 15000)   # the list fills in steps: wait for the last zone too
         tzo = pg.evaluate("(() => { const s = document.querySelector('#ix-tz'), o = [...s.options]; return [s.value, o[0].textContent, o.filter(x => x.value === 'Europe/London').length, o.length === new Set(o.map(x => x.value)).size]; })()")
         check('S10k (1.82.7) the Time Zone list opens with the saved zone and then fills in the rest of the zones (each once), keeping the saved choice', bool(tzn) and tzo[0] == 'Asia/Kolkata' and 'India Standard Time' in tzo[1] and tzo[2] == 1 and tzo[3], tzo)
         until(lambda: pg.evaluate("document.querySelectorAll('#ix-gl .ix-hc').length === 4"), 8000)
@@ -181,11 +185,51 @@ try:
         check('S10f Logs > Activity > Clear asks for the website password, a wrong one clears nothing, the right one leaves one "Activity Cleared" line (1.79.0)', wrong and gone, (wrong, gone))
         ok = at('#nav', tabs + " === 'Look|Colors|Presets|Glass' && !!document.querySelector('#ix-pc #ix-tabl .ix-pgr') && !!document.querySelector('#ix-pc .ix-navpick')")
         cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent)")
-        check('S11 Appearance > Look holds Theme, Font, Text Sizes, then Navigation Style (with the two bar switches) and the Tabs list (1.78.0: one tab)', ok and cards == ['Theme', 'Font', 'Text Sizes', 'Navigation Style', 'Tabs'] and pg.evaluate("!!document.querySelector('#ix-hb') && !!document.querySelector('#ix-bh')"), (pg.evaluate(tabs), cards))
+        check('S11 Appearance > Look holds the everyday choices (Theme, Font, Text Sizes), then the bar (Navigation Style with the two bar switches, the Tabs list), then the finer details (Buttons and Controls, Shape Spacing and Motion, Live Preview) (1.84.12)', ok and cards == ['Theme', 'Font', 'Text Sizes', 'Navigation Style', 'Tabs', 'Buttons and Controls', 'Icons', 'Shape, Spacing and Motion', 'Live Preview'] and pg.evaluate("!!document.querySelector('#ix-hb') && !!document.querySelector('#ix-bh')"), (pg.evaluate(tabs), cards))
+        def setui(k, v): pg.select_option('#ix-pc select[data-ui=%s]' % k, v)   # (1.84.8) the Look choices are lists
+        # (1.83.3) Buttons, Effects and Sliders: five choices each; a choice shows on the page at once, the first choice is the built-in look
+        five = pg.evaluate("['btn', 'fx', 'rng'].map(k => document.querySelectorAll('#ix-pc select[data-ui=' + k + '] option').length)")
+        for seg_, val in (('btn', '2'), ('fx', '4'), ('rng', '1')): setui(seg_, val)
+        shown = pg.evaluate("[document.documentElement.dataset.ixBtn, document.documentElement.dataset.ixFx, document.documentElement.dataset.ixRng]")
+        pill = pg.evaluate("getComputedStyle(document.querySelector('#ix-pc .ix-uisamp .ix-btn')).borderTopLeftRadius")
+        for seg_ in ('btn', 'fx', 'rng'): setui(seg_, '0')
+        back0 = pg.evaluate("[document.documentElement.dataset.ixBtn, document.documentElement.dataset.ixFx, document.documentElement.dataset.ixRng]")
+        check('S11u (1.83.3) Look has Buttons, Effects and Sliders with five choices each; a choice shows at once (Pill makes round buttons) and the first choice removes it', five == [5, 5, 5] and shown == ['2', '4', '1'] and pill.startswith('999') and back0 == [None, None, None], (five, shown, pill, back0))
+        # (1.84.3) the Live Preview shows buttons, chips and a link, a field and a list, and sliders; a sample chip switches on and off; nothing in it is styled by hand-me-down rules (no plain text button)
+        lp = pg.evaluate("(() => { const u = document.querySelector('#ix-pc .ix-uisamp'); const c = u.querySelector('.fbtn'); const a = c.getAttribute('aria-pressed'); c.click(); const b = c.getAttribute('aria-pressed'); c.click(); return [[u.querySelectorAll('.ix-uir').length, u.querySelectorAll('.ix-uir:first-child .ix-btn').length, u.querySelectorAll('.ix-uir:first-child .fbtn').length, !!u.querySelector('.ix-linkbtn'), !!u.querySelector('textarea')], a, b, u.querySelectorAll('input[type=range]').length, !!u.querySelector('select') && !!u.querySelector('input[type=text]'), getComputedStyle(u.querySelector('.fbtn')).borderTopWidth] })()")
+        check('S11v (1.84.12) Look > Live Preview is one panel: a row of four buttons, two chips and a link, then a row of a field, a list and a note; a sample chip switches on and off', lp[0] == [2, 4, 2, True, True] and lp[1] == 'false' and lp[2] == 'true' and lp[3] == 0 and lp[4] and lp[5] != '0px', lp)
+        # (1.84.5) Focus Ring, Switches, Fields, Corners, Spacing and Motion: each shows at once on the page, the first choice removes it
+        sixc = pg.evaluate("['foc', 'sw', 'fld', 'cor', 'den', 'mot'].map(k => document.querySelectorAll('#ix-pc select[data-ui=' + k + '] option').length)")
+        for seg_, val in (('foc', '3'), ('sw', '1'), ('fld', '3'), ('cor', '1'), ('den', '2'), ('mot', '1')): setui(seg_, val)
+        html_ = "[...['ixFoc', 'ixSw', 'ixFld', 'ixCor', 'ixDen', 'ixMot'].map(k => document.documentElement.dataset[k])]"
+        shown2 = pg.evaluate(html_)
+        until(lambda: pg.evaluate("getComputedStyle(document.querySelector('#ix-pc .ix-eg-rows .ix-tg')).paddingBottom") == '17px', 3000)   # a row's spacing eases in
+        look = pg.evaluate("(() => { const u = document.querySelector('#ix-pc .ix-uisamp'), sw = document.querySelector('#ix-pc .ix-eg input.ix-sw'), f = u.querySelector('input[type=text]'), bx = document.querySelector('#ix-pc .ix-eg-box'), t = getComputedStyle(document.querySelector('#ix-pc .ix-eg-rows .ix-tg')); return [sw.getBoundingClientRect().width, getComputedStyle(f).borderBottomWidth, getComputedStyle(f).borderTopWidth, getComputedStyle(bx).borderTopLeftRadius, t.paddingBottom, getComputedStyle(document.querySelector('#ix-pc .ix-btn')).transitionDuration]; })()")
+        for seg_ in ('foc', 'sw', 'fld', 'cor', 'den', 'mot'): setui(seg_, '0')
+        back1 = pg.evaluate(html_)
+        check('S11x (1.84.5) Look: Focus Ring, Switches, Fields, Corners, Spacing and Motion have 5, 5, 5, 4, 3 and 2 choices; each shows at once (a small switch is 40 px, an underline field has only a bottom line, Sharp corners, Roomy rows, reduced motion) and the first choice removes it',
+              sixc == [5, 5, 5, 4, 3, 2] and shown2 == ['3', '1', '3', '1', '2', '1'] and look[0] == 40 and look[1] == '2px' and look[2] == '0px' and look[3] == '1.8px' and look[4] == '17px' and look[5].startswith('1e-05') and back1 == [None] * 6, (sixc, shown2, look, back1))
+        # (1.84.9) every Look row has a small live sample in the middle (on a screen wide enough for it); a sample shows the current choice and the Motion dot stops with Always Reduce
+        eg = pg.evaluate("[...document.querySelectorAll('#ix-pc select[data-ui]')].map(s => { const e = s.closest('.ix-tg').querySelector('.ix-eg'); return !!e && e.children.length > 0 && getComputedStyle(e).display !== 'none'; })")
+        setui('mot', '1'); dot0 = pg.evaluate("getComputedStyle(document.querySelector('#ix-pc .ix-eg-dot')).animationIterationCount"); setui('mot', '0')
+        check('S11y (1.84.9) Look: each of the twelve rows (three for Icons since 1.84.14) has a live sample between its name and its list; the Motion sample stops moving with Always Reduce', len(eg) == 12 and all(eg) and dot0 == '1', (eg, dot0))
+        # (1.84.14) Look > Icons: Tile (5), Shape (3) and Line (3); a choice shows at once on every icon tile (the Settings menu, the bar, the sample), the first choice removes it
+        ic3 = pg.evaluate("['ico', 'ics', 'icw'].map(k => document.querySelectorAll('#ix-pc select[data-ui=' + k + '] option').length)")
+        tilebg = "(() => { const t = document.querySelector('#ix-page .ix-snav .ix-sti'), b = document.querySelector('#ix-bar .ix-pt'), e = document.querySelector('#ix-pc .ix-eg-ic .ix-rt'); return [getComputedStyle(t).backgroundImage !== 'none', getComputedStyle(b).backgroundImage !== 'none', getComputedStyle(e).backgroundImage !== 'none', getComputedStyle(t).borderTopLeftRadius, getComputedStyle(e.querySelector('svg')).strokeWidth]; })()"
+        before = pg.evaluate(tilebg)
+        setui('ico', '2'); setui('ics', '1'); setui('icw', '2')
+        shown3 = pg.evaluate("[document.documentElement.dataset.ixIco, document.documentElement.dataset.ixIcs, document.documentElement.dataset.ixIcw]")
+        after = pg.evaluate(tilebg)
+        outline = pg.evaluate("getComputedStyle(document.querySelector('#ix-page .ix-snav .ix-sti')).boxShadow")
+        for seg_ in ('ico', 'ics', 'icw'): setui(seg_, '0')
+        back3 = pg.evaluate("[document.documentElement.dataset.ixIco, document.documentElement.dataset.ixIcs, document.documentElement.dataset.ixIcw]")
+        again = pg.evaluate(tilebg)
+        check('S11z (1.84.14) Look > Icons: Tile, Shape and Line (7, 3 and 3 choices: iPhone and Android since a later 1.84.14 change); Outline, Circle and Bold show at once on the Settings menu, the bar and the sample (no colour fill, round, a thicker line) and Color, Rounded and Classic bring the built-in look back',
+              ic3 == [7, 3, 3] and before[:3] == [True, True, True] and shown3 == ['2', '1', '2'] and after[:3] == [False, False, False] and after[3] == '50%' and after[4] == '2.7px' and 'inset' in outline and back3 == [None] * 3 and again == before, (ic3, before, shown3, after, outline, back3, again))
         ok = at('#look', "!!document.querySelector('#ix-font')")
         cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent)")
         check('S13 Look shows the bar too; the accent and the glass switch are on their own tabs',
-              ok and cards[:3] == ['Theme', 'Font', 'Text Sizes'] and pg.evaluate("!!document.querySelector('#ix-pc .ix-navpick') && !document.querySelector('#ix-glass, #ix-pc .ix-apk, #ix-look')"), cards)
+              ok and cards == ['Theme', 'Font', 'Text Sizes', 'Navigation Style', 'Tabs', 'Buttons and Controls', 'Icons', 'Shape, Spacing and Motion', 'Live Preview'] and pg.evaluate("!!document.querySelector('#ix-pc .ix-navpick') && !document.querySelector('#ix-glass, #ix-pc .ix-apk, #ix-look')"), cards)
         pg.click('#ix-pc [data-ts="cards"]'); wait_js(pg, "!!document.querySelector('#ix-dlg.open #ix-tzs')", 5000)
         tsz = pg.evaluate("[document.querySelector('#ix-dlg.open h2').textContent, document.querySelectorAll('#ix-dlg.open input[type=range]').length, !!document.querySelector('#ix-dlg.open .ix-tss-cards')]")
         pg.evaluate("(() => { const r = document.querySelector('#ix-dlg.open input[type=range]'); r.value = r.max; r.dispatchEvent(new Event('input')); })()")

@@ -694,7 +694,7 @@ case 'icon':
     $cands[] = 'https://www.google.com/s2/favicons?domain=' . rawurlencode($host) . '&sz=64';
     $cands[] = 'https://icons.duckduckgo.com/ip3/' . rawurlencode($host) . '.ico';
     need_dir($iconDir);
-    $safe = preg_replace('~[^a-z0-9.-]~', '_', $host) . (isset($p['port']) ? '_' . (int)$p['port'] : '');
+    $safe = icon_file_key($host, (string)($p['path'] ?? ''), isset($p['port']) ? (int)$p['port'] : null);
     foreach (array_unique($cands) as $c) {
         $img = get_image($c);
         if (!$img) continue;

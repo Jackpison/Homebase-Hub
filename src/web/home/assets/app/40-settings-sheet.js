@@ -28,35 +28,58 @@ let widgetsDraft = null, widgetsOrig = { clockPos:'center', cardsPos:'bottom' };
 function openWidgets(){
   widgetsDraft = structuredClone(ADMIN.widgets);
   const w = widgetsDraft;
-  $('#wShow').checked = wShowNow();
+  $('#wShow').checked = wShowNow(); $('#wGrid').checked = wGridOn();
   seg($('#wStyle'), w.style);
   $('#wClock').checked = w.clock;
   seg($('#wClockPos'), w.clockPos || 'center'); seg($('#wCardsPos'), w.cardsPos || 'bottom');
-  const lk = w.look || {}; seg($('#wTint'), lk.tint || 'glass'); seg($('#wCorner'), lk.corner || 'round'); $('#wAccent').value = lk.accent || '#ffd45c'; $('#wAccent').dataset.set = lk.accent ? '1' : '';
+  const lk = w.look || {}; seg($('#wTint'), lk.tint || 'glass'); seg($('#wCorner'), lk.corner || 'round'); $('#wAccent').value = lk.accent || '#ffd45c'; $('#wAccent').dataset.set = lk.accent ? '1' : ''; accSync();
   widgetsOrig = { clockPos:w.clockPos || 'center', cardsPos:w.cardsPos || 'bottom' };
   drawLayouts(); fillCardSel();
   $('#wCdName').value = w.countdown.name; $('#wCdDate').value = w.countdown.date; $('#wCdTime').value = w.countdown.time || '';
-  drawWidgetList();
+  drawWidgetList(); wFoldRestore();
   fillNotePicker();
   drawZones();
   $('#wTown').value = w.weather.town; seg($('#wUnit'), w.weather.unit);
   openSheet('widgetsSheet');
 }
 /* Settings > Widgets: tick the ones to show, and move them up or down (the dock and the cards follow this order) */
+/* (1.84.3) The list is shown in four groups. The arrows move a widget past the next one of its own group; the dock and the cards follow the one list order. */
+const W_GROUPS = [['Time', ['countdown', 'calendar', 'worldclock', 'weather', 'year', 'focus', 'habits']], ['Your Stuff', ['today', 'note', 'pad', 'bills', 'quote']], ['Tools', ['tools', 'search', 'convert', 'most']], ['Site', ['recent', 'files', 'status']]];
+const wGroupOf = id => (W_GROUPS.find(g => g[1].includes(id)) || ['More'])[0];
 function drawWidgetList(){
-  const l = widgetsDraft.list;
-  $('#wList').innerHTML = l.map((w, i) => `<div class="g-row wl-row">
+  const l = widgetsDraft.list, names = [...W_GROUPS.map(g => g[0]), 'More'];
+  const near = (i, by) => { const g = wGroupOf(l[i].id); for (let j = i + by; j >= 0 && j < l.length; j += by) if (wGroupOf(l[j].id) === g) return j; return -1; };
+  $('#wList').innerHTML = names.map(n => {
+    const rows = l.map((w, i) => [w, i]).filter(([w]) => wGroupOf(w.id) === n); if (!rows.length) return '';
+    return `<h4 class="wl-gh">${esc(n)}</h4>` + rows.map(([w, i]) => `<div class="g-row wl-row">
       <label class="wl-on"><input type="checkbox" class="switch" data-wl="${w.id}"${w.on ? ' checked' : ''}><span>${esc(W_META[w.id].name)}</span></label>
-      <span class="wl-mv"><button type="button" class="btn small" data-wmove="${i}" data-by="-1" aria-label="Move ${esc(W_META[w.id].name)} Up"${i ? '' : ' disabled'}>↑</button><button type="button" class="btn small" data-wmove="${i}" data-by="1" aria-label="Move ${esc(W_META[w.id].name)} Down"${i < l.length - 1 ? '' : ' disabled'}>↓</button></span>
+      <span class="wl-mv"><button type="button" class="btn small" data-wmove="${i}" data-by="-1" aria-label="Move ${esc(W_META[w.id].name)} Up"${near(i, -1) < 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn small" data-wmove="${i}" data-by="1" aria-label="Move ${esc(W_META[w.id].name)} Down"${near(i, 1) < 0 ? ' disabled' : ''}>↓</button></span>
     </div>`).join('');
+  }).join('');
+  wDetailsSync();
 }
-$('#wList').addEventListener('change', e => { const c = e.target.closest('[data-wl]'); if (c) widgetsDraft.list.find(w => w.id === c.dataset.wl).on = c.checked; });
+/* Widget Details: a widget's own settings show only while that widget is on; with none of them on, the whole fold is hidden */
+function wDetailsSync(){
+  const on = new Set(widgetsDraft.list.filter(w => w.on).map(w => w.id));
+  document.querySelectorAll('#widgetsSheet [data-wf]').forEach(r => { const h = /** @type {HTMLElement} */ (r); h.hidden = !on.has(h.dataset.wf || ''); });
+  document.querySelectorAll('#wDetails .group').forEach(g => { /** @type {HTMLElement} */ (g).hidden = ![...g.querySelectorAll('[data-wf]')].some(r => !(/** @type {HTMLElement} */ (r)).hidden); });
+  $('#wDetails').hidden = ![...$('#wDetails').querySelectorAll('[data-wf]')].some(r => !(/** @type {HTMLElement} */ (r)).hidden);
+}
+$('#wList').addEventListener('change', e => { const c = e.target.closest('[data-wl]'); if (c){ widgetsDraft.list.find(w => w.id === c.dataset.wl).on = c.checked; wDetailsSync(); } });
 $('#wList').addEventListener('click', e => {
   const b = e.target.closest('[data-wmove]'); if (!b) return;
-  const l = widgetsDraft.list, i = +b.dataset.wmove, j = i + +b.dataset.by;
-  [l[i], l[j]] = [l[j], l[i]]; drawWidgetList();
-  $(`[data-wmove="${j}"][data-by="${b.dataset.by}"]`)?.focus() || $(`[data-wmove="${j}"]`)?.focus();
+  const l = widgetsDraft.list, i = +b.dataset.wmove, by = +b.dataset.by, g = wGroupOf(l[i].id);
+  let j = i + by; while (j >= 0 && j < l.length && wGroupOf(l[j].id) !== g) j += by;
+  if (j < 0 || j >= l.length) return;
+  const id = l[i].id; l.splice(j, 0, l.splice(i, 1)[0]); drawWidgetList();
+  const ni = l.findIndex(w => w.id === id);
+  $(`[data-wmove="${ni}"][data-by="${by}"]:not(:disabled)`)?.focus() || $(`[data-wmove="${ni}"]:not(:disabled)`)?.focus();
 });
+/* remember which fold you left open (this device; only a click on its title counts) */
+const wFoldKey = 'hl-wfold';
+function wFoldRestore(){ let o = ''; try { o = localStorage.getItem(wFoldKey) || ''; } catch {} document.querySelectorAll('#widgetsSheet .wfold').forEach((d, i) => { /** @type {HTMLDetailsElement} */ (d).open = String(i) === o; }); }
+document.querySelectorAll('#widgetsSheet .wfold > summary').forEach((s, i) => s.addEventListener('click', () => { const d = /** @type {HTMLDetailsElement} */ (s.parentNode); try { localStorage.setItem(wFoldKey, d.open ? '' : String(i)); } catch {} }));
+$('#wGrid').addEventListener('change', e => { try { localStorage.setItem('hl-wgrid', /** @type {HTMLInputElement} */ (e.target).checked ? '1' : '0'); } catch {} document.body.classList.toggle('wshowh', !!WCFG && wGridOn()); });
 $('#wStyle').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; widgetsDraft.style = b.dataset.v; seg($('#wStyle'), b.dataset.v); });
 /* World Clock: three rows of name and time zone; the browser offers its list of time zones */
 function drawZones(){
@@ -121,6 +144,7 @@ function previewLook(){
   const b = document.body, t = $('#wTint [aria-checked="true"]')?.dataset.v || 'glass', c = $('#wCorner [aria-checked="true"]')?.dataset.v || 'round';
   b.dataset.wtint = t; b.dataset.wcorner = c;
   if ($('#wAccent').dataset.set) b.style.setProperty('--wacc', $('#wAccent').value); else b.style.removeProperty('--wacc');
+  accSync();
 }
 ['#wTint', '#wCorner'].forEach(id => $(id).addEventListener('click', () => setTimeout(previewLook, 0)));
 $('#wAccent').addEventListener('input', () => { $('#wAccent').dataset.set = '1'; previewLook(); });
@@ -159,12 +183,35 @@ $('#wLayList').addEventListener('click', e => {
   $('#wAccent').value = l.look.accent || '#ffd45c'; $('#wAccent').dataset.set = l.look.accent ? '1' : ''; fillCardSel(); previewLook();
   toast(`“${l.name}” is chosen. Press Save Widgets to keep it.`);
 });
+// (1.83.3) the Settings > Appearance > Colors picker, here for Accent Color and Color for One Card: ten colors that grow under the mouse, your own color, a hex box
+const ACC_SW = ['#ffc21a', '#fb923c', '#e11d48', '#f472b6', '#a78bfa', '#8b5cf6', '#3b82f6', '#0ea5e9', '#10b981', '#84cc16'];
+const tickOn = (/** @type {string} */ c) => { const n = parseInt(c.slice(1), 16); return ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 140 ? '#111' : '#fff'; };
+document.querySelectorAll('.wpick').forEach(g => {
+  const f = /** @type {HTMLInputElement} */ (document.getElementById(/** @type {HTMLElement} */ (g).dataset.for || '')), row = /** @type {HTMLElement} */ (g.querySelector('.ix-apk')), hx = /** @type {HTMLInputElement} */ (g.querySelector('.ix-hex'));
+  row.innerHTML = ACC_SW.map((c, i) => `<button type="button" data-c="${c}" data-hex="${c}" style="--c:${c}" aria-label="Color ${c}" aria-pressed="false" tabindex="${i ? -1 : 0}"><svg class="ix-apt" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="${tickOn(c)}"/></svg></button>`).join('');
+  const put = (/** @type {string} */ c) => { f.value = c; f.dispatchEvent(new Event('input', { bubbles:true })); };
+  const btns = /** @type {HTMLElement[]} */ ([...row.querySelectorAll('button')]);
+  btns.forEach((b, i) => {
+    b.addEventListener('click', () => put(b.dataset.c || '#ffc21a'));
+    b.addEventListener('keydown', e => { const d = /** @type {any} */ ({ ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1 })[e.key]; if (!d) return; e.preventDefault(); const n = btns[(i + d + btns.length) % btns.length]; btns.forEach(x => { x.tabIndex = -1; }); n.tabIndex = 0; n.focus(); });
+  });
+  hx.addEventListener('input', () => { let v = hx.value.trim().replace(/^#/, ''); if (/^[0-9a-f]{3}$/i.test(v)) v = v.replace(/./g, '$&$&'); const ok = /^[0-9a-f]{6}$/i.test(v); hx.classList.toggle('bad', !ok); if (ok) put('#' + v.toLowerCase()); });
+  hx.addEventListener('blur', () => { hx.value = f.value; hx.classList.remove('bad'); });
+  f.addEventListener('input', () => accSync());
+});
+function accSync(){
+  document.querySelectorAll('.wpick').forEach(g => {
+    const f = /** @type {HTMLInputElement} */ (document.getElementById(/** @type {HTMLElement} */ (g).dataset.for || '')), hx = /** @type {HTMLInputElement} */ (g.querySelector('.ix-hex')), v = f.value.toLowerCase();
+    if (document.activeElement !== hx){ hx.value = v; hx.classList.remove('bad'); }
+    g.querySelectorAll('.ix-apk button').forEach(b => { const on = /** @type {HTMLElement} */ (b).dataset.c === v; b.setAttribute('aria-pressed', String(on)); });
+  });
+}
 function fillCardSel(){
   const sel = /** @type {HTMLSelectElement} */ ($('#wCardSel')), keep = sel.value;
   sel.innerHTML = Object.keys(W_META).map(id => `<option value="${id}">${esc(W_META[id].name)}</option>`).join(''); if (keep) sel.value = keep;
   cardAccShow();
 }
-function cardAccShow(){ const c = (widgetsDraft && widgetsDraft.look && widgetsDraft.look.cardAccent) || {}, id = /** @type {HTMLSelectElement} */ ($('#wCardSel')).value; $('#wCardAcc').value = c[id] || '#ffd45c'; }
+function cardAccShow(){ const c = (widgetsDraft && widgetsDraft.look && widgetsDraft.look.cardAccent) || {}, id = /** @type {HTMLSelectElement} */ ($('#wCardSel')).value; $('#wCardAcc').value = c[id] || '#ffd45c'; accSync(); }
 $('#wCardSel').addEventListener('change', cardAccShow);
 $('#wCardAcc').addEventListener('input', () => { if (!widgetsDraft) return; widgetsDraft.look = widgetsDraft.look || {}; (widgetsDraft.look.cardAccent = widgetsDraft.look.cardAccent || {})[/** @type {HTMLSelectElement} */ ($('#wCardSel')).value] = $('#wCardAcc').value; });
 $('#wCardAccReset').addEventListener('click', () => { if (!widgetsDraft || !widgetsDraft.look || !widgetsDraft.look.cardAccent) return; delete widgetsDraft.look.cardAccent[/** @type {HTMLSelectElement} */ ($('#wCardSel')).value]; cardAccShow(); });

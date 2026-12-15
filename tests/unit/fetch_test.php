@@ -51,7 +51,7 @@ t('Home: http_get follows redirects through it and says nothing of the address w
 t('Home: http_json reports the code', $j === null && strpos((string)$e, 'HTTP 404') === 0, (string)$e);
 $links = (string)file_get_contents($site . '/web/links/api.php');
 t('Links: fetch_url uses it (one copy of the fetching rules)', strpos($links, "\$r = hub_fetch((string)\$url, ['max' => (int)\$maxBytes, 'cut' => true") !== false && substr_count($links, 'curl_init') === 0);
-$home = (string)file_get_contents($site . '/web/home/lib.php');
+$home = implode("\n", array_map('file_get_contents', array_merge([$site . '/web/home/lib.php'], glob($site . '/web/home/lib-*.php') ?: [])));   // (1.84.10) lib.php and its three lib-*.php parts
 t('Home: no copy of its own', substr_count($home, 'curl_init') === 0 && strpos($home, 'function host_is_public') === false);
 
 /* the same rules where PHP has no cURL (some cheap hosts): a separate PHP with curl_init switched off */

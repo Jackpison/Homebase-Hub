@@ -51,7 +51,7 @@
     if (!pick) return;
     var el = document.createElement('div'); el.id = 'ix-ftip'; el.dataset.tip = pick.id; el.setAttribute('role', 'status');
     el.innerHTML = '<i class="ftl"></i><b></b><p></p><div class="ix-ftip-a"><button type="button" class="ix-btn pri" data-ix-tip="ok">Got It</button><button type="button" class="ix-btn" data-ix-tip="off">Skip Tips</button></div>';
-    el.querySelector('.ftl').textContent = 'Quick Tip · ' + Math.min(seen.length + 1, TIPS.length) + ' of ' + TIPS.length; el.querySelector('b').textContent = pick.title; el.querySelector('p').textContent = pick.text;
+    el.querySelector('.ftl').textContent = 'Quick Tip'; el.querySelector('b').textContent = pick.title; el.querySelector('p').textContent = pick.text;
     el.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-ix-tip]') : null; if (!b) return; if (b.dataset.ixTip === 'off') tipsApi.setOff(true); firstTipHide(true); });
     document.body.appendChild(el);
     var r = target.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, below = r.bottom + 12 + h < innerHeight;

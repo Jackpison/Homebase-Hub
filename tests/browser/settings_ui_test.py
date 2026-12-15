@@ -100,10 +100,31 @@ try:
         until(lambda: 'window.PUB' in visitor(s.base + '/web/home/')[1], 10000)
         check('U16 turning it off opens the page to visitors again', 'window.PUB' in visitor(s.base + '/web/home/')[1])
         pg.goto(s.base + '/web/cards/'); pg.wait_for_selector('#tdlg', state='attached'); pg.evaluate("document.getElementById('tdlg').showModal()")
-        c = pg.evaluate("(() => { const e = document.getElementById('tonlyme'); return [e.checked, e.disabled]; })()")
+        c = pg.evaluate("(() => { const e = document.getElementById('tonlyme'); return [e.className, e.textContent, !!e.closest('#tdlg.ix-pset')]; })()")
         pg.goto(s.base + '/web/tasks/'); pg.wait_for_selector('#sdlg', state='attached'); pg.evaluate("document.getElementById('sdlg').showModal()")
-        t = pg.evaluate("(() => { const e = document.getElementById('s-onlyme'); return [e.checked, e.disabled]; })()")
-        check('U17 Cards and Tasks show Hide From Visitors locked on (they are only ever for you)', c == [True, True] and t == [True, True], (c, t))
+        t = pg.evaluate("(() => { const e = document.getElementById('s-onlyme'); return [e.className, e.textContent, !!e.closest('#sdlg.ix-pset')]; })()")
+        check('U17 (1.84.14) Cards and Tasks show Hide From Visitors as Always On, a label, not a greyed switch (they are only ever for you)', c == ['ix-always', 'Always On', True] and t == ['ix-always', 'Always On', True], (c, t))
+        # (1.84.14) one Settings window on every page: same width and footer buttons, General then Privacy then Look, no hint popping up on open
+        pg.keyboard.press('Escape')
+        win = {}
+        for name, url in (('links', '/web/links/'), ('info', '/web/info/'), ('cards', '/web/cards/'), ('tasks', '/web/tasks/'), ('files', '/web/files/')):
+            pg.goto(s.base + url); wait_js(pg, "!!document.querySelector('[data-hub-main]') && !!window.HUB", 20000); pg.mouse.move(2, 2)
+            pg.evaluate("document.querySelector('[data-hub-main]').click()"); wait_js(pg, "!!document.querySelector('dialog.ix-pset[open] .ix-grp')", 15000)
+            until(lambda: pg.evaluate("document.activeElement && document.activeElement.tagName === 'INPUT'"), 3000)
+            win[name] = pg.evaluate("""(() => { const d = document.querySelector('dialog.ix-pset[open]'), b = d.querySelector(':is(.ix-sf,.df) [data-ix-save]'), t = d.querySelector('#ix-ebtip');
+              const heads = [...d.querySelectorAll('h3,h4')].filter(h => !h.closest('.ix-sh,.dh,.sh')).map(h => h.textContent.trim().toLowerCase()).slice(0, 3);
+              return [d.offsetWidth, b.offsetHeight, getComputedStyle(b).fontSize, heads.join('|'), !(t && t.offsetParent), document.activeElement.closest('.ix-srow').textContent.includes('Page Title')]; })()""")
+            pg.keyboard.press('Escape')
+        same = len({tuple(v[:3]) for v in win.values()}) == 1
+        check('U17w one Settings window on every page: the same width and buttons, General, Privacy, Look first, the Page Title ready to type in, and no hint over it', same and all(v[3] == 'general|privacy|look' and v[4] and v[5] for v in win.values()), win)
+        pg.goto(s.base + '/web/tasks/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && typeof loaded !== 'undefined' && loaded", 20000); pg.evaluate("document.getElementById('psets').click()"); wait_js(pg, "document.getElementById('sdlg').open", 10000)
+        pg.fill('#s-title', 'My Bills'); pg.click('#sdlg [data-ix-save]')
+        ok_t = until(lambda: pg.evaluate("document.title") == 'My Bills', 5000)
+        saved = until(lambda: pg.evaluate("fetch('api.php', { cache: 'no-store' }).then(r => r.json()).then(j => j.settings && j.settings.title)") == 'My Bills', 10000)
+        pg.reload(); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && typeof loaded !== 'undefined' && loaded", 20000)
+        check('U17x Tasks has a Page Title: the tab is named at once and after a reload', ok_t and saved and until(lambda: pg.evaluate("document.title") == 'My Bills', 8000), (ok_t, saved, pg.evaluate("[document.title, SET.title, document.getElementById('sdlg').open]")))
+        pg.evaluate("document.getElementById('psets').click()"); wait_js(pg, "document.getElementById('sdlg').open", 10000); pg.fill('#s-title', ''); pg.click('#sdlg [data-ix-save]')
+        until(lambda: pg.evaluate("document.title") == 'Tasks', 5000)
 
         # ---- the calendar link ----
         pg.goto(s.base + '/web/tasks/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && !!document.getElementById('psets')", 20000)
@@ -152,8 +173,8 @@ try:
         pg.uncheck('[data-grp=site]')
         check('U23 turning Site off clears Settings and Telegram', not pg.evaluate("[...document.querySelectorAll('[data-part=settings],[data-part=telegram]')].some(c => c.checked)") and pg.evaluate("document.querySelector('[data-part=links]').checked"))
         pg.check('[data-grp=site]')
-        hero = pg.evaluate("(() => { const h = document.querySelector('.ix-bkhero'); return [!!h, !!h && !!h.querySelector('#ix-exp'), !!document.querySelector('.ix-bkstat'), !!document.querySelector('.ix-rc #ix-every')]; })()")
-        check('U21b Back Up opens with one slim backup row (Download Backup inside) and the reminder, Telegram and Cloud as one list of places, no three-box strip (1.79.9)', hero == [True, True, False, True] and pg.evaluate("!!document.querySelector('.ix-autob #ix-tgbk') && !!document.querySelector('.ix-autob .ix-rcl') && document.querySelectorAll('.ix-autob > div').length >= 2"), hero)
+        hero = pg.evaluate("(() => { const h = document.querySelector('.ix-bkhero'); return [!!h, !!h && !!h.querySelector('#ix-exp'), !!document.querySelector('.ix-bkstat'), !!document.querySelector('#ix-remind .ix-ec.ix-row1 #ix-every')]; })()")
+        check('U21b Back Up opens with one slim backup row (Download Backup inside) and the reminder, Telegram and Cloud as one list of places, no three-box strip (1.79.9)', hero == [True, True, False, True] and pg.evaluate("!!document.querySelector('.ix-autob #ix-tgbk') && !!document.querySelector('.ix-autob #ix-remind') && document.querySelectorAll('.ix-autob > div').length >= 2"), hero)
         with pg.expect_download() as dl: pg.click('#ix-exp')
         fb = os.path.join(TMP, 'backup.json'); dl.value.save_as(fb); bk = json.load(open(fb))
         check('U24 Download Backup saves a full backup without Files', bk.get('format') == 'site-backup' and {'links', 'info', 'cards', 'tasks', 'settings'} <= set(bk.get('parts', {})) and 'files' not in bk.get('parts', {}), list(bk.get('parts', {})))
@@ -171,9 +192,9 @@ try:
         check('U27 ...and with Include Private Tabs on, the private tab is there too', 'Hidden Bank Login' in open(fh2, encoding='utf-8').read())
         pg.goto(s.base + '/web/settings/#backup/restore'); wait_js(pg, "!!document.getElementById('ix-vl')", 20000)
         # (1.69.1) the same page with a new address: wait for the Restore tab to be the open one (it read the Export tab before the switch, in CI)
-        try: wait_js(pg, "(document.querySelector('.ix-tabbar [aria-selected=true]') || {}).textContent === 'Restore' && /Earlier Versions/.test((document.querySelector('.ix-tpane.ix-on') || {}).innerText || '')", 10000)
+        try: wait_js(pg, "(document.querySelector('.ix-tabbar [aria-selected=true]') || {}).textContent === 'Restore' && /Earlier Versions/i.test((document.querySelector('.ix-tpane.ix-on') || {}).innerText || '')", 10000)
         except Exception: pass
-        check('U28 Earlier Versions is part of the Restore tab', 'Earlier Versions' in pg.inner_text('.ix-tpane.ix-on') and pg.evaluate("document.querySelector('.ix-tabbar [aria-selected=true]').textContent") == 'Restore')
+        check('U28 Earlier Versions is part of the Restore tab', 'earlier versions' in pg.inner_text('.ix-tpane.ix-on').lower() and pg.evaluate("document.querySelector('.ix-tabbar [aria-selected=true]').textContent") == 'Restore')
         # ---- keyboard shortcuts ----
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.tab').length > 1", 20000)
         pg.keyboard.press('?'); pg.wait_for_selector('#ix-dlg.open')

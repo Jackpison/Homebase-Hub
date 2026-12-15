@@ -62,3 +62,12 @@ t('a theme keeps the designs that exist, once each, and drops the rest', $themes
 $s = ['bg' => ['designs' => ['galaxy' => ['on' => false, 'opts' => ['starSpeed' => 1.5]]]]];
 $items = theme_items('t:aabbccdd', $themes, [], $s);
 t('the theme shows them with your options, even a design that is off in the Animated Designs theme', array_column($items, 'url') === ['design:iridescence', 'design:galaxy'] && $items[1]['design']['props']['starSpeed'] == 1.5, json_encode(array_column($items, 'url')));
+
+// (1.83.3) remove a design, and switch the Animated tab off
+$c = clean_designs(['iridescence' => ['on' => true, 'removed' => true, 'opts' => []], 'balatro' => ['on' => true, 'opts' => []], 'nope' => ['removed' => true]]);
+t('a removed design is kept as removed and is out of the rotation (on is false), a normal one is unchanged, an unknown id is dropped', ($c['iridescence']['removed'] ?? null) === true && $c['iridescence']['on'] === false && !isset($c['balatro']['removed']) && $c['balatro']['on'] === true && !isset($c['nope']));
+t('"removed" must be true, not just something', !isset(clean_designs(['iridescence' => ['removed' => 'yes']])['iridescence']['removed']));
+$rm = ['bg' => ['designs' => clean_designs(['iridescence' => ['removed' => true]])]];
+t('a removed design does not come back in the theme, the others do', count(designs_items($rm)) === 15 && !in_array('design:iridescence', array_column(designs_items($rm), 'url'), true));
+t('the tabs switched off are only animated, sources and uploads, once each, in that order', clean_tabs_off(['uploads', 'animated', 'animated', 'main', 7]) === ['animated', 'uploads'] && clean_tabs_off('x') === [] && clean_tabs_off(['sources']) === ['sources']);
+t('with the Animated tab off no design is in the rotation', designs_items(['bg' => ['tabsOff' => ['animated']]]) === [] && count(designs_items(['bg' => ['tabsOff' => ['sources']]])) === 16);
