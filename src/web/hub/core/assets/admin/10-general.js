@@ -65,7 +65,7 @@
       var next = ov.protect.next, left = ov.protect.total - ov.protect.on;
       var cards = hCard('Last Backup', ov.backup.last ? esc(ago(ov.backup.last)) : 'Never', ov.backup.enc ? 'Encrypted' : 'Not encrypted', !ov.backup.last || due ? 'warn' : 'good', 'backup') +
         hCard('Last Login', login ? esc(ago(login.t)) : 'None Yet', login ? esc(login.who || '') + (login.ip ? ' · ' + esc(login.ip) : '') : 'Logins appear after you log in again', login ? 'good' : '', 'logsign') +
-        hCard('Security', ov.protect.on + ' of ' + ov.protect.total, left ? esc(next ? next.title + ' is off' : left + ' to turn on') : 'Everything is on', left ? 'warn' : 'good', 'security') +
+        hCard('Security', ov.protect.on + ' of ' + ov.protect.total, next ? esc(next.title + ' is off') : left ? left + ' to turn on' : 'Everything is on', left || next ? 'warn' : 'good', 'security')   // (1.86.0) HTTPS is not counted, but is still named while it is off +
         hCard('Version', esc(ov.version), ov.update.newer ? esc(ov.update.newer) + ' is available' : 'Up to date', ov.update.newer ? 'warn' : 'good', 'updates');
       var need = ov.alerts.slice(0, 4).map(function (a) { return '<div class="ix-fix"><span class="ix-fixm ' + (a.level === 'warn' ? 'warn' : 'info') + '" aria-hidden="true">!</span><div class="ix-fixt"><span>' + esc(a.text) + '</span></div><button type="button" class="ix-btn" data-gl="' + esc(a.go) + '">Open</button></div>'; }).join('');
       var recent = ac && ac.ok ? ac.events.slice(0, 3).map(actRow).join('') : '';

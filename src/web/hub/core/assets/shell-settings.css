@@ -264,7 +264,6 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 @supports (interpolate-size:allow-keywords){#ix-page details.ix-acc::details-content{height:0;overflow:clip;transition:height .28s cubic-bezier(.2,.8,.2,1),content-visibility .28s allow-discrete}#ix-page details.ix-acc[open]::details-content{height:auto}}
 @media (prefers-reduced-motion:reduce){#ix-page .ix-anim,#ix-page .ix-box{animation:none}#ix-page .ix-subi{transition:none}}
 #ix-page #ix-pc>.ix-row:first-child{margin-bottom:12px}
-#ix-page .ix-off{color:var(--ix-mu2)}
 #ix-page .ix-danger{border-color:color-mix(in srgb,#e5484d 55%,var(--ix-ln,#333))}
 #ix-page .ix-danger summary span{color:#e5484d}
 #ix-page.ix-pg{display:grid;grid-template-columns:268px minmax(0,1fr);gap:40px;align-items:start;position:relative;font:15px/1.5 var(--ix-font);color:var(--ix-tx)}
@@ -666,10 +665,10 @@ html[data-theme="light"] #ix-page .ix-snav .ix-sp.warn{color:#8a3a06}html[data-t
 
 /* ---------- (1.66.1) the colour tiles of the Settings menu on every Settings page: the card, hero and tile icons are solid tiles in the
    section's colour (--sc, set by pane()) with a white icon; a card that is fine is green, one in trouble red */
-#ix-page :is(.ix-ec-i,.ix-th-i,.ix-hero-i,.ix-tile-i,.ix-dev-i,.ix-empty-i,.ix-ico){--tc:var(--sc,var(--ix-accent));color:#fff;
+#ix-page :is(.ix-ec-i,.ix-th-i,.ix-hero-i,.ix-tile-i,.ix-dev-i,.ix-empty-i,.ix-ico,.ix-secb .ix-rc-i){--tc:var(--sc,var(--ix-accent));color:#fff;
   background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 80%,#fff),var(--tc) 55%,color-mix(in srgb,var(--tc) 88%,#000));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.18),0 6px 16px -8px color-mix(in srgb,var(--tc) 80%,transparent)}
-#ix-page :is(.ix-ec-i,.ix-th-i,.ix-hero-i,.ix-tile-i,.ix-dev-i,.ix-empty-i,.ix-ico) svg{stroke:#fff;filter:drop-shadow(0 1px 0 rgba(0,0,0,.18))}
+#ix-page :is(.ix-ec-i,.ix-th-i,.ix-hero-i,.ix-tile-i,.ix-dev-i,.ix-empty-i,.ix-ico,.ix-secb .ix-rc-i) svg{stroke:#fff;filter:drop-shadow(0 1px 0 rgba(0,0,0,.18))}
 #ix-page .ix-ec.good .ix-ec-i,#ix-page .ix-tile.good .ix-tile-i{--tc:#22c55e}
 #ix-page .ix-ec.danger .ix-ec-i{--tc:#ef4444}
 #ix-page .ix-tile.warn .ix-tile-i{--tc:#f5a524}
@@ -975,17 +974,6 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-ec.ix-row1 .ix-logoprev{width:36px;height:36px;border-radius:10px}
 @media (max-width:640px){#ix-page .ix-ec.ix-row1{grid-template-columns:minmax(0,1fr)}#ix-page .ix-ec.ix-row1>.ix-ec-b{justify-content:flex-start}#ix-page .ix-ec.ix-row1 .ix-ec-b input[type=text],#ix-page .ix-ec.ix-row1 .ix-ec-b select{width:100%}#ix-page .ix-ec.ix-row1 .ix-ec-b .ix-row{flex-wrap:wrap}}
 
-/* (1.79.7) Security > Overview: a slim header and the tiles in three groups. */
-#ix-page .ix-hero.ix-slim{padding:14px 20px;gap:16px;margin-bottom:6px;max-width:var(--ix-cw)}
-#ix-page .ix-slim .ix-ring{width:64px;height:64px}
-#ix-page .ix-slim .ix-ring::before{inset:6px}
-#ix-page .ix-slim .ix-ring b{font-size:20px}
-#ix-page .ix-slim .ix-ring small{font-size:10px}
-#ix-page .ix-slim .ix-hero-h{font-size:17px}
-#ix-page .ix-slim .ix-hero-t p{margin-top:3px}
-#ix-page #ix-stiles .ix-sect{margin:16px 0 8px}
-#ix-page #ix-stiles .ix-tiles[data-grp=in] .ix-tile small,#ix-page #ix-stiles .ix-tiles[data-grp=manage] .ix-tile small{font-size:12.5px}
-@media (max-width:600px){#ix-page .ix-hero.ix-slim{flex-direction:row;flex-wrap:wrap;padding:14px}#ix-page .ix-slim .ix-btn{width:100%}}
 #ix-page .ix-ec.ix-row1 .ix-sub{display:block;margin-top:2px;font-size:12.5px;color:var(--ix-mu2)}
 
 /* (1.79.8) Bookmarks for Other Browsers: the download button on the left, the Include Private Tabs switch beside it. Stacks on a phone. */
@@ -997,7 +985,6 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-clhero .ix-hero-i svg{stroke:#fff;filter:drop-shadow(0 1px 0 rgba(0,0,0,.18))}
 
 /* (1.79.8) Security > Devices: a section title can carry a small button on its right (Remove All). */
-#ix-page .ix-sect .ix-sectb{margin-left:auto;padding:4px 12px;font-size:12px;text-transform:none;letter-spacing:0}
 
 /* (1.79.9) Backup & Restore > Back Up: a slim backup row, then one list of the places copies go. */
 #ix-page .ix-bkhero{padding:12px 16px;gap:12px 16px;margin-bottom:10px}
@@ -1068,3 +1055,14 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-autob #ix-cloud .ix-ec-i svg{width:19px;height:19px}
 #ix-page .ix-autob #ix-cloud .ix-ec-t{font-size:16px}
 #ix-page .ix-autob #ix-cloud .ix-clx{font-size:14px;padding:8px 16px}
+/* (1.86.0) Security in three parts: two chips for where things stand, the Login rows in one box, a quiet Locked Out? note */
+#ix-page .ix-secst{margin:0 0 4px}
+#ix-page .ix-secw{margin:0 0 12px}
+#ix-page .ix-ssc .ix-seg{margin:0 0 12px}
+#ix-page #ix-lockout{margin:-2px 0 8px}
+#ix-page #ix-lockout>summary{height:auto;padding:2px 0;border:0;background:none;color:var(--ix-mu);font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#ix-page #ix-lockout>summary:hover{color:var(--ix-tx)}
+#ix-page .ix-encchips{margin:12px 0 0}
+@media (max-width:600px){#ix-page .ix-ssc .ix-seg{display:grid;grid-template-columns:1fr 1fr;width:100%}}
+#ix-page .ix-lockt p{margin:10px 0 0;max-width:var(--ix-cw);color:var(--ix-mu);font-size:13.5px;line-height:1.5}
+#ix-page .ix-ssc .ix-codes{grid-template-columns:repeat(2,minmax(0,1fr))}

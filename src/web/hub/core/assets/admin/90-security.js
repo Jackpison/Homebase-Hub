@@ -1,56 +1,32 @@
+  /* (1.86.0) Security in three parts, one under the other, with no tabs: Login (the password, one Second Step choice and passkeys),
+     Lock Private Data (the passphrase with its recovery key) and Devices (where you are logged in, the trusted browsers among them).
+     Two things count, shown as two chips at the top: a Second Step at login, and Lock Private Data. HTTPS is the host's setting: it shows
+     as a warning only while it is off. Old addresses like #security/two-step-login scroll to the part that now holds it. */
+  var SEC_PART = { login: 'login', 'sign-in': 'login', password: 'login', passkeys: 'login', 'two-step-login': 'login', 'telegram-login-approval': 'login', 'login-approval': 'login',
+                   data: 'data', 'data-protection': 'data', encryption: 'data', devices: 'dev', 'trusted-browsers': 'dev', dev: 'dev' };
+  var SSN = { off: 'Off', app: 'Authenticator App', tg: 'Telegram Tap', both: 'Both' };
   function pSecurity(p) {
-    var SECS = [['pw', 'Password'], ['enc', 'Encryption'], ['pk', 'Passkeys'], ['2fa', 'Two-Step Login'],
-                ['ap', 'Telegram Login Approval'], ['dev', 'Devices'], ['tr', 'Trusted Browsers']];
-    p.innerHTML = '<div class="ix-hero" id="ix-sov">' + spinRow('Checking your protections…') + '</div><div id="ix-stiles"></div><div id="ix-schk"></div>' +
-      SECS.map(function (x) { return '<details class="ix-acc" data-sec="' + x[0] + '"><summary><span>' + x[1] + '</span><small data-sum="' + x[0] + '">…</small></summary><div class="ix-accb" data-body="' + x[0] + '"></div></details>'; }).join('');
-    var body = function (k) { return p.querySelector('[data-body="' + k + '"]'); }, sum = function (k, t) { p.querySelector('[data-sum="' + k + '"]').textContent = t; };
-    var acc = function (k) { return p.querySelector('[data-sec="' + k + '"]'); };
-    var st = { vault: null, sv: null, svUse: [], pk: [], pkSecure: false, tabs: 0, bk: {}, ap: { trusted: [] } };
+    p.innerHTML = '<div id="ix-sov"></div>' +
+      '<div class="ix-sect" id="ix-sp-login">Login</div><div class="ix-autob ix-secb"><div data-body="pw"></div><div data-body="ss"></div><div data-body="pk"></div></div>' +
+      '<details class="ix-how" id="ix-lockout"><summary>Locked Out?</summary><div class="ix-lockt"></div></details>' +
+      '<div class="ix-sect" id="ix-sp-data">Lock Private Data</div><div data-body="enc"></div>' +
+      '<div class="ix-sect" id="ix-sp-dev">Devices</div><div data-body="dev"></div>';
+    var body = function (k) { return p.querySelector('[data-body="' + k + '"]'); };
+    var st = { vault: null, sv: null, svUse: [], pk: [], pkSecure: false, tabs: 0, bk: {}, ap: { trusted: [] }, want: null };
+    var jump = SEC_PART[TABSEL.security]; st.pkOpen = TABSEL.security === 'passkeys'; delete TABSEL.security;   // an old tab address: scroll to its part once (#security/passkeys opens them)
 
-    // the site checks: what is good, and a warning for what is not
-    p.querySelector('#ix-schk').innerHTML = '<div class="ix-sect">Site Checks</div><div class="ix-checks">' +
-      (S.https ? checkRow('', '✓', 'HTTPS Is On', 'What you type travels encrypted, and encrypted tabs can work.')
-               : checkRow('warn', '!', 'This Page Is Not Using HTTPS', 'Turn on SSL in your hosting panel, and "Always Use HTTPS" in Cloudflare (if you use it). Encrypted tabs need HTTPS.')) +
-      checkRow('', '✓', S.dataOutside ? 'Your Data Is Outside the Site Folder' : 'Your Data Is Locked Away',
-               S.dataOutside ? 'It lives in a folder you chose; copy it when you move the site.' : 'It lives in <code>site-data</code> inside the site folder, locked three ways, and travels with the site.') + '</div>';
-
+    /* an old address scrolls to its part once the parts have their height: after the first drawing, and again when Devices has its list (it comes last) */
+    function toPart(last) { if (jump && jump !== 'login') { var h = p.querySelector('#ix-sp-' + jump); if (h) h.scrollIntoView({ block: 'start' }); } if (last) jump = null; }
+    function secondState() { return S.twoStep && st.ap.on ? 'both' : S.twoStep ? 'app' : st.ap.on ? 'tg' : 'off'; }
     function overview() {
-      var v = st.vault, bk = st.bk, a = st.ap;
-      var have = [['HTTPS', !!S.https, 'Turn on HTTPS (see Site Checks below).', ''], ['Two-Step Login', !!S.twoStep, 'Turn on Two-Step Login: a stolen password alone then gets nobody in.', '2fa'],
-                  ['Encryption', encOn(), 'Set an encryption passphrase: encrypted tabs and backup files stay private even if someone copies the server.', 'enc'],
-                  ['Recovery Key', !!st.rec, 'Create a recovery key (Encryption): without it a forgotten passphrase means lost encrypted tabs.', 'enc'],
-                  ['Telegram Approval', !!a.on, 'Approve new logins in Telegram: you see every login and can refuse it.', 'ap']];
-      var on = have.filter(function (x) { return x[1]; }).length, todo = have.filter(function (x) { return !x[1]; })[0], total = have.length + 1, count = on + 1, pct = Math.round(count / total * 100);
-      p.querySelector('#ix-sov').className = 'ix-hero ix-slim';   // (1.79.7) a slim header: the ring, what to do next, and a button for it
-      p.querySelector('#ix-sov').innerHTML =
-        '<div class="ix-ring ' + (todo ? '' : 'ok') + '" style="--p:' + pct + '"><b>' + count + '</b><small>of ' + total + '</small></div>' +
-        '<div class="ix-hero-t"><div class="ix-hero-h">' + (todo ? (count / total < 0.5 ? 'Your Site Needs More Protection' : 'A Good Start, With Room to Grow') : 'Everything Recommended Is On') + '</div>' +
-          '<p>' + (todo ? '<b>Next best step:</b> ' + esc(todo[2]) : 'Your website password and every extra protection are on. Nothing to do here.') + '</p>' +
-          '</div>' + (todo && todo[3] ? '<button type="button" class="ix-btn pri" data-go="' + todo[3] + '">' + (todo[3] === '2fa' ? 'Set Up Two-Step Login' : todo[3] === 'ap' ? 'Set Up Approval' : encOn() ? 'Create the Recovery Key' : 'Set Up Encryption') + '</button>' : '');
-
-      var trN = (a.trusted || []).length;
-      /* (1.79.7) the same tiles, sorted by what you need to do: first what is missing, then what is in place, then what you manage */
-      var T = [
-        ['in', tile('pw', ICON.key, 'Password', 'Set', 'good', 'One password for every page.')],
-        [encOn() ? 'in' : 'need', tile('enc', ICON.lock, 'Encryption', encLabel(), encOn() ? 'good' : 'warn', encOn() ? 'Info: ' + (v ? st.tabs + ' locked' : 'none') + ' · Links: ' + (st.lenc ? st.lenc + ' locked' : 'none') + ' · Backups: ' + (bk.set ? 'locked' : 'not locked') + '.' : 'Lock private tabs and backups with one passphrase.')],
-        [st.rec ? 'in' : 'need', encOn() ? tile('enc', ICON.shield, 'Recovery Key', st.rec ? 'Created' : 'Not Created', st.rec ? 'good' : 'warn', st.rec ? 'A spare way in if you ever forget the passphrase.' : 'Create one, so a forgotten passphrase does not mean lost tabs.') : ''],
-        [S.twoStep ? 'in' : 'need', tile('2fa', ICON.device, 'Two-Step Login', S.twoStep ? 'On' : 'Off', S.twoStep ? 'good' : 'warn', S.twoStep ? S.recoveryLeft + ' recovery ' + (S.recoveryLeft === 1 ? 'code' : 'codes') + ' left.' : 'A 6-digit code from your phone on top of the password.')],
-        [st.pk.length ? 'in' : 'need', tile('pk', ICON.device, 'Passkeys', st.pk.length ? st.pk.length + (st.pk.length === 1 ? ' Passkey' : ' Passkeys') : 'None', st.pk.length ? 'good' : '', st.pk.length ? 'Log in with your fingerprint, face or PIN.' : (st.pkSecure ? 'Log in with your fingerprint, face or PIN.' : 'Needs HTTPS.'))],
-        [a.on ? 'in' : 'need', tile('ap', ICON.send, 'Telegram Login Approval', a.on ? 'On' : 'Off', a.on ? 'good' : '', a.on ? 'Every new browser waits for your tap in Telegram.' : (a.telegram ? 'Approve new logins with one tap in Telegram.' : 'Needs the Telegram bot to be set up first.'))],
-        ['manage', tile('tr', ICON.desktop, 'Trusted Browsers', trN ? trN + (trN === 1 ? ' Browser' : ' Browsers') : 'None', '', 'Browsers that skip the code and the tap for 30 days.')],
-        ['manage', tile('dev', ICON.out, 'Devices', '', '', 'Log out every other device in one tap.')]];
-      p.querySelector('#ix-stiles').innerHTML = [['need', 'Needs Attention'], ['in', 'In Place'], ['manage', 'Manage']].map(function (g) {
-        var h = T.filter(function (t) { return t[0] === g[0] && t[1]; }).map(function (t) { return t[1]; }).join('');
-        return h ? '<div class="ix-sect">' + g[1] + '</div><div class="ix-tiles" data-grp="' + g[0] + '">' + h + '</div>' : '';
-      }).join('');
-      p.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { var d = acc(b.dataset.go); d.open = true; d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; });
-      sum('pw', 'Change the one password');
-      sum('enc', (encOn() ? 'Passphrase Set' : 'Not Set') + ' · Info tabs: ' + (v ? st.tabs + ' encrypted' : 'none') + ' · Links tabs: ' + (st.lenc ? st.lenc + ' encrypted' : 'none') + ' · Backups: ' + (bk.set ? 'encrypted' : 'not encrypted'));
-      sum('pk', st.pk.length ? st.pk.length + (st.pk.length === 1 ? ' passkey' : ' passkeys') : 'None');
-      sum('2fa', S.twoStep ? 'On · ' + S.recoveryLeft + ' recovery codes left' : 'Off');
-      sum('ap', a.on ? 'On' : 'Off');
-      sum('tr', trN ? trN + ' ' + (trN === 1 ? 'browser' : 'browsers') : 'None');
-      sum('dev', 'Log Out Other Devices');
+      var ss = secondState(), dataOn = encOn() && st.rec, key = ss + (dataOn ? 1 : 0);
+      if (st.ovKey !== undefined && st.ovKey !== key) { ovAt = 0; ovGet().then(function (j) { if (j.ok) { OV = j; decorateNav(); } }).catch(function () {}); }   // the count in the header and the menu follows a change
+      st.ovKey = key;
+      p.querySelector('#ix-sov').innerHTML = (S.https ? '' : '<div class="ix-checks ix-secw">' + checkRow('warn', '!', 'This Page Is Not Using HTTPS', 'Turn on SSL with your host, and "Always Use HTTPS" in Cloudflare if you use it. Passkeys and locked data need HTTPS.') + '</div>') +
+        '<div class="ix-chips ix-secst">' + ecChip('Second Step', SSN[ss], ss !== 'off') + ecChip('Private Data', dataOn ? 'Locked' : encOn() ? 'Recovery Key Missing' : 'Not Locked', dataOn) + '</div>';
+      p.querySelector('#ix-lockout .ix-lockt').innerHTML = '<p><b>No phone with you?</b> ' + (S.twoStep ? 'Type one of your recovery codes instead of the 6-digit code.' : 'With the Authenticator App on, a recovery code can stand in for the code.') + '</p>' +
+        '<p><b>Telegram can\'t be reached?</b> The login goes through, because the password was already right.</p>' +
+        '<p><b>Locked out completely?</b> In your hosting file manager, delete <code>site-data/core/login-approval.php</code> (the Telegram tap) or <code>site-data/core/auth.php</code> (the password and the app code), then open the site and set a new password with the setup code in <code>site-data/core/SETUP-CODE.php</code>.</p>';
     }
     function load() {
       return Promise.all([
@@ -69,15 +45,21 @@
         st.lvault = r[3] && r[3].data && r[3].data.settings && r[3].data.settings.vault && r[3].data.settings.vault.wrap ? r[3].data.settings.vault : null;
         st.rec = !!((st.vault && st.vault.rec) || (st.lvault && st.lvault.rec) || (st.sv && st.sv.rec));
         st.recGap = st.rec && ((st.vault && !st.vault.rec) || (st.lvault && !st.lvault.rec) || (st.sv && !st.sv.rec));   // a key made before the site key existed does not cover it
-        overview(); drawEnc(); drawPk(); drawAp(); drawTrusted();
+        overview(); drawEnc(); drawPk(); drawSecond(); drawDevices();
+        toPart();
       });
     }
     secRefresh = function () { overview(); };
 
-    /* Password */
-    body('pw').innerHTML = '<form id="ix-cp">' + ecCard('ix-split', ICON.key, 'Website Password', 'One password opens every page of this site. Changing it logs out your other devices, and encryption that uses it follows along. Use at least 8 characters: a few words you will remember beat a short jumble.',
-        '<div class="ix-frm">' + ecField('ix-cur', 'Current Password', 'password', 'current-password') + ecField('ix-n1', 'New Password', 'password', 'new-password') + ecField('ix-n2', 'Type It Again', 'password', 'new-password') + '</div>' +
-        '<div class="ix-fact"><div class="ix-meterw" id="ix-pwm"><div class="ix-meter"><i></i></div><small></small></div><button class="ix-btn pri">Change Password</button></div><p class="ix-err" id="ix-cpe"></p>') + '</form>';
+    /* Password: one row; Change Password opens the form under it */
+    body('pw').innerHTML = rowCard({ ic: ICON.key, title: 'Website Password', desc: 'One password opens every page. Changing it logs out your other devices.',
+      act: '<button type="button" class="ix-btn" id="ix-cpo" aria-expanded="false">Change Password</button>', hide: true,
+      body: '<form id="ix-cp"><div class="ix-frm">' + ecField('ix-cur', 'Current Password', 'password', 'current-password') + ecField('ix-n1', 'New Password', 'password', 'new-password') + ecField('ix-n2', 'Type It Again', 'password', 'new-password') + '</div>' +
+        '<div class="ix-fact"><div class="ix-meterw" id="ix-pwm"><div class="ix-meter"><i></i></div><small></small></div><button class="ix-btn pri">Change Password</button></div><p class="ix-err" id="ix-cpe"></p></form>' });
+    p.querySelector('#ix-cpo').onclick = function () {
+      var x = body('pw').querySelector('.ix-rc-x'), open = x.hidden; x.hidden = !open; this.setAttribute('aria-expanded', String(open));
+      this.textContent = open ? 'Cancel' : 'Change Password'; if (open) p.querySelector('#ix-cur').focus();
+    };
     p.querySelector('#ix-n1').oninput = function () {
       var r = pwScore(this.value), m = p.querySelector('#ix-pwm'), bar = m.querySelector('i');
       m.classList.toggle('on', !!this.value); bar.style.width = this.value ? r.pct + '%' : '0'; bar.className = r.cls; m.querySelector('small').textContent = this.value ? r.label : '';
@@ -102,7 +84,6 @@
         });
       }).catch(function () { er.textContent = "Can't reach the server. Nothing was changed."; }).finally(function () { btn.disabled = false; });
     };
-
     /* Passkeys (1.61.0): log in with a fingerprint, face, PIN or security key. Adding or removing one needs the website password. */
     function drawPk() {
       var b = body('pk'), keys = st.pk || [], can = !!(window.PublicKeyCredential && st.pkSecure && window.isSecureContext);
@@ -110,13 +91,13 @@
       var list = keys.length ? '<div class="ix-devs">' + keys.map(function (k) {
         return '<div class="ix-dev"><span class="ix-dev-i" aria-hidden="true">' + svg(ICON.key) + '</span><div class="ix-dev-b"><b>' + esc(k.name) + '</b><small>Added ' + esc(when1(k.at)) + ' · Last used ' + esc(when1(k.last)) + '</small></div>' +
           '<button type="button" class="ix-btn" data-pkren="' + esc(k.id) + '">Rename</button><button type="button" data-hold class="ix-btn danger" data-pkdel="' + esc(k.id) + '">Remove</button></div>'; }).join('') + '</div>'
-        : '<p class="ix-note">No passkey yet. Add one below, on this device or with a security key.</p>';
-      // (1.77.2) no separate header and no "No Passkeys Yet" card: your passkeys are rows, and Add a Passkey is one card under them
-      // (1.78.0) one card: what a passkey is on the left, your passkeys and the way to add one on the right
-      var pkDesc = 'Log in with a fingerprint, face, PIN or security key. A passkey already counts as two steps in one, so it skips the two-step code and the Telegram tap. Your password stays as the other way in. Adding or removing one needs your website password.';
-      b.innerHTML = can ? ecCard('ix-split', ICON.device, 'Passkeys', pkDesc, list + '<div id="ix-pkst"></div><p class="ix-err" id="ix-pke"></p>', '<span class="ix-pill ' + (keys.length ? 'good' : '') + '">' + (keys.length ? keys.length + (keys.length === 1 ? ' Passkey' : ' Passkeys') : 'None Yet') + '</span>')
-        : ecCard('ix-split warn', ICON.lock, 'Passkeys Are Not Available Here', 'Passkeys need a secure (https) connection and a browser that supports them.' + (keys.length ? ' You can still remove the ones you have: type your website password below.' : ''),
-            list + (keys.length ? '<div class="ix-frm">' + ecField('ix-pkw', 'Website Password', 'password', 'current-password') + '</div><p class="ix-err" id="ix-pke"></p>' : ''));
+        : '<p class="ix-note">No passkey yet. Add one here, on this device or with a security key.</p>';
+      /* (1.86.0) one row in Login: what passkeys are and how many you have; Manage opens your passkeys and Add a Passkey under it */
+      var n = keys.length ? keys.length + (keys.length === 1 ? ' passkey' : ' passkeys') + '. ' : '';
+      b.innerHTML = rowCard({ ic: ICON.device, title: 'Passkeys', desc: n + (can ? 'Log in with your fingerprint, face or PIN instead of the password. A passkey skips the second step.' : 'Passkeys need HTTPS and a browser that supports them.'),
+        act: can || keys.length ? '<button type="button" class="ix-btn" id="ix-pko" aria-expanded="' + !!st.pkOpen + '">' + (st.pkOpen ? 'Close' : keys.length ? 'Manage' : 'Add a Passkey') + '</button>' : '', hide: !st.pkOpen,
+        body: list + (can ? '<div id="ix-pkst"></div><p class="ix-err" id="ix-pke"></p>' : keys.length ? '<p class="ix-note">You can still remove the ones you have: type your website password below.</p><div class="ix-frm">' + ecField('ix-pkw', 'Website Password', 'password', 'current-password') + '</div><p class="ix-err" id="ix-pke"></p>' : '') });
+      var pko = b.querySelector('#ix-pko'); if (pko) pko.onclick = function () { st.pkOpen = !st.pkOpen; drawPk(); };
       var err = function (t) { var e = b.querySelector('#ix-pke'); if (e) e.textContent = t; }, val = function (id) { var x = b.querySelector(id); return x ? x.value : ''; };
       /* (1.69.0) Add a Passkey is a Stepper: Name -> Your Device (the last button, #ix-pkadd, asks the device). A wrong password goes back. */
       var pkHost = b.querySelector('#ix-pkst');
@@ -168,20 +149,77 @@
       }; });
     }
 
-    /* Two-step login */
-    twoStep(body('2fa'));
-
+    /* (1.86.0) Second Step: one choice in place of the separate Two-Step Login and Telegram Login Approval parts. Picking another option
+       shows what it takes to get there: the app is set up first (scan, type the code, save the recovery codes); the rest is one press with
+       the website password. The server keeps the two as before, so "Both" is simply both on. */
+    function drawSecond() {
+      var b = body('ss'), a = st.ap; if (!b) return;
+      if (!a.ok) { b.innerHTML = spinRow(); return; }
+      var cur = secondState(), want = st.want || cur;
+      b.innerHTML = ecCard('ix-split ix-ssc' + (cur !== 'off' ? ' good' : ''), ICON.shield, 'Second Step',
+          'After the password, a login also needs a 6-digit code from an app on your phone, a tap in Telegram, or both. A stolen password alone then gets nobody in. Passkeys and trusted browsers skip it.',
+          seg('ss', [['off', 'Off'], ['app', 'Authenticator App'], ['tg', 'Telegram Tap'], ['both', 'Both']], want) + '<div id="ix-ssp"></div>',
+          '<span class="ix-pill ' + (cur !== 'off' ? 'good' : '') + '">' + (cur === 'off' ? 'Off' : 'On') + '</span>');
+      bindSeg(b, function (k, v) { st.want = v === secondState() ? null : v; drawSecond(); });
+      var pn = b.querySelector('#ix-ssp'), go2 = function () { var g = pn.querySelector('#ix-apgo'); if (g) g.onclick = function (e) { e.preventDefault(); go('telegram'); }; };
+      var cancel = '<button type="button" class="ix-btn" id="ix-ssx">Cancel</button>';
+      var bindCancel = function () { var x = pn.querySelector('#ix-ssx'); if (x) x.onclick = function () { st.want = null; drawSecond(); }; };
+      var after = function () { st.want = null; return api('approval').then(function (n) { st.ap = n && n.ok ? n : st.ap; overview(); drawSecond(); drawDevices(); }); };
+      if (want === cur) {   // nothing to change: what it does now, and the recovery codes when the app is on
+        pn.innerHTML = cur === 'off' ? '<p class="ix-note">Pick one above to set it up.</p>'
+          : (cur !== 'app' ? '<p class="ix-note">Every new browser waits until you tap <b>Approve</b> in Telegram. You see every login and can refuse it.</p>' : '') +
+            (cur !== 'tg' ? '<div class="ix-chips" style="margin:4px 0 12px">' + ecChip('Recovery Codes Left', String(S.recoveryLeft), S.recoveryLeft > 2) + '</div>' +
+              (S.recoveryLeft <= 2 ? '<p class="ix-note">Running low. Make new recovery codes and keep them somewhere safe.</p>' : '') +
+              '<div class="ix-fact ix-fbot">' + ecField('ix-2p', 'Website Password', 'password', 'current-password', '', '', ' placeholder="Needed for new codes"') +
+              '<button type="button" class="ix-btn" id="ix-rc">New Recovery Codes</button></div><p class="ix-err" id="ix-2e"></p><div id="ix-rcs"></div>' : '');
+        var rc = pn.querySelector('#ix-rc');
+        if (rc) rc.onclick = function () { api('recovery_new', { password: pn.querySelector('#ix-2p').value }).then(function (j) {
+          if (!j.ok) { pn.querySelector('#ix-2e').textContent = j.error; return; } S.recoveryLeft = j.recovery.length; overview(); showCodes(pn.querySelector('#ix-rcs'), j.recovery); }); };
+        return;
+      }
+      var needApp = (want === 'app' || want === 'both') && !S.twoStep, dropApp = (want === 'off' || want === 'tg') && S.twoStep;
+      var needTg = (want === 'tg' || want === 'both') && !a.on, dropTg = (want === 'off' || want === 'app') && a.on;
+      if (needTg && !a.telegram) {
+        pn.innerHTML = '<div class="ix-status"><span>!</span><span><b>The Telegram tap needs the Telegram bot.</b> <a href="#" id="ix-apgo">Set it up in Settings › Telegram</a>, then come back here.</span></div><div class="ix-row">' + cancel + '</div>';
+        go2(); bindCancel(); return;
+      }
+      if (needApp) {   // the app first; once it is on, the panel shows what is left (if anything)
+        pn.innerHTML = (needTg || dropTg ? '<p class="ix-note">First the app. Then one more press finishes the switch.</p>' : '') + '<div id="ix-2fa"></div><div class="ix-row">' + cancel + '</div>';
+        bindCancel();
+        twoStep(pn.querySelector('#ix-2fa'), function () { var c = pn.querySelector('#ix-ssx'); if (c) { c.textContent = 'Done'; c.className = 'ix-btn pri'; c.onclick = function () { after(); }; } });
+        return;
+      }
+      var says = [];
+      if (needTg) says.push('turns on the Telegram tap'); if (dropTg) says.push('turns off the Telegram tap'); if (dropApp) says.push('turns off the app\'s code');
+      var label = want === 'off' ? 'Turn Off the Second Step' : 'Switch to ' + SSN[want];
+      pn.innerHTML = '<p class="ix-note">This ' + says.join(' and ') + '.' + (want === 'off' ? ' A stolen password would then be enough to log in.' : '') + (dropApp ? ' Your recovery codes stop working.' : '') + '</p>' +
+        '<form class="ix-fact ix-fbot" id="ix-ssf">' + ecField('ix-ssw', 'Website Password', 'password', 'current-password', '', '', ' placeholder="To confirm it is you"') +
+        '<button class="ix-btn ' + (want === 'off' ? 'danger' : 'pri') + '">' + label + '</button>' + cancel + '</form><p class="ix-err" id="ix-sse"></p>';
+      bindCancel();
+      pn.querySelector('#ix-ssf').onsubmit = function (e) {
+        e.preventDefault(); var pw = pn.querySelector('#ix-ssw').value, er = pn.querySelector('#ix-sse'), btn = e.target.querySelector('button.pri,button.danger');
+        if (!pw) { er.textContent = 'Type your website password.'; return; }
+        var steps = [];
+        if (needTg) steps.push(function () { return api('approval_on', { password: pw }); });
+        if (dropTg) steps.push(function () { return api('approval_off', { password: pw }); });
+        if (dropApp) steps.push(function () { return api('twostep_disable', { password: pw }).then(function (j) { if (j.ok) S.twoStep = false; return j; }); });
+        btn.disabled = true; er.textContent = 'Saving…';
+        steps.reduce(function (pr, f) { return pr.then(function (j) { return j && !j.ok ? j : f(); }); }, Promise.resolve(null)).then(function (j) {
+          if (j && !j.ok) { toast(j.error || 'That did not work.', true); after(); return; }   // a part may have changed: show where things stand now
+          toast(want === 'off' ? 'The second step is off.' : 'Second step: ' + SSN[want] + '.'); after();
+        }).catch(function () { er.textContent = "Can't reach the server."; btn.disabled = false; });
+      };
+    }
     /* Encryption: one passphrase, a second password for secure data. It locks Info's encrypted tabs, Links' encrypted tabs and backup
        files (also the ones sent to Telegram). Set it or remove it; that is all there is to do here. */
     function encOn() { return !!(st.bk && st.bk.pp); }
-    function encLabel() { return encOn() ? 'Passphrase Set' : (st.vault || st.lvault || (st.bk && st.bk.set)) ? 'Older Setting' : 'Off'; }
     function drawEnc() {
       var b = body('enc'), bk = st.bk, on = encOn();
       if (!bk.ok) { b.innerHTML = spinRow(); return; }
       var cnt = function (n, has, hint) { return has ? n + ' ' + (n === 1 ? 'tab' : 'tabs') + ' encrypted' : hint; };
       var card = ecCard, chip = ecChip;
       var fd = function (id, label, auto, hint, wrapId) { return ecField(id, label, 'password', auto, hint, wrapId); };
-      var chips = '<div class="ix-chips" style="margin-top:0">' +
+      var chips = '<div class="ix-chips ix-encchips">' +
         chip('Info Tabs', cnt(st.tabs, !!st.vault, on ? 'none locked yet' : 'none'), !!st.vault && st.tabs > 0) +
         chip('Links Tabs', cnt(st.lenc, !!st.lvault, on ? 'none locked yet' : 'none'), !!st.lvault && st.lenc > 0) +
         chip('Files, Cards, Presets', st.sv ? (st.svUse.length ? st.svUse.join(', ') + ' locked' : 'ready') : (on ? 'ready' : 'none'), !!st.sv && st.svUse.length > 0) +
@@ -189,29 +227,34 @@
       var hintTabs = on ? '<p class="ix-note">To lock a tab: edit it, then choose Encrypted Tab.</p>' : '';
       var older = (!on && (st.vault || st.lvault || bk.set)) ? '<p class="ix-note">Some locked data still uses an older key. Setting the passphrase moves it all.</p>' : '';
       var html;
+      /* (1.86.0) one card says where things stand; a missing recovery key is right under it; everything else waits in Manage Encryption */
+      var recCard = '<div id="ix-rec">' + card('ix-split' + (st.rec && !st.recGap ? '' : ' warn'), ICON.box, 'Recovery Key', 'A spare way in. If you ever forget the passphrase, this code opens your Files, Cards, presets and locked tabs and lets you set a new passphrase. Keep it somewhere safe (print it, or put it in a password manager): anyone who has it can open them.',
+            '<div class="ix-frm">' + fd('ix-rpp', 'Your Passphrase', 'off') + fd('ix-rpw', 'Website Password', 'current-password') + '</div>' +
+            '<div class="ix-fact"><p class="ix-err" id="ix-re"></p><button type="button" class="ix-btn pri" id="ix-rmk">' + (st.rec ? 'Make a New Recovery Key' : 'Create Recovery Key') + '</button>' +
+            (st.rec ? '<button type="button" data-hold class="ix-btn danger" id="ix-rdel">Remove Recovery Key</button>' : '') + '</div><div id="ix-rshow"></div>',
+            '<span class="ix-pill ' + (st.rec ? 'good' : 'warn') + '">' + (st.rec ? (st.recGap ? 'Make a New One' : 'Created') : 'Missing') + '</span>') +
+          (st.recGap ? '<p class="ix-note">Your recovery key is older than Files and Cards. Make a new one.</p>' : '') + '</div>';
+      var recOk = st.rec && !st.recGap;
       if (!on) {
-        html = card('ix-split intro', ICON.shield, 'Lock Your Private Tabs and Backups', 'One passphrase locks your Files, Cards and saved presets, the encrypted tabs in Info and Links, and your backup files. Only you can unlock them, even if someone copies your server.', chips) + older +
-          card('ix-split', ICON.key, 'Set a Passphrase', 'Three steps: the passphrase, your website password to confirm it is you, then a recovery key in case you ever forget it.',
-            '<div id="ix-encst"></div><p class="ix-err" id="ix-ee"></p>');
+        html = card('ix-split', ICON.lock, 'Lock Private Data', 'One passphrase locks your Files, Cards and saved presets, the encrypted tabs in Info and Links, and your backup files. Only you can unlock them, even if someone copies your server.' + chips,
+            '<div id="ix-encst"></div><p class="ix-err" id="ix-ee"></p>', '<span class="ix-pill">Off</span>') + older;
       } else {
-        html = card('ix-split good', ICON.shield, 'Encryption Is On', 'Your locked data, tabs and backup files are protected by your passphrase.', chips + hintTabs) + older +
+        html = card('ix-split' + (recOk ? ' good' : ''), ICON.lock, recOk ? 'Your Private Data Is Locked' : 'Locked, but No Recovery Key', (recOk ? 'Your locked data, tabs and backup files are protected by your passphrase, and a recovery key is kept somewhere safe.' : 'Your data is locked, but a forgotten passphrase would lose it. Create a recovery key below.'), chips + hintTabs,
+            '<span class="ix-pill ' + (recOk ? 'good' : 'warn') + '">On</span>') + older + (recOk ? '' : recCard) +
+          '<details class="ix-how" id="ix-encm"' + (st.encOpen ? ' open' : '') + '><summary>Manage Encryption</summary>' +
           card('ix-split', ICON.desktop, 'This Device', 'When you unlock with the box "Keep unlocked on this device" ticked, this browser keeps your data open until you log out, so it does not ask again. Forget the kept keys here to make it ask next time.',
             '<div class="ix-fact"><p class="ix-err" id="ix-fe"></p><button type="button" class="ix-btn" id="ix-forget">Forget Keys on This Device</button></div>') +
           card('ix-split', ICON.key, 'Change Passphrase', 'Pick a new one. Your locked data is not touched, so this takes a moment. New backups use the new passphrase; older backup files keep opening with the old one.',
             '<div class="ix-frm">' + fd('ix-ccur', 'Current Passphrase or Recovery Key', 'off') + fd('ix-cpw', 'Website Password', 'current-password') + fd('ix-cn1', 'New Passphrase', 'new-password') + fd('ix-cn2', 'Type It Again', 'new-password') + '</div>' +
             '<div class="ix-fact"><p class="ix-err" id="ix-ce"></p><button type="button" class="ix-btn pri" id="ix-cgo">Change Passphrase</button></div>') +
-          '<div id="ix-rec">' + card('ix-split', ICON.box, 'Recovery Key', 'A spare way in. If you ever forget the passphrase, this code opens your Files, Cards, presets and locked tabs and lets you set a new passphrase. Keep it somewhere safe (print it, or put it in a password manager): anyone who has it can open them.',
-            '<div class="ix-frm">' + fd('ix-rpp', 'Your Passphrase', 'off') + fd('ix-rpw', 'Website Password', 'current-password') + '</div>' +
-            '<div class="ix-fact"><p class="ix-err" id="ix-re"></p><button type="button" class="ix-btn pri" id="ix-rmk">' + (st.rec ? 'Make a New Recovery Key' : 'Create Recovery Key') + '</button>' +
-            (st.rec ? '<button type="button" data-hold class="ix-btn danger" id="ix-rdel">Remove Recovery Key</button>' : '') + '</div><div id="ix-rshow"></div>',
-            '<span class="ix-pill ' + (st.rec ? 'good' : '') + '">' + (st.rec ? (st.recGap ? 'Make a New One' : 'Created') : 'Not Created') + '</span>') +
-          (st.recGap ? '<p class="ix-note">Your recovery key is older than Files and Cards. Make a new one below.</p>' : '') + '</div>' +
+          (recOk ? recCard : '') +
           '<form id="ix-ef">' + card('ix-split danger', ICON.out, 'Remove Encryption', 'Locked tabs turn back into normal private tabs (still hidden from visitors) and backup files stop being locked. To use a different passphrase, change it above instead.',
             '<div class="ix-frm">' + fd('ix-ecur', 'Your Passphrase', 'off') + fd('ix-epw', 'Website Password', 'current-password') + '</div>' +
             fd('ix-eold', 'Earlier Passphrase', 'off', 'The one your existing locked tabs use now.', 'ix-eoldw') +
-            '<div class="ix-fact"><p class="ix-err" id="ix-ee"></p><button type="button" data-hold class="ix-btn danger" id="ix-erm">Remove Passphrase</button></div>') + '</form>';
+            '<div class="ix-fact"><p class="ix-err" id="ix-ee"></p><button type="button" data-hold class="ix-btn danger" id="ix-erm">Remove Passphrase</button></div>') + '</form></details>';
       }
       b.innerHTML = html;
+      var em = b.querySelector('#ix-encm'); if (em) em.addEventListener('toggle', function () { st.encOpen = em.open; });
       var er = b.querySelector('#ix-ee'), val = function (id) { var x = b.querySelector(id); return x ? x.value : ''; };
       var run = function (btn, msg, work, ok) {
         btn.disabled = true; er.textContent = msg;
@@ -301,76 +344,48 @@
     // Info open behind Settings holds the old key: it reloads so it never saves with it
     function afterVaultChange() { if (APP === 'info') setTimeout(function () { location.reload(); }, 900); else load(); }
 
-    /* Approve logins in Telegram */
-    function drawAp() {
-      var b = body('ap'), a = st.ap;
-      if (!a.ok) { b.innerHTML = spinRow(); return; }
-      b.innerHTML = ecCard('ix-split' + (a.on ? ' good' : ''), ICON.send, 'Telegram Login Approval',
-          'Even someone who knows your password cannot get in until you tap <b>Approve</b> on a message from your Telegram bot, after the password (and the two-step code). You see every login and can refuse it.',
-          (a.telegram ? '' : '<div class="ix-status"><span>!</span><span><b>Set up the Telegram bot first.</b> <a href="#" id="ix-apgo">Open Settings › Telegram</a></span></div>') +
-          '<form id="ix-apform"><div class="ix-fact ix-fbot">' + ecField('ix-appw', 'Website Password', 'password', 'current-password', '', '', ' placeholder="' + (a.on ? 'Needed to turn this off' : 'Needed to turn this on') + '"') +
-            (a.on ? '<button class="ix-btn" data-ap="off">Turn Off</button>' : '<button class="ix-btn pri" data-ap="on"' + (a.telegram ? '' : ' disabled') + '>Turn On</button>') + '</div>' +
-            '<p class="ix-err" id="ix-aperr"></p></form>',
-          '<span class="ix-pill ' + (a.on ? 'good' : '') + '">' + (a.on ? 'On' : 'Off') + '</span>') +
-        '<div class="ix-sect">If Something Goes Wrong</div><div class="ix-trio">' +
-          '<div class="ix-mini"><b>Telegram Can\'t Be Reached</b><p>The login goes through, because the password was already right.</p></div>' +
-          '<div class="ix-mini"><b>No Phone With You</b><p>' + (S.twoStep ? 'Use one of your two-step recovery codes.' : 'Turn on Two-Step Login, so a recovery code can stand in for the tap.') + '</p></div>' +
-          '<div class="ix-mini"><b>Locked Out Completely</b><p>Delete <code>site-data/core/login-approval.php</code> in your hosting file manager.</p></div></div>';
-      var go2 = b.querySelector('#ix-apgo'); if (go2) go2.onclick = function (e) { e.preventDefault(); go('telegram'); };
-      b.querySelectorAll('[data-ap]').forEach(function (x) { x.onclick = function (e) {
-        e.preventDefault(); var k = x.dataset.ap;
-        api('approval_' + k, { password: b.querySelector('#ix-appw').value }).then(function (j) {
-          if (!j.ok) { b.querySelector('#ix-aperr').textContent = j.error || 'That did not work.'; return; }
-          toast(k === 'off' ? 'Login approval is off.' : 'Login approval is on.');
-          api('approval').then(function (n) { st.ap = n; overview(); drawAp(); drawTrusted(); });
-        });
-      }; });
-    }
-    /* Trusted browsers: skip the two-step code and the Telegram question for 30 days */
-    function drawTrusted() {
-      var b = body('tr'), t = st.ap.trusted || [];
-      b.innerHTML = '<div class="ix-sect">Trusted Browsers' + (t.length ? '<button type="button" class="ix-btn danger ix-sectb" data-untrust="-1">Remove All</button>' : '') + '</div>' +
-        '<p class="ix-note">Skip the code and the Telegram tap for 30 days on a browser you trust. Add one with "Trust this browser" when you log in.</p>' +
-        (t.length ? '<div class="ix-devs">' + t.map(function (x) {
-          return '<div class="ix-dev"><span class="ix-dev-i">' + svg(ICON.desktop) + '</span><div class="ix-dev-b"><b>' + esc(x.name) + (x.me ? ' <span class="ix-pill good">This One</span>' : '') + '</b>' +
-            '<small>' + esc(x.ip || 'Unknown Address') + ' · last used ' + esc(when(x.last)) + ' · trusted until ' + esc(new Date(x.until * 1000).toLocaleDateString()) + '</small></div>' +
-            '<button type="button" class="ix-btn" data-untrust="' + x.i + '">Remove</button></div>'; }).join('') + '</div>'
-          : '<div class="ix-empty"><span class="ix-empty-i">' + svg(ICON.desktop) + '</span><b>No Trusted Browsers Yet</b><p>Tick "Trust this browser" the next time you log in, and it shows up here.</p></div>');
-      b.querySelectorAll('[data-untrust]').forEach(function (x) { x.onclick = function () {
-        api('approval_untrust', { i: +x.dataset.untrust }).then(function (j) { if (j.ok) { toast('Removed.'); api('approval').then(function (n) { st.ap = n; overview(); drawTrusted(); }); } });
-      }; });
-    }
-
-    /* Devices (1.79.8): a summary with the two log-out buttons, This Device, Other Logins, then the recent security activity. Trusted Browsers follow, in their own part. */
+    /* Devices (1.86.0): one list. Your logins, with a Trusted badge on this browser when it skips the second step, then the other trusted
+       browsers (they skip it for 30 days). Recent Activity waits behind Show Activity. */
     function drawDevices() {
-      var b = body('dev');
-      b.innerHTML = '<div id="ix-devsum"></div><div id="ix-devl">' + spinRow() + '</div><div class="ix-sect">Recent Activity</div><div id="ix-act">' + spinRow() + '</div>';
+      var b = body('dev'); if (!b) return;
+      var openAct = !!(b.querySelector('#ix-actw') && b.querySelector('#ix-actw').open);
+      b.innerHTML = '<div id="ix-devsum"></div><div id="ix-devl">' + spinRow() + '</div><details class="ix-how" id="ix-actw"' + (openAct ? ' open' : '') + '><summary>Show Activity</summary><div id="ix-act">' + spinRow() + '</div></details>';
+      var t = st.ap.trusted || [], meT = t.filter(function (x) { return x.me; })[0];
+      var until = function (x) { return 'trusted until ' + new Date(x.until * 1000).toLocaleDateString(); };
       var devRow = function (x) {
-        var phone = /Android|iOS/.test(x.who);
-        return '<div class="ix-dev"><span class="ix-dev-i">' + svg(phone ? ICON.device : ICON.desktop) + '</span><div class="ix-dev-b"><b>' + esc(x.who || 'Unknown Browser') + (x.me ? ' <span class="ix-pill good">This Device</span>' : '') + '</b>' +
-          '<small>' + esc(x.ip || 'Unknown address') + ' · logged in ' + esc(ago(x.t)) + '</small></div>' + (x.me ? '' : '<button type="button" class="ix-btn" data-rev="' + esc(x.id) + '">Log Out</button>') + '</div>';
+        var phone = /Android|iOS/.test(x.who), tr = x.me && meT;
+        return '<div class="ix-dev"><span class="ix-dev-i">' + svg(phone ? ICON.device : ICON.desktop) + '</span><div class="ix-dev-b"><b>' + esc(x.who || 'Unknown Browser') + (x.me ? ' <span class="ix-pill good">This Device</span>' : '') + (tr ? ' <span class="ix-pill">Trusted</span>' : '') + '</b>' +
+          '<small>' + esc(x.ip || 'Unknown address') + ' · logged in ' + esc(ago(x.t)) + (tr ? ' · ' + esc(until(meT)) : '') + '</small></div>' +
+          (tr ? '<button type="button" class="ix-btn" data-untrust="' + meT.i + '">Stop Trusting</button>' : '') + (x.me ? '' : '<button type="button" class="ix-btn" data-rev="' + esc(x.id) + '">Log Out</button>') + '</div>';
+      };
+      var trRow = function (x) {
+        return '<div class="ix-dev"><span class="ix-dev-i">' + svg(ICON.desktop) + '</span><div class="ix-dev-b"><b>' + esc(x.name) + ' <span class="ix-pill">Trusted</span></b>' +
+          '<small>' + esc(x.ip || 'Unknown address') + ' · last used ' + esc(when(x.last)) + ' · ' + esc(until(x)) + '</small></div>' +
+          '<button type="button" class="ix-btn" data-untrust="' + x.i + '">Stop Trusting</button></div>';
       };
       api('activity').then(function (j) {
         var dl = b.querySelector('#ix-devl'), al = b.querySelector('#ix-act'); if (!dl) return;
         if (!j || !j.ok) { dl.innerHTML = al.innerHTML = '<p class="ix-err">' + esc((j && j.error) || 'Could not load.') + '</p>'; return; }
-        var mine = j.sessions.filter(function (x) { return x.me; }), others = j.sessions.filter(function (x) { return !x.me; }), trN = (st.ap.trusted || []).length;
-        b.querySelector('#ix-devsum').innerHTML = ecCard('ix-row1', ICON.users, j.sessions.length + (j.sessions.length === 1 ? ' Login' : ' Logins') + ' · ' + trN + ' Trusted ' + (trN === 1 ? 'Browser' : 'Browsers'),
+        var mine = j.sessions.filter(function (x) { return x.me; }), others = j.sessions.filter(function (x) { return !x.me; }), trust = t.filter(function (x) { return !(x.me && mine.length); });
+        b.querySelector('#ix-devsum').innerHTML = ecCard('ix-row1', ICON.users, j.sessions.length + (j.sessions.length === 1 ? ' Login' : ' Logins') + (t.length ? ' · ' + t.length + ' Trusted' : ''),
           'Lost a phone or used a shared computer? End every other login in one press (hold the button).',
           '<button type="button" class="ix-btn danger" data-ix="logout">Log Out Here</button><button type="button" class="ix-btn pri" id="ix-lo" data-hold' + (others.length ? '' : ' disabled') + '>Log Out Other Devices</button>');
         b.querySelector('#ix-lo').onclick = function () { api('logoutall', {}).then(function (k) { if (k.ok) { S.csrf = k.csrf; toast('Every other device is logged out.'); drawDevices(); } else toast(k.error); }); };
-        dl.innerHTML = (mine.length ? '<div class="ix-sect">This Device</div><div class="ix-devs">' + mine.map(devRow).join('') + '</div>' : '') +
-          '<div class="ix-sect">Other Logins</div>' + (others.length ? '<div class="ix-devs">' + others.map(devRow).join('') + '</div>'
-          : '<div class="ix-empty"><b>' + (j.sessions.length ? 'No Other Logins' : 'Nothing Recorded Yet') + '</b><p>' + (j.sessions.length ? 'You are logged in on this device only.' : 'Logins from now on are listed here. Logins made before this version are not.') + '</p></div>');
+        var rows = mine.map(devRow).concat(others.map(devRow), trust.map(trRow));
+        dl.innerHTML = rows.length ? '<div class="ix-devs">' + rows.join('') + '</div>' + (t.length > 1 ? '<div class="ix-row"><button type="button" class="ix-btn danger" data-untrust="-1">Stop Trusting All</button></div>' : '')
+          : '<div class="ix-empty"><b>Nothing Recorded Yet</b><p>Logins from now on are listed here.</p></div>';
+        if (!others.length && rows.length) dl.insertAdjacentHTML('beforeend', '<p class="ix-note">You are logged in on this device only.' + (t.length ? '' : ' Tick "Trust this browser" when you log in to skip the second step there for 30 days.') + '</p>');
         dl.querySelectorAll('[data-rev]').forEach(function (x) { x.onclick = function () {
           x.disabled = true; api('session_revoke', { id: x.dataset.rev }).then(function (k) { toast(k.ok ? 'That device is logged out.' : (k.error || 'Could not log it out.')); drawDevices(); }); }; });
-        var rows = j.events.filter(function (e) { return LOGSEC[e.ev]; }).map(actRow);   // only the security events here; everything else is in Logs > Activity
-        al.innerHTML = rows.length ? '<div class="ix-checks">' + rows.slice(0, 6).join('') + '</div>' + (rows.length > 6 ? '<div class="ix-row" style="margin-top:12px"><button type="button" class="ix-btn" id="ix-actmore">Show ' + (rows.length - 6) + ' More</button></div>' : '')
+        dl.querySelectorAll('[data-untrust]').forEach(function (x) { x.onclick = function () {
+          x.disabled = true; api('approval_untrust', { i: +x.dataset.untrust }).then(function (k) { if (k.ok) toast('It asks for the second step again.'); return api('approval'); }).then(function (n) { if (n && n.ok) st.ap = n; drawDevices(); }); }; });
+        var ev = j.events.filter(function (e) { return LOGSEC[e.ev]; }).map(actRow);   // only the security events here; everything else is in Logs > Activity
+        al.innerHTML = ev.length ? '<div class="ix-checks">' + ev.slice(0, 6).join('') + '</div>' + (ev.length > 6 ? '<div class="ix-row" style="margin-top:12px"><button type="button" class="ix-btn" id="ix-actmore">Show ' + (ev.length - 6) + ' More</button></div>' : '')
           : '<div class="ix-empty"><b>No Activity Yet</b><p>Logins, wrong passwords and security changes appear here.</p></div>';
-        var more = al.querySelector('#ix-actmore'); if (more) more.onclick = function () { al.querySelector('.ix-checks').innerHTML = rows.join(''); more.remove(); };
+        var more = al.querySelector('#ix-actmore'); if (more) more.onclick = function () { al.querySelector('.ix-checks').innerHTML = ev.join(''); more.remove(); };
+        toPart(true);
       }).catch(function () { var dl = b.querySelector('#ix-devl'); if (dl) dl.innerHTML = b.querySelector('#ix-act').innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
     }
-    var devAcc = acc('dev'); drawDevices();
-    devAcc.addEventListener('toggle', function () { if (devAcc.open) drawDevices(); });
 
     load();   // (1.77.1) drawn once, when the data is there: it used to draw with empty values first, and then change
   }
@@ -633,29 +648,17 @@
     }
     return { set: set, remove: remove, makeRecovery: makeRecovery, dropRecovery: dropRecovery };
   })();
-  function twoStep(box) {
-    var head = tabHead(ICON.device, 'Two-Step Login', 'A 6-digit code from an authenticator app, on top of your password.');
-    if (S.twoStep) {
-      box.innerHTML = ecCard('ix-split good', ICON.device, 'Two-Step Login', 'Logins ask for your app\'s 6-digit code (not on trusted browsers). Lost your phone? Use a recovery code. Your website password is needed to change these settings.',
-          '<div class="ix-chips" style="margin:0 0 14px">' + ecChip('Recovery Codes Left', String(S.recoveryLeft), S.recoveryLeft > 2) + '</div>' + (S.recoveryLeft <= 2 ? '<p class="ix-note">Running low. Make new recovery codes and keep them somewhere safe.</p>' : '') +
-          '<div class="ix-frm">' + ecField('ix-2p', 'Website Password', 'password', 'current-password') + '</div>' +
-          '<div class="ix-fact"><p class="ix-err" id="ix-2e"></p><button type="button" class="ix-btn" id="ix-rc">New Recovery Codes</button><button type="button" class="ix-btn danger" id="ix-off">Turn Off</button></div>',
-          '<span class="ix-pill good">On</span>') + '<div id="ix-rcs"></div>';
-      box.querySelector('#ix-off').onclick = function () { api('twostep_disable', { password: box.querySelector('#ix-2p').value }).then(function (j) {
-        if (!j.ok) { box.querySelector('#ix-2e').textContent = j.error; return; } S.twoStep = false; twoStep(box); toast('Two-step login is off.'); if (secRefresh) secRefresh(); }); };
-      box.querySelector('#ix-rc').onclick = function () { api('recovery_new', { password: box.querySelector('#ix-2p').value }).then(function (j) {
-        if (!j.ok) { box.querySelector('#ix-2e').textContent = j.error; return; } S.recoveryLeft = j.recovery.length; if (secRefresh) secRefresh(); showCodes(box.querySelector('#ix-rcs'), j.recovery); }); };
-      return;
-    }
+  /* Setting up the app's 6-digit code (1.86.0: only from Second Step, which shows what is on): what it takes, then scan, type the code,
+     and save the recovery codes. done() runs once it is on and the codes are shown. */
+  function twoStep(box, done) {
     var how = function (n, t, d) { return '<div class="ix-mini"><span class="ix-num">' + n + '</span><b>' + t + '</b><p>' + d + '</p></div>'; };
     var tsBar = function (at) { return stepBar(['Get an App', 'Scan the Code', 'Type the Code', 'Save Recovery Codes'], at, { locked: true, done: [0, 1, 2, 3].map(function (i) { return i < at; }) }); };   // (1.66.0)
-    box.innerHTML = ecCard('ix-split', ICON.device, 'Two-Step Login', 'A 6-digit code from an authenticator app, on top of your password. Your password alone is no longer enough: a thief would also need your phone.',
-        '<div class="ix-trio" style="margin:0 0 14px">' + how(1, 'Get an App', 'Any authenticator app works: Google Authenticator, Microsoft Authenticator, Aegis, 1Password.') + how(2, 'Scan the Code', 'Point the app at the code on the next screen.') + how(3, 'Save Your Codes', 'Keep the recovery codes somewhere safe, for the day you lose your phone.') + '</div>' +
-        '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-on">Set Up Two-Step Login</button></div>', '<span class="ix-pill">Off</span>');
+    box.innerHTML = '<div class="ix-trio" style="margin:0 0 14px">' + how(1, 'Get an App', 'Any authenticator app works: Google Authenticator, Microsoft Authenticator, Aegis, 1Password.') + how(2, 'Scan the Code', 'Point the app at the code on the next screen.') + how(3, 'Save Your Codes', 'Keep the recovery codes somewhere safe, for the day you lose your phone.') + '</div>' +
+        '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-on">Set Up the App</button></div>';
     box.querySelector('#ix-on').onclick = function () {
       api('twostep_begin', {}).then(function (j) {
         if (!j.ok) { toast(j.error); return; }
-        box.innerHTML = head + tsBar(1) + '<div class="ix-duo">' + ecCard('', ICON.device, 'Step 1: Scan the Code', 'Scan this with your authenticator app, or on your phone tap <a href="' + esc(j.uri) + '">open in app</a>. You can also type the key by hand.',
+        box.innerHTML = tsBar(1) + '<div class="ix-duo">' + ecCard('', ICON.device, 'Step 1: Scan the Code', 'Scan this with your authenticator app, or on your phone tap <a href="' + esc(j.uri) + '">open in app</a>. You can also type the key by hand.',
             '<div class="ix-qr" id="ix-qr"></div>' + linkField({ value: j.secret.replace(/(.{4})/g, '$1 ').trim(), copyText: j.secret, prefix: 'Key', readonly: true, label: 'Two-step key', cls: 'ix-uf-key', wrap: true })) +
           ecCard('', ICON.check, 'Step 2: Type the 6-Digit Code', 'The app now shows a code that changes every 30 seconds. Type the current one to finish.',
             '<div class="ix-fd"><label for="ix-tc">6-Digit Code</label><input type="text" id="ix-tc" inputmode="numeric" autocomplete="one-time-code" maxlength="7" style="max-width:220px"></div>' +
@@ -666,7 +669,8 @@
           api('twostep_enable', { code: box.querySelector('#ix-tc').value }).then(function (k) {
             if (!k.ok) { box.querySelector('#ix-te2').textContent = k.error; return; }
             S.twoStep = true; S.recoveryLeft = k.recovery.length; if (secRefresh) secRefresh();
-            box.innerHTML = head + tsBar(3) + ecCard('good', ICON.shield, 'Two-Step Login Is On', 'From now on, logins ask for the 6-digit code. Save your recovery codes below before you leave this page.', '') + '<div id="ix-rcs"></div>'; showCodes(box.querySelector('#ix-rcs'), k.recovery);
+            box.innerHTML = tsBar(3) + ecCard('good', ICON.shield, 'The App Is On', 'From now on, logins ask for the 6-digit code. Save your recovery codes below, then press Done.', '') + '<div id="ix-rcs"></div>'; showCodes(box.querySelector('#ix-rcs'), k.recovery);
+            if (done) done();
           });
         };
       });

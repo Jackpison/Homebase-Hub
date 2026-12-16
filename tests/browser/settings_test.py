@@ -8,13 +8,19 @@
   * the Settings menu and its groups, every address opening the right section and tab, Appearance with all 143 presets,
     a chosen font surviving a later save, the Security and Telegram cards, and the site search without field checkboxes
     python3 tests/browser/settings_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8970)"""
-import os, sys, glob, re, json
+import os, sys, glob, re, json, time, base64, hmac, hashlib, struct
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import PW, hold, Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, page_errors
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
 BROWSER = browser_name(); ZIP = sys.argv[1]; check = Checks()
+
+def totp(secret, step):
+    key = base64.b32decode(secret + '=' * (-len(secret) % 8), casefold=True)
+    h = hmac.new(key, struct.pack('>Q', step), hashlib.sha1).digest(); o = h[19] & 15
+    return '%06d' % ((struct.unpack('>I', h[o:o + 4])[0] & 0x7FFFFFFF) % 1000000)
+
 try:
     s = Site(ZIP, 8970)
     r = s.post('notify_save', {'token': '123456789:AAEabcdefghijklmnopqrstuvwxyz0123456', 'chat': '424242'})
@@ -69,15 +75,23 @@ try:
         pg.click('#ix-pc .ix-tile[data-go="bk"]'); wait_js(pg, "!!document.querySelector('#ix-tgbk')", 10000)
         check("S7b Telegram's tabs are Status, Setup, Messages and Instant Replies; Send Today's Tasks is in Messages; the Backups card opens Backup & Restore",
               ttabs == ['Status', 'Setup', 'Messages', 'Instant Replies'] and today == 'messages' and pg.evaluate(h2x) == 'Backup & Restore', (ttabs, today, pg.evaluate(h2x)))
-        # Security > Overview: each card keeps its icon inside the card (the phone sheet's tiles once shared the class name and squashed them)
-        pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-tile').length >= 6", 15000)
-        until(lambda: pg.evaluate("""[...document.querySelectorAll('#ix-pc .ix-tile')].filter(t => t.getBoundingClientRect().width > 0).every(t => {
-            const r = t.getBoundingClientRect(), i = t.querySelector('.ix-tile-i').getBoundingClientRect();
-            return i.top >= r.top - 1 && i.bottom <= r.bottom + 1 && r.height >= 90; })"""), 3000)   # the cards settle (fonts, icons); the check below then names any that do not
-        bad = pg.evaluate("""[...document.querySelectorAll('#ix-pc .ix-tile')].filter(t => t.getBoundingClientRect().width > 0).map(t => {
-            const r = t.getBoundingClientRect(), i = t.querySelector('.ix-tile-i').getBoundingClientRect();
-            return i.top >= r.top - 1 && i.bottom <= r.bottom + 1 && r.height >= 90 ? '' : t.textContent.slice(0, 30); }).filter(Boolean)""")
-        check('S19 Security > Overview: every card holds its icon and text (nothing spills out)', not bad, bad)
+        # (1.86.0) Security > Second Step: one choice; the app is set up from it and turned off again with the website password
+        pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('[data-seg=ss] [aria-pressed=true]')", 20000)
+        ss0 = pg.evaluate("document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v")
+        pg.click('[data-seg=ss] [data-v=tg]'); wait_js(pg, "!!document.querySelector('#ix-ssp #ix-ssf')", 5000)   # the bot is set up (S0): one press with the password
+        tg_msg = pg.inner_text('#ix-ssp'); pg.click('#ix-ssx'); wait_js(pg, "document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v === 'off'", 5000)
+        pg.click('[data-seg=ss] [data-v=app]'); pg.click('#ix-on'); wait_js(pg, "!!document.querySelector('#ix-2fa .ix-uf-key .ix-uf-cp')", 10000)
+        sec = pg.evaluate("document.querySelector('#ix-2fa .ix-uf-key .ix-uf-cp').dataset.copy")
+        pg.fill('#ix-tc', totp(sec, int(time.time()) // 30)); pg.click('#ix-en'); wait_js(pg, "!!document.querySelector('#ix-2fa .ix-codes')", 10000)
+        pg.click('#ix-ssx'); wait_js(pg, "document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v === 'app'", 10000)
+        on = [pg.evaluate("document.querySelector('#ix-sov .ix-secst .ix-chip').textContent"), s.get('state').get('twoStep'), pg.evaluate("!!document.querySelector('#ix-ssp #ix-rc')")]
+        pg.click('[data-seg=ss] [data-v=off]'); pg.fill('#ix-ssw', 'not the password'); pg.click('#ix-ssf button.danger'); until(lambda: pg.evaluate("!!document.querySelector('#ix-toast.on')"), 5000)
+        kept = s.get('state').get('twoStep')
+        pg.wait_for_timeout(300); pg.click('[data-seg=ss] [data-v=off]'); pg.fill('#ix-ssw', PW); pg.click('#ix-ssf button.danger')
+        until(lambda: not s.get('state').get('twoStep'), 10000)
+        off = [s.get('state').get('twoStep'), until(lambda: pg.evaluate("document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v === 'off'"), 5000)]
+        check('S19 (1.86.0) Second Step: Telegram Tap asks only for the website password to turn the tap on; Authenticator App is set up from the choice (scan, code, recovery codes) and shows as on; a wrong password keeps it; Off with the password turns it off',
+              ss0 == 'off' and 'turns on the Telegram tap' in tg_msg and on == ['Second StepAuthenticator App', True, True] and kept is True and off == [False, True], (ss0, tg_msg, on, kept, off))
         pg.goto(s.base + '/web/settings/#telegram/overview'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-tile').length >= 4", 15000)
         until(lambda: pg.evaluate("""[...document.querySelectorAll('#ix-pc .ix-tile')].filter(t => t.getBoundingClientRect().width > 0).every(t => {
             const r = t.getBoundingClientRect(), i = t.querySelector('.ix-tile-i').getBoundingClientRect();
@@ -106,11 +120,10 @@ try:
                   ('#telegram/backups', 'Backup & Restore', 'Back Up')]
         bad = [h for h, t, u in places if not at(h, h2 + " === %s && %s === %s" % (json.dumps(t), sel, json.dumps(u)))]
         check('S10 every address opens its section and tab (#system, from 1.48, opens Updates; #pages and #nav open Appearance > Look (1.78.0), #domains Health, #setup General; 1.70.0: #files opens Server Check, #changelog Changelog, #telegram/backups Backup & Restore)', not bad, bad)
-        sp = [(h, u) for h, u in (('#security/login-approval', 'Sign-In'), ('#security/telegram-login-approval', 'Sign-In'), ('#security/passkeys', 'Sign-In'), ('#security/encryption', 'Data Protection'))]
-        bad_s = [h for h, u in sp if not at(h, h2 + " === 'Security' && " + sel + " === " + json.dumps(u))]
-        at('#security', h2 + " === 'Security'")
-        st_tabs = pg.evaluate(tabs); in_signin = pg.evaluate("[...document.querySelectorAll('#ix-pane details.ix-acc[data-tab=sign-in] > summary > span')].map(e => e.textContent).join('|')")
-        check('S10h (1.79.7) Telegram Login Approval is part of Sign-In, not a tab of its own: Security has Overview, Sign-In, Data Protection and Devices, and the old and new addresses open Sign-In', not bad_s and st_tabs == 'Overview|Sign-In|Data Protection|Devices' and 'Telegram Login Approval' in in_signin, (bad_s, st_tabs, in_signin))
+        # (1.86.0) no tabs: the old addresses open Security and scroll to the part that holds them now
+        sp = [(h, part) for h, part in (('#security/login-approval', 'login'), ('#security/telegram-login-approval', 'login'), ('#security/passkeys', 'login'), ('#security/encryption', 'data'), ('#security/data-protection', 'data'), ('#security/trusted-browsers', 'dev'))]
+        bad_s = [h for h, part in sp if not (at(h, h2 + " === 'Security' && !!document.querySelector('#ix-sp-%s')" % part) and until(lambda: pg.evaluate("document.getElementById('ix-sp-%s').getBoundingClientRect().top < innerHeight" % part), 8000))]
+        check('S10h (1.86.0) Security has no tabs, and the old addresses (Sign-In, Telegram Login Approval, Passkeys, Encryption, Trusted Browsers) open it at the part that holds them', not bad_s and not pg.evaluate("!!document.querySelector('#ix-pc .ix-tabbar')"), bad_s)
         odd = [h for h in ('#constructor', '#__proto__', '#hasOwnProperty', '#toString/x') if not at(h, h2 + " === 'General'")]
         check('S10d an address that is a built-in JavaScript name (#constructor, #__proto__ ...) opens General, not a broken page (2026-11)', not odd, odd)
         ok = at('#changelog', tabs + " === \"Update|Changelog\"")
@@ -268,7 +281,7 @@ try:
         rel = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-frel [data-rel]')].map(b => b.dataset.rel)")
         pg.click('#ix-pc .ix-frel [data-rel="security/encryption"]')
         wait_js(pg, h2 + " === 'Security'", 8000)
-        check('S14g a feature page lists its related settings and a button opens them (Files: Encryption in Security)', rel == ['security/encryption', 'backup/overview'] and pg.evaluate(h2) == 'Security' and pg.evaluate(sel) == 'Data Protection', (rel, pg.evaluate(h2), pg.evaluate(sel)))
+        check('S14g a feature page lists its related settings and a button opens them (Files: Encryption in Security)', rel == ['security/encryption', 'backup/overview'] and pg.evaluate(h2) == 'Security' and until(lambda: pg.evaluate("document.getElementById('ix-sp-data').getBoundingClientRect().top < innerHeight"), 8000), (rel, pg.evaluate(h2)))   # (1.86.0) at Lock Private Data
         ok = at('#check', "!!document.querySelector('#ix-pc .ix-scbox .ix-checks') && !!document.querySelector('#ix-pc #ix-fnb') && !!document.querySelector('#ix-pc .ix-fls .ix-chgs, #ix-pc .ix-fls .ix-status')")
         check('S14d Health > Server Check ends with Files That Do Not Belong', ok)
         # (1.79.0) Health > Cleanup: earlier versions beyond the newest three can be cleaned with a held button; the page's own data stays

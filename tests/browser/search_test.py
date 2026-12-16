@@ -26,11 +26,11 @@ try:
             return pg.evaluate(GROUPS), pg.evaluate(TITLES)
 
         g, t = find('passphrase', "[...document.querySelectorAll('#ix-sres .ix-rh')].some(h => /Settings/.test(h.textContent))")
-        href = pg.evaluate("[...document.querySelectorAll('#ix-sres a.ix-r')].filter(a => a.querySelector('b').textContent === 'Encryption Passphrase').map(a => new URL(a.href).hash)")
-        check('Q1 Settings items are found: "passphrase" lists Encryption Passphrase, opening Settings › Security › Encryption; the group shows its count',
-              'Encryption Passphrase' in t and href == ['#security/encryption'] and any(x.startswith('Settings=') for x in g), (g, t, href))
-        g, t = find('pasphrase', "[...document.querySelectorAll('#ix-sres a.ix-r b')].some(b => b.textContent === 'Encryption Passphrase')")
-        check('Q2 a small typo still finds it ("pasphrase")', 'Encryption Passphrase' in t, t)
+        href = pg.evaluate("[...document.querySelectorAll('#ix-sres a.ix-r')].filter(a => a.querySelector('b').textContent === 'Lock Private Data').map(a => new URL(a.href).hash)")
+        check('Q1 Settings items are found: "passphrase" lists Lock Private Data (1.86.0), opening Settings › Security › Encryption; the group shows its count',
+              'Lock Private Data' in t and href == ['#security/encryption'] and any(x.startswith('Settings=') for x in g), (g, t, href))
+        g, t = find('pasphrase', "[...document.querySelectorAll('#ix-sres a.ix-r b')].some(b => b.textContent === 'Lock Private Data')")
+        check('Q2 a small typo still finds it ("pasphrase")', 'Lock Private Data' in t, t)
         bank = pg.evaluate("fetch('../cards/api.php', { cache: 'no-store' }).then(r => r.json()).then(j => (j.cards || [])[0] ? j.cards[0].bank : '')")
         g, t = find(bank, "[...document.querySelectorAll('#ix-sres .ix-rh')].some(h => /Cards/.test(h.textContent))")
         chref = pg.evaluate("(() => { const h = [...document.querySelectorAll('#ix-sres .ix-rh')].find(x => /Cards/.test(x.textContent)); const a = h && h.nextElementSibling; return a ? new URL(a.href).pathname + new URL(a.href).hash.slice(0, 3) : ''; })()")

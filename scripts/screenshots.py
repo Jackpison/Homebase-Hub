@@ -198,7 +198,7 @@ with sync_playwright() as p:
     fx = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tests', 'fixtures')
     fb = lambda n: open(os.path.join(fx, n), 'rb').read()
     pg = ctx(1440, 900, 'dark').new_page()
-    # (1.78.2) the passphrase is a three-step Stepper in Security > Data Protection: Passphrase -> Confirm It's You (sets it) -> Recovery Key
+    # (1.78.2) the passphrase is a three-step Stepper in Security > Lock Private Data (1.86.0): Passphrase -> Confirm It's You (sets it) -> Recovery Key
     pg.goto(B + '/web/settings/#security/data-protection'); pg.wait_for_selector('#ix-en1', timeout=20000)
     pg.fill('#ix-en1', PASS); pg.fill('#ix-en2', PASS); pg.check('#ix-eack'); pg.click('#ix-encst .ix-st-next')
     pg.wait_for_selector('#ix-epw', state='visible', timeout=10000); pg.fill('#ix-epw', PW); pg.click('#ix-encst .ix-st-next')

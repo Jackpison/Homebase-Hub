@@ -187,7 +187,7 @@ FORGOT THE PASSWORD
 2. Open the site and click the key icon. It asks for a setup code.
 3. The code is in  site-data/core/SETUP-CODE.php  (only someone with access to your hosting files can read it).
    Enter it with a new password. The file deletes itself afterwards.
-Two-step login is turned off by this; turn it on again in Settings > Security.
+The app's 6-digit code is turned off by this; turn it on again in Settings > Security > Second Step.
 Encrypted tabs and backup files are locked with your encryption PASSPHRASE, not the login password, so a reset does not
 touch them. Only data still locked the older way (with the website password) needs the old password: unlock it once, then set a
 passphrase in Settings > Security > Encryption to move it.
@@ -196,13 +196,14 @@ TWO PASSWORDS: LOGIN AND PASSPHRASE
 -----------------------------------
 Your website password logs you in. The encryption passphrase is a second password for secure data. One passphrase locks
 Info's encrypted tabs, Links' encrypted tabs and backup files (including the ones sent to Telegram).
-Settings > Security > Encryption: Set Passphrase, Change Passphrase, Recovery Key and Remove Passphrase. Setting it also moves
+Settings > Security > Lock Private Data: set the passphrase (with its recovery key); Manage Encryption holds Change
+Passphrase, Recovery Key and Remove Passphrase. Setting it also moves
 anything still locked the older way (the website password, or a separate Info passphrase) onto it. Changing it only re-locks the
 keys (your tabs are not touched). The optional recovery key opens your encrypted tabs if the passphrase is forgotten. Removing
 it turns every encrypted tab back into a normal private tab and stops encrypting backups. Info and Links only unlock with it;
 they never make or change it. Lost passphrase and lost recovery key = lost data.
 When you log in, tick "Trust this browser for 30 days" to skip the two-step code (and the Telegram tap) on that
-browser. Settings > Security > Trusted Browsers lists them, and you can remove any one there.
+browser. Settings > Security > Devices lists them with a Trusted badge, and Stop Trusting removes any one.
 
 LOST THE PHONE WITH THE AUTHENTICATOR APP
 -----------------------------------------

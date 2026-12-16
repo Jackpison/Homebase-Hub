@@ -170,7 +170,7 @@ try:
         pg.click('.ix-snav [data-sec=health]'); pg.wait_for_timeout(700)
         hc = pg.evaluate("(() => { const nav = document.querySelector('.ix-snav'), on = nav.querySelector('[aria-current=page]'), hl = nav.querySelector('.ix-shl'); return [on.dataset.sec, Math.round(hl.getBoundingClientRect().top) === Math.round(on.getBoundingClientRect().top), getComputedStyle(nav).getPropertyValue('--hc').trim()]; })()")
         check('P32 choosing another section moves the highlight there and takes its colour', hc == ['health', True, '#f43f5e'], hc)
-        pg.click('.ix-snav [data-sec=security]'); wait_js(pg, "!!document.querySelector('#ix-pane .ix-tile-i')", 15000)
+        pg.click('.ix-snav [data-sec=security]'); wait_js(pg, "!!document.querySelector('#ix-pane .ix-ec-i')", 15000)
         lay = pg.evaluate("(() => { const n = document.querySelector('.ix-snav'), t = document.querySelector('#ix-pane .ix-ph h2'); return [getComputedStyle(n).position, Math.abs(n.getBoundingClientRect().top - t.getBoundingClientRect().top) < 12, getComputedStyle(document.querySelector('.ix-snh')).display, getComputedStyle(document.querySelector('#ix-pane .ix-ec-i, #ix-pane .ix-th-i, #ix-pane .ix-tile-i, #ix-pane .ix-hero-i')).backgroundImage.includes('gradient')]; })()")
         check('P37 the menu stays in place while scrolling and starts level with the page title, without a small "Settings" label; the page tiles are solid colour (1.66.1)', lay == ['sticky', True, 'none', True], lay)
 
@@ -715,7 +715,7 @@ try:
         c2 = sp.evaluate("[window.__ex.join(','), document.getElementById('tkcp').classList.contains('done'), document.activeElement && document.activeElement.id, (document.getElementById('ix-toast') || {}).textContent || '']")
         check('P75 no clipboard API (plain http): the older copy command copies and says COPIED; when that fails too the key is selected and a note says how to copy (1.72.0)',
               c1 == ['copy', True, 'COPIED'] and c2[0] == 'copy' and not c2[1] and c2[2] == 'tkey' and 'Ctrl+C' in c2[3], (c1, c2))
-        sp.goto(s.base + '/web/settings/#security/two-step-login'); wait_js(sp, "!!document.getElementById('ix-on')", 20000); sp.click('#ix-on')
+        sp.goto(s.base + '/web/settings/#security/two-step-login'); wait_js(sp, "!!document.querySelector('[data-seg=ss] [data-v=app]')", 20000); sp.click('[data-seg=ss] [data-v=app]'); sp.click('#ix-on')   # (1.86.0) from the Second Step choice
         wait_js(sp, "!!document.querySelector('#ix-qr') && !!document.querySelector('.ix-uf-key textarea')", 15000)
         ts = sp.evaluate("(() => { const t = document.querySelector('.ix-uf-key textarea'), c = t.closest('.ix-uf').querySelector('.ix-uf-cp'); return [t.readOnly, /^[A-Z2-7]{16,}$/.test(c.dataset.copy || ''), t.value.replace(/ /g, '') === c.dataset.copy, t.scrollWidth <= t.clientWidth + 1, t.scrollHeight <= t.clientHeight + 2]; })()")
         check('P76 Two-Step Login on a 320 px phone: the key field shows the whole key (spaced) and Copy gives it without spaces (1.72.0)', ts == [True, True, True, True, True], ts)
