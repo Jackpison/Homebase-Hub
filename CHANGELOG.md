@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.12 | Telegram, Backup & Restore and Features use the same rows as the rest of Settings |
 | 1.86.11 | 1.86.10 again, with a code-scanning finding on Look fixed |
 | 1.86.10 | Appearance › Look, Colors and Glass use the same rows as Security; the next tabs of the row merge |
 | 1.86.9 | Settings › General uses the same rows as Security; the first tab of the row merge |
@@ -222,6 +223,17 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.12
+
+### Telegram, Backup & Restore and Features, Same Rows
+
+- Settings › Telegram, Backup & Restore and Features are now built with the same rows as General, Appearance and Security. Their titles, icons and spacing match the rest of Settings, and a change to how a row looks reaches every tab.
+- Backup & Restore › Export is shorter: each page's Download CSV and Download JSON sit on the right of its row.
+- Automatic Backups: the Telegram and Cloud rows have their coloured icons back.
+- Features: Install on Your Phone, Keyboard Shortcuts and Offline Reading line up with the rows around them, and each feature's Related Settings is a row.
 
 ---
 
