@@ -7,7 +7,11 @@ function renderPage(){
   $("favIcon").href=DEFAULT_ICON;$("touchIcon").href=DEFAULT_ICON;   // the shell puts the site logo here when one is set
 }
 
-/* Settings: site title, icon, privacy and password */
+/* Settings: site title, icon, privacy and password. (1.86.6) The window is drawn by the shared builder from this description. */
+HUB.settingsWindow("setdlg",{title:"Info Settings",form:{id:"setform"},foot:{cancel:"setcancel",save:"setsave"},after:'<p id="setmsg"></p>',parts:[
+  {name:"General",rows:[{std:"title",id:"gin",ph:"Information"},{std:"tour",id:"sTour",page:"Info",desc:"A short look at boxes, search, pins and Edit."}]},
+  {name:"Privacy",rows:[{std:"hide",id:"spriv"},'<p class="hint" id="sprivnote"></p>']},
+  {name:"Look",rows:[{std:"sizes",id:"setsizes",desc:"Make the tabs, box titles and text bigger or smaller."},{std:"editbar",id:"seditbar"}]}]});
 const setdlg=$("setdlg");
 function openSettings(){
   $("gin").value=PAGE.title;

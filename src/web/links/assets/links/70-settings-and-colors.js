@@ -1,4 +1,18 @@
 /* ---------- settings + colors (each dialog edits a draft, previews live, reverts on cancel) ---------- */
+// (1.86.6) Links Settings is drawn by the shared builder from this description
+HUB.settingsWindow('setDlg', { title: 'Links Settings', form: { method: 'dialog' }, foot: { cancel: 'setCancel', save: 'setSave', btn: 'btn', pri: 'primary' }, parts: [
+  { name: 'General', rows: [{ std: 'title', id: 'sTitle', ph: 'Bookmarks' }, { std: 'tour', id: 'sTour', page: 'Links', desc: 'A short look at tabs, search, Edit and Settings.' }] },
+  { name: 'Privacy', rows: [{ std: 'hide', id: 'sPrivate' }, { title: 'Icons from Google', desc: 'Asks Google for missing icons. Google sees which sites you use.', id: 'sWebIcons', sw: 1 }] },
+  { name: 'Look', rows: [
+    { title: 'Show Visit Counts', desc: 'Shows how often each link was opened. Only you see it.', id: 'sVisits', sw: 1 },
+    { title: 'Page Style', desc: 'Classic is the old look. Refined adds heading bars and count pills. Panels puts each category in its own card.', id: 'sStyle', opts: [['classic', 'Classic'], ['refined', 'Refined'], ['panels', 'Panels']] },
+    { title: 'Show Site Address On Hover', desc: 'Shows the address beside a link when you point at it.', id: 'sHost', sw: 1 },
+    { title: 'Show Most Used', desc: 'Shows the links you open most above the page, once two different links have been opened. It works even when the numbers are hidden.', id: 'sMost', sw: 1 },
+    { title: 'Text Sizes', desc: 'Make the tabs, headings and links bigger or smaller.', ctl: '<button type="button" id="sTextBtn">Change</button>' },
+    { std: 'editbar', id: 'sEditBar' }] }],
+  after: '<div class="split" data-hub="hide"><button class="btn" type="button" id="versionsBtn">Restore Earlier Version</button></div>'
+    + '<div class="split" style="display:none"><button class="btn" type="button" id="exportBtn">Export Backup</button><button class="btn" type="button" id="importBtn">Import Backup</button>'
+    + '<input type="file" id="importFile" accept=".json,application/json" hidden></div><p class="err" id="setErr" style="margin-top:14px"></p>' });
 let draft = null, draftSaved = false;
 const openDraft = () => { draft = JSON.parse(JSON.stringify(S.data.settings || {})); draftSaved = false; };
 // (1.64.9) Saving Settings, Colors or Text Sizes redraws every link only when a setting changes what is drawn (icons from Google, visit counts,

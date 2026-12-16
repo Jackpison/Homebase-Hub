@@ -921,7 +921,7 @@
   function stdRow(r) {
     var i = esc(r.id), sw = '<input type="checkbox" class="ix-sw" id="' + i + '">';
     return ({
-      title: ['Page Title', 'Shown in the browser tab.', '<input id="' + i + '" maxlength="60" autocomplete="off">', 1],
+      title: ['Page Title', 'Shown in the browser tab.', '<input id="' + i + '" maxlength="60" autocomplete="off"' + (r.ph ? ' placeholder="' + esc(r.ph) + '"' : '') + '>', 1],
       tour: [r.page + ' Tour', '', '<button type="button" class="btn" id="' + i + '" data-hub-tour>Take the Tour</button>', 1],
       hide: ['Hide From Visitors', 'Visitors must log in first. They see nothing of this page.', sw, 1],
       always: ['Hide From Visitors', 'Visitors must log in to see ' + r.page + '. This cannot be turned off.', '<span class="ix-always" id="' + i + '">Always On</span>'],
@@ -929,16 +929,23 @@
       editbar: ['Edit Bar', 'Icons Only shows each name on hover.', '<select id="' + i + '" data-ix-editbar><option value="icons">Icons Only</option><option value="text">Icons and Text</option></select>', 1]
     })[r.std];
   }
+  // A row: {std} for a shared one, or {title, desc, id} with a control: sw (a switch), opts ([[value, text]...], a list; seg: drawn as buttons) or ctl (the page's own markup).
   function settingsRow(r) {
-    var d = r.std ? stdRow(r) : [], t = r.title || d[0], ds = r.desc || d[1], lab = r.label || (d[3] ? r.id : ''), tag = lab ? 'label' : 'span';
-    return '<div class="ix-srow"' + (r.rt ? ' data-rt="' + esc(r.rt) + '"' : '') + (r.rowId ? ' id="' + esc(r.rowId) + '"' : '') + '><' + tag + (lab ? ' for="' + esc(lab) + '"' : '') + '>' + esc(t) + (ds ? '<small>' + esc(ds) + '</small>' : '') + '</' + tag + '>' + (r.ctl || d[2] || '') + '</div>';
+    var d = r.std ? stdRow(r) : [], i = esc(r.id || ''), t = r.title || d[0], ds = r.desc || d[1];
+    var ctl = r.ctl || (r.sw ? '<input type="checkbox" class="ix-sw" id="' + i + '">' : r.opts ? '<select id="' + i + '"' + (r.seg ? ' data-ix-seg' : '') + '>' + r.opts.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('') + '</select>' : d[2] || '');
+    var lab = r.label || (d[3] || r.sw || r.opts ? r.id : ''), tag = lab ? 'label' : 'span';
+    return '<div class="ix-srow"' + (r.rt ? ' data-rt="' + esc(r.rt) + '"' : '') + (r.rowId ? ' id="' + esc(r.rowId) + '"' : '') + '><' + tag + (lab ? ' for="' + esc(lab) + '"' : '') + '>' + esc(t) + (ds ? '<small>' + esc(ds) + '</small>' : '') + '</' + tag + '>' + ctl + '</div>';
   }
+  function settingsParts(parts) {   // the parts of a window: each a heading and its rows (a string row is the page's own markup)
+    return parts.map(function (p) { return '<h3>' + esc(p.name) + '</h3>' + p.rows.map(function (r) { return typeof r === 'string' ? r : settingsRow(r); }).join(''); }).join('');
+  }
+  // spec: {title, parts: [{name, rows}], after: markup under the parts, foot: {cancel, save, saveText, btn: the page's button class, pri: its main-button class}, form: {id, method}}.
+  // In a form, Save submits it; with method "dialog", Cancel closes the window as the browser's own cancel does.
   function settingsWindow(d, spec) {
     if (typeof d === 'string') d = document.getElementById(d);
-    var f = spec.foot || {};
-    d.innerHTML = '<h2>' + esc(spec.title) + '</h2>' + spec.parts.map(function (p) {
-      return '<h3>' + esc(p.name) + '</h3>' + p.rows.map(function (r) { return typeof r === 'string' ? r : settingsRow(r); }).join('');   // a string row is the page's own markup
-    }).join('') + '<div class="act"><button type="button" id="' + esc(f.cancel) + '">Cancel</button><button type="button" class="pri" id="' + esc(f.save) + '" data-ix-save>' + esc(f.saveText || 'Save Settings') + '</button></div>';
+    var f = spec.foot || {}, fm = spec.form, dlgForm = fm && fm.method === 'dialog';
+    var html = '<h2>' + esc(spec.title) + '</h2>' + settingsParts(spec.parts) + (spec.after || '') + '<div class="act"><button ' + (dlgForm ? 'value="cancel" formnovalidate' : 'type="button"') + (f.btn ? ' class="' + esc(f.btn) + '"' : '') + ' id="' + esc(f.cancel) + '">Cancel</button><button type="' + (fm ? 'submit' : 'button') + '" class="' + esc((f.btn ? f.btn + ' ' : '') + (f.pri || 'pri')) + '" id="' + esc(f.save) + '" data-ix-save>' + esc(f.saveText || 'Save Settings') + '</button></div>';
+    d.innerHTML = fm ? '<form' + (fm.id ? ' id="' + esc(fm.id) + '"' : '') + (dlgForm ? ' method="dialog"' : '') + '>' + html + '</form>' : html;
     d._ixS = false; sdlgBuild(d);
     return d;
   }
@@ -2768,6 +2775,7 @@
         })(t0);
       });
     },
+    settingsParts: function (parts) { var t = document.createElement('template'); t.innerHTML = settingsParts(parts); return [].slice.call(t.content.childNodes); },   // (1.86.6) the same parts and rows for a page that draws its own window (Files)
     settingsRows: function (body, heads) { sdlgDecorate(body, heads || 'h3,h4'); }   // (1.61.6) cards and tiles for a body a page draws itself (Files Settings)   // (1.61.6) a Settings window made later by a page (Import and Export, Files Settings) gets the same look
   };
 })();

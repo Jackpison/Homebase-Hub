@@ -110,6 +110,21 @@ try:
         wait_js(pg, "document.getElementById('sync').textContent.indexOf('Saved to your server') === 0", 8000)
         pg.reload(); wait_js(pg, "document.title.indexOf('My Cards Spec') === 0", 8000)
         check('U17d (1.86.5) ...and its Save still saves the page title', pg.evaluate("document.title").startswith('My Cards Spec'), pg.evaluate("document.title"))
+        # (1.86.6) every page's Settings window comes from the one builder: the page itself holds only an empty dialog (Files draws its own window from the builder's parts)
+        empty = {}
+        for app, did in (('links', 'setDlg'), ('info', 'setdlg'), ('cards', 'tdlg'), ('tasks', 'sdlg')):
+            empty[app] = pg.evaluate("([a, d]) => fetch('/web/' + a + '/').then(r => r.text()).then(t => new RegExp('<dialog id=\"' + d + '\"[^>]*></dialog>').test(t))", [app, did])
+        check('U17g (1.86.6) Links, Info, Cards and Tasks hold only an empty Settings dialog; the shared builder draws all four', all(empty.values()), empty)
+        bad = pg.evaluate("""(() => { const n = HUB.settingsParts([{ name: '<b>P</b>', rows: [{ title: '<img src=x onerror=window.__xss=1>', desc: '"><script>window.__xss=2</script>', id: 'q" onclick="window.__xss=3', sw: 1 },
+            { title: 'L', id: 'z', opts: [['"><img src=x onerror=window.__xss=4>', '<i>t</i>']] }] }]), box = document.createElement('div'); n.forEach(x => box.appendChild(x)); document.body.appendChild(box);
+            const r = [box.querySelectorAll('img,script,b,i').length, box.querySelector('h3').textContent, box.querySelector('input').id, box.querySelector('option').value]; box.remove(); return r; })()""")
+        check('U17h (1.86.6) the shared builder writes every word and name as text: nothing a page passes in can become a tag or run', bad == [0, '<b>P</b>', 'q" onclick="window.__xss=3', '"><img src=x onerror=window.__xss=4>'] and not pg.evaluate("window.__xss"), bad)
+        dup = {}
+        for app in ('links', 'info', 'cards', 'tasks', 'files'):
+            pg.goto(s.base + '/web/' + app + '/'); wait_js(pg, "document.readyState === 'complete' && !!window.HUB", 10000)
+            if app == 'files': pg.evaluate("document.querySelector('[data-hub-main]').click()"); wait_js(pg, "!!document.querySelector('dialog[open] #dttl')", 8000)
+            dup[app] = pg.evaluate("(() => { const c = {}; document.querySelectorAll('[id]').forEach(e => c[e.id] = (c[e.id] || 0) + 1); return Object.keys(c).filter(k => c[k] > 1); })()")
+        check('U17i (1.86.6) every page with its Settings window drawn has no two elements with the same id (the shared rows use the page\'s own names)', not any(dup.values()), dup)
         pg.goto(s.base + '/web/tasks/'); pg.wait_for_selector('#sdlg', state='attached'); pg.evaluate("document.getElementById('sdlg').showModal()")
         t = pg.evaluate("(() => { const e = document.getElementById('s-onlyme'); return [e.className, e.textContent, !!e.closest('#sdlg.ix-pset')]; })()")
         check('U17 (1.84.14) Cards and Tasks show Hide From Visitors as Always On, a label, not a greyed switch (they are only ever for you)', c == ['ix-always', 'Always On', True] and t == ['ix-always', 'Always On', True], (c, t))
@@ -160,7 +175,7 @@ try:
         check('U17e Make a New Link ends the old link at once', link2 != link and visitor(link)[0] == 404 and visitor(link2)[0] == 200)
         pg.uncheck('#s-calon'); until(lambda: visitor(link2)[0] == 404 and pg.is_hidden('#s-calbox'), 10000)
         check('U17f turning it off ends the link and hides it', visitor(link2)[0] == 404 and pg.is_hidden('#s-calbox'))
-        pg.click('#sdlg .dh [data-close]')
+        pg.click('#sdlg .ix-sx')
 
         # ---- the save note ----
         pg.goto(s.base + '/web/tasks/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin())", 20000)
