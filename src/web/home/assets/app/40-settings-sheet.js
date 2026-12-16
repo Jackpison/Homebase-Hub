@@ -1,6 +1,15 @@
 /* ======================================================================
    SETTINGS SHEET
    ====================================================================== */
+// (1.86.7) Home Settings is drawn by the shared builder, like every other page's Settings. Home keeps its own tour (70-tour.js), so its button is the page's own.
+HUB.settingsWindow('settingsSheet', { title: 'Home Settings', foot: { cancel: 'settingsCancel', save: 'saveSettings', btn: 'btn', pri: 'primary' }, parts: [
+  { name: 'General', rows: [{ std: 'title', id: 'sTitle', ph: 'Home', max: 80 },
+    { std: 'tour', id: 'sTour', page: 'Home', desc: 'A short look at the clock, the bar, the widgets and Settings.', ctl: '<button type="button" class="btn" id="sTour">Take the Tour</button>' }] },
+  { name: 'Privacy', rows: [{ std: 'hide', id: 'sPrivate' }] },
+  { name: 'Look', rows: [{ title: 'Show the Bar on the Home Page', desc: 'Off keeps Home clean. A corner button opens the menu.', id: 'sHomeBar', sw: 1 },
+    { title: 'Glass', rt: 'glass', desc: 'The widgets use the same glass as the bar.', ctl: '<a class="btn" href="../settings/#glass">Change</a>' },
+    { std: 'editbar', id: 'sEditBar' }] }] });
+$('#settingsCancel').addEventListener('click', () => closeSheet('settingsSheet'));
 let settingsDraft = null;
 function openSheetFor(id){
   if (id === 'settingsSheet') return openSettings();

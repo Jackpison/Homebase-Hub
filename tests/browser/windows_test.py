@@ -127,11 +127,11 @@ try:
         goto(pg, s.base, 'files', "!!window.__files && __files.state().started"); menu(pg, 'Files Settings'); audit('Files Settings', pg, 'dlg')
         pg.goto(s.base + '/'); wait_js(pg, "!!document.getElementById('settingsSheet')", 20000)
         pg.evaluate("document.getElementById('settingsSheet').showModal()")
-        wait_js(pg, "[...document.querySelectorAll('#settingsSheet .switch')].every(c => { const r = c.getBoundingClientRect(); return Math.round(r.width) === 52; })", 5000)   # after the opening animation, not a fixed pause
-        d = pg.evaluate("[document.getElementById('settingsSheet').open, [...document.querySelectorAll('#settingsSheet .group')].length, [...document.querySelectorAll('#settingsSheet .switch')].every(c => c.offsetWidth === 52 && c.offsetHeight === 26)]")
-        check('W Home Settings: open, in groups, with 52 x 26 switches', d[0] and d[1] >= 3 and d[2], d)
+        wait_js(pg, "[...document.querySelectorAll('#settingsSheet .ix-sw')].every(c => { const r = c.getBoundingClientRect(); return Math.round(r.width) === 52; })", 5000)   # after the opening animation, not a fixed pause
+        d = pg.evaluate("[document.getElementById('settingsSheet').open, [...document.querySelectorAll('#settingsSheet .ix-grp')].length, [...document.querySelectorAll('#settingsSheet .ix-sw')].every(c => c.offsetWidth === 52 && c.offsetHeight === 26)]")
+        check('W Home Settings: open, in groups, with 52 x 26 switches (1.86.7: the shared window, the same as every page)', d[0] and d[1] >= 3 and d[2], d)
         if SHEET:
-            pg.evaluate("(() => { const d = document.getElementById('settingsSheet'); d.style.maxHeight = 'none'; d.style.height = 'auto'; const b = d.querySelector('.sb'); b.style.maxHeight = 'none'; b.style.overflow = 'visible'; })()")
+            pg.evaluate("(() => { const d = document.getElementById('settingsSheet'); d.style.maxHeight = 'none'; d.style.height = 'auto'; const b = d.querySelector('.ix-sb'); b.style.maxHeight = 'none'; b.style.overflow = 'visible'; })()")
             pg.query_selector('#settingsSheet').screenshot(path=os.path.join(SHEET, 'Home_Settings.png'))
         if SHEET:
             pg.evaluate(TALL); pg.query_selector('#settingsSheet').screenshot(path=os.path.join(SHEET, 'Home_Settings.png'))

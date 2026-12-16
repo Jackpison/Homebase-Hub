@@ -21,7 +21,7 @@ t('the Settings page has no pencil', strpos($js, "var HAS_EDIT = APP !== 'settin
 foreach (['home/index.php', 'links/index.html', 'info/index.html', 'cards/index.html', 'tasks/index.html'] as $f) {
     $h = (string)file_get_contents($site . '/web/' . $f);
     // (1.86.5) a page whose window comes from the shared builder (HUB.settingsWindow) names the Edit Bar row in its script; the builder draws the choice and Save
-    $built = ['cards/index.html' => 'cards/assets/cards.js', 'info/index.html' => 'info/assets/info.js', 'links/index.html' => 'links/assets/links.js', 'tasks/index.html' => 'tasks/assets/tasks.js'][$f] ?? null;
+    $built = ['home/index.php' => 'home/assets/app.js', 'cards/index.html' => 'cards/assets/cards.js', 'info/index.html' => 'info/assets/info.js', 'links/index.html' => 'links/assets/links.js', 'tasks/index.html' => 'tasks/assets/tasks.js'][$f] ?? null;
     if ($built !== null) {
         $pj = (string)file_get_contents($site . '/web/' . $built);
         $ok = preg_match_all('/\{ ?std: ?["\']editbar["\']/', $pj) === 1 && substr_count($pj, 'HUB.settingsWindow(') === 1 && strpos($h, 'data-ix-editbar') === false && substr_count($h, 'data-hub-main') === 1;

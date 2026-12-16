@@ -921,7 +921,7 @@
   function stdRow(r) {
     var i = esc(r.id), sw = '<input type="checkbox" class="ix-sw" id="' + i + '">';
     return ({
-      title: ['Page Title', 'Shown in the browser tab.', '<input id="' + i + '" maxlength="60" autocomplete="off"' + (r.ph ? ' placeholder="' + esc(r.ph) + '"' : '') + '>', 1],
+      title: ['Page Title', 'Shown in the browser tab.', '<input id="' + i + '" maxlength="' + (r.max || 60) + '" autocomplete="off"' + (r.ph ? ' placeholder="' + esc(r.ph) + '"' : '') + '>', 1],
       tour: [r.page + ' Tour', '', '<button type="button" class="btn" id="' + i + '" data-hub-tour>Take the Tour</button>', 1],
       hide: ['Hide From Visitors', 'Visitors must log in first. They see nothing of this page.', sw, 1],
       always: ['Hide From Visitors', 'Visitors must log in to see ' + r.page + '. This cannot be turned off.', '<span class="ix-always" id="' + i + '">Always On</span>'],

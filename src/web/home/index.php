@@ -163,44 +163,7 @@ if (!empty($site['private']) && !hub_admin()) {
 
 
 
-<dialog class="sheet ix-pset" id="settingsSheet">
-  <div class="sheet-in">
-    <header class="sh"><h2>Home Settings</h2><button type="button" class="x" data-close aria-label="Close">✕</button></header>
-    <div class="sb">
-      <section>
-        <h3>General</h3>
-        <div class="group">
-          <label class="g-row"><span class="g-label">Page Title<small>Shown in the browser tab.</small></span>
-            <input type="text" id="sTitle" maxlength="80" placeholder="Home"></label>
-          <div class="g-row"><span class="g-label">Home Tour<small>A short look at the clock, the bar, the widgets and Settings.</small></span>
-            <button type="button" class="btn" id="sTour">Take the Tour</button></div>
-        </div>
-      </section>
-      <section>
-        <h3>Privacy</h3>
-        <div class="group">
-          <label class="g-row"><span class="g-label">Hide From Visitors<small>Visitors must log in first. They see nothing of this page.</small></span>
-            <input type="checkbox" class="switch" id="sPrivate"></label>
-        </div>
-      </section>
-      <section>
-        <h3>Look</h3>
-        <div class="group">
-          <label class="g-row"><span class="g-label">Show the Bar on the Home Page<small>Off keeps Home clean. A corner button opens the menu.</small></span>
-            <input type="checkbox" class="switch" id="sHomeBar"></label>
-          <div class="g-row" data-rt="glass"><span class="g-label">Glass<small>The widgets use the same glass as the bar.</small></span>
-            <a class="btn" href="../settings/#glass">Change</a></div>
-          <label class="g-row"><span class="g-label">Edit Bar<small>Icons Only shows each name on hover.</small></span>
-            <select id="sEditBar" data-ix-editbar><option value="icons">Icons Only</option><option value="text">Icons and Text</option></select></label>
-        </div>
-      </section>
-    </div>
-    <footer class="sf"><span></span><div class="sf-r">
-      <button type="button" class="btn" data-close>Cancel</button>
-      <button type="button" class="btn primary" id="saveSettings" data-ix-save>Save Settings</button>
-    </div></footer>
-  </div>
-</dialog>
+<dialog class="sheet ix-sdlg ix-pset" id="settingsSheet"></dialog>
 
 <dialog class="sheet" id="widgetsSheet">
   <div class="sheet-in">

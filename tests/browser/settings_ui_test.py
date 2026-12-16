@@ -87,7 +87,7 @@ try:
         code, html = visitor(s.base + '/web/home/')
         check('U11 Home starts public: a visitor sees the page', code == 200 and 'window.PUB' in html and 'This Page Is Private' not in html)
         pg.evaluate("document.querySelector('[data-open=settingsSheet]').click()"); pg.wait_for_selector('#settingsSheet[open]')
-        check('U12 Home Settings has an Hide From Visitors switch, and calls the title "Page Title"', pg.evaluate("document.getElementById('sPrivate').classList.contains('switch')") and 'Page Title' in pg.inner_text('#settingsSheet'))
+        check('U12 Home Settings has an Hide From Visitors switch, and calls the title "Page Title" (1.86.7: the shared switch of every Settings window)', pg.evaluate("document.getElementById('sPrivate').classList.contains('ix-sw')") and 'Page Title' in pg.inner_text('#settingsSheet'))
         pg.check('#sPrivate'); pg.click('#saveSettings'); until(lambda: not pg.evaluate("document.getElementById('settingsSheet').open"), 10000)
         until(lambda: 'This Page Is Private' in visitor(s.base + '/web/home/')[1], 10000)   # (1.64.5) the window closes first and the server catches up
         code, html = visitor(s.base + '/web/home/')
@@ -114,14 +114,15 @@ try:
         empty = {}
         for app, did in (('links', 'setDlg'), ('info', 'setdlg'), ('cards', 'tdlg'), ('tasks', 'sdlg')):
             empty[app] = pg.evaluate("([a, d]) => fetch('/web/' + a + '/').then(r => r.text()).then(t => new RegExp('<dialog id=\"' + d + '\"[^>]*></dialog>').test(t))", [app, did])
-        check('U17g (1.86.6) Links, Info, Cards and Tasks hold only an empty Settings dialog; the shared builder draws all four', all(empty.values()), empty)
+        empty['home'] = pg.evaluate("fetch('/').then(r => r.text()).then(t => /<dialog class=\"sheet ix-sdlg ix-pset\" id=\"settingsSheet\"><\\/dialog>/.test(t))")
+        check('U17g (1.86.6) Links, Info, Cards and Tasks hold only an empty Settings dialog; the shared builder draws all four (1.86.7: Home too)', all(empty.values()), empty)
         bad = pg.evaluate("""(() => { const n = HUB.settingsParts([{ name: '<b>P</b>', rows: [{ title: '<img src=x onerror=window.__xss=1>', desc: '"><script>window.__xss=2</script>', id: 'q" onclick="window.__xss=3', sw: 1 },
             { title: 'L', id: 'z', opts: [['"><img src=x onerror=window.__xss=4>', '<i>t</i>']] }] }]), box = document.createElement('div'); n.forEach(x => box.appendChild(x)); document.body.appendChild(box);
             const r = [box.querySelectorAll('img,script,b,i').length, box.querySelector('h3').textContent, box.querySelector('input').id, box.querySelector('option').value]; box.remove(); return r; })()""")
         check('U17h (1.86.6) the shared builder writes every word and name as text: nothing a page passes in can become a tag or run', bad == [0, '<b>P</b>', 'q" onclick="window.__xss=3', '"><img src=x onerror=window.__xss=4>'] and not pg.evaluate("window.__xss"), bad)
         dup = {}
-        for app in ('links', 'info', 'cards', 'tasks', 'files'):
-            pg.goto(s.base + '/web/' + app + '/'); wait_js(pg, "document.readyState === 'complete' && !!window.HUB", 10000)
+        for app in ('home', 'links', 'info', 'cards', 'tasks', 'files'):
+            pg.goto(s.base + ('/' if app == 'home' else '/web/' + app + '/')); wait_js(pg, "document.readyState === 'complete' && !!window.HUB", 10000)
             if app == 'files': pg.evaluate("document.querySelector('[data-hub-main]').click()"); wait_js(pg, "!!document.querySelector('dialog[open] #dttl')", 8000)
             dup[app] = pg.evaluate("(() => { const c = {}; document.querySelectorAll('[id]').forEach(e => c[e.id] = (c[e.id] || 0) + 1); return Object.keys(c).filter(k => c[k] > 1); })()")
         check('U17i (1.86.6) every page with its Settings window drawn has no two elements with the same id (the shared rows use the page\'s own names)', not any(dup.values()), dup)
