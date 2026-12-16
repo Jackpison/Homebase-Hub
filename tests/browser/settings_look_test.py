@@ -180,10 +180,11 @@ try:
           return { sum: d.querySelector('.ix-rc-t > b').textContent, hold: document.getElementById('ix-lo').hasAttribute('data-hold'), here: !!d.querySelector('[data-ix=logout]'),
             rows: rows.map(r => [r.querySelector('b').firstChild.textContent.trim(), !!r.querySelector('.ix-pill.good'), [...r.querySelectorAll('.ix-pill')].some(p => p.textContent === 'Trusted'), !!r.querySelector('[data-untrust]')]).filter(r => r[1] || r[2]),
             away: rows[rows.length - 1].textContent.includes('Not logged in now'), all: !!d.querySelector('[data-untrust="-1"]'), act: document.getElementById('ix-act').closest('.ix-rc-x').hidden,
-            frames: rows.filter(r => getComputedStyle(r).borderTopLeftRadius !== '0px').length, near: Math.round(document.getElementById('ix-sp-dev').getBoundingClientRect().top) }; })()""")
+            frames: rows.filter(r => getComputedStyle(r).borderTopLeftRadius !== '0px').length }; })()""")
+        dv['near'] = until(lambda: pg.evaluate("document.getElementById('ix-sp-dev').getBoundingClientRect().top") < 900, 5000)   # the page scrolls smoothly
         pg.unroute(lambda u: u.endswith('action=approval'))
         check('L16c (1.86.1) Devices is one box: the summary row (held Log Out Other Devices, Log Out Here), this device once with its Trusted badge, a trusted phone not logged in on its own row, Stop Trusting All, Recent Activity closed; #security/devices scrolls to it',
-              '2 Trusted' in dv['sum'] and dv['hold'] and dv['here'] and dv['rows'] == [[me, True, True, True], ['Safari on iPhone', False, True, True]] and dv['away'] and dv['all'] and dv['act'] and dv['frames'] == 0 and dv['near'] < 900, dv)
+              '2 Trusted' in dv['sum'] and dv['hold'] and dv['here'] and dv['rows'] == [[me, True, True, True], ['Safari on iPhone', False, True, True]] and dv['away'] and dv['all'] and dv['act'] and dv['frames'] == 0 and dv['near'], dv)
         pg.evaluate('scrollTo(0, 0)')   # the bar hides while you scroll down (the click below waits for it)
         red = pg.evaluate("(() => { const b = document.querySelector('#ix-page .ix-snav .ix-scard .ix-out'); if (!b) return null; const c = getComputedStyle(b).color, e = document.createElement('i'); e.style.color = getComputedStyle(document.getElementById('ix-page')).getPropertyValue('--ix-err'); document.body.append(e); const r = getComputedStyle(e).color; e.remove(); return [c, r]; })()")
         check('L16d (1.79.9) the Log Out icon in the Settings menu is red', red is not None and red[0] == red[1], red)
