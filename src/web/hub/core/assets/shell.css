@@ -619,8 +619,13 @@ kbd{font:600 12.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7p
 .ix-sdlg .ix-sb>h3,.ix-sdlg .ix-sb>h4,.ix-sdlg .ix-sub>h3,.ix-sdlg .ix-sub>h4,.ix-sdlg .sh3,dialog.sheet .sb h3{display:flex;align-items:center;gap:10px;color:color-mix(in srgb,var(--ix-accent,#ffc21a) 32%,currentColor)!important;opacity:1!important}
 .ix-sdlg .ix-sb>h3::after,.ix-sdlg .ix-sb>h4::after,.ix-sdlg .ix-sub>h3::after,.ix-sdlg .ix-sub>h4::after,.ix-sdlg .sh3::after,dialog.sheet .sb h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--ix-accent,#ffc21a) 55%,transparent),transparent)}
 /* (1.64.0) the card is the page's Boxes and Cards colour (--ix-s1, set by a preset or Settings > Appearance > Colors), a little lifted by the text colour */
-.ix-grp,.ix-card{background:color-mix(in srgb,var(--ix-s1,#0e0e0e) 95%,var(--ix-tx,#f2f2f2));border:1px solid color-mix(in srgb,var(--ix-line,#262626) 70%,currentColor 8%);border-radius:14px;padding:2px 14px;margin:0 0 6px}
-.ix-grp>.ix-srow{margin:0;padding:12px 0}
+/* (1.86.8) One set of sizes for every box of rows: the page windows (.ix-grp) and the Settings page (.ix-autob) read the same --ix-row-py
+   (the space above and below a row, which Density changes) and --ix-box-r (the box's corners). Change them here and both follow. */
+:root{--ix-row-py:16px;--ix-row-px:18px;--ix-box-r:16px}
+html[data-ix-den="1"]{--ix-row-py:8px}
+html[data-ix-den="2"]{--ix-row-py:23px}
+.ix-grp,.ix-card{background:color-mix(in srgb,var(--ix-s1,#0e0e0e) 95%,var(--ix-tx,#f2f2f2));border:1px solid color-mix(in srgb,var(--ix-line,#262626) 70%,currentColor 8%);border-radius:var(--ix-box-r);padding:2px 14px;margin:0 0 6px}
+.ix-grp>.ix-srow{margin:0;padding:calc(var(--ix-row-py) * .75) 0}
 .ix-grp>:not([hidden])~.ix-srow:not([hidden]){border-top:1px solid color-mix(in srgb,currentColor 10%,transparent)}
 .ix-grp>.hint{margin:-6px 0 12px;font-size:12.5px}.ix-grp>.hint:empty{display:none}
 .ix-grp:not(:has(>:not([hidden],.hint:empty))){display:none}
@@ -1339,12 +1344,10 @@ html[data-ix-den="1"] #ix-page .ix-tg{padding-block:7px}
 html[data-ix-den="1"] #ix-page .ix-ec.ix-auto .ix-ec-b>.ix-tg{padding-block:8px}
 html[data-ix-den="1"] #ix-page .ix-ec{padding:12px 16px;margin-bottom:9px}
 html[data-ix-den="1"] .ix-srow{margin-bottom:8px}
-html[data-ix-den="1"] .ix-grp>.ix-srow{padding-block:6px}
 html[data-ix-den="2"] #ix-page .ix-tg{padding-block:17px}
 html[data-ix-den="2"] #ix-page .ix-ec.ix-auto .ix-ec-b>.ix-tg{padding-block:19px}
 html[data-ix-den="2"] #ix-page .ix-ec{padding:26px 30px;margin-bottom:20px}
 html[data-ix-den="2"] .ix-srow{margin-bottom:20px}
-html[data-ix-den="2"] .ix-grp>.ix-srow{padding-block:17px}
 /* Motion (data-ix-mot): 1 Always Reduce: what the device setting does, whatever the device says */
 html[data-ix-mot] *,html[data-ix-mot] ::before,html[data-ix-mot] ::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}
 .ix-uic textarea{flex:1 1 200px;min-width:0;height:40px;padding:9px 12px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);border-radius:10px;font:inherit;font-size:14px;resize:none}

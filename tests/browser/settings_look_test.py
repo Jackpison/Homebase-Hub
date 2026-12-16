@@ -284,6 +284,17 @@ try:
         pg.goto(s.base + '/web/settings/#health'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-accbox > details.ix-acc').length === 5", 20000)
         he = pg.evaluate("[[...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), document.querySelectorAll('#ix-pc .ix-accbox summary .ix-acci').length, document.querySelectorAll('#ix-pc > .ix-secb .ix-hfix').length, document.querySelectorAll('#ix-pc > details').length]")
         check('L30c Health > Overview is three parts (Needs a Look, At a Glance, Details); the five lists are one box, each with its icon', he == [['Needs a Look', 'At a Glance', 'Details'], 5, 1, 0], he)
+        # (1.86.8) one spacing for every row: Security's rows (ix-rc), Appearance's (ix-ec) and the page windows' (ix-srow) all follow Density from --ix-row-py
+        pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob .ix-rc')", 20000)
+        RP = "(() => { const g = e => parseFloat(getComputedStyle(document.querySelector(e)).paddingTop); return g('#ix-pc .ix-autob .ix-rc'); })()"
+        den = []
+        for d in ('0', '1', '2'):
+            pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate(RP))
+        pg.goto(s.base + '/web/settings/#general'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob .ix-ec')", 20000)
+        for d in ('0', '1', '2'):
+            pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#ix-pc .ix-autob .ix-ec')).paddingTop)"))
+        pg.evaluate("document.documentElement.removeAttribute('data-ix-den')")
+        check('L30e Density changes every row in a box the same way, Security\'s rows too (before 1.86.8 they kept their own space)', den == [16, 8, 23, 16, 8, 23], den)
         pg.goto(s.base + '/web/settings/#check'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-checks') && (document.getElementById('ix-fnbp') || {}).textContent > ''", 25000)
         ck = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-sect')].map(x => x.firstChild.textContent.trim()), document.getElementById('ix-fnbp').textContent, !!document.querySelector('.ix-sect #ix-rc2'), !!document.querySelector('#ix-pc h3:not(.ix-card h3)')]")
         pg.click('#ix-rc2'); ck.append(until(lambda: pg.evaluate("!!document.querySelector('.ix-sect #ix-rc2') && !!document.querySelector('#ix-pc .ix-checks')"), 15000))

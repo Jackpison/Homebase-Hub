@@ -196,7 +196,7 @@
 #ix-page .ix-codes code{padding:8px;border:1px dashed var(--ix-line2);border-radius:8px;text-align:center;font-size:14px;letter-spacing:.06em;color:var(--ix-tx)}
 #ix-page .ix-encask{padding:12px 14px;border:1px solid var(--ix-line);border-radius:12px;margin-top:10px}
 /* ---------- Health ---------- */
-#ix-page .ix-hcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+#ix-page .ix-hcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:14px}
 #ix-page .ix-hcards.six{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:560px){#ix-page .ix-hcards.six{grid-template-columns:repeat(2,minmax(0,1fr))}}   /* (1.61.6) Health's six cards: 3 + 3, never 5 + 1 alone */
 #ix-page .ix-hc{position:relative;border:1px solid var(--ix-line);border-radius:18px;background:var(--ix-s1);padding:10px 14px;display:flex;gap:12px;align-items:center;min-width:0}
@@ -973,9 +973,10 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-bkhero-a{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto}
 #ix-page .ix-bkinc>summary{display:none}
 #ix-page .ix-bkinc{margin-bottom:10px}
-#ix-page .ix-autob{border:1px solid var(--ix-line);border-radius:18px;background:var(--ix-s1);overflow:hidden;max-width:var(--ix-cw);margin:0 0 14px}
+#ix-page .ix-autob{border:1px solid var(--ix-line);border-radius:var(--ix-box-r);background:var(--ix-s1);overflow:hidden;max-width:var(--ix-cw);margin:0 0 14px}
 #ix-page .ix-autob>div+div{border-top:1px solid var(--ix-line)}
 #ix-page .ix-autob .ix-ec,#ix-page .ix-autob .ix-ec.good,#ix-page .ix-autob .ix-rc{border:0;border-radius:0;background:none;box-shadow:none;margin:0;max-width:none}
+html body #ix-page .ix-autob :is(.ix-ec,.ix-rc){padding:var(--ix-row-py) var(--ix-row-px)}   /* (1.86.8) every row in a box: the same space, which Density changes (shell.css) */
 #ix-page .ix-autob .ix-ec.good .ix-ec-i{--tc:#22c55e}
 @media (max-width:640px){#ix-page .ix-bkhero-a{margin-left:0;width:100%}}
 
