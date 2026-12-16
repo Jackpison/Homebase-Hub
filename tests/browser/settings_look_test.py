@@ -296,10 +296,20 @@ try:
         pg.evaluate("document.documentElement.removeAttribute('data-ix-den')")
         check('L30e Density changes every row in a box the same way, Security\'s rows too (before 1.86.8 they kept their own space)', den == [16, 8, 23, 16, 8, 23], den)
         pg.goto(s.base + '/web/settings/#check'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-checks') && (document.getElementById('ix-fnbp') || {}).textContent > ''", 25000)
-        ck = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-sect')].map(x => x.firstChild.textContent.trim()), document.getElementById('ix-fnbp').textContent, !!document.querySelector('.ix-sect #ix-rc2'), !!document.querySelector('#ix-pc h3:not(.ix-card h3)')]")
+        ck = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-sect')].map(x => x.firstChild.textContent.trim()), document.getElementById('ix-fnbp').textContent, !!document.querySelector('.ix-sect #ix-rc2'), !!document.querySelector('#ix-pc h3')]")
         pg.click('#ix-rc2'); ck.append(until(lambda: pg.evaluate("!!document.querySelector('.ix-sect #ix-rc2') && !!document.querySelector('#ix-pc .ix-checks')"), 15000))
         check('L30d Server Check: At a Glance (with Run Again in its heading), Connections and Folders, PHP Extensions and Files That Do Not Belong, which says All in Place',
               ck == [['At a Glance', 'Connections and Folders', 'PHP Extensions', 'Files That Do Not Belong'], 'All in Place', True, False, True], ck)
+        ex = os.path.join(s.dir, 'web', 'zz-left-behind.txt'); open(ex, 'w').write('x')   # (1.86.13) one extra file, so the list shows
+        try:
+            pg.reload(); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob #ix-fdel')", 25000)   # still on #check: a goto to the same address would not load the page again
+            fr = pg.evaluate("""(() => { const r = document.getElementById('ix-fdel').closest('.ix-rc');
+                return [r.querySelector('.ix-rc-t b').textContent, !!r.querySelector('.ix-rc-i svg'), !!r.querySelector('.ix-rc-a #ix-fall'), [...r.querySelectorAll('.ix-rc-x .ix-fr code')].map(c => c.textContent),
+                        !!r.closest('.ix-autob.ix-secb'), document.querySelectorAll('#ix-pc section.ix-card, #ix-pc .ix-card').length]; })()""")
+            check('L30p Server Check lists extra files in the same row as every Settings tab (icon, Select All on the right, the list under it)',
+                  fr == ['Extra Files', True, True, ['web/zz-left-behind.txt'], True, 0], fr)
+        finally:
+            os.remove(ex)
         pg.goto(s.base + '/web/settings/#ft-files'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-fhl-c').length >= 5", 20000)
         check('L29 Features > Files shows what Files offers (highlights and an Open Files button) and holds no settings', pg.evaluate("[document.querySelectorAll('#ix-pc input,#ix-pc select').length, /Open Files/.test(document.querySelector('#ix-pc .ix-fhero a').textContent)]") == [0, True])
 

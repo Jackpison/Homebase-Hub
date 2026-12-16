@@ -662,18 +662,18 @@
     box.querySelector('#ix-on').onclick = function () {
       api('twostep_begin', {}).then(function (j) {
         if (!j.ok) { toast(j.error); return; }
-        box.innerHTML = tsBar(1) + '<div class="ix-duo">' + ecCard('', ICON.device, 'Step 1: Scan the Code', 'Scan this with your authenticator app, or on your phone tap <a href="' + esc(j.uri) + '">open in app</a>. You can also type the key by hand.',
-            '<div class="ix-qr" id="ix-qr"></div>' + linkField({ value: j.secret.replace(/(.{4})/g, '$1 ').trim(), copyText: j.secret, prefix: 'Key', readonly: true, label: 'Two-step key', cls: 'ix-uf-key', wrap: true })) +
-          ecCard('', ICON.check, 'Step 2: Type the 6-Digit Code', 'The app now shows a code that changes every 30 seconds. Type the current one to finish.',
-            '<div class="ix-fd"><label for="ix-tc">6-Digit Code</label><input type="text" id="ix-tc" inputmode="numeric" autocomplete="one-time-code" maxlength="7" style="max-width:220px"></div>' +
-            '<p class="ix-err" id="ix-te2"></p><div class="ix-row"><button type="button" class="ix-btn pri" id="ix-en">Turn On</button>' + extra + '</div>') + '</div><div id="ix-rcs"></div>';
+        box.innerHTML = tsBar(1) + '<div class="ix-duo">' + rowCard({ ic: ICON.device, title: 'Step 1: Scan the Code', desc: 'Scan this with your authenticator app, or on your phone tap <a href="' + esc(j.uri) + '">open in app</a>. You can also type the key by hand.',
+            body: '<div class="ix-qr" id="ix-qr"></div>' + linkField({ value: j.secret.replace(/(.{4})/g, '$1 ').trim(), copyText: j.secret, prefix: 'Key', readonly: true, label: 'Two-step key', cls: 'ix-uf-key', wrap: true }) }) +
+          rowCard({ ic: ICON.check, title: 'Step 2: Type the 6-Digit Code', desc: 'The app now shows a code that changes every 30 seconds. Type the current one to finish.',
+            body: '<div class="ix-fd"><label for="ix-tc">6-Digit Code</label><input type="text" id="ix-tc" inputmode="numeric" autocomplete="one-time-code" maxlength="7" style="max-width:220px"></div>' +
+            '<p class="ix-err" id="ix-te2"></p><div class="ix-row"><button type="button" class="ix-btn pri" id="ix-en">Turn On</button>' + extra + '</div>' }) + '</div><div id="ix-rcs"></div>';
         qr(box.querySelector('#ix-qr'), j.uri);
         box.querySelector('#ix-tc').addEventListener('focus', function () { [].forEach.call(box.querySelectorAll('.ix-sbi'), function (x, k) { x.classList.toggle('now', k === 2); x.classList.toggle('done', k < 2); }); });
         box.querySelector('#ix-en').onclick = function () {
           api('twostep_enable', { code: box.querySelector('#ix-tc').value }).then(function (k) {
             if (!k.ok) { box.querySelector('#ix-te2').textContent = k.error; return; }
             S.twoStep = true; S.recoveryLeft = k.recovery.length; if (secRefresh) secRefresh();
-            box.innerHTML = tsBar(3) + ecCard('good', ICON.shield, 'The App Is On', 'From now on, logins ask for the 6-digit code. Save your recovery codes below, then press Done.', '') + '<div id="ix-rcs"></div>'; showCodes(box.querySelector('#ix-rcs'), k.recovery);
+            box.innerHTML = tsBar(3) + rowCard({ ic: ICON.shield, color: '#22c55e', title: 'The App Is On', desc: 'From now on, logins ask for the 6-digit code. Save your recovery codes below, then press Done.' }) + '<div id="ix-rcs"></div>'; showCodes(box.querySelector('#ix-rcs'), k.recovery);
             if (done) done();
           });
         };
@@ -682,9 +682,9 @@
   }
   function showCodes(box, codes) {
     var d = document.createElement('div');
-    d.innerHTML = ecCard('', ICON.key, 'Recovery Codes', 'Each code works once, if you don\'t have your phone. Save them somewhere safe now: they won\'t be shown again.',
-      '<div class="ix-codes">' + codes.map(function (c) { return '<span class="ix-mono">' + esc(c) + '</span>'; }).join('') + '</div>' +
-      '<div class="ix-row"><button type="button" class="ix-btn">' + svg(ICON.copy) + 'Copy Codes</button></div>');
+    d.innerHTML = rowCard({ ic: ICON.key, title: 'Recovery Codes', desc: 'Each code works once, if you don\'t have your phone. Save them somewhere safe now: they won\'t be shown again.',
+      body: '<div class="ix-codes">' + codes.map(function (c) { return '<span class="ix-mono">' + esc(c) + '</span>'; }).join('') + '</div>' +
+      '<div class="ix-row"><button type="button" class="ix-btn">' + svg(ICON.copy) + 'Copy Codes</button></div>' });
     d.querySelector('button').onclick = function () { navigator.clipboard && navigator.clipboard.writeText(codes.join('\n')).then(function () { toast('Copied.'); }); };
     box.appendChild(d);
   }

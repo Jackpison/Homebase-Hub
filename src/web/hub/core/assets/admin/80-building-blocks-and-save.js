@@ -25,11 +25,8 @@
      open below it. Info's encrypted tabs and backup encryption are managed here too (change, switch, remove), so the
      same password can do it all. The open/closed state of each part is kept while it redraws. */
   var secRefresh = null;
-  /* Card, field and chip builders shared by Encryption, Telegram setup and Backup, so they look like one family. */
-  function ecCard(cls, icon, title, desc, bodyHtml, pill) {
-    return '<section class="ix-ec ' + cls + '"><div class="ix-ec-h">' + (icon ? '<span class="ix-ec-i">' + svg(icon) + '</span>' : '') + '<div><div class="ix-ec-t">' + title + (pill || '') + '</div>' + (desc ? '<div class="ix-ec-d">' + desc + '</div>' : '') + '</div></div>' + (bodyHtml ? '<div class="ix-ec-b">' + bodyHtml + '</div>' : '') + '</section>';
-  }
-  /* (1.77.2) one row card for every list of things (Features, Good to Know, ...): an icon tile, a title and a line, and what you can do on the right. */
+  /* (1.77.2; every Settings tab since 1.86.12) the one row the whole Settings page is built from: an icon tile, a title and a line,
+     what you can do on the right (act) and what opens under it (body). Fields and chips below are shared too, so it all looks like one family. */
   function rowCard(o) {
     return '<div class="ix-rc' + (o.cls ? ' ' + o.cls : '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + '><span class="ix-rc-i"' + (o.color ? ' style="background:' + o.color + ';color:#fff"' : '') + '>' + svg(o.ic) + '</span><div class="ix-rc-t"><b>' + o.title + '</b>' + (o.desc ? '<small>' + o.desc + '</small>' : '') + '</div>' +
       (o.act ? '<div class="ix-rc-a">' + o.act + '</div>' : '') + (o.body ? '<div class="ix-rc-x"' + (o.hide ? ' hidden' : '') + '>' + o.body + '</div>' : '') + '</div>';

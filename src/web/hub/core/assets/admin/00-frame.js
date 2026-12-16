@@ -20,7 +20,7 @@
  *   Menu       decorateNav, paintHead, stepBar
  *   Changelog mdInline, mdBlocks, clParse, pChangelog (a tab of Updates)
  *   Updates    pUpdate, ghCard, ghWire, drawUpdate, pFiles (shown in Health > Server Check)
- *   building blocks (used by every pane)  ecCard, ecField, ecChip, tabHead, tile, checkRow, spinRow
+ *   building blocks (used by every pane)  rowCard, ecField, ecChip, tabHead, tile, checkRow, spinRow
  *   Security   pSecurity, VK (devices), PP (password and encryption flows)
  *   Backup     NAMES, pBackup           Health  pHealth
  * Panes share state through the closure, so they are not separate files: splitting them needs a module loader and a real browser test of every
@@ -316,7 +316,7 @@
         }
         run = [];
       };
-      [].slice.call(c.children).forEach(function (k) { if (k.matches('.ix-ec, .ix-rc') || (run.length && k.matches('.ix-rcl'))) run.push(k); else flush(); });
+      [].slice.call(c.children).forEach(function (k) { if (k.matches('.ix-rc') || (run.length && k.matches('.ix-rcl'))) run.push(k); else flush(); });
       flush();
     });
   }

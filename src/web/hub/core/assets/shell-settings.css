@@ -300,9 +300,6 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-sf #ix-sfnote{margin-right:auto;color:var(--ix-accent-tx);font-weight:600}
 #ix-page .ix-sf .ix-err{margin:0}
 /* cards and the Overview */
-#ix-page .ix-card{background:var(--ix-s1);border:1px solid var(--ix-line);border-radius:20px;padding:22px 24px;margin:0 0 18px}
-#ix-page .ix-card h3{margin:0;font-size:19px;color:var(--ix-tx)}
-#ix-page .ix-cardh{display:flex;justify-content:space-between;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin-bottom:6px}
 #ix-page h4{margin:20px 0 8px;font-size:14.5px;color:var(--ix-tx)}
 #ix-page .ix-mu{color:var(--ix-mu);font-size:13.5px}
 #ix-page .ix-pill.bad{color:var(--ix-err);border-color:color-mix(in srgb,var(--ix-err) 45%,transparent)}
@@ -349,26 +346,16 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-frp{flex:1;min-width:0}
 #ix-page .ix-frp small{display:block;color:var(--ix-mu);margin-top:2px}
 #ix-page .ix-frs{flex:none;width:62px;text-align:right}
+/* (1.86.13) on a phone an extra file's name and reason get the whole line; its tag and size go under them */
+@media (max-width:600px){#ix-page label.ix-fr{flex-wrap:wrap;row-gap:8px}#ix-page label.ix-fr .ix-frp{flex:1 1 calc(100% - 30px)}#ix-page label.ix-fr .ix-pill{margin-left:30px}#ix-page label.ix-fr .ix-frs{width:auto;margin-left:auto}}
 #ix-page .ix-apl{margin-top:16px;padding-top:16px;border-top:1px solid var(--ix-line)}
 #ix-page .ix-apl label{margin-top:0}
 #ix-page .ix-upm{margin-top:10px;min-height:20px;color:var(--ix-mu)}
 #ix-page .ix-dropz{position:relative}
-@media (max-width:859px){#ix-page.ix-pg{display:block}#ix-page .ix-snav{position:static;flex-direction:column;overflow:visible;border:0;gap:6px}#ix-page .ix-snh{font-size:26px;font-weight:700;color:var(--ix-tx);padding:6px 4px 10px}#ix-page .ix-snav button{height:54px;flex:none;background:var(--ix-s1);border:1px solid var(--ix-line);border-radius:14px}#ix-page .ix-sgl{padding:14px 4px 4px}#ix-page .ix-out{border:1px solid var(--ix-line)!important;border-radius:14px!important;margin-top:14px}#ix-page[data-view="list"] .ix-pane{display:none}#ix-page[data-view="detail"] .ix-snav{display:none}#ix-page .ix-back{display:inline-flex}#ix-page .ix-ph h2{font-size:26px}#ix-page .ix-card{padding:18px}#ix-page .ix-sf{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}}
+@media (max-width:859px){#ix-page.ix-pg{display:block}#ix-page .ix-snav{position:static;flex-direction:column;overflow:visible;border:0;gap:6px}#ix-page .ix-snh{font-size:26px;font-weight:700;color:var(--ix-tx);padding:6px 4px 10px}#ix-page .ix-snav button{height:54px;flex:none;background:var(--ix-s1);border:1px solid var(--ix-line);border-radius:14px}#ix-page .ix-sgl{padding:14px 4px 4px}#ix-page .ix-out{border:1px solid var(--ix-line)!important;border-radius:14px!important;margin-top:14px}#ix-page[data-view="list"] .ix-pane{display:none}#ix-page[data-view="detail"] .ix-snav{display:none}#ix-page .ix-back{display:inline-flex}#ix-page .ix-ph h2{font-size:26px}#ix-page .ix-sf{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}}
 #ix-page a{color:var(--ix-accent-tx)}
 #ix-page .ix-btn,#ix-page button{color:inherit}
-/* ===== cards,fields and chips shared by Encryption,Telegram setup and Backup ===== */
-#ix-page .ix-ec{background:var(--ix-s1);border:1px solid var(--ix-line);border-radius:20px;padding:18px 22px;margin:0 0 14px;max-width:var(--ix-cw)}
-#ix-page .ix-ec.good{border-color:color-mix(in srgb,var(--ix-ok) 40%,var(--ix-line))}
-#ix-page .ix-ec.danger{border-color:color-mix(in srgb,var(--ix-err) 40%,var(--ix-line))}
-#ix-page .ix-ec-h{display:flex;gap:14px;align-items:flex-start}
-#ix-page .ix-ec-i{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:var(--ix-soft);color:var(--ix-accent-tx)}
-#ix-page .ix-ec.good .ix-ec-i{background:color-mix(in srgb,var(--ix-ok) 16%,transparent);color:var(--ix-ok)}
-#ix-page .ix-ec.danger .ix-ec-i{background:color-mix(in srgb,var(--ix-err) 14%,transparent);color:var(--ix-err)}
-#ix-page .ix-ec-i svg{width:22px;height:22px}
-#ix-page .ix-ec-t{font-size:17px;font-weight:700;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#ix-page .ix-ec-d{color:var(--ix-mu);margin-top:3px;max-width:64ch}
-#ix-page .ix-ec-b{margin-top:14px}
-#ix-page .ix-ec-b p{color:var(--ix-mu)}
+/* ===== fields and chips shared by every Settings tab (the rows are rowCard) ===== */
 #ix-page .ix-fd{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
 #ix-page .ix-fd label{margin:0;font-size:13px;font-weight:700;color:var(--ix-tx)}
 #ix-page .ix-fd input{height:46px;padding:0 14px;border-radius:12px;background:var(--ix-bg);border:1px solid var(--ix-line2);color:var(--ix-tx);width:100%}
@@ -380,7 +367,6 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-chip{display:inline-flex;gap:6px;align-items:baseline;padding:6px 12px;border-radius:999px;background:var(--ix-s2);color:var(--ix-mu);font-size:13px}
 #ix-page .ix-chip b{color:var(--ix-tx);font-weight:700}
 #ix-page .ix-chip.on{color:var(--ix-ok)}
-#ix-page .ix-ec .ix-chk{display:flex;gap:10px;align-items:center;margin:2px 0 14px;color:var(--ix-tx)}
 #ix-page .ix-codes{margin:12px 0}
 #ix-page .ix-codes .ix-mono{display:inline-block;padding:12px 16px;border-radius:12px;background:var(--ix-bg);border:1px dashed var(--ix-accent);font:700 18px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;color:var(--ix-tx)}
 /* Telegram setup: numbered steps */
@@ -398,7 +384,7 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-bkp .ix-tabs{margin:8px 0 0 30px}
 /* ---- 1.33.0: a more modern Settings look: tab headers,hero cards,status tiles,check rows,device rows,the Changelog ---- */
 #ix-page [hidden]{display:none!important}
-#ix-page .ix-tile-i svg,#ix-page .ix-hero-i svg,#ix-page .ix-dev-i svg,#ix-page .ix-empty-i svg,#ix-page .ix-ec-i svg,#ix-page .ix-psearch+svg,#ix-page .ix-cl-search svg,#ix-page .ix-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#ix-page .ix-tile-i svg,#ix-page .ix-hero-i svg,#ix-page .ix-dev-i svg,#ix-page .ix-empty-i svg,#ix-page .ix-psearch+svg,#ix-page .ix-cl-search svg,#ix-page .ix-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #ix-page .ix-btn svg{width:16px;height:16px}
 #ix-page .ix-sect{margin:22px 0 10px;font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--ix-mu2);max-width:var(--ix-cw)}
 #ix-page .ix-hero{display:flex;gap:22px;align-items:center;padding:22px 26px;border-radius:22px;border:1px solid var(--ix-line);background:var(--ix-s1);margin:0 0 16px;max-width:var(--ix-cw);box-shadow:0 1px 0 color-mix(in srgb,var(--ix-accent) 14%,transparent) inset}
@@ -437,7 +423,7 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-chkrow small{display:block;margin-top:2px;color:var(--ix-mu);font-size:13px}
 #ix-page .ix-trio,#ix-page .ix-duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;max-width:var(--ix-cw);margin:0 0 16px}
 #ix-page .ix-duo{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-#ix-page .ix-duo>.ix-ec{margin:0;max-width:none}
+#ix-page .ix-duo>.ix-rc{margin:0;max-width:none;align-content:start}
 #ix-page .ix-mini{padding:14px 16px;border-radius:16px;border:1px solid var(--ix-line);background:var(--ix-s1)}
 #ix-page .ix-mini b{display:block;margin-bottom:4px;font-size:14px;color:var(--ix-tx)}
 #ix-page .ix-mini p{margin:0;font-size:13px;color:var(--ix-mu);line-height:1.5}
@@ -460,9 +446,6 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-empty b{display:block;color:var(--ix-tx);font-size:16px;margin:8px 0 4px}
 #ix-page .ix-empty p{margin:0 auto;max-width:44ch}
 #ix-page .ix-empty-i{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--ix-s2);color:var(--ix-mu)}
-#ix-page .ix-ec .ix-tg:first-child{padding-top:0}
-#ix-page .ix-ec .ix-tg:last-child{border-bottom:0;padding-bottom:0}
-#ix-page .ix-ec .ix-seg{margin:2px 0 4px}
 #ix-page .ix-tabbed>details.ix-acc.ix-on::before{display:none!important}
 /* the tab header inside the tab replaces the one-line caption */
 /* Presets: search,the surprise button and the live count */
@@ -514,10 +497,6 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-sres button small{font-size:11.5px;color:var(--ix-mu2);font-weight:600}
 #ix-page .ix-sres button:hover,#ix-page .ix-sres button.on{background:var(--ix-soft)}
 #ix-page .ix-sres p{margin:6px 8px;font-size:12.5px;color:var(--ix-mu)}
-#ix-page .ix-ec.ix-auto .ix-ec-b>:first-child{margin-top:0}
-#ix-page .ix-ec.ix-auto .ix-ec-b>.ix-tg:last-child{border-bottom:0;padding-bottom:0}
-#ix-page .ix-ec.ix-auto .ix-ec-b>.ix-note:last-child{margin-bottom:0}
-#ix-page .ix-ec.ix-auto .ix-ec-d{font-size:13.5px;max-width:90ch}
 #ix-page .ix-newbody{max-height:340px;overflow:auto;padding:2px 14px 6px;border:1px solid var(--ix-line);border-radius:14px;background:var(--ix-bg)}
 #ix-page .ix-mpbox .ix-dev{padding:10px 0 10px 54px;border:0;border-radius:0;background:none}
 #ix-page .ix-mpbox .ix-dev-i{width:22px;height:22px;border-radius:50%}
@@ -548,7 +527,7 @@ html[data-ix-bar][data-ix-nav="dock"] #ix-page .ix-sf{bottom:calc(var(--ix-dock)
 #ix-page #ix-hintdelay{width:auto;min-width:110px}   /* (1.84.12) beside Turn Hints Off, not under it */
 #ix-page .ix-how>summary::-webkit-details-marker{display:none}
 #ix-page .ix-how .ix-steps{display:block;padding:0;margin:10px 0 0}
-@media (max-width:600px){#ix-page :is(.ix-ec,.ix-rc) .ix-seg{display:flex;width:100%;flex-wrap:nowrap}#ix-page :is(.ix-ec,.ix-rc) .ix-seg button{flex:1;padding:10px 4px;font-size:13px;white-space:nowrap}}
+@media (max-width:600px){#ix-page :is(.ix-rc) .ix-seg{display:flex;width:100%;flex-wrap:nowrap}#ix-page :is(.ix-rc) .ix-seg button{flex:1;padding:10px 4px;font-size:13px;white-space:nowrap}}
 /* (1.61.0) Backup: one big button, and what to include folded away */
 #ix-page .ix-more#ix-choose{margin:14px 0}
 #ix-page .ix-more#ix-choose>.ix-tg:first-of-type{margin-top:8px}
@@ -570,8 +549,7 @@ html[data-ix-bar][data-ix-nav="dock"] #ix-page .ix-sf{bottom:calc(var(--ix-dock)
 #ix-page #ix-pc>:not(.ix-tabbar),#ix-page #ix-pc>.ix-tabbar~*{max-width:var(--ix-cw)}   /* the tab row itself may be wider */
 #ix-page .ix-sf{max-width:var(--ix-cw)}
 /* (1.61.6) phones: the tabs of a section wrap onto more lines as small pills, so none is cut off at the right edge */
-@media (max-width:760px){
-}
+
 /* (1.61.6) phones: nothing inside a section may make the page wider than the screen (Firefox and WebKit measured 6 px on Presets and
    Domains, from nothing visible); clip, not hidden, so the page does not get a second scroll box and the Save bar stays sticky */
 @media (max-width:760px){#ix-page .ix-pane{overflow-x:clip;min-width:0}}
@@ -667,16 +645,15 @@ html[data-theme="light"] #ix-page .ix-snav .ix-sp.warn{color:#8a3a06}html[data-t
 
 /* ---------- (1.66.1) the colour tiles of the Settings menu on every Settings page: the card, hero and tile icons are solid tiles in the
    section's colour (--sc, set by pane()) with a white icon; a card that is fine is green, one in trouble red */
-#ix-page :is(.ix-ec-i,.ix-hero-i,.ix-tile-i,.ix-dev-i,.ix-empty-i,.ix-ico,.ix-secb .ix-rc-i){--tc:var(--sc,var(--ix-accent));color:#fff;
+#ix-page :is(.ix-hero-i,.ix-tile-i,.ix-dev-i,.ix-empty-i,.ix-ico,.ix-secb .ix-rc-i){--tc:var(--sc,var(--ix-accent));color:#fff;
   background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 80%,#fff),var(--tc) 55%,color-mix(in srgb,var(--tc) 88%,#000));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.18),0 6px 16px -8px color-mix(in srgb,var(--tc) 80%,transparent)}
-#ix-page :is(.ix-ec-i,.ix-hero-i,.ix-tile-i,.ix-dev-i,.ix-empty-i,.ix-ico,.ix-secb .ix-rc-i) svg{stroke:#fff;filter:drop-shadow(0 1px 0 rgba(0,0,0,.18))}
-#ix-page .ix-ec.good .ix-ec-i,#ix-page .ix-tile.good .ix-tile-i{--tc:#22c55e}
-#ix-page .ix-ec.danger .ix-ec-i{--tc:#ef4444}
+#ix-page :is(.ix-hero-i,.ix-tile-i,.ix-dev-i,.ix-empty-i,.ix-ico,.ix-secb .ix-rc-i) svg{stroke:#fff;filter:drop-shadow(0 1px 0 rgba(0,0,0,.18))}
+#ix-page .ix-tile.good .ix-tile-i{--tc:#22c55e}
 #ix-page .ix-tile.warn .ix-tile-i{--tc:#f5a524}
 #ix-page .ix-tile:not(.good):not(.warn) .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-empty-i{--tc:#71717a}
 /* the older state rules name the card too, so they are stronger: give them the tile look again */
-#ix-page .ix-ec.good .ix-ec-i,#ix-page .ix-ec.danger .ix-ec-i,#ix-page .ix-tile.good .ix-tile-i,#ix-page .ix-tile.warn .ix-tile-i{color:#fff;
+#ix-page .ix-tile.good .ix-tile-i,#ix-page .ix-tile.warn .ix-tile-i{color:#fff;
   background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 80%,#fff),var(--tc) 55%,color-mix(in srgb,var(--tc) 88%,#000))}
 #ix-page .ix-mpbox .ix-dev-i{box-shadow:none}
 
@@ -748,13 +725,9 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-phb{width:110px;height:6px;border-radius:3px;background:var(--ix-s3);overflow:hidden}
 #ix-page .ix-phb i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--ix-accent),var(--ix-ok))}
 #ix-page .ix-ph .ix-subt,#ix-page .ix-ph .ix-subseg{margin-top:16px}
-/* cards: a head, a thin line, then the rows (each row: name and hint on the left, its control on the right) */
-#ix-page .ix-ec.ix-auto .ix-ec-b{margin-top:14px;padding-top:0}   /* (1.84.8) no line between a card's title and what is in it (Overview lost it in 1.84.7) */
 /* (1.84.8) less room between the four tiles and Needs You (it was 36 px) */
 #ix-gl .ix-hcards{margin-bottom:0}
 #ix-gl .ix-sect{margin:14px 0 8px}
-#ix-page .ix-ec.ix-auto .ix-ec-b>.ix-tg{padding:13px 0}
-#ix-page .ix-ec.ix-auto .ix-ec-b>.ix-tg:first-child{padding-top:8px}
 @media (max-width:600px){#ix-page .ix-phs{width:100%}#ix-page .ix-pht{width:42px;height:42px}#ix-page .ix-ph .ix-phx h2{font-size:22px}}
 #ix-page .ix-phr{max-width:var(--ix-cw)}
 
@@ -859,7 +832,7 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-sd::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sd);box-shadow:0 0 0 4px color-mix(in srgb,var(--sd) 22%,transparent)}
 #ix-page .ix-sd-building{--sd:#f59e0b}#ix-page .ix-sd-ready{--sd:#2dd4bf}#ix-page .ix-sd-error{--sd:#f87171}#ix-page .ix-sd-queued{--sd:#9ca3af}#ix-page .ix-sd-live{--sd:#38bdf8}
 #ix-page .ix-rcl{display:grid;gap:0;max-width:var(--ix-cw);margin:0 0 16px;border:1px solid var(--ix-line);border-radius:18px;background:var(--ix-s1);overflow:hidden}
-#ix-page .ix-rcl :is(.ix-rc,.ix-ec){border:0;border-radius:0;background:none;box-shadow:none;margin:0;max-width:none}
+#ix-page .ix-rcl :is(.ix-rc){border:0;border-radius:0;background:none;box-shadow:none;margin:0;max-width:none}
 #ix-page .ix-rcl.ix-rcl>*+*,#ix-page .ix-rcl.ix-rcl .ix-help>*+*{border-top:1px solid var(--ix-line)}
 #ix-page .ix-rc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:16px 18px;border:1px solid var(--ix-line);border-radius:16px;background:var(--ix-s1)}
 #ix-page .ix-rc-i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--ix-s2);color:var(--ix-tx)}
@@ -898,23 +871,9 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-fact.ix-fbot{align-items:flex-end}
 #ix-page .ix-fact.ix-fbot>.ix-fd{flex:0 1 340px;margin:0}
 #ix-page .ix-fact.ix-fbot>.ix-fd.ix-fdw{flex:1 1 280px;max-width:520px}
-#ix-page .ix-ec .ix-st:has(.ix-st-dots){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:end}
-#ix-page .ix-ec .ix-st:has(.ix-st-dots)>.ix-st-view{grid-column:1;grid-row:1;padding-top:0}
-#ix-page .ix-ec .ix-st:has(.ix-st-dots)>.ix-st-foot{grid-column:2;grid-row:1;padding:0}
-#ix-page .ix-ec .ix-st:has(.ix-st-dots) .ix-frm .ix-fd{margin-bottom:0}
-#ix-page .ix-ec .ix-st:has(.ix-st-dots)>.ix-st-head{grid-column:1/-1;grid-row:2}
-#ix-page .ix-ec .ix-st:has(.ix-st-dots) .ix-st-back[data-h]{display:none}
-#ix-page .ix-ec .ix-st-dots{justify-content:flex-start}
 /* (1.78.2) the numbered steps (Set a Passphrase): the fields fill the row, and Continue sits on the line of the tick box, its right edge under the last box.
    Only while the step shows a tick box (and not on a phone); other steps keep Continue below, at the right. */
-#ix-page .ix-ec .ix-st:has(.ix-st-seg) .ix-frm{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media (min-width:701px){
-#ix-page .ix-ec .ix-st:has(.ix-st-pane:not([hidden]) .ix-chk:not([hidden])){position:relative}
-#ix-page .ix-ec .ix-st:has(.ix-st-pane:not([hidden]) .ix-chk:not([hidden]))>.ix-st-foot{position:absolute;right:0;bottom:0;padding:0}
-#ix-page .ix-ec .ix-st:has(.ix-st-pane:not([hidden]) .ix-chk:not([hidden])) .ix-st-pane:not([hidden]) .ix-chk{max-width:calc(100% - 140px)}
-#ix-page .ix-ec .ix-st:has(.ix-st-pane:not([hidden]) .ix-chk:not([hidden])):has(.ix-st-back:not([data-h])) .ix-st-pane:not([hidden]) .ix-chk{max-width:calc(100% - 240px)}
-}
-#ix-page .ix-ec .ix-err:empty{display:none}
+
 /* (1.78.0) a card with two sides (Sign-In): what it is on the left, what you do on the right. One column on a narrow screen. */
 #ix-page .ix-fact>.ix-meterw:not(.on){visibility:hidden}
 /* (1.78.1) one box with numbered rows (Telegram Setup): the number, title and what to do on the left, the fields and buttons on the right */
@@ -949,7 +908,6 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-lgk.bad{background:color-mix(in srgb,var(--ix-bad,#e5484d) 18%,transparent);color:var(--ix-bad,#ff8a8f)}
 @media (max-width:760px){#ix-page .ix-lgr{grid-template-columns:auto 1fr auto}#ix-page .ix-lgm{grid-column:2 / 4;grid-row:2;left:0;align-items:flex-start;text-align:left}#ix-page .ix-lgk{grid-column:3;grid-row:1}}
 
-
 #ix-page .ix-help>.ix-rc+.ix-rc{border-top:1px solid var(--ix-line)}
 #ix-page .ix-rc-x>.ix-how{margin-bottom:0}
 #ix-page .ix-rc-t .ix-sub{display:block;margin-top:2px;font-size:12.5px;color:var(--ix-mu2)}
@@ -972,9 +930,8 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-bkinc{margin-bottom:10px}
 #ix-page .ix-autob{border:1px solid var(--ix-line);border-radius:var(--ix-box-r);background:var(--ix-s1);overflow:hidden;max-width:var(--ix-cw);margin:0 0 14px}
 #ix-page .ix-autob>div+div{border-top:1px solid var(--ix-line)}
-#ix-page .ix-autob .ix-ec,#ix-page .ix-autob .ix-ec.good,#ix-page .ix-autob .ix-rc{border:0;border-radius:0;background:none;box-shadow:none;margin:0;max-width:none}
-html body #ix-page .ix-autob :is(.ix-ec,.ix-rc){padding:var(--ix-row-py) var(--ix-row-px)}   /* (1.86.8) every row in a box: the same space, which Density changes (shell.css) */
-#ix-page .ix-autob .ix-ec.good .ix-ec-i{--tc:#22c55e}
+#ix-page .ix-autob .ix-rc{border:0;border-radius:0;background:none;box-shadow:none;margin:0;max-width:none}
+html body #ix-page .ix-autob :is(.ix-rc){padding:var(--ix-row-py) var(--ix-row-px)}   /* (1.86.8) every row in a box: the same space, which Density changes (shell.css) */
 @media (max-width:640px){#ix-page .ix-bkhero-a{margin-left:0;width:100%}}
 
 /* (1.79.9) Logs: each row's tile wears its page's colour; the little labels are plain white on dark and black on light */
