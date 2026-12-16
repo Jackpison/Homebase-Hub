@@ -25,4 +25,3 @@ t('without HTTPS: still 2 of 2 (it is not counted) but HTTPS is the next thing t
 t('HTTPS comes before a missing Second Step', hub_protect(false, false, false, false, false)['next']['key'] === 'https');
 $src = (string)file_get_contents($site . '/web/hub/core/lib/overview.php');
 t('the overview sends these counts', strpos($src, "'protect' => \$prot") !== false && strpos($src, '$prot = hub_protect(') !== false);
-done();

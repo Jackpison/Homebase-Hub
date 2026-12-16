@@ -87,7 +87,7 @@ try:
         on = [pg.evaluate("document.querySelector('#ix-sov .ix-secst .ix-chip').textContent"), s.get('state').get('twoStep'), pg.evaluate("!!document.querySelector('#ix-ssp #ix-rc')")]
         pg.click('[data-seg=ss] [data-v=off]'); pg.fill('#ix-ssw', 'not the password'); pg.click('#ix-ssf button.danger'); until(lambda: pg.evaluate("!!document.querySelector('#ix-toast.on')"), 5000)
         kept = s.get('state').get('twoStep')
-        pg.wait_for_timeout(300); pg.click('[data-seg=ss] [data-v=off]'); pg.fill('#ix-ssw', PW); pg.click('#ix-ssf button.danger')
+        wait_js(pg, "document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v === 'app' && !!document.querySelector('#ix-ssp #ix-rc')", 5000); pg.click('[data-seg=ss] [data-v=off]'); pg.fill('#ix-ssw', PW); pg.click('#ix-ssf button.danger')
         until(lambda: not s.get('state').get('twoStep'), 10000)
         off = [s.get('state').get('twoStep'), until(lambda: pg.evaluate("document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v === 'off'"), 5000)]
         check('S19 (1.86.0) Second Step: Telegram Tap asks only for the website password to turn the tap on; Authenticator App is set up from the choice (scan, code, recovery codes) and shows as on; a wrong password keeps it; Off with the password turns it off',
