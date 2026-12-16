@@ -312,7 +312,7 @@
     if (!pc || !pc.querySelector(':scope > h3')) return;
     var groups = [], cur = null;
     [].slice.call(pc.children).forEach(function (k) {
-      if (k.tagName === 'H3') { cur = { h: k, body: [] }; groups.push(cur); } else if (cur) cur.body.push(k);
+      if (k.tagName === 'H3') { cur = { h: k, body: [] }; groups.push(cur); } else if (k.classList.contains('ix-sect')) cur = null; else if (cur) cur.body.push(k);   // a part heading ends the card before it
     });
     groups.forEach(function (g) {
       var title = g.h.textContent, sec = document.createElement('section'); sec.className = 'ix-ec ix-auto';
@@ -336,11 +336,26 @@
     var units = segs.length + tg + (btnOnly ? (rest.length <= 2 ? 1 : 99) : fields.length + rest.filter(function (e) { return e.tagName === 'BUTTON'; }).length);
     if (units === 1 && segBtns.length <= 4 && tg === 0) sec.classList.add('ix-row1');
   }
+  /* (1.86.2) the Security pattern everywhere it fits: each run of cards (between two part headings) becomes one box of rows, with a line
+     between them instead of a frame round each. Inside tabs too. The cards are only moved, so everything keeps working. */
+  var BOXIFY = { general: 1, features: 1, telegram: 1, logs: 1, logsign: 1, logerr: 1 };
+  function boxify(root) {
+    if (!root) return;
+    [root].concat([].slice.call(root.querySelectorAll(':scope > .ix-tpane, :scope > .ix-tpane > .ix-accb'))).forEach(function (c) {
+      var run = [], flush = function () {
+        if (run.length) { var b = document.createElement('div'); b.className = 'ix-autob ix-secb ix-boxed'; c.insertBefore(b, run[0]); run.forEach(function (k) { b.appendChild(k); }); }
+        run = [];
+      };
+      [].slice.call(c.children).forEach(function (k) { if (k.matches('.ix-ec, .ix-rc')) run.push(k); else flush(); });
+      flush();
+    });
+  }
   function mountPane(sub) {
     var draw = PANE_FN.get(sub); if (typeof draw !== 'function') { sub = 'general'; draw = PANE_FN.get(sub); }   // only a pane of ours runs, whatever the address says
     var pc = $('#ix-pc'); if (tabObs) { tabObs.disconnect(); tabObs = null; }
-    if (TABBED[sub] || CARDIFY[sub]) { tabObs = new MutationObserver(function () { if (TABBED[sub]) tabify(pc, sub); if (CARDIFY[sub]) cardify(pc); }); tabObs.observe(pc, { childList: true }); }
-    draw(pc); if (TABBED[sub]) tabify(pc, sub); if (CARDIFY[sub]) cardify(pc);
+    var box = BOXIFY[sub] || /^ft-/.test(sub);
+    if (TABBED[sub] || CARDIFY[sub] || box) { tabObs = new MutationObserver(function () { if (TABBED[sub]) tabify(pc, sub); if (CARDIFY[sub]) cardify(pc); if (box) boxify(pc); }); tabObs.observe(pc, { childList: true }); }
+    draw(pc); if (TABBED[sub]) tabify(pc, sub); if (CARDIFY[sub]) cardify(pc); if (box) boxify(pc);
   }
   function slug(t) { return String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
   function tabify(pc, sub) {
@@ -487,7 +502,7 @@
   }
   function pGeneral(p) {
     p.innerHTML = '<h3>Overview</h3><p>Backup, login, security and what needs you.</p><div id="ix-gl">' + spinRow('Looking…') + '</div>' +
-      '<h3>Site Name</h3><p>Shown in the bar, Telegram messages and backup names.</p><input type="text" id="ix-name" maxlength="30" value="' + esc(draft.siteName) + '" aria-label="Site Name">' +
+      '<div class="ix-sect">Your Site</div><h3>Site Name</h3><p>Shown in the bar, Telegram messages and backup names.</p><input type="text" id="ix-name" maxlength="30" value="' + esc(draft.siteName) + '" aria-label="Site Name">' +
       '<h3>Site Logo</h3><p>Shown in the bar and the browser tab. PNG, JPG, WebP or GIF.</p>' +
       '<div class="ix-row"><span class="ix-logoprev" id="ix-lp">' + (S.logo ? '<img src="' + esc(ROOT + S.logo) + '" alt="">' : '<span>' + esc((S.siteName || 'M').charAt(0).toUpperCase()) + '</span>') + '</span>' +
       '<button type="button" class="ix-btn" id="ix-lu">' + svg(ICON.image) + 'Change Logo</button><button type="button" class="ix-btn" id="ix-lx"' + (S.logo ? '' : ' hidden') + '>Remove</button>' +
@@ -1529,27 +1544,32 @@
         var k = e.ver.split('.').slice(0, 2).join('.'); if (!(k in gi)) { gi[k] = groups.length; groups.push({ k: k, rows: [] }); }
         groups[gi[k]].rows.push(i);
       });
-      var curKey = now ? now.ver.split('.').slice(0, 2).join('.') : '';
-      var row = function (e, i) {
+            var row = function (e, i) {
         return '<details class="ix-cl' + (e.ver === cur ? ' cur' : '') + '" data-i="' + i + '"><summary><span class="ix-cl-l"><span class="ix-cl-v">' + esc(e.ver) + '</span>' +
           (e.date ? '<span class="ix-cl-date">' + esc(clDay(e.date)) + '</span>' : '') + '</span><span class="ix-cl-m"><span class="ix-cl-d">' + mdInline(e.summary || e.label || '') + '</span><span class="ix-cl-tags">' +
           (e.ver === cur ? '<span class="ix-sd ix-sd-live">Installed</span>' : '') +
           clTags(e).slice(0, 3).map(function (t) { return '<span class="ix-cl-tag">' + esc(t) + '</span>'; }).join('') + '</span></span></summary><div class="ix-cl-b ix-md"></div></details>';
       };
-      p.innerHTML = (now ? '<div class="ix-hero ix-clhero"><span class="ix-hero-i good">' + svg(ICON.sparkle) + '</span><div class="ix-hero-t"><div class="ix-hero-h">You Have Version ' + esc(cur) + '</div>' +
-          '<p>' + mdInline(now.summary || now.label || 'Read what is in this version.') + '</p></div><button type="button" class="ix-btn pri" id="ix-clnow">Read the Notes</button></div>' : '') +
+      /* (1.86.2) two parts, like Security: This Version (its notes open, no button to press) and All Versions (search, kinds, then one box of
+         series; the newest 8 series show, the rest wait behind Show Older Versions until you search) */
+      var SHOWN = 8, older = Math.max(0, groups.length - SHOWN);
+      p.innerHTML = (now ? '<div class="ix-sect" id="ix-cl-now">This Version<span class="ix-secp ix-pill good">Installed</span></div>' +
+          '<div class="ix-autob ix-secb ix-clnow">' + rowCard({ cls: 'ix-clcur', ic: ICON.sparkle, title: 'Version ' + esc(now.ver) + (now.date ? ' <span class="ix-cl-date">' + esc(clDay(now.date)) + ' ' + now.date.slice(0, 4) + '</span>' : ''),
+            desc: mdInline(now.summary || now.label || ''), body: '<div class="ix-md ix-clnb">' + mdBlocks(now.body) + '</div>' }) + '</div>' : '') +
+        '<div class="ix-sect" id="ix-cl-all">All Versions<span class="ix-secp ix-pill">' + shown.length + ' Versions</span></div>' +
         '<div class="ix-cl-bar"><div class="ix-cl-search">' + svg(ICON.search) + '<input type="search" id="ix-clq" placeholder="Search the Changelog" aria-label="Search the Changelog" autocomplete="off" spellcheck="false"></div>' +
-          '<button type="button" class="ix-btn" id="ix-clall">Expand All</button><button type="button" class="ix-btn" id="ix-clnone">Collapse All</button></div>' +
+          '<button type="button" class="ix-btn" id="ix-clnone">Collapse All</button></div>' +
         '<div class="ix-clchips" role="group" aria-label="Filter by kind"><button type="button" class="ix-fchip on" data-t="">All</button>' +
           CLTAGS.map(function (t) { return '<button type="button" class="ix-fchip" data-t="' + t + '">' + t + '</button>'; }).join('') + '</div>' +
         '<div class="ix-pcount" id="ix-clcount" aria-live="polite"></div>' +
-        '<div id="ix-cll">' + groups.map(function (g) {
+        '<div id="ix-cll" class="ix-autob ix-cllb">' + groups.map(function (g, gn) {
           var first = shown[g.rows[0]];
-          return '<details class="ix-cg" data-k="' + g.k + '"' + (g.k === curKey ? ' open' : '') + '><summary><span class="ix-cg-v">' + esc(g.k) + '</span><span class="ix-cg-n">' + g.rows.length + (g.rows.length === 1 ? ' version' : ' versions') +
-            (first.date ? ' · ' + esc(clDay(first.date)) + ' ' + first.date.slice(0, 4) : '') + '</span></summary><div class="ix-cg-b">' + g.rows.map(function (i) { return row(shown[i], i); }).join('') + '</div></details>';
+          return '<details class="ix-cg" data-k="' + g.k + '"' + (gn >= SHOWN ? ' data-old hidden' : '') + '><summary><span class="ix-cg-v">' + esc(g.k) + '</span><span class="ix-cg-n">' + g.rows.length + (g.rows.length === 1 ? ' version' : ' versions') +
+            (first.date ? ' · ' + esc(clDay(first.date)) + ' ' + first.date.slice(0, 4) : '') + '</span><span class="ix-cg-s">' + mdInline(first.summary || first.label || '') + '</span></summary><div class="ix-cg-b">' + g.rows.map(function (i) { return row(shown[i], i); }).join('') + '</div></details>';
         }).join('') + '</div>' +
+        (older ? '<div class="ix-row ix-clmore"><button type="button" class="ix-btn" id="ix-clold">Show ' + older + ' Older Series</button></div>' : '') +
         '<p class="ix-note ix-pnone" id="ix-clnone2" hidden>Nothing in the changelog matches that. Try a shorter word.</p>';
-      var rows = [].slice.call(p.querySelectorAll('details.ix-cl')), grps = [].slice.call(p.querySelectorAll('details.ix-cg')), kind = '';
+      var rows = [].slice.call(p.querySelectorAll('details.ix-cl')), grps = [].slice.call(p.querySelectorAll('details.ix-cg')), kind = '', showOld = false;
       var fill = function (d) { var b = d.querySelector('.ix-cl-b'); if (!b.dataset.done) { b.innerHTML = mdBlocks(shown[+d.dataset.i].body); b.dataset.done = '1'; } };
       rows.forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) fill(d); }); });
       var q = p.querySelector('#ix-clq');
@@ -1560,20 +1580,22 @@
           d.hidden = !hit; if (hit) n++;
           if (t && hit && n <= 6) { d.open = true; fill(d); }
         });
-        grps.forEach(function (g) { var any = [].some.call(g.querySelectorAll('details.ix-cl'), function (d) { return !d.hidden; }); g.hidden = !any; if (narrowed && any) g.open = true; });
+        grps.forEach(function (g) { var any = [].some.call(g.querySelectorAll('details.ix-cl'), function (d) { return !d.hidden; }); g.hidden = !any || (!narrowed && !showOld && g.hasAttribute('data-old')); if (narrowed && any) g.open = true; });
+        var mb = p.querySelector('#ix-clold'); if (mb) mb.parentNode.hidden = narrowed || showOld;
         p.querySelector('#ix-clcount').textContent = narrowed ? n + ' of ' + rows.length + ' versions match' : '';
         p.querySelector('#ix-clnone2').hidden = n > 0;
       };
       q.oninput = filter;
       [].forEach.call(p.querySelectorAll('.ix-fchip'), function (c) { c.onclick = function () { kind = c.dataset.t; [].forEach.call(p.querySelectorAll('.ix-fchip'), function (x) { x.classList.toggle('on', x === c); }); filter(); }; });
-      p.querySelector('#ix-clall').onclick = function () { grps.forEach(function (g) { if (!g.hidden) g.open = true; }); rows.forEach(function (d) { if (!d.hidden) { d.open = true; fill(d); } }); };
+      var ob = p.querySelector('#ix-clold'); if (ob) ob.onclick = function () { showOld = true; filter(); };
       p.querySelector('#ix-clnone').onclick = function () { rows.forEach(function (d) { d.open = false; }); grps.forEach(function (g) { g.open = false; }); };
       var reveal = function (want) {
         var hit = rows.filter(function (d) { return shown[+d.dataset.i].ver === want; })[0] || rows.filter(function (d) { return shown[+d.dataset.i].ver.indexOf(want) === 0; })[0];
-        if (!hit) return; hit.closest('details.ix-cg').open = true; hit.open = true; fill(hit);
+        if (!hit) return; showOld = true; filter(); hit.closest('details.ix-cg').open = true; hit.open = true; fill(hit);
         setTimeout(function () { hit.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
       };
-      var nb = p.querySelector('#ix-clnow'); if (nb) nb.onclick = function () { reveal(now.ver); };
+      var want = TABSEL.changelog; delete TABSEL.changelog;   // (1.86.2) #changelog/1.80.2 opens that version (older series included)
+      if (/^\d+\.\d+/.test(want || '') && (!now || want !== now.ver)) reveal(want);
     }).catch(clFail(p));
   }
 
@@ -1683,7 +1705,8 @@
     bindOff(p);
     // (1.82.1) the first-use tips: bring them all back, or turn them off
     p.insertAdjacentHTML('beforeend', '<div class="ix-sect">Help and Tips</div>');
-    var tp = document.createElement('div'); tp.className = 'ix-rcl';
+    var hw = document.createElement('div'); hw.className = 'ix-rcl'; p.appendChild(hw);   // (1.86.2) Help and Tips is one box of rows
+    var tp = document.createElement('div');
     var tipRow = function () {
       var off = K.tips.isOff();
       tp.innerHTML = rowCard({ ic: ICON.bell, title: 'First-Use Tips', desc: off ? 'Tips are off. Turn them on and they show again, one at a time, as you visit each page.' : 'A short note next to a feature the first time you see it, one per visit. Open a page below and press Show Tips to see its notes again.',
@@ -1692,9 +1715,9 @@
       a.onclick = function () { K.tips.reset(); toast(off ? 'Tips are on.' : 'The tips will show again, one at a time.'); tipRow(); };
       if (o) o.onclick = function () { K.tips.setOff(true); toast('Tips are off.'); tipRow(); };
     };
-    tipRow(); p.appendChild(tp);
+    tipRow(); hw.appendChild(tp);
     // (1.82.5) hover hints: a short sentence with a pointer when you point at a setting or a button; on or off, and how fast
-    var hp = document.createElement('div'); hp.className = 'ix-rcl';
+    var hp = document.createElement('div');
     var hintRow = function () {
       var on = K.hints.isOn(), d = K.hints.delay();
       hp.innerHTML = rowCard({ ic: ICON.info, title: 'Hover Hints', desc: on ? 'A short sentence appears when you point at a setting or a button and wait a moment. Computers only.' : 'Hints are off. Turn them on to see a short sentence when you point at a setting or a button.',
@@ -1704,9 +1727,9 @@
       var sel = hp.querySelector('#ix-hintdelay');
       if (sel) { sel.value = d; sel.onchange = function () { K.hints.setDelay(sel.value); toast('Hints appear ' + sel.value.toLowerCase() + '.'); }; }
     };
-    hintRow(); p.appendChild(hp);
+    hintRow(); hw.appendChild(hp);
     // (1.77.2) Install on Your Phone, Keyboard Shortcuts and Offline Reading moved here from Start Here: they are help about the site, not setup
-    var hb = document.createElement('div'); hb.className = 'ix-help'; p.appendChild(hb); helpCards(hb);
+    var hb = document.createElement('div'); hb.className = 'ix-help'; hw.appendChild(hb); helpCards(hb);
     // (1.77.2) the notes that used to be a tab of What's New (how updating works and a few things worth knowing), as the same row cards
     var nb = document.createElement('div'); p.appendChild(nb);
     clLoad().then(function (cl) {
@@ -1740,21 +1763,30 @@
     }, function () { p.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
   }
 
+  /* (1.86.2) Updates in the Security pattern: three parts (Version, Update From a Zip, Go Back), each one box of rows; status at the end of each heading */
+  function uHead(id, t, pill, cls) { return '<div class="ix-sect" id="ix-up-' + id + '">' + t + (pill ? '<span class="ix-secp ix-pill ' + (cls || '') + '">' + pill + '</span>' : '') + '</div>'; }
   function ghCard(st) {
-    var g = st.gh || {}, l = g.latest, h = '';
-    if (!g.curl) h += '<div class="ix-status"><span>!</span><span>This server\'s PHP has no curl, so it cannot reach GitHub. You can still update by uploading a zip below.</span></div>';
-    if (g.newer && l) {
-      h += '<div class="ix-status"><span class="ix-ok">✓</span><span><b>Version ' + esc(l.version) + ' Is Available.</b> ' + (l.published ? '<small>Published ' + esc(l.published.slice(0, 10)) + '.</small> ' : '') + esc(l.notes || '') + '</span></div>' +
-        (g.phpOk ? '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-ghi">Download and Check Version ' + esc(l.version) + '</button></div>' +
-          '<p class="ix-note">Nothing on your site changes yet. The download is checked against the SHA-256 GitHub lists, then goes through the same checks as an uploaded zip. You review the changes and type your website password to apply it.</p>'
-          : '<div class="ix-status"><span>!</span><span>Version ' + esc(l.version) + ' needs PHP ' + esc(l.minPhp) + ' or newer; this server has ' + esc(st.php) + '.</span></div>');
-    } else if (l) h += '<p>You have the newest version (<b>' + esc(st.version) + '</b>).</p>';
-    else if (!g.err) h += '<p>Press Check Now to look for a newer version.</p>';
-    if (g.err) h += '<p class="ix-err">Couldn\'t check: ' + esc(g.err) + '</p>';
-    h += '<p class="ix-err" id="ix-ghe"></p><div class="ix-row"><button type="button" class="ix-btn" id="ix-ghc"' + (g.curl ? '' : ' disabled') + '>Check Now</button><span class="ix-mu">' + (g.at ? 'Last checked ' + esc(ago(g.at)) : 'Not checked yet') + '</span></div>' +
-      '<label class="ix-tg"><span>Check GitHub Once a Day<small>The site asks GitHub whether a new version is out.</small></span><input type="checkbox" id="ix-gha"' + (g.auto ? ' checked' : '') + '></label>' +
-      '<p class="ix-note">Off: GitHub is asked only when you press Check Now. Nothing ever installs by itself.</p>';
-    return '<section class="ix-card"><div class="ix-cardh"><h3>Update From GitHub</h3><span class="ix-mu">Installed: <b>' + esc(st.version) + '</b>' + (/^[\w.-]+\/[\w.-]+$/.test(g.repo || '') ? ' · <a href="https://github.com/' + esc(g.repo) + '" target="_blank" rel="noopener">Project on GitHub</a>' : '') + '</span></div>' + h + '</section>';
+    var g = st.gh || {}, l = g.latest, newer = !!(g.newer && l), more = '';
+    /* (1.86.2) the project's page is a button with the GitHub mark (drawn here, nothing fetched); it says where it goes and what is there */
+    var proj = /^[\w.-]+\/[\w.-]+$/.test(g.repo || '') ? '<a class="ix-btn ix-ghb" href="https://github.com/' + esc(g.repo) + (newer ? '/releases/latest' : '') + '" target="_blank" rel="noopener" title="' + (newer ? 'Read the full release notes on GitHub' : 'The project\'s page on GitHub: source code, releases and issues') + '">' +
+      '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>' + (newer ? 'Release Notes' : 'View on GitHub') + '</a>' : '';
+    var when = g.at ? 'Last checked ' + esc(ago(g.at)) : 'Not checked yet';
+    if (!g.curl) more += '<div class="ix-status"><span>!</span><span>This server\'s PHP has no curl, so it cannot reach GitHub. You can still update by uploading a zip below.</span></div>';
+    if (newer && !g.phpOk) more += '<div class="ix-status"><span>!</span><span>Version ' + esc(l.version) + ' needs PHP ' + esc(l.minPhp) + ' or newer; this server has ' + esc(st.php) + '.</span></div>';
+    if (newer && g.phpOk) more += '<p class="ix-note">Nothing on your site changes yet. The download is checked against the SHA-256 GitHub lists, then goes through the same checks as an uploaded zip. You review the changes and type your website password to apply it.</p>';
+    if (g.err) more += '<p class="ix-err">Couldn\'t check: ' + esc(g.err) + '</p>';
+    more += '<p class="ix-err" id="ix-ghe"></p>';
+    var check = '<button type="button" class="ix-btn" id="ix-ghc"' + (g.curl ? '' : ' disabled') + '>Check Now</button>';
+    return uHead('gh', 'Version', newer ? 'Version ' + esc(l.version) + ' Is Out' : l ? 'Up to Date' : 'Not Checked', newer ? 'warn' : l ? 'good' : '') +
+      '<div class="ix-autob ix-secb ix-upb" data-body="gh">' +
+      rowCard({ cls: newer ? 'ix-upnew' : 'ix-upv', ic: newer ? ICON.sparkle : ICON.upload, title: newer ? 'Version ' + esc(l.version) + ' Is Available' : 'Version ' + esc(st.version),
+        desc: newer ? (l.published ? 'Published ' + esc(l.published.slice(0, 10)) + '. ' : '') + esc(l.notes || '') + ' You have ' + esc(st.version) + '.'
+          : (l ? 'Installed, and the newest version. ' : 'Installed. ') + when + '.',
+        act: (newer && g.phpOk ? '<button type="button" class="ix-btn pri" id="ix-ghi">Download and Check Version ' + esc(l.version) + '</button>' : '') + check + proj,
+        body: more }) +
+      rowCard({ cls: 'ix-quiet', ic: ICON.clock, title: 'Check GitHub Once a Day', desc: (g.auto ? 'On: the site asks GitHub once a day whether a new version is out. ' : 'Off: GitHub is asked only when you press Check Now. ') + 'Nothing ever installs by itself.' + (newer ? ' ' + when + '.' : ''),
+        act: '<label class="ix-tg ix-tgr"><input type="checkbox" id="ix-gha" aria-label="Check GitHub Once a Day"' + (g.auto ? ' checked' : '') + '></label>' }) +
+      '</div>';
   }
   function ghWire(p, st) {
     var e = function (m) { var x = p.querySelector('#ix-ghe'); if (x) x.textContent = m || ''; };
@@ -1796,15 +1828,24 @@
         '<p class="ix-err" id="ix-ue"></p>';
     } else {
       review = '<label class="ix-dropz" id="ix-udz"><input type="file" id="ix-ufile" accept=".zip,application/zip"><b>Drop the Update Zip Here</b><span>or click to choose it</span></label>' +
-        '<p class="ix-note">Only use a zip from a source you trust: it replaces the site\'s own code. After the check you see its fingerprint (SHA-256), which you can compare with the one you were given.</p><div class="ix-upm" id="ix-upm"></div>';
+        '<p class="ix-note">After the check you see its fingerprint (SHA-256), which you can compare with the one you were given. Nothing changes until you apply it.</p><div class="ix-upm" id="ix-upm"></div>';
     }
+    var ov = st.openU || (st.openU = {});
     p.innerHTML =
+      (problems.length ? '<div class="ix-upprob">' + problems.map(function (m) { return '<div class="ix-status"><span>!</span><span>' + m + '</span></div>'; }).join('') + '</div>' : '') +
       (staged ? '' : ghCard(st)) +
-      '<section class="ix-card"><div class="ix-cardh"><h3>Update the Site</h3><span class="ix-mu">Installed: <b>' + esc(st.version) + '</b>' + (last ? ' · ' + (last.how === 'back' ? 'went back to ' : 'updated to ') + esc(last.version) + ' ' + esc(ago(last.at)) : '') + '</span></div>' +
-        problems.map(function (m) { return '<div class="ix-status"><span>!</span><span>' + m + '</span></div>'; }).join('') + stepsHtml + review + '</section>' +
-      '<section class="ix-card"><div class="ix-cardh"><h3>Go Back</h3></div>' + (prev
-        ? '<p>Version <b>' + esc(prev.version) + '</b> was saved ' + esc(ago(prev.at)) + ' (' + size(prev.bytes) + '). Going back does not change your data.</p><div class="ix-apl"><label for="ix-bpw">Website Password</label><div class="ix-row"><input type="password" id="ix-bpw" autocomplete="current-password" style="max-width:340px"><button type="button" data-hold class="ix-btn" id="ix-ubk">Go Back to ' + esc(prev.version) + '</button></div></div><p class="ix-err" id="ix-be"></p>'
-        : '<p>Nothing is saved yet. The first update saves the version you have now, so you can come back to it in one click.</p>') + '</section>';
+      uHead('zip', 'Update From a Zip', staged ? 'Ready to Apply' : last ? (last.how === 'back' ? 'Went Back ' : 'Updated ') + esc(ago(last.at)) : '', staged ? 'warn' : '') +
+      '<div class="ix-autob ix-secb ix-upb" data-body="zip">' + rowCard({ cls: 'ix-upzip', ic: ICON.box,
+        title: staged ? 'Ready: Version ' + esc(staged.version) : 'Upload an Update Zip',
+        desc: staged ? 'Checked. Review what changes below, then type your website password to apply it.' : 'For a zip you downloaded yourself. Only use one from a source you trust: it replaces the site\'s own code.',
+        act: staged ? '' : '<button type="button" class="ix-btn" data-xo="zip">Choose a Zip</button>', body: stepsHtml + review, hide: !staged }) + '</div>' +
+      uHead('back', 'Go Back', prev ? 'Version ' + esc(prev.version) + ' Saved' : 'Nothing Saved Yet', '') +
+      '<div class="ix-autob ix-secb ix-upb" data-body="back">' + rowCard({ cls: 'ix-upback', ic: ICON.back,
+        title: prev ? 'Go Back to Version ' + esc(prev.version) : 'Nothing Saved Yet',
+        desc: prev ? 'Saved ' + esc(ago(prev.at)) + ' (' + size(prev.bytes) + '), before the last update. Going back does not change your data.' : 'The first update saves the version you have now, so you can come back to it in one press.',
+        act: prev ? '<button type="button" class="ix-btn" data-xo="back">Go Back</button>' : '', hide: true,
+        body: prev ? '<div class="ix-apl"><label for="ix-bpw">Website Password</label><div class="ix-row"><input type="password" id="ix-bpw" autocomplete="current-password" style="max-width:340px"><button type="button" data-hold class="ix-btn" id="ix-ubk">Go Back to ' + esc(prev.version) + '</button></div></div><p class="ix-err" id="ix-be"></p>' : '' }) + '</div>';
+    bindRows(p, ov);
     if (!staged) ghWire(p, st);
     var dz = p.querySelector('#ix-udz');
     if (dz) {
@@ -1909,13 +1950,23 @@
     return '<div class="ix-rc' + (o.cls ? ' ' + o.cls : '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + '><span class="ix-rc-i"' + (o.color ? ' style="background:' + o.color + ';color:#fff"' : '') + '>' + svg(o.ic) + '</span><div class="ix-rc-t"><b>' + o.title + '</b>' + (o.desc ? '<small>' + o.desc + '</small>' : '') + '</div>' +
       (o.act ? '<div class="ix-rc-a">' + o.act + '</div>' : '') + (o.body ? '<div class="ix-rc-x"' + (o.hide ? ' hidden' : '') + '>' + o.body + '</div>' : '') + '</div>';
   }
+  /* (1.86.1) a row's button with data-xo="key" (data-xc: its label while open, Cancel if not given) opens the row's .ix-rc-x under it;
+     open[key] remembers it across redraws. Security and Updates use it. */
+  function bindRows(box, open) {
+    box.querySelectorAll('[data-xo]').forEach(function (bt) {
+      var row = bt.closest('.ix-rc'), x = row && row.querySelector('.ix-rc-x'), lab = bt.textContent, pri = bt.classList.contains('pri'); if (!x) return;
+      var set = function (on) { x.hidden = !on; bt.setAttribute('aria-expanded', String(on)); bt.textContent = on ? (bt.dataset.xc || 'Cancel') : lab; bt.classList.toggle('pri', pri && !on); open[bt.dataset.xo] = on; };
+      set(!!open[bt.dataset.xo]);
+      bt.onclick = function () { set(x.hidden); if (!x.hidden) { var f = x.querySelector('input:not([type=checkbox]),button'); if (f) f.focus(); } };
+    });
+  }
   function ecField(id, label, type, auto, hint, wrapId, extra) {
     return '<div class="ix-fd"' + (wrapId ? ' id="' + wrapId + '" hidden' : '') + '><label for="' + id + '">' + label + '</label><input type="' + type + '" id="' + id + '" autocomplete="' + auto + '"' + (extra || '') + '>' + (hint ? '<small>' + hint + '</small>' : '') + '</div>';
   }
   function ecChip(k, v, good) { return '<span class="ix-chip' + (good ? ' on' : '') + '"><b>' + k + '</b>' + v + '</span>'; }
   /* More building blocks (Security, Telegram and the Changelog share them): a tab header, status tiles, check rows. */
-  function tabHead(icon, title, desc) {
-    return '<div class="ix-th"><span class="ix-th-i">' + svg(icon) + '</span><div><div class="ix-th-t">' + title + '</div>' + (desc ? '<p class="ix-th-d">' + desc + '</p>' : '') + '</div></div>';
+  function tabHead(icon, title, desc) {   // (1.86.2) a part heading with one line under it, like Security's parts (the icon is the section's own, in the page title)
+    return '<div class="ix-sect">' + title + '</div>' + (desc ? '<p class="ix-sectd">' + desc + '</p>' : '');
   }
   function tile(go, icon, title, pill, cls, text) {
     return '<button type="button" class="ix-tile ' + (cls || '') + '" data-go="' + go + '"><span class="ix-tile-i">' + svg(icon) + '</span><span class="ix-tile-b"><span class="ix-tile-h"><b>' + title + '</b>' +
@@ -1969,14 +2020,6 @@
         '<p><b>Locked out completely?</b> In your hosting file manager, delete <code>site-data/core/login-approval.php</code> (the Telegram tap) or <code>site-data/core/auth.php</code> (the password and the app code), then open the site and set a new password with the setup code in <code>site-data/core/SETUP-CODE.php</code>.</p>';
     }
     /* (1.86.1) one way to open a row: a button with data-xo opens the part under its row (and reads Cancel or Close while it is open) */
-    function bindRows(box) {
-      box.querySelectorAll('[data-xo]').forEach(function (bt) {
-        var row = bt.closest('.ix-rc'), x = row && row.querySelector('.ix-rc-x'), lab = bt.textContent, pri = bt.classList.contains('pri'); if (!x) return;
-        var set = function (open) { x.hidden = !open; bt.setAttribute('aria-expanded', String(open)); bt.textContent = open ? (bt.dataset.xc || 'Cancel') : lab; bt.classList.toggle('pri', pri && !open); st.open[bt.dataset.xo] = open; };
-        set(!!st.open[bt.dataset.xo]);
-        bt.onclick = function () { set(x.hidden); if (!x.hidden) { var f = x.querySelector('input:not([type=checkbox]),button'); if (f) f.focus(); } };
-      });
-    }
     function load() {
       return Promise.all([
         fetch(ROOT + 'web/info/api.php', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
@@ -2005,11 +2048,11 @@
       act: '<button type="button" class="ix-btn" id="ix-cpo" data-xo="pw">Change Password</button>', hide: true,
       body: '<form id="ix-cp"><div class="ix-frm">' + ecField('ix-cur', 'Current Password', 'password', 'current-password') + ecField('ix-n1', 'New Password', 'password', 'new-password') + ecField('ix-n2', 'Type It Again', 'password', 'new-password') + '</div>' +
         '<div class="ix-fact"><div class="ix-meterw" id="ix-pwm"><div class="ix-meter"><i></i></div><small></small></div><button class="ix-btn pri">Change Password</button></div><p class="ix-err" id="ix-cpe"></p></form>' });
-    bindRows(body('pw'));
+    bindRows(body('pw'), st.open);
     /* Locked Out? is the last row of Login: what to do without your phone, without Telegram, or with no way in */
     body('lo').innerHTML = rowCard({ cls: 'ix-quiet', ic: ICON.info, title: 'Locked Out?', desc: 'What to do without your phone, without Telegram, or with no way in at all.',
       act: '<button type="button" class="ix-btn" data-xo="lo" data-xc="Close">Show</button>', hide: true, body: '<div class="ix-lockt"></div>' });
-    bindRows(body('lo'));
+    bindRows(body('lo'), st.open);
     p.querySelector('#ix-n1').oninput = function () {
       var r = pwScore(this.value), m = p.querySelector('#ix-pwm'), bar = m.querySelector('i');
       m.classList.toggle('on', !!this.value); bar.style.width = this.value ? r.pct + '%' : '0'; bar.className = r.cls; m.querySelector('small').textContent = this.value ? r.label : '';
@@ -2047,7 +2090,7 @@
       b.innerHTML = rowCard({ ic: ICON.device, title: 'Passkeys', desc: n + (can ? 'Log in with your fingerprint, face or PIN instead of the password. A passkey skips the second step.' : 'Passkeys need HTTPS and a browser that supports them.'),
         act: can || keys.length ? '<button type="button" class="ix-btn" id="ix-pko" data-xo="pk" data-xc="Close">' + (keys.length ? 'Manage' : 'Add a Passkey') + '</button>' : '', hide: true,
         body: list + (can ? '<div id="ix-pkst"></div><p class="ix-err" id="ix-pke"></p>' : keys.length ? '<p class="ix-note">You can still remove the ones you have: type your website password below.</p><div class="ix-frm">' + ecField('ix-pkw', 'Website Password', 'password', 'current-password') + '</div><p class="ix-err" id="ix-pke"></p>' : '') });
-      bindRows(b);
+      bindRows(b, st.open);
       var err = function (t) { var e = b.querySelector('#ix-pke'); if (e) e.textContent = t; }, val = function (id) { var x = b.querySelector(id); return x ? x.value : ''; };
       /* (1.69.0) Add a Passkey is a Stepper: Name -> Your Device (the last button, #ix-pkadd, asks the device). A wrong password goes back. */
       var pkHost = b.querySelector('#ix-pkst');
@@ -2197,7 +2240,7 @@
               fd('ix-eold', 'Earlier Passphrase', 'off', 'The one your existing locked tabs use now.', 'ix-eoldw') +
               '<div class="ix-fact"><p class="ix-err" id="ix-ee"></p><button type="button" data-hold class="ix-btn danger" id="ix-erm">Remove Passphrase</button></div>' }) + '</form>';
       }
-      b.innerHTML = html; bindRows(b);
+      b.innerHTML = html; bindRows(b, st.open);
       var er = b.querySelector('#ix-ee'), val = function (id) { var x = b.querySelector(id); return x ? x.value : ''; };
       var run = function (btn, msg, work, ok) {
         btn.disabled = true; er.textContent = msg;
@@ -2323,7 +2366,7 @@
           rowCard({ cls: 'ix-quiet', ic: ICON.info, title: 'Recent Activity', desc: ev.length ? 'Logins, wrong passwords and security changes: the last ' + Math.min(ev.length, 20) + '.' : 'Logins, wrong passwords and security changes appear here.',
             act: (t.length > 1 ? '<button type="button" class="ix-btn danger" data-untrust="-1">Stop Trusting All</button>' : '') + (ev.length ? '<button type="button" class="ix-btn" data-xo="act" data-xc="Close">Show</button>' : ''), hide: true,
             body: '<div id="ix-act"><div class="ix-checks">' + ev.slice(0, 20).join('') + '</div></div>' });
-        bindRows(b);
+        bindRows(b, st.open);
         b.querySelector('#ix-lo').onclick = function () { api('logoutall', {}).then(function (k) { if (k.ok) { S.csrf = k.csrf; toast('Every other device is logged out.'); drawDevices(); } else toast(k.error); }); };
         b.querySelectorAll('[data-rev]').forEach(function (x) { x.onclick = function () {
           x.disabled = true; api('session_revoke', { id: x.dataset.rev }).then(function (k) { toast(k.ok ? 'That device is logged out.' : (k.error || 'Could not log it out.')); drawDevices(); }); }; });

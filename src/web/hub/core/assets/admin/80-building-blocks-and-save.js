@@ -34,13 +34,23 @@
     return '<div class="ix-rc' + (o.cls ? ' ' + o.cls : '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + '><span class="ix-rc-i"' + (o.color ? ' style="background:' + o.color + ';color:#fff"' : '') + '>' + svg(o.ic) + '</span><div class="ix-rc-t"><b>' + o.title + '</b>' + (o.desc ? '<small>' + o.desc + '</small>' : '') + '</div>' +
       (o.act ? '<div class="ix-rc-a">' + o.act + '</div>' : '') + (o.body ? '<div class="ix-rc-x"' + (o.hide ? ' hidden' : '') + '>' + o.body + '</div>' : '') + '</div>';
   }
+  /* (1.86.1) a row's button with data-xo="key" (data-xc: its label while open, Cancel if not given) opens the row's .ix-rc-x under it;
+     open[key] remembers it across redraws. Security and Updates use it. */
+  function bindRows(box, open) {
+    box.querySelectorAll('[data-xo]').forEach(function (bt) {
+      var row = bt.closest('.ix-rc'), x = row && row.querySelector('.ix-rc-x'), lab = bt.textContent, pri = bt.classList.contains('pri'); if (!x) return;
+      var set = function (on) { x.hidden = !on; bt.setAttribute('aria-expanded', String(on)); bt.textContent = on ? (bt.dataset.xc || 'Cancel') : lab; bt.classList.toggle('pri', pri && !on); open[bt.dataset.xo] = on; };
+      set(!!open[bt.dataset.xo]);
+      bt.onclick = function () { set(x.hidden); if (!x.hidden) { var f = x.querySelector('input:not([type=checkbox]),button'); if (f) f.focus(); } };
+    });
+  }
   function ecField(id, label, type, auto, hint, wrapId, extra) {
     return '<div class="ix-fd"' + (wrapId ? ' id="' + wrapId + '" hidden' : '') + '><label for="' + id + '">' + label + '</label><input type="' + type + '" id="' + id + '" autocomplete="' + auto + '"' + (extra || '') + '>' + (hint ? '<small>' + hint + '</small>' : '') + '</div>';
   }
   function ecChip(k, v, good) { return '<span class="ix-chip' + (good ? ' on' : '') + '"><b>' + k + '</b>' + v + '</span>'; }
   /* More building blocks (Security, Telegram and the Changelog share them): a tab header, status tiles, check rows. */
-  function tabHead(icon, title, desc) {
-    return '<div class="ix-th"><span class="ix-th-i">' + svg(icon) + '</span><div><div class="ix-th-t">' + title + '</div>' + (desc ? '<p class="ix-th-d">' + desc + '</p>' : '') + '</div></div>';
+  function tabHead(icon, title, desc) {   // (1.86.2) a part heading with one line under it, like Security's parts (the icon is the section's own, in the page title)
+    return '<div class="ix-sect">' + title + '</div>' + (desc ? '<p class="ix-sectd">' + desc + '</p>' : '');
   }
   function tile(go, icon, title, pill, cls, text) {
     return '<button type="button" class="ix-tile ' + (cls || '') + '" data-go="' + go + '"><span class="ix-tile-i">' + svg(icon) + '</span><span class="ix-tile-b"><span class="ix-tile-h"><b>' + title + '</b>' +

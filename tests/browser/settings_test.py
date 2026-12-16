@@ -45,8 +45,8 @@ try:
         pg = ctx.new_page(); errs = []; page_errors(pg, errs)
         why = browser_login(pg, s.base); check('S3 logged in', not why, why)
 
-        pg.goto(s.base + '/web/settings/#updates'); wait_js(pg, "!!document.querySelector('.ix-card a[href^=\"https://github.com/\"]')", 20000)
-        a = pg.locator('.ix-card a[href^="https://github.com/"]').first
+        pg.goto(s.base + '/web/settings/#updates'); wait_js(pg, "!!document.querySelector('[data-body=gh] a[href^=\"https://github.com/\"]')", 20000)
+        a = pg.locator('[data-body=gh] a[href^="https://github.com/"]').first
         check('S4 Settings > Updates > Update From GitHub links to the project on GitHub (in a new tab, safely)', a.get_attribute('href') == 'https://github.com/Jackpison/Homebase-Hub' and a.get_attribute('target') == '_blank' and 'noopener' in a.get_attribute('rel'), a.get_attribute('href'))
 
         h2x = "(document.querySelector('#ix-pane .ix-ph h2') || {}).textContent"

@@ -104,7 +104,8 @@
     bindOff(p);
     // (1.82.1) the first-use tips: bring them all back, or turn them off
     p.insertAdjacentHTML('beforeend', '<div class="ix-sect">Help and Tips</div>');
-    var tp = document.createElement('div'); tp.className = 'ix-rcl';
+    var hw = document.createElement('div'); hw.className = 'ix-rcl'; p.appendChild(hw);   // (1.86.2) Help and Tips is one box of rows
+    var tp = document.createElement('div');
     var tipRow = function () {
       var off = K.tips.isOff();
       tp.innerHTML = rowCard({ ic: ICON.bell, title: 'First-Use Tips', desc: off ? 'Tips are off. Turn them on and they show again, one at a time, as you visit each page.' : 'A short note next to a feature the first time you see it, one per visit. Open a page below and press Show Tips to see its notes again.',
@@ -113,9 +114,9 @@
       a.onclick = function () { K.tips.reset(); toast(off ? 'Tips are on.' : 'The tips will show again, one at a time.'); tipRow(); };
       if (o) o.onclick = function () { K.tips.setOff(true); toast('Tips are off.'); tipRow(); };
     };
-    tipRow(); p.appendChild(tp);
+    tipRow(); hw.appendChild(tp);
     // (1.82.5) hover hints: a short sentence with a pointer when you point at a setting or a button; on or off, and how fast
-    var hp = document.createElement('div'); hp.className = 'ix-rcl';
+    var hp = document.createElement('div');
     var hintRow = function () {
       var on = K.hints.isOn(), d = K.hints.delay();
       hp.innerHTML = rowCard({ ic: ICON.info, title: 'Hover Hints', desc: on ? 'A short sentence appears when you point at a setting or a button and wait a moment. Computers only.' : 'Hints are off. Turn them on to see a short sentence when you point at a setting or a button.',
@@ -125,9 +126,9 @@
       var sel = hp.querySelector('#ix-hintdelay');
       if (sel) { sel.value = d; sel.onchange = function () { K.hints.setDelay(sel.value); toast('Hints appear ' + sel.value.toLowerCase() + '.'); }; }
     };
-    hintRow(); p.appendChild(hp);
+    hintRow(); hw.appendChild(hp);
     // (1.77.2) Install on Your Phone, Keyboard Shortcuts and Offline Reading moved here from Start Here: they are help about the site, not setup
-    var hb = document.createElement('div'); hb.className = 'ix-help'; p.appendChild(hb); helpCards(hb);
+    var hb = document.createElement('div'); hb.className = 'ix-help'; hw.appendChild(hb); helpCards(hb);
     // (1.77.2) the notes that used to be a tab of What's New (how updating works and a few things worth knowing), as the same row cards
     var nb = document.createElement('div'); p.appendChild(nb);
     clLoad().then(function (cl) {

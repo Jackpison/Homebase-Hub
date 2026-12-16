@@ -312,7 +312,7 @@
     if (!pc || !pc.querySelector(':scope > h3')) return;
     var groups = [], cur = null;
     [].slice.call(pc.children).forEach(function (k) {
-      if (k.tagName === 'H3') { cur = { h: k, body: [] }; groups.push(cur); } else if (cur) cur.body.push(k);
+      if (k.tagName === 'H3') { cur = { h: k, body: [] }; groups.push(cur); } else if (k.classList.contains('ix-sect')) cur = null; else if (cur) cur.body.push(k);   // a part heading ends the card before it
     });
     groups.forEach(function (g) {
       var title = g.h.textContent, sec = document.createElement('section'); sec.className = 'ix-ec ix-auto';
@@ -336,11 +336,26 @@
     var units = segs.length + tg + (btnOnly ? (rest.length <= 2 ? 1 : 99) : fields.length + rest.filter(function (e) { return e.tagName === 'BUTTON'; }).length);
     if (units === 1 && segBtns.length <= 4 && tg === 0) sec.classList.add('ix-row1');
   }
+  /* (1.86.2) the Security pattern everywhere it fits: each run of cards (between two part headings) becomes one box of rows, with a line
+     between them instead of a frame round each. Inside tabs too. The cards are only moved, so everything keeps working. */
+  var BOXIFY = { general: 1, features: 1, telegram: 1, logs: 1, logsign: 1, logerr: 1 };
+  function boxify(root) {
+    if (!root) return;
+    [root].concat([].slice.call(root.querySelectorAll(':scope > .ix-tpane, :scope > .ix-tpane > .ix-accb'))).forEach(function (c) {
+      var run = [], flush = function () {
+        if (run.length) { var b = document.createElement('div'); b.className = 'ix-autob ix-secb ix-boxed'; c.insertBefore(b, run[0]); run.forEach(function (k) { b.appendChild(k); }); }
+        run = [];
+      };
+      [].slice.call(c.children).forEach(function (k) { if (k.matches('.ix-ec, .ix-rc')) run.push(k); else flush(); });
+      flush();
+    });
+  }
   function mountPane(sub) {
     var draw = PANE_FN.get(sub); if (typeof draw !== 'function') { sub = 'general'; draw = PANE_FN.get(sub); }   // only a pane of ours runs, whatever the address says
     var pc = $('#ix-pc'); if (tabObs) { tabObs.disconnect(); tabObs = null; }
-    if (TABBED[sub] || CARDIFY[sub]) { tabObs = new MutationObserver(function () { if (TABBED[sub]) tabify(pc, sub); if (CARDIFY[sub]) cardify(pc); }); tabObs.observe(pc, { childList: true }); }
-    draw(pc); if (TABBED[sub]) tabify(pc, sub); if (CARDIFY[sub]) cardify(pc);
+    var box = BOXIFY[sub] || /^ft-/.test(sub);
+    if (TABBED[sub] || CARDIFY[sub] || box) { tabObs = new MutationObserver(function () { if (TABBED[sub]) tabify(pc, sub); if (CARDIFY[sub]) cardify(pc); if (box) boxify(pc); }); tabObs.observe(pc, { childList: true }); }
+    draw(pc); if (TABBED[sub]) tabify(pc, sub); if (CARDIFY[sub]) cardify(pc); if (box) boxify(pc);
   }
   function slug(t) { return String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
   function tabify(pc, sub) {
