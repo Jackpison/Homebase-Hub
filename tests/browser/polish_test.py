@@ -471,7 +471,8 @@ try:
         with mp.context.expect_page(timeout=20000) as np2:
             mp.keyboard.press('Enter')
         until(lambda: np2.value.url not in ('', 'about:blank'), 10000)   # WebKit reports an empty address until the new tab has started loading
-        srch = np2.value.url; np2.value.close()
+        # (1.86.14) on a busy WebKit the address can stay empty longer still: then the new tab's own request to the search engine is the proof
+        srch = np2.value.url if np2.value.url not in ('', 'about:blank') else next((u for u in asked if 'q=homebase' in u), ''); np2.value.close()
         # Most Used Links: the links with visits, never an invented one
         mp.click('#wDock [data-w=most]'); mp.wait_for_selector('#wBody .wlist, #wBody .wmsg', timeout=8000)
         mu = mp.evaluate("document.querySelector('#wBody').textContent.trim().length > 0")

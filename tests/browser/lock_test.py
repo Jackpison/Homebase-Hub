@@ -2,7 +2,7 @@
 """Cards locked with the passphrase (1.61.0), in a real browser: the offer to lock, one press, what the server is left holding, reopening, adding a
 card, a browser that has not unlocked, the CSV export of locked cards, and Remove Passphrase turning them back into plain cards.
     python3 tests/browser/lock_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8977)"""
-import csv, glob, json, os, re, subprocess, sys, tempfile
+import csv, glob, json, os, re, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import SEED, PW, hold, page_errors
 from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_set_passphrase, browser_unlock, CSP_REPORTER
@@ -121,10 +121,13 @@ try:
 
         # ---- Remove Passphrase turns the cards back into plain cards ----
         pg.goto(s.base + '/web/settings/#security/encryption'); wait_js(pg, "!!document.querySelector('#ix-erm')", 20000); pg.evaluate("(k => { const b = document.querySelector('[data-xo=' + k + ']'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); })('rm')");   # (1.86.1) the Remove Encryption row opens in place
-        pg.fill('#ix-ecur', PP); pg.fill('#ix-epw', PW); hold(pg, '#ix-erm')
-        until(lambda: s.get('sv_get').get('pp') is False, 40000)
+        wait_js(pg, "!!document.querySelector('#ix-erm') && !document.querySelector('#ix-erm').closest('[hidden]')", 20000)
+        pg.fill('#ix-ecur', PP); pg.fill('#ix-epw', PW); t0 = time.time(); hold(pg, '#ix-erm')
+        # (1.86.14) Firefox on CI is slow at this (every card and preset is decrypted in the browser): wait for the server or a message, not a guess
+        until(lambda: s.get('sv_get').get('pp') is False or pg.evaluate("((document.getElementById('ix-ee') || {}).textContent || '').replace('Decrypting…', '')") > '', 120000, 300)
+        rmsg = pg.evaluate("[(document.getElementById('ix-ee') || {}).textContent || '', (document.getElementById('ix-erm') || {}).textContent || '(gone)']"); rsec = round(time.time() - t0)
         sv = s.get('sv_get'); d = cards_doc(s)
-        check('L20 removing the passphrase turns the locked cards back into plain cards (all of them, with the one added)', sv.get('pp') is False and 'enc' not in d and any(c.get('name') == 'Vault Gold' for c in d.get('cards', [])) and len(d['cards']) == len(names) + 1, (sv, list(d.keys())))
+        check('L20 removing the passphrase turns the locked cards back into plain cards (all of them, with the one added)', sv.get('pp') is False and 'enc' not in d and any(c.get('name') == 'Vault Gold' for c in d.get('cards', [])) and len(d['cards']) == len(names) + 1, (sv, list(d.keys()), rmsg, '%d s' % rsec))
         raw_, doc_ = presets_file(); plain_names = sorted(x.get('name', '') for l in doc_['kinds'].values() for x in l)
         check('P9 ...and the presets turn back into plain presets, with the renamed one', not doc_.get('locked') and plain_names == ['Navy Code', 'Plain One'] and 'enc1:' not in raw_, (plain_names, raw_[:200]))
         check('L21 no page error and no blocked request', not errs, errs)
