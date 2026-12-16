@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.10 | Appearance › Look, Colors and Glass use the same rows as Security; the next tabs of the row merge |
 | 1.86.9 | Settings › General uses the same rows as Security; the first tab of the row merge |
 | 1.86.8 | Settings and every window share one row spacing; Density now changes Security, Updates and Health too |
 | 1.86.7 | Home Settings comes from the same shared builder as every page |
@@ -220,6 +221,16 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.10
+
+### Look, Colors and Glass, Same Rows as Security
+
+- Settings › Appearance › Look, Colors and Glass are now built with the same rows as General, Security, Updates and Health. A change to how a row looks reaches them all at once. They look almost the same as before.
+- On a phone, a choice like Theme (Follow Device, Dark, Light) now fills the width of its row again, and so does Second Step on Security.
+- Spacing (Look › Shape, Spacing and Motion) changes the switches inside these rows too.
 
 ---
 
