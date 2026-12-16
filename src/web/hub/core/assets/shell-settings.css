@@ -143,6 +143,7 @@
 #ix-page .ix-cgrp{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;max-width:none;margin-top:8px}
 #ix-page .ix-rc-x>.ix-cgrp{margin-top:0}
 #ix-page .ix-rc-x>:first-child{margin-top:0}
+#ix-page .ix-rc-x>.ix-srow:first-child{margin-top:2px}
 #ix-page .ix-rc .ix-tg:first-child{padding-top:0}
 #ix-page .ix-rc .ix-tg:last-child{border-bottom:0;padding-bottom:0}
 #ix-page .ix-rc-x>.ix-tg{padding:13px 0}
@@ -829,10 +830,7 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-lab:not(:first-child){margin-left:14px}
 @media (max-width:760px){#ix-page .ix-fdgrid{grid-template-columns:1fr}}
 #ix-page .ix-cltp{display:contents}#ix-page .ix-cltp[hidden]{display:none}
-#ix-page #ix-cloud:not(.open) .ix-ec-b{display:none}
-#ix-page #ix-cloud .ix-ec-t{width:100%}
-#ix-page #ix-cloud .ix-clx{margin-left:auto;font-size:13px;padding:5px 14px}
-#ix-page #ix-cloud .ix-ec-h>div{flex:1;min-width:0}
+#ix-page #ix-cloud:not(.open) .ix-rc-x{display:none}
 #ix-page .ix-clsum{display:grid;grid-template-columns:max-content 1fr;gap:4px 18px;margin:0 0 12px}
 #ix-page .ix-clsum dt{color:var(--ix-mu)}#ix-page .ix-clsum dd{margin:0;overflow-wrap:anywhere}
 #ix-page #ix-clform[hidden]{display:none}   /* Cloud Backup: the fields of the kind of cloud that is chosen (1.79.5) */
@@ -888,8 +886,7 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-lgt b{display:block;font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
 #ix-page .ix-lgt small{color:var(--ix-mu);font-size:12.5px}
 
-#ix-page .ix-frel{margin-top:18px;border:1px solid var(--ix-line);border-radius:18px;background:var(--ix-s1);padding:14px 18px}
-#ix-page .ix-frel h3{margin:0;font-size:15px}#ix-page .ix-frel p{margin:2px 0 10px;color:var(--ix-mu2)}
+#ix-page .ix-autob.ix-frel{margin-top:18px}
 #ix-page .ix-rc a.ix-btn{text-decoration:none}
 /* (1.78.0) compact forms: the fields sit side by side (up to 340 px each), the message and the button share one row under them, and a short step-by-step
    (Add a Passkey) puts its button beside the fields instead of far below them */
@@ -952,20 +949,10 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-lgk.bad{background:color-mix(in srgb,var(--ix-bad,#e5484d) 18%,transparent);color:var(--ix-bad,#ff8a8f)}
 @media (max-width:760px){#ix-page .ix-lgr{grid-template-columns:auto 1fr auto}#ix-page .ix-lgm{grid-column:2 / 4;grid-row:2;left:0;align-items:flex-start;text-align:left}#ix-page .ix-lgk{grid-column:3;grid-row:1}}
 
-/* (1.79.7) A card with one control is a slim row: the text on the left, the control on the right. Under 640 px it stacks again. */
-#ix-page .ix-ec.ix-row1{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 24px;padding:12px 18px;margin-bottom:10px}
-#ix-page .ix-ec.ix-row1 .ix-ec-i{width:36px;height:36px;border-radius:11px}
-#ix-page .ix-ec.ix-row1 .ix-ec-i svg{width:19px;height:19px}
-#ix-page .ix-ec.ix-row1 .ix-ec-t{font-size:16px}
-#ix-page .ix-ec.ix-row1>.ix-ec-b{margin:0;padding:0;border:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
-#ix-page .ix-ec.ix-row1 .ix-ec-b>*{margin:0}
-#ix-page .ix-ec.ix-row1 .ix-ec-b input[type=text]{width:min(280px,100%)}
-#ix-page .ix-ec.ix-row1 .ix-ec-b select{width:min(340px,100%)}   /* (1.84.1) 60 px wider: the styled list puts its arrow inside the box */
-#ix-page .ix-ec.ix-row1 .ix-ec-b .ix-row{margin:0;flex-wrap:nowrap}
-#ix-page .ix-ec.ix-row1 .ix-logoprev{width:36px;height:36px;border-radius:10px}
-@media (max-width:640px){#ix-page .ix-ec.ix-row1{grid-template-columns:minmax(0,1fr)}#ix-page .ix-ec.ix-row1>.ix-ec-b{justify-content:flex-start}#ix-page .ix-ec.ix-row1 .ix-ec-b input[type=text],#ix-page .ix-ec.ix-row1 .ix-ec-b select{width:100%}#ix-page .ix-ec.ix-row1 .ix-ec-b .ix-row{flex-wrap:wrap}}
 
-#ix-page .ix-ec.ix-row1 .ix-sub{display:block;margin-top:2px;font-size:12.5px;color:var(--ix-mu2)}
+#ix-page .ix-help>.ix-rc+.ix-rc{border-top:1px solid var(--ix-line)}
+#ix-page .ix-rc-x>.ix-how{margin-bottom:0}
+#ix-page .ix-rc-t .ix-sub{display:block;margin-top:2px;font-size:12.5px;color:var(--ix-mu2)}
 
 /* (1.79.8) Bookmarks for Other Browsers: the download button on the left, the Include Private Tabs switch beside it. Stacks on a phone. */
 #ix-page .ix-bmrow{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;flex-wrap:wrap}
@@ -1029,21 +1016,12 @@ html body #ix-page .ix-autob :is(.ix-ec,.ix-rc){padding:var(--ix-row-py) var(--i
 #ix-page .ix-lgbtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
 #ix-page .ix-lgbtns .ix-btn,#ix-page .ix-lgbtns select{height:38px}
 /* (1.84.12) Features > Help and Tips: Install, Keyboard Shortcuts and Offline Reading look like the row cards around them (a plain icon tile, the same size, padding and title) */
-#ix-page .ix-help .ix-ec{border-radius:16px;padding:16px 18px;margin:0 0 10px}
-#ix-page .ix-help .ix-ec .ix-ec-i{width:44px;height:44px;border-radius:12px;background:var(--ix-s2);color:var(--ix-tx);box-shadow:none}
-#ix-page .ix-help .ix-ec .ix-ec-i svg{width:22px;height:22px;stroke:currentColor;filter:none}
-#ix-page .ix-help .ix-ec .ix-ec-t{font-size:15.5px}
-#ix-page .ix-help .ix-ec .ix-ec-d{font-size:13.5px}
 
 /* (1.84.14) Backup & Restore in the same plain pattern: a section's one line under its heading, one Choose What to Include (the button) */
 #ix-page .ix-sectd{margin:-4px 0 12px;font-size:13px;line-height:1.5;color:var(--ix-mu);max-width:var(--ix-cw)}
 #ix-page .ix-sectd code{font-size:12px}
 #ix-page #ix-choose>summary{display:none}
 #ix-page #ix-choose[open]{margin-top:-4px}
-#ix-page .ix-autob #ix-cloud .ix-ec{padding:12px 18px}
-#ix-page .ix-autob #ix-cloud .ix-ec-i{width:36px;height:36px;border-radius:11px}
-#ix-page .ix-autob #ix-cloud .ix-ec-i svg{width:19px;height:19px}
-#ix-page .ix-autob #ix-cloud .ix-ec-t{font-size:16px}
 #ix-page .ix-autob #ix-cloud .ix-clx{font-size:14px;padding:8px 16px}
 /* (1.86.0) Security in three parts: two chips for where things stand, the Login rows in one box, a quiet Locked Out? note */
 #ix-page .ix-secw{margin:0 0 12px}

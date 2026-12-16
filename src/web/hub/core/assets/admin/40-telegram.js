@@ -54,7 +54,7 @@
             var row = function (num, done, title, state, desc, body) {
               return '<div class="ix-srow' + (done ? ' done' : '') + '"><div class="ix-srow-h"><span class="ix-srow-n">' + (done ? '✓' : num) + '</span><div><div class="ix-srow-t">' + title + state + '</div><div class="ix-srow-d">' + desc + '</div></div></div><div class="ix-srow-b">' + body + '</div></div>';
             };
-            return ecCard('', ICON.gear, 'Set Up Your Bot', 'Two short steps: create a bot, then connect your chat and send a test.',
+            return rowCard({ ic: ICON.gear, title: 'Set Up Your Bot', desc: 'Two short steps: create a bot, then connect your chat and send a test.', body:
               row(1, d1, 'Create Your Bot', pill(d1, !d1), d1 ? 'Token saved (' + esc(n.tokenHint || 'hidden') + '). Paste a new one to replace it.' :
                 'In Telegram, open <b>@BotFather</b>, send <code>/newbot</code> and answer its questions. It gives you a <b>token</b>, a long line of letters and numbers. Paste it here.',
                 '<div class="ix-fact ix-fbot"><div class="ix-fd ix-fdw"><label for="nt-tok">Bot Token</label><input type="password" id="nt-tok" autocomplete="off" spellcheck="false" placeholder="' + esc(n.tokenHint || '123456789:AAE…') + '"></div>' +
@@ -66,7 +66,7 @@
                   '<button type="button" class="ix-btn' + (d3 && !tested ? ' pri' : '') + '" id="nt-test"' + (ready ? '' : ' disabled') + '>' + (tested ? 'Send Another Test' : 'Send Test') + '</button>' +
                   (tested && d4 ? '<button type="button" class="ix-btn pri" data-go="msg">Choose What to Hear About</button>' : '') + '</div>' +
                   (chats && chats.length > 1 ? '<div class="ix-row" style="margin-top:10px">' + chats.map(function (c) { return '<button type="button" class="ix-btn" data-chat="' + esc(c.id) + '" data-name="' + esc(c.name) + '">Use ' + esc(c.name || c.id) + '</button>'; }).join('') + '</div>' : '') +
-                  (tested && d4 ? '<p class="ix-note"><span class="ix-ok">✓</span> <b>Test message sent.</b> It should be in Telegram now.</p>' : d3 ? '<p class="ix-note">You get a message from your bot within a second. Then open the <b>Messages</b> tab to choose what you want to hear about.</p>' : ''))) +
+                  (tested && d4 ? '<p class="ix-note"><span class="ix-ok">✓</span> <b>Test message sent.</b> It should be in Telegram now.</p>' : d3 ? '<p class="ix-note">You get a message from your bot within a second. Then open the <b>Messages</b> tab to choose what you want to hear about.</p>' : '')) }) +
               '<div class="ix-rcl">' + rowCard({ ic: ICON.clock, title: 'Keep It on Schedule', desc: 'Messages go out on time only if your host runs a small job every 10 minutes (a cron job).',
                 act: '<button type="button" class="ix-btn" id="nt-schb" aria-expanded="false">Show the Command</button>', hide: true, id: 'nt-sch',
                 body: '<p>In your hosting panel (cPanel › Cron Jobs), add this to run <b>every 10 minutes</b>:</p>' +
@@ -79,18 +79,18 @@
 
         acc('msg', 'Messages', !ready ? 'Finish Setup first, then choose what you want to hear about.' : n.on ? 'A daily message at ' + hourLabel(n.hour) + ', plus the alerts you pick below.' : 'Daily messages are off.',
           tabHead(ICON.bell, 'Messages', 'Choose what your bot tells you, and when.') +
-          ecCard(n.on && ready ? 'good' : '', ICON.bell, 'Messages', 'The main switch. Messages go to the chat connected in Setup.', toggle('on', 'Messages On', ready ? 'Turn everything below on or off at once.' : 'Set up the bot and chat first.', n.on, !ready)) +
-          ecCard('', ICON.check, 'Tasks', 'Reminders about the tasks in your Tasks page.',
+          rowCard({ ic: ICON.bell, color: n.on && ready ? '#22c55e' : '', title: 'Messages', desc: 'The main switch. Messages go to the chat connected in Setup.', body: toggle('on', 'Messages On', ready ? 'Turn everything below on or off at once.' : 'Set up the bot and chat first.', n.on, !ready) }) +
+          rowCard({ ic: ICON.check, title: 'Tasks', desc: 'Reminders about the tasks in your Tasks page.', body:
             toggle('tasks', 'Daily Digest', 'Overdue tasks, tasks due today, and tasks inside their "Remind Me" window.', n.tasks) +
-            toggle('timed', 'Due Now', 'Tasks with a time get a message when that time passes.', n.timed)) +
-          ecCard('', ICON.shield, 'Site Alerts', 'News about the site itself.',
+            toggle('timed', 'Due Now', 'Tasks with a time get a message when that time passes.', n.timed) }) +
+          rowCard({ ic: ICON.shield, title: 'Site Alerts', desc: 'News about the site itself.', body:
             toggle('backup', 'Backup Reminder', 'Once a day while a backup is due.', n.backup) +
             toggle('login', 'Login Alerts', 'Straight away: logins, paused logins, password and two-step changes, restores.', n.login) +
-            toggle('secsum', 'Daily Security Summary', 'Once a day, only after a day with wrong passwords: how many, and from which addresses.', n.secsum)) +
-          ecCard('ix-row1', ICON.clock, 'Delivery Time', 'When the daily message goes out, in ' + esc(String(n.tz).replace(/_/g, ' ')) + ' time.<span class="ix-sub">Last checked: ' + (n.lastRun ? when(n.lastRun) : 'never') + '. Last message: ' + (n.lastSent ? when(n.lastSent) : 'none yet') + '.' + (n.lastError ? ' <span class="ix-err">Last problem: ' + esc(n.lastError) + '</span>' : '') + '</span>',
-            '<select id="nt-hour" class="ix-sel">' + Array.apply(null, Array(24)).map(function (x, h) { return '<option value="' + h + '"' + (n.hour === h ? ' selected' : '') + '>' + hourLabel(h) + '</option>'; }).join('') + '</select>' +
-            '<button type="button" class="ix-btn" id="nt-now"' + (ready ? '' : ' disabled') + '>Send Now</button>') +
-          ecCard('ix-row1', ICON.send, 'Send Today\'s Tasks', 'The daily list, sent to your chat right now.', '<button type="button" class="ix-btn pri" id="nt-today"' + (ready ? '' : ' disabled') + '>Send Today\'s Tasks Now</button>')) +
+            toggle('secsum', 'Daily Security Summary', 'Once a day, only after a day with wrong passwords: how many, and from which addresses.', n.secsum) }) +
+          rowCard({ ic: ICON.clock, title: 'Delivery Time', desc: 'When the daily message goes out, in ' + esc(String(n.tz).replace(/_/g, ' ')) + ' time.<span class="ix-sub">Last checked: ' + (n.lastRun ? when(n.lastRun) : 'never') + '. Last message: ' + (n.lastSent ? when(n.lastSent) : 'none yet') + '.' + (n.lastError ? ' <span class="ix-err">Last problem: ' + esc(n.lastError) + '</span>' : '') + '</span>',
+            act: '<select id="nt-hour" class="ix-sel">' + Array.apply(null, Array(24)).map(function (x, h) { return '<option value="' + h + '"' + (n.hour === h ? ' selected' : '') + '>' + hourLabel(h) + '</option>'; }).join('') + '</select>' +
+            '<button type="button" class="ix-btn" id="nt-now"' + (ready ? '' : ' disabled') + '>Send Now</button>' }) +
+          rowCard({ ic: ICON.send, title: 'Send Today\'s Tasks', desc: 'The daily list, sent to your chat right now.', act: '<button type="button" class="ix-btn pri" id="nt-today"' + (ready ? '' : ' disabled') + '>Send Today\'s Tasks Now</button>' })) +
 
         acc('two', 'Instant Replies', (n.hook ? 'On: the bot answers your commands within a second.' : 'Off: the bot answers within a few minutes.') + ' It understands 8 commands.',
           '<div class="ix-rcl">' + rowCard({ ic: ICON.pulse, color: n.hook ? '#22c55e' : '', title: 'Instant Replies', desc: (n.hook ? 'On: the bot answers within a second.' : 'Off: the bot answers within a few minutes.') +

@@ -160,7 +160,7 @@
     var sum = set ? '<dl class="ix-clsum">' + kv('Send To', s3 ? 'S3 Bucket' : 'WebDAV') + kv('Address', host) + (s3 ? kv('Bucket', (c.bucket || '') + (c.region ? ' (' + c.region + ')' : '')) : '') + kv('Folder', c.dir || '') + kv('Copy', evLabel + ', keep ' + c.keep + ' copies') + kv('Schedule', c.on ? 'On' : 'Off') + '</dl>' : '';
     var status = c.error ? '<p class="ix-note"><span class="ix-err">Last problem: ' + esc(c.error) + '</span></p>'
       : c.last ? '<p class="ix-note">Last copy: ' + esc(when(c.last)) + ' · ' + esc(c.lastName) + ' (' + Math.max(1, Math.round(c.lastSize / 1024)) + ' KB).' + (c.note ? ' ' + esc(c.note) : '') + '</p>' : '<p class="ix-note">No copy sent yet.</p>';
-    return '<div id="ix-cloud"' + (clOpen ? ' class="open"' : '') + '>' + ecCard(c.on ? 'good' : '', ICON.box, 'Cloud Backup', esc(line),
+    return '<div id="ix-cloud"' + (clOpen ? ' class="open"' : '') + '>' + rowCard({ ic: ICON.box, color: c.on ? '#22c55e' : '', title: 'Cloud Backup', desc: esc(line), body:
       '<p class="ix-note">An encrypted copy of the whole site, sent to a WebDAV folder (Nextcloud, ownCloud, Synology, a Storage Box) or to an S3 bucket (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO). ' +
       'It is always locked with your ' + (enc.mode === 'login' ? 'website password' : 'encryption passphrase') + ', and the password or keys for the cloud stay on your server.' +
       (c.encReady ? '' : ' <b>Set an encryption passphrase first</b> (Settings › Security): without one, nothing is sent.') + '</p>' + sum +
@@ -184,7 +184,7 @@
       status +
       '<div class="ix-row">' + (set ? '<button type="button" class="ix-btn" id="ix-cledit" aria-expanded="false">Edit</button>' : '') + '<button type="button" class="ix-btn" id="ix-cltest">Test Connection</button><button type="button" class="ix-btn" id="ix-clnow">' + svg(ICON.box) + 'Back Up Now</button><button type="button" class="ix-btn" id="ix-clrestore">Restore From Cloud</button>' + (set ? '<button type="button" data-hold class="ix-btn danger" id="ix-clclear" title="Hold to disconnect">Hold to Disconnect</button>' : '') + '</div>' +
       '<p class="ix-note" id="ix-clmsg" aria-live="polite"></p><div id="ix-cllist"></div>',
-      '<button type="button" class="ix-btn ix-clx" id="ix-clexp" aria-expanded="' + (clOpen ? 'true' : 'false') + '" aria-controls="ix-cloud">' + (clOpen ? 'Close' : set ? 'Details' : 'Set Up') + '</button>') + '</div>';
+      act: '<button type="button" class="ix-btn ix-clx" id="ix-clexp" aria-expanded="' + (clOpen ? 'true' : 'false') + '" aria-controls="ix-cloud">' + (clOpen ? 'Close' : set ? 'Details' : 'Set Up') + '</button>' }) + '</div>';
   }
   function wireCloud(p, c) {
     var box = p.querySelector('#ix-cloud'); if (!box) return;
@@ -281,17 +281,17 @@
               (tabs ? '<button type="button" class="ix-linkbtn" data-tabsbtn="' + k + '">Choose tabs (' + tabs.length + ')</button><div class="ix-tabs" data-tabs="' + k + '" hidden>' + tabs.map(function (t) {
                 return '<label><input type="checkbox" value="' + esc(t.id) + '" checked>' + esc(t.name || 'Tab') + (t.enc ? ' 🔒' : t.private ? ' (private)' : '') + '</label>'; }).join('') + '</div>' : '') + '</div>';
           }).join('') + '</div></details></details>' +
-        '<div class="ix-sect">Automatic Backups</div><p class="ix-sectd">Keep copies somewhere other than this server. Moving the site? Copy the whole folder: your data is in <code>site-data</code>.</p><div class="ix-autob">' +
+        '<div class="ix-sect">Automatic Backups</div><p class="ix-sectd">Keep copies somewhere other than this server. Moving the site? Copy the whole folder: your data is in <code>site-data</code>.</p><div class="ix-autob ix-secb">' +
         // (1.84.14) the reminder is the same card as Telegram and Cloud below it
-        '<div id="ix-remind">' + ecCard(every ? 'good ix-row1' : 'ix-row1', ICON.clock, 'Remind Me to Back Up', due ? 'A backup is due.' : every ? 'Not due yet. The bell and the bar show it when it is.' : 'No reminders. Pick how often you want one.',
-          '<select id="ix-every" class="ix-sel" aria-label="Remind me every">' + [0, 1, 3, 7, 14, 30].map(function (d) { return '<option value="' + d + '"' + (every === d ? ' selected' : '') + '>' + (d ? 'Every ' + d + (d > 1 ? ' Days' : ' Day') : 'Never') + '</option>'; }).join('') + '</select>') + '</div>' +
+        '<div id="ix-remind">' + rowCard({ ic: ICON.clock, color: every ? '#22c55e' : '', title: 'Remind Me to Back Up', desc: due ? 'A backup is due.' : every ? 'Not due yet. The bell and the bar show it when it is.' : 'No reminders. Pick how often you want one.',
+          act: '<select id="ix-every" class="ix-sel" aria-label="Remind me every">' + [0, 1, 3, 7, 14, 30].map(function (d) { return '<option value="' + d + '"' + (every === d ? ' selected' : '') + '>' + (d ? 'Every ' + d + (d > 1 ? ' Days' : ' Day') : 'Never') + '</option>'; }).join('') + '</select>' }) + '</div>' +
         // (1.70.0) moved here from Telegram > Backups
-        '<div id="ix-tgbk">' + ecCard(tgOn && n.bkEvery ? 'good ix-row1' : 'ix-row1', ICON.send, 'Send Backups to Telegram', 'The whole site as one file, sent to your Telegram chat at your daily message hour. ' +
+        '<div id="ix-tgbk">' + rowCard({ ic: ICON.send, color: tgOn && n.bkEvery ? '#22c55e' : '', title: 'Send Backups to Telegram', desc: 'The whole site as one file, sent to your Telegram chat at your daily message hour. ' +
             (enc.set ? 'Locked like the files you download.' : 'Not locked: anyone who gets into your Telegram could open it.') +
             (tgOn ? '<span class="ix-sub">Last backup sent: ' + (n.bkLast ? esc(when(n.bkLast)) : 'none yet') + '.' + (n.bkError ? ' <span class="ix-err">Last problem: ' + esc(n.bkError) + '</span>' : '') + '</span>' : '<span class="ix-sub">Connect a Telegram bot first.</span>'),
-          tgOn ? '<select id="ix-nbk" class="ix-sel" aria-label="Send backups to Telegram">' + [[0, 'Off'], [1, 'Daily'], [3, 'Every 3 Days'], [7, 'Weekly'], [14, 'Every 2 Weeks'], [30, 'Monthly']].map(function (o) { return '<option value="' + o[0] + '"' + ((n.bkEvery || 0) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+          act: tgOn ? '<select id="ix-nbk" class="ix-sel" aria-label="Send backups to Telegram">' + [[0, 'Off'], [1, 'Daily'], [3, 'Every 3 Days'], [7, 'Weekly'], [14, 'Every 2 Weeks'], [30, 'Monthly']].map(function (o) { return '<option value="' + o[0] + '"' + ((n.bkEvery || 0) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
             '<button type="button" class="ix-btn" id="ix-tgbknow">' + svg(ICON.send) + 'Send Backup Now</button>'
-            : '<button type="button" class="ix-btn pri" id="ix-tgsetup">Set Up Telegram</button>') + '</div>' +
+            : '<button type="button" class="ix-btn pri" id="ix-tgsetup">Set Up Telegram</button>' }) + '</div>' +
         cloudCard(cl, enc) + '</div>' +
         '<details class="ix-acc"><summary><span>Restore</span><small>Bring everything back from a backup file.</small></summary><div class="ix-accb">' +
           tabHead(ICON.upload, 'Restore', 'Bring your pages and settings back from a backup file. What is there now is kept as an earlier version first.') +
@@ -304,10 +304,10 @@
           [['links', 'Links', ICON.bookmark, 'Every bookmark with its tab, category, name and address. Encrypted tabs stay locked and are left out of the spreadsheet.'],
            ['cards', 'Cards', ICON.card, 'Every card with its details, one row each.'],
            ['tasks', 'Tasks', ICON.check, 'Every task with its due date, repeat, price and notes.']].map(function (x) {
-            return ecCard('', x[2], x[1], x[3], '<div class="ix-row"><button type="button" class="ix-btn pri" data-export="' + x[0] + '" data-fmt="csv">' + svg(ICON.down) + 'Download CSV</button><button type="button" class="ix-btn" data-export="' + x[0] + '" data-fmt="json">' + svg(ICON.down) + 'Download JSON</button></div>'); }).join('') +
-          ecCard('', ICON.bookmark, 'Bookmarks for Other Browsers', 'The standard bookmark file that Chrome, Edge, Firefox and Safari can import. Encrypted tabs stay locked here; to include them, unlock them and use Export Bookmarks in Links Settings.',
-            '<div class="ix-bmrow"><button type="button" class="ix-btn pri" data-export="links" data-fmt="html">' + svg(ICON.down) + 'Download Bookmark File</button>' +
-              '<label class="ix-tg"><span>Include Private Tabs<small>Also writes your private tabs. The file is plain text: keep it safe.</small></span><input type="checkbox" id="ix-bmpriv"></label></div>') +
+            return rowCard({ ic: x[2], title: x[1], desc: x[3], act: '<button type="button" class="ix-btn pri" data-export="' + x[0] + '" data-fmt="csv">' + svg(ICON.down) + 'Download CSV</button><button type="button" class="ix-btn" data-export="' + x[0] + '" data-fmt="json">' + svg(ICON.down) + 'Download JSON</button>' }); }).join('') +
+          rowCard({ ic: ICON.bookmark, title: 'Bookmarks for Other Browsers', desc: 'The standard bookmark file that Chrome, Edge, Firefox and Safari can import. Encrypted tabs stay locked here; to include them, unlock them and use Export Bookmarks in Links Settings.',
+            body: '<div class="ix-bmrow"><button type="button" class="ix-btn pri" data-export="links" data-fmt="html">' + svg(ICON.down) + 'Download Bookmark File</button>' +
+              '<label class="ix-tg"><span>Include Private Tabs<small>Also writes your private tabs. The file is plain text: keep it safe.</small></span><input type="checkbox" id="ix-bmpriv"></label></div>' }) +
           '<p class="ix-note" id="ix-xs">The files hold your data as plain text. Keep them somewhere safe.</p></div></details>' +
         // (1.72.0) the Import Center: another app's export becomes tasks, notes, links or cards (importer.js reads it here in the browser)
         '<details class="ix-acc" id="ix-iacc"><summary><span>Import</span><small>From Todoist, Google Keep, Notion, a calendar, Raindrop, Pocket and more</small></summary><div class="ix-accb">' +

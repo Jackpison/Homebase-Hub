@@ -11,7 +11,7 @@
  * and prefetches it quietly while you are logged in). Visitors never download it.
  * It shares shell.js's state and helpers through window.__ixShell (K below); nothing here runs until called. */
 /* Map of this file (search for the names; line numbers would go stale). One closure, in this order:
- *   frame      SECTIONS, PANES, mount(), go(), pane(), tabify(), cardify(), the draft and "Save Settings" (saveSettings)
+ *   frame      SECTIONS, PANES, mount(), go(), pane(), tabify(), boxify(), the draft and "Save Settings" (saveSettings)
  *   search     SEARCH: add a line here for every new setting
  *   General    helpCards (shown in Features), pGeneral, textSizes
  *   Appearance pLook, barHtml, accentHtml, pColors, PRESETS / PRESET_GROUPS (data), pThemes, pGlass
@@ -302,40 +302,7 @@
   /* The long sections (Security, Telegram, Backup) are drawn as a list of folded parts. Here each part becomes a tab and the status
      above them becomes the first tab, so only one thing is on screen at a time. The parts keep working as they were: they are only shown and hidden. */
   var tabObs = null;
-  /* The plain panes (General, Tabs, Look) are written as "heading, one line, controls". Each heading with what follows it
-     becomes a card, so they look like Security and Telegram. The controls are only moved, so everything keeps working. */
-  var CARDIFY = {};   // (1.86.9) General is built from rowCard now
   var OFFL = function () { return K.offline(); };
-  var CARD_ICON = { 'offline reading': ICON.box, 'install on your phone': ICON.down, 'keyboard shortcuts': ICON.keyboard, 'text sizes': ICON.type, 'site name': ICON.edit, 'site at a glance': ICON.pulse, 'site logo': ICON.image, 'time zone': ICON.clock, 'site address': ICON.site, 'font': ICON.type, 'theme': ICON.palette, 'buttons and controls': ICON.filter, 'shape, spacing and motion': ICON.card, 'live preview': ICON.eye, 'menu bar': ICON.menu, 'page': ICON.pages, 'text': ICON.type, 'different colors per page': ICON.grid, 'overview': ICON.pulse, 'accent color': ICON.palette,
-    'navigation style': ICON.menu, 'tabs': ICON.pages, 'icons': ICON.grid, 'glass': ICON.sparkle, 'quick picks': ICON.palette, 'fine-tune': ICON.gear, 'liquid': ICON.sparkle, 'where': ICON.grid };
-  function cardify(pc) {
-    if (!pc || !pc.querySelector(':scope > h3')) return;
-    var groups = [], cur = null;
-    [].slice.call(pc.children).forEach(function (k) {
-      if (k.tagName === 'H3') { cur = { h: k, body: [] }; groups.push(cur); } else if (k.classList.contains('ix-sect')) cur = null; else if (cur) cur.body.push(k);   // a part heading ends the card before it
-    });
-    groups.forEach(function (g) {
-      var title = g.h.textContent, sec = document.createElement('section'); sec.className = 'ix-ec ix-auto';
-      var desc = g.body.length && g.body[0].tagName === 'P' && !g.body[0].id && !g.body[0].classList.contains('ix-err') ? g.body.shift() : null;
-      sec.innerHTML = '<div class="ix-ec-h"><span class="ix-ec-i">' + svg(CARD_ICON[title.toLowerCase()] || ICON.gear) + '</span><div><div class="ix-ec-t"></div><div class="ix-ec-d"></div></div></div><div class="ix-ec-b"></div>';
-      sec.querySelector('.ix-ec-t').textContent = title;
-      if (desc) { sec.querySelector('.ix-ec-d').innerHTML = desc.innerHTML; desc.remove(); } else sec.querySelector('.ix-ec-d').remove();   // moved into the card head, not shown twice
-      var b = sec.querySelector('.ix-ec-b'); g.body.forEach(function (n) { b.appendChild(n); });
-      pc.insertBefore(sec, g.h); g.h.remove(); rowify(sec);
-    });
-  }
-  /* (1.79.7) One rule for every Settings card: a card with a single control (one field, one select, one short choice, one or two buttons or one switch)
-     and nothing else becomes a slim row, text on the left and the control on the right. Cards with several controls, a list, a note or a status stay cards. */
-  function rowify(sec) {
-    var b = sec.querySelector(':scope > .ix-ec-b'); if (!b || sec.classList.contains('good') || sec.classList.contains('danger')) return;
-    if (b.querySelector('p,.ix-note,.ix-err,input[type=range],.ix-gpv,.ix-gxt,.ix-acc,.ix-list,ul,table')) return;
-    var segs = b.querySelectorAll('.ix-seg'), segBtns = b.querySelectorAll('.ix-seg button');
-    var rest = [].filter.call(b.querySelectorAll('input,select,textarea,button'), function (e) { return !e.closest('.ix-seg') && e.type !== 'file' && !(e.tagName === 'INPUT' && e.hidden); });
-    var tg = b.querySelectorAll('.ix-tg').length, btnOnly = rest.length && rest.every(function (e) { return e.tagName === 'BUTTON'; });
-    var fields = rest.filter(function (e) { return e.tagName !== 'BUTTON' && !e.closest('.ix-tg'); });
-    var units = segs.length + tg + (btnOnly ? (rest.length <= 2 ? 1 : 99) : fields.length + rest.filter(function (e) { return e.tagName === 'BUTTON'; }).length);
-    if (units === 1 && segBtns.length <= 4 && tg === 0) sec.classList.add('ix-row1');
-  }
   /* (1.86.2) the Security pattern everywhere it fits: each run of cards (between two part headings) becomes one box of rows, with a line
      between them instead of a frame round each. Inside tabs too. The cards are only moved, so everything keeps working. */
   var BOXIFY = { general: 1, features: 1, telegram: 1, backup: 1, logs: 1, logsign: 1, logerr: 1, look: 1, colors: 1, glass: 1 };
@@ -357,8 +324,8 @@
     var draw = PANE_FN.get(sub); if (typeof draw !== 'function') { sub = 'general'; draw = PANE_FN.get(sub); }   // only a pane of ours runs, whatever the address says
     var pc = $('#ix-pc'); if (tabObs) { tabObs.disconnect(); tabObs = null; }
     var box = BOXIFY[sub] || /^ft-/.test(sub);
-    if (TABBED[sub] || CARDIFY[sub] || box) { tabObs = new MutationObserver(function () { if (TABBED[sub]) tabify(pc, sub); if (CARDIFY[sub]) cardify(pc); if (box) boxify(pc); }); tabObs.observe(pc, { childList: true }); }
-    draw(pc); if (TABBED[sub]) tabify(pc, sub); if (CARDIFY[sub]) cardify(pc); if (box) boxify(pc);
+    if (TABBED[sub] || box) { tabObs = new MutationObserver(function () { if (TABBED[sub]) tabify(pc, sub); if (box) boxify(pc); }); tabObs.observe(pc, { childList: true }); }
+    draw(pc); if (TABBED[sub]) tabify(pc, sub); if (box) boxify(pc);
   }
   function slug(t) { return String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
   function tabify(pc, sub) {
