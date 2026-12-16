@@ -861,7 +861,8 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-rc-t small{display:block;margin-top:2px;color:var(--ix-mu);font-size:13.5px;line-height:1.45}
 #ix-page .ix-rc-a{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 #ix-page .ix-rc-x{grid-column:1/-1;padding:4px 2px 2px}
-@media (max-width:600px){#ix-page .ix-rc{grid-template-columns:auto minmax(0,1fr)}#ix-page .ix-rc-a{grid-column:1/-1;justify-content:flex-start}}
+#ix-page .ix-rc-a>input[type=text],#ix-page .ix-rc-a>.ix-sel{width:min(300px,100%);margin:0}   /* (1.86.9) a row's one field sits at its right, like the rows of every Settings window */
+@media (max-width:600px){#ix-page .ix-rc{grid-template-columns:auto minmax(0,1fr)}#ix-page .ix-rc-a{grid-column:1/-1;justify-content:flex-start}#ix-page .ix-rc-a>input[type=text],#ix-page .ix-rc-a>.ix-sel{width:100%}}
 /* Changelog as a timeline: the version and date on the left, a line with a dot, the title and tags on the right */
 #ix-page .ix-cg .ix-cl>summary{display:grid;grid-template-columns:84px minmax(0,1fr);gap:0 22px;align-items:start;padding:14px 34px 14px 0}
 #ix-page .ix-cl-l{display:flex;flex-direction:column;gap:3px;text-align:right}

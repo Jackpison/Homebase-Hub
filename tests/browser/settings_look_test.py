@@ -290,7 +290,7 @@ try:
         den = []
         for d in ('0', '1', '2'):
             pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate(RP))
-        pg.goto(s.base + '/web/settings/#general'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob .ix-ec')", 20000)
+        pg.goto(s.base + '/web/settings/#look'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob .ix-ec')", 20000)
         for d in ('0', '1', '2'):
             pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#ix-pc .ix-autob .ix-ec')).paddingTop)"))
         pg.evaluate("document.documentElement.removeAttribute('data-ix-den')")
