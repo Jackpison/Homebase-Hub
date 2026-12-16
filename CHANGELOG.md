@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.8 | Settings and every window share one row spacing; Density now changes Security, Updates and Health too |
 | 1.86.7 | Home Settings comes from the same shared builder as every page |
 | 1.86.6 | Every page's Settings window comes from the one shared builder |
 | 1.86.5 | One shared settings window; Cards Settings is the first page drawn from it |
@@ -218,6 +219,17 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.8
+
+### One Spacing for Every Row
+
+- The Settings page and every page's Settings window now take the space around their rows and the corners of their boxes from one place. Change it there and both follow.
+- Fixed: Spacing (Settings › Appearance › Look) did not change the rows on Security, Updates and Health. They now get closer together or further apart like every other row.
+- Rows on Security, Updates and Health now have the same space as the rows on General and Appearance, and every box has the same corners.
+- General › Overview keeps its tiles in one column on a phone.
 
 ---
 
