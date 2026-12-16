@@ -912,6 +912,36 @@
     [].forEach.call(body.querySelectorAll(':scope>.ix-sub'), function (sub) { sdlgDecorate(sub, headSel); });
     [].forEach.call(body.querySelectorAll('.ix-grp'), function (g) { if (!g.children.length) g.remove(); });
   }
+  /* ---------- (1.86.5) one way to describe a page's settings window ----------
+     A page gives its parts and rows as plain data; this draws the same markup every window uses (a heading per part, a row per
+     setting, Cancel and Save Settings), and the frame above boxes it and gives each row its tile. The rows every page has are
+     written once here: Page Title, the page's Tour, Hide From Visitors (a switch, or Always On), Text Sizes and Edit Bar.
+     Each page keeps its own ids and its own saving. */
+  /* (1.86.5) One description, one window: a page passes plain data, these draw the rows every page shares once. */
+  function stdRow(r) {
+    var i = esc(r.id), sw = '<input type="checkbox" class="ix-sw" id="' + i + '">';
+    return ({
+      title: ['Page Title', 'Shown in the browser tab.', '<input id="' + i + '" maxlength="60" autocomplete="off">', 1],
+      tour: [r.page + ' Tour', '', '<button type="button" class="btn" id="' + i + '" data-hub-tour>Take the Tour</button>', 1],
+      hide: ['Hide From Visitors', 'Visitors must log in first. They see nothing of this page.', sw, 1],
+      always: ['Hide From Visitors', 'Visitors must log in to see ' + r.page + '. This cannot be turned off.', '<span class="ix-always" id="' + i + '">Always On</span>'],
+      sizes: ['Text Sizes', '', '<button type="button" id="' + i + '" data-hub-action="sizes">Change</button>'],
+      editbar: ['Edit Bar', 'Icons Only shows each name on hover.', '<select id="' + i + '" data-ix-editbar><option value="icons">Icons Only</option><option value="text">Icons and Text</option></select>', 1]
+    })[r.std];
+  }
+  function settingsRow(r) {
+    var d = r.std ? stdRow(r) : [], t = r.title || d[0], ds = r.desc || d[1], lab = r.label || (d[3] ? r.id : ''), tag = lab ? 'label' : 'span';
+    return '<div class="ix-srow"' + (r.rt ? ' data-rt="' + esc(r.rt) + '"' : '') + (r.rowId ? ' id="' + esc(r.rowId) + '"' : '') + '><' + tag + (lab ? ' for="' + esc(lab) + '"' : '') + '>' + esc(t) + (ds ? '<small>' + esc(ds) + '</small>' : '') + '</' + tag + '>' + (r.ctl || d[2] || '') + '</div>';
+  }
+  function settingsWindow(d, spec) {
+    if (typeof d === 'string') d = document.getElementById(d);
+    var f = spec.foot || {};
+    d.innerHTML = '<h2>' + esc(spec.title) + '</h2>' + spec.parts.map(function (p) {
+      return '<h3>' + esc(p.name) + '</h3>' + p.rows.map(function (r) { return typeof r === 'string' ? r : settingsRow(r); }).join('');   // a string row is the page's own markup
+    }).join('') + '<div class="act"><button type="button" id="' + esc(f.cancel) + '">Cancel</button><button type="button" class="pri" id="' + esc(f.save) + '" data-ix-save>' + esc(f.saveText || 'Save Settings') + '</button></div>';
+    d._ixS = false; sdlgBuild(d);
+    return d;
+  }
   function sdlgAll() { [].forEach.call(document.querySelectorAll('dialog.ix-sdlg'), sdlgBuild); [].forEach.call(document.querySelectorAll('dialog.sheet .sb'), function (b) { sdlgDecorateSheet(b); }); }
   function sdlgDecorateSheet(b) {   // Home's own sheets (1.64.3): the same tiles on every row (a row with a field or slider under it too), the same Save Settings dimming, and the focus off the X
     if (b._ixT) return; b._ixT = true;
@@ -2717,7 +2747,7 @@
     showKeys: function () { showKeys(); },   // (1.65.1) Settings > General opens the list too
     mountSettings: function (host, hash) { return adminJs().then(function (m) { m.mount(host, hash); }); },   // the Settings page hands its element to the admin part
     tz: function () { return S.tz || 'Asia/Kolkata'; },   // the site's time zone (Settings > General)
-    settingsWindow: function (d) { d.classList.add('ix-sdlg'); sdlgBuild(d); },
+    settingsWindow: function (d, spec) { if (spec) return settingsWindow(d, spec); d.classList.add('ix-sdlg'); sdlgBuild(d); },   // (1.86.5) with spec: drawn from plain data (40-settings-windows.js)
     /* (1.65.0) Numbers roll up to their value when a page opens (about 0.6 s): the first number in each element, in its own format (Indian or
        Western digit groups, decimals, a currency sign or a unit around it). Reduce motion, or a number that is not shown: no animation. */
     countUp: function (els) {

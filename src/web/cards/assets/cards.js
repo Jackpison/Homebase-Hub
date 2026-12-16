@@ -568,7 +568,14 @@ $("oreset").onclick=()=>{wo=[...DEFAULT_ORDER];drawOrder()};
 $("ocancel").onclick=()=>odlg.close();
 $("osave").onclick=()=>{ST.order=[...wo];persist();render();odlg.close()};
 
-/* page title (the icon is the site logo, set in the Site Settings) */
+/* Cards Settings (1.86.5): drawn by the shell from these parts and rows, the same way as every page's settings window */
+HUB.settingsWindow("tdlg",{title:"Cards Settings",foot:{cancel:"tcancel",save:"tsave"},parts:[
+  {name:"General",rows:[{std:"title",id:"ttl"},{std:"tour",id:"sTour",page:"Cards",desc:"A short look at your cards, filters, holders and Lock."}]},
+  {name:"Privacy",rows:[{std:"always",id:"tonlyme",page:"Cards"}]},
+  {name:"Look",rows:[
+    {title:"Column Order",desc:"Which columns the Excel and PDF exports have, and in what order.",ctl:'<button type="button" id="tcols">Change</button>'},
+    {std:"sizes",id:"tsizes",desc:"Make the card titles, boxes and text bigger or smaller."},
+    {std:"editbar",id:"teditbar"}]}]});
 const tdlg=$("tdlg");
 function openTitle(){$("ttl").value=pageTitle();tdlg.showModal()}
 $("tcancel").onclick=()=>tdlg.close();
