@@ -338,15 +338,18 @@
   }
   /* (1.86.2) the Security pattern everywhere it fits: each run of cards (between two part headings) becomes one box of rows, with a line
      between them instead of a frame round each. Inside tabs too. The cards are only moved, so everything keeps working. */
-  var BOXIFY = { general: 1, features: 1, telegram: 1, logs: 1, logsign: 1, logerr: 1 };
+  var BOXIFY = { general: 1, features: 1, telegram: 1, backup: 1, logs: 1, logsign: 1, logerr: 1 };
   function boxify(root) {
     if (!root) return;
     [root].concat([].slice.call(root.querySelectorAll(':scope > .ix-tpane, :scope > .ix-tpane > .ix-accb'))).forEach(function (c) {
       var run = [], flush = function () {
-        if (run.length) { var b = document.createElement('div'); b.className = 'ix-autob ix-secb ix-boxed'; c.insertBefore(b, run[0]); run.forEach(function (k) { b.appendChild(k); }); }
+        if (run.length) {
+          var b = document.createElement('div'); b.className = 'ix-autob ix-secb ix-boxed'; c.insertBefore(b, run[0]);
+          run.forEach(function (k) { if (k.classList.contains('ix-rcl')) { while (k.firstChild) b.appendChild(k.firstChild); k.remove(); } else b.appendChild(k); });   // a list of rows joins the box it follows
+        }
         run = [];
       };
-      [].slice.call(c.children).forEach(function (k) { if (k.matches('.ix-ec, .ix-rc')) run.push(k); else flush(); });
+      [].slice.call(c.children).forEach(function (k) { if (k.matches('.ix-ec, .ix-rc') || (run.length && k.matches('.ix-rcl'))) run.push(k); else flush(); });
       flush();
     });
   }

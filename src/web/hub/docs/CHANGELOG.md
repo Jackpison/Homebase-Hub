@@ -17,7 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
-| 1.86.2 | Updates, Changelog, General, Logs, Features and Telegram look like Security: parts, each one box of rows |
+| 1.86.2 | Updates, Changelog, General, Logs, Features, Telegram and Backup look like Security: parts, each one box of rows |
 | 1.86.1 | Security finished: each part one box of rows, its status beside the heading, each device once |
 | 1.86.0 | Security in three parts: Login, Lock Private Data and Devices; one Second Step choice |
 | 1.85.0 | The Icons choices in Appearance > Look are saved; one list of Look choices for Settings and every page |
@@ -224,7 +224,7 @@ Nothing to migrate by hand unless an entry says so.
 - The project's page is a View on GitHub button with the GitHub logo. When a new version is out, it is a Release Notes button that opens that release.
 - Choose a Zip opens the upload under its row, and Go Back opens its password field the same way.
 - Changelog: This Version shows the notes of the version you have, already open. All Versions is one box of series with a line from the newest one, and the newest 8 series show. Show Older Series, a search or a link to an old version brings back the rest.
-- General, Logs, Features and Telegram: the cards in each part are one box of rows with a line between them, as in Security. General has a Your Site part for the name, logo and time zone.
+- General, Logs, Features, Telegram and Backup & Restore: the cards in each part are one box of rows with a line between them, as in Security. General has a Your Site part for the name, logo and time zone; Telegram's Setup and Keep It on Schedule share one box; Help and Tips in Features is one box.
 - The big headings repeated under a tab (Notifications under Notifications, Messages under Messages) are now small part headings with their one line of text. This is the same in Backup & Restore and Health > Cleanup.
 
 ---
