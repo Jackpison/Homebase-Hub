@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.0 | Security in three parts: Login, Lock Private Data and Devices; one Second Step choice |
 | 1.85.0 | The Icons choices in Appearance > Look are saved; one list of Look choices for Settings and every page |
 | 1.84.14 | One settings window and one Import and Export window on every page, a calmer Backup & Restore, and a choice of icon looks, iPhone and Android among them |
 | 1.84.13 | Tabs in two groups, In the Bar and Hidden; one focus ring on framed fields |
@@ -210,6 +211,21 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.0
+
+### Security, Simpler
+
+- Settings > Security is three parts on one page, with no tabs: Login, Lock Private Data and Devices.
+- Two chips on top say where you stand: Second Step and Private Data. The count is now out of 2, not 6. HTTPS shows as a warning while it is off.
+- Login is one box: your password (Change Password opens the form), the Second Step and Passkeys.
+- Second Step is one choice: Off, Authenticator App, Telegram Tap or Both. It replaces the separate Two-Step Login and Telegram Login Approval parts. Picking one shows what it takes: the app is set up right there; the rest needs only your website password.
+- Lock Private Data is one card. A missing recovery key shows right under it; Change Passphrase, This Device and Remove Encryption wait in Manage Encryption.
+- Devices is one list: your logins, and the trusted browsers with a Trusted badge and Stop Trusting. Recent Activity is behind Show Activity.
+- Locked Out? under Login says what to do without your phone, without Telegram, or without any way in.
+- Nothing about how you log in changed: what you had turned on stays on, and old links like Security > Encryption open the right part.
 
 ---
 
