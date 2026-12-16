@@ -15,7 +15,7 @@
  *   search     SEARCH: add a line here for every new setting
  *   General    helpCards (shown in Features), pGeneral, textSizes
  *   Appearance pLook, barHtml, accentHtml, pColors, PRESETS / PRESET_GROUPS (data), pThemes, pGlass
- *   Bar        pBar (bar settings and tabs, the second half of Look), tabEditor (In the Bar and Hidden)
+ *   Bar        barPartHtml and bindBarPart (bar settings and tabs, the middle of Look), tabEditor (In the Bar and Hidden)
  *   Telegram   pRemind                    Health      pCheck (Server Check: checkInto, then pFiles)
  *   Menu       decorateNav, paintHead, stepBar
  *   Changelog mdInline, mdBlocks, clParse, pChangelog (a tab of Updates)
@@ -573,10 +573,8 @@
         FONTS.map(function (f) { return '<option value="' + f[0] + '"' + (draft.font === f[0] || (!draft.font && f[0] === 'default') ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') + '</select>' +
       '<input type="text" id="ix-fontc" maxlength="40" placeholder="Font name, like Calibri" value="' + esc(draft.fontCustom || '') + '" aria-label="Font Name"' + (draft.font === 'custom' ? '' : ' hidden') + '>' }) +
       rowCard({ ic: ICON.type, title: 'Text Sizes', desc: 'Bigger or smaller text on Info and Cards. Links has its own, in Links Settings.',
-        act: '<button type="button" class="ix-btn" data-ts="info">' + svg(ICON.type) + 'Info Text Sizes</button><button type="button" class="ix-btn" data-ts="cards">' + svg(ICON.type) + 'Cards Text Sizes</button>' }) + '</div>';
-    p.insertAdjacentHTML('beforeend', '<div class="ix-sect">The Bar</div>');   // (1.86.3) three parts, each one box of rows, like Security
-    pBar(p);
-    p.insertAdjacentHTML('beforeend',
+        act: '<button type="button" class="ix-btn" data-ts="info">' + svg(ICON.type) + 'Info Text Sizes</button><button type="button" class="ix-btn" data-ts="cards">' + svg(ICON.type) + 'Cards Text Sizes</button>' }) + '</div>' +
+      '<div class="ix-sect">The Bar</div>' + barPartHtml() +   // (1.86.3) three parts, each one box of rows, like Security
       '<div class="ix-sect">Details</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.filter, title: 'Buttons and Controls', desc: 'How controls look on every page. Classic is the usual look.', body: uiRows([
         ['btn', 'Buttons', 'Their shape and fill', [['0', 'Classic'], ['1', 'Square'], ['2', 'Pill'], ['3', 'Outline'], ['4', 'Solid']]],
         ['fx', 'Effects', 'The glow when you point at a button', [['0', 'Normal'], ['1', 'Off'], ['2', 'Subtle'], ['3', 'Rich'], ['4', 'Glow']]],
@@ -597,7 +595,8 @@
         '<div class="ix-uir"><button type="button" class="ix-btn">Button</button><button type="button" class="ix-btn pri">Primary</button><button type="button" class="ix-btn danger">Delete</button><button type="button" class="ix-btn" disabled>Disabled</button>' +
           '<span class="ix-uisep" aria-hidden="true"></span><button type="button" class="fbtn" aria-pressed="false">Off</button><button type="button" class="fbtn" aria-pressed="true">On</button><button type="button" class="ix-linkbtn">A text link</button></div>' +
         '<div class="ix-uir"><input type="text" placeholder="A text field" aria-label="Field preview"><select class="ix-sel" aria-label="List preview"><option>First choice</option><option>Second choice</option><option>Third choice</option></select><textarea rows="1" placeholder="A longer note" aria-label="Note preview"></textarea></div>' +
-      '</div></div>' }) + '</div>');
+      '</div></div>' }) + '</div>';
+    bindBarPart(p);
     bindSeg(p, function (k, v) { draft[k] = v; if (k === 'theme') K.previewTheme(v); });
     p.querySelectorAll('select[data-ui]').forEach(function (sel) { sel.onchange = function () { draft.ui = draft.ui || {}; draft.ui[sel.dataset.ui] = sel.value | 0; preview(); }; });   // (1.84.8) the Look choices are lists, like Font
     p.querySelector('#ix-font').onchange = function (e) { draft.font = e.target.value; p.querySelector('#ix-fontc').hidden = draft.font !== 'custom'; if (draft.font === 'custom') p.querySelector('#ix-fontc').focus(); preview(); };
@@ -1152,9 +1151,12 @@
       rd.readAsText(f);
     };
   }
-  function pBar(p) {
-    p.insertAdjacentHTML('beforeend', '<div class="ix-autob ix-secb">' + barHtml() + rowCard({ ic: ICON.pages, title: 'Tabs', desc: 'The pages in your bar, in this order. Drag a tab to move it, and click a name to rename it. Home is your logo and site name.',
-      body: '<div class="ix-tabl" id="ix-tabl"></div><div class="ix-row"><button type="button" class="ix-btn" id="ix-tabreset">Reset Names and Order</button></div>' }) + '</div>');
+  /* (1.86.10) the bar's part of Look as rows (Navigation Style, Tabs); pLook puts it in the page, bindBarPart wires it */
+  function barPartHtml() {
+    return '<div class="ix-autob ix-secb">' + barHtml() + rowCard({ ic: ICON.pages, title: 'Tabs', desc: 'The pages in your bar, in this order. Drag a tab to move it, and click a name to rename it. Home is your logo and site name.',
+      body: '<div class="ix-tabl" id="ix-tabl"></div><div class="ix-row"><button type="button" class="ix-btn" id="ix-tabreset">Reset Names and Order</button></div>' }) + '</div>';
+  }
+  function bindBarPart(p) {
     bindBar(p);
     tabEditor(p.querySelector('#ix-tabl'));
     p.querySelector('#ix-tabreset').onclick = function () { draft.pages = []; tabEditor(p.querySelector('#ix-tabl')); preview(); markDirty(true); };
