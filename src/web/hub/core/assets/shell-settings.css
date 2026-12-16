@@ -542,7 +542,6 @@ html[data-ix-bar][data-ix-nav="dock"] #ix-page .ix-sf{bottom:calc(var(--ix-dock)
 /* (1.61.0) Backup: one big button, and what to include folded away */
 #ix-page .ix-more#ix-choose{margin:14px 0}
 #ix-page .ix-more#ix-choose>.ix-tg:first-of-type{margin-top:8px}
-#ix-page .ix-h3{margin:22px 0 4px;font-size:16px}
 /* Backup: the two folds are clearly buttons you can open */
 #ix-page #ix-choose>summary,#ix-page .ix-onebyone>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border:1px solid var(--ix-line2);border-radius:12px;background:var(--ix-s2);color:var(--ix-tx);font-size:15px;font-weight:700}
 #ix-page #ix-choose>summary::-webkit-details-marker,#ix-page .ix-onebyone>summary::-webkit-details-marker{display:none}
