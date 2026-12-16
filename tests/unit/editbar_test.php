@@ -20,9 +20,18 @@ $js = (string)file_get_contents($site . '/web/hub/core/assets/shell.js');
 t('the Settings page has no pencil', strpos($js, "var HAS_EDIT = APP !== 'settings';") !== false);
 foreach (['home/index.php', 'links/index.html', 'info/index.html', 'cards/index.html', 'tasks/index.html'] as $f) {
     $h = (string)file_get_contents($site . '/web/' . $f);
-    t("$f: its Settings has the Edit Bar choice, saved with its Save button, and its Settings item stays in the pencil menu",
-      substr_count($h, 'data-ix-editbar') === 1 && substr_count($h, 'data-ix-save') === 1 && substr_count($h, 'data-hub-main') === 1);
+    // (1.86.5) a page whose window comes from the shared builder (HUB.settingsWindow) names the Edit Bar row in its script; the builder draws the choice and Save
+    $built = ['cards/index.html' => 'cards/assets/cards.js'][$f] ?? null;
+    if ($built !== null) {
+        $pj = (string)file_get_contents($site . '/web/' . $built);
+        $ok = substr_count($pj, '{std:"editbar"') === 1 && substr_count($pj, 'HUB.settingsWindow(') === 1 && strpos($h, 'data-ix-editbar') === false && substr_count($h, 'data-hub-main') === 1;
+    } else {
+        $ok = substr_count($h, 'data-ix-editbar') === 1 && substr_count($h, 'data-ix-save') === 1 && substr_count($h, 'data-hub-main') === 1;
+    }
+    t("$f: its Settings has the Edit Bar choice, saved with its Save button, and its Settings item stays in the pencil menu", $ok);
 }
+t('(1.86.5) the shared builder draws the Edit Bar choice and a Save button that the shell saves with', strpos($js, 'data-ix-editbar><option value="icons">Icons Only</option><option value="text">Icons and Text</option></select>') !== false
+  && strpos($js, 'data-ix-save>\' + esc(f.saveText') !== false);
 // 1.53.8: Trust This Browser starts unticked, also on the "Approve in Telegram" step (the browser test sees only the code step)
 t('Trust This Browser is never ticked by itself (code step and Approve in Telegram)', strpos($js, '<input type="checkbox" id="ix-ltrust">') !== false
   && strpos($js, "(trust === true ? ' checked' : '')") !== false && strpos($js, 'approvalWait(j.approval, pw, twoStep && $(\'#ix-ltrust\').checked') !== false);
