@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.11 | 1.86.10 again, with a code-scanning finding on Look fixed |
 | 1.86.10 | Appearance › Look, Colors and Glass use the same rows as Security; the next tabs of the row merge |
 | 1.86.9 | Settings › General uses the same rows as Security; the first tab of the row merge |
 | 1.86.8 | Settings and every window share one row spacing; Density now changes Security, Updates and Health too |
@@ -221,6 +222,14 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.11
+
+### Look, Tidier Code
+
+- The same as 1.86.10 for you. Settings › Appearance › Look now builds its page in one step, which clears a warning from the code scanner. Nothing on the screen changes.
 
 ---
 
