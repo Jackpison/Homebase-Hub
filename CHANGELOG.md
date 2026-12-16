@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.1 | Security finished: each part one box of rows, its status beside the heading, each device once |
 | 1.86.0 | Security in three parts: Login, Lock Private Data and Devices; one Second Step choice |
 | 1.85.0 | The Icons choices in Appearance > Look are saved; one list of Look choices for Settings and every page |
 | 1.84.14 | One settings window and one Import and Export window on every page, a calmer Backup & Restore, and a choice of icon looks, iPhone and Android among them |
@@ -211,6 +212,18 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.1
+
+### Security, Finished
+
+- Each part of Settings > Security (Login, Lock Private Data, Devices) is now one box of rows in the same style. What is on shows as a small label at the end of each heading, so the loose chips row on top is gone.
+- Buttons open their form right under their row and change to Cancel: Change Password, Locked Out?, Passkeys, Set a Passphrase, Recovery Key, Change Passphrase and Remove Encryption.
+- Second Step: the choice spans the whole row. Picking another one says what changes ("From Off to Both"), marks the one that is on now, and its setup has a Cancel button.
+- Lock Private Data is one box: once it is set, the Recovery Key, Change Passphrase, This Device and Remove Encryption rows sit in it. Nothing is hidden behind Manage Encryption any more.
+- Devices: a trusted browser that is logged in now shows once, with a Trusted badge, instead of a second time in its own list. A trusted browser that is not logged in says so. Recent Activity and Stop Trusting All are the last row.
 
 ---
 
