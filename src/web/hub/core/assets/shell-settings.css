@@ -1056,13 +1056,31 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-autob #ix-cloud .ix-ec-t{font-size:16px}
 #ix-page .ix-autob #ix-cloud .ix-clx{font-size:14px;padding:8px 16px}
 /* (1.86.0) Security in three parts: two chips for where things stand, the Login rows in one box, a quiet Locked Out? note */
-#ix-page .ix-secst{margin:0 0 4px}
 #ix-page .ix-secw{margin:0 0 12px}
 #ix-page .ix-ssc .ix-seg{margin:0 0 12px}
-#ix-page #ix-lockout{margin:-2px 0 8px}
-#ix-page #ix-lockout>summary{height:auto;padding:2px 0;border:0;background:none;color:var(--ix-mu);font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-#ix-page #ix-lockout>summary:hover{color:var(--ix-tx)}
-#ix-page .ix-encchips{margin:12px 0 0}
+/* (1.86.1) Security: each part is one box of rows; its status pill sits at the end of the heading line, and actions open under their row */
+#ix-page .ix-secp{order:2;flex:none;letter-spacing:0;text-transform:none;font-size:12px}
+#ix-page .ix-secp:empty{display:none}
+#ix-page .ix-secb .ix-err:empty{display:none}
+#ix-page .ix-secb #ix-ssp>.ix-note{margin:0}
+#ix-page .ix-secb .ix-rc-x{padding:10px 0 2px}
+#ix-page .ix-secb .ix-rc-x>.ix-frm,#ix-page .ix-secb .ix-rc-x>form{max-width:520px}
+#ix-page .ix-secb [data-body="pw"] .ix-rc-i{--sc:#3b82f6}
+#ix-page .ix-secb .ix-ssc .ix-rc-i{--sc:#22c55e}
+#ix-page .ix-secb [data-body="pk"] .ix-rc-i{--sc:#a855f7}
+#ix-page .ix-secb .ix-encs .ix-rc-i{--sc:#14b8a6}
+#ix-page .ix-secb .ix-rc.warn .ix-rc-i{--sc:#f59e0b}
+#ix-page .ix-secb .ix-rc.danger .ix-rc-i{--sc:#f43f5e}
+#ix-page .ix-secb .ix-quiet .ix-rc-i{--sc:#71717a;width:36px;height:36px;border-radius:11px}
+#ix-page .ix-secb .ix-quiet .ix-rc-i svg{width:19px;height:19px}
+#ix-page .ix-secb .ix-quiet .ix-rc-t b{font-size:14.5px}
+#ix-page .ix-secb .ix-quiet{padding-top:12px;padding-bottom:12px}
+#ix-page .ix-ssto{margin:0 0 10px;color:var(--ix-mu);font-size:13.5px}
+#ix-page .ix-seg button.ix-now::after{content:" (now)";font-weight:500;opacity:.7}
+#ix-page .ix-secb .ix-devs{gap:0;max-width:none}
+#ix-page .ix-secb .ix-dev{border:0;border-radius:0;background:none;padding:12px 18px}
+#ix-page .ix-secb .ix-dev+.ix-dev,#ix-page .ix-secb>div+.ix-rc,#ix-page .ix-secb>div+form>.ix-rc,#ix-page .ix-secb>.ix-rc+div{border-top:1px solid var(--ix-line)}
+#ix-page .ix-secb .ix-dev-i{width:44px;height:44px}
 @media (max-width:600px){#ix-page .ix-ssc .ix-seg{display:grid;grid-template-columns:1fr 1fr;width:100%}}
 #ix-page .ix-lockt p{margin:10px 0 0;max-width:var(--ix-cw);color:var(--ix-mu);font-size:13.5px;line-height:1.5}
 #ix-page .ix-ssc .ix-codes{grid-template-columns:repeat(2,minmax(0,1fr))}

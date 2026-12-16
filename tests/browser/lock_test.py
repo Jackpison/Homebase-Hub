@@ -120,7 +120,7 @@ try:
         check('P8 while presets are locked, the Backup panel says how many, and the passphrase can not be removed behind them', 'saved preset' in s.get('backup_overview')['parts']['tools']['summary'] and s.post('pp_clear', {'password': PW}).get('_status') == 409)
 
         # ---- Remove Passphrase turns the cards back into plain cards ----
-        pg.goto(s.base + '/web/settings/#security/encryption'); wait_js(pg, "!!document.querySelector('#ix-erm')", 20000); pg.evaluate("(() => { const m = document.getElementById('ix-encm'); if (m) m.open = true; })()");   # (1.86.0) in Manage Encryption
+        pg.goto(s.base + '/web/settings/#security/encryption'); wait_js(pg, "!!document.querySelector('#ix-erm')", 20000); pg.evaluate("(k => { const b = document.querySelector('[data-xo=' + k + ']'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); })('rm')");   # (1.86.1) the Remove Encryption row opens in place
         pg.fill('#ix-ecur', PP); pg.fill('#ix-epw', PW); hold(pg, '#ix-erm')
         until(lambda: s.get('sv_get').get('pp') is False, 40000)
         sv = s.get('sv_get'); d = cards_doc(s)

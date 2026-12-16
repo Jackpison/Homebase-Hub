@@ -83,15 +83,16 @@ try:
         pg.click('[data-seg=ss] [data-v=app]'); pg.click('#ix-on'); wait_js(pg, "!!document.querySelector('#ix-2fa .ix-uf-key .ix-uf-cp')", 10000)
         sec = pg.evaluate("document.querySelector('#ix-2fa .ix-uf-key .ix-uf-cp').dataset.copy")
         pg.fill('#ix-tc', totp(sec, int(time.time()) // 30)); pg.click('#ix-en'); wait_js(pg, "!!document.querySelector('#ix-2fa .ix-codes')", 10000)
-        pg.click('#ix-ssx'); wait_js(pg, "document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v === 'app'", 10000)
-        on = [pg.evaluate("document.querySelector('#ix-sov .ix-secst .ix-chip').textContent"), s.get('state').get('twoStep'), pg.evaluate("!!document.querySelector('#ix-ssp #ix-rc')")]
+        pg.click('#ix-ssdone'); wait_js(pg, "document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v === 'app'", 10000)
+        wait_js(pg, "document.querySelector('[data-sp=login]').textContent.includes('Authenticator')", 5000)
+        on = [pg.evaluate("document.querySelector('[data-sp=login]').textContent"), s.get('state').get('twoStep'), pg.evaluate("!!document.querySelector('#ix-ssp #ix-rc')")]
         pg.click('[data-seg=ss] [data-v=off]'); pg.fill('#ix-ssw', 'not the password'); pg.click('#ix-ssf button.danger'); until(lambda: pg.evaluate("!!document.querySelector('#ix-toast.on')"), 5000)
         kept = s.get('state').get('twoStep')
         wait_js(pg, "document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v === 'app' && !!document.querySelector('#ix-ssp #ix-rc')", 5000); pg.click('[data-seg=ss] [data-v=off]'); pg.fill('#ix-ssw', PW); pg.click('#ix-ssf button.danger')
         until(lambda: not s.get('state').get('twoStep'), 10000)
         off = [s.get('state').get('twoStep'), until(lambda: pg.evaluate("document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v === 'off'"), 5000)]
         check('S19 (1.86.0) Second Step: Telegram Tap asks only for the website password to turn the tap on; Authenticator App is set up from the choice (scan, code, recovery codes) and shows as on; a wrong password keeps it; Off with the password turns it off',
-              ss0 == 'off' and 'turns on the Telegram tap' in tg_msg and on == ['Second StepAuthenticator App', True, True] and kept is True and off == [False, True], (ss0, tg_msg, on, kept, off))
+              ss0 == 'off' and 'turns on the Telegram tap' in tg_msg and on == ['Second Step: Authenticator App', True, True] and kept is True and off == [False, True], (ss0, tg_msg, on, kept, off))
         pg.goto(s.base + '/web/settings/#telegram/overview'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-tile').length >= 4", 15000)
         until(lambda: pg.evaluate("""[...document.querySelectorAll('#ix-pc .ix-tile')].filter(t => t.getBoundingClientRect().width > 0).every(t => {
             const r = t.getBoundingClientRect(), i = t.querySelector('.ix-tile-i').getBoundingClientRect();

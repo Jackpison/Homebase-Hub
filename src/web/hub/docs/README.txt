@@ -196,8 +196,8 @@ TWO PASSWORDS: LOGIN AND PASSPHRASE
 -----------------------------------
 Your website password logs you in. The encryption passphrase is a second password for secure data. One passphrase locks
 Info's encrypted tabs, Links' encrypted tabs and backup files (including the ones sent to Telegram).
-Settings > Security > Lock Private Data: set the passphrase (with its recovery key); Manage Encryption holds Change
-Passphrase, Recovery Key and Remove Passphrase. Setting it also moves
+Settings > Security > Lock Private Data: set the passphrase (with its recovery key); once it is set, the same box has rows
+for Recovery Key, Change Passphrase, This Device and Remove Encryption, each opening under its row. Setting it also moves
 anything still locked the older way (the website password, or a separate Info passphrase) onto it. Changing it only re-locks the
 keys (your tabs are not touched). The optional recovery key opens your encrypted tabs if the passphrase is forgotten. Removing
 it turns every encrypted tab back into a normal private tab and stops encrypting backups. Info and Links only unlock with it;

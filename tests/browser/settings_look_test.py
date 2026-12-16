@@ -149,19 +149,41 @@ try:
         check('L14d Focus Ring Double: Tools search, a Tools field with a unit (Loan EMI), Tasks Quick Add and Files search have one ring, on the frame', all(x == ['none', 'none', 'solid'] for x in fr), fr)
         pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('#ix-sf')", 20000)
         check('L15 a tab that saves at once (Security) has no Save bar', until(lambda: pg.evaluate("document.getElementById('ix-sf').hidden"), 4000))
-        # (1.86.0) Security in three parts, no tabs: two chips on top, Login (one box: password, Second Step, passkeys), Lock Private Data, Devices
-        wait_js(pg, "!!document.querySelector('[data-seg=ss]') && !!document.querySelector('#ix-devsum .ix-ec') && !!document.querySelector('#ix-encst, #ix-encm')", 20000)
-        sc = pg.evaluate("""(() => ({ parts: [...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.textContent.trim()), tabs: !!document.querySelector('#ix-pc .ix-tabbar'),
-          chips: [...document.querySelectorAll('#ix-sov .ix-secst .ix-chip b')].map(b => b.textContent), head: document.getElementById('ix-phs').textContent,
-          login: [...document.querySelectorAll('.ix-secb :is(.ix-rc-t > b, .ix-ec-t)')].map(b => b.firstChild.textContent.trim()),
-          choices: [...document.querySelectorAll('[data-seg=ss] button')].map(b => b.textContent), oldTiles: !!document.querySelector('#ix-stiles, .ix-ring') }))()""")
-        check('L16 (1.86.0) Security is three parts with no tabs (Login, Lock Private Data, Devices), two chips on top, and the count is out of 2', sc['parts'] == ['Login', 'Lock Private Data', 'Devices'] and not sc['tabs'] and sc['chips'] == ['Second Step', 'Private Data'] and 'of 2' in sc['head'] and not sc['oldTiles'], sc)
-        check('L16b (1.86.0) Login is one box: Website Password, Second Step (Off, Authenticator App, Telegram Tap, Both) and Passkeys', sc['login'] == ['Website Password', 'Second Step', 'Passkeys'] and sc['choices'] == ['Off', 'Authenticator App', 'Telegram Tap', 'Both'], sc)
-        pg.goto(s.base + '/web/settings/#security/devices'); wait_js(pg, "!!document.querySelector('#ix-devsum .ix-ec') && !!document.querySelector('#ix-devl .ix-dev')", 20000)
-        dv = pg.evaluate("""(() => ({ sum: document.querySelector('#ix-devsum .ix-ec-t').textContent, row: document.querySelector('#ix-devsum .ix-ec').classList.contains('ix-row1'), hold: document.getElementById('ix-lo').hasAttribute('data-hold'),
-          here: !!document.querySelector('#ix-devsum [data-ix=logout]'), me: !!document.querySelector('#ix-devl .ix-dev .ix-pill.good'), act: !!document.querySelector('details#ix-actw:not([open]) #ix-act'),
-          oldSects: [...document.querySelectorAll('[data-body=dev] .ix-sect')].length, near: Math.round(document.getElementById('ix-sp-dev').getBoundingClientRect().top) }))()""")
-        check('L16c (1.86.0) Devices: a summary row (held Log Out Other Devices, Log Out Here), one list with This Device, Recent Activity behind Show Activity; #security/devices scrolls to it', 'Login' in dv['sum'] and dv['row'] and dv['hold'] and dv['here'] and dv['me'] and dv['act'] and dv['oldSects'] == 0 and dv['near'] < 900, dv)
+        # (1.86.0, 1.86.1) Security in three parts, no tabs: each part one box of rows, its status a pill at the end of its heading
+        wait_js(pg, "!!document.querySelector('[data-seg=ss]') && !!document.querySelector('[data-body=dev] .ix-dev') && !!document.querySelector('[data-body=enc] .ix-rc')", 20000)
+        sc = pg.evaluate("""(() => ({ parts: [...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), tabs: !!document.querySelector('#ix-pc .ix-tabbar'),
+          pills: [...document.querySelectorAll('#ix-pc > .ix-sect > .ix-secp')].map(b => b.textContent), head: document.getElementById('ix-phs').textContent,
+          login: [...document.querySelectorAll('#ix-sp-login + .ix-secb .ix-rc-t > b')].map(b => b.firstChild.textContent.trim()), boxes: document.querySelectorAll('#ix-pc > .ix-secb').length,
+          loose: [...document.querySelectorAll('#ix-pc > *')].filter(x => !x.matches('.ix-sect, .ix-secb, #ix-sov')).length, closed: document.querySelector('#ix-cp').closest('.ix-rc-x').hidden,
+          choices: [...document.querySelectorAll('[data-seg=ss] button')].map(b => b.textContent), oldTiles: !!document.querySelector('#ix-stiles, .ix-ring, .ix-secst, #ix-encm') }))()""")
+        check('L16 (1.86.1) Security is three parts with no tabs (Login, Lock Private Data, Devices), each one box with its status at the end of the heading, and the count is out of 2',
+              sc['parts'] == ['Login', 'Lock Private Data', 'Devices'] and not sc['tabs'] and len(sc['pills']) == 3 and all(sc['pills']) and sc['boxes'] == 3 and sc['loose'] == 0 and 'of 2' in sc['head'] and not sc['oldTiles'], sc)
+        check('L16b (1.86.1) Login is one box: Website Password (Change Password opens in place), Second Step (Off, Authenticator App, Telegram Tap, Both), Passkeys and Locked Out?',
+              sc['login'] == ['Website Password', 'Second Step', 'Passkeys', 'Locked Out?'] and sc['closed'] and sc['choices'] == ['Off', 'Authenticator App', 'Telegram Tap', 'Both'], sc)
+        pg.click('[data-xo=pw]'); po = pg.evaluate("[!document.querySelector('#ix-cp').closest('.ix-rc-x').hidden, document.querySelector('[data-xo=pw]').textContent, document.activeElement.id]")
+        pg.click('[data-xo=pw]'); po.append(pg.evaluate("document.querySelector('#ix-cp').closest('.ix-rc-x').hidden"))
+        check('L16m (1.86.1) Change Password opens its form under the row (focus in it, the button says Cancel) and closes again', po == [True, 'Cancel', 'ix-cur', True], po)
+        pg.click('[data-seg=ss] [data-v=both]'); ft = pg.evaluate("[document.querySelector('.ix-ssto') && document.querySelector('.ix-ssto').textContent, !!document.querySelector('[data-seg=ss] button.ix-now')]")
+        pg.click('#ix-ssx'); ft.append(pg.evaluate("!document.querySelector('.ix-ssto')"))
+        check('L16n (1.86.1) picking another Second Step says what changes (From Off to Both) and marks the one on now; Cancel goes back', ft[0] and 'From' in ft[0] and 'Both' in ft[0] and ft[1] and ft[2], ft)
+        # Devices (other logins from earlier checks are left out of rows): a trusted browser that is logged in is one row with a Trusted badge, not a second entry; one that is not logged in has its own row
+        me = pg.evaluate("document.querySelector('[data-body=dev] .ix-dev b').firstChild.textContent.trim()")
+        def fake_trust(route):
+            r = route.fetch(); j = r.json()
+            if j.get('ok'):
+                j['trusted'] = [{'i': 0, 'name': me, 'ip': '127.0.0.1', 'added': 1, 'last': 1, 'until': 4102444800, 'me': False},
+                                {'i': 1, 'name': 'Safari on iPhone', 'ip': '10.9.8.7', 'added': 1, 'last': 1, 'until': 4102444800, 'me': False}]
+            route.fulfill(response=r, json=j)
+        pg.route(lambda u: u.endswith('action=approval'), fake_trust)
+        pg.goto('about:blank'); pg.goto(s.base + '/web/settings/#security/devices'); wait_js(pg, "!!document.querySelector('[data-body=dev] .ix-dev') && !!document.getElementById('ix-lo')", 20000)
+        dv = pg.evaluate("""(() => { const d = document.querySelector('[data-body=dev]'), rows = [...d.querySelectorAll('.ix-dev')];
+          return { sum: d.querySelector('.ix-rc-t > b').textContent, hold: document.getElementById('ix-lo').hasAttribute('data-hold'), here: !!d.querySelector('[data-ix=logout]'),
+            rows: rows.map(r => [r.querySelector('b').firstChild.textContent.trim(), !!r.querySelector('.ix-pill.good'), [...r.querySelectorAll('.ix-pill')].some(p => p.textContent === 'Trusted'), !!r.querySelector('[data-untrust]')]).filter(r => r[1] || r[2]),
+            away: rows[rows.length - 1].textContent.includes('Not logged in now'), all: !!d.querySelector('[data-untrust="-1"]'), act: document.getElementById('ix-act').closest('.ix-rc-x').hidden,
+            frames: rows.filter(r => getComputedStyle(r).borderTopLeftRadius !== '0px').length, near: Math.round(document.getElementById('ix-sp-dev').getBoundingClientRect().top) }; })()""")
+        pg.unroute(lambda u: u.endswith('action=approval'))
+        check('L16c (1.86.1) Devices is one box: the summary row (held Log Out Other Devices, Log Out Here), this device once with its Trusted badge, a trusted phone not logged in on its own row, Stop Trusting All, Recent Activity closed; #security/devices scrolls to it',
+              '2 Trusted' in dv['sum'] and dv['hold'] and dv['here'] and dv['rows'] == [[me, True, True, True], ['Safari on iPhone', False, True, True]] and dv['away'] and dv['all'] and dv['act'] and dv['frames'] == 0 and dv['near'] < 900, dv)
         pg.evaluate('scrollTo(0, 0)')   # the bar hides while you scroll down (the click below waits for it)
         red = pg.evaluate("(() => { const b = document.querySelector('#ix-page .ix-snav .ix-scard .ix-out'); if (!b) return null; const c = getComputedStyle(b).color, e = document.createElement('i'); e.style.color = getComputedStyle(document.getElementById('ix-page')).getPropertyValue('--ix-err'); document.body.append(e); const r = getComputedStyle(e).color; e.remove(); return [c, r]; })()")
         check('L16d (1.79.9) the Log Out icon in the Settings menu is red', red is not None and red[0] == red[1], red)
