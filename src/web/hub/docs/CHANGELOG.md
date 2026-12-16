@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.4 | Info's Box Settings, Tasks' calendars and Home's widget lists in the same parts and rows |
 | 1.86.3 | Appearance and Health in the same parts and boxes as Security |
 | 1.86.2 | Updates, Changelog, General, Logs, Features, Telegram and Backup look like Security: parts, each one box of rows |
 | 1.86.1 | Security finished: each part one box of rows, its status beside the heading, each device once |
@@ -214,6 +215,16 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.4
+
+### Page Windows, Same Pattern
+
+- Info › Box Settings is three parts of rows, each with its icon: Size (Width, Height), Look (Headline Color, Pin to the Top) and Reminder and Place. The choices for Width and Height sit on one line under their row, and on a phone nothing runs past the window.
+- Tasks Settings: Calendar Link and Calendars You Follow are one part, Calendars, in one box.
+- Home › Widgets: Widget Details, Layout and Saved Layouts and Card Look are one box under More Choices.
 
 ---
 
