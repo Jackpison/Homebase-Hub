@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.3 | Appearance and Health in the same parts and boxes as Security |
 | 1.86.2 | Updates, Changelog, General, Logs, Features, Telegram and Backup look like Security: parts, each one box of rows |
 | 1.86.1 | Security finished: each part one box of rows, its status beside the heading, each device once |
 | 1.86.0 | Security in three parts: Login, Lock Private Data and Devices; one Second Step choice |
@@ -213,6 +214,20 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.3
+
+### Appearance and Health, Same Pattern
+
+- Appearance › Look is three parts, each one box: Theme and Text, The Bar, and Details.
+- Colors is two parts: Every Page and One Page. Glass is three: Your Glass, Details and More Places.
+- Presets is three parts: Surprise Me, Presets and My Presets. Use the Preset's Accent Color is a row with its switch. My Presets is always open, with Save the Look You Have Now, your saved looks and Share Presets in one box.
+- Health › Overview is three parts: Needs a Look, At a Glance and Details. The five lists (Updates, Disk Use, Speed, Backups, PHP Errors) are one box, each with its icon.
+- Server Check has At a Glance with Run Again in its heading. Connections and Folders, PHP Extensions and Files That Do Not Belong each say how they stand (18 Passed, All Loaded, All in Place).
+- Cleanup says Tidy or how much can go, next to its heading.
+- On a phone, the Health boxes no longer cut off their numbers, and the status dot no longer covers a box's name.
 
 ---
 
