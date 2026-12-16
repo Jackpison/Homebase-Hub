@@ -130,12 +130,14 @@
     api('files_scan').then(function (j) {
       if (!j.ok) { p.innerHTML = '<p class="ix-err">' + esc(j.error || 'Could not check.') + '</p>'; return; }
       if (j.noList) { p.innerHTML = '<div class="ix-status"><span>!</span><span><b>This copy of the site has no file list yet.</b> Update once with the File Manager (or with the Update tab on a site that has one); after that this tab can show you which files do not belong.</span></div>'; return; }
-      var ex = j.extra || [], stat = function (n, label, cls) { return '<div class="ix-chg ' + cls + '"><b>' + n + '</b><small>' + label + '</small></div>'; };
+      var ex = j.extra || [], odd = ex.length + j.changed.length + j.missing.length, pill = document.getElementById('ix-fnbp');
+      if (pill) { pill.className = 'ix-secp ix-pill ' + (odd ? 'warn' : 'good'); pill.textContent = odd ? odd + ' to Look At' : 'All in Place'; }   // (1.86.3) the part heading on Server Check says it at a glance
+      var stat = function (n, label, cls) { return '<div class="ix-chg ' + cls + '"><b>' + n + '</b><small>' + label + '</small></div>'; };
       var list = ex.map(function (e, i) {
         return '<label class="ix-fr"><input type="checkbox" data-i="' + i + '" checked><span class="ix-frp"><code>' + esc(e.path) + '</code><small>' + esc(e.why) + '</small></span><span class="ix-pill ' + (e.tone || '') + '">' + esc(e.tag) + '</span><span class="ix-mu ix-frs">' + size(e.size) + '</span></label>'; }).join('');
       p.innerHTML =
         '<div class="ix-chgs">' + stat(j.matched, 'files match version ' + esc(j.version), 'new') + stat(j.changed.length, 'changed by hand', j.changed.length ? 'updated' : 'zero') + stat(j.missing.length, 'missing', j.missing.length ? 'removed' : 'zero') + stat(ex.length, 'not part of this version', ex.length ? 'updated' : 'zero') + '</div>' +
-        (ex.length ? '<section class="ix-card"><div class="ix-cardh"><h3>Files That Do Not Belong</h3><span class="ix-mu"><a href="#" id="ix-fall">Select All</a> · <a href="#" id="ix-fnone">None</a></span></div>' +
+        (ex.length ? '<section class="ix-card"><div class="ix-cardh"><h3>Extra Files</h3><span class="ix-mu"><a href="#" id="ix-fall">Select All</a> · <a href="#" id="ix-fnone">None</a></span></div>' +
           '<p>These are not part of any version of the site. You see the list first and nothing goes until you confirm with your password.</p><div class="ix-frl">' + list + '</div>' +
           '<div class="ix-apl"><label for="ix-fpw">Website Password</label><div class="ix-row"><input type="password" id="ix-fpw" autocomplete="current-password" style="max-width:340px"><button type="button" data-hold class="ix-btn danger" id="ix-fdel">Delete Selected</button></div></div><p class="ix-err" id="ix-fe"></p></section>'
           : '<div class="ix-status"><span class="ix-ok">✓</span><span><b>Nothing on your server is out of place.</b> Every file there belongs to version ' + esc(j.version) + '.</span></div>') +

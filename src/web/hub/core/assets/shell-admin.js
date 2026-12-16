@@ -338,7 +338,7 @@
   }
   /* (1.86.2) the Security pattern everywhere it fits: each run of cards (between two part headings) becomes one box of rows, with a line
      between them instead of a frame round each. Inside tabs too. The cards are only moved, so everything keeps working. */
-  var BOXIFY = { general: 1, features: 1, telegram: 1, backup: 1, logs: 1, logsign: 1, logerr: 1 };
+  var BOXIFY = { general: 1, features: 1, telegram: 1, backup: 1, logs: 1, logsign: 1, logerr: 1, look: 1, colors: 1, glass: 1 };
   function boxify(root) {
     if (!root) return;
     [root].concat([].slice.call(root.querySelectorAll(':scope > .ix-tpane, :scope > .ix-tpane > .ix-accb'))).forEach(function (c) {
@@ -566,16 +566,17 @@
   }
   function pLook(p) {
     /* (1.84.12) the everyday choices first (theme, font, text sizes), then the bar and its tabs, then the finer details of controls with their preview */
-    p.innerHTML = '<h3>Theme</h3><p>The default look. The sun/moon button in the bar changes it just for you.</p>' +
+    p.innerHTML = '<div class="ix-sect">Theme and Text</div><h3>Theme</h3><p>The default look. The sun/moon button in the bar changes it just for you.</p>' +
       seg('theme', [['auto', 'Follow Device'], ['dark', 'Dark'], ['light', 'Light']], draft.theme) +
       '<h3>Font</h3><p>One font for every page.</p><select id="ix-font" class="ix-sel" aria-label="Font">' +
         FONTS.map(function (f) { return '<option value="' + f[0] + '"' + (draft.font === f[0] || (!draft.font && f[0] === 'default') ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') + '</select>' +
       '<input type="text" id="ix-fontc" maxlength="40" placeholder="Font name, like Calibri" value="' + esc(draft.fontCustom || '') + '" aria-label="Font Name"' + (draft.font === 'custom' ? '' : ' hidden') + '>' +
       '<h3>Text Sizes</h3><p>Bigger or smaller text on Info and Cards. Links has its own, in Links Settings.</p>' +
       '<div class="ix-row"><button type="button" class="ix-btn" data-ts="info">' + svg(ICON.type) + 'Info Text Sizes</button><button type="button" class="ix-btn" data-ts="cards">' + svg(ICON.type) + 'Cards Text Sizes</button></div>';
+    p.insertAdjacentHTML('beforeend', '<div class="ix-sect">The Bar</div>');   // (1.86.3) three parts, each one box of rows, like Security
     pBar(p);
     p.insertAdjacentHTML('beforeend',
-      '<h3>Buttons and Controls</h3><p>How controls look on every page. Classic is the usual look.</p>' +
+      '<div class="ix-sect">Details</div><h3>Buttons and Controls</h3><p>How controls look on every page. Classic is the usual look.</p>' +
       uiRows([
         ['btn', 'Buttons', 'Their shape and fill', [['0', 'Classic'], ['1', 'Square'], ['2', 'Pill'], ['3', 'Outline'], ['4', 'Solid']]],
         ['fx', 'Effects', 'The glow when you point at a button', [['0', 'Normal'], ['1', 'Off'], ['2', 'Subtle'], ['3', 'Rich'], ['4', 'Glow']]],
@@ -909,24 +910,29 @@
         miniPage(c, acc) + '<span class="ix-pn">' + esc(pr.n) + '</span><small class="ix-pgl">' + esc((PRESET_GROUPS.filter(function (g) { return g[0] === pr.g; })[0] || ['', ''])[1]) + '</small></button>';
     };
     var body = groups.map(function (g) { return '<span class="ix-psep" data-g="' + g[0] + '">' + g[1] + '</span>' + list.filter(function (pr) { return pr.g === g[0]; }).map(card).join(''); }).join('');
-    return '<details class="ix-acc" id="ix-presets"' + '' + '><summary><span>Presets</span><small>' + (current ? 'Now: ' + esc(current.n) : Object.keys(set).length ? 'Now: Your Own Mix' : 'Now: Built-In') + ' · ' + list.length + ' looks for ' + (m === 'dark' ? 'dark' : 'light') + ' mode</small></summary><div class="ix-accb">' +
-      '<p>One click fills the whole mode; fine-tune any color in the Colors tab afterwards.</p>' +
-      '<label class="ix-tg" style="margin:0 0 10px"><span>Use the Preset\'s Accent Color<small>Presets like Dracula or Nord bring their own accent. Off keeps yours.</small></span><input type="checkbox" id="ix-pacc"' + (presetAccent ? ' checked' : '') + '></label>' +
-      '<div class="ix-sur" id="ix-sur" aria-live="polite"><div class="ix-surpv" id="ix-surpv"></div><div class="ix-surt"><h4>Surprise Me</h4><h3 id="ix-surn">A New Mix</h3>' +
+    /* (1.86.3) three parts like Security: Surprise Me, Presets (the accent switch in one box, then the search, groups and grid) and My Presets (one box of rows) */
+    var nMine = (S.myPresets || []).length;
+    return '<div class="ix-sect">Surprise Me</div>' +
+      '<div class="ix-sur" id="ix-sur" aria-live="polite"><div class="ix-surpv" id="ix-surpv"></div><div class="ix-surt"><h3 id="ix-surn">A New Mix</h3>' +
         '<p>A colour mix made just now for ' + (m === 'dark' ? 'dark' : 'light') + ' mode, checked to be easy to read. Not one of the presets.</p>' +
         '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-sura">' + svg(ICON.sparkle) + 'Another One</button><button type="button" class="ix-btn" id="ix-suru">Use It</button><button type="button" class="ix-btn" id="ix-surs">Save to My Presets</button></div>' +
         '<div class="ix-surw" id="ix-surw" hidden><span class="ix-spin" aria-hidden="true"><i></i><i></i><i></i></span><small>Mixing…</small></div></div></div>' +
+      '<div class="ix-sect" id="ix-presets">Presets<span class="ix-secp ix-pill">' + (current ? 'Now: ' + esc(current.n) : Object.keys(set).length ? 'Now: Your Own Mix' : 'Now: Built-In') + '</span></div>' +
+      '<p class="ix-sectd">' + list.length + ' looks for ' + (m === 'dark' ? 'dark' : 'light') + ' mode. One click fills the whole mode; fine-tune any color in the Colors tab afterwards.</p>' +
+      '<div class="ix-autob ix-secb">' + rowCard({ cls: 'ix-pacr', ic: ICON.palette, title: 'Use the Preset\'s Accent Color', desc: 'Presets like Dracula or Nord bring their own accent. Off keeps yours.',
+        act: '<label class="ix-tg ix-tgr"><input type="checkbox" id="ix-pacc" aria-label="Use the Preset\'s Accent Color"' + (presetAccent ? ' checked' : '') + '></label>' }) + '</div>' +
       '<div class="ix-ptools"><input type="search" id="ix-psearch" class="ix-psearch" placeholder="Search ' + list.length + ' Presets" aria-label="Search Presets" autocomplete="off" spellcheck="false"></div>' +
-      '<details class="ix-more ix-mypre" id="ix-mypre"' + ((S.myPresets || []).length ? ' open' : '') + '><summary>My Presets: Save, Share, Delete</summary>' +
-        '<p>Save the colors and accent you have now (both dark and light) as a preset of your own. It appears under My Presets and is kept in your backups.</p>' +
-        '<div class="ix-row"><input type="text" id="ix-mpn" maxlength="30" placeholder="Name This Look" aria-label="Name for this look" style="flex:1;min-width:180px"><button type="button" class="ix-btn pri" id="ix-mps">Save Current Look</button></div>' +
-        ((S.myPresets || []).length ? '<div class="ix-devs" style="margin-top:12px">' + S.myPresets.map(function (mp, i) { return '<div class="ix-dev"><span class="ix-dev-i" style="background:' + esc(mp.a || '#888') + '"></span><div class="ix-dev-b"><b>' + esc(mp.n) + '</b></div><button type="button" class="ix-btn danger" data-hold title="Hold to delete" data-mpd="' + i + '">Delete</button></div>'; }).join('') + '</div>' : '') +
-        '<div class="ix-row" style="margin-top:12px"><button type="button" class="ix-btn" id="ix-mpx">' + svg(ICON.down) + 'Export My Presets</button><label class="ix-btn" for="ix-mpf">' + svg(ICON.upload) + 'Import Presets</label><input type="file" id="ix-mpf" accept=".json,application/json" hidden></div>' +
-        '<p class="ix-err" id="ix-mpe"></p></details>' +
       '<div class="ix-pfilt" role="group" aria-label="Preset Groups"><button type="button" data-pg-f="all" aria-pressed="' + (grp === 'all') + '">All <small>' + list.length + '</small></button>' +
         groups.map(function (g) { var n = list.filter(function (pr) { return pr.g === g[0]; }).length; return '<button type="button" data-pg-f="' + g[0] + '" aria-pressed="' + (grp === g[0]) + '">' + g[1] + ' <small>' + n + '</small></button>'; }).join('') + '</div>' +
       '<div class="ix-pcount" id="ix-pcount" aria-live="polite"></div>' +
-      '<div class="ix-presets" id="ix-pgrid" data-grp="' + grp + '">' + body + '</div><p class="ix-note ix-pnone" id="ix-pnone" hidden>No preset matches that name. Try a color or a style, like "blue", "mint" or "terminal".</p></div></details>';
+      '<div class="ix-presets" id="ix-pgrid" data-grp="' + grp + '">' + body + '</div><p class="ix-note ix-pnone" id="ix-pnone" hidden>No preset matches that name. Try a color or a style, like "blue", "mint" or "terminal".</p>' +
+      '<div class="ix-sect" id="ix-mypre">My Presets<span class="ix-secp ix-pill">' + (nMine ? nMine + ' Saved' : 'None Yet') + '</span></div><div class="ix-autob ix-secb ix-mpbox">' +
+        rowCard({ cls: 'ix-mpsave', ic: ICON.palette, title: 'Save the Look You Have Now', desc: 'Your dark and light colors and your accent, as a preset of your own. It shows under My Presets and is kept in your backups.',
+          body: '<div class="ix-row"><input type="text" id="ix-mpn" maxlength="30" placeholder="Name This Look" aria-label="Name for this look" style="flex:1;min-width:180px"><button type="button" class="ix-btn pri" id="ix-mps">Save Current Look</button></div>' }) +
+        (S.myPresets || []).map(function (mp, i) { return '<div class="ix-dev"><span class="ix-dev-i" style="background:' + esc(mp.a || '#888') + '"></span><div class="ix-dev-b"><b>' + esc(mp.n) + '</b></div><button type="button" class="ix-btn danger" data-hold title="Hold to delete" data-mpd="' + i + '">Delete</button></div>'; }).join('') +
+        rowCard({ cls: 'ix-mpshare', ic: ICON.down, title: 'Share Presets', desc: 'A file with your presets, to keep or to open on another site.',
+          act: '<button type="button" class="ix-btn" id="ix-mpx">' + svg(ICON.down) + 'Export</button><label class="ix-btn" for="ix-mpf">' + svg(ICON.upload) + 'Import</label><input type="file" id="ix-mpf" accept=".json,application/json" hidden>' }) +
+      '</div><p class="ix-err" id="ix-mpe"></p>';
   }
   function pColors(p) {
     var cur = draft.colors = draft.colors || {};
@@ -947,13 +953,13 @@
     };
     p.innerHTML = '<div class="ix-row" style="gap:10px">' + seg('cmode', [['dark', 'Dark Mode'], ['light', 'Light Mode']], m) +
       '<button type="button" class="ix-btn" id="ix-cres">Reset ' + (m === 'dark' ? 'Dark' : 'Light') + ' Mode</button></div>' +
-      accentHtml() +
+      '<div class="ix-sect">Every Page</div>' + accentHtml() +
       COLOR_GROUPS.map(function (g) {
         return '<h3>' + g[0] + '</h3><p>' + g[1] + '</p><div class="ix-cgrp">' + g[2].map(function (k) {
           return row(k[0], k[1], set[k[0]], set[k[0]] || def[k[0]], 'data-k="' + k[0] + '"');
         }).join('') + '</div>';
       }).join('') +
-      '<h3>Different Colors per Page</h3><p>' + (anyPg ? 'The dot marks pages with colors of their own.' : 'Every page uses the colors above. Pick a page to give it its own.') + ' A tab\'s own color is under the pencil on that tab.</p><div class="ix-cgrp ix-pgc" id="ix-pgc">' +
+      '<div class="ix-sect">One Page</div><h3>Different Colors per Page</h3><p>' + (anyPg ? 'The dot marks pages with colors of their own.' : 'Every page uses the colors above. Pick a page to give it its own.') + ' A tab\'s own color is under the pencil on that tab.</p><div class="ix-cgrp ix-pgc" id="ix-pgc">' +
         seg('pgsel', pgs.map(function (a) { return [a[0], esc(a[1]) + (own(a[0]) ? '<i class="ix-pgdot" aria-label="has its own colors"></i>' : '')]; }), pgSel) +
         '<div class="ix-pgrows">' +
           (pgSel === 'home' ? '' : row('', 'Background', pgBg, pgBg || set.bg || def.bg, 'data-pg="' + pgSel + '"')) +
@@ -1019,19 +1025,19 @@
       return '<div class="ix-tsf ix-gxf"><label for="ix-gx-' + g[0] + '">' + g[1] + '<small>' + esc(g[2]) + '</small></label><div class="ix-tsr"><input type="range" id="ix-gx-' + g[0] + '" data-g="' + g[0] + '" min="' + g[3] + '" max="' + g[4] + '" step="1" value="' + v + '"><output>' + v + g[6] + '</output></div></div>'; };
     var sw = function (id, name, help, on, off) { return '<label class="ix-tg"><span>' + name + '<small>' + esc(help) + '</small></span><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + (off ? ' disabled' : '') + '></label>'; };
     var photo = ROOT + 'web/home/starter/mountains.jpg';
-    p.innerHTML = '<h3>Glass</h3><p>One glass for the whole site: the top bar or the dock, the Home widgets, and the places you pick under Where.</p>' +
+    p.innerHTML = '<div class="ix-sect">Your Glass</div><h3>Glass</h3><p>One glass for the whole site: the top bar or the dock, the Home widgets, and the places you pick under Where.</p>' +
         sw('ix-glass2', 'Glass on the Bar', 'The top bar or the dock (not the sidebar). The Home widgets are always glass.', draft.glass) +
         '<div class="ix-gpv" aria-hidden="true"><i class="ix-gpvb"><b></b><b></b><b></b><em></em></i>' +
           '<i class="ix-gpvc">6:13</i><i class="ix-gpvw"><b>Note</b><span>Buy milk. Call the plumber on Monday.</span></i><i class="ix-gpvd"><b></b><b></b><b></b><b></b><b></b></i></div>' +
         '<p class="ix-note">The preview follows every change. ' + (bends ? 'Liquid shows on the real glass (with Only Over Photos: on the start page).' : 'This browser shows frosted glass: Liquid, Edge Width and Colour Fringe change nothing here; Chrome and Edge show them.') + '</p>' +
       '<h3>Quick Picks</h3><p>A starting point; everything below fine-tunes it. Solid is easiest to read on busy photos.</p>' + seg('gpick', GPICKS.map(function (k) { return [k[0], k[1]]; }), picked ? picked[0] : '') +
-      '<h3>Fine-Tune</h3><p>Every glass on the site follows these.</p>' +
+      '<div class="ix-sect">Details</div><h3>Fine-Tune</h3><p>Every glass on the site follows these.</p>' +
         '<div class="ix-gxt"><span>Tone<small>Auto follows the theme; Light and Dark keep one look.</small></span>' + seg('gtone', [['0', 'Auto'], ['1', 'Light'], ['2', 'Dark']], String(val('tone', 0))) + '</div>' +
         GFX.filter(function (g) { return g[7] === 'fine'; }).map(slider).join('') +
       '<h3>Liquid</h3><p>Bends what is under the edges of the glass, with a thin colour fringe. Over text it mirrors the words a little, so at first it shows only over the start page\'s photo.</p>' +
         GFX.filter(function (g) { return g[7] === 'liquid'; }).map(slider).join('') +
         sw('ix-gphoto', 'Only Over Photos', 'Liquid on the start page (the photo); plain glass on pages of text.', val('photo', 1) === 1) +
-      '<h3>Where</h3><p>Glass in more places, each on its own switch. These stay easy to read: they keep most of their own colour.</p>' +
+      '<div class="ix-sect">More Places</div><h3>Where</h3><p>Glass in more places, each on its own switch. These stay easy to read: they keep most of their own colour.</p>' +
         sw('ix-gwhome', 'Home Widgets', 'Today, Countdown, Note, Calendar, Quote and the open widget.', true, true) +
         GWHERE.map(function (w) { return sw('ix-g' + w[0], w[1], w[2], val(w[0], 0) === 1); }).join('') +
         '<div class="ix-acts"><button type="button" class="ix-btn" id="ix-gxr">Reset to Default</button></div>';
@@ -1061,12 +1067,9 @@
     PG_APPS.forEach(function (a) { if (!cur.pg[a[0]] || Array.isArray(cur.pg[a[0]])) cur.pg[a[0]] = {}; });
     var m = colorMode || (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'); colorMode = m;
     var set = cur[m], def = COLOR_DEFAULT[m];
-    var html = presetsHtml(m, set, def)
-      .replace(/<details class="ix-acc" id="ix-presets"[^>]*><summary><span>Presets<\/span><small>([\s\S]*?)<\/small><\/summary><div class="ix-accb">/, '<div class="ix-flatp" id="ix-presets"><p class="ix-note ix-fh">$1</p><div class="ix-fb">')
-      .replace(/<\/div><\/details>$/, '</div></div>');
+    var html = presetsHtml(m, set, def);
     p.innerHTML = '<div class="ix-row" style="gap:10px">' + seg('cmode', [['dark', 'Dark Mode'], ['light', 'Light Mode']], m) +
-      '<button type="button" class="ix-btn" id="ix-cres">Reset ' + (m === 'dark' ? 'Dark' : 'Light') + ' Mode</button></div>' + html +
-      '<p class="ix-note">Fine-tune any color in the Colors tab. The accent color is in the Appearance tab.</p>';
+      '<button type="button" class="ix-btn" id="ix-cres">Reset ' + (m === 'dark' ? 'Dark' : 'Light') + ' Mode</button></div>' + html;
     bindSeg(p, function (k, v) { if (k === 'cmode') { colorMode = v; K.previewTheme(v); pThemes(p); } });
     p.querySelector('#ix-pacc').onchange = function (e) { presetAccent = e.target.checked; lsSet('ix-pacc', presetAccent ? '1' : '0'); var y = p.closest('.ix-pane').scrollTop; pThemes(p); p.closest('.ix-pane').scrollTop = y; };
     /* group chips and the search box only show and hide cards that are already drawn (no redraw, so typing keeps its place) */
@@ -1118,7 +1121,7 @@
     p.querySelector('#ix-cres').onclick = function () { cur[m] = {}; PG_APPS.forEach(function (a) { delete cur.pg[a[0]][m]; }); preview(); pThemes(p); };
     /* My Presets */
     var mpe = p.querySelector('#ix-mpe'), keepScroll = function (fn) { var y = p.closest('.ix-pane').scrollTop; fn(); p.closest('.ix-pane').scrollTop = y; };
-    var again = function () { keepScroll(function () { pThemes(p); }); var n = p.querySelector('#ix-mypre'); if (n) n.open = true; };
+    var again = function () { keepScroll(function () { pThemes(p); }); };
     p.querySelector('#ix-mps').onclick = function () {
       var name = p.querySelector('#ix-mpn').value.trim(); if (!name) { mpe.textContent = 'Give this look a name first.'; return; }
       var mine = (S.myPresets || []).filter(function (x) { return x.n !== name; });
@@ -1384,7 +1387,7 @@
   /* Health > Server Check: why icons or titles can't be fetched, folder permissions, then PHP, limits and extensions; (1.70.0) below them
      Files That Do Not Belong (pFiles, the Files tab of Updates before). */
   function pCheck(p) {
-    p.innerHTML = '<div class="ix-scbox"></div><h3 class="ix-h3" id="ix-fnb">Files That Do Not Belong</h3><p>Your server\'s files compared with this version\'s list: extra, changed by hand or missing.</p><div class="ix-fls"></div>';
+    p.innerHTML = '<div class="ix-scbox"></div><div class="ix-sect" id="ix-fnb">Files That Do Not Belong<span class="ix-secp ix-pill" id="ix-fnbp"></span></div><p class="ix-sectd">Your server\'s files compared with this version\'s list: extra, changed by hand or missing.</p><div class="ix-fls"></div>';
     checkInto(p.querySelector('.ix-scbox')); pFiles(p.querySelector('.ix-fls'));
   }
   function checkInto(p) {
@@ -1393,16 +1396,15 @@
       var j = r[0], h = r[1] || {};
       if (!j.ok) { p.innerHTML = '<p class="ix-err">' + esc(j.error || 'Could not run the check.') + '</p>'; return; }
       var bad = j.checks.filter(function (c) { return !c.ok; }).length;
-      p.innerHTML = '<div class="ix-hcards">' +
+      p.innerHTML = '<div class="ix-sect">At a Glance<button type="button" class="ix-btn ix-secp ix-sectb" id="ix-rc2">Run Again</button></div><div class="ix-hcards">' +
           hCard('Checks', bad ? bad + ' to Look At' : 'All Passed', bad ? 'of ' + j.checks.length + ' checks, marked ! below' : j.checks.length + ' checks: your hosting allows everything', bad ? 'warn' : 'good') +
           (h.ok ? hCard('PHP', esc(h.php), esc(h.server), '') + hCard('Memory per Request', String(h.limits.memory) === '-1' ? 'No Limit' : esc(h.limits.memory), 'Time limit ' + (h.limits.time ? h.limits.time + ' s' : 'none'), '') +
             hCard('Largest Upload', esc(h.limits.upload), esc(h.limits.post) + ' per request', '') : '') +
         '</div>' +
-        '<h3>Connections and Folders</h3><div class="ix-checks">' + j.checks.map(function (c) {
+        '<div class="ix-sect">Connections and Folders<span class="ix-secp ix-pill ' + (bad ? 'warn">' + bad + ' to Look At' : 'good">' + j.checks.length + ' Passed') + '</span></div><div class="ix-checks">' + j.checks.map(function (c) {
           return checkRow(c.ok ? '' : 'warn', c.ok ? '✓' : '!', esc(c.name), esc(c.note)); }).join('') + '</div>' +
-        (h.ok ? '<h3>PHP Extensions</h3><div class="ix-exts">' + Object.keys(h.ext).map(function (e) { return '<span class="' + (h.ext[e] ? 'on' : 'off') + '">' + (h.ext[e] ? '✓ ' : '✗ ') + esc(e) + '</span>'; }).join('') + '</div>' +
-          '<p class="ix-note">Time zone ' + esc(String(h.tz || '').replace(/_/g, ' ')) + '.</p>' : '') +
-        '<div class="ix-row" style="margin-top:12px"><button type="button" class="ix-btn" id="ix-rc2">Run Again</button></div>';
+        (h.ok ? '<div class="ix-sect">PHP Extensions<span class="ix-secp ix-pill ' + (Object.keys(h.ext).every(function (e) { return h.ext[e]; }) ? 'good">All Loaded' : 'warn">Some Missing') + '</span></div><div class="ix-exts">' + Object.keys(h.ext).map(function (e) { return '<span class="' + (h.ext[e] ? 'on' : 'off') + '">' + (h.ext[e] ? '✓ ' : '✗ ') + esc(e) + '</span>'; }).join('') + '</div>' +
+          '<p class="ix-note">Time zone ' + esc(String(h.tz || '').replace(/_/g, ' ')) + '.</p>' : '');
       p.querySelector('#ix-rc2').onclick = function () { checkInto(p); };
     });
   }
@@ -1888,12 +1890,14 @@
     api('files_scan').then(function (j) {
       if (!j.ok) { p.innerHTML = '<p class="ix-err">' + esc(j.error || 'Could not check.') + '</p>'; return; }
       if (j.noList) { p.innerHTML = '<div class="ix-status"><span>!</span><span><b>This copy of the site has no file list yet.</b> Update once with the File Manager (or with the Update tab on a site that has one); after that this tab can show you which files do not belong.</span></div>'; return; }
-      var ex = j.extra || [], stat = function (n, label, cls) { return '<div class="ix-chg ' + cls + '"><b>' + n + '</b><small>' + label + '</small></div>'; };
+      var ex = j.extra || [], odd = ex.length + j.changed.length + j.missing.length, pill = document.getElementById('ix-fnbp');
+      if (pill) { pill.className = 'ix-secp ix-pill ' + (odd ? 'warn' : 'good'); pill.textContent = odd ? odd + ' to Look At' : 'All in Place'; }   // (1.86.3) the part heading on Server Check says it at a glance
+      var stat = function (n, label, cls) { return '<div class="ix-chg ' + cls + '"><b>' + n + '</b><small>' + label + '</small></div>'; };
       var list = ex.map(function (e, i) {
         return '<label class="ix-fr"><input type="checkbox" data-i="' + i + '" checked><span class="ix-frp"><code>' + esc(e.path) + '</code><small>' + esc(e.why) + '</small></span><span class="ix-pill ' + (e.tone || '') + '">' + esc(e.tag) + '</span><span class="ix-mu ix-frs">' + size(e.size) + '</span></label>'; }).join('');
       p.innerHTML =
         '<div class="ix-chgs">' + stat(j.matched, 'files match version ' + esc(j.version), 'new') + stat(j.changed.length, 'changed by hand', j.changed.length ? 'updated' : 'zero') + stat(j.missing.length, 'missing', j.missing.length ? 'removed' : 'zero') + stat(ex.length, 'not part of this version', ex.length ? 'updated' : 'zero') + '</div>' +
-        (ex.length ? '<section class="ix-card"><div class="ix-cardh"><h3>Files That Do Not Belong</h3><span class="ix-mu"><a href="#" id="ix-fall">Select All</a> · <a href="#" id="ix-fnone">None</a></span></div>' +
+        (ex.length ? '<section class="ix-card"><div class="ix-cardh"><h3>Extra Files</h3><span class="ix-mu"><a href="#" id="ix-fall">Select All</a> · <a href="#" id="ix-fnone">None</a></span></div>' +
           '<p>These are not part of any version of the site. You see the list first and nothing goes until you confirm with your password.</p><div class="ix-frl">' + list + '</div>' +
           '<div class="ix-apl"><label for="ix-fpw">Website Password</label><div class="ix-row"><input type="password" id="ix-fpw" autocomplete="current-password" style="max-width:340px"><button type="button" data-hold class="ix-btn danger" id="ix-fdel">Delete Selected</button></div></div><p class="ix-err" id="ix-fe"></p></section>'
           : '<div class="ix-status"><span class="ix-ok">✓</span><span><b>Nothing on your server is out of place.</b> Every file there belongs to version ' + esc(j.version) + '.</span></div>') +
@@ -3235,7 +3239,12 @@
       if (!h.backup.last || (h.backup.every && (Date.now() / 1000 - h.backup.last) / 86400 >= h.backup.every)) fixes.push(['warn', h.backup.last ? 'A backup is due' : 'No backup yet', 'Opens Backup & Restore so you can download one.', '<button type="button" class="ix-btn pri" data-go="backup">Back Up Now</button>']);
       if (h.cron && !cronOk) fixes.push(['warn', 'The schedule stopped', 'Opens Telegram, where the cron job is set up. Nothing changes yet.', '<button type="button" class="ix-btn pri" data-go="telegram">Open Telegram</button>']);
       if (h.leftovers.length) fixes.push(['warn', h.leftovers.length + ' leftover' + (h.leftovers.length > 1 ? 's' : '') + ' from an earlier update', 'Opens Cleanup, which lists what can go.', '<button type="button" class="ix-btn pri" data-go="cleanup">Open Cleanup</button>']);
-      var fixHtml = '<div class="ix-sect">Needs a Look · ' + fixes.length + '</div>' + (fixes.length ? fixes.map(function (x) { return '<div class="ix-fix"><span class="ix-fixm ' + x[0] + '" aria-hidden="true">!</span><div class="ix-fixt"><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span></div>' + x[3] + '</div>'; }).join('') : '<div class="ix-fix good"><span class="ix-fixm good" aria-hidden="true">✓</span><div class="ix-fixt"><b>Nothing needs a look</b><span>Backups, schedule, errors and updates are all fine.</span></div></div>');
+      /* (1.86.3) three parts like Security: Needs a Look (one box of rows), At a Glance (the six tiles) and Details (one box of the five lists) */
+      var fixHtml = '<div class="ix-sect">Needs a Look<span class="ix-secp ix-pill ' + (fixes.length ? 'warn">' + fixes.length + ' to Do' : 'good">All Fine') + '</span></div><div class="ix-autob ix-secb">' +
+        (fixes.length ? fixes.map(function (x) { return rowCard({ cls: 'ix-hfix warn', ic: ICON.warn, title: esc(x[1]), desc: esc(x[2]), act: x[3] }); }).join('')
+          : rowCard({ cls: 'ix-hfix good', ic: ICON.check, title: 'Nothing Needs a Look', desc: 'Backups, schedule, errors and updates are all fine.' })) + '</div>' +
+        '<div class="ix-sect">At a Glance</div>';
+      var accI = function (ic, c) { return '<span class="ix-rc-i ix-acci" style="--sc:' + c + '" aria-hidden="true">' + svg(ic) + '</span>'; };
       p.innerHTML = fixHtml + '<div class="ix-hcards six">' +
           hCard('Version', esc(h.version), up.newer ? '<a href="' + esc(up.link || '#') + '" target="_blank" rel="noopener">' + esc(up.version) + ' is available</a>' : (h.leftovers.length ? h.leftovers.length + ' update problem' + (h.leftovers.length > 1 ? 's' : '') : 'Files match'), up.newer || h.leftovers.length ? 'warn' : 'good') +
           hCard('Schedule', cronOk ? 'Running' : h.cron ? 'Stopped' : 'Not Set Up', h.cron ? 'Last run ' + esc(ago(h.cron)) : 'Add the cron job (Settings › Telegram)', cronOk ? 'good' : 'warn', 'telegram') +
@@ -3243,31 +3252,31 @@
           hCard('PHP', esc(h.php), esc(h.server), '', 'check') +
           hCard('Disk Used', esc(size(h.total)), 'Your pages, pictures, icons and backups', '') +   /* (1.65.2) no "free on the server": on shared hosting that is the whole disk, not what you may use */
           hCard('PHP Errors', errLines ? errLines + ' lines' : 'None', openLogs.length ? 'A log is publicly readable' : h.logs.length ? h.logs.length + ' log file' + (h.logs.length > 1 ? 's' : '') : 'No error_log files', errLines || openLogs.length ? 'warn' : 'good') +
-        '</div>' +
-        '<details class="ix-acc"' + (h.leftovers.length || up.newer ? ' open' : '') + '><summary><span>Updates</span><small>Version ' + esc(h.version) + (up.newer ? ', ' + esc(up.version) + ' available' : '') + '</small></summary><div class="ix-accb">' +
+        '</div><div class="ix-sect">Details</div><div class="ix-autob ix-secb ix-accbox">' +
+        '<details class="ix-acc"' + (h.leftovers.length || up.newer ? ' open' : '') + '><summary>' + accI(ICON.upload, '#14b8a6') + '<span>Updates</span><small>Version ' + esc(h.version) + (up.newer ? ', ' + esc(up.version) + ' available' : '') + '</small></summary><div class="ix-accb">' +
           (h.leftovers.length ? '<p><b>Left from an earlier update:</b></p><ul class="ix-ul">' + h.leftovers.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<div class="ix-status"><span class="ix-ok">✓</span><span>Every page uses this version, and nothing old is left behind.</span></div>') +
           (up.newer ? '<div class="ix-status"><span>!</span><span><b>Version ' + esc(up.version) + ' is available.</b> ' + esc(up.notes || '') + (up.link ? ' <a href="' + esc(up.link) + '" target="_blank" rel="noopener">Get It</a>' : '') + '</span></div>' : '') +
           '<p>Updates come as zip files. If you publish your copy somewhere, an update address (a JSON file with <code>{"version": "1.18.0", "notes": "…", "url": "…"}</code>) lets this page tell you when a newer version is out.</p>' +
           '<form class="ix-row" id="ix-upf"><input type="text" id="ix-upurl" placeholder="https://…/version.json (optional)" value="' + esc(up.url || '') + '" style="flex:1;min-width:220px"><button class="ix-btn">Save and Check</button></form>' +
           (up.err ? '<p class="ix-err">' + esc(up.err) + '</p>' : up.at ? '<p class="ix-note">Checked ' + esc(ago(up.at)) + '.</p>' : '') + '</div></details>' +
-        '<details class="ix-acc"><summary><span>Disk Use</span><small>' + esc(size(h.total)) + ' in total</small></summary><div class="ix-accb">' +
+        '<details class="ix-acc"><summary>' + accI(ICON.grid, '#0ea5e9') + '<span>Disk Use</span><small>' + esc(size(h.total)) + ' in total</small></summary><div class="ix-accb">' +
           h.sizes.map(function (x) { return '<div class="ix-hrow"><span>' + esc(x.name) + '</span><span class="ix-hbar"><i style="width:' + Math.max(1, x.bytes / maxB * 100) + '%"></i></span><b>' + esc(size(x.bytes)) + '</b><small>' + x.files + ' files</small></div>'; }).join('') + '</div></details>' +
-        '<details class="ix-acc"' + (slowRows.length ? ' open' : '') + '><summary><span>Speed</span><small>' + (slowRows.length ? slowRows.length + ' slow to read' : 'Saved Data Reads Quickly') + '</small></summary><div class="ix-accb">' +
+        '<details class="ix-acc"' + (slowRows.length ? ' open' : '') + '><summary>' + accI(ICON.pulse, '#22c55e') + '<span>Speed</span><small>' + (slowRows.length ? slowRows.length + ' slow to read' : 'Saved Data Reads Quickly') + '</small></summary><div class="ix-accb">' +
           (h.speed.rows || []).map(function (x) { return '<div class="ix-hrow"><span>' + esc(x.name) + '</span><span></span><b>' + (x.bytes ? x.ms + ' ms' : '—') + '</b><small>' + (x.bytes ? esc(size(x.bytes)) : 'no data yet') + '</small></div>'; }).join('') +
           '<div class="ix-hrow"><span>This check took</span><span></span><b>' + h.speed.request_ms + ' ms</b><small>on the server</small></div>' +
           '<div class="ix-hrow"><span>PHP Code Cache (OPcache)</span><span></span><b>' + (h.speed.opcache ? 'On' : 'Off') + '</b><small>' + (h.speed.opcache ? 'pages start faster' : 'ask your host to turn it on: it makes every page start faster') + '</small></div>' +
           '<p class="ix-note">Slow page? Fast data here means the wait is your connection or host.</p></div></details>' +
-        '<details class="ix-acc"><summary><span>Backups</span><small>Last full backup ' + (h.backup.last ? esc(when(h.backup.last)) : 'never') + '</small></summary><div class="ix-accb">' +
+        '<details class="ix-acc"><summary>' + accI(ICON.box, '#f97316') + '<span>Backups</span><small>Last full backup ' + (h.backup.last ? esc(when(h.backup.last)) : 'never') + '</small></summary><div class="ix-accb">' +
           '<div class="ix-hrow"><span>Last Full Backup</span><span></span><b>' + (h.backup.last ? esc(when(h.backup.last)) : 'Never') + '</b><small>' + (h.backup.every ? 'reminder every ' + h.backup.every + ' days' : 'no reminder') + '</small></div>' +
           '<div class="ix-hrow"><span>Telegram Backups</span><span></span><b>' + (h.backup.telegram ? esc(when(h.backup.telegram)) : 'None Sent') + '</b><small>' + (h.backup.tgEvery ? 'every ' + h.backup.tgEvery + ' days' : 'off') + '</small></div>' +
           '<div class="ix-hrow"><span>Encryption</span><span></span><b>' + (h.backup.encrypted ? '🔒 On' : 'Off') + '</b><small>Backup › Encryption</small></div>' +
           Object.keys(h.versions).map(function (k) { var v = h.versions[k]; return '<div class="ix-hrow"><span>Earlier versions: ' + (NAMES[k] || k) + '</span><span></span><b>' + v.count + '</b><small>' + esc(size(v.bytes)) + '</small></div>'; }).join('') +
           '<div class="ix-row" style="margin-top:10px"><button type="button" class="ix-btn" id="ix-vbk">Test a Restore</button><span class="ix-note" style="margin:0">Makes a backup, opens it again and checks it, without changing anything.</span></div><div id="ix-vres"></div></div></details>' +
-        '<details class="ix-acc"' + (errLines || openLogs.length ? ' open' : '') + '><summary><span>PHP Errors</span><small>' + (openLogs.length ? 'A log is publicly readable' : errLines ? 'From your host\'s error_log files, newest last' : 'No Errors Logged') + '</small></summary><div class="ix-accb">' +
+        '<details class="ix-acc"' + (errLines || openLogs.length ? ' open' : '') + '><summary>' + accI(ICON.warn, '#f43f5e') + '<span>PHP Errors</span><small>' + (openLogs.length ? 'A log is publicly readable' : errLines ? 'From your host\'s error_log files, newest last' : 'No Errors Logged') + '</small></summary><div class="ix-accb">' +
           (h.logs.length ? h.logs.map(function (l) {
             return (l.public === true ? '<div class="ix-status"><span>!</span><span><b>' + esc(l.file) + ' can be opened by anyone on the internet.</b> Error logs can show file paths. Add this to the <code>.htaccess</code> in your site\'s main folder: <code>&lt;FilesMatch "^error_log(\\.[0-9]+)?$"&gt; Require all denied &lt;/FilesMatch&gt;</code></span></div>' : '') + '<div class="ix-log"><div class="ix-row" style="justify-content:space-between"><b>' + esc(l.file) + '</b><span class="ix-note" style="margin:0">' + esc(size(l.size)) + ', changed ' + esc(ago(l.at)) + '</span>' +
               (l.clear && l.size ? '<button type="button" data-hold class="ix-btn" data-clr="' + esc(l.file) + '">Clear</button>' : '') + '</div><pre>' + (l.lines.length ? esc(l.lines.slice(-40).join('\n')) : '(empty)') + '</pre></div>'; }).join('')
-            : '<p>No error_log files were found. That is good news.</p>') + '</div></details>' +
+            : '<p>No error_log files were found. That is good news.</p>') + '</div></details></div>' +
         '<p class="ix-note">PHP version, limits and extensions, and whether your hosting can reach other websites: <button type="button" class="ix-linkbtn" style="padding:0" data-go="check">Server Check</button>.</p>';
       if (window.HUB && HUB.countUp) HUB.countUp([].filter.call(p.querySelectorAll('.ix-hcards .ix-hc b'), function (b) { return /^(Disk Used|PHP Errors)$/.test(b.parentNode.querySelector('small').textContent); }));   // (1.65.0) these numbers roll up; the version never does
       var fl = p.querySelector('[data-fixlogs]'); if (fl) fl.onclick = function () {
@@ -3305,7 +3314,8 @@
     var draw = function (j) {
       var total = 0, n = 0;
       CLEAN.forEach(function (c) { var i = j.items[c[0]] || { count: 0, bytes: 0 }; total += i.bytes; n += i.count; });
-      p.innerHTML = tabHead(ICON.box, 'Cleanup', n ? size(total) + ' in ' + n + (n === 1 ? ' file' : ' files') + ' can go. Nothing you made is touched: pages, files, icons and settings stay as they are.' : 'Nothing to clean. The site is tidy.') +
+      p.innerHTML = '<div class="ix-sect">Cleanup<span class="ix-secp ix-pill ' + (n ? 'warn">' + esc(size(total)) + ' to Clean' : 'good">Tidy') + '</span></div>' +
+        '<p class="ix-sectd">' + (n ? size(total) + ' in ' + n + (n === 1 ? ' file' : ' files') + ' can go. Nothing you made is touched: pages, files, icons and settings stay as they are.' : 'Nothing to clean. The site is tidy.') + '</p>' +
         '<div class="ix-rcl">' + CLEAN.map(function (c) {
           var i = j.items[c[0]] || { count: 0, bytes: 0 };
           return rowCard({ id: 'ix-cl-' + c[0], ic: c[2], color: c[3], title: c[1], desc: c[4](j.keep) + ' <b>' + (i.count ? size(i.bytes) + ', ' + i.count + (i.count === 1 ? ' file' : ' files') : 'Nothing to clean') + '</b>',

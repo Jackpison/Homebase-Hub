@@ -509,10 +509,8 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-ec.ix-auto .ix-ec-b>.ix-note:last-child{margin-bottom:0}
 #ix-page .ix-ec.ix-auto .ix-ec-d{font-size:13.5px;max-width:90ch}
 #ix-page .ix-newbody{max-height:340px;overflow:auto;padding:2px 14px 6px;border:1px solid var(--ix-line);border-radius:14px;background:var(--ix-bg)}
-#ix-page .ix-mypre{margin:0 0 12px}
-#ix-page .ix-mypre>summary{cursor:pointer;color:var(--ix-accent-tx);font-weight:700;padding:4px 0}
-#ix-page .ix-mypre .ix-dev{padding:8px 12px}
-#ix-page .ix-mypre .ix-dev-i{width:22px;height:22px;border-radius:50%}
+#ix-page .ix-mpbox .ix-dev{padding:10px 0 10px 54px;border:0;border-radius:0;background:none}
+#ix-page .ix-mpbox .ix-dev-i{width:22px;height:22px;border-radius:50%}
 #ix-page label.ix-btn{cursor:pointer}
 #ix-page .ix-part{border-radius:16px;background:var(--ix-s1)}
 #ix-page .ix-hc{border-radius:16px;background:var(--ix-s1)}
@@ -593,7 +591,6 @@ html[data-ix-bar][data-ix-nav="dock"] #ix-page .ix-sf{bottom:calc(var(--ix-dock)
 #ix-page .ix-sur{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:20px;align-items:center;padding:16px;margin:0 0 16px;border-radius:16px;
   background:color-mix(in srgb,var(--ix-s1) 92%,var(--ix-tx));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ix-tx) 10%,transparent)}
 #ix-page .ix-sur .ix-pv{height:140px}
-#ix-page .ix-sur h4{margin:0 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--ix-accent) 75%,var(--ix-tx))}
 #ix-page .ix-sur h3{margin:0 0 4px;font-size:22px}
 #ix-page .ix-sur p{margin:0 0 12px;color:var(--ix-mu);font-size:13px}
 #ix-page .ix-surw{display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--ix-mu)}
@@ -672,7 +669,7 @@ html[data-theme="light"] #ix-page .ix-snav .ix-sp.warn{color:#8a3a06}html[data-t
 /* the older state rules name the card too, so they are stronger: give them the tile look again */
 #ix-page .ix-ec.good .ix-ec-i,#ix-page .ix-ec.danger .ix-ec-i,#ix-page .ix-tile.good .ix-tile-i,#ix-page .ix-tile.warn .ix-tile-i{color:#fff;
   background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 80%,#fff),var(--tc) 55%,color-mix(in srgb,var(--tc) 88%,#000))}
-#ix-page .ix-mypre .ix-dev-i{box-shadow:none}
+#ix-page .ix-mpbox .ix-dev-i{box-shadow:none}
 
 /* (1.68.2) Appearance > Glass: each slider's name with what it does on a line under it */
 #ix-page .ix-gxf label small{display:block;margin-top:2px;color:var(--ix-mu);font-size:12.5px;font-weight:400}
@@ -1058,6 +1055,23 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-secb .ix-upzip .ix-rc-i{--sc:#f97316}
 #ix-page .ix-secb .ix-upback .ix-rc-i{--sc:#a855f7}
 #ix-page .ix-secb .ix-clcur .ix-rc-i{--sc:#22c55e}
+/* (1.86.3) Appearance and Health in the same pattern */
+#ix-page .ix-secb .ix-rc.good .ix-rc-i,#ix-page .ix-secb .ix-mpsave .ix-rc-i{--sc:#22c55e}
+#ix-page .ix-secb .ix-pacr .ix-rc-i{--sc:#a855f7}
+#ix-page .ix-secb .ix-mpshare .ix-rc-i{--sc:#3b82f6}
+#ix-page .ix-mpbox>*+*{border-top:1px solid var(--ix-line)}
+#ix-page .ix-accbox>details.ix-acc{border:0;border-radius:0;margin:0;background:none}
+#ix-page .ix-accbox>details.ix-acc+details.ix-acc{border-top:1px solid var(--ix-line)}
+#ix-page .ix-accbox>details.ix-acc>summary{align-items:center;border-radius:0;padding:12px 44px 12px 14px}
+#ix-page .ix-accbox>details.ix-acc>summary::after{top:50%;margin-top:-6px}
+#ix-page .ix-accbox>details.ix-acc[open]>summary::after{top:50%;margin-top:-2px}
+#ix-page .ix-accbox .ix-acci{width:32px;height:32px;border-radius:10px;display:inline-grid;place-items:center;flex:none}
+#ix-page .ix-accbox .ix-acci svg{width:17px;height:17px}
+#ix-page .ix-accbox .ix-accb{padding:2px 16px 14px 60px}
+#ix-page .ix-sect .ix-sectb{min-height:0;padding:5px 12px;font-size:12px;font-weight:700;border-radius:999px}
+@media (max-width:600px){#ix-page .ix-accbox>details.ix-acc>summary small{flex-basis:100%;padding-left:42px;margin-top:-6px}#ix-page .ix-accbox .ix-accb{padding:2px 14px 14px}
+  #ix-page .ix-hc b{font-size:18px;white-space:normal;overflow-wrap:anywhere}#ix-page .ix-hc small{white-space:normal}}
+#ix-page .ix-hc-t{padding-right:12px}
 #ix-page .ix-rc-t b .ix-cl-date{margin-left:8px;font-weight:600}
 #ix-page .ix-clnb{padding:2px 0 0;max-width:none}
 #ix-page .ix-cllb{margin-top:6px}

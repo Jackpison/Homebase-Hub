@@ -266,6 +266,29 @@ try:
         wait_js(pg, "[...document.querySelectorAll('#ix-pc .ix-sect')].some(x => x.textContent === 'Read More')", 10000)
         fs = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-sect')].map(x => x.textContent), (() => { const h = document.querySelector('#ix-pc .ix-help .ix-ec .ix-ec-i'), r = document.querySelector('#ix-pc .ix-rc .ix-rc-i:not([style])'); return h && r ? [getComputedStyle(h).width, getComputedStyle(h).backgroundColor] + '' === [getComputedStyle(r).width, getComputedStyle(r).backgroundColor] + '' : false; })()]")
         check('L28b (1.84.12) Features has three plain parts, Pages, Help and Tips, Read More; Install, Keyboard Shortcuts and Offline Reading have the same plain icon tile as the rows around them', fs[0] == ['Pages', 'Help and Tips', 'Read More'] and fs[1], fs)
+        # (1.86.3) Appearance and Health in the Security pattern: part headings, one box of rows under each, nothing loose between them
+        parts = "(() => [[...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), document.querySelectorAll('#ix-pc > .ix-autob').length, document.querySelectorAll('#ix-pc > .ix-ec, #ix-pc > h3').length])()"
+        got = {}
+        for h, ready in (('look', "!!document.querySelector('#ix-pc > .ix-autob #ix-tabl')"), ('colors', "document.querySelectorAll('#ix-pc > .ix-autob').length === 2"), ('glass', "document.querySelectorAll('#ix-pc > .ix-autob').length === 3")):
+            pg.goto(s.base + '/web/settings/#' + h); wait_js(pg, ready, 20000); got[h] = pg.evaluate(parts)
+        check('L30 (1.86.3) Look, Colors and Glass are parts of one box each (Theme and Text, The Bar, Details; Every Page, One Page; Your Glass, Details, More Places)',
+              got == {'look': [['Theme and Text', 'The Bar', 'Details'], 3, 0], 'colors': [['Every Page', 'One Page'], 2, 0], 'glass': [['Your Glass', 'Details', 'More Places'], 3, 0]}, got)
+        pg.goto(s.base + '/web/settings/#themes'); wait_js(pg, "!!document.querySelector('#ix-mypre .ix-secp')", 20000)
+        th = pg.evaluate("[[...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), !!document.querySelector('.ix-secb #ix-pacc'), document.querySelector('#ix-mypre .ix-secp').textContent, !!document.querySelector('details#ix-mypre, details#ix-presets')]")
+        pg.fill('#ix-mpn', 'Test Look'); pg.click('#ix-mps')
+        th.append(until(lambda: pg.evaluate("(document.querySelector('#ix-mypre .ix-secp') || {}).textContent === '1 Saved' && document.querySelectorAll('.ix-mpbox .ix-dev').length === 1"), 8000))
+        hold(pg, '.ix-mpbox [data-mpd="0"]')
+        th.append(until(lambda: pg.evaluate("(document.querySelector('#ix-mypre .ix-secp') || {}).textContent === 'None Yet' && !document.querySelector('.ix-mpbox .ix-dev')"), 8000))
+        check('L30b Presets is three parts (Surprise Me, Presets, My Presets); the accent switch is a row; My Presets saves a look as a row and deletes it again',
+              th == [['Surprise Me', 'Presets', 'My Presets'], True, 'None Yet', False, True, True], th)
+        pg.goto(s.base + '/web/settings/#health'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-accbox > details.ix-acc').length === 5", 20000)
+        he = pg.evaluate("[[...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), document.querySelectorAll('#ix-pc .ix-accbox summary .ix-acci').length, document.querySelectorAll('#ix-pc > .ix-secb .ix-hfix').length, document.querySelectorAll('#ix-pc > details').length]")
+        check('L30c Health > Overview is three parts (Needs a Look, At a Glance, Details); the five lists are one box, each with its icon', he == [['Needs a Look', 'At a Glance', 'Details'], 5, 1, 0], he)
+        pg.goto(s.base + '/web/settings/#check'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-checks') && (document.getElementById('ix-fnbp') || {}).textContent > ''", 25000)
+        ck = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-sect')].map(x => x.firstChild.textContent.trim()), document.getElementById('ix-fnbp').textContent, !!document.querySelector('.ix-sect #ix-rc2'), !!document.querySelector('#ix-pc h3:not(.ix-card h3)')]")
+        pg.click('#ix-rc2'); ck.append(until(lambda: pg.evaluate("!!document.querySelector('.ix-sect #ix-rc2') && !!document.querySelector('#ix-pc .ix-checks')"), 15000))
+        check('L30d Server Check: At a Glance (with Run Again in its heading), Connections and Folders, PHP Extensions and Files That Do Not Belong, which says All in Place',
+              ck == [['At a Glance', 'Connections and Folders', 'PHP Extensions', 'Files That Do Not Belong'], 'All in Place', True, False, True], ck)
         pg.goto(s.base + '/web/settings/#ft-files'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-fhl-c').length >= 5", 20000)
         check('L29 Features > Files shows what Files offers (highlights and an Open Files button) and holds no settings', pg.evaluate("[document.querySelectorAll('#ix-pc input,#ix-pc select').length, /Open Files/.test(document.querySelector('#ix-pc .ix-fhero a').textContent)]") == [0, True])
 

@@ -147,7 +147,7 @@ try:
         gl = pg.evaluate("[[...document.querySelectorAll('#ix-gl .ix-hc small')].map(e => e.textContent), !!document.querySelector('#ix-gl .ix-sect')]")
         check('S10m (1.80.8) General has the Overview: Last Backup, Last Login, Security and Version, then Needs You', gl[0] == ['Last Backup', 'Last Login', 'Security', 'Version'] and gl[1], gl)
         ok = at('#health', "document.querySelectorAll('#ix-pc .ix-hc').length >= 6")
-        hf = pg.evaluate("[!!document.querySelector('#ix-pc .ix-sect'), (document.querySelector('#ix-pc .ix-sect') || {}).textContent, document.querySelectorAll('#ix-pc .ix-fix').length]")
+        hf = pg.evaluate("[!!document.querySelector('#ix-pc .ix-sect'), (document.querySelector('#ix-pc .ix-sect') || {}).textContent, document.querySelectorAll('#ix-pc .ix-hfix').length]")
         check('S10n (1.80.8) Health starts with Needs a Look: a line for each warning (or one that says all is fine), each with what its button will do', ok and hf[0] and hf[1].startswith('Needs a Look') and hf[2] >= 1, hf)
         os.makedirs(os.path.join(s.dir, 'web', 'links'), exist_ok=True)
         open(os.path.join(s.dir, 'web', 'links', 'error_log'), 'w').write('\n'.join(['[16-Nov-2026 10:0%d:00 UTC] PHP Warning:  Undefined variable $x in /a.php on line 5' % (i % 10) for i in range(12)] + ['[16-Nov-2026 10:30:00 UTC] PHP Notice:  once in /b.php on line 9']) + '\n')
