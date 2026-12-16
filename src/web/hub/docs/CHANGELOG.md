@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.13 | The last Settings cards (Security's app setup, Server Check's file lists) use the same rows |
 | 1.86.12 | Telegram, Backup & Restore and Features use the same rows as the rest of Settings |
 | 1.86.11 | 1.86.10 again, with a code-scanning finding on Look fixed |
 | 1.86.10 | Appearance › Look, Colors and Glass use the same rows as Security; the next tabs of the row merge |
@@ -223,6 +224,17 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.13
+
+### Every Settings Tab Uses the Same Rows
+
+- **Security:** the Authenticator App steps (Scan the Code, Type the 6-Digit Code, The App Is On) and Recovery Codes are now the same rows as the rest of Settings.
+- **Health > Server Check:** Extra Files, Changed by Hand and Missing are now rows with an icon in one box. Select All and None sit on the right of Extra Files.
+- **On a phone:** an extra file's name and reason now get the whole line, with its tag and size under them. Before, they were squeezed into a narrow column.
+- **Behind the scenes:** the old card code is gone, so every Settings tab is built from one row. A change to how rows look now reaches every tab.
 
 ---
 
