@@ -141,6 +141,15 @@
 /* (1.74.2) Colors: two columns of light rows, a round swatch, a small code field and a small reset (the big dark boxes made it heavy).
    (1.84.12) each group is a Settings card like every other pane (title, icon, one line); the rows sit in the card */
 #ix-page .ix-cgrp{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;max-width:none;margin-top:8px}
+#ix-page .ix-rc-x>.ix-cgrp{margin-top:0}
+#ix-page .ix-rc-x>:first-child{margin-top:0}
+#ix-page .ix-rc .ix-tg:first-child{padding-top:0}
+#ix-page .ix-rc .ix-tg:last-child{border-bottom:0;padding-bottom:0}
+#ix-page .ix-rc-x>.ix-tg{padding:13px 0}
+#ix-page .ix-rc-x>.ix-tg:first-child{padding-top:8px}
+#ix-page .ix-rc-x>.ix-tg:last-child{padding-bottom:0}
+#ix-page .ix-rc-x>.ix-note:last-child{margin-bottom:0}
+#ix-page .ix-rc .ix-seg{margin:2px 0 4px}
 #ix-page .ix-cgrp>.ix-sw,#ix-page .ix-cgrp>.ix-seg,#ix-page .ix-cgrp>.ix-pgrows{grid-column:1/-1}
 #ix-page .ix-cgrp .ix-cr{margin:0;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--ix-line) 60%,transparent);gap:12px}
 #ix-page .ix-cgrp .ix-cr input[type=color]{width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;box-shadow:0 0 0 2px var(--ix-line2);overflow:hidden;flex:none}
@@ -538,7 +547,7 @@ html[data-ix-bar][data-ix-nav="dock"] #ix-page .ix-sf{bottom:calc(var(--ix-dock)
 #ix-page #ix-hintdelay{width:auto;min-width:110px}   /* (1.84.12) beside Turn Hints Off, not under it */
 #ix-page .ix-how>summary::-webkit-details-marker{display:none}
 #ix-page .ix-how .ix-steps{display:block;padding:0;margin:10px 0 0}
-@media (max-width:600px){#ix-page .ix-ec .ix-seg{display:flex;width:100%;flex-wrap:nowrap}#ix-page .ix-ec .ix-seg button{flex:1;padding:10px 4px;font-size:13px;white-space:nowrap}}
+@media (max-width:600px){#ix-page :is(.ix-ec,.ix-rc) .ix-seg{display:flex;width:100%;flex-wrap:nowrap}#ix-page :is(.ix-ec,.ix-rc) .ix-seg button{flex:1;padding:10px 4px;font-size:13px;white-space:nowrap}}
 /* (1.61.0) Backup: one big button, and what to include folded away */
 #ix-page .ix-more#ix-choose{margin:14px 0}
 #ix-page .ix-more#ix-choose>.ix-tg:first-of-type{margin-top:8px}

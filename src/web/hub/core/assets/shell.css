@@ -1341,11 +1341,11 @@ html[data-ix-cor] :is(#ix-nlist .ix-nc,.ix-uic,.ix-eg-box,.ix-eg-rows){border-ra
 html[data-ix-cor]:not([data-ix-fld="3"]):not([data-ix-fld="4"]) :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]){border-radius:var(--ix-crs)}
 /* Spacing (data-ix-den): 1 Compact, 2 Roomy: the rows and cards of Settings and the rows of windows */
 html[data-ix-den="1"] #ix-page .ix-tg{padding-block:7px}
-html[data-ix-den="1"] #ix-page .ix-ec.ix-auto .ix-ec-b>.ix-tg{padding-block:8px}
+html[data-ix-den="1"] #ix-page :is(.ix-ec.ix-auto .ix-ec-b,.ix-rc-x)>.ix-tg{padding-block:8px}
 html[data-ix-den="1"] #ix-page .ix-ec{padding:12px 16px;margin-bottom:9px}
 html[data-ix-den="1"] .ix-srow{margin-bottom:8px}
 html[data-ix-den="2"] #ix-page .ix-tg{padding-block:17px}
-html[data-ix-den="2"] #ix-page .ix-ec.ix-auto .ix-ec-b>.ix-tg{padding-block:19px}
+html[data-ix-den="2"] #ix-page :is(.ix-ec.ix-auto .ix-ec-b,.ix-rc-x)>.ix-tg{padding-block:19px}
 html[data-ix-den="2"] #ix-page .ix-ec{padding:26px 30px;margin-bottom:20px}
 html[data-ix-den="2"] .ix-srow{margin-bottom:20px}
 /* Motion (data-ix-mot): 1 Always Reduce: what the device setting does, whatever the device says */

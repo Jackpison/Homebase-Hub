@@ -223,15 +223,15 @@ try:
             pg.goto(s.base + '/web/settings/#' + sec); wait_js(pg, "!!document.querySelector('#ix-pc') && document.querySelector('#ix-pc').children.length > 0", 20000); pg.wait_for_timeout(500)
             widths[sec] = pg.evaluate("Math.max(...[...document.querySelectorAll('#ix-pc > *')].filter(e => !e.classList.contains('ix-tabbar') && e.offsetParent).map(e => Math.round(e.getBoundingClientRect().width)))")
         check('L19 every section stops at the same width (the content width, 1160 px at most)', len(set(widths.values())) == 1 and all(w <= 1161 for w in widths.values()), widths)
-        pg.goto(s.base + '/web/settings/#look'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-ec.ix-row1')", 20000)
-        lr = pg.evaluate("Object.fromEntries([...document.querySelectorAll('#ix-pc .ix-ec')].map(c => [c.querySelector('.ix-ec-t').textContent, c.classList.contains('ix-row1')]))")
-        check('L1r (1.79.7) Look: Theme, Font and Text Sizes are slim rows; Navigation Style (a picker and switches) stays a card', lr.get('Theme') and lr.get('Font') and lr.get('Text Sizes') and lr.get('Navigation Style') is False, lr)
+        pg.goto(s.base + '/web/settings/#look'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-rc .ix-rc-a')", 20000)
+        lr = pg.evaluate("Object.fromEntries([...document.querySelectorAll('#ix-pc .ix-rc')].map(c => [c.querySelector('.ix-rc-t b').textContent, !!c.querySelector(':scope > .ix-rc-a') && !c.querySelector(':scope > .ix-rc-x')]))")
+        check('L1r (1.79.7; rows since 1.86.10) Look: Theme, Font and Text Sizes are slim rows with their control on the right; Navigation Style (a picker and switches) has its body under it', lr.get('Theme') and lr.get('Font') and lr.get('Text Sizes') and lr.get('Navigation Style') is False, lr)
         pg.goto(s.base + '/web/settings/#colors'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-seg')", 20000)
         gap = pg.evaluate("(() => { const s = document.querySelector('#ix-pc .ix-row .ix-seg'), b = [...document.querySelectorAll('#ix-pc .ix-row button')].find(x => /^Reset/.test(x.textContent)); return Math.round(b.getBoundingClientRect().left - s.getBoundingClientRect().right); })()")
         check('L20 Colors: Reset sits next to the Dark/Light choice', 0 <= gap <= 30, gap)
         # (1.84.12) Colors looks like the other panes: each group is a card with its own icon; no loose notes under the cards; the same on Look
-        wait_js(pg, "document.querySelectorAll('#ix-pc .ix-ec .ix-ec-t').length >= 5", 5000)
-        cc = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent), new Set([...document.querySelectorAll('#ix-pc .ix-ec-i svg path')].map(p => p.getAttribute('d'))).size, document.querySelectorAll('#ix-pc > .ix-note').length, !!document.querySelector('#ix-pc .ix-ec #ix-pgc .ix-cr')]")
+        wait_js(pg, "document.querySelectorAll('#ix-pc .ix-rc .ix-rc-t b').length >= 5", 5000)
+        cc = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-rc-t b')].map(e => e.textContent), new Set([...document.querySelectorAll('#ix-pc .ix-rc-i svg path:first-child')].map(p => p.getAttribute('d'))).size, document.querySelectorAll('#ix-pc > .ix-note').length, !!document.querySelector('#ix-pc .ix-rc #ix-pgc .ix-cr')]")
         check('L20c Colors: Accent Color, Menu Bar, Page, Text and Different Colors per Page are cards, each with its own icon, and nothing is left as a loose note', cc[0] == ['Accent Color', 'Menu Bar', 'Page', 'Text', 'Different Colors per Page'] and cc[1] == 5 and cc[2] == 0 and cc[3], cc)
 
         # ---- 1.76.0: What's New in series, Features, the storage limit ----
@@ -290,7 +290,7 @@ try:
         den = []
         for d in ('0', '1', '2'):
             pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate(RP))
-        pg.goto(s.base + '/web/settings/#look'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob .ix-ec')", 20000)
+        pg.goto(s.base + '/web/settings/#telegram'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob .ix-ec')", 20000)
         for d in ('0', '1', '2'):
             pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#ix-pc .ix-autob .ix-ec')).paddingTop)"))
         pg.evaluate("document.documentElement.removeAttribute('data-ix-den')")
