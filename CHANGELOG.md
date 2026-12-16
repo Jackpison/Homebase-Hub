@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.7 | Home Settings comes from the same shared builder as every page |
 | 1.86.6 | Every page's Settings window comes from the one shared builder |
 | 1.86.5 | One shared settings window; Cards Settings is the first page drawn from it |
 | 1.86.4 | Info's Box Settings, Tasks' calendars and Home's widget lists in the same parts and rows |
@@ -217,6 +218,16 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.7
+
+### Home Settings, Same Window
+
+- Home Settings now comes from the same shared code as the Settings of Links, Info, Cards, Tasks and Files. It has the same frame, rows, switches and spacing as theirs, in Home's own colours.
+- A change to a row every page has (Page Title, Hide From Visitors, Edit Bar) now shows on Home too.
+- Home's Widgets and Background windows are larger editors and stay as they are.
 
 ---
 
