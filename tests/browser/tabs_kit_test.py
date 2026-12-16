@@ -130,6 +130,8 @@ try:
         # (1.79.3) the headline color is set in each box: Box Settings > Headline Color; it is saved on the box and drawn on its title only
         pg.goto(s.base + '/web/info/'); wait_js(pg, "document.querySelectorAll('#tabs .tab:not(.add)').length >= 2", 20000); edit_on()
         pg.evaluate("[...document.querySelectorAll('.box')].find(b => b.offsetParent).querySelector('[data-r=cfg]').click()"); pg.wait_for_selector('#bxdlg[open]')
+        bx = pg.evaluate("[[...document.querySelectorAll('#bxdlg .ix-sb > h3')].map(h => h.textContent), document.querySelectorAll('#bxdlg .ix-sb > .ix-grp').length, document.querySelectorAll('#bxdlg .ix-grp .ix-rt').length, (() => { const d = document.querySelector('#bxdlg .ix-sb').getBoundingClientRect(); return [...document.querySelectorAll('#bxdlg button')].every(b => !b.offsetParent || b.getBoundingClientRect().right <= d.right + 1); })()]")
+        check('K17b (1.86.4) Box Settings is three parts of rows with their icons (Size, Look, Reminder and Place), and no button runs past the window', bx == [['Size', 'Look', 'Reminder and Place'], 3, 6, True], bx)
         pg.click('#bxsw .swc[data-c="#3b82f6"]')
         check('K18 Box Settings has a Headline Color: the usual colors, and Use Default once one is picked', pg.get_attribute('#bxsw .swc[data-c="#3b82f6"]', 'aria-pressed') == 'true' and pg.is_enabled('#bxhcdef'))
         pg.click('#bxform button[type=submit]'); until(lambda: not pg.evaluate("document.getElementById('bxdlg').open"), 10000)

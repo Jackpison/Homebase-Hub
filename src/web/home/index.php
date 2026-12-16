@@ -222,6 +222,8 @@ if (!empty($site['private']) && !hub_admin()) {
         <h3>Widgets, in This Order</h3>
         <div class="field">
           <div class="group" id="wList"></div></div>
+        <h3>More Choices</h3>
+        <div class="wfolds">
         <details class="wfold" id="wDetails"><summary>Widget Details<small>Countdown, Pinned Note, World Clock and Weather</small></summary>
         <div class="group">
           <div class="g-row stack" data-wf="countdown"><span class="g-label">Countdown<small>The days left until a date you choose, counting down live to the time you add.</small></span>
@@ -268,6 +270,7 @@ if (!empty($site['private']) && !hub_admin()) {
             <select id="wCardSel" aria-label="Widget"></select><span class="ix-sw wpick" data-for="wCardAcc"><span class="ix-apk" role="group" aria-label="Color for This Card"></span><label class="ix-swc" title="Your Own Color"><input type="color" id="wCardAcc" aria-label="Your Own Color" value="#ffd45c"></label><input type="text" class="ix-hex" data-hex="wCardAcc" maxlength="7" value="#ffd45c" aria-label="Color for This Card Hex" spellcheck="false"><button type="button" class="btn" id="wCardAccReset">Default</button></span></div>
         </div>
         </details>
+        </div>
         <datalist id="tzList"></datalist>
       </section>
     </div>

@@ -232,6 +232,8 @@ try:
         # (1.84.3) the list is in four groups, a widget's own settings show only while it is on, the open fold is remembered, and Show Grid and Handles draws the grid
         wg = hp.evaluate("[[...document.querySelectorAll('#wList .wl-gh')].map(h => h.textContent), [...document.querySelectorAll('#wDetails [data-wf]')].filter(r => !r.hidden).map(r => r.dataset.wf)]")
         hp.uncheck('#wList [data-wl=countdown]'); off1 = hp.evaluate("document.querySelector('#wDetails [data-wf=countdown]').hidden && getComputedStyle(document.querySelector('#wDetails [data-wf=countdown]')).display === 'none'"); hp.check('#wList [data-wl=countdown]')
+        wb = hp.evaluate("[document.querySelectorAll('#widgetsSheet .wfolds > details.wfold').length, document.querySelectorAll('#widgetsSheet details.wfold').length]")
+        check('P25c (1.86.4) Widgets: Widget Details, Layout and Card Look are one box under More Choices', wb == [3, 3], wb)
         hp.click('#widgetsSheet .wfold:nth-of-type(2) > summary'); f1 = hp.evaluate("localStorage.getItem('hl-wfold')"); hp.click('#widgetsSheet .wfold:nth-of-type(2) > summary'); f2 = hp.evaluate("localStorage.getItem('hl-wfold')")
         hp.check('#wGrid'); g1 = hp.evaluate("(() => { const b = document.body, e = b.classList.contains('editing'); b.classList.remove('editing'); const r = b.classList.contains('wshowh') && getComputedStyle(b, '::before').backgroundImage.includes('gradient'); if (e) b.classList.add('editing'); return r; })()");  hp.uncheck('#wGrid'); g2 = hp.evaluate("!document.body.classList.contains('wshowh') && getComputedStyle(document.body, '::before').content === 'none'")
         check('P25b (1.84.3) Widgets: the list is in Time, Your Stuff, Tools and Site; a widget\'s own settings hide while it is off; the fold you leave open is remembered; Show Grid and Handles draws the grid',
@@ -612,7 +614,7 @@ try:
         frame_ok = lambda r: r[2] is True and r[3][-2:] == ['Cancel', 'Save Settings'] and r[4] in ('auto', 'scroll')
         check('P58 Links and Info Settings: a Look section with Text Sizes (a small Change button) and Edit Bar as a row of buttons; each has Hide From Visitors; Tasks Settings: General, Privacy and Look first (1.84.14), then When the Page Opens and the calendars, with Edit Bar in Look; every Settings window has a close X, a scrolling body and Cancel / Save Settings',
               rows_ok(ls_) and rows_ok(is_) and 'Look' in ls_[0] and 'Look' in is_[0] and any(x[0] == 'Hide From Visitors' for x in ls_[1]) and any(x[0] == 'Hide From Visitors' for x in is_[1])
-              and tl == ['General', 'Privacy', 'Look', 'When the Page Opens', 'Calendar Link', 'Calendars You Follow'] and lookhas and frame_ok(ls_) and frame_ok(is_) and frame_ok(ts_), (ls_, is_, ts_, tl, lookhas))
+              and tl == ['General', 'Privacy', 'Look', 'When the Page Opens', 'Calendars'] and lookhas and frame_ok(ls_) and frame_ok(is_) and frame_ok(ts_), (ls_, is_, ts_, tl, lookhas))
         # P60-P62 (1.53.8): the login window; Cards Settings like Links and Info; the Banks window and its own icon
         lctx2 = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); lctx2.route('**/*', handle)
         lp2 = lctx2.new_page(); lp2.goto(B + '/web/links/', wait_until='domcontentloaded'); until(lambda: lp2.evaluate("!!(window.HUB && HUB.state().admin === false)"), 15000)

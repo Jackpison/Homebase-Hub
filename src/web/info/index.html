@@ -141,19 +141,18 @@
   <form id="bxform">
     <h2>Box Settings</h2>
     <p class="hint" id="bxname"></p>
-    <div class="opts" id="bxw" role="radiogroup" aria-label="Width"><span class="lt">Width</span>
-      <button type="button" class="opt" data-v="" role="radio">Auto</button><button type="button" class="opt" data-v="third" role="radio">One Third</button><button type="button" class="opt" data-v="half" role="radio">Half</button><button type="button" class="opt" data-v="twothirds" role="radio">Two Thirds</button><button type="button" class="opt" data-v="full" role="radio">Full</button>
-    </div>
-    <p class="hint" id="bxwhint"></p>
-    <div class="opts" id="bxh" role="radiogroup" aria-label="Height"><span class="lt">Height</span>
-      <button type="button" class="opt" data-v="" role="radio">Auto</button><button type="button" class="opt" data-v="short" role="radio">Short</button><button type="button" class="opt" data-v="tall" role="radio">Tall</button><button type="button" class="opt" data-v="xtall" role="radio">Extra Tall</button>
-    </div>
-    <div class="opts bxhcrow"><span class="lt">Headline Color</span><span class="bxhcctl"><input type="color" id="bxhc" aria-label="Headline Color"><button type="button" id="bxhcdef">Use Default</button></span></div>
-    <div class="bxsw" id="bxsw" role="group" aria-label="Usual colors"></div>
-    <label class="opts bxpinrow"><span class="lt">Pin to the Top</span><input type="checkbox" class="ix-sw" id="bxpin"></label>
-    <div class="opts bxhcrow"><span class="lt">Reminder</span><span class="bxhcctl"><input type="date" id="bxrem" aria-label="Reminder Date"><button type="button" id="bxremclear">Clear</button></span></div>
-    <p class="hint" id="bxremhint"></p>
-    <div class="crow"><span id="bxpos"></span><button type="button" id="bxleft">Move Earlier</button><button type="button" id="bxright">Move Later</button></div>
+    <h3>Size</h3>
+    <div class="ix-srow ix-sstk" data-rt="width"><span>Width<small id="bxwhint"></small></span>
+      <div class="ix-sctl opts" id="bxw" role="radiogroup" aria-label="Width"><button type="button" class="opt" data-v="" role="radio">Auto</button><button type="button" class="opt" data-v="third" role="radio">One Third</button><button type="button" class="opt" data-v="half" role="radio">Half</button><button type="button" class="opt" data-v="twothirds" role="radio">Two Thirds</button><button type="button" class="opt" data-v="full" role="radio">Full</button></div></div>
+    <div class="ix-srow ix-sstk" data-rt="height"><span>Height<small>Auto fits the text.</small></span>
+      <div class="ix-sctl opts" id="bxh" role="radiogroup" aria-label="Height"><button type="button" class="opt" data-v="" role="radio">Auto</button><button type="button" class="opt" data-v="short" role="radio">Short</button><button type="button" class="opt" data-v="tall" role="radio">Tall</button><button type="button" class="opt" data-v="xtall" role="radio">Extra Tall</button></div></div>
+    <h3>Look</h3>
+    <div class="ix-srow ix-sstk" data-rt="headline color"><span>Headline Color<small>The color of this box's title.</small></span><span class="bxhcctl"><input type="color" id="bxhc" aria-label="Headline Color"><button type="button" id="bxhcdef">Use Default</button></span>
+      <div class="ix-sctl bxsw" id="bxsw" role="group" aria-label="Usual colors"></div></div>
+    <label class="ix-srow" data-rt="pin to"><span>Pin to the Top<small>A pinned box comes first on its tab.</small></span><input type="checkbox" class="ix-sw" id="bxpin"></label>
+    <h3>Reminder and Place</h3>
+    <div class="ix-srow" data-rt="reminder"><span>Reminder<small id="bxremhint"></small></span><span class="bxhcctl"><input type="date" id="bxrem" aria-label="Reminder Date"><button type="button" id="bxremclear">Clear</button></span></div>
+    <div class="ix-srow" data-rt="place"><span>Place<small id="bxpos"></small></span><span class="bxhcctl"><button type="button" id="bxleft">Move Earlier</button><button type="button" id="bxright">Move Later</button></span></div>
     <p id="bxmsg"></p>
     <div class="act"><button type="button" class="danger" id="bxdel" data-hold title="Hold to delete">Delete Box</button><button type="button" id="bxcancel">Cancel</button><button type="submit" class="pri" id="bxsave">Save</button></div>
   </form>

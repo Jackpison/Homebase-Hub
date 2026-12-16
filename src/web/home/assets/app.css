@@ -662,6 +662,14 @@ body.can-move .wfc:hover .wbk,.wbk:focus-visible,body.moving .wbk{opacity:1}
 .wfold>summary::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);opacity:.6;transition:transform .2s}
 .wfold[open]>summary{border-bottom:0;margin-bottom:10px}
 .wfold[open]>summary::after{transform:rotate(-135deg);margin-top:-2px}
+/* (1.86.4) Widget Details, Layout and Card Look are one box, a line between them, like the parts of Settings */
+.wfolds{border-radius:16px;background:var(--s-bg2);overflow:hidden}
+.wfolds>.wfold{margin:0}
+.wfolds>.wfold+.wfold{border-top:1px solid var(--s-line)}
+.wfolds>.wfold>summary{border-radius:0;background:none}
+.wfolds>.wfold>summary:hover{background:var(--s-bg3)}
+.wfolds>.wfold[open]{padding:0 10px 10px}
+.wfolds>.wfold[open]>summary{margin:0 -10px 10px}
 /* Card Style and Corners: tiles that show the choice */
 #wTint,#wCorner{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:none;padding:0;width:100%;align-self:stretch;flex-wrap:nowrap}
 #wCorner{grid-template-columns:repeat(3,1fr)}

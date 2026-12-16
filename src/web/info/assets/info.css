@@ -139,10 +139,8 @@ body.editing .wrap{padding-bottom:110px}
 #setdlg h3,#bkdlg h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:20px 0 8px}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
 .act.start{justify-content:flex-start;flex-wrap:wrap;margin-top:10px}
-.crow{display:flex;align-items:center;gap:10px;font-size:14px;margin-top:4px}
-.crow span{flex:1;color:var(--mute);font-size:13px}
-.crow button{font:inherit;font-size:13px;font-weight:700;border-radius:10px;padding:8px 12px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--fg)}
-.crow button:disabled{opacity:.4;cursor:default}
+#bxdlg .bxhcctl button{font:inherit;font-size:13px;font-weight:700;border-radius:10px;padding:8px 12px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--fg)}
+#bxdlg .bxhcctl button:disabled{opacity:.4;cursor:default}
 #vlist{display:flex;flex-direction:column;gap:6px;max-height:min(50vh,420px);overflow-y:auto;margin-top:12px}
 
 .tab.add{padding:9px 15px;font-size:18px;line-height:1}
@@ -262,13 +260,11 @@ dialog p{color:var(--mute);margin:0 0 6px}
 
 /* The Box Settings dialog */
 #bxdlg{width:min(480px,calc(100% - 28px))}
-.opts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;align-items:center}
-.opts .lt{flex-basis:100%;color:var(--mute);font-size:13px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .opt{font:inherit;font-size:13px;font-weight:700;background:var(--field);color:var(--fg);border:1px solid var(--border);border-radius:10px;padding:8px 12px;cursor:pointer}
 .opt:hover{border-color:var(--fg)}
 .opt.on{border-color:var(--ix-accent,#ffc21a);box-shadow:0 0 0 2px color-mix(in srgb,var(--ix-accent,#ffc21a) 38%,transparent)}
 #bxdlg .act{flex-wrap:wrap}
-#bxdlg .crow{margin-top:14px}
 /* Info Settings fields a shade lighter than the window, with a quiet focus line (1.53.6) */
 #setdlg .f input{background:color-mix(in srgb,var(--fg) 5%,var(--panel));border-color:color-mix(in srgb,var(--fg) 14%,var(--panel))}
 #setdlg .f input:focus{outline:none;border-color:color-mix(in srgb,var(--fg) 55%,var(--panel));box-shadow:none}
@@ -280,11 +276,10 @@ body.editing .tabi:not(.on) .tab:not(.add){padding-right:0}
 .tab[aria-selected="true"]:not(.add)::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:3px;border-radius:3px;background:var(--tc)}
 .tab.add:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}
 /* (1.79.3) a box's own headline color, in its Box Settings window */
-#bxdlg .bxhcrow .lt{flex:1 1 auto}
 #bxdlg .bxhcctl{display:flex;align-items:center;gap:8px}
 #bxdlg .bxhcctl input[type=color]{width:46px;height:38px;padding:3px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer}
-#bxdlg .bxhcctl button:disabled{display:none}
-#bxdlg .bxsw{display:flex;gap:9px;flex-wrap:wrap;margin:6px 0 4px}
+#bxdlg #bxhcdef:disabled{display:none}
+#bxdlg .bxsw{display:flex;gap:9px;flex-wrap:wrap}
 #bxdlg .swc{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid transparent;cursor:pointer}
 #bxdlg .swc[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 2px var(--bg) inset}
 /* (1.79.3) a small grey divider between one tab and the next, as in Links */
@@ -295,3 +290,10 @@ body.editing .tabi:not(.on) .tab:not(.add){padding-right:0}
 .chip.due{color:#fff;background:#d6453d;border-color:#d6453d}
 .bxpinrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #bxrem{font:inherit;color:inherit;background:transparent;border:1px solid var(--border);border-radius:10px;padding:4px 8px}   /* 10 px like every field in a window (windows_test) */
+/* (1.86.4) Box Settings as rows: the choices are a quiet row of buttons under Width and Height, the date and the two Move buttons keep their size */
+#bxdlg .ix-sctl .opt{padding:6px 11px;font-size:13px;background:color-mix(in srgb,var(--fg) 6%,transparent);border-color:color-mix(in srgb,var(--fg) 14%,transparent)}
+#bxdlg .ix-sctl.opts{gap:6px}
+#bxdlg .bxhcctl input[type=date]{width:auto!important;flex:none;min-width:0}
+#bxdlg .bxhcctl button{white-space:nowrap}
+#bxdlg .bxhcctl{flex:none;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:480px){#bxdlg .ix-srow>.bxhcctl{flex:1 0 100%;justify-content:flex-start}}
