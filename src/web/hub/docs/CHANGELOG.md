@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.16 | Publishes 1.86.15, whose release stopped on a GitHub fault |
 | 1.86.15 | The rows pages wrote by hand in their windows are now the shared settings row too |
 | 1.86.14 | The Settings page and every page's settings window draw their rows with one shared function |
 | 1.86.13 | The last Settings cards (Security's app setup, Server Check's file lists) use the same rows |
@@ -226,6 +227,15 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.16
+
+### Release Fix
+
+- **Nothing changes on your site:** this version carries the 1.86.15 changes.
+- **Why it exists:** GitHub kept showing one finished test job as still running, so the 1.86.15 release waited for it and stopped. The release check now counts a job that has a result as finished. A job that failed still stops a release.
 
 ---
 
