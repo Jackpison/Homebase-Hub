@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.15 | The rows pages wrote by hand in their windows are now the shared settings row too |
 | 1.86.14 | The Settings page and every page's settings window draw their rows with one shared function |
 | 1.86.13 | The last Settings cards (Security's app setup, Server Check's file lists) use the same rows |
 | 1.86.12 | Telegram, Backup & Restore and Features use the same rows as the rest of Settings |
@@ -225,6 +226,17 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.15
+
+### The Last Window Rows Use the Shared Row
+
+- **Every window row is the same row now:** Links' Tabs, Colors, Text Sizes, Fetch Icons and Import windows, Info's Box Settings and Export, and the Import and Export window on every page wrote their rows themselves. They now use the shared settings row, so a change to how rows look reaches them too.
+- **Nothing else moves:** these windows look the same as before, apart from the next two points.
+- **Bookmarks File** (Links › Import) has its own icon, like the rows around it.
+- **On a phone,** its Choose File button sits under the words, so they are no longer squeezed into a narrow column.
 
 ---
 
