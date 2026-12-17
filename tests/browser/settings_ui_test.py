@@ -127,11 +127,22 @@ try:
         src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'web', 'hub', 'core', 'assets', 'admin', '80-building-blocks-and-save.js')).read()
         check('U17k (1.86.14) a window row is the Settings page row in its compact size (one function draws both; Settings has no row builder of its own)',
               win == ['ix-rc ix-rcw', ['ix-rc-i', 'ix-rc-t', 'ix-rc-a'], 'T', 'q1'] and 'function rowCard' not in src, win)
+        # (1.86.15) a row a page writes by hand in a window becomes the same row; its words stay text, its ids and the focused control are kept
+        hand = pg.evaluate("""(() => { const d = document.createElement('dialog'), r = document.createElement('div'); r.className = 'ix-srow';
+            r.innerHTML = '<span id="hs"></span><button id="hb">Go</button>'; r.firstChild.textContent = '<img src=x onerror=window.__xss=5>';
+            const sm = document.createElement('small'); sm.id = 'hsm'; sm.textContent = 'line'; r.firstChild.appendChild(sm);
+            d.appendChild(r); document.body.appendChild(d); d.show(); document.getElementById('hb').focus(); return new Promise(ok => setTimeout(() => {
+            const o = [r.className, d.querySelectorAll('img').length, (r.querySelector('.ix-rc-t>b') || {}).textContent, !!r.querySelector('.ix-rc-t>#hsm'), !!r.querySelector('.ix-rc-a>#hb'), document.activeElement && document.activeElement.id]; d.remove(); ok(o); }, 50)); })()""")
+        check('U17l (1.86.15) a row a page writes by hand in a window becomes the one row: words stay text, its line and button are kept and keep focus',
+              hand == ['ix-rc ix-rcw', 0, '<img src=x onerror=window.__xss=5>', True, True, 'hb'] and not pg.evaluate("window.__xss"), hand)
+        left = {}
         dup = {}
         for app in ('home', 'links', 'info', 'cards', 'tasks', 'files'):
             pg.goto(s.base + ('/' if app == 'home' else '/web/' + app + '/')); wait_js(pg, "document.readyState === 'complete' && !!window.HUB", 10000)
             if app == 'files': pg.evaluate("document.querySelector('[data-hub-main]').click()"); wait_js(pg, "!!document.querySelector('dialog[open] #dttl')", 8000)
             dup[app] = pg.evaluate("(() => { const c = {}; document.querySelectorAll('[id]').forEach(e => c[e.id] = (c[e.id] || 0) + 1); return Object.keys(c).filter(k => c[k] > 1); })()")
+            left[app] = pg.evaluate("[...document.querySelectorAll('dialog .ix-srow')].map(r => (r.closest('dialog').id || '?') + ': ' + r.textContent.trim().slice(0, 30))")
+        check('U17m (1.86.15) no window on any page keeps a hand-written row: every one is the one row', not any(left.values()), left)
         check('U17i (1.86.6) every page with its Settings window drawn has no two elements with the same id (the shared rows use the page\'s own names)', not any(dup.values()), dup)
         pg.goto(s.base + '/web/tasks/'); pg.wait_for_selector('#sdlg', state='attached'); pg.evaluate("document.getElementById('sdlg').showModal()")
         t = pg.evaluate("(() => { const e = document.getElementById('s-onlyme'); return [e.className, e.textContent, !!e.closest('#sdlg.ix-pset')]; })()")

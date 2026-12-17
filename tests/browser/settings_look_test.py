@@ -481,7 +481,7 @@ try:
         pg.keyboard.press('Escape'); until(lambda: not pg.evaluate("document.getElementById('iconDlg').open"), 4000)
 
         pg.evaluate("document.getElementById('colorsBtn').click()"); pg.wait_for_selector('#colorDlg[open]'); pg.wait_for_timeout(300)
-        co = pg.evaluate("""(() => { const d = document.getElementById('colorDlg'), rows = [...d.querySelectorAll('.cpanel:not([hidden]) .ix-srow')];
+        co = pg.evaluate("""(() => { const d = document.getElementById('colorDlg'), rows = [...d.querySelectorAll('.cpanel:not([hidden]) .ix-rcw')];
             const hex = rows.map(r => r.querySelector('input[type=text]')).filter(Boolean), bodyTop = d.querySelector('.ix-sb').getBoundingClientRect().top, seg = d.querySelector('.cmodes').getBoundingClientRect().top;
             const heads = [...d.querySelectorAll('.cpanel:not([hidden])>h4')].map(h => getComputedStyle(h).textTransform);
             return [rows.length, rows.every(r => r.closest('.ix-grp')), hex.every(i => i.scrollWidth <= i.clientWidth + 1), seg >= bodyTop, heads, rows.some(r => r.querySelector('.ix-rt'))]; })()""")
@@ -489,7 +489,7 @@ try:
         pg.keyboard.press('Escape'); until(lambda: not pg.evaluate("document.getElementById('colorDlg').open"), 4000)
 
         pg.evaluate("document.getElementById('textBtn').click()"); pg.wait_for_selector('#textDlg[open]'); pg.wait_for_timeout(300)
-        ts = pg.evaluate("""(() => { const d = document.getElementById('textDlg'), rows = [...d.querySelectorAll('#xSizes .ix-srow')], r = d.querySelector('#xSizes input[type=range]');
+        ts = pg.evaluate("""(() => { const d = document.getElementById('textDlg'), rows = [...d.querySelectorAll('#xSizes .ix-rcw')], r = d.querySelector('#xSizes input[type=range]');
             r.value = String(+r.value + 2); r.dispatchEvent(new Event('input', { bubbles: true })); return [rows.length, rows.every(x => !!x.querySelector('.ix-rt')), !!d.querySelector('#xSizes').closest('.ix-sb'), d.querySelector('#xSizes output').textContent]; })()""")
         check('L44 Text Sizes: three slider rows with tiles in one card, and moving a slider shows its size', ts[0] == 3 and ts[1] and ts[2] and ts[3].endswith('px'), ts)
         pg.keyboard.press('Escape'); until(lambda: not pg.evaluate("document.getElementById('textDlg').open"), 4000)

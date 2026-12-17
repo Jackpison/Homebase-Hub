@@ -27,7 +27,8 @@
   // (1.67.1) only what was just added is looked at: before, every change anywhere on the page searched the whole page again
   function segAdded(list) {
     list.forEach(function (m) { if (m.target.nodeType === 1 && m.target.matches(SEG_SEL)) segBuild(m.target);   // options filled in later
-      [].forEach.call(m.addedNodes, function (n) { if (n.nodeType !== 1) return; if (n.matches(SEG_SEL)) segBuild(n); else if (n.firstElementChild) segAll(n); }); });
+      [].forEach.call(m.addedNodes, function (n) { if (n.nodeType !== 1) return; if (n.matches(SEG_SEL)) segBuild(n); else if (n.firstElementChild) segAll(n);
+        if (n.matches('.ix-srow')) rowUpgrade(n); else if (n.firstElementChild) [].forEach.call(n.querySelectorAll('.ix-srow'), rowUpgrade); }); });   // (1.86.14) a window row added later becomes the one row too
   }
   whenBody(function () { segAll(); new MutationObserver(segAdded).observe(document.body, { childList: true, subtree: true }); });
 
@@ -87,6 +88,8 @@
     [/most used/i, 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', '255,194,26'],
     /* (1.64.3) Encrypt first: "Encrypt All Private Tabs" has the word private and took the green lock of Hide From Visitors; now it keeps its own purple shield */
     /* (1.84.14) the rows of Import and Export: the same four tiles on every page */
+    /* (1.86.15) Links' Import: the file you pick */
+    [/^\s*bookmarks file/i, 'M6 3h12v18l-6-4-6 4z', '91,141,255'],
     [/^\s*import\b|^\s*upload files/i, 'M12 19V5M6 11l6-6 6 6M5 21h14', '34,197,94'],
     [/^\s*(export|pdf|excel|spreadsheet|calendar file|text)\b/i, 'M12 4v11M7 10l5 5 5-5M5 20h14', '59,130,246'],
     [/^\s*back up\b/i, 'M4 7h16v13H4zM4 7l2-3h12l2 3M10 12h4', '20,184,166'],
@@ -158,12 +161,36 @@
       if (!grp) { grp = document.createElement('div'); grp.className = 'ix-grp'; body.insertBefore(grp, k); }
       grp.appendChild(k);
     });
-    [].forEach.call(body.querySelectorAll('.ix-srow,.g-row:not(.stack)'), function (r) {
+    [].forEach.call(body.querySelectorAll('.ix-srow'), rowUpgrade);   // (1.86.14) a row a page wrote by hand becomes the one row
+    [].forEach.call(body.querySelectorAll('.g-row:not(.stack)'), function (r) {
       var lab = r.querySelector('label,.g-label,span'); if (!lab || r.querySelector('.ix-rt') || r.classList.contains('ix-nt')) return;   // ix-nt: a row without a tile (a colour row has its own swatch)
       r.insertBefore(rowTile(r.getAttribute('data-rt') || (lab.firstChild && lab.firstChild.textContent || lab.textContent || '')), r.firstChild);
     });
     [].forEach.call(body.querySelectorAll(':scope>.ix-sub'), function (sub) { sdlgDecorate(sub, headSel); });
     [].forEach.call(body.querySelectorAll('.ix-grp'), function (g) { if (!g.children.length) g.remove(); });
+  }
+  /* (1.86.14) A row a page writes by hand in a window (class ix-srow: its words first, a <span> or <label> with a <small> line, then its
+     controls) is turned into the one row, in place: the same element (its id, classes and data stay, so a page that holds it still
+     has it), its words as the row's title, the same <small> (its id stays) and the same controls (moved, so their handlers stay).
+     The Settings page's own ix-srow (its steps and fields) is not a window row and is left alone. */
+  function rowUpgrade(el) {
+    if (el._ixRow || !el.closest('dialog') || el.closest('#ix-page')) return;
+    var kids = [].slice.call(el.children).filter(function (k) { return !k.classList.contains('ix-rt'); }), txt = kids[0];
+    if (!txt || !/^(SPAN|LABEL)$/.test(txt.tagName)) return;
+    el._ixRow = true;
+    var had = document.activeElement && el.contains(document.activeElement) ? document.activeElement : null;   // moving a control takes its focus away
+    var small = txt.querySelector('small'), title = [].filter.call(txt.childNodes, function (n) { return n.nodeType === 3; }).map(function (n) { return n.textContent; }).join('').trim();
+    var forId = txt.tagName === 'LABEL' && el.tagName !== 'LABEL' ? txt.htmlFor : '';
+    var t = document.createElement('template');
+    t.innerHTML = hubRow({ win: true, rt: el.getAttribute('data-rt') || title, text: title, label: forId ? esc(forId) : '', title: esc(title), act: ' ' });
+    var nr = t.content.firstChild, tile = nr.querySelector('.ix-rc-i'), rt = nr.querySelector('.ix-rc-t'), ra = nr.querySelector('.ix-rc-a');
+    if (small) rt.appendChild(small);
+    ra.textContent = ''; kids.slice(1).forEach(function (k) { ra.appendChild(k); });
+    el.textContent = '';
+    if (!el.classList.contains('ix-nt')) el.appendChild(tile);   // ix-nt: a row without a tile (a colour row has its own swatch)
+    el.appendChild(rt); el.appendChild(ra);
+    el.classList.remove('ix-srow'); el.classList.add('ix-rc', 'ix-rcw');
+    if (had) had.focus({ preventScroll: true });
   }
   /* ---------- (1.86.5) one way to describe a page's settings window ----------
      A page gives its parts and rows as plain data; this draws the same markup every window uses (a heading per part, a row per

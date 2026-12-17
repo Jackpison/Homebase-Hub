@@ -153,7 +153,7 @@
     const form = el('form', { method: 'dialog' });
     parts = {
       // (1.61.6) one short line and a button; the file input itself stays (hidden) so the browser's own picker is used
-      file: el('div', { class: 'ix-srow' }, el('span', {}, 'Bookmarks File', el('small', { id: 'impFileName', text: 'Export bookmarks from your browser (.html), then pick the file.' })),
+      file: el('div', { class: 'ix-srow ix-swrap' }, el('span', {}, 'Bookmarks File', el('small', { id: 'impFileName', text: 'Export bookmarks from your browser (.html), then pick the file.' })),
         el('button', { class: 'btn', type: 'button', id: 'impPick', text: 'Choose File' }), el('input', { id: 'impFile', type: 'file', accept: '.html,.htm,text/html', hidden: true })),
       prev: el('div', { id: 'impPrev', class: 'imp-prev', role: 'status', 'aria-live': 'polite' }),
       where: el('fieldset', { id: 'impWhere', class: 'imp-where' },

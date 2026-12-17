@@ -542,7 +542,7 @@ try:
         other = ep.evaluate("document.getElementById('ix-ebar').className"); ep.click('#ix-ebar [data-ix-done]')
         emenu('cards'); ep.click('#ix-pop button'); until(lambda: ebar() is not None, 5000)
         ep.click('#ix-ebar [data-tip="Import and Export"]'); until(lambda: ep.evaluate("!!document.querySelector('#ix-io[open]')"), 3000)
-        exp = ep.evaluate("[...document.querySelectorAll('#ix-io [data-io=x]')].map(b => b.closest('.ix-srow').querySelector('span:not(.ix-rt)').firstChild.textContent)")
+        exp = ep.evaluate("[...document.querySelectorAll('#ix-io [data-io=x]')].map(b => b.closest('.ix-rcw').querySelector('.ix-rc-t>b').textContent)")
         ioparts = ep.evaluate("[...document.querySelectorAll('#ix-io .ix-sb h4')].map(h => h.textContent)")
         with ep.expect_download(timeout=15000) as dl:
             ep.click('#ix-io [data-io=x][data-i="1"]')

@@ -559,7 +559,7 @@ try:
         check('P71a (1.80.5) a new message puts a dot on the bell at once, and closing the message does not take the dot away', pg.evaluate("!!document.querySelector('#ix-bell b') && !document.querySelector('#ix-bell').classList.contains('ix-quiet')"))
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.getElementById('colorsBtn')", 20000)
         pg.evaluate("document.getElementById('colorsBtn').click()"); wait_js(pg, "document.getElementById('colorDlg').open", 5000)
-        rows = pg.evaluate("[...document.querySelectorAll('#darkColors4 .ix-srow')].map(r => [Math.round(r.getBoundingClientRect().height), getComputedStyle(r).display])")
+        rows = pg.evaluate("[...document.querySelectorAll('#darkColors4 .ix-rcw')].map(r => [Math.round(r.getBoundingClientRect().height), getComputedStyle(r).display])")
         check('P71c (1.80.6) the Colors window lists its category colours in tidy rows (the alert tile style no longer reaches them)', len(rows) == 4 and all(r[0] < 70 and r[1] == 'flex' for r in rows), rows)
         pg.mouse.move(2, 2); pg.hover('#colorDlg .actions .btn:not(.primary):not(.left)')
         sw = until(lambda: pg.evaluate("(() => { const b = document.querySelector('#colorDlg .actions .btn:not(.primary):not(.left)'), m = /matrix\\(1, 0, 0, 1, (-?[0-9.]+), 0\\)/.exec(getComputedStyle(b, '::before').transform); return !!m && +m[1] > -2 && getComputedStyle(b, '::after').content === 'none'; })()"), 8000)
