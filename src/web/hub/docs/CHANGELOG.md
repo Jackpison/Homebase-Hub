@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.14 | The Settings page and every page's settings window draw their rows with one shared function |
 | 1.86.13 | The last Settings cards (Security's app setup, Server Check's file lists) use the same rows |
 | 1.86.12 | Telegram, Backup & Restore and Features use the same rows as the rest of Settings |
 | 1.86.11 | 1.86.10 again, with a code-scanning finding on Look fixed |
@@ -224,6 +225,15 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.14
+
+### One Row for Every Settings Screen
+
+- **Behind the scenes:** the rows on the Settings page and in every page's settings window (Home, Links, Info, Cards, Tasks and Files) now come from one shared function. A change to how a row is built now reaches all of them at once.
+- **Nothing looks different:** each window and each Settings tab was compared before and after, pixel for pixel.
 
 ---
 
