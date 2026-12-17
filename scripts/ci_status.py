@@ -13,10 +13,13 @@ GOOD = ('success', 'skipped', 'neutral')
 def decide(runs):
     """runs: [{'name', 'status', 'conclusion'}] -> ('ok' | 'wait' | 'fail', message)."""
     runs = [r for r in runs if not any(r['name'] == i or r['name'].startswith(i + ' ') for i in IGNORED)]
-    bad = [r['name'] for r in runs if r['status'] == 'completed' and r['conclusion'] not in GOOD]
+    # (1.86.16) a check run with a result has finished, whatever its status says: GitHub once left a finished job ("changes",
+    # success, with its end time) marked in_progress for good, and the 1.86.15 release waited for it until time ran out
+    done = lambda r: r['status'] == 'completed' or bool(r['conclusion'])
+    bad = [r['name'] for r in runs if done(r) and r['conclusion'] not in GOOD]
     if bad: return 'fail', 'CI failed on this commit: ' + ', '.join(sorted(bad))
     if not any(r['name'] == REQUIRED for r in runs): return 'wait', 'CI has not started on this commit yet'
-    busy = [r['name'] for r in runs if r['status'] != 'completed']
+    busy = [r['name'] for r in runs if not done(r)]
     if busy: return 'wait', 'still running: ' + ', '.join(sorted(busy))
     return 'ok', 'every CI job passed (%d)' % len(runs)
 
