@@ -887,11 +887,28 @@
     [/tint|opacity|blur|glass/i, 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z', '179,146,240'],
     [/widget|clock|show/i, 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', '76,201,240']
   ];
+  function rtHit(text) { return RT.filter(function (r) { return r[0].test(text); })[0] || [0, 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4', '170,170,170']; }
   function rowTile(text) {
-    var hit = RT.filter(function (r) { return r[0].test(text); })[0] || [0, 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4', '170,170,170'];
-    var t = document.createElement('span'); t.className = 'ix-rt'; t.setAttribute('aria-hidden', 'true');
+    var hit = rtHit(text), t = document.createElement('span'); t.className = 'ix-rt'; t.setAttribute('aria-hidden', 'true');
     t.style.setProperty('--c', 'rgb(' + hit[2] + ')');   // (1.66.1) a solid colour tile with a white icon, like the Settings menu
     t.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + hit[1] + '"/></svg>'; return t;
+  }
+  /* ---------- (1.86.14) the one settings row ----------
+     Every row on the Settings page and in every page's settings window comes from here: an icon tile, a title and a line under it
+     (desc), what you can do on the right (act) and what opens under it (body). A window row (win) is the compact size of the same
+     row: its title is the label of its control and its tile picks an icon from the words (rt, else the title). title, desc, act and
+     body are markup: a caller puts plain text through esc() first. */
+  function hubRow(o) {
+    var tile, tt = '<b>' + o.title + '</b>' + (o.desc ? '<small>' + o.desc + '</small>' : ''), tag = o.label ? 'label' : 'span';
+    if (o.win) {
+      var hit = rtHit(o.rt || o.text || ''); tile = '<span class="ix-rc-i ix-rt" aria-hidden="true" style="--c:rgb(' + hit[2] + ')"><svg viewBox="0 0 24 24"><path d="' + hit[1] + '"/></svg></span>';
+      tt = '<' + tag + ' class="ix-rc-t"' + (o.label ? ' for="' + o.label + '"' : '') + '>' + tt + '</' + tag + '>';
+    } else {
+      tile = '<span class="ix-rc-i"' + (o.color ? ' style="background:' + o.color + ';color:#fff"' : '') + '>' + svg(o.ic) + '</span>';
+      tt = '<div class="ix-rc-t">' + tt + '</div>';
+    }
+    return '<div class="ix-rc' + (o.win ? ' ix-rcw' : '') + (o.cls ? ' ' + o.cls : '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + (o.rt ? ' data-rt="' + esc(o.rt) + '"' : '') + '>' + tile + tt +
+      (o.act ? '<div class="ix-rc-a">' + o.act + '</div>' : '') + (o.body ? '<div class="ix-rc-x"' + (o.hide ? ' hidden' : '') + '>' + o.body + '</div>' : '') + '</div>';
   }
   function sdlgDecorate(body, headSel) {
     if (!body || body._ixG) return; body._ixG = true;
@@ -933,8 +950,8 @@
   function settingsRow(r) {
     var d = r.std ? stdRow(r) : [], i = esc(r.id || ''), t = r.title || d[0], ds = r.desc || d[1];
     var ctl = r.ctl || (r.sw ? '<input type="checkbox" class="ix-sw" id="' + i + '">' : r.opts ? '<select id="' + i + '"' + (r.seg ? ' data-ix-seg' : '') + '>' + r.opts.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('') + '</select>' : d[2] || '');
-    var lab = r.label || (d[3] || r.sw || r.opts ? r.id : ''), tag = lab ? 'label' : 'span';
-    return '<div class="ix-srow"' + (r.rt ? ' data-rt="' + esc(r.rt) + '"' : '') + (r.rowId ? ' id="' + esc(r.rowId) + '"' : '') + '><' + tag + (lab ? ' for="' + esc(lab) + '"' : '') + '>' + esc(t) + (ds ? '<small>' + esc(ds) + '</small>' : '') + '</' + tag + '>' + ctl + '</div>';
+    var lab = r.label || (d[3] || r.sw || r.opts ? r.id : '');
+    return hubRow({ win: true, rt: r.rt, text: t, id: r.rowId ? esc(r.rowId) : '', label: lab ? esc(lab) : '', title: esc(t), desc: ds ? esc(ds) : '', act: ctl });
   }
   function settingsParts(parts) {   // the parts of a window: each a heading and its rows (a string row is the page's own markup)
     return parts.map(function (p) { return '<h3>' + esc(p.name) + '</h3>' + p.rows.map(function (r) { return typeof r === 'string' ? r : settingsRow(r); }).join(''); }).join('');
@@ -1527,7 +1544,7 @@
     Object.keys(HINTS).forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
-      var row = el.closest('.ix-srow, .g-row') || el;
+      var row = el.closest('.ix-srow, .ix-rcw, .g-row') || el;
       if (row.hasAttribute('data-hint') || (row.hasAttribute('data-tip') && row === el)) return;
       row.setAttribute('data-hint', HINTS[id]);
       if (HINT_STATE.indexOf(id) >= 0) row.setAttribute('data-hint-state', '1');
@@ -2217,7 +2234,7 @@
 
 
   /* what shell-admin.js may use (it holds this same S object, so it always sees the current state) */
-  window.__ixShell = { S: S, esc: esc, toast: toast, noteLog: noteLogGet, noteLogSync: noteLogSync, noteLogClear: noteLogClear, noteTile: noteTile, noteKind: noteKind, noteLabel: function (k) { return NOTE_LABEL[k] || 'Done'; }, legacyCopy: legacyCopy, api: api, ICON: ICON, dollar: $, svg: svg, drawBar: drawBar, redraw: function () { lastBar = ''; drawBar(); },
+  window.__ixShell = { S: S, esc: esc, toast: toast, noteLog: noteLogGet, noteLogSync: noteLogSync, noteLogClear: noteLogClear, noteTile: noteTile, noteKind: noteKind, noteLabel: function (k) { return NOTE_LABEL[k] || 'Done'; }, legacyCopy: legacyCopy, api: api, ICON: ICON, dollar: $, svg: svg, row: hubRow, drawBar: drawBar, redraw: function () { lastBar = ''; drawBar(); },
     remember: remember, applySizes: applySizes, APP: APP, openDlg: openDlg, closeDlg: closeDlg, login: login, ROOT: ROOT, applyFont: applyFont,
     applyColors: applyColors, applyAttrs: applyAttrs, PG_APPS: PG_APPS, CORE: CORE, ASSETS: ASSETS, COLOR_DEFAULT: COLOR_DEFAULT, setTheme: setTheme, pageList: pageList,
     applyFavicon: applyFavicon, SIZE_SPEC: SIZE_SPEC, PAGE_DEF: PAGE_DEF, FONTS: FONTS, UI_TOP: UI_TOP, COLOR_KEYS: COLOR_KEYS, when: when, previewWith: previewWith,

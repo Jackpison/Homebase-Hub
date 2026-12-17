@@ -411,19 +411,19 @@ try:
         # ---- (1.82.5) hover hints: a sentence in the tooltip bubble with a pointer, drawn inside an open dialog; Features turns them off ----
         tpg.evaluate("localStorage.removeItem('ix-hints')"); tpg.reload(); wait_js(tpg, "document.querySelectorAll('.cat').length > 0", 20000)
         tpg.evaluate("document.getElementById('settingsBtn').click()"); tpg.wait_for_selector('#setDlg[open]')
-        until(lambda: tpg.evaluate("!!document.querySelector('.ix-srow[data-hint]')"), 4000)
+        until(lambda: tpg.evaluate("!!document.querySelector(':is(.ix-srow,.ix-rcw)[data-hint]')"), 4000)
         for _try in range(3):   # the dialog moves focus to its first field as it opens, which clears a hint: point again if so
-            tpg.mouse.move(5, 5); tpg.hover('.ix-srow:has(#sVisits) label')
+            tpg.mouse.move(5, 5); tpg.hover(':is(.ix-srow,.ix-rcw):has(#sVisits) label')
             hint = until(lambda: tpg.evaluate("(() => { const t = document.getElementById('ix-ebtip'); return t && t.className.includes('hint') && t.closest('dialog') ? [t.textContent, getComputedStyle(t, '::after').content, t.getBoundingClientRect().width <= 281] : null; })()"), 1500)
             if hint: break
         card_h = tpg.evaluate("(() => { const t = document.getElementById('ix-ebtip'); return t ? [!!t.querySelector('b.hh'), (t.querySelector('.hf') || {}).textContent || '', t.querySelector('.hp') ? t.querySelector('.hp').textContent : ''] : null; })()")
         warn_h = None
         for _try in range(3):
-            tpg.mouse.move(5, 5); tpg.hover('.ix-srow:has(#sWebIcons) label')
+            tpg.mouse.move(5, 5); tpg.hover(':is(.ix-srow,.ix-rcw):has(#sWebIcons) label')
             warn_h = until(lambda: tpg.evaluate("(() => { const t = document.getElementById('ix-ebtip'); return t && t.classList.contains('k-warn') ? [(t.querySelector('.hl') || {}).textContent, (t.querySelector('.hf') || {}).textContent || ''] : null; })()"), 1500)
             if warn_h: break
-        dbg_h = tpg.evaluate("(() => { const t = document.getElementById('ix-ebtip'); const r = document.querySelector('.ix-srow:has(#sVisits)'); return [t ? [t.className, t.parentNode.tagName] : null, r ? r.hasAttribute('data-hint') : 'no row', document.querySelectorAll('[data-hint]').length]; })()")
-        tpg.evaluate("localStorage.setItem('ix-hints', JSON.stringify({off: 1}))"); tpg.mouse.move(5, 5); tpg.hover('.ix-srow:has(#sHost) label')
+        dbg_h = tpg.evaluate("(() => { const t = document.getElementById('ix-ebtip'); const r = document.querySelector(':is(.ix-srow,.ix-rcw):has(#sVisits)'); return [t ? [t.className, t.parentNode.tagName] : null, r ? r.hasAttribute('data-hint') : 'no row', document.querySelectorAll('[data-hint]').length]; })()")
+        tpg.evaluate("localStorage.setItem('ix-hints', JSON.stringify({off: 1}))"); tpg.mouse.move(5, 5); tpg.hover(':is(.ix-srow,.ix-rcw):has(#sHost) label')
         until(lambda: tpg.evaluate('performance.now()') > 0, 500, 100)
         gone_h = until(lambda: tpg.evaluate("!document.getElementById('ix-ebtip')"), 2000)
         tc.close()

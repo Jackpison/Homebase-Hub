@@ -25,11 +25,11 @@ AUDIT = """(id => {
   if (!foot) bad.push('no footer');
   if (body) {
     for (const h of body.querySelectorAll('h3,h4,.sh3')) if (vis(h) && !h.closest('.ix-sh') && getComputedStyle(h).textTransform !== 'uppercase') bad.push('heading not in capitals: ' + h.textContent.trim().slice(0, 24));
-    const inCard = e => e.closest('.ix-grp,.ix-card,.ix-srow,.ix-sgc,.cmodes,.ix-sb-skip,.hubt-ctl,.sample,details,.split,.prog');
+    const inCard = e => e.closest('.ix-grp,.ix-card,.ix-srow,.ix-rcw,.ix-sgc,.cmodes,.ix-sb-skip,.hubt-ctl,.sample,details,.split,.prog');
     for (const c of body.querySelectorAll('input:not([type=hidden]),select,textarea')) {
       if (!vis(c) || c.type === 'file') continue;
       if (!inCard(c)) bad.push('a loose ' + c.tagName.toLowerCase() + (c.id ? '#' + c.id : ''));
-      if (c.type === 'radio' && !c.closest('.ix-srow,.ix-sgc,[role=radiogroup]')) bad.push('a radio outside a row: ' + c.name);
+      if (c.type === 'radio' && !c.closest('.ix-srow,.ix-rcw,.ix-sgc,[role=radiogroup]')) bad.push('a radio outside a row: ' + c.name);
       if (c.classList.contains('ix-sw')) { const w = c.offsetWidth, h = c.offsetHeight; if (w !== 52 || h !== 26) bad.push('switch ' + w + 'x' + h + ' ' + c.id); }   // the switch's own size: the hover tilt (1.65.0) changes only the drawn box
       else if (['text', 'search', 'password', 'url', 'number', 'email', 'date', 'time', ''].includes(c.type) && !c.closest('.swatch') && getComputedStyle(c.closest('.ix-uf') || c).borderRadius !== (c.closest('.ix-uf') ? '12px' : '10px')) bad.push('field radius ' + getComputedStyle(c).borderRadius + ' ' + (c.id || c.name || c.type));   // (1.69.1) a link field: its frame is 12 px round
     }
@@ -37,8 +37,8 @@ AUDIT = """(id => {
     if (body.scrollWidth > body.clientWidth + 1) bad.push('wider than the window (' + body.scrollWidth + ' > ' + body.clientWidth + ')');
   }
   for (const h of d.querySelectorAll('h3,h4,.sh3')) if (vis(h) && !h.closest('.ix-sh,.sh') && /^page$/i.test(h.textContent.trim())) bad.push('a heading called "Page" (it is "General")');
-  for (const r of d.querySelectorAll('.ix-srow,.g-row')) {
-    const c = r.querySelector(':scope>.ix-sgc'); if (!c || !vis(c)) continue;
+  for (const r of d.querySelectorAll('.ix-srow,.ix-rcw,.g-row')) {
+    const c = r.querySelector(':scope>.ix-sgc,:scope>.ix-rc-a>.ix-sgc'); if (!c || !vis(c)) continue;
     const l = r.querySelector(':scope>label,:scope>.g-label,:scope>span:not(.ix-rt)'), lr = l && l.getBoundingClientRect(), cr = c.getBoundingClientRect();
     if (lr && lr.width < 120 && cr.top < lr.bottom - 4) bad.push('a squeezed row: ' + l.textContent.trim().slice(0, 20) + ' (' + Math.round(lr.width) + ' px wide)');
   }

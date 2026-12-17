@@ -112,7 +112,7 @@
     Object.keys(HINTS).forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
-      var row = el.closest('.ix-srow, .g-row') || el;
+      var row = el.closest('.ix-srow, .ix-rcw, .g-row') || el;
       if (row.hasAttribute('data-hint') || (row.hasAttribute('data-tip') && row === el)) return;
       row.setAttribute('data-hint', HINTS[id]);
       if (HINT_STATE.indexOf(id) >= 0) row.setAttribute('data-hint-state', '1');

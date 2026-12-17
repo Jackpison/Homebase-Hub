@@ -295,4 +295,4 @@ body.editing .tabi:not(.on) .tab:not(.add){padding-right:0}
 #bxdlg .bxhcctl input[type=date]{width:auto!important;flex:none;min-width:0}
 #bxdlg .bxhcctl button{white-space:nowrap}
 #bxdlg .bxhcctl{flex:none;flex-wrap:wrap;justify-content:flex-end}
-@media (max-width:480px){#bxdlg .ix-srow>.bxhcctl{flex:1 0 100%;justify-content:flex-start}}
+@media (max-width:480px){#bxdlg .ix-srow>.bxhcctl,#bxdlg .ix-rcw>.bxhcctl,#bxdlg .ix-rcw>:where(.ix-rc-a)>.bxhcctl{flex:1 0 100%;justify-content:flex-start}}

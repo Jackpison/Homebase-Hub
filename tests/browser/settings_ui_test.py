@@ -116,10 +116,17 @@ try:
             empty[app] = pg.evaluate("([a, d]) => fetch('/web/' + a + '/').then(r => r.text()).then(t => new RegExp('<dialog id=\"' + d + '\"[^>]*></dialog>').test(t))", [app, did])
         empty['home'] = pg.evaluate("fetch('/').then(r => r.text()).then(t => /<dialog class=\"sheet ix-sdlg ix-pset\" id=\"settingsSheet\"><\\/dialog>/.test(t))")
         check('U17g (1.86.6) Links, Info, Cards and Tasks hold only an empty Settings dialog; the shared builder draws all four (1.86.7: Home too)', all(empty.values()), empty)
+        # (1.86.14) the row draws its own <b> round the whole title: only a <b> holding the injected P would be one a page made
         bad = pg.evaluate("""(() => { const n = HUB.settingsParts([{ name: '<b>P</b>', rows: [{ title: '<img src=x onerror=window.__xss=1>', desc: '"><script>window.__xss=2</script>', id: 'q" onclick="window.__xss=3', sw: 1 },
             { title: 'L', id: 'z', opts: [['"><img src=x onerror=window.__xss=4>', '<i>t</i>']] }] }]), box = document.createElement('div'); n.forEach(x => box.appendChild(x)); document.body.appendChild(box);
-            const r = [box.querySelectorAll('img,script,b,i').length, box.querySelector('h3').textContent, box.querySelector('input').id, box.querySelector('option').value]; box.remove(); return r; })()""")
+            const r = [box.querySelectorAll('img,script,i').length + [...box.querySelectorAll('b')].filter(x => x.textContent === 'P').length, box.querySelector('h3').textContent, box.querySelector('input').id, box.querySelector('option').value]; box.remove(); return r; })()""")
         check('U17h (1.86.6) the shared builder writes every word and name as text: nothing a page passes in can become a tag or run', bad == [0, '<b>P</b>', 'q" onclick="window.__xss=3', '"><img src=x onerror=window.__xss=4>'] and not pg.evaluate("window.__xss"), bad)
+        # (1.86.14) one row: the windows' rows and the Settings page's come from the same function, so they have the same parts
+        win = pg.evaluate("""(() => { const box = document.createElement('div'); HUB.settingsParts([{ name: 'P', rows: [{ title: 'T', desc: 'D', id: 'q1', sw: 1 }] }]).forEach(x => box.appendChild(x));
+            const r = box.querySelector('.ix-rc'); return r ? [r.className, [...r.children].map(c => c.className.split(' ')[0]), r.querySelector('.ix-rc-t b').textContent, r.querySelector('label.ix-rc-t').htmlFor] : null; })()""")
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'web', 'hub', 'core', 'assets', 'admin', '80-building-blocks-and-save.js')).read()
+        check('U17k (1.86.14) a window row is the Settings page row in its compact size (one function draws both; Settings has no row builder of its own)',
+              win == ['ix-rc ix-rcw', ['ix-rc-i', 'ix-rc-t', 'ix-rc-a'], 'T', 'q1'] and 'function rowCard' not in src, win)
         dup = {}
         for app in ('home', 'links', 'info', 'cards', 'tasks', 'files'):
             pg.goto(s.base + ('/' if app == 'home' else '/web/' + app + '/')); wait_js(pg, "document.readyState === 'complete' && !!window.HUB", 10000)
@@ -138,7 +145,7 @@ try:
             until(lambda: pg.evaluate("document.activeElement && document.activeElement.tagName === 'INPUT'"), 3000)
             win[name] = pg.evaluate("""(() => { const d = document.querySelector('dialog.ix-pset[open]'), b = d.querySelector(':is(.ix-sf,.df) [data-ix-save]'), t = d.querySelector('#ix-ebtip');
               const heads = [...d.querySelectorAll('h3,h4')].filter(h => !h.closest('.ix-sh,.dh,.sh')).map(h => h.textContent.trim().toLowerCase()).slice(0, 3);
-              return [d.offsetWidth, b.offsetHeight, getComputedStyle(b).fontSize, heads.join('|'), !(t && t.offsetParent), document.activeElement.closest('.ix-srow').textContent.includes('Page Title')]; })()""")
+              return [d.offsetWidth, b.offsetHeight, getComputedStyle(b).fontSize, heads.join('|'), !(t && t.offsetParent), document.activeElement.closest('.ix-srow,.ix-rcw').textContent.includes('Page Title')]; })()""")
             pg.keyboard.press('Escape')
         same = len({tuple(v[:3]) for v in win.values()}) == 1
         # (1.85.0) a hint still follows the focus when you move it with Tab, so keyboard users keep them

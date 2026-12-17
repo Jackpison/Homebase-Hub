@@ -225,8 +225,8 @@ html[data-ix-nav="side"] .fdet{top:16px}
   .fa.hasdet .list{padding-bottom:min(50vh,460px)}
 }
 /* (1.61.6) Files Settings: a number box and a dropdown at the end of a row keep their own small width */
-#dlg .ix-srow>input[type=number]{width:96px;flex:none}
-#dlg .ix-srow>select{width:auto;flex:none}
+#dlg .ix-srow>input[type=number],#dlg .ix-rcw>input[type=number],#dlg .ix-rcw>:where(.ix-rc-a)>input[type=number]{width:96px;flex:none}
+#dlg .ix-srow>select,#dlg .ix-rcw>select,#dlg .ix-rcw>:where(.ix-rc-a)>select{width:auto;flex:none}
 
 /* (1.66.0) file type cards (filecard.css) in the list, the grid, the details panel and the Share window */
 .ico.fc{background:none;border-radius:0}

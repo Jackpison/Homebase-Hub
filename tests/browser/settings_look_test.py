@@ -29,10 +29,10 @@ CARDS = """(sel => [...document.querySelectorAll(sel + ' .ix-grp')].filter(g => 
   const kids = [...g.children].filter(k => k.offsetParent && getComputedStyle(k).display !== 'none' && k.getBoundingClientRect().height > 1
     && !!(k.textContent.trim() || k.querySelector('input,select,button,img,svg')));   // an empty line still takes room: it is an empty strip, not a part
   const last = kids[kids.length - 1];
-  const bad = [...g.children].filter(k => k.classList.contains('ix-srow') && k.offsetParent && parseFloat(getComputedStyle(k).borderTopWidth) > 0
+  const bad = [...g.children].filter(k => k.matches('.ix-srow,.ix-rcw') && k.offsetParent && parseFloat(getComputedStyle(k).borderTopWidth) > 0
     && !kids.slice(0, kids.indexOf(k)).length).length + (last && parseFloat(getComputedStyle(last).borderBottomWidth) > 0 ? 1 : 0);
   const gap = last ? g.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom : 0;
-  return [kids.length, bad, Math.round(gap), !!(last && last.classList.contains('ix-srow'))]; }))"""
+  return [kids.length, bad, Math.round(gap), !!(last && last.matches('.ix-srow,.ix-rcw'))]; }))"""
 
 
 def open_menu(pg, base, path, label):
@@ -66,7 +66,7 @@ try:
         open_menu(pg, s.base, '/web/info/', 'Info Settings')
         cards = pg.evaluate(CARDS, '#setdlg')
         check('L4 Info: no empty strip at the bottom of a card (the Look card used to have one)', cards and all(c[2] <= (4 if c[3] else 16) for c in cards) and all(c[1] == 0 for c in cards), cards)
-        hint = pg.evaluate("(() => { const g = document.getElementById('gin').closest('.ix-srow'); return !!(g && /browser tab/.test(g.textContent) && g.closest('.ix-grp')); })()")
+        hint = pg.evaluate("(() => { const g = document.getElementById('gin').closest('.ix-srow,.ix-rcw'); return !!(g && /browser tab/.test(g.textContent) && g.closest('.ix-grp')); })()")
         check('L5 Info: "Shown in the browser tab" is the hint of the Page Title row, inside its card (1.64.3: a row like the others)', hint)
         pg.click('#setdlg .ix-sx')
 
@@ -81,21 +81,21 @@ try:
 
         open_menu(pg, s.base, '/web/files/', 'Files Settings')
         fs = pg.evaluate("""(() => { const d = document.querySelector('dialog[open]'), t = d.querySelector('#dtd');
-            const row = x => x.closest('.ix-srow'), same = x => { const a = x.getBoundingClientRect(), l = row(x).querySelector('label').getBoundingClientRect(); return a.left > l.right - 2 && Math.abs(a.top + a.height / 2 - (l.top + l.height / 2)) < 30; };
+            const row = x => x.closest('.ix-srow,.ix-rcw'), same = x => { const a = x.getBoundingClientRect(), l = row(x).querySelector('label').getBoundingClientRect(); return a.left > l.right - 2 && Math.abs(a.top + a.height / 2 - (l.top + l.height / 2)) < 30; };
             return [d.querySelectorAll('.ix-grp').length, d.querySelectorAll('.ix-rt').length >= 4, same(t)]; })()""")
         check('L7 Files Settings: six cards with tiles (General with the title and the tour, Privacy and Look since 1.84.14); the Trash choice sits small at the right of its row (1.79.9: the storage limit is a typed number)', fs == [6, True, True], fs)
         pg.keyboard.press('Escape')
 
         pg.goto(s.base + '/web/tasks/'); pg.wait_for_selector('#sdlg', state='attached'); pg.evaluate("document.getElementById('sdlg').showModal()")
         tk = pg.evaluate("""(() => { const d = document.getElementById('sdlg'), sels = [...d.querySelectorAll('select')];
-            return [sels.length, sels.filter(x => x.closest('.ix-srow')).length, d.querySelectorAll('.c2').length, d.querySelectorAll('.ix-grp').length >= 4]; })()""")
+            return [sels.length, sels.filter(x => x.closest('.ix-srow,.ix-rcw')).length, d.querySelectorAll('.c2').length, d.querySelectorAll('.ix-grp').length >= 4]; })()""")
         check('L8 Tasks Settings: every choice is a row with its control on the right (no two-column fields left)', tk[0] >= 8 and tk[0] == tk[1] and tk[2] == 0 and tk[3], tk)
 
         pg.goto(s.base + '/'); wait_js(pg, "!!document.getElementById('settingsSheet')", 20000)
         pg.evaluate("document.getElementById('settingsSheet').showModal()"); pg.wait_for_timeout(300)
         hm = pg.evaluate("""(() => { const r = id => document.getElementById(id), seg = r('sEditBar').nextElementSibling, link = document.querySelector('#settingsSheet a[href$="settings/#glass"]');
-            const right = (ctl) => { const row = ctl.closest('.ix-srow'), l = row.querySelector('label,span').getBoundingClientRect(), c = ctl.getBoundingClientRect(); return (c.left >= l.right - 2 && Math.abs((c.top + c.bottom) / 2 - (l.top + l.bottom) / 2) < 30) || c.top >= l.bottom - 2; };   // beside the label, or (1.64.3) under it at full width when they do not fit side by side
-            const only = r('sPrivate').closest('.ix-srow'), lab = only.querySelector('label').getBoundingClientRect(), tile = only.querySelector('.ix-rt').getBoundingClientRect();
+            const right = (ctl) => { const row = ctl.closest('.ix-srow,.ix-rcw'), l = row.querySelector('label,span').getBoundingClientRect(), c = ctl.getBoundingClientRect(); return (c.left >= l.right - 2 && Math.abs((c.top + c.bottom) / 2 - (l.top + l.bottom) / 2) < 30) || c.top >= l.bottom - 2; };   // beside the label, or (1.64.3) under it at full width when they do not fit side by side
+            const only = r('sPrivate').closest('.ix-srow,.ix-rcw'), lab = only.querySelector('label').getBoundingClientRect(), tile = only.querySelector('.ix-rt').getBoundingClientRect();
             return [right(seg), !!link && /settings\/#glass$/.test(link.getAttribute('href')) && !r('pTint') && !r('pOpacity') && !r('pBlur'), Math.round(lab.left - tile.right) <= 24]; })()""")
         check('L9 Home Settings: Edit Bar sits at the right of its label or under it; Glass is only a link to Settings > Appearance > Glass (1.68.4; a Change button in Look since 1.84.14); Hide From Visitors starts next to its tile', hm == [True, True, True], hm)
 
@@ -466,13 +466,13 @@ try:
         # ---- 1.64.0: one look for every window, calmer tone, Visit Counts in Look ----
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.cat').length > 0", 20000)
         pg.evaluate("document.getElementById('settingsBtn').click()"); pg.wait_for_selector('#setDlg[open]')
-        vis = pg.evaluate("""(() => { const d = document.getElementById('setDlg'), row = document.getElementById('sVisits').closest('.ix-srow'), grp = row.closest('.ix-grp');
+        vis = pg.evaluate("""(() => { const d = document.getElementById('setDlg'), row = document.getElementById('sVisits').closest('.ix-srow,.ix-rcw'), grp = row.closest('.ix-grp');
             const head = grp && grp.previousElementSibling; return [!!grp, head ? head.textContent.trim() : '', [...d.querySelectorAll('.ix-sb>h3,.ix-sb>h4')].map(h => h.textContent.trim())]; })()""")
         check('L40 Links Settings: Show Visit Counts sits in the Look card, and there is no Visits section any more', vis[0] and vis[1].lower() == 'look' and 'Visits' not in vis[2], vis)
         pg.keyboard.press('Escape')
 
         pg.evaluate("document.getElementById('iconsBtn').click()"); pg.wait_for_selector('#iconDlg[open]'); pg.wait_for_timeout(300)
-        fi = pg.evaluate("""(() => { const d = document.getElementById('iconDlg'), rows = [...d.querySelectorAll('input[name=iconMode]')].map(r => r.closest('.ix-srow')), g = rows[0] && rows[0].closest('.ix-grp');
+        fi = pg.evaluate("""(() => { const d = document.getElementById('iconDlg'), rows = [...d.querySelectorAll('input[name=iconMode]')].map(r => r.closest('.ix-srow,.ix-rcw')), g = rows[0] && rows[0].closest('.ix-grp');
             const r0 = rows[0].getBoundingClientRect(), rad = d.querySelector('input[name=iconMode]').getBoundingClientRect(), lab = rows[0].querySelector('span:not(.ix-rt)').getBoundingClientRect();
             return [rows.length, !!g && rows.every(r => r.closest('.ix-grp') === g), rows.every(r => !!r.querySelector('.ix-rt')), rad.left > lab.right - 2 && Math.abs((rad.top + rad.bottom) / 2 - (r0.top + r0.bottom) / 2) < 30, !!document.activeElement.closest('.ix-sx')]; })()""")
         check('L41 Fetch Icons: the two choices are rows in one card, each with its tile and the radio at the right; the close X does not hold the focus', fi == [2, True, True, True, False], fi)
