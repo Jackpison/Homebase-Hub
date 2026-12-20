@@ -68,7 +68,7 @@ run('Hostile input', [PY, 'tests/server/fuzz_test.py', ZIP])
 run('Files (server)', [PY, 'tests/server/files_test.py', ZIP])
 
 if not QUICK:
-    for t in ('import', 'app', 'settings', 'tools', 'pages', 'nav', 'a11y', 'encrypt', 'files', 'lock', 'tabs_lock', 'tabs_kit', 'settings_ui', 'settings_look', 'windows', 'polish', 'passkey', 'share', 'offline', 'search', 'tasks_more', 'importer', 'inert', 'designs', 'speed'):
+    for t in ('import', 'app', 'settings', 'tools', 'pages', 'nav', 'a11y', 'encrypt', 'files', 'lock', 'tabs_lock', 'tabs_kit', 'settings_ui', 'settings_look', 'windows', 'polish', 'passkey', 'share', 'offline', 'search', 'tasks_more', 'importer', 'inert', 'updates', 'designs', 'speed'):
         if BROWSER and t in ('app', 'settings', 'designs'): continue   # Chromium only
         run('browser/' + t + (' (%s)' % BROWSER if BROWSER else ''), [PY, 'tests/browser/%s_test.py' % t, ZIP] + ([] if t in ('app',) else b))
     run('Website build', [PY, 'scripts/make-site.py', '--no-guide'])

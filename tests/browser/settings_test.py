@@ -303,6 +303,19 @@ try:
         s.php("hub_settings_update(function ($x) { $x['off'] = []; return $x; });")
         pg.goto(s.base + '/web/cards/'); back = until(lambda: pg.evaluate("!document.querySelector('#ix-offp') && !!document.querySelector('#list')"), 10000)
         check('S14f Settings > Features switches turn Cards and Telegram off for real, and on again brings them back (1.79.0)', ok and saved and menu_hidden and notice and api_off == 403 and back, (ok, saved, menu_hidden, notice, api_off, back))
+        # (1.86.17) two switches flipped quickly: the first save is held back (a slow server), so without one save at a time the second
+        # reached the server first and the older list won (Telegram came back on); now both stay off, on the server and on screen
+        ok = at('#features', "document.querySelectorAll('[data-off]').length === 5")
+        pg.evaluate("""(() => { const f = window.fetch; let n = 0; window.__offDone = 0; window.fetch = function (u, o) { const off = String(u).includes('features_off');
+            const go = () => f.call(this, u, o).then(r => { if (off) window.__offDone++; return r; });
+            return off && n++ === 0 ? new Promise(r => setTimeout(r, 1500)).then(go) : go(); }; })()""")
+        pg.evaluate("document.querySelector('[data-off=cards]').click()"); pg.evaluate("document.querySelector('[data-off=telegram]').click()")
+        done = until(lambda: pg.evaluate("window.__offDone >= 2"), 15000)
+        both = s.php("echo json_encode(hub_settings()['off']);").strip()
+        screen = until(lambda: pg.evaluate("[document.querySelector('[data-off=cards]').checked, document.querySelector('[data-off=telegram]').checked, document.querySelector('[data-sec=telegram]').hidden]") == [False, False, True], 5000)
+        s.php("hub_settings_update(function ($x) { $x['off'] = []; return $x; });")
+        check('S14h (1.86.17) two Features switches flipped quickly while the server is slow both stay off (one save at a time; the older list never wins)',
+              ok and done and both == '["telegram","cards"]' and screen, (ok, done, both, screen))
         at('#look', "!!document.querySelector('#ix-font')")
         pg.click('#ix-pane .ix-subt [data-grp="themes"]')
         wait_js(pg, "document.querySelectorAll('#ix-pc .ix-preset').length > 0", 10000)

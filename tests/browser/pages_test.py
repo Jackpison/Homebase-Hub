@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import ROOT, SEED, page_errors
-from helpers import browser_name, launch, browser_login, CSP_REPORTER, TRACK_REQUESTS, settle, until
+from helpers import browser_name, launch, browser_login, CSP_REPORTER, TRACK_REQUESTS, settle, until, wait_js
 
 
 def host_of(body):
@@ -26,6 +26,15 @@ def check(name, ok, extra=''):
     res.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + ('' if ok or not extra else '  -> ' + str(extra)[:300]))
 
 cj = http.cookiejar.CookieJar(); op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+def grab(pp, host, h):
+    """(1.86.17) a resize handle shows only on hover once the page allows moving: hover its card, wait until the handle itself is
+    what a click at its middle would hit (a busy computer is slow to get there), then give its box"""
+    pp.locator(host).hover()
+    wait_js(pp, "(() => { const e = document.querySelector('%s'); if (!e) return false; const r = e.getBoundingClientRect(); if (!r.width) return false;"
+                " const x = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!x && (x === e || e.contains(x)) && getComputedStyle(e).opacity > 0.5; })()" % h, 8000)
+    return pp.locator(h).bounding_box()
+
+
 def call(a, b=None):
     rq = urllib.request.Request(B + '/web/hub/core/api.php?action=' + a, data=json.dumps(b).encode() if b is not None else None, headers={'User-Agent': UA, 'Content-Type': 'application/json'}, method='POST' if b is not None else 'GET')
     return json.loads(op.open(rq).read())
@@ -194,7 +203,12 @@ try:
         until(lambda: 'Pay the gardener' in rows(), 10000); settle(hp)
         tasks = lambda: hp.evaluate("fetch('../tasks/api.php', {credentials: 'same-origin'}).then(r => r.json()).then(j => j.tasks.map(t => [t.name, t.status]))")
         check('P21 Quick Add in Today adds the task (read like Telegram\'s /add) and it shows in the list', ['Pay the gardener', 'active'] in tasks() and hp.evaluate("document.getElementById('wQa').value") == '', rows())
-        hp.click('#wBody .wrow:has-text("Pay the gardener") input'); until(lambda: 'Pay the gardener' not in rows(), 10000); settle(hp)
+        # (1.86.17) the Today list can be redrawn by a save reply just as WebKit clicks: wait for a still row, and try the click again if it was swapped
+        for _ in range(3):
+            settle(hp); wait_js(hp, "(() => { const r = [...document.querySelectorAll('#wBody .wrow')].find(x => /Pay the gardener/.test(x.textContent)); const i = r && r.querySelector('input'); if (!i) return false; const b = i.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!e && (e === i || r.contains(e)); })()", 8000, fresh=False)
+            try: hp.click('#wBody .wrow:has-text("Pay the gardener") input', timeout=4000); break
+            except Exception: pass
+        until(lambda: 'Pay the gardener' not in rows(), 10000); settle(hp)
         check('P22 ticking it in Today marks it done in Tasks', ['Pay the gardener', 'done'] in tasks(), tasks())
         hp.click('#wDock [data-w=calendar]'); hp.wait_for_selector('#wBody .wcal', timeout=5000)
         cal = hp.evaluate("(() => { const tz = (window.HUB && HUB.state && HUB.state().tz) || 'Asia/Kolkata', p = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date()).split('-').map(Number), n = new Date(p[0], p[1], 0).getDate();   /* the widget counts in the site's time zone, which is already in the next month for hours of the last day */ return [document.querySelectorAll('#wBody .wcal-d').length === n, document.querySelectorAll('#wBody .wcal-d.now').length] })()")
@@ -350,13 +364,13 @@ try:
         # (1.82.1) resize: a free card and the clock grow and shrink by their handle (within limits) and by Alt and Plus or Minus; the sizes are saved; the bell sits in the top-right buttons
         pc, pp = place_cfg({'pos': {'clock': {'x': 12, 'y': 6}, 'cards': {'today': {'x': 2, 'y': 3}}}, 'clockScale': 1})
         w0 = pp.locator('#wFree .wfc').bounding_box()['width']
-        pp.locator('#wFree .wfc').hover(); hb = pp.locator('#wFree .wrs').bounding_box(); pp.mouse.move(hb['x'] + 8, hb['y'] + 8); pp.mouse.down(); pp.mouse.move(hb['x'] + 150, hb['y'] + 60, steps=5); pp.mouse.up()
+        hb = grab(pp, '#wFree .wfc', '#wFree .wrs'); pp.mouse.move(hb['x'] + 8, hb['y'] + 8); pp.mouse.down(); pp.mouse.move(hb['x'] + 150, hb['y'] + 60, steps=5); pp.mouse.up()
         card_big = until(lambda: pp.evaluate("document.querySelector('#wFree .wfc').getBoundingClientRect().width") > w0 + 40, 8000)
         saved_pos = lambda: (pp.evaluate('0'), subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; echo json_encode(load_site()['widgets']['pos']);" % D], capture_output=True, text=True).stdout)[1]   # (the evaluate lets the page's own requests through)
         card_saved_s = until(lambda: '"s":1.' in saved_pos() or '"s":2' in saved_pos(), 8000)
         pp.locator('#wFree .wcard').focus(); [pp.keyboard.press('Alt+-') for _ in range(22)]
         card_min = until(lambda: pp.evaluate("getComputedStyle(document.querySelector('#wFree .wfc')).getPropertyValue('--ws')") in ('0.7', '0.7000000000000001'), 20000)
-        pp.locator('#clock').hover(); cr = pp.locator('#clock .crs').bounding_box(); pp.mouse.move(cr['x'] + 8, cr['y'] + 8); pp.mouse.down(); pp.mouse.move(cr['x'] + 160, cr['y'] + 90, steps=5); pp.mouse.up()
+        cr = grab(pp, '#clock', '#clock .crs'); pp.mouse.move(cr['x'] + 8, cr['y'] + 8); pp.mouse.down(); pp.mouse.move(cr['x'] + 160, cr['y'] + 90, steps=5); pp.mouse.up()
         clock_s = until(lambda: float(json.loads(saved_pos())['clockScale']) > 1.2, 8000)
         bell = pp.evaluate("(() => { const b = document.getElementById('ix-bell'); return !!b && !!b.closest('.corner') && b.nextElementSibling === document.getElementById('editBtn') && b.previousElementSibling === document.getElementById('nextBg') && !!b.querySelector('svg') && !b.querySelector('img'); })()")
         # (1.82.5) the bell is first made floating (shell.js runs before the corner is in the page) and must move into the corner when the page has loaded, with no new alert
@@ -386,12 +400,13 @@ try:
         check('P41d (1.82.3) a card dropped on another goes to the nearest free cell, the move offers Undo and Undo puts it back, and M starts Move mode (arrows move, Enter puts it down)',
               moved and no_overlap and undo_btn and undone and kb_moved and kb_off, (moved, no_overlap, undo_btn, undone, kb_moved, kb_off))
         # (1.82.4) a card dropped in free space lands exactly on the cell the dashed box showed (the card in your hand is not an obstacle)
-        pc, pp = place_cfg({'pos': {'clock': {'x': 12, 'y': 3}, 'cards': {'today': {'x': 2, 'y': 3}, 'calendar': {'x': 12, 'y': 10}}}, 'clockScale': 1})
+        # (1.86.17) the clock sits low and to the right here: WebKit's wider font made a clock at (12, 3) reach the target cell, and the card was rightly moved off it
+        pc, pp = place_cfg({'pos': {'clock': {'x': 18, 'y': 13}, 'cards': {'today': {'x': 2, 'y': 3}, 'calendar': {'x': 12, 'y': 10}}}, 'clockScale': 1})
         cb = pp.locator('#wFree .wcard[data-w=calendar]').bounding_box()
         pp.mouse.move(cb['x'] + 30, cb['y'] + 20); pp.mouse.down(); pp.mouse.move(8 * 60 + 30, 6 * 50 + 20, steps=8); pp.mouse.up()
         dropped = until(lambda: json.loads(saved_pos())['cards']['calendar'] == {'x': 8, 'y': 6}, 8000)
-        pc.close()
-        check('P41f (1.82.4) a card dropped in free space lands on the cell it was dropped on, not somewhere above it', dropped, dropped)
+        landed = json.loads(saved_pos())['cards'].get('calendar'); pc.close()
+        check('P41f (1.82.4) a card dropped in free space lands on the cell it was dropped on, not somewhere above it', dropped, (landed, cb))
         # (1.83.3) Back to the Row: the button on a free card, Undo, a drop on the row band (with the place in the row), and Backspace in Move mode
         pc, pp = place_cfg({'pos': {'clock': {'x': 12, 'y': 3}, 'cards': {'today': {'x': 2, 'y': 3}, 'calendar': {'x': 12, 'y': 10}}}, 'clockScale': 1})
         def order():

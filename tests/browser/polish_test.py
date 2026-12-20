@@ -85,10 +85,13 @@ try:
         pg.keyboard.press('Escape')
 
         # ---- count-up (Cards) ----
-        cp = ctx.new_page(); cp.add_init_script("window.__seen = []; new MutationObserver(m => { const b = document.querySelector('#stats .stat b'); if (b) window.__seen.push(b.textContent); }).observe(document, {subtree: true, childList: true, characterData: true})")
-        cp.goto(s.base + '/web/cards/'); wait_js(cp, "document.querySelectorAll('#stats .stat').length === 4", 20000); cp.wait_for_timeout(1200)
+        cp = ctx.new_page(); cp.add_init_script("window.__seen = []; new MutationObserver(m => { const b = document.querySelector('#stats .stat b'); if (b) { if (!window.__t0) window.__t0 = performance.now(); window.__seen.push(b.textContent); } }).observe(document, {subtree: true, childList: true, characterData: true})")
+        # (1.86.17) wait for the roll (600 ms) to end instead of a fixed pause: on a busy computer it was still rolling, or drew few frames
+        cp.goto(s.base + '/web/cards/'); wait_js(cp, "document.querySelectorAll('#stats .stat').length === 4", 20000)
+        wait_js(cp, "window.__t0 && performance.now() - window.__t0 > 800 && window.__seen[window.__seen.length - 1] === document.querySelector('#stats .stat b').textContent", 15000)
         seen = cp.evaluate("window.__seen"); final = cp.evaluate("[...document.querySelectorAll('#stats .stat b')].map(b => b.textContent)")
-        check('P10 Cards: the box numbers roll up when the page opens and end on the real values', len(set(seen)) > 2 and final[0] == seen[-1] and final[2].startswith('₹'), (seen[:6], final))
+        num = lambda t: float(re.sub(r'[^0-9.]', '', t) or 0)
+        check('P10 Cards: the box numbers roll up when the page opens and end on the real values', len(set(seen)) >= 2 and num(seen[0]) < num(final[0]) and final[0] == seen[-1] and final[2].startswith('₹'), (seen[:6], final))
         cp.close()
 
         # ---- swipe in Tasks (touch) ----

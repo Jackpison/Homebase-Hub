@@ -1655,16 +1655,25 @@
         return '<label class="ix-tg"><span>' + o[1] + '<small>' + o[2] + '</small></span><input type="checkbox" data-off="' + o[0] + '"' + (off.indexOf(o[0]) < 0 ? ' checked' : '') + ' aria-label="' + o[1] + ' is on"></label>';
       }).join('') + '</div><p class="ix-err" id="ix-offe"></p>' });
   }
+  /* (1.86.17) one save at a time: two switches flipped quickly sent two saves that could land in either order, so the older list
+     won and a page came back on. Each save now waits for the one before, sends the switches as they are when it goes out,
+     and only the last reply redraws the page (an earlier one would flip back a switch that was changed after it). */
+  var offQ = Promise.resolve(), offN = 0;
   function bindOff(p) {
     p.querySelectorAll('[data-off]').forEach(function (c) {
       c.onchange = function () {
-        var off = [].slice.call(p.querySelectorAll('[data-off]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.dataset.off; }), er = p.querySelector('#ix-offe');
+        var er = p.querySelector('#ix-offe'), my = ++offN;
         er.textContent = '';
-        api('features_off', { off: off }).then(function (j) {
+        offQ = offQ.then(function () {
+          var off = [].slice.call(p.querySelectorAll('[data-off]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.dataset.off; });
+          return api('features_off', { off: off });
+        }).then(function (j) {
           if (!j.ok) { c.checked = !c.checked; er.textContent = j.error || 'Could not save.'; return; }
+          if (my !== offN) return;
           S.off = j.state.off || []; remember(S); applyOff(); redraw();
           toast((c.checked ? '' : 'Turned off: ') + (OFFS.filter(function (o) { return o[0] === c.dataset.off; })[0] || [0, ''])[1] + (c.checked ? ' is on again.' : '.'));
         }, function () { c.checked = !c.checked; er.textContent = "Can't reach the server. Nothing was changed."; });
+        offQ = offQ.then(null, function () {});
       };
     });
   }
