@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.18 | Info boxes show a short time and fit their text; Add Box comes after every box; Cards search icon; a tidier Files top on phones |
 | 1.86.17 | Home's Widgets and Background rows get their own icons; Home and Tools load faster on phones; Features switches no longer lose a quick second change |
 | 1.86.16 | Publishes 1.86.15, whose release stopped on a GitHub fault |
 | 1.86.15 | The rows pages wrote by hand in their windows are now the shared settings row too |
@@ -228,6 +229,25 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.18
+
+### Info
+
+- **A short time on each box:** "Today, 8:41 PM", "Yesterday, 9:02 AM" or "Dec 18" instead of "Updated Dec 20, 2026, 08:41 PM". It no longer takes a line of its own; point at it to see the full date.
+- **Boxes fit their text:** a box no longer keeps a tall empty space under a few lines. Box Settings › Height still makes a box short, tall or extra tall.
+- **Fix:** while editing, the Add Box tile came right after the first box and split the page. It now comes after every box.
+
+### Cards
+
+- **The search box has its search icon** and the same background as the other pages' search boxes, instead of plain black.
+
+### Files on a Phone
+
+- **Three short rows at the top instead of five:** New with My Files, Recent and the others beside it (they scroll sideways); the space used as one thin line with Storage beside it; and search with List, Grid and Sort on one line.
+- **Share Link** is written in Title Case in the details panel, like the rest of the app.
 
 ---
 
