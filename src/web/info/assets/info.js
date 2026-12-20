@@ -32,6 +32,11 @@ const HF=HUB.fetch;   // the site's fetch: longer timeout and a quiet retry on s
 const api=body=>HF("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
 let whenFmt=null;   // (1.82.7) one formatter for every box: toLocaleString made a new one each time
 const when=t=>{if(!t)return"";if(!whenFmt)whenFmt=new Intl.DateTimeFormat(undefined,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});return whenFmt.format(new Date(t*1000))};
+/* (1.86.17) the short time on a box: "Today, 8:41 PM", "Yesterday, 9:02 AM", "Dec 18" or "Dec 18, 2025"; the full date is its hint */
+const whenF={};const wf=(k,o)=>whenF[k]||(whenF[k]=new Intl.DateTimeFormat(undefined,o));
+const whenShort=t=>{if(!t)return"";const d=new Date(t*1000),n=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),ago=Math.round((day(n)-day(d))/864e5);
+  if(ago===0||ago===1)return(ago?"Yesterday, ":"Today, ")+wf("t",{hour:"numeric",minute:"2-digit"}).format(d);
+  return d.getFullYear()===n.getFullYear()?wf("dm",{day:"numeric",month:"short"}).format(d):wf("dmy",{day:"numeric",month:"short",year:"numeric"}).format(d)};
 const savedMsg=()=>"Saved to your server"+(locked&&authed?". You're logged in.":".");
 const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,"0")).join("");
 
@@ -513,7 +518,7 @@ function renderBox(b){
     :b.notes.trim()?rich(b.notes):'<span class="empty">Nothing here yet.</span>';
   e.info.classList.toggle("can-tick",canTick());
   if(HL&&b.notes.trim())markText(e.info,HL);
-  e.meta.textContent=busy.has(b.key)?"Saving…":b.saved?"Updated "+when(b.saved):"";
+  e.meta.textContent=busy.has(b.key)?"Saving…":whenShort(b.saved);e.meta.title=b.saved?"Updated "+when(b.saved):"";
   drawChips(b);
   const tb=TABS.find(x=>x.id===b.tabId);if(tb){renderOutline(tb);applyOrder(tb)}
 }

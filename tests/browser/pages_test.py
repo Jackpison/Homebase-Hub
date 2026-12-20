@@ -744,6 +744,21 @@ try:
             top_pad = gp.evaluate("getComputedStyle(document.documentElement).paddingTop")
             gp.evaluate("document.documentElement.setAttribute('data-ix-nav', 'side')"); side_pad = gp.evaluate("getComputedStyle(document.documentElement).paddingTop")
             check('P63f (1.84.6) with the top bar, Info and Cards do not add the status-bar room twice (html padding 0); with another bar position it stays', top_pad == '0px' and side_pad == '59px', (top_pad, side_pad))
+            # (1.86.17) Info: a box shows a short time ("Today, 8:41 PM") with the full date as its hint, and in edit mode the Add Box tile comes after every box (it came right after the first)
+            gp.evaluate("document.documentElement.removeAttribute('data-ix-nav')"); gp.reload(wait_until='domcontentloaded'); ready(); wait_js(gp, "document.querySelectorAll('.tabpanel:not([hidden]) .box, .panel:not([hidden]) .box').length > 1 || document.querySelectorAll('.box').length > 1", 15000)
+            mt = gp.evaluate("[...document.querySelectorAll('.box .nh .meta')].filter(m => m.textContent).map(m => [m.textContent, m.title]).slice(0, 3)")
+            gp.evaluate("document.querySelector('[data-hub=toggle]').click()"); wait_js(gp, "document.body.classList.contains('editing') && !!document.querySelector('.addbox') && [...document.querySelectorAll('.addbox')].some(x => x.offsetParent)", 10000)
+            ab = gp.evaluate("(() => { const a = [...document.querySelectorAll('.addbox')].find(x => x.offsetParent), p = a.parentElement, at = a.getBoundingClientRect().top; const bs = [...p.querySelectorAll(':scope > .box')], o = +getComputedStyle(a).order; return bs.length > 1 && bs.every(b => +getComputedStyle(b).order < o && b.getBoundingClientRect().top < at) || [o, at, bs.map(b => getComputedStyle(b).order + '@' + Math.round(b.getBoundingClientRect().top))]; })()")
+            gp.evaluate("document.querySelector('[data-hub=toggle]').click()")
+            check('P63g (1.86.17) Info: a box shows a short time with the full date as its hint; editing, Add Box comes after every box',
+                  mt and all(not t.startswith('Updated') and len(t) <= 22 and h.startswith('Updated ') for t, h in mt) and ab is True, (mt, ab))
+            # (1.86.17) Files on a phone: New and the places share one row, the storage line and Storage the next, search with List, Grid and Sort the next; Cards' search box has its search icon
+            gp.goto(B + '/web/files/', wait_until='domcontentloaded'); ready(); wait_js(gp, "!!(window.__files && __files.state().started)", 20000)
+            fr = gp.evaluate("(() => { const t = s => Math.round(document.querySelector(s).getBoundingClientRect().top), h = s => Math.round(document.querySelector(s).getBoundingClientRect().height); return [t('#newb') + h('#newb') / 2 - t('#tabs') - h('#tabs') / 2, t('#usage') + h('#usage') / 2 - t('#stbtn') - h('#stbtn') / 2, t('.top .search') - t('#sort'), document.documentElement.scrollWidth <= innerWidth]; })()")
+            gp.goto(B + '/web/cards/', wait_until='domcontentloaded'); ready(); gp.wait_for_selector('#fq', timeout=10000)
+            cq = gp.evaluate("getComputedStyle(document.getElementById('fq')).backgroundImage.includes('svg')")
+            check('P63h (1.86.17) Files on a phone: three short rows at the top (New and the places, storage and Storage, search with view and sort), nothing wider than the screen; Cards search has its icon',
+                  all(abs(x) <= 6 for x in fr[:3]) and fr[3] and cq, (fr, cq))
             gp.goto(B + '/web/home/', wait_until='domcontentloaded'); ready(); gp.wait_for_selector('#nextBg', timeout=10000); settle(gp)
             # (1.71.0) on a phone the next background waits 3 seconds after the page is ready
             BGS = "new Set(performance.getEntriesByType('resource').filter(r => /\\/(starter|photos)\\/[^?]+\\.(jpe?g|webp|png|avif)/i.test(r.name)).map(r => r.name.split('?')[0])).size"

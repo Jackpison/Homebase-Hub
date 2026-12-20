@@ -25,7 +25,7 @@ function renderBox(b){
     :b.notes.trim()?rich(b.notes):'<span class="empty">Nothing here yet.</span>';
   e.info.classList.toggle("can-tick",canTick());
   if(HL&&b.notes.trim())markText(e.info,HL);
-  e.meta.textContent=busy.has(b.key)?"Saving…":b.saved?"Updated "+when(b.saved):"";
+  e.meta.textContent=busy.has(b.key)?"Saving…":whenShort(b.saved);e.meta.title=b.saved?"Updated "+when(b.saved):"";
   drawChips(b);
   const tb=TABS.find(x=>x.id===b.tabId);if(tb){renderOutline(tb);applyOrder(tb)}
 }
