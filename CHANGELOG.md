@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.17 | Home's Widgets and Background rows get their own icons; Home and Tools load faster on phones; Features switches no longer lose a quick second change |
 | 1.86.16 | Publishes 1.86.15, whose release stopped on a GitHub fault |
 | 1.86.15 | The rows pages wrote by hand in their windows are now the shared settings row too |
 | 1.86.14 | The Settings page and every page's settings window draw their rows with one shared function |
@@ -227,6 +228,31 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.17
+
+### Home's Widgets and Background Windows
+
+- **Every row has its own icon:** about fifteen rows had a grey placeholder, and Show the Clock, Clock Position and World Clock had a padlock. Each widget in the list has its own icon too.
+- **The widget list looks like the other rows:** icon, name, the move arrows, then the switch on the right. Clicking a widget's name still switches it on or off.
+- **No box inside a box:** the rows in Widget Details, Layout and Card Look are part of their fold, not a second box inside it.
+- **Uploads:** How Often Uploads Appear and How Often Videos Appear are rows like Darken, and a slider's value (Darken 25%) sits next to its name.
+
+### Faster on Phones
+
+- **Home:** the page no longer reads the window width while it is being built, which made the browser lay it out twice. On a slow phone the longest pause while loading went from about 155 ms to about 120 ms.
+- **Tools:** sections below the screen are laid out only when you scroll to them. The longest pause while loading went from about 100 ms to about 55 ms.
+
+### Fixes
+
+- **Settings > Features:** switching two features off quickly could lose one of them. Each switch now waits for the one before it.
+
+### Tests
+
+- **Settings > Updates has its own browser test:** a new version found, its Release Notes button, downloading and checking it, the password before installing, Go Back, and uploading your own zip.
+- **Steadier checks:** the Home clock, Cards count-up and WebKit checks that failed now and then wait for what really happens instead of a fixed pause.
 
 ---
 
