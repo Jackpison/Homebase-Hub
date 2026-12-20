@@ -40,7 +40,9 @@ body{background:var(--bg);color:var(--text);margin:0}
 .pop{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}.pop>span{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-right:4px}
 .chip{padding:6px 13px;border-radius:999px;background:var(--card-2);border:1px solid var(--line);font-size:13px;font-weight:600}.chip:hover{border-color:var(--accent-t)}
 .count{color:var(--muted);font-weight:600;margin:0 0 12px}
-.sec{margin-top:26px}.sh{display:flex;align-items:center;justify-content:space-between;gap:12px}.sh h2,.sec>h2{display:flex;align-items:center;gap:10px;margin:0;font-size:19px}
+.sec{margin-top:26px}
+/* (1.86.17) sections below the screen are not laid out until you scroll to them: the first layout on a phone was about 90 ms */
+.results>.sec{content-visibility:auto;contain-intrinsic-size:auto 520px}.sh{display:flex;align-items:center;justify-content:space-between;gap:12px}.sh h2,.sec>h2{display:flex;align-items:center;gap:10px;margin:0;font-size:19px}
 .sh h2 .sdot{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--cc,var(--accent)) 92%,#fff),color-mix(in srgb,var(--cc,var(--accent)) 58%,#000))}.sh h2 .sdot .i{width:18px;height:18px}.sec[class*=" c-"] .sh a{color:var(--cc)}
 .sh small{font-size:12px;color:var(--muted);font-weight:700;padding:2px 8px;border-radius:999px;background:var(--card-2)}.sh a{font-weight:700;color:var(--accent-t)}
 .sd{margin:4px 0 0;color:var(--muted)}

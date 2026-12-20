@@ -16,11 +16,12 @@ ZIP = sys.argv[1]; check = Checks()
 if browser_name() != 'chromium':
     print('skipped: the throttling is Chromium\'s'); sys.exit(0)
 # page: (path, wait-for, first-paint limit ms, loaded limit ms, KB gzip limit)
+# (1.86.17) Cards 102 -> 104 KB and Files 122 -> 124 KB: the shared row icons now cover every row of Home's Widgets and Background windows (about 1 KB, in the code every page loads)
 # (1.86.5) Cards 100 -> 102 KB and Files 120 -> 122 KB: both sat exactly on their limit, and the shared settings-window builder adds about 0.6 KB to every page
 PAGES = [('Home', '/', None, 3500, 10000, 250),   # loaded includes the background picture over the slow network
          ('Links', '/web/links/', "document.querySelectorAll('#grid a').length > 0 || document.querySelector('.tab')", 3500, 6500, 120),
-         ('Info', '/web/info/', "document.querySelectorAll('.box, .tab').length > 0", 3500, 6500, 130), ('Cards', '/web/cards/', None, 3500, 6500, 102),
-         ('Tasks', '/web/tasks/', None, 3500, 6500, 140), ('Files', '/web/files/', "window.__files && __files.state().started", 3500, 6500, 122),
+         ('Info', '/web/info/', "document.querySelectorAll('.box, .tab').length > 0", 3500, 6500, 130), ('Cards', '/web/cards/', None, 3500, 6500, 104),
+         ('Tasks', '/web/tasks/', None, 3500, 6500, 140), ('Files', '/web/files/', "window.__files && __files.state().started", 3500, 6500, 124),
          ('Settings', '/web/settings/#overview', "document.querySelector('#ix-pc, #ix-page')", 4000, 7500, 300)]
 try:
     s = Site(ZIP, 8983)
@@ -202,6 +203,14 @@ try:
         s.php("hub_settings_update(function ($x) { $x['glass'] = false; return $x; });")
         print('    scroll frame (90th percentile): plain %d ms, glass %d ms' % (sc[False], sc[True]))
         check('V32 Links, 600 links, Bar Glass on (Liquid, the SVG filter): scrolling under the glass bar costs at most twice the plain bar per frame (90th percentile; headless Chromium draws without a GPU, so only the ratio means something)', sc[True] <= 2 * sc[False] + 20, sc)
+        # (1.86.17) the first layout on load: Home no longer reads the window's width while it is building the page (that laid it out twice), and Tools leaves the sections below the screen for later
+        rc = b.new_context(viewport={'width': 1440, 'height': 900}); browser_login(rc.new_page(), s.base)
+        rc.add_init_script("""window.__iw = 0; for (const o of [window, Window.prototype]) { const d = Object.getOwnPropertyDescriptor(o, 'innerWidth'); if (d && d.get) { Object.defineProperty(o, 'innerWidth', { configurable: true, get() { if (document.readyState !== 'complete') window.__iw++; return d.get.call(this); } }); break; } }""")
+        rp = rc.new_page(); rp.goto(s.base + '/', wait_until='load'); rp.wait_for_timeout(500)
+        check('V33 Home: loading the page reads the window width 0 times (each read while the page is being built can lay it out again)', rp.evaluate('window.__iw') == 0, rp.evaluate('window.__iw'))
+        rp.goto(s.base + '/web/tools/'); wait_js(rp, "document.querySelectorAll('.results > .sec').length > 3", 20000)
+        check('V34 Tools: sections below the screen are not laid out until you scroll to them (content-visibility)', rp.evaluate("getComputedStyle(document.querySelector('.results > .sec')).contentVisibility") == 'auto')
+        rc.close()
         check('Vend no page error', not errs, errs)
         b.close()
 finally:

@@ -56,7 +56,7 @@ portraitMQ.addEventListener?.('change', () => document.querySelectorAll('#bg > i
 /* ---------- animated designs (1.74.0) ----------
    A design is drawn live in the browser (designs/<id>.js, with its small .css, loaded only when it is on screen). Computers only for the heavy
    ones; Reduce Motion keeps to the designs that can stand still; a phone gets a lower pixel ratio. */
-const isPhone = () => matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
+const isPhone = () => matchMedia('(pointer: coarse), (max-width: 699px), (max-height: 699px)').matches;   // (1.86.17) one media query: no layout read while loading
 const designOk = i => i.type !== 'design' || !((i.design.desktop && isPhone()) || (i.design.gpu === 'webgpu' && !(/** @type {any} */ (navigator).gpu)) || (REDUCED && !i.design.still));
 const DESIGNS = {
   files: {},   // id -> the promise of its files
@@ -2046,7 +2046,8 @@ function setWidgets(cfg){
    while you drag. A widget with a place of its own is saved like any Widgets setting; the others keep the usual layout (Widgets > Layout).
    Alt + arrow keys move the focused card or clock handle by one cell. Under 900 px wide the usual layout is always used. */
 const GRID_COLS = 24, GRID_ROWS = 16;
-const freeOk = () => innerWidth >= 900;
+/* (1.86.17) a media query, not innerWidth: reading innerWidth while the page is still being built made the browser lay it out twice on load */
+const FREE_MQ = matchMedia('(min-width:900px)'), freeOk = () => FREE_MQ.matches;
 let mv = /** @type {any} */ (null), justDragged = false, kb = false;   // kb: Move mode from the keyboard
 function say(/** @type {string} */ msg){
   let l = document.getElementById('wLive');
