@@ -198,7 +198,7 @@ function renderSources(){
     let status = '';
     if (on && missingKey) status = `<div class="src-status bad">Needs your ${esc(ADMIN.keyInfo[s.key].name)} key (below)</div>`;
     else if (on) status = `<div class="src-status ${st.error && !st.count ? 'bad' : ''}">${Number(st.count) || 0} of ${Number(st.target) || 0} ${s.video ? 'videos' : 'photos'} saved${st.error ? ` <span class="src-err">Last problem: ${esc(st.error)}</span>` : ''}</div>`;
-    return `<div class="g-row stack src-row">
+    return `<div class="g-row stack src-row" data-rt="${s.video ? 'video source' : 'photo source'}">
       <div class="src-head">
         <span class="g-label">${esc(s.name)}<small>${esc(s.about)}</small></span>
         <span class="src-tools">
@@ -220,7 +220,7 @@ function renderCustom(){
     const status = !on ? '' : st
       ? `<div class="src-status ${st.error && !st.count ? 'bad' : ''}">${Number(st.count) || 0} of ${Number(st.target) || 0} ${c.type === 'video' ? 'videos' : 'photos'} saved${st.error ? ` <span class="src-err">Last problem: ${esc(st.error)}</span>` : ''}</div>`
       : `<div class="src-status">Save to start downloading.</div>`;
-    return `<div class="g-row stack src-row">
+    return `<div class="g-row stack src-row" data-rt="${c.type === 'video' ? 'video source' : 'photo source'}">
       <div class="src-head">
         <span class="g-label">${esc(c.name)}<small>${c.kind === 'image' ? 'Image address' : 'JSON API'} on ${esc(host)}${c.type === 'video' ? ', videos' : ''}</small></span>
         <span class="src-tools">

@@ -248,6 +248,17 @@ try:
         hp.uncheck('#wList [data-wl=countdown]'); off1 = hp.evaluate("document.querySelector('#wDetails [data-wf=countdown]').hidden && getComputedStyle(document.querySelector('#wDetails [data-wf=countdown]')).display === 'none'"); hp.check('#wList [data-wl=countdown]')
         wb = hp.evaluate("[document.querySelectorAll('#widgetsSheet .wfolds > details.wfold').length, document.querySelectorAll('#widgetsSheet details.wfold').length]")
         check('P25c (1.86.4) Widgets: Widget Details, Layout and Card Look are one box under More Choices', wb == [3, 3], wb)
+        # (1.86.17) every row of the Widgets window has its own icon: no grey placeholder, no padlock on the clock rows; the widget list rows have one too, with the switch on the right, and clicking the name still switches the widget
+        GREY, LOCK = 'M4 7h10M18 7h2', 'M5 11h14v10H5z'
+        wt = hp.evaluate("[...document.querySelectorAll('#widgetsSheet .g-row, #bgSheet .g-row')].map(r => { const p = r.querySelector(':scope > .ix-rt path'); return [r.textContent.trim().slice(0, 24), p ? p.getAttribute('d').slice(0, 14) : 'NONE']; })")
+        bad = [t for t in wt if t[1] in ('NONE', GREY) or ('lock' in t[0].lower() and t[1] == LOCK)]
+        wr = hp.evaluate("(() => { const r = document.querySelector('#wList .wl-row'); return [...r.children].map(e => e.classList[0] || e.tagName.toLowerCase()); })()")
+        was = hp.evaluate("document.querySelector('#wList [data-wl=pad]').checked")
+        lab = hp.locator('#wList label[for=wl-pad]')
+        if lab.count(): lab.click(); now = hp.evaluate("document.querySelector('#wList [data-wl=pad]').checked"); lab.click()
+        else: now = was
+        check('P25e (1.86.17) Widgets and Background: every row has its own icon (no grey placeholder, no padlock on Show the Clock, Clock Position or World Clock); a widget row is icon, name, arrows, switch; its name switches it',
+              len(wt) > 30 and not bad and wr == ['ix-rt', 'g-label', 'wl-mv', 'switch'] and now != was, (len(wt), bad, wr, was, now))
         hp.click('#widgetsSheet .wfold:nth-of-type(2) > summary'); f1 = hp.evaluate("localStorage.getItem('hl-wfold')"); hp.click('#widgetsSheet .wfold:nth-of-type(2) > summary'); f2 = hp.evaluate("localStorage.getItem('hl-wfold')")
         hp.check('#wGrid'); g1 = hp.evaluate("(() => { const b = document.body, e = b.classList.contains('editing'); b.classList.remove('editing'); const r = b.classList.contains('wshowh') && getComputedStyle(b, '::before').backgroundImage.includes('gradient'); if (e) b.classList.add('editing'); return r; })()");  hp.uncheck('#wGrid'); g2 = hp.evaluate("!document.body.classList.contains('wshowh') && getComputedStyle(document.body, '::before').content === 'none'")
         check('P25b (1.84.3) Widgets: the list is in Time, Your Stuff, Tools and Site; a widget\'s own settings hide while it is off; the fold you leave open is remembered; Show Grid and Handles draws the grid',

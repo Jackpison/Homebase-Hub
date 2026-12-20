@@ -493,9 +493,9 @@ function drawWidgetList(){
   const near = (i, by) => { const g = wGroupOf(l[i].id); for (let j = i + by; j >= 0 && j < l.length; j += by) if (wGroupOf(l[j].id) === g) return j; return -1; };
   $('#wList').innerHTML = names.map(n => {
     const rows = l.map((w, i) => [w, i]).filter(([w]) => wGroupOf(w.id) === n); if (!rows.length) return '';
-    return `<h4 class="wl-gh">${esc(n)}</h4>` + rows.map(([w, i]) => `<div class="g-row wl-row">
-      <label class="wl-on"><input type="checkbox" class="switch" data-wl="${w.id}"${w.on ? ' checked' : ''}><span>${esc(W_META[w.id].name)}</span></label>
-      <span class="wl-mv"><button type="button" class="btn small" data-wmove="${i}" data-by="-1" aria-label="Move ${esc(W_META[w.id].name)} Up"${near(i, -1) < 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn small" data-wmove="${i}" data-by="1" aria-label="Move ${esc(W_META[w.id].name)} Down"${near(i, 1) < 0 ? ' disabled' : ''}>↓</button></span>
+    return `<h4 class="wl-gh">${esc(n)}</h4>` + rows.map(([w, i]) => `<div class="g-row wl-row" data-rt="${esc(W_META[w.id].name)}">
+      <label class="g-label" for="wl-${esc(w.id)}">${esc(W_META[w.id].name)}</label>
+      <span class="wl-mv"><button type="button" class="btn small" data-wmove="${i}" data-by="-1" aria-label="Move ${esc(W_META[w.id].name)} Up"${near(i, -1) < 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn small" data-wmove="${i}" data-by="1" aria-label="Move ${esc(W_META[w.id].name)} Down"${near(i, 1) < 0 ? ' disabled' : ''}>↓</button></span><input type="checkbox" class="switch" id="wl-${esc(w.id)}" data-wl="${esc(w.id)}"${w.on ? ' checked' : ''}>
     </div>`).join('');
   }).join('');
   wDetailsSync();
@@ -954,7 +954,7 @@ function renderSources(){
     let status = '';
     if (on && missingKey) status = `<div class="src-status bad">Needs your ${esc(ADMIN.keyInfo[s.key].name)} key (below)</div>`;
     else if (on) status = `<div class="src-status ${st.error && !st.count ? 'bad' : ''}">${Number(st.count) || 0} of ${Number(st.target) || 0} ${s.video ? 'videos' : 'photos'} saved${st.error ? ` <span class="src-err">Last problem: ${esc(st.error)}</span>` : ''}</div>`;
-    return `<div class="g-row stack src-row">
+    return `<div class="g-row stack src-row" data-rt="${s.video ? 'video source' : 'photo source'}">
       <div class="src-head">
         <span class="g-label">${esc(s.name)}<small>${esc(s.about)}</small></span>
         <span class="src-tools">
@@ -976,7 +976,7 @@ function renderCustom(){
     const status = !on ? '' : st
       ? `<div class="src-status ${st.error && !st.count ? 'bad' : ''}">${Number(st.count) || 0} of ${Number(st.target) || 0} ${c.type === 'video' ? 'videos' : 'photos'} saved${st.error ? ` <span class="src-err">Last problem: ${esc(st.error)}</span>` : ''}</div>`
       : `<div class="src-status">Save to start downloading.</div>`;
-    return `<div class="g-row stack src-row">
+    return `<div class="g-row stack src-row" data-rt="${c.type === 'video' ? 'video source' : 'photo source'}">
       <div class="src-head">
         <span class="g-label">${esc(c.name)}<small>${c.kind === 'image' ? 'Image address' : 'JSON API'} on ${esc(host)}${c.type === 'video' ? ', videos' : ''}</small></span>
         <span class="src-tools">

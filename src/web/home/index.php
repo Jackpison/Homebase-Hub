@@ -325,11 +325,12 @@ if (!empty($site['private']) && !hub_admin()) {
         </div>
         <div class="prog" id="prog"><i></i></div>
         <div class="thumbs" id="thumbs"></div>
-        <label class="field"><span>How Often Uploads Appear <b id="chanceVal"></b></span>
-          <input type="range" id="bgChance" min="0" max="100" step="5"></label>
-        <label class="field"><span>How Often Videos Appear <b id="videoVal"></b></span>
-          <input type="range" id="bgVideo" min="0" max="100" step="5">
-          <small class="hint">Applies when Pixabay videos are on. Videos are skipped for visitors with data saver turned on.</small></label>
+        <div class="group">
+          <label class="g-row stack"><span class="g-label">How Often Uploads Appear <b id="chanceVal"></b><small>How many of the backgrounds come from your uploads.</small></span>
+            <input type="range" id="bgChance" min="0" max="100" step="5"></label>
+          <label class="g-row stack"><span class="g-label">How Often Videos Appear <b id="videoVal"></b><small>Applies when Pixabay videos are on. Videos are skipped for visitors with data saver turned on.</small></span>
+            <input type="range" id="bgVideo" min="0" max="100" step="5"></label>
+        </div>
       </section>
       </div>
     </div>

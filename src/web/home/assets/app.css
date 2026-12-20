@@ -283,6 +283,9 @@ html[data-ix-bar][data-ix-nav="dock"] body[data-wstyle="dock"] .wpanel{bottom:ca
 .g-row .sheet input[type=text],.group input[type=text]{background:var(--s-bg)}
 .g-label{display:flex;flex-direction:column;gap:2px;font-weight:500;font-size:.95rem;min-width:0}
 .g-label small{font-weight:400;color:var(--s-mute);font-size:.82rem;line-height:1.4}
+/* (1.86.17) a slider's value (Darken 25%) sits next to its name, not on a line of its own */
+.g-label:has(>b){flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:.35em}
+.g-label:has(>b)>small{flex-basis:100%}
 .chev{color:var(--s-mute);font-size:1.3rem;line-height:1}
 .src-row{gap:0}
 .src-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
@@ -381,7 +384,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .wprev.dock i{width:16px;height:10px;border-radius:5px}
 .wprev.glance i{flex:1;height:22px}
 .wl-row{padding:9px 10px 9px 15px}
-.wl-on{display:flex;align-items:center;gap:12px;flex:1;min-width:0;font-weight:500;cursor:pointer}
+.wl-row>.g-label{cursor:pointer}
 .wl-mv{display:flex;gap:4px}
 .wl-mv .btn{min-width:36px;background:var(--s-bg)}
 .sheet select,.sheet input[type=date]{width:100%;background:var(--s-bg);border:1.5px solid var(--s-line);border-radius:var(--r-ctl);padding:10px 12px;color:var(--s-ink);font:inherit}
@@ -668,8 +671,13 @@ body.can-move .wfc:hover .wbk,.wbk:focus-visible,body.moving .wbk{opacity:1}
 .wfolds>.wfold+.wfold{border-top:1px solid var(--s-line)}
 .wfolds>.wfold>summary{border-radius:0;background:none}
 .wfolds>.wfold>summary:hover{background:var(--s-bg3)}
-.wfolds>.wfold[open]{padding:0 10px 10px}
-.wfolds>.wfold[open]>summary{margin:0 -10px 10px}
+.wfolds>.wfold[open]{padding:0 0 4px}
+.wfolds>.wfold[open]>summary{margin:0;border-bottom:1px solid var(--s-line)}
+/* (1.86.17) the rows inside a fold are part of its box, not a second box inside it */
+.wfolds>.wfold>.group{background:none;border:0;border-radius:0}
+.wfolds>.wfold>.group+.group,.wfolds>.wfold>h3.sub+.group{border-top:1px solid var(--s-line)}
+.wfolds>.wfold>h3.sub{margin:14px 15px 6px}
+.wfolds>.wfold>.wpv{margin:10px}
 /* Card Style and Corners: tiles that show the choice */
 #wTint,#wCorner{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:none;padding:0;width:100%;align-self:stretch;flex-wrap:nowrap}
 #wCorner{grid-template-columns:repeat(3,1fr)}
