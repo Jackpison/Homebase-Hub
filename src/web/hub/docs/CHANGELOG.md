@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.87.2 | Look choices back to lists, a lighter shared style sheet, safer message tiles |
 | 1.87.1 | Icon looks as a picker, with Glass and Neon; General and Logs rebuilt; a calmer search box; Settings in Files |
 | 1.87.0 | Appearance in four tabs with the Live Preview beside it, Features as one page of cards, coloured icon tiles in Tools and Files |
 | 1.86.22 | One focus line on every box and button, Double without a gap; page Settings windows narrower |
@@ -235,6 +236,21 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.87.2
+
+### Settings
+
+- Settings > Appearance > Controls: every choice is a plain list again, as before 1.87.1. Icons > Tile still offers Glass and Neon.
+- The search box looks the same, but its style is now one set of rules instead of five layers on top of each other.
+
+### Under the Hood
+
+- The shared style sheet every page loads is 7.9 KB smaller: 78 rules that were always overridden are gone. Every page was compared before and after in dark, light, phone and several Look settings, and nothing on screen changed.
+- A message's icon only takes one of the known kinds, so nothing unexpected can reach the page through it.
+- A test that sometimes failed under load (opening Keyboard Shortcuts from search) now waits for the right moment.
 
 ---
 
