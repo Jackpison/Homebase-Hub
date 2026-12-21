@@ -105,8 +105,23 @@ try:
         pg.goto(s.base + '/web/settings/#overview'); wait_js(pg, "document.querySelectorAll('#ix-page .ix-snav [data-sec]').length > 0", 20000)
         menu = pg.evaluate("[...document.querySelectorAll('#ix-page .ix-snav [data-sec] span')].map(e => e.textContent)")
         groups = pg.evaluate("[...document.querySelectorAll('#ix-page .ix-snav .ix-sgl')].map(e => e.textContent)")
-        check('S9 the Settings menu: Web Setting (General, Appearance), Data Setting (Security, Telegram, Backup & Restore, Logs), System Setting (Health, Updates, Features)',
-              menu == ['General', 'Appearance', 'Security', 'Telegram', 'Backup & Restore', 'Logs', 'Health', 'Updates', 'Features'] and groups == ['Web', 'Data', 'System'], (menu, groups))
+        check('S9 (1.87.3) the Settings menu: Your Site (General, Appearance, Features), Keep Safe (Security, Backup & Restore), Messages (Telegram, Logs), Upkeep (Updates, Health)',
+              menu == ['General', 'Appearance', 'Features', 'Security', 'Backup & Restore', 'Telegram', 'Logs', 'Updates', 'Health'] and groups == ['Your Site', 'Keep Safe', 'Messages', 'Upkeep'], (menu, groups))
+        wait_js(pg, "!!document.querySelector('[data-pill=features]').textContent", 15000)
+        pills = pg.evaluate("Object.fromEntries([...document.querySelectorAll('#ix-page .ix-snav [data-pill]')].map(e => [e.dataset.pill, e.textContent]))")
+        import re as _re
+        ok = (pills['general'] == '' and pills['features'] == '7 of 7 On'
+              and (pills['logs'] == '' or bool(_re.fullmatch(r'\d+ Problems?', pills['logs'])))
+              and (pills['health'] in ('All Fine', 'No HTTPS') or bool(_re.fullmatch(r'\d+ to Look At', pills['health']))))
+        words = [w for v in pills.values() for w in v.split() if w[:1].isalpha() and w not in ('of', 'to', 'at', 'h', 'min', 'ago', 'day', 'days')]
+        check('S9b (1.87.3) menu labels: Features "7 of 7 On", General none, Health from Needs a Look, Backup "… ago", all Title Case', ok and all(w[0].isupper() for w in words)
+              and (pills['backup'] in ('Never', 'Just Now') or pills['backup'].endswith(' ago')), pills)
+        pg.evaluate("localStorage.setItem('hub-logs-seen', '0'); localStorage.setItem('hub-notelog', JSON.stringify([{id:'s9a',m:'Could not save.',b:true,ts:Date.now()},{id:'s9b',m:'Saved.',b:false,ts:Date.now()},{id:'s9c',m:'Upload refused.',b:true,ts:Date.now()}]))")
+        pg.reload(); wait_js(pg, "!!document.querySelector('[data-pill=features]').textContent", 20000)
+        lg = [pg.inner_text('[data-pill=logs]')]
+        pg.click('.ix-snav [data-sec=logs]'); wait_js(pg, "document.querySelector('[data-pill=logs]').textContent === ''", 8000)
+        pg.reload(); wait_js(pg, "!!document.querySelector('[data-pill=features]').textContent", 20000); lg.append(pg.inner_text('[data-pill=logs]'))
+        check('S9c (1.87.3) Logs shows the problems since your last visit ("2 Problems"), and nothing once Logs was opened', lg == ['2 Problems', ''], lg)
         def at(h, expr):
             pg.goto(s.base + '/web/settings/' + h)
             try: wait_js(pg, expr, 10000); return True

@@ -23,18 +23,36 @@
     });
   }
   /* ---------- Overview: where things stand ---------- */
+  /* (1.87.3) "16 h ago": a short time since, so the Backup label does not read like a length of time */
+  function shortAgo(d) {
+    if (d < 90) return 'Just Now';
+    if (d < 5400) return Math.round(d / 60) + ' min ago';
+    if (d < 129600) return Math.round(d / 3600) + ' h ago';
+    var n = Math.round(d / 86400); return n === 1 ? '1 day ago' : n + ' days ago';
+  }
+  /* (1.87.3) problems the site told you about since you last opened Logs (in this browser) */
+  function logProblems() {
+    var seen = +(lsGet('hub-logs-seen') || 0);
+    return K.noteLog().filter(function (n) { return n.b && (n.ts || 0) > seen; }).length;
+  }
   function decorateNav() {
     if (!OV || !PAGE) return;
     var pill = function (id, txt, cls) { var e = PAGE.querySelector('[data-pill="' + id + '"]'); if (e) { e.textContent = txt || ''; e.className = 'ix-sp ' + (cls || ''); } };
     var pr = OV.protect, tg = OV.telegram, bk = OV.backup, up = OV.update, fl = OV.files, now = Date.now() / 1000, run = tg.cronLast && now - tg.cronLast < 1800;
     pill('security', pr.on + ' of ' + pr.total, pr.on >= pr.total && !pr.next ? 'good' : 'warn');
-    pill('telegram', !tg.ready ? 'Set up' : run ? 'Running' : 'Check', !tg.ready ? '' : run ? 'good' : 'warn');
+    /* (1.87.3) Title Case everywhere; each label says one thing: when (Backup), what to do (Health, Telegram), how many (Features, Logs) */
+    pill('telegram', !tg.ready ? 'Set Up' : run ? 'Running' : 'Not Sending', !tg.ready ? '' : run ? 'good' : 'warn');
     var late = bk.every > 0 && (!bk.last || (now - bk.last) / 86400 >= bk.every);
-    pill('backup', bk.last ? ago(bk.last).replace(' ago', '') : 'Never', late ? 'warn' : bk.last ? 'good' : '');
+    pill('backup', bk.last ? shortAgo(now - bk.last) : 'Never', late ? 'warn' : bk.last ? 'good' : '');
     var n = fl ? fl.extra + fl.changed : 0;
-    pill('updates', up.staged ? 'Ready' : up.newer ? 'New Version' : n ? n + ' to check' : 'Up to date', up.staged || up.newer || n ? 'warn' : 'good');
+    pill('updates', up.staged ? 'Ready' : up.newer ? 'New Version' : n ? n + ' to Check' : 'Up to Date', up.staged || up.newer || n ? 'warn' : 'good');
     pill('look', S.theme === 'auto' ? 'Auto' : S.theme === 'light' ? 'Light' : 'Dark', '');
-    pill('health', OV.https ? 'OK' : 'No HTTPS', OV.https ? 'good' : 'warn');
+    var nd = (OV.needs || []).length;   // the same list as Health's "Needs a Look" (health_needs() on the server)
+    pill('health', !OV.https ? 'No HTTPS' : nd ? nd + ' to Look At' : 'All Fine', !OV.https || nd ? 'warn' : 'good');
+    var on = 7 - (S.off || []).filter(function (x) { return ['cards', 'tasks', 'files', 'tools'].indexOf(x) >= 0; }).length;   // Home, Links and Info are always on
+    pill('features', on + ' of 7 On', '');
+    var bad = logProblems();
+    pill('logs', bad ? bad + (bad === 1 ? ' Problem' : ' Problems') : '', bad ? 'warn' : '');
     var sv = PAGE.querySelector('[data-sver]'); if (sv) sv.textContent = ' · v' + OV.version;    paintHead();
   }
   /* (1.74.3) the status on the right of the section header: the same words and colour as the pill in the left panel; Security adds a bar
