@@ -120,8 +120,12 @@ try:
         check('P19 search results use the row\'s width (the Tools row was squeezed into a 34 px tile and cut off)', w[0] > 60 and w[1], w)   # 1.84.4: the text column is as wide as its words (a short first result is under 150 px), never a 34 px tile
         pg.fill('#ix-q', '?'); wait_js(pg, "[...document.querySelectorAll('#ix-sres .ix-r b')].some(b => b.textContent === 'Keyboard Shortcuts')", 8000)
         first = pg.evaluate("document.querySelector('#ix-sres .ix-r b').textContent")
-        pg.keyboard.press('Enter'); wait_js(pg, "!!document.querySelector('#ix-dlg.open .ix-keys')", 5000)
-        check('P20 (1.79.7) the search box just says "Search"; typing ? shows Keyboard Shortcuts first and Enter opens the list', ph == 'Search' and first == 'Keyboard Shortcuts', (ph, first))
+        # (1.87.2) Enter only once the box itself has Keyboard Shortcuts chosen, and a slow machine gets 15 s; a miss says what the page showed
+        sel_ok = until(lambda: pg.evaluate("(() => { const a = document.querySelector('#ix-sres [aria-selected=true] b'); return document.activeElement.id === 'ix-q' && !!a && a.textContent === 'Keyboard Shortcuts'; })()"), 8000)
+        pg.keyboard.press('Enter'); kopen = until(lambda: pg.evaluate("!!document.querySelector('#ix-dlg.open .ix-keys')"), 15000)
+        kstate = None if kopen else pg.evaluate("[document.activeElement && document.activeElement.id, document.getElementById('ix-q').value, document.getElementById('ix-sres').hidden, !!document.querySelector('#ix-dlg'), location.hash]")
+        check('P20 (1.79.7) the search box just says "Search"; typing ? shows Keyboard Shortcuts first and Enter opens the list', ph == 'Search' and first == 'Keyboard Shortcuts' and sel_ok and kopen, (ph, first, sel_ok, kopen, kstate))
+        if not kopen: pg.evaluate("document.getElementById('ix-q').blur()"); pg.evaluate("HUB && HUB.showKeys && HUB.showKeys()")
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         pg.click('#ix-bell'); pg.click('#ix-nlist [data-keys]'); wait_js(pg, "!!document.querySelector('#ix-dlg.open .ix-keys')", 5000)
         check('P20b (1.79.12) the Alerts list has a Shortcuts button that opens the keyboard shortcuts, and there is no floating ? button', pg.evaluate("!document.getElementById('ix-keysf') && !document.getElementById('ix-nlist')"))

@@ -621,41 +621,6 @@
       return '<div class="ix-tg ix-uir"><span>' + r[1] + '<small>' + r[2] + '</small></span><span class="ix-eg" aria-hidden="true">' + (EG[r[0]] || '') + '</span><select class="ix-sel" data-ui="' + r[0] + '" aria-label="' + r[1] + '">' + r[3].map(function (o) {
         return '<option value="' + o[0] + '"' + (((draft.ui || {})[r[0]] | 0) === (o[0] | 0) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'; }).join('');
   }
-  /* (1.87.1) Icons > Tile as seven cards that each show three icons in that look; the list behind them keeps the value (and saves as before) */
-  var ICO_LOOKS = [['0', 'Color', 'Bright tiles'], ['1', 'Soft', 'A light tint'], ['2', 'Outline', 'A thin ring'], ['3', 'One Color', 'Your accent'], ['4', 'No Tile', 'Just the icon'], ['5', 'iPhone', 'Glossy squares'], ['6', 'Android', 'Pastel circles'], ['7', 'Glass', 'See-through tint'], ['8', 'Neon', 'A glowing ring']];
-  var ICO_PATHS = ['M12 4v11M7 10l5 5 5-5M5 20h14', 'M5 12l5 5L20 7', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2'];
-  function icoTile(i, c) {
-    var mix = function (a, n, b) { return 'color-mix(in srgb,' + a + ' ' + n + '%,' + b + ')'; }, bg = 'none', ring = 'none', st = c, rad = '9px';
-    if (i === 0) { bg = 'linear-gradient(145deg,' + mix(c, 84, '#fff') + ',' + mix(c, 92, '#000') + ')'; st = '#fff'; }
-    else if (i === 1) { bg = mix(c, 22, 'transparent'); ring = 'inset 0 0 0 1px ' + mix(c, 30, 'transparent'); }
-    else if (i === 2) { bg = mix(c, 7, 'transparent'); ring = 'inset 0 0 0 1.5px ' + mix(c, 80, 'transparent'); }
-    else if (i === 3) { bg = 'linear-gradient(145deg,' + mix('var(--ix-accent)', 84, '#fff') + ',' + mix('var(--ix-accent)', 92, '#000') + ')'; st = 'var(--ix-ink,#000)'; }
-    else if (i === 5) { bg = 'linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.08) 48%,rgba(255,255,255,0) 50%),linear-gradient(180deg,' + mix(c, 70, '#fff') + ',' + c + ' 55%,' + mix(c, 78, '#000') + ')'; st = '#fff'; rad = '27%'; ring = 'inset 0 1px 0 rgba(255,255,255,.55),0 3px 8px -2px ' + mix(c, 60, 'transparent'); }
-    else if (i === 6) { bg = mix(c, 34, 'var(--ix-s2,#f3f1f8)'); st = mix(c, 55, 'var(--ix-tx,#111)'); rad = '50%'; }
-    else if (i === 7) { bg = 'linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%),linear-gradient(145deg,' + mix(c, 72, 'rgba(255,255,255,.3)') + ',' + mix(c, 34, 'rgba(255,255,255,.05)') + ')'; ring = 'inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.16),0 4px 12px -4px ' + mix(c, 55, 'transparent'); st = '#fff'; }
-    else if (i === 8) { bg = mix(c, 12, '#0b0b10'); ring = 'inset 0 0 0 1.5px ' + c + ',inset 0 0 9px -2px ' + mix(c, 70, 'transparent') + ',0 0 10px -2px ' + mix(c, 75, 'transparent'); st = mix(c, 45, '#fff'); }
-    else if (i === 4) { ring = 'none'; }
-    return 'background:' + bg + ';box-shadow:' + ring + ';border-radius:' + rad + ';--st:' + st;
-  }
-  function icoPick() {
-    var cur = String((draft.ui || {}).ico | 0);
-    return '<div class="ix-icpk" role="radiogroup" aria-label="Tile: what is behind each icon">' + ICO_LOOKS.map(function (o, i) {
-      return '<button type="button" class="ix-icpk-b" role="radio" data-ico="' + o[0] + '" aria-checked="' + (cur === o[0]) + '" tabindex="' + (cur === o[0] ? 0 : -1) + '"><span class="ix-icpk-s" aria-hidden="true">' +
-        ['#3b82f6', '#22c55e', '#a855f7'].map(function (c, k) { return '<i style="' + icoTile(i, c) + '"><svg viewBox="0 0 24 24"><path d="' + ICO_PATHS[k] + '"/></svg></i>'; }).join('') +
-        '</span><b>' + o[1] + '</b><small>' + o[2] + '</small></button>'; }).join('') +
-      '<select class="ix-sel ix-sr" data-ui="ico" tabindex="-1" aria-hidden="true">' + ICO_LOOKS.map(function (o) { return '<option value="' + o[0] + '"' + (cur === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
-  }
-  function bindIcoPick(a) {
-    var box = a.querySelector('.ix-icpk'); if (!box) return;
-    var sel = box.querySelector('select'), bs = [].slice.call(box.querySelectorAll('.ix-icpk-b'));
-    var mark = function () { bs.forEach(function (b) { var on = b.dataset.ico === sel.value; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }); };
-    var pick = function (b) { sel.value = b.dataset.ico; sel.dispatchEvent(new Event('change', { bubbles: true })); mark(); };
-    bs.forEach(function (b, i) {
-      b.onclick = function () { pick(b); };
-      b.onkeydown = function (e) { var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0; if (!d) return; e.preventDefault(); var n = bs[(i + d + bs.length) % bs.length]; pick(n); n.focus(); };
-    });
-    sel.addEventListener('change', mark);
-  }
   /* (1.87.0) Appearance in four tabs: Style (mode, accent, presets and colors), Bar and Tabs, Controls, and Glass. A live preview sits beside the
      choices on every tab: it stays in view on a computer and is a strip at the top on a phone. Changes show at once; Save Settings keeps them. */
   var apJump = '';   // set by go() for an old address: #colors opens Style at Fine-Tune Colors, #themes opens Browse Presets
@@ -883,15 +848,15 @@
         ['rng', 'Sliders', 'The track and the handle', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Chunky'], ['3', 'Square'], ['4', 'Glow']]],
         ['foc', 'Focus Ring', 'The outline that follows the keyboard', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold'], ['3', 'Glow'], ['4', 'Double']]]]) }) + '</div>' +
       // (1.84.14) one icon look for every page: the tiles in the bar, the Settings menu and cards, and every settings window
-      '<div class="ix-sect">Icons and Shape</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.grid, k: '#a855f7', title: 'Icons', desc: 'The icon tiles in the bar, in Settings, in every settings window, in Tools and in Files.', body: icoPick() + uiRows([
+      '<div class="ix-sect">Icons and Shape</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.grid, k: '#a855f7', title: 'Icons', desc: 'The icon tiles in the bar, in Settings, in every settings window, in Tools and in Files.', body: uiRows([
+        ['ico', 'Tile', 'What is behind each icon', [['0', 'Color'], ['1', 'Soft'], ['2', 'Outline'], ['3', 'One Color'], ['4', 'No Tile'], ['5', 'iPhone'], ['6', 'Android'], ['7', 'Glass'], ['8', 'Neon']]],
         ['ics', 'Shape', 'The shape of the tile', [['0', 'Rounded'], ['1', 'Circle'], ['2', 'Square']]],
         ['icw', 'Line', 'How thick the icons are drawn', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold']]]]) }) +
       rowCard({ ic: ICON.shapes, k: '#22c55e', title: 'Shape, Spacing and Motion', desc: 'Roundness, room and motion on every page.', body: uiRows([
         ['cor', 'Corners', 'Windows, cards and fields', [['0', 'Classic'], ['1', 'Sharp'], ['2', 'Rounder'], ['3', 'Roundest']]],
         ['den', 'Spacing', 'The room between rows in Settings and windows', [['0', 'Classic'], ['1', 'Compact'], ['2', 'Roomy']]],
         ['mot', 'Motion', 'Animations on every page', [['0', 'Follow Device'], ['1', 'Always Reduce']]]]) }) + '</div>');
-    a.querySelectorAll('select[data-ui]').forEach(function (sel) { sel.onchange = function () { draft.ui = draft.ui || {}; draft.ui[sel.dataset.ui] = sel.value | 0; preview(); }; });
-    bindIcoPick(a);   // (1.84.8) the Look choices are lists, like Font
+    a.querySelectorAll('select[data-ui]').forEach(function (sel) { sel.onchange = function () { draft.ui = draft.ui || {}; draft.ui[sel.dataset.ui] = sel.value | 0; preview(); }; });   // (1.84.8) the Look choices are lists, like Font
     a.querySelector('#ix-font').onchange = function (e) { draft.font = e.target.value; a.querySelector('#ix-fontc').hidden = draft.font !== 'custom'; if (draft.font === 'custom') a.querySelector('#ix-fontc').focus(); preview(); };
     a.querySelector('#ix-fontc').oninput = function (e) { draft.fontCustom = e.target.value; preview(); };
     a.querySelectorAll('[data-ts]').forEach(function (b) { b.onclick = function () { textSizes(b.dataset.ts); }; });

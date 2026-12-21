@@ -245,9 +245,9 @@ try:
         check('S11x (1.84.5) Look: Focus Ring, Switches, Fields, Corners, Spacing and Motion have 5, 5, 5, 4, 3 and 2 choices; each shows at once (a small switch is 40 px, an underline field has only a bottom line, Sharp corners, Roomy rows, reduced motion) and the first choice removes it',
               sixc == [5, 5, 5, 4, 3, 2] and shown2 == ['3', '1', '3', '1', '2', '1'] and look[0] == 40 and look[1] == '2px' and look[2] == '0px' and look[3] == '1.8px' and look[4] == '17px' and look[5].startswith('1e-05') and back1 == [None] * 6, (sixc, shown2, look, back1))
         # (1.84.9) every Look row has a small live sample in the middle (on a screen wide enough for it); a sample shows the current choice and the Motion dot stops with Always Reduce
-        eg = pg.evaluate("[...document.querySelectorAll('#ix-pc select[data-ui]:not([data-ui=ico])')].map(s => { const e = s.closest('.ix-tg').querySelector('.ix-eg'); return !!e && e.children.length > 0 && getComputedStyle(e).display !== 'none'; })")
+        eg = pg.evaluate("[...document.querySelectorAll('#ix-pc select[data-ui]')].map(s => { const e = s.closest('.ix-tg').querySelector('.ix-eg'); return !!e && e.children.length > 0 && getComputedStyle(e).display !== 'none'; })")
         setui('mot', '1'); dot0 = pg.evaluate("getComputedStyle(document.querySelector('#ix-pc .ix-eg-dot')).animationIterationCount"); setui('mot', '0')
-        check('S11y (1.84.9) Look: each of the eleven list rows has a live sample between its name and its list (Tile is a picker of cards since 1.87.1); the Motion sample stops moving with Always Reduce', len(eg) == 11 and all(eg) and dot0 == '1', (eg, dot0))
+        check('S11y (1.84.9) Look: each of the twelve rows (three for Icons since 1.84.14) has a live sample between its name and its list; the Motion sample stops moving with Always Reduce', len(eg) == 12 and all(eg) and dot0 == '1', (eg, dot0))
         # (1.84.14) Look > Icons: Tile (5), Shape (3) and Line (3); a choice shows at once on every icon tile (the Settings menu, the bar, the sample), the first choice removes it
         ic3 = pg.evaluate("['ico', 'ics', 'icw'].map(k => document.querySelectorAll('#ix-pc select[data-ui=' + k + '] option').length)")
         tilebg = "(() => { const t = document.querySelector('#ix-page .ix-snav .ix-sti'), b = document.querySelector('#ix-bar .ix-pt'), e = document.querySelector('#ix-pc .ix-eg-ic .ix-rt'); return [getComputedStyle(t).backgroundImage !== 'none', getComputedStyle(b).backgroundImage !== 'none', getComputedStyle(e).backgroundImage !== 'none', getComputedStyle(t).borderTopLeftRadius, getComputedStyle(e.querySelector('svg')).strokeWidth]; })()"
@@ -261,15 +261,10 @@ try:
         again = pg.evaluate(tilebg)
         check('S11z (1.84.14) Look > Icons: Tile, Shape and Line (9, 3 and 3 choices: iPhone and Android since a later 1.84.14 change, Glass and Neon since 1.87.1); Outline, Circle and Bold show at once on the Settings menu, the bar and the sample (no colour fill, round, a thicker line) and Color, Rounded and Classic bring the built-in look back',
               ic3 == [9, 3, 3] and before[:3] == [True, True, True] and shown3 == ['2', '1', '2'] and after[:3] == [False, False, False] and after[3] == '50%' and after[4] == '2.7px' and 'inset' in outline and back3 == [None] * 3 and again == before, (ic3, before, shown3, after, outline, back3, again))
-        # (1.87.1) Tile is seven cards showing three icons each; a click or the arrow keys choose, Save shows, and Settings rows keep their own colour in Soft
-        pk = pg.evaluate("[document.querySelectorAll('#ix-pc .ix-icpk-b').length, [...document.querySelectorAll('#ix-pc .ix-icpk-b b')].map(b => b.textContent).join(','), document.querySelectorAll('#ix-pc .ix-icpk-b .ix-icpk-s i').length]")
-        pg.click('#ix-pc .ix-icpk-b[data-ico="5"]'); until(lambda: pg.evaluate("!document.getElementById('ix-sf').hidden"), 5000)
-        pk2 = pg.evaluate("[document.documentElement.dataset.ixIco, document.querySelector('#ix-pc .ix-icpk-b[aria-checked=true]').dataset.ico, !document.getElementById('ix-sf').hidden]")
-        pg.focus('#ix-pc .ix-icpk-b[data-ico="5"]'); pg.keyboard.press('ArrowLeft')
-        pk3 = pg.evaluate("[document.documentElement.dataset.ixIco, document.activeElement.dataset.ico, getComputedStyle(document.querySelector('#ix-pc .ix-rc .ix-rc-i')).backgroundColor]")
-        setui('ico', '0')
-        check('S11p (1.87.1) Icons > Tile is nine cards (Glass and Neon are new) of three sample icons; a click picks one at once and shows Save; Left picks the one before; in Soft a Settings row tile keeps its own colour (it went grey before)',
-              pk[0] == 9 and pk[1] == 'Color,Soft,Outline,One Color,No Tile,iPhone,Android,Glass,Neon' and pk[2] == 27 and pk2 == ['5', '5', True] and pk3[:2] == ['4', '4'], (pk, pk2, pk3))
+        # (1.87.2) Tile lists nine looks (Glass and Neon are new; the cards of 1.87.1 went back to a list)
+        tl = pg.evaluate("[...document.querySelectorAll('#ix-pc select[data-ui=ico] option')].map(o => o.textContent).join(',')")
+        setui('ico', '8'); neon = pg.evaluate("[document.documentElement.dataset.ixIco, getComputedStyle(document.querySelector('#ix-bar .ix-pt')).boxShadow.includes('inset')]"); setui('ico', '0')
+        check('S11p (1.87.1, 1.87.2) Icons > Tile is a list of nine looks; Neon shows at once as a glowing ring on the bar icons', tl == 'Color,Soft,Outline,One Color,No Tile,iPhone,Android,Glass,Neon' and neon == ['8', True], (tl, neon))
         setui('ico', '1'); soft = pg.evaluate("(() => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(document.querySelector('#ix-pc .ix-rc .ix-rc-i')).backgroundColor; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data]; })()"); setui('ico', '0')
         check('S11q (1.87.1) Tile Soft: a Settings row tile is a tint of its own colour (Font is blue), not grey', soft[3] > 0 and max(soft[:3]) - min(soft[:3]) > 60, soft)
         # (1.84.15) the 1.84.14 bug: a Look choice showed no Save Settings and was never saved (Settings' own list lacked the Icons choices).

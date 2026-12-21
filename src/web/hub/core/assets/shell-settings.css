@@ -1152,15 +1152,3 @@ html body #ix-page .ix-autob :is(.ix-rc){padding:var(--ix-row-py) var(--ix-row-p
 #ix-page .ix-lgok .ix-ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;margin:0 auto 10px}#ix-page .ix-lgok .ix-ic svg{width:22px;height:22px}
 @media (max-width:640px){#ix-page .ix-lgsum{grid-template-columns:1fr 1fr}#ix-page .ix-lgst{padding:10px 12px}#ix-page .ix-acr-t{align-self:flex-start}}
 #ix-page #ix-actclr:has(>input[hidden]),#ix-page #ix-acterr:empty{display:none}
-/* (1.87.1) Icons > Tile: seven cards, each with three icons in that look */
-#ix-page .ix-icpk{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin:4px 0 14px}
-#ix-page .ix-icpk-b{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;border-radius:14px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);cursor:pointer;text-align:left;font:inherit;transition:border-color .15s,box-shadow .15s,transform .15s}
-#ix-page .ix-icpk-b:hover{border-color:color-mix(in srgb,var(--ix-tx) 30%,var(--ix-line2))}
-#ix-page .ix-icpk-b[aria-checked="true"]{border-color:var(--ix-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ix-accent) 20%,transparent)}
-#ix-page .ix-icpk-s{display:flex;gap:6px;margin-bottom:8px}
-#ix-page .ix-icpk-s i{width:30px;height:30px;display:grid;place-items:center}
-#ix-page .ix-icpk-s svg{width:17px;height:17px;fill:none;stroke:var(--st);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-#ix-page .ix-icpk-b b{font-size:13.5px;font-weight:650}
-#ix-page .ix-icpk-b small{font-size:12px;color:var(--ix-mu)}
-@media (hover:hover) and (prefers-reduced-motion:no-preference){#ix-page .ix-icpk-b:hover{transform:translateY(-2px)}}
-#ix-page .ix-icpk-b:is([data-ico="4"],[data-ico="8"]) .ix-icpk-s svg{filter:drop-shadow(0 0 4px var(--st))}
