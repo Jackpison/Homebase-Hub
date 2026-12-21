@@ -130,20 +130,20 @@ try:
         sel = "(document.querySelector('#ix-pane .ix-subt [aria-selected=true]') || {}).textContent"
         h2 = "(document.querySelector('#ix-pane .ix-ph h2') || {}).textContent"
         sub = "[...document.querySelectorAll('#ix-pane .ix-subseg [aria-selected=true]')].map(e => e.textContent).join('')"
-        places = [('#updates', 'Updates', 'Update'), ('#files', 'Health', 'Server Check'), ('#health', 'Health', 'Overview'), ('#domains', 'Health', 'Overview'), ('#check', 'Health', 'Server Check'),
-                  ('#changelog', 'Updates', "Changelog"), ('#system', 'Updates', 'Update'), ('#look', 'Appearance', 'Style'), ('#themes', 'Appearance', 'Style'),
+        places = [('#files', 'Health', 'Server Check'), ('#health', 'Health', 'Overview'), ('#domains', 'Health', 'Overview'), ('#check', 'Health', 'Server Check'),
+                  ('#look', 'Appearance', 'Style'), ('#themes', 'Appearance', 'Style'),
                   ('#colors', 'Appearance', 'Style'), ('#glass', 'Appearance', 'Glass'), ('#nav', 'Appearance', 'Bar and Tabs'), ('#pages', 'Appearance', 'Bar and Tabs'), ('#controls', 'Appearance', 'Controls'), ('#logs', 'Logs', 'Notifications'),
                   ('#telegram/backups', 'Backup & Restore', 'Back Up')]
         bad = [h for h, t, u in places if not at(h, h2 + " === %s && %s === %s" % (json.dumps(t), sel, json.dumps(u)))]
-        check('S10 every address opens its section and tab (#system, from 1.48, opens Updates; #pages and #nav open Appearance > Bar and Tabs, #themes and #colors open Style (1.87.0), #domains Health, #setup General; 1.70.0: #files opens Server Check, #changelog Changelog, #telegram/backups Backup & Restore)', not bad, bad)
+        check('S10 every address opens its section and tab (#pages and #nav open Appearance > Bar and Tabs, #themes and #colors open Style (1.87.0), #domains Health, #setup General; 1.70.0: #files opens Server Check, #telegram/backups Backup & Restore)', not bad, bad)
         # (1.86.0) no tabs: the old addresses open Security and scroll to the part that holds them now
         sp = [(h, part) for h, part in (('#security/login-approval', 'login'), ('#security/telegram-login-approval', 'login'), ('#security/passkeys', 'login'), ('#security/encryption', 'data'), ('#security/data-protection', 'data'), ('#security/trusted-browsers', 'dev'))]
         bad_s = [h for h, part in sp if not (at(h, h2 + " === 'Security' && !!document.querySelector('#ix-sp-%s')" % part) and until(lambda: pg.evaluate("document.getElementById('ix-sp-%s').getBoundingClientRect().top < innerHeight" % part), 8000))]
         check('S10h (1.86.0) Security has no tabs, and the old addresses (Sign-In, Telegram Login Approval, Passkeys, Encryption, Trusted Browsers) open it at the part that holds them', not bad_s and not pg.evaluate("!!document.querySelector('#ix-pc .ix-tabbar')"), bad_s)
         odd = [h for h in ('#constructor', '#__proto__', '#hasOwnProperty', '#toString/x') if not at(h, h2 + " === 'General'")]
         check('S10d an address that is a built-in JavaScript name (#constructor, #__proto__ ...) opens General, not a broken page (2026-11)', not odd, odd)
-        ok = at('#changelog', tabs + " === \"Update|Changelog\"")
-        check("S10b Updates has two tabs, Update and Changelog (1.77.1: Versions and Version Map are one list; the Notes moved to Features)", ok and pg.evaluate("document.querySelectorAll('#ix-pane .ix-subseg').length") == 0, pg.evaluate(sub))
+        up = [h for h in ('#updates', '#changelog', '#system', '#updates/1.70.0') if not at(h, h2 + " === 'Updates' && !!document.querySelector('.ix-tl .ix-tln.me')")]
+        check('S10b (1.88.0) Updates is one page: #updates, #changelog and #system all open it, with no tabs', not up and pg.evaluate("document.querySelectorAll('#ix-pane .ix-subt').length") == 0, up)
         ok = at('#general', "!!document.querySelector('#ix-name')")
         gen = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-rc-t b')].map(e => e.textContent), document.querySelectorAll('#ix-pane .ix-subt').length]")
         check('S10c (1.87.1) General holds Site Name, Site Logo and Time Zone, then At a Glance and Shortcuts, and no tabs: Start Here was removed in 1.78.0', ok and gen == [['Site Name', 'Site Logo', 'Time Zone'], 0] and at('#setup', h2 + " === 'General'"), gen)

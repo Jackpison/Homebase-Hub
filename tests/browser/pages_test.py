@@ -486,7 +486,7 @@ try:
         wp.goto(B + '/web/settings/', wait_until='domcontentloaded'); until(lambda: wp.evaluate("!!document.querySelector('#ix-name')"), 15000, 200); wp.wait_for_timeout(500)
         wn = wp.evaluate("(document.querySelector('#ix-pane .ix-ph h2') || {}).textContent || ''")
         wctx.close()
-        check("P48 Settings opens on General and does not load the changelog until Updates > Changelog is opened",
+        check("P48 Settings opens on General and does not load the changelog until Updates is opened",
               wn == 'General' and not wsz, (wn, [(u[-40:], n) for u, n in wsz]))
         # P49: the shared encryption of encrypted tabs (shell.js HubVault, 1.53.2; before, Links, Info and Settings each had a copy).
         # It opens what the old copies made (tests/fixtures/vault-vectors.json), and what it makes opens with plain WebCrypto

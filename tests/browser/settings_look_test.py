@@ -253,12 +253,11 @@ try:
 
         # ---- 1.76.0: What's New in series, Features, the storage limit ----
         pg.goto(s.base + '/web/settings/#changelog'); wait_js(pg, "!!document.querySelector('#ix-cll details.ix-cg')", 20000)
-        cg = pg.evaluate("""(() => { const g = [...document.querySelectorAll('#ix-cll details.ix-cg')], vis = g.filter(x => !x.hidden);
-          return [g.length, vis.length, document.querySelectorAll('#ix-cll details.ix-cg[open]').length, document.querySelectorAll('.ix-fchip').length,
-            [...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), (document.querySelector('.ix-clnow .ix-clnb') || {}).textContent || '',
-            !!document.getElementById('ix-clold'), !!document.querySelector('.ix-clhero, #ix-clnow, #ix-clall')]; })()""")
-        check('L27 (1.86.2) Changelog: This Version shows its notes open; All Versions is one box of series, all closed, the newest 8 shown and Show Older Series for the rest; filter chips',
-              cg[0] > 8 and cg[1] == 8 and cg[2] == 0 and cg[3] == 6 and cg[4] == ['This Version', 'All Versions'] and len(cg[5]) > 40 and cg[6] and not cg[7], cg)
+        cg = pg.evaluate("""(() => { const g = [...document.querySelectorAll('#ix-cll details.ix-cg')], me = document.querySelectorAll('.ix-tln.me'), v = [...document.querySelectorAll('#ix-cll details.ix-cl')].map(d => d.dataset.i);
+          return [g.length > 8, g.filter(x => !x.hidden).length, g.filter(x => x.open).length, document.querySelectorAll('.ix-fchip').length, document.querySelectorAll('#ix-pane .ix-subseg button').length,
+            me.length, me[0].querySelector('.ix-rc-t b').textContent, me[0].querySelector('.ix-clnb').textContent.length > 40, new Set(v).size === v.length && !v.includes(me[0].dataset.i), !!document.getElementById('ix-clold')]; })()""")
+        check('L27 (1.88.0) Updates is one timeline without tabs: your version once, "You Are Here", with its notes open; every other version once; the newest 4 older series, all closed, and Show Older Series for the rest; filter chips',
+              cg == [True, 4, 0, 6, 0, 1, 'Version %s You Are Here' % s.version(), True, True, True], cg)
         pg.fill('#ix-clq', '1.70'); wait_js(pg, "document.getElementById('ix-clcount').textContent.length > 0", 5000)
         old = pg.evaluate("[!document.querySelector('#ix-cll details.ix-cg[data-k=\"1.70\"]').hidden, document.getElementById('ix-clold').parentNode.hidden]")
         pg.fill('#ix-clq', ''); pg.evaluate("document.getElementById('ix-clq').dispatchEvent(new Event('input'))")
@@ -269,11 +268,11 @@ try:
         dl = pg.evaluate("[...document.querySelectorAll('#ix-cll details.ix-cl[open] .ix-cl-v')].map(x => x.textContent)")
         check('L27d #changelog/1.70.0 opens that version, though its series is an older one', dl == ['1.70.0'], dl)
         pg.goto(s.base + '/web/settings/#updates'); wait_js(pg, "!!document.querySelector('[data-body=zip] [data-xo=zip]')", 20000)
-        up = pg.evaluate("""(() => [[...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), document.querySelectorAll('#ix-pc > .ix-secb').length,
-          document.querySelector('#ix-udz').closest('.ix-rc-x').hidden, !!document.querySelector('[data-body=gh] #ix-ghc'), !!document.querySelector('[data-body=gh] .ix-tgr #ix-gha'), !!document.querySelector('.ix-card')])()""")
+        up = pg.evaluate("""(() => [[...document.querySelectorAll('[data-body=zip] .ix-rc-t > b, [data-body=daily] .ix-rc-t > b')].map(x => x.textContent), document.querySelector('#ix-udz').closest('.ix-rc-x').hidden,
+          !!document.querySelector('.ix-tln.me [data-body=gh] #ix-ghc'), !!document.querySelector('[data-body=daily] .ix-tgr #ix-gha'), !!document.querySelector('[data-xo=back]')])()""")
         pg.click('[data-xo=zip]'); up.append(pg.evaluate("[document.querySelector('#ix-udz').offsetParent !== null, document.querySelector('[data-xo=zip]').textContent]"))
-        check('L27e (1.86.2) Updates is three parts (Version, Update From a Zip, Go Back), each one box; Choose a Zip opens the drop area in place and says Cancel',
-              up == [['Version', 'Update From a Zip', 'Go Back'], 3, True, True, True, False, [True, 'Cancel']], up)
+        check('L27e (1.88.0) under the timeline: Have a Zip Instead? and Check GitHub Once a Day; Check Now sits on your version; no Go Back while nothing is saved; Choose a Zip opens the drop area in place and says Cancel',
+              up == [['Have a Zip Instead?', 'Check GitHub Once a Day'], True, True, True, False, [True, 'Cancel']], up)
         pg.goto(s.base + '/web/settings/#changelog'); wait_js(pg, "!!document.querySelector('#ix-cll details.ix-cg')", 20000)
         pg.click('.ix-fchip[data-t=Fixes]'); wait_js(pg, "document.getElementById('ix-clcount').textContent.length > 0", 5000)
         fx = pg.evaluate("(() => [...document.querySelectorAll('#ix-cll details.ix-cl')].filter(d => !d.hidden).length)()")

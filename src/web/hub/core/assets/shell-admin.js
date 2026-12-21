@@ -77,8 +77,8 @@
     ['backup', 'Backup & Restore', ICON.box, 'Download, restore or start over, and backups sent to Telegram.', null, 'Keep Safe'],
     ['telegram', 'Telegram', ICON.send, 'Reminders, login alerts and instant replies, sent to your phone.', null, 'Messages'],
     ['logs', 'Logs', ICON.log, 'What the site told you, what was done and who logged in, and what went wrong.', [['logs', 'Notifications'], ['logsign', 'Activity'], ['logerr', 'PHP Errors']], 'Messages'],
-    // (1.77.1) Updates has two tabs: Update and Changelog (one list of every version; the old Notes moved to Features)
-    ['updates', 'Updates', ICON.upload, 'Update from GitHub or a zip, go back, and what changed in each version.', [['updates', 'Update'], ['changelog', 'Changelog']], 'Upkeep'],
+    // (1.88.0) Updates is one timeline: the new version, yours, and every older one with its notes (Update and Changelog were two tabs)
+    ['updates', 'Updates', ICON.upload, 'Update from GitHub or a zip, go back, and what changed in each version.', null, 'Upkeep'],
     ['health', 'Health', ICON.pulse, 'Version, speed, errors and a check of your server.', [['health', 'Overview'], ['check', 'Server Check'], ['cleanup', 'Cleanup']], 'Upkeep']];
   /* (1.66.0) the left panel in the "System tiles" look: a solid colour tile with a white icon for each section (icons from Lucide,
      lucide.dev, ISC licence: see web/hub/docs/THIRD-PARTY.md). [colour, the icon's SVG inside] */
@@ -103,7 +103,7 @@
     hl.style.opacity = '1'; hl.style.top = on.offsetTop + 'px'; hl.style.height = on.offsetHeight + 'px';
     nav.style.setProperty('--hc', on.style.getPropertyValue('--c'));
   }
-  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pStyle, bar: pBarTabs, controls: pControls, glass: pGlass, security: pSecurity, telegram: pRemind, backup: pBackup, updates: pUpdate, health: pHealth, check: pCheck, cleanup: pCleanup, changelog: pChangelog, features: pFeatures };
+  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pStyle, bar: pBarTabs, controls: pControls, glass: pGlass, security: pSecurity, telegram: pRemind, backup: pBackup, updates: pUpdate, health: pHealth, check: pCheck, cleanup: pCleanup, features: pFeatures };
   var PANE_FN = new Map(Object.keys(PANES).map(function (k) { return [k, PANES[k]]; }));   // a Map never answers a built-in name like "constructor"
   var SUB_OF = Object.create(null);   // sub-tab -> its section (nav -> general, colors -> look); no built-in names (#constructor is not a section)
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -251,6 +251,7 @@
     target = String(target || '').replace(/^#/, ''); var parts = target.split('/'), id = parts[0] || 'general';
     if (id === 'remind') id = 'telegram';
     if (id === 'system') id = 'updates';   // the System section of 1.48 is Updates, Health and Changelog again
+    if (id === 'changelog') id = 'updates';   // (1.88.0) one page; #changelog/1.80.2 still opens that version
     if (id === 'pages' || id === 'nav') id = 'bar';   // Pages (1.48.5) and the Bar tab (1.78.0): Appearance > Bar and Tabs since 1.87.0
     if (id === 'colors' || id === 'themes') { apJump = id; id = 'look'; }   // (1.87.0) Colors and Presets are part of Style
     if (/^ft-/.test(id)) { ftJump = id.slice(3); id = 'features'; }   // (1.87.0) the page tabs of Features are cards on one page now
@@ -1547,7 +1548,8 @@
   }
 
 
-  /* ---------- Changelog: web/hub/docs/CHANGELOG.md, read through the API (the docs folder is closed to browsers) ---------- */
+  /* ---------- Changelog: web/hub/docs/CHANGELOG.md, read through the API (the docs folder is closed to browsers).
+     (1.88.0) its versions are drawn as the timeline of Settings > Updates (70-updates.js) ---------- */
   var CL = null;             // the parsed file (kept while Settings is open)
   function mdInline(src) {                // everything is escaped first; only code, bold, italic and web links are turned back into markup
     // (1.87.0) code is set aside first, so bold around a code word works too ("**Never delete `site-data`.**")
@@ -1623,7 +1625,6 @@
       return CL;
     });
   }
-  function clFail(p) { return function (e) { p.innerHTML = '<div class="ix-empty"><span class="ix-empty-i">' + svg(ICON.warn) + '</span><b>Could Not Load the Changelog</b><p>' + esc(e && e.message || 'Can\'t reach the server.') + '</p></div>'; }; }
   // (1.76.0) tags for a version, from its ### headings: New, Fixes, or the heading itself (Settings, Files, Security…)
   var CLTAGS = ['New', 'Fixes', 'Settings', 'Files', 'Security'];
   function clTags(e) {
@@ -1636,68 +1637,63 @@
     return out;
   }
   function clDay(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return ''; return +m[3] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1]; }
-  function pChangelog(p) {
-    p.innerHTML = spinRow('Reading the changelog…');
-    clLoad().then(function (cl) {
-      var cur = cl.version, shown = cl.entries, now = shown.filter(function (x) { return x.ver === cur; })[0] || shown[0];
-      var groups = [], gi = {};
-      shown.forEach(function (e, i) {
-        var k = e.ver.split('.').slice(0, 2).join('.'); if (!(k in gi)) { gi[k] = groups.length; groups.push({ k: k, rows: [] }); }
-        groups[gi[k]].rows.push(i);
-      });
-            var row = function (e, i) {
-        return '<details class="ix-cl' + (e.ver === cur ? ' cur' : '') + '" data-i="' + i + '"><summary><span class="ix-cl-l"><span class="ix-cl-v">' + esc(e.ver) + '</span>' +
-          (e.date ? '<span class="ix-cl-date">' + esc(clDay(e.date)) + '</span>' : '') + '</span><span class="ix-cl-m"><span class="ix-cl-d">' + mdInline(e.summary || e.label || '') + '</span><span class="ix-cl-tags">' +
-          (e.ver === cur ? '<span class="ix-sd ix-sd-live">Installed</span>' : '') +
-          clTags(e).slice(0, 3).map(function (t) { return '<span class="ix-cl-tag">' + esc(t) + '</span>'; }).join('') + '</span></span></summary><div class="ix-cl-b ix-md"></div></details>';
-      };
-      /* (1.86.2) two parts, like Security: This Version (its notes open, no button to press) and All Versions (search, kinds, then one box of
-         series; the newest 8 series show, the rest wait behind Show Older Versions until you search) */
-      var SHOWN = 8, older = Math.max(0, groups.length - SHOWN);
-      p.innerHTML = (now ? '<div class="ix-sect" id="ix-cl-now">This Version<span class="ix-secp ix-pill good">Installed</span></div>' +
-          '<div class="ix-autob ix-secb ix-clnow">' + rowCard({ cls: 'ix-clcur', ic: ICON.sparkle, title: 'Version ' + esc(now.ver) + (now.date ? ' <span class="ix-cl-date">' + esc(clDay(now.date)) + ' ' + now.date.slice(0, 4) + '</span>' : ''),
-            desc: mdInline(now.summary || now.label || ''), body: '<div class="ix-md ix-clnb">' + mdBlocks(now.body) + '</div>' }) + '</div>' : '') +
-        '<div class="ix-sect" id="ix-cl-all">All Versions<span class="ix-secp ix-pill">' + shown.length + ' Versions</span></div>' +
-        '<div class="ix-cl-bar"><div class="ix-cl-search">' + svg(ICON.search) + '<input type="search" id="ix-clq" placeholder="Search the Changelog" aria-label="Search the Changelog" autocomplete="off" spellcheck="false"></div>' +
-          '<button type="button" class="ix-btn" id="ix-clnone">Collapse All</button></div>' +
-        '<div class="ix-clchips" role="group" aria-label="Filter by kind"><button type="button" class="ix-fchip on" data-t="">All</button>' +
-          CLTAGS.map(function (t) { return '<button type="button" class="ix-fchip" data-t="' + t + '">' + t + '</button>'; }).join('') + '</div>' +
-        '<div class="ix-pcount" id="ix-clcount" aria-live="polite"></div>' +
-        '<div id="ix-cll" class="ix-autob ix-cllb">' + groups.map(function (g, gn) {
-          var first = shown[g.rows[0]];
-          return '<details class="ix-cg" data-k="' + g.k + '"' + (gn >= SHOWN ? ' data-old hidden' : '') + '><summary><span class="ix-cg-v">' + esc(g.k) + '</span><span class="ix-cg-n">' + g.rows.length + (g.rows.length === 1 ? ' version' : ' versions') +
-            (first.date ? ' · ' + esc(clDay(first.date)) + ' ' + first.date.slice(0, 4) : '') + '</span><span class="ix-cg-s">' + mdInline(first.summary || first.label || '') + '</span></summary><div class="ix-cg-b">' + g.rows.map(function (i) { return row(shown[i], i); }).join('') + '</div></details>';
-        }).join('') + '</div>' +
-        (older ? '<div class="ix-row ix-clmore"><button type="button" class="ix-btn" id="ix-clold">Show ' + older + ' Older Series</button></div>' : '') +
-        '<p class="ix-note ix-pnone" id="ix-clnone2" hidden>Nothing in the changelog matches that. Try a shorter word.</p>';
-      var rows = [].slice.call(p.querySelectorAll('details.ix-cl')), grps = [].slice.call(p.querySelectorAll('details.ix-cg')), kind = '', showOld = false;
-      var fill = function (d) { var b = d.querySelector('.ix-cl-b'); if (!b.dataset.done) { b.innerHTML = mdBlocks(shown[+d.dataset.i].body); b.dataset.done = '1'; } };
-      rows.forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) fill(d); }); });
-      var q = p.querySelector('#ix-clq');
-      var filter = function () {
-        var t = q.value.trim().toLowerCase(), n = 0, narrowed = !!(t || kind);
-        rows.forEach(function (d) {
-          var e = shown[+d.dataset.i], tags = clTags(e), hit = (!t || (e.title + ' ' + e.summary + ' ' + e.body).toLowerCase().indexOf(t) >= 0) && (!kind || tags.indexOf(kind) >= 0);
-          d.hidden = !hit; if (hit) n++;
-          if (t && hit && n <= 6) { d.open = true; fill(d); }
-        });
-        grps.forEach(function (g) { var any = [].some.call(g.querySelectorAll('details.ix-cl'), function (d) { return !d.hidden; }); g.hidden = !any || (!narrowed && !showOld && g.hasAttribute('data-old')); if (narrowed && any) g.open = true; });
-        var mb = p.querySelector('#ix-clold'); if (mb) mb.parentNode.hidden = narrowed || showOld;
-        p.querySelector('#ix-clcount').textContent = narrowed ? n + ' of ' + rows.length + ' versions match' : '';
-        p.querySelector('#ix-clnone2').hidden = n > 0;
-      };
-      q.oninput = filter;
-      [].forEach.call(p.querySelectorAll('.ix-fchip'), function (c) { c.onclick = function () { kind = c.dataset.t; [].forEach.call(p.querySelectorAll('.ix-fchip'), function (x) { x.classList.toggle('on', x === c); }); filter(); }; });
-      var ob = p.querySelector('#ix-clold'); if (ob) ob.onclick = function () { showOld = true; filter(); };
-      p.querySelector('#ix-clnone').onclick = function () { rows.forEach(function (d) { d.open = false; }); grps.forEach(function (g) { g.open = false; }); };
-      var reveal = function (want) {
-        var hit = rows.filter(function (d) { return shown[+d.dataset.i].ver === want; })[0] || rows.filter(function (d) { return shown[+d.dataset.i].ver.indexOf(want) === 0; })[0];
-        if (!hit) return; showOld = true; filter(); hit.closest('details.ix-cg').open = true; hit.open = true; fill(hit);
-        setTimeout(function () { hit.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
-      };
-      var want = TABSEL.changelog; delete TABSEL.changelog;   // (1.86.2) #changelog/1.80.2 opens that version (older series included)
-      if (/^\d+\.\d+/.test(want || '') && (!now || want !== now.ver)) reveal(want);
-    }).catch(clFail(p));
+  /* which of two versions is newer: above 0 when a is */
+  function clCmp(a, b) { var x = String(a).split('.'), y = String(b).split('.'); for (var i = 0; i < 3; i++) { var d = (+x[i] || 0) - (+y[i] || 0); if (d) return d; } return 0; }
+  function clSeries(v) { return String(v).split('.').slice(0, 2).join('.'); }
+  /* one version: its number, day, one line and tags; its notes open under it */
+  function clRow(e, i) {
+    return '<details class="ix-cl" data-i="' + i + '"><summary><span class="ix-cl-l"><span class="ix-cl-v">' + esc(e.ver) + '</span>' + (e.date ? '<span class="ix-cl-date">' + esc(clDay(e.date)) + '</span>' : '') + '</span>' +
+      '<span class="ix-cl-m"><span class="ix-cl-d">' + mdInline(e.summary || e.label || '') + '</span><span class="ix-cl-tags">' + clTags(e).slice(0, 3).map(function (t) { return '<span class="ix-cl-tag">' + esc(t) + '</span>'; }).join('') + '</span></span></summary><div class="ix-cl-b ix-md"></div></details>';
+  }
+  /* (1.88.0) the older versions of the timeline: the newest few of your own series one by one, then one card for each series. skip: versions that have their own place */
+  var CLONE = 4, CLSHOWN = 4;
+  function clOlder(E, cur, skip) {
+    var out = [], groups = [], gi = {}, mine = clSeries(cur);
+    E.forEach(function (e, i) {
+      if (skip.indexOf(e.ver) >= 0) return;
+      if (clSeries(e.ver) === mine && out.length < CLONE) { out.push({ v: e.ver, html: '<div class="ix-tln">' + clRow(e, i) + '</div>' }); return; }
+      var k = clSeries(e.ver); if (!(k in gi)) { gi[k] = groups.length; groups.push({ k: k, rows: [] }); }
+      groups[gi[k]].rows.push(i);
+    });
+    var html = groups.map(function (g, n) {
+      var first = E[g.rows[0]], c = g.rows.length;
+      return '<div class="ix-tln"><details class="ix-cg" data-k="' + esc(g.k) + '"' + (n >= CLSHOWN ? ' data-old hidden' : '') + '><summary><span class="ix-cg-v">' + esc(g.k) + '</span><span class="ix-cg-n">' + c + (g.k === mine ? ' earlier' : '') + (c === 1 ? ' version' : ' versions') +
+        (first.date ? ' · ' + esc(clDay(first.date)) + ' ' + first.date.slice(0, 4) : '') + '</span><span class="ix-cg-s">' + mdInline(first.summary || first.label || '') + '</span></summary><div class="ix-cg-b">' + g.rows.map(function (i) { return clRow(E[i], i); }).join('') + '</div></details></div>';
+    }).join('');
+    var older = Math.max(0, groups.length - CLSHOWN);
+    return { one: out, groups: html + (older ? '<div class="ix-tln ix-clmore"><button type="button" class="ix-btn" id="ix-clold">Show ' + older + ' Older Series</button></div>' : '') };
+  }
+  function clBar() {
+    return '<div class="ix-cl-bar"><div class="ix-cl-search">' + svg(ICON.search) + '<input type="search" id="ix-clq" placeholder="Search Every Version" aria-label="Search Every Version" autocomplete="off" spellcheck="false"></div>' +
+      '<div class="ix-clchips" role="group" aria-label="Filter by kind"><button type="button" class="ix-fchip on" data-t="" aria-pressed="true">All</button>' +
+      CLTAGS.map(function (t) { return '<button type="button" class="ix-fchip" data-t="' + t + '" aria-pressed="false">' + t + '</button>'; }).join('') + '</div></div>' +
+      '<div class="ix-pcount" id="ix-clcount" aria-live="polite"></div><p class="ix-note ix-pnone" id="ix-clnone2" hidden>No version matches that. Try a shorter word.</p>';
+  }
+  /* search, kinds, notes that are drawn when they open, and an address with a version in it */
+  function clWire(p, E) {
+    var q = p.querySelector('#ix-clq'); if (!q) return;
+    var rows = [].slice.call(p.querySelectorAll('details.ix-cl')), grps = [].slice.call(p.querySelectorAll('details.ix-cg')), me = p.querySelector('.ix-tln.me'), old = p.querySelector('#ix-clold'), chips = [].slice.call(p.querySelectorAll('.ix-fchip')), kind = '', showOld = false;
+    var fill = function (d) { var b = d.querySelector('.ix-cl-b'); if (!b.dataset.done) { b.innerHTML = mdBlocks(E[+d.dataset.i].body); b.dataset.done = '1'; } };
+    rows.forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) fill(d); }); });
+    var filter = function () {
+      var t = q.value.trim().toLowerCase(), n = 0, narrowed = !!(t || kind);
+      var hits = function (e) { return (!t || (e.title + ' ' + e.summary + ' ' + e.body).toLowerCase().indexOf(t) >= 0) && (!kind || clTags(e).indexOf(kind) >= 0); };
+      if (me && me.dataset.i) { me.hidden = narrowed && !hits(E[+me.dataset.i]); if (!me.hidden) n++; }
+      rows.forEach(function (d) { var hit = hits(E[+d.dataset.i]); d.hidden = !hit; if (hit) { n++; if (t && n <= 6) { d.open = true; fill(d); } } });
+      grps.forEach(function (g) { var any = [].some.call(g.querySelectorAll('details.ix-cl'), function (d) { return !d.hidden; }); g.hidden = !any || (!narrowed && !showOld && g.hasAttribute('data-old')); if (narrowed && any) g.open = true; });
+      if (old) old.parentNode.hidden = narrowed || showOld;
+      p.querySelector('#ix-clcount').textContent = narrowed ? n + ' of ' + E.length + ' versions match' : '';
+      p.querySelector('#ix-clnone2').hidden = n > 0;
+    };
+    q.oninput = filter;
+    chips.forEach(function (c) { c.onclick = function () { kind = c.dataset.t; chips.forEach(function (x) { x.classList.toggle('on', x === c); x.setAttribute('aria-pressed', String(x === c)); }); filter(); }; });
+    if (old) old.onclick = function () { showOld = true; filter(); };
+    var want = TABSEL.updates; delete TABSEL.updates;   // (1.86.2) #changelog/1.80.2 opens that version (older series included)
+    if (!/^\d+\.\d+/.test(want || '')) return;
+    var is = function (f) { return rows.filter(function (d) { return f(E[+d.dataset.i].ver); })[0]; };
+    var hit = is(function (v) { return v === want; }) || is(function (v) { return v.indexOf(want) === 0; }); if (!hit) return;
+    showOld = true; filter(); var g = hit.closest('details.ix-cg'); if (g) g.open = true; hit.open = true; fill(hit);
+    setTimeout(function () { hit.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
   }
 
   /* ---------- Features (1.76.0): a showcase of what the site offers, page by page (the same words as the website's feature pages).
@@ -1862,53 +1858,72 @@
   function rnd16() { var a = new Uint8Array(8); crypto.getRandomValues(a); return [].map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
   function pUpdate(p) {
     p.innerHTML = '<p class="ix-ld">Looking at what this server allows…</p>';
-    api('update_status').then(function (st) {
+    // the changelog only adds the notes: without it the page still updates and goes back
+    Promise.all([api('update_status'), clLoad().catch(function () { return null; })]).then(function (r) {
+      var st = r[0]; st.cl = r[1];
       if (!st.ok) { p.innerHTML = '<p class="ix-err">' + esc(st.error || 'Could not load.') + '</p>'; return; }
       drawUpdate(p, st, null);
     }, function () { p.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
   }
 
-  /* (1.86.2) Updates in the Security pattern: three parts (Version, Update From a Zip, Go Back), each one box of rows; status at the end of each heading */
-  function uHead(id, t, pill, cls) { return '<div class="ix-sect" id="ix-up-' + id + '">' + t + (pill ? '<span class="ix-secp ix-pill ' + (cls || '') + '">' + pill + '</span>' : '') + '</div>'; }
-  function ghCard(st) {
-    var g = st.gh || {}, l = g.latest, newer = !!(g.newer && l), more = '';
+  /* (1.88.0) Updates is one timeline: a new version on top with its button, yours ("You Are Here") with its notes, then the older ones; Go Back sits on
+     the version that is saved. Each version is one box with the shared row; the zip and the daily check are two quiet rows under it. */
+  function upBox(id, rows) { return '<div class="ix-autob ix-secb ix-upb" data-body="' + id + '">' + rows + '</div>'; }
+  function upPill(t, cls) { return ' <span class="ix-pill ' + cls + '">' + t + '</span>'; }
+  function ghLink(g, newer) {
     /* (1.86.2) the project's page is a button with the GitHub mark (drawn here, nothing fetched); it says where it goes and what is there */
-    var proj = /^[\w.-]+\/[\w.-]+$/.test(g.repo || '') ? '<a class="ix-btn ix-ghb" href="https://github.com/' + esc(g.repo) + (newer ? '/releases/latest' : '') + '" target="_blank" rel="noopener" title="' + (newer ? 'Read the full release notes on GitHub' : 'The project\'s page on GitHub: source code, releases and issues') + '">' +
+    return /^[\w.-]+\/[\w.-]+$/.test(g.repo || '') ? '<a class="ix-btn ix-ghb" href="https://github.com/' + esc(g.repo) + (newer ? '/releases/latest' : '') + '" target="_blank" rel="noopener" title="' + (newer ? 'Read the full release notes on GitHub' : 'The project\'s page on GitHub: source code, releases and issues') + '">' +
       '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>' + (newer ? 'Release Notes' : 'View on GitHub') + '</a>' : '';
-    var when = g.at ? 'Last checked ' + esc(ago(g.at)) : 'Not checked yet';
-    if (!g.curl) more += '<div class="ix-status"><span>!</span><span>This server\'s PHP has no curl, so it cannot reach GitHub. You can still update by uploading a zip below.</span></div>';
-    if (newer && !g.phpOk) more += '<div class="ix-status"><span>!</span><span>Version ' + esc(l.version) + ' needs PHP ' + esc(l.minPhp) + ' or newer; this server has ' + esc(st.php) + '.</span></div>';
-    if (newer && g.phpOk) more += '<p class="ix-note">Nothing on your site changes yet. The download is checked against the SHA-256 GitHub lists, then goes through the same checks as an uploaded zip. You review the changes and type your website password to apply it.</p>';
-    if (g.err) more += '<p class="ix-err">Couldn\'t check: ' + esc(g.err) + '</p>';
-    more += '<p class="ix-err" id="ix-ghe"></p>';
-    var check = '<button type="button" class="ix-btn" id="ix-ghc"' + (g.curl ? '' : ' disabled') + '>Check Now</button>';
-    return uHead('gh', 'Version', newer ? 'Version ' + esc(l.version) + ' Is Out' : l ? 'Up to Date' : 'Not Checked', newer ? 'warn' : l ? 'good' : '') +
-      '<div class="ix-autob ix-secb ix-upb" data-body="gh">' +
-      rowCard({ cls: newer ? 'ix-upnew' : 'ix-upv', ic: newer ? ICON.sparkle : ICON.upload, title: newer ? 'Version ' + esc(l.version) + ' Is Available' : 'Version ' + esc(st.version),
-        desc: newer ? (l.published ? 'Published ' + esc(l.published.slice(0, 10)) + '. ' : '') + esc(l.notes || '') + ' You have ' + esc(st.version) + '.'
-          : (l ? 'Installed, and the newest version. ' : 'Installed. ') + when + '.',
-        act: (newer && g.phpOk ? '<button type="button" class="ix-btn pri" id="ix-ghi">Download and Check Version ' + esc(l.version) + '</button>' : '') + check + proj,
-        body: more }) +
-      rowCard({ cls: 'ix-quiet', ic: ICON.clock, title: 'Check GitHub Once a Day', desc: (g.auto ? 'On: the site asks GitHub once a day whether a new version is out. ' : 'Off: GitHub is asked only when you press Check Now. ') + 'Nothing ever installs by itself.' + (newer ? ' ' + when + '.' : ''),
-        act: '<label class="ix-tg ix-tgr"><input type="checkbox" id="ix-gha" aria-label="Check GitHub Once a Day"' + (g.auto ? ' checked' : '') + '></label>' }) +
-      '</div>';
   }
+  /* the one line a new version brings with it ("A; B; C") as a short list */
+  function upPoints(t) {
+    var a = String(t || '').split(/;\s+/).filter(Boolean); if (!a.length) return '';
+    return '<div class="ix-md ix-clnb"><ul>' + a.map(function (x) { return '<li>' + mdInline(x.charAt(0).toUpperCase() + x.slice(1).replace(/\.$/, '') + '.') + '</li>'; }).join('') + '</ul></div>';
+  }
+  function upNew(st) {
+    var g = st.gh || {}, l = g.latest; if (!(g.newer && l)) return '';
+    return '<div class="ix-tln new">' + upBox('new', rowCard({ plain: true, title: 'Version ' + esc(l.version) + upPill('New Version', 'warn'),
+      desc: (l.published ? 'Published ' + esc((clDay(l.published.slice(0, 10)) + ' ' + l.published.slice(0, 4)).trim()) + '. ' : '') + 'You review it before it installs.',
+      act: ghLink(g, true) + (g.phpOk ? '<button type="button" class="ix-btn pri" id="ix-ghi">' + svg(ICON.upload) + 'Update Now</button>' : ''),
+      body: upPoints(l.notes) + (g.phpOk ? '' : '<div class="ix-status"><span>!</span><span>Version ' + esc(l.version) + ' needs PHP ' + esc(l.minPhp) + ' or newer; this server has ' + esc(st.php) + '.</span></div>') + '<p class="ix-err" id="ix-ghie"></p>' })) + '</div>';
+  }
+  function upMe(st, now, i) {
+    var g = st.gh || {}, newer = !!(g.newer && g.latest), last = st.last;
+    return '<div class="ix-tln me"' + (now ? ' data-i="' + i + '"' : '') + '>' + upBox('gh', rowCard({ plain: true, title: 'Version ' + esc(st.version) + upPill('You Are Here', 'good'),
+      desc: last ? (last.how === 'back' ? 'You went back to it ' : 'Installed ') + esc(ago(last.at)) + '.' : '',
+      act: st.staged ? '' : '<span class="ix-upwhen">' + (g.at ? 'Checked ' + esc(ago(g.at)) : 'Not checked yet') + '</span>' + (newer ? '' : ghLink(g, false)) + '<button type="button" class="ix-btn" id="ix-ghc"' + (g.curl ? '' : ' disabled') + '>Check Now</button>',
+      body: (g.curl ? '' : '<div class="ix-status"><span>!</span><span>This server\'s PHP has no curl, so it cannot reach GitHub. You can still update with a zip, below.</span></div>') +
+        '<p class="ix-err" id="ix-ghe">' + (g.err ? 'Couldn\'t check: ' + esc(g.err) : '') + '</p>' + (now ? '<div class="ix-md ix-clnb">' + mdBlocks(now.body) + '</div>' : '') })) + '</div>';
+  }
+  /* the version Go Back returns to: one line like the others, with its own button; the arrow opens its notes */
+  function upBack(prev, e, i) {
+    return '<div class="ix-tln saved">' + upBox('back', rowCard({ plain: true, title: '<span class="ix-cl-v">' + esc(prev.version) + '</span><span class="ix-cl-d">' + (e ? mdInline(e.summary || e.label || '') : '') + '</span>',
+      act: upPill('Saved', 'warn') + '<button type="button" class="ix-btn" data-xo="back">Go Back</button>' + (e ? '<button type="button" class="ix-upar" aria-expanded="false" aria-label="What Changed in ' + esc(prev.version) + '"></button>' : ''), hide: true,
+      body: '<p class="ix-note">Saved ' + esc(ago(prev.at)) + ' (' + size(prev.bytes) + '), before the last update. Going back does not change your data.</p><div class="ix-apl"><label for="ix-bpw">Website Password</label><div class="ix-row"><input type="password" id="ix-bpw" autocomplete="current-password" style="max-width:340px"><button type="button" data-hold class="ix-btn" id="ix-ubk">Go Back to ' + esc(prev.version) + '</button></div></div><p class="ix-err" id="ix-be"></p>' }) +
+      (e ? '<details class="ix-cl ix-clin" data-i="' + i + '"><summary>What Changed in ' + esc(prev.version) + '</summary><div class="ix-cl-b ix-md"></div></details>' : '')) + '</div>';
+  }
+  function upDaily(g) {
+    return rowCard({ cls: 'ix-updaily', ic: ICON.clock, title: 'Check GitHub Once a Day', desc: (g.auto ? 'On: the site asks GitHub once a day whether a new version is out. ' : 'Off: GitHub is asked only when you press Check Now. ') + 'Nothing ever installs by itself.',
+      act: '<label class="ix-tg ix-tgr"><input type="checkbox" id="ix-gha" aria-label="Check GitHub Once a Day"' + (g.auto ? ' checked' : '') + '></label>' });
+  }
+  /* after a check: the menu label and the header say it at once, not after a reload */
+  function ghGot(st, j) { st.gh = j; if (OV && OV.update) { OV.update.newer = j.newer && j.latest ? j.latest.version : null; decorateNav(); } }
   function ghWire(p, st) {
-    var e = function (m) { var x = p.querySelector('#ix-ghe'); if (x) x.textContent = m || ''; };
+    var e = function (m, id) { var x = p.querySelector(id || '#ix-ghe'); if (x) x.textContent = m || ''; };
     var c = p.querySelector('#ix-ghc'), a = p.querySelector('#ix-gha'), i = p.querySelector('#ix-ghi');
-    if (c) c.onclick = function () { c.disabled = true; c.textContent = 'Checking…'; api('gh_check', {}).then(function (j) { if (j && j.repo) st.gh = j; drawUpdate(p, st, null); }, function () { c.disabled = false; c.textContent = 'Check Now'; e('Can\'t reach the server.'); }); };
+    if (c) c.onclick = function () { c.disabled = true; c.textContent = 'Checking…'; api('gh_check', {}).then(function (j) { if (j && j.repo) ghGot(st, j); drawUpdate(p, st, null); }, function () { c.disabled = false; c.textContent = 'Check Now'; e('Can\'t reach the server.'); }); };
     if (a) a.onchange = function () { api('gh_auto', { on: a.checked }).then(function (j) { if (j && j.repo) st.gh = j; }); };
     if (i) i.onclick = function () {
-      i.disabled = true; i.textContent = 'Downloading and Checking…'; e('');
+      i.disabled = true; i.textContent = 'Downloading and Checking…'; e('', '#ix-ghie');
       api('gh_install', {}).then(function (j) {
-        if (!j.ok) { i.disabled = false; i.textContent = 'Download and Check Version ' + st.gh.latest.version; e(j.error || 'The download did not work.'); return; }
+        if (!j.ok) { i.disabled = false; i.textContent = 'Update Now'; e(j.error || 'The download did not work.', '#ix-ghie'); return; }
         drawUpdate(p, st, j);
-      }, function () { i.disabled = false; i.textContent = 'Download and Check Version ' + st.gh.latest.version; e('Lost the connection while downloading. Nothing was changed.'); });
+      }, function () { i.disabled = false; i.textContent = 'Update Now'; e('Lost the connection while downloading. Nothing was changed.', '#ix-ghie'); });
     };
-    if (st.gh && st.gh.auto && st.gh.due && st.gh.curl && !st.ghTried) { st.ghTried = true; api('gh_check', { auto: true }).then(function (j) { if (j && j.repo) { st.gh = j; drawUpdate(p, st, null); } }); }
+    if (st.gh && st.gh.auto && st.gh.due && st.gh.curl && !st.ghTried) { st.ghTried = true; api('gh_check', { auto: true }).then(function (j) { if (j && j.repo) { ghGot(st, j); drawUpdate(p, st, null); } }); }
   }
   function drawUpdate(p, st, chk) {
-    var staged = (chk && chk.staged) || st.staged, plan = (chk && chk.plan) || st.plan, last = st.last, prev = st.previous;
+    var staged = (chk && chk.staged) || st.staged, plan = (chk && chk.plan) || st.plan, prev = st.previous;
     var problems = [];
     if (!st.canInflate) problems.push('This server cannot unpack zip files (PHP\'s zlib is missing). Ask your host to turn it on.');
     if (st.unwritable && st.unwritable.length) problems.push('The site is not allowed to change files in <code>' + st.unwritable.map(esc).join('</code>, <code>') + '</code>. Ask your host to allow it, or update with the File Manager.');
@@ -1935,21 +1950,24 @@
       review = '<label class="ix-dropz" id="ix-udz"><input type="file" id="ix-ufile" accept=".zip,application/zip"><b>Drop the Update Zip Here</b><span>or click to choose it</span></label>' +
         '<p class="ix-note">After the check you see its fingerprint (SHA-256), which you can compare with the one you were given. Nothing changes until you apply it.</p><div class="ix-upm" id="ix-upm"></div>';
     }
-    var ov = st.openU || (st.openU = {});
+    var ov = st.openU || (st.openU = {}), E = (st.cl && st.cl.entries) || [], at0 = -1, atP = -1;
+    E.forEach(function (e, i) { if (e.ver === st.version) at0 = i; if (prev && e.ver === prev.version) atP = i; });
+    st.staged = staged || null;
+    var zipRow = rowCard({ cls: 'ix-upzip', plain: !!staged, ic: ICON.box, title: staged ? 'Version ' + esc(staged.version) + upPill('Ready to Apply', 'warn') : 'Have a Zip Instead?',
+      desc: staged ? 'Checked. Review what changes below, then type your website password to apply it.' : 'Update from a zip you downloaded yourself. Only use one from a source you trust: it replaces the site\'s own code.',
+      act: staged ? '' : '<button type="button" class="ix-btn" data-xo="zip">Choose a Zip</button>', body: stepsHtml + review, hide: !staged });
+    var rest = clOlder(E, st.version, [st.version].concat(prev ? [prev.version] : []));
+    var nodes = rest.one.concat([{ v: st.version, html: upMe(st, E[at0], at0) }], prev && prev.version !== st.version ? [{ v: prev.version, html: upBack(prev, E[atP], atP) }] : []);
+    nodes.sort(function (a, b) { return clCmp(b.v, a.v); });   // after Go Back the saved version is the newer one, so it stands above yours
     p.innerHTML =
       (problems.length ? '<div class="ix-upprob">' + problems.map(function (m) { return '<div class="ix-status"><span>!</span><span>' + m + '</span></div>'; }).join('') + '</div>' : '') +
-      (staged ? '' : ghCard(st)) +
-      uHead('zip', 'Update From a Zip', staged ? 'Ready to Apply' : last ? (last.how === 'back' ? 'Went Back ' : 'Updated ') + esc(ago(last.at)) : '', staged ? 'warn' : '') +
-      '<div class="ix-autob ix-secb ix-upb" data-body="zip">' + rowCard({ cls: 'ix-upzip', ic: ICON.box,
-        title: staged ? 'Ready: Version ' + esc(staged.version) : 'Upload an Update Zip',
-        desc: staged ? 'Checked. Review what changes below, then type your website password to apply it.' : 'For a zip you downloaded yourself. Only use one from a source you trust: it replaces the site\'s own code.',
-        act: staged ? '' : '<button type="button" class="ix-btn" data-xo="zip">Choose a Zip</button>', body: stepsHtml + review, hide: !staged }) + '</div>' +
-      uHead('back', 'Go Back', prev ? 'Version ' + esc(prev.version) + ' Saved' : 'Nothing Saved Yet', '') +
-      '<div class="ix-autob ix-secb ix-upb" data-body="back">' + rowCard({ cls: 'ix-upback', ic: ICON.back,
-        title: prev ? 'Go Back to Version ' + esc(prev.version) : 'Nothing Saved Yet',
-        desc: prev ? 'Saved ' + esc(ago(prev.at)) + ' (' + size(prev.bytes) + '), before the last update. Going back does not change your data.' : 'The first update saves the version you have now, so you can come back to it in one press.',
-        act: prev ? '<button type="button" class="ix-btn" data-xo="back">Go Back</button>' : '', hide: true,
-        body: prev ? '<div class="ix-apl"><label for="ix-bpw">Website Password</label><div class="ix-row"><input type="password" id="ix-bpw" autocomplete="current-password" style="max-width:340px"><button type="button" data-hold class="ix-btn" id="ix-ubk">Go Back to ' + esc(prev.version) + '</button></div></div><p class="ix-err" id="ix-be"></p>' : '' }) + '</div>';
+      (E.length ? clBar() : '') +
+      '<div class="ix-tl" id="ix-cll">' + (staged ? '<div class="ix-tln new">' + upBox('zip', zipRow) + '</div>' : upNew(st)) + nodes.map(function (n) { return n.html; }).join('') + rest.groups + '</div>' +
+      (E.length ? '' : '<p class="ix-note">The notes of each version could not be read. Updating and going back still work.</p>') +
+      (staged ? '' : upBox('zip', zipRow) + upBox('daily', upDaily(st.gh || {})));
+    clWire(p, E);
+    var ar = p.querySelector('.ix-upar'), ad = p.querySelector('.ix-clin');
+    if (ar) { ar.onclick = function () { ad.open = !ad.open; }; ad.addEventListener('toggle', function () { ar.setAttribute('aria-expanded', String(ad.open)); }); }
     bindRows(p, ov);
     if (!staged) ghWire(p, st);
     var dz = p.querySelector('#ix-udz');

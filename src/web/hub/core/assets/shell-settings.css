@@ -378,7 +378,7 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-bkp .ix-tabs{margin:8px 0 0 30px}
 /* ---- 1.33.0: a more modern Settings look: tab headers,hero cards,status tiles,check rows,device rows,the Changelog ---- */
 #ix-page [hidden]{display:none!important}
-#ix-page .ix-tile-i svg,#ix-page .ix-hero-i svg,#ix-page .ix-dev-i svg,#ix-page .ix-empty-i svg,:is(#ix-page,#ix-dlg) .ix-psearch+svg,#ix-page .ix-cl-search svg,#ix-page .ix-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#ix-page .ix-tile-i svg,#ix-page .ix-hero-i svg,#ix-page .ix-dev-i svg,:is(#ix-page,#ix-dlg) .ix-psearch+svg,#ix-page .ix-cl-search svg,#ix-page .ix-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #ix-page .ix-btn svg{width:16px;height:16px}
 #ix-page .ix-sect{margin:22px 0 10px;font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;max-width:var(--ix-cw)}
 #ix-page .ix-hero{display:flex;gap:22px;align-items:center;padding:22px 26px;border-radius:22px;border:1px solid var(--ix-box-line);background:var(--ix-box-bg);margin:0 0 16px;max-width:var(--ix-cw);box-shadow:0 1px 0 color-mix(in srgb,var(--ix-accent) 14%,transparent) inset}
@@ -439,7 +439,6 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-empty{text-align:center;padding:34px 20px;border:1px dashed var(--ix-line2);border-radius:20px;color:var(--ix-mu);max-width:var(--ix-cw)}
 #ix-page .ix-empty b{display:block;color:var(--ix-tx);font-size:16px;margin:8px 0 4px}
 #ix-page .ix-empty p{margin:0 auto;max-width:44ch}
-#ix-page .ix-empty-i{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--ix-s2);color:var(--ix-mu)}
 #ix-page .ix-tabbed>details.ix-acc.ix-on::before{display:none!important}
 /* the tab header inside the tab replaces the one-line caption */
 /* Presets: search,the surprise button and the live count */
@@ -448,10 +447,10 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 :is(#ix-page,#ix-dlg) .ix-pcount{font-size:12.5px;color:var(--ix-mu);margin:8px 0 10px;min-height:16px}
 :is(#ix-page,#ix-dlg) .ix-pnone{margin:14px 0}
 /* Changelog */
-#ix-page .ix-cl-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 6px;max-width:var(--ix-cw)}
+#ix-page .ix-cl-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 18px;max-width:var(--ix-cw)}
 #ix-page .ix-cl-search{position:relative;flex:1;min-width:220px}
 #ix-page .ix-cl-search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--ix-mu2);pointer-events:none}
-#ix-page .ix-cl-search input{padding-left:40px!important;border-radius:999px!important;height:42px!important}
+#ix-page .ix-cl-search input{padding-left:40px!important;border-radius:12px!important;height:42px!important;border:1px solid var(--ix-line2)!important;background:var(--ix-s1)!important}
 #ix-page .ix-cl{border:1px solid var(--ix-box-line);border-radius:16px;background:var(--ix-box-bg);margin:0 0 10px;max-width:var(--ix-cw);overflow:hidden}
 #ix-page .ix-cl>summary{list-style:none;display:flex;gap:10px;align-items:center;padding:14px 46px 14px 18px;cursor:pointer;position:relative;flex-wrap:wrap}
 #ix-page .ix-cl>summary::-webkit-details-marker{display:none}
@@ -631,13 +630,13 @@ html[data-theme="light"] #ix-page .ix-snav .ix-sp.warn{color:#8a3a06}html[data-t
 
 /* ---------- (1.66.1) the colour tiles of the Settings menu on every Settings page: the card, hero and tile icons are solid tiles in the
    section's colour (--sc, set by pane()) with a white icon; a card that is fine is green, one in trouble red */
-#ix-page :is(.ix-hero-i,.ix-tile-i,.ix-dev-i,.ix-empty-i,.ix-ico,.ix-secb .ix-rc-i){--tc:var(--sc,var(--ix-accent));color:#fff;
+#ix-page :is(.ix-hero-i,.ix-tile-i,.ix-dev-i,.ix-ico,.ix-secb .ix-rc-i){--tc:var(--sc,var(--ix-accent));color:#fff;
   background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 80%,#fff),var(--tc) 55%,color-mix(in srgb,var(--tc) 88%,#000));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.18),0 6px 16px -8px color-mix(in srgb,var(--tc) 80%,transparent)}
-#ix-page :is(.ix-hero-i,.ix-tile-i,.ix-dev-i,.ix-empty-i,.ix-ico,.ix-secb .ix-rc-i) svg{stroke:#fff;filter:drop-shadow(0 1px 0 rgba(0,0,0,.18))}
+#ix-page :is(.ix-hero-i,.ix-tile-i,.ix-dev-i,.ix-ico,.ix-secb .ix-rc-i) svg{stroke:#fff;filter:drop-shadow(0 1px 0 rgba(0,0,0,.18))}
 #ix-page .ix-tile.good .ix-tile-i{--tc:#22c55e}
 #ix-page .ix-tile.warn .ix-tile-i{--tc:#f5a524}
-#ix-page .ix-tile:not(.good):not(.warn) .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-empty-i{--tc:#71717a}
+#ix-page .ix-tile:not(.good):not(.warn) .ix-tile-i,#ix-page .ix-dev-i{--tc:#71717a}
 /* the older state rules name the card too, so they are stronger: give them the tile look again */
 #ix-page .ix-tile.good .ix-tile-i,#ix-page .ix-tile.warn .ix-tile-i{color:#fff;
   background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 80%,#fff),var(--tc) 55%,color-mix(in srgb,var(--tc) 88%,#000))}
@@ -731,10 +730,10 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-subseg button[aria-selected="true"]{background:var(--ix-tx);color:var(--ix-bg);font-weight:600}
 
 /* (1.76.0) What's New: the version you have on top, filter chips, then the versions grouped by series (1.75, 1.74…), one line each */
-#ix-page .ix-clchips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px;max-width:var(--ix-cw)}
+#ix-page .ix-clchips{display:flex;gap:8px;flex-wrap:wrap}
 #ix-page .ix-fchip{height:34px;padding:0 15px;border-radius:999px;border:1px solid var(--ix-line);background:var(--ix-s1);color:var(--ix-mu);font:600 13px var(--ix-font);cursor:pointer}
 #ix-page .ix-fchip:hover{color:var(--ix-tx)}
-#ix-page .ix-fchip.on{background:var(--ix-tx);color:var(--ix-bg);border-color:var(--ix-tx)}
+#ix-page .ix-fchip.on{background:var(--ix-accent);color:var(--ix-ink);border-color:var(--ix-accent);font-weight:700}
 #ix-page .ix-cg{border:1px solid var(--ix-box-line);border-radius:18px;background:var(--ix-box-bg);margin:0 0 10px;max-width:var(--ix-cw);overflow:hidden}
 #ix-page .ix-cg>summary{list-style:none;display:flex;gap:12px;align-items:baseline;padding:14px 46px 14px 20px;cursor:pointer;position:relative}
 #ix-page .ix-cg>summary::-webkit-details-marker{display:none}
@@ -804,9 +803,6 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-fd{max-width:520px}
 #ix-page .ix-fdgrid .ix-fd{max-width:none}
 /* (1.77.2) shared parts: the status dot, the row card and the timeline */
-#ix-page .ix-sd{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--ix-mu);white-space:nowrap;--sd:var(--ix-mu2)}
-#ix-page .ix-sd::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sd);box-shadow:0 0 0 4px color-mix(in srgb,var(--sd) 22%,transparent)}
-#ix-page .ix-sd-building{--sd:#f59e0b}#ix-page .ix-sd-ready{--sd:#2dd4bf}#ix-page .ix-sd-error{--sd:#f87171}#ix-page .ix-sd-queued{--sd:#9ca3af}#ix-page .ix-sd-live{--sd:#38bdf8}
 #ix-page .ix-rcl{display:grid;gap:0;max-width:var(--ix-cw);margin:0 0 16px;border:1px solid var(--ix-box-line);border-radius:18px;background:var(--ix-box-bg);overflow:hidden}
 #ix-page .ix-rcl :is(.ix-rc){border:0;border-radius:0;background:none;box-shadow:none;margin:0;max-width:none}
 #ix-page .ix-rcl.ix-rcl>*+*{border-top:1px solid var(--ix-line)}
@@ -824,7 +820,6 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-cl-l{display:flex;flex-direction:column;gap:3px;text-align:right}
 #ix-page .ix-cl-m{position:relative;display:flex;flex-direction:column;gap:7px;border-left:1px solid var(--ix-line2);padding:0 0 4px 24px}
 #ix-page .ix-cl-m::before{content:"";position:absolute;left:-6px;top:6px;width:11px;height:11px;border-radius:50%;border:2px solid var(--ix-accent);background:var(--ix-s1)}
-#ix-page .ix-cl.cur .ix-cl-m::before{background:var(--ix-accent)}
 #ix-page .ix-cl-m .ix-cl-d{flex:none}
 #ix-page .ix-cl-tags{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #ix-page .ix-cg .ix-cl-b{margin:0 0 10px 106px}
@@ -968,11 +963,7 @@ html body #ix-page .ix-autob :is(.ix-rc){padding:var(--ix-row-py) var(--ix-row-p
 #ix-page .ix-ghb svg{width:17px;height:17px;fill:currentColor;stroke:none;flex:none}
 #ix-page .ix-secb .ix-rc-x:has(>.ix-err:only-child:empty),#ix-page .ix-upm:empty{display:none}
 #ix-page .ix-upprob{margin:0 0 12px;max-width:var(--ix-cw)}
-#ix-page .ix-secb .ix-upv .ix-rc-i{--sc:#14b8a6}
-#ix-page .ix-secb .ix-upnew .ix-rc-i{--sc:#f59e0b}
 #ix-page .ix-secb .ix-upzip .ix-rc-i{--sc:#f97316}
-#ix-page .ix-secb .ix-upback .ix-rc-i{--sc:#a855f7}
-#ix-page .ix-secb .ix-clcur .ix-rc-i{--sc:#22c55e}
 /* (1.86.3) Appearance and Health in the same pattern */
 #ix-page .ix-secb .ix-rc.good .ix-rc-i{--sc:#22c55e}
 
@@ -990,12 +981,8 @@ html body #ix-page .ix-autob :is(.ix-rc){padding:var(--ix-row-py) var(--ix-row-p
 #ix-page .ix-hc-t{padding-right:12px}
 #ix-page .ix-rc-t b .ix-cl-date{margin-left:8px;font-weight:600}
 #ix-page .ix-clnb{padding:2px 0 0;max-width:none}
-#ix-page .ix-cllb{margin-top:6px}
-#ix-page .ix-cllb .ix-cg{border:0;border-radius:0;background:none;margin:0;max-width:none}
-#ix-page .ix-cllb .ix-cg:not([hidden])~.ix-cg:not([hidden]){border-top:1px solid var(--ix-line)}
 #ix-page .ix-cg>summary .ix-cg-s{flex:1;min-width:0;color:var(--ix-mu);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ix-page .ix-cg[open]>summary .ix-cg-s{visibility:hidden}
-#ix-page .ix-clmore{margin:12px 0 0}
 @media (max-width:600px){#ix-page .ix-cg>summary .ix-cg-s{display:none}
 #ix-page .ix-rc:has(>.ix-rc-a .ix-tgr){grid-template-columns:auto minmax(0,1fr) auto}
 #ix-page .ix-rc-a:has(.ix-tgr){grid-column:auto}}
@@ -1143,3 +1130,57 @@ html body #ix-page .ix-autob :is(.ix-rc){padding:var(--ix-row-py) var(--ix-row-p
 @media (max-width:640px){#ix-page .ix-lgsum{grid-template-columns:1fr 1fr}#ix-page .ix-lgst{padding:10px 12px}#ix-page .ix-acr-t{align-self:flex-start}}
 #ix-page #ix-actclr:has(>input[hidden]),#ix-page #ix-acterr:empty{display:none}
 #ix-page .ix-sectd code{white-space:nowrap}
+/* (1.88.0) Updates: one timeline of versions. A dot and a line on the left; gold for the new version, green for yours */
+#ix-page .ix-rcp{grid-template-columns:minmax(0,1fr) auto}
+#ix-page .ix-tl{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding-left:46px;margin:0 0 16px;max-width:var(--ix-cw)}
+#ix-page .ix-tl::before{content:"";position:absolute;left:16px;top:30px;bottom:30px;width:2px;border-radius:2px;background:var(--ix-line2)}
+#ix-page .ix-tln{position:relative;min-width:0}
+#ix-page .ix-tln[hidden],#ix-page .ix-tln:has(>details[hidden]){display:none}
+#ix-page .ix-tln::before{content:"";position:absolute;z-index:1;left:-37px;top:20px;width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:3px solid var(--ix-line2);background:var(--ix-bg)}
+#ix-page .ix-tln:is(.new,.me)::before{top:23px}
+#ix-page .ix-tln.new::before{border-color:var(--ix-accent);box-shadow:0 0 0 5px color-mix(in srgb,var(--ix-accent) 18%,var(--ix-bg))}
+#ix-page .ix-tln.me::before{border-color:var(--ix-good);background:var(--ix-good);box-shadow:0 0 0 5px color-mix(in srgb,var(--ix-good) 20%,var(--ix-bg))}
+/* the line runs from gold (new) to green (yours), then fades out under yours */
+#ix-page .ix-tln:is(.new,.me)::after{content:"";position:absolute;left:-30px;top:38px;bottom:-37px;width:2px;background:linear-gradient(var(--ix-accent),var(--ix-good))}
+#ix-page .ix-tln.me::after{bottom:0;background:linear-gradient(var(--ix-good),var(--ix-line2) 70%)}
+#ix-page .ix-tln.ix-clmore::before{display:none}
+#ix-page .ix-tln>*{margin:0}
+#ix-page .ix-tln.new>.ix-autob{border-color:color-mix(in srgb,var(--ix-accent) 50%,transparent)}
+#ix-page .ix-tln.me>.ix-autob{border-color:color-mix(in srgb,var(--ix-good) 45%,transparent)}
+#ix-page .ix-tln:is(.new,.me) .ix-rc-t>b{font-size:17px}
+#ix-page .ix-tln .ix-pill{display:inline-block;font-weight:700;padding:3px 11px;box-shadow:none;background:color-mix(in srgb,var(--ix-accent) 13%,transparent)}
+#ix-page .ix-tln .ix-pill.good{background:color-mix(in srgb,var(--ix-good) 14%,transparent)}
+#ix-page .ix-tln .ix-rc-t>b .ix-pill{margin-left:8px;vertical-align:2px}
+#ix-page .ix-upwhen{font-size:13px;color:var(--ix-mu);margin-right:4px}
+#ix-page .ix-clnb>:first-child{margin-top:4px}
+#ix-page #ix-clcount:empty{display:none}
+/* one older version: its number and one line; the saved one looks the same and carries Go Back */
+#ix-page .ix-tln>.ix-cl>summary{flex-wrap:nowrap;align-items:baseline;gap:12px;padding:15px 46px 15px 18px}
+#ix-page .ix-tln>.ix-cl .ix-cl-l{flex-direction:row;align-items:baseline;gap:9px;flex:none}
+#ix-page .ix-tln>.ix-cl .ix-cl-m{flex:1;min-width:0;border:0;padding:0}
+#ix-page .ix-tln>.ix-cl .ix-cl-m::before,#ix-page .ix-tln>.ix-cl:not([open]) .ix-cl-tags{display:none}
+#ix-page .ix-tln>.ix-cl:not([open]) .ix-cl-d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ix-page .ix-tln.saved .ix-rc{padding:9px 14px 9px 18px}
+#ix-page .ix-tln.saved .ix-rc-t>b{display:flex;align-items:baseline;gap:12px}
+#ix-page .ix-tln.saved .ix-rc-t .ix-cl-d{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ix-page .ix-upar{width:34px;height:34px;padding:0;border:0;border-radius:10px;background:none;color:var(--ix-mu);cursor:pointer}
+#ix-page .ix-upar::after{content:"";display:block;width:8px;height:8px;margin:-4px auto 0;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);transition:transform .15s}
+#ix-page .ix-upar[aria-expanded=true]::after{margin-top:4px;transform:rotate(-135deg)}
+#ix-page .ix-tln .ix-clin{margin:0;border:0;border-radius:0;background:none}
+#ix-page .ix-tln .ix-clin>summary{display:none}
+#ix-page .ix-secb .ix-updaily .ix-rc-i{--sc:#64748b}
+@media (max-width:600px){
+  #ix-page .ix-tl{padding-left:28px}
+  #ix-page .ix-tl::before{left:7px}
+  #ix-page .ix-tln::before{left:-28px}
+  #ix-page .ix-tln:is(.new,.me)::after{left:-21px}
+  #ix-page .ix-rcp{grid-template-columns:minmax(0,1fr)}
+  #ix-page .ix-rcp>.ix-rc-a{gap:8px;margin:6px 0 0}
+  #ix-page .ix-rcp>.ix-rc-a>.ix-btn{flex:1 0 auto;justify-content:center}
+  #ix-page .ix-upwhen{flex:1 0 100%}
+  #ix-page .ix-tln.new .ix-rc-a>.pri{order:-1}
+  #ix-page .ix-tln.saved .ix-rc{grid-template-columns:auto minmax(0,1fr)}
+  #ix-page .ix-tln.saved .ix-rc-a{grid-column:auto;margin:0;justify-content:flex-end;flex-wrap:nowrap}
+  #ix-page .ix-tln.saved .ix-rc-a>.ix-btn{flex:none}
+  #ix-page .ix-tln.saved .ix-rc-t .ix-cl-d,#ix-page .ix-tln>.ix-cl:not([open]) .ix-cl-m{display:none}
+}

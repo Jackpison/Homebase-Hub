@@ -1,4 +1,5 @@
-  /* ---------- Changelog: web/hub/docs/CHANGELOG.md, read through the API (the docs folder is closed to browsers) ---------- */
+  /* ---------- Changelog: web/hub/docs/CHANGELOG.md, read through the API (the docs folder is closed to browsers).
+     (1.88.0) its versions are drawn as the timeline of Settings > Updates (70-updates.js) ---------- */
   var CL = null;             // the parsed file (kept while Settings is open)
   function mdInline(src) {                // everything is escaped first; only code, bold, italic and web links are turned back into markup
     // (1.87.0) code is set aside first, so bold around a code word works too ("**Never delete `site-data`.**")
@@ -74,7 +75,6 @@
       return CL;
     });
   }
-  function clFail(p) { return function (e) { p.innerHTML = '<div class="ix-empty"><span class="ix-empty-i">' + svg(ICON.warn) + '</span><b>Could Not Load the Changelog</b><p>' + esc(e && e.message || 'Can\'t reach the server.') + '</p></div>'; }; }
   // (1.76.0) tags for a version, from its ### headings: New, Fixes, or the heading itself (Settings, Files, Security…)
   var CLTAGS = ['New', 'Fixes', 'Settings', 'Files', 'Security'];
   function clTags(e) {
@@ -87,67 +87,62 @@
     return out;
   }
   function clDay(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return ''; return +m[3] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1]; }
-  function pChangelog(p) {
-    p.innerHTML = spinRow('Reading the changelog…');
-    clLoad().then(function (cl) {
-      var cur = cl.version, shown = cl.entries, now = shown.filter(function (x) { return x.ver === cur; })[0] || shown[0];
-      var groups = [], gi = {};
-      shown.forEach(function (e, i) {
-        var k = e.ver.split('.').slice(0, 2).join('.'); if (!(k in gi)) { gi[k] = groups.length; groups.push({ k: k, rows: [] }); }
-        groups[gi[k]].rows.push(i);
-      });
-            var row = function (e, i) {
-        return '<details class="ix-cl' + (e.ver === cur ? ' cur' : '') + '" data-i="' + i + '"><summary><span class="ix-cl-l"><span class="ix-cl-v">' + esc(e.ver) + '</span>' +
-          (e.date ? '<span class="ix-cl-date">' + esc(clDay(e.date)) + '</span>' : '') + '</span><span class="ix-cl-m"><span class="ix-cl-d">' + mdInline(e.summary || e.label || '') + '</span><span class="ix-cl-tags">' +
-          (e.ver === cur ? '<span class="ix-sd ix-sd-live">Installed</span>' : '') +
-          clTags(e).slice(0, 3).map(function (t) { return '<span class="ix-cl-tag">' + esc(t) + '</span>'; }).join('') + '</span></span></summary><div class="ix-cl-b ix-md"></div></details>';
-      };
-      /* (1.86.2) two parts, like Security: This Version (its notes open, no button to press) and All Versions (search, kinds, then one box of
-         series; the newest 8 series show, the rest wait behind Show Older Versions until you search) */
-      var SHOWN = 8, older = Math.max(0, groups.length - SHOWN);
-      p.innerHTML = (now ? '<div class="ix-sect" id="ix-cl-now">This Version<span class="ix-secp ix-pill good">Installed</span></div>' +
-          '<div class="ix-autob ix-secb ix-clnow">' + rowCard({ cls: 'ix-clcur', ic: ICON.sparkle, title: 'Version ' + esc(now.ver) + (now.date ? ' <span class="ix-cl-date">' + esc(clDay(now.date)) + ' ' + now.date.slice(0, 4) + '</span>' : ''),
-            desc: mdInline(now.summary || now.label || ''), body: '<div class="ix-md ix-clnb">' + mdBlocks(now.body) + '</div>' }) + '</div>' : '') +
-        '<div class="ix-sect" id="ix-cl-all">All Versions<span class="ix-secp ix-pill">' + shown.length + ' Versions</span></div>' +
-        '<div class="ix-cl-bar"><div class="ix-cl-search">' + svg(ICON.search) + '<input type="search" id="ix-clq" placeholder="Search the Changelog" aria-label="Search the Changelog" autocomplete="off" spellcheck="false"></div>' +
-          '<button type="button" class="ix-btn" id="ix-clnone">Collapse All</button></div>' +
-        '<div class="ix-clchips" role="group" aria-label="Filter by kind"><button type="button" class="ix-fchip on" data-t="">All</button>' +
-          CLTAGS.map(function (t) { return '<button type="button" class="ix-fchip" data-t="' + t + '">' + t + '</button>'; }).join('') + '</div>' +
-        '<div class="ix-pcount" id="ix-clcount" aria-live="polite"></div>' +
-        '<div id="ix-cll" class="ix-autob ix-cllb">' + groups.map(function (g, gn) {
-          var first = shown[g.rows[0]];
-          return '<details class="ix-cg" data-k="' + g.k + '"' + (gn >= SHOWN ? ' data-old hidden' : '') + '><summary><span class="ix-cg-v">' + esc(g.k) + '</span><span class="ix-cg-n">' + g.rows.length + (g.rows.length === 1 ? ' version' : ' versions') +
-            (first.date ? ' · ' + esc(clDay(first.date)) + ' ' + first.date.slice(0, 4) : '') + '</span><span class="ix-cg-s">' + mdInline(first.summary || first.label || '') + '</span></summary><div class="ix-cg-b">' + g.rows.map(function (i) { return row(shown[i], i); }).join('') + '</div></details>';
-        }).join('') + '</div>' +
-        (older ? '<div class="ix-row ix-clmore"><button type="button" class="ix-btn" id="ix-clold">Show ' + older + ' Older Series</button></div>' : '') +
-        '<p class="ix-note ix-pnone" id="ix-clnone2" hidden>Nothing in the changelog matches that. Try a shorter word.</p>';
-      var rows = [].slice.call(p.querySelectorAll('details.ix-cl')), grps = [].slice.call(p.querySelectorAll('details.ix-cg')), kind = '', showOld = false;
-      var fill = function (d) { var b = d.querySelector('.ix-cl-b'); if (!b.dataset.done) { b.innerHTML = mdBlocks(shown[+d.dataset.i].body); b.dataset.done = '1'; } };
-      rows.forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) fill(d); }); });
-      var q = p.querySelector('#ix-clq');
-      var filter = function () {
-        var t = q.value.trim().toLowerCase(), n = 0, narrowed = !!(t || kind);
-        rows.forEach(function (d) {
-          var e = shown[+d.dataset.i], tags = clTags(e), hit = (!t || (e.title + ' ' + e.summary + ' ' + e.body).toLowerCase().indexOf(t) >= 0) && (!kind || tags.indexOf(kind) >= 0);
-          d.hidden = !hit; if (hit) n++;
-          if (t && hit && n <= 6) { d.open = true; fill(d); }
-        });
-        grps.forEach(function (g) { var any = [].some.call(g.querySelectorAll('details.ix-cl'), function (d) { return !d.hidden; }); g.hidden = !any || (!narrowed && !showOld && g.hasAttribute('data-old')); if (narrowed && any) g.open = true; });
-        var mb = p.querySelector('#ix-clold'); if (mb) mb.parentNode.hidden = narrowed || showOld;
-        p.querySelector('#ix-clcount').textContent = narrowed ? n + ' of ' + rows.length + ' versions match' : '';
-        p.querySelector('#ix-clnone2').hidden = n > 0;
-      };
-      q.oninput = filter;
-      [].forEach.call(p.querySelectorAll('.ix-fchip'), function (c) { c.onclick = function () { kind = c.dataset.t; [].forEach.call(p.querySelectorAll('.ix-fchip'), function (x) { x.classList.toggle('on', x === c); }); filter(); }; });
-      var ob = p.querySelector('#ix-clold'); if (ob) ob.onclick = function () { showOld = true; filter(); };
-      p.querySelector('#ix-clnone').onclick = function () { rows.forEach(function (d) { d.open = false; }); grps.forEach(function (g) { g.open = false; }); };
-      var reveal = function (want) {
-        var hit = rows.filter(function (d) { return shown[+d.dataset.i].ver === want; })[0] || rows.filter(function (d) { return shown[+d.dataset.i].ver.indexOf(want) === 0; })[0];
-        if (!hit) return; showOld = true; filter(); hit.closest('details.ix-cg').open = true; hit.open = true; fill(hit);
-        setTimeout(function () { hit.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
-      };
-      var want = TABSEL.changelog; delete TABSEL.changelog;   // (1.86.2) #changelog/1.80.2 opens that version (older series included)
-      if (/^\d+\.\d+/.test(want || '') && (!now || want !== now.ver)) reveal(want);
-    }).catch(clFail(p));
+  /* which of two versions is newer: above 0 when a is */
+  function clCmp(a, b) { var x = String(a).split('.'), y = String(b).split('.'); for (var i = 0; i < 3; i++) { var d = (+x[i] || 0) - (+y[i] || 0); if (d) return d; } return 0; }
+  function clSeries(v) { return String(v).split('.').slice(0, 2).join('.'); }
+  /* one version: its number, day, one line and tags; its notes open under it */
+  function clRow(e, i) {
+    return '<details class="ix-cl" data-i="' + i + '"><summary><span class="ix-cl-l"><span class="ix-cl-v">' + esc(e.ver) + '</span>' + (e.date ? '<span class="ix-cl-date">' + esc(clDay(e.date)) + '</span>' : '') + '</span>' +
+      '<span class="ix-cl-m"><span class="ix-cl-d">' + mdInline(e.summary || e.label || '') + '</span><span class="ix-cl-tags">' + clTags(e).slice(0, 3).map(function (t) { return '<span class="ix-cl-tag">' + esc(t) + '</span>'; }).join('') + '</span></span></summary><div class="ix-cl-b ix-md"></div></details>';
+  }
+  /* (1.88.0) the older versions of the timeline: the newest few of your own series one by one, then one card for each series. skip: versions that have their own place */
+  var CLONE = 4, CLSHOWN = 4;
+  function clOlder(E, cur, skip) {
+    var out = [], groups = [], gi = {}, mine = clSeries(cur);
+    E.forEach(function (e, i) {
+      if (skip.indexOf(e.ver) >= 0) return;
+      if (clSeries(e.ver) === mine && out.length < CLONE) { out.push({ v: e.ver, html: '<div class="ix-tln">' + clRow(e, i) + '</div>' }); return; }
+      var k = clSeries(e.ver); if (!(k in gi)) { gi[k] = groups.length; groups.push({ k: k, rows: [] }); }
+      groups[gi[k]].rows.push(i);
+    });
+    var html = groups.map(function (g, n) {
+      var first = E[g.rows[0]], c = g.rows.length;
+      return '<div class="ix-tln"><details class="ix-cg" data-k="' + esc(g.k) + '"' + (n >= CLSHOWN ? ' data-old hidden' : '') + '><summary><span class="ix-cg-v">' + esc(g.k) + '</span><span class="ix-cg-n">' + c + (g.k === mine ? ' earlier' : '') + (c === 1 ? ' version' : ' versions') +
+        (first.date ? ' · ' + esc(clDay(first.date)) + ' ' + first.date.slice(0, 4) : '') + '</span><span class="ix-cg-s">' + mdInline(first.summary || first.label || '') + '</span></summary><div class="ix-cg-b">' + g.rows.map(function (i) { return clRow(E[i], i); }).join('') + '</div></details></div>';
+    }).join('');
+    var older = Math.max(0, groups.length - CLSHOWN);
+    return { one: out, groups: html + (older ? '<div class="ix-tln ix-clmore"><button type="button" class="ix-btn" id="ix-clold">Show ' + older + ' Older Series</button></div>' : '') };
+  }
+  function clBar() {
+    return '<div class="ix-cl-bar"><div class="ix-cl-search">' + svg(ICON.search) + '<input type="search" id="ix-clq" placeholder="Search Every Version" aria-label="Search Every Version" autocomplete="off" spellcheck="false"></div>' +
+      '<div class="ix-clchips" role="group" aria-label="Filter by kind"><button type="button" class="ix-fchip on" data-t="" aria-pressed="true">All</button>' +
+      CLTAGS.map(function (t) { return '<button type="button" class="ix-fchip" data-t="' + t + '" aria-pressed="false">' + t + '</button>'; }).join('') + '</div></div>' +
+      '<div class="ix-pcount" id="ix-clcount" aria-live="polite"></div><p class="ix-note ix-pnone" id="ix-clnone2" hidden>No version matches that. Try a shorter word.</p>';
+  }
+  /* search, kinds, notes that are drawn when they open, and an address with a version in it */
+  function clWire(p, E) {
+    var q = p.querySelector('#ix-clq'); if (!q) return;
+    var rows = [].slice.call(p.querySelectorAll('details.ix-cl')), grps = [].slice.call(p.querySelectorAll('details.ix-cg')), me = p.querySelector('.ix-tln.me'), old = p.querySelector('#ix-clold'), chips = [].slice.call(p.querySelectorAll('.ix-fchip')), kind = '', showOld = false;
+    var fill = function (d) { var b = d.querySelector('.ix-cl-b'); if (!b.dataset.done) { b.innerHTML = mdBlocks(E[+d.dataset.i].body); b.dataset.done = '1'; } };
+    rows.forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) fill(d); }); });
+    var filter = function () {
+      var t = q.value.trim().toLowerCase(), n = 0, narrowed = !!(t || kind);
+      var hits = function (e) { return (!t || (e.title + ' ' + e.summary + ' ' + e.body).toLowerCase().indexOf(t) >= 0) && (!kind || clTags(e).indexOf(kind) >= 0); };
+      if (me && me.dataset.i) { me.hidden = narrowed && !hits(E[+me.dataset.i]); if (!me.hidden) n++; }
+      rows.forEach(function (d) { var hit = hits(E[+d.dataset.i]); d.hidden = !hit; if (hit) { n++; if (t && n <= 6) { d.open = true; fill(d); } } });
+      grps.forEach(function (g) { var any = [].some.call(g.querySelectorAll('details.ix-cl'), function (d) { return !d.hidden; }); g.hidden = !any || (!narrowed && !showOld && g.hasAttribute('data-old')); if (narrowed && any) g.open = true; });
+      if (old) old.parentNode.hidden = narrowed || showOld;
+      p.querySelector('#ix-clcount').textContent = narrowed ? n + ' of ' + E.length + ' versions match' : '';
+      p.querySelector('#ix-clnone2').hidden = n > 0;
+    };
+    q.oninput = filter;
+    chips.forEach(function (c) { c.onclick = function () { kind = c.dataset.t; chips.forEach(function (x) { x.classList.toggle('on', x === c); x.setAttribute('aria-pressed', String(x === c)); }); filter(); }; });
+    if (old) old.onclick = function () { showOld = true; filter(); };
+    var want = TABSEL.updates; delete TABSEL.updates;   // (1.86.2) #changelog/1.80.2 opens that version (older series included)
+    if (!/^\d+\.\d+/.test(want || '')) return;
+    var is = function (f) { return rows.filter(function (d) { return f(E[+d.dataset.i].ver); })[0]; };
+    var hit = is(function (v) { return v === want; }) || is(function (v) { return v.indexOf(want) === 0; }); if (!hit) return;
+    showOld = true; filter(); var g = hit.closest('details.ix-cg'); if (g) g.open = true; hit.open = true; fill(hit);
+    setTimeout(function () { hit.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
   }
 
