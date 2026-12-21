@@ -147,6 +147,18 @@ try:
             pg.evaluate("document.documentElement.setAttribute('data-ix-foc', '4')"); pg.focus(inp)
             fr.append(pg.evaluate("(s => { const i = document.querySelector(s[0]), a = getComputedStyle(i), z = getComputedStyle(i.closest(s[1])); return [a.outlineStyle, a.boxShadow, z.outlineStyle]; })", [inp, wrap]))
         check('L14d Focus Ring Double: Tools search, a Tools field with a unit (Loan EMI), Tasks Quick Add and Files search have one ring, on the frame', all(x == ['none', 'none', 'solid'] for x in fr), fr)
+        # (1.86.22) a plain text box gets one line on its own edge for every Focus Ring (Double drew two, Classic none); Double has no dark gap on a button
+        pg.goto(s.base + '/web/cards/'); wait_js(pg, "!!document.querySelector('[data-a=title]')", 20000)
+        pg.evaluate("document.querySelector('[data-a=title]').click()"); wait_js(pg, "!!document.querySelector('dialog[open] #ttl')", 8000)
+        one = {}
+        for f in ('0', '2', '4'):
+            pg.evaluate("document.documentElement.setAttribute('data-ix-foc', '%s')" % f); pg.click('dialog[open] #ttl')
+            one[f] = pg.evaluate("(() => { const a = getComputedStyle(document.activeElement); return [a.outlineStyle, a.outlineOffset, a.boxShadow]; })()")
+        pg.keyboard.press('Tab')
+        gap = pg.evaluate("(() => { const a = getComputedStyle(document.activeElement), t = document.createElement('i'); t.style.color = 'var(--ix-accent)'; document.body.append(t); const c = getComputedStyle(t).color; t.remove(); return [document.activeElement.tagName, a.boxShadow.includes(c)]; })()")
+        pg.keyboard.press('Escape')
+        check('L14e a text box has one Focus Ring line on its edge with Classic, Bold and Double; Double on a button is one band in the accent colour, with no dark gap',
+              all(v == ['solid', '-1px', 'none'] for v in one.values()) and gap[1] is True, (one, gap))
         pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('#ix-sf')", 20000)
         check('L15 a tab that saves at once (Security) has no Save bar', until(lambda: pg.evaluate("document.getElementById('ix-sf').hidden"), 4000))
         # (1.86.0, 1.86.1) Security in three parts, no tabs: each part one box of rows, its status a pill at the end of its heading
