@@ -239,7 +239,8 @@
       if (!panel.hidden && forceOpen) { forceOpen = false; if (!input.value.trim()) panel.hidden = true; return; }
       forceOpen = true; input.focus(); show();
     };
-    input.addEventListener('focus', function () { loadSearchData(); if (input.value.trim()) show(); else { forceOpen = true; show(); } });   // (1.72.0) empty: the recent searches; (1.83.0) and the Quick Actions
+    var quiet = false;   // (1.86.19) set while Escape hands the focus back, so the box does not open the panel again
+    input.addEventListener('focus', function () { if (quiet) return; loadSearchData(); if (input.value.trim()) show(); else { forceOpen = true; show(); } });   // (1.72.0) empty: the recent searches; (1.83.0) and the Quick Actions
     input.addEventListener('input', function () { clearTimeout(t); t = setTimeout(show, 60); });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown') { e.preventDefault(); mark(idx + 1); }
@@ -248,6 +249,8 @@
       else if (e.key === 'Escape') { if (input.value) { input.value = ''; show(); } else { forceOpen = false; panel.hidden = true; input.blur(); onPick && onPick(true); } }
     });
     panel.addEventListener('mousedown', function (e) { if (!e.target.closest('select,input,label')) e.preventDefault(); });
+    /* (1.86.19) Escape inside the open panel (its filters, its Any Tab list) closes it and puts you back in the search box */
+    panel.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || panel.hidden) return; e.preventDefault(); e.stopPropagation(); forceOpen = false; panel.hidden = true; quiet = true; input.focus(); quiet = false; });
     panel.addEventListener('change', function (e) { var f = e.target.getAttribute && e.target.getAttribute('data-sf'); if (!f) return; if (f === 'tab') { SF.tab = e.target.value; saveSF(); show(); } });
     panel.addEventListener('click', function (e) {
       var s = e.target.closest('[data-sf]');

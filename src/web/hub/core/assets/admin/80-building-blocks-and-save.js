@@ -33,6 +33,10 @@
       var set = function (on) { x.hidden = !on; bt.setAttribute('aria-expanded', String(on)); bt.textContent = on ? (bt.dataset.xc || 'Cancel') : lab; bt.classList.toggle('pri', pri && !on); open[bt.dataset.xo] = on; };
       set(!!open[bt.dataset.xo]);
       bt.onclick = function () { set(x.hidden); if (!x.hidden) { var f = x.querySelector('input:not([type=checkbox]),button'); if (f) f.focus(); } };
+      /* (1.86.19) keyboard: Escape closes the form that opened in place and puts you back on its button; a button that only says
+         Show or Change also says which row it is for, for screen readers */
+      x.onkeydown = bt.onkeydown = function (e) { if (e.key !== 'Escape' || x.hidden) return; e.preventDefault(); e.stopPropagation(); set(false); bt.focus(); };
+      var tt = row.querySelector('.ix-rc-t>b') || row.querySelector('.ix-rc-t'); if (tt && /^(Show|Change|Manage|Open|Set Up)$/.test(lab.trim())) bt.setAttribute('aria-label', lab.trim() + ': ' + tt.textContent.trim());
     });
   }
   function ecField(id, label, type, auto, hint, wrapId, extra) {

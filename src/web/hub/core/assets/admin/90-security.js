@@ -170,6 +170,7 @@
       bindSeg(b, function (k, v) { st.want = v === secondState() ? null : v; drawSecond(); });
       var pn = b.querySelector('#ix-ssp'), go2 = function () { var g = pn.querySelector('#ix-apgo'); if (g) g.onclick = function (e) { e.preventDefault(); go('telegram'); }; };
       var cancel = '<button type="button" class="ix-btn" id="ix-ssx">Cancel</button>';
+      pn.onkeydown = function (e) { if (e.key !== 'Escape') return; var x = pn.querySelector('#ix-ssx'); if (!x) return; e.preventDefault(); e.stopPropagation(); st.want = null; drawSecond(); var w = body('ss') && body('ss').querySelector('[data-seg=ss] [aria-pressed=true]'); if (w) w.focus(); };   // (1.86.19) Escape cancels a Second Step change
       pn.onclick = function (e) { var t = e.target;   // Cancel and Done for the whole panel (the app's steps draw Cancel again)
         if (t.id === 'ix-ssx') { st.want = null; drawSecond(); } else if (t.id === 'ix-ssdone') after(); };
       var after = function () { st.want = null; return api('approval').then(function (n) { st.ap = n && n.ok ? n : st.ap; overview(); drawSecond(); drawDevices(); }); };

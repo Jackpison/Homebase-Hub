@@ -158,7 +158,7 @@
     }
     draft = JSON.parse(JSON.stringify(S)); colorMode = '';
     var gl = null;
-    host.innerHTML = '<aside class="ix-snav" aria-label="Settings Sections"><div class="ix-snh">Settings</div><div class="ix-ssearch"><input type="search" id="ix-ss" placeholder="Search Settings" aria-label="Search settings" autocomplete="off" spellcheck="false"><div class="ix-sres" id="ix-sres" hidden></div></div>' + SECTIONS.map(function (x) {
+    host.innerHTML = '<aside class="ix-snav" aria-label="Settings Sections"><div class="ix-snh">Settings</div><div class="ix-ssearch"><input type="search" id="ix-ss" placeholder="Search Settings" aria-label="Search settings" autocomplete="off" spellcheck="false"><div class="ix-sres" id="ix-ssr" hidden></div></div>' + SECTIONS.map(function (x) {
         var head = x[5] !== gl ? (gl = x[5], x[5] ? '<div class="ix-sgl">' + x[5].replace(/ Setting$/, '') + '</div>' : '') : '';
         var t = SEC_TILE[x[0]];
         return head + '<button type="button" data-sec="' + x[0] + '" style="--c:' + (t ? t[0] : '#71717a') + '"><i class="ix-sti">' + (t ? tileSvg(t[1]) : svg(x[2])) + '</i><span>' + x[1] + '</span><em class="ix-sp" data-pill="' + x[0] + '"></em></button>'; }).join('') +
@@ -210,7 +210,7 @@
     ['Changelog', 'changelog', 'changelog versions history what changed new version map'], ['Good to Know', 'features', 'notes how updating works']
   ];
   function bindSearch(host) {
-    var q = host.querySelector('#ix-ss'), box = host.querySelector('#ix-sres'); if (!q) return;
+    var q = host.querySelector('#ix-ss'), box = host.querySelector('#ix-ssr'); if (!q) return;
     var shown = [];
     function draw() {
       var terms = q.value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -374,7 +374,14 @@
     p.querySelectorAll('[data-seg]').forEach(function (g) {
       g.querySelectorAll('button').forEach(function (b) { b.onclick = function () {
         g.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-        cb(g.dataset.seg, b.dataset.v); }; });
+        var had = document.activeElement === b, k = g.dataset.seg, v = b.dataset.v;
+        cb(k, v);
+        /* (1.86.19) a choice that redraws its part (Second Step) kept no focus: the keyboard landed at the top of the page. Put it back on the same choice. */
+        if (had && !b.isConnected) { var n = p.querySelector('[data-seg="' + k + '"] [data-v="' + v + '"]'); if (n) n.focus(); } }; });
+      g.onkeydown = function (e) {   // (1.86.19) Left and Right move between the choices, as in any group of options
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        var bs = [].slice.call(g.querySelectorAll('button:not(:disabled)')), i = bs.indexOf(document.activeElement); if (i < 0) return;
+        e.preventDefault(); bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length].focus(); };
     });
   }
   function preview() { K.previewWith(draft); }
