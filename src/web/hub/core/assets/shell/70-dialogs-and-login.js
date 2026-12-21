@@ -103,7 +103,7 @@
   function setupForm() {
     var nm = S.siteName && S.siteName !== 'My Site' ? S.siteName : guessName(S.host || '');
     openDlg('<div class="ix-ico">' + svg(ICON.key) + '</div><h2>Welcome!</h2><div id="ix-setst"></div>' +
-      '<p class="ix-note">One password unlocks editing on every page. You can open this box any time from the key icon.</p>');
+      '<p class="ix-note">One password unlocks editing on every page. Later closes this box. It opens again from the key in the bar, or the gear on Home.</p>');
     var val = function (id) { var e = document.getElementById(id); return e ? e.value : ''; }, wantLock = false;
     stepper($('#ix-setst'), { kind: 'numbers', linear: true, complete: 'Create My Site', skip: function () { closeDlg(); }, skipText: 'Later',
       steps: [

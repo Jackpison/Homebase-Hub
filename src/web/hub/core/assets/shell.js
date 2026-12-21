@@ -544,7 +544,7 @@
     arm(bad ? 7000 : act ? (act.ms || 8000) : 4500);
   }
   function remember(st) {
-    var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'glass', 'glassFx', 'ui', 'barHide', 'barRound', 'editBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'tz'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
+    var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'glass', 'glassFx', 'ui', 'barHide', 'barRound', 'editBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'backupFrom', 'tz'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
     keep.adm = !!st.admin;   // only a hint so the bar draws the right icons straight away; the server decides what is allowed
     ls.set('hub-state', JSON.stringify(keep));
   }
@@ -1232,10 +1232,12 @@
   function cornerButton() {
     var c = APP === 'home' && document.querySelector('.corner'), b = c && c.querySelector('[data-ix="corner"]');
     if (!c || H.hasAttribute('data-ix-bar')) { if (b) b.remove(); return; }
-    if (b) return;
-    b = document.createElement('button'); b.type = 'button'; b.className = 'chip round'; b.setAttribute('data-ix', 'corner');
-    b.setAttribute('aria-label', 'Menu'); b.title = 'Menu'; b.innerHTML = svg(ICON.gear);
-    c.appendChild(b);
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-ix', 'corner'); c.appendChild(b); }
+    /* (1.86.19) a site with no password yet says so on the gear, so a new owner sees where to start; afterwards it is the plain gear */
+    var set = !!S.setup; if (b.dataset.setup === String(set)) return;
+    b.dataset.setup = String(set); b.className = set ? 'chip ix-setup' : 'chip round';
+    b.setAttribute('aria-label', set ? 'Set Up Your Site' : 'Menu'); b.title = set ? 'Set Up Your Site' : 'Menu';
+    b.innerHTML = svg(ICON.gear) + (set ? '<span>Set Up Your Site</span>' : '');
   }
   function cornerMenu(b) {
     if (S.admin === undefined) return whenKnown(function () { if (S.admin !== undefined) cornerMenu(b); });
@@ -1252,7 +1254,7 @@
   /* The Backup icon is green, and red while a backup is due (Backup > Remind me every). Clicking it turns it green again
      for a day; exporting a full backup starts the countdown over. */
   function backupDue() {
-    var every = +S.backupEvery || 0, last = +S.backupLast || 0;
+    var every = +S.backupEvery || 0, last = Math.max(+S.backupFrom || 0, +S.backupLast || 0);   // (1.86.19) backupFrom: the last backup, or the day the site was made
     if (!S.admin && !S.adm || every <= 0) return false;
     if (last && (Date.now() / 1000 - last) / 86400 < every) return false;
     var ack = +(ls.get('hub-bk-ack') || 0);
@@ -1263,7 +1265,6 @@
   function backupReminder() {
     if (!S.admin || !backupDue() || APP === 'settings') return;   // same rule as the red icon; (1.61.6) not on Settings, whose menu already says when Backup is due
     var days = Math.floor((Date.now() / 1000 - (S.backupLast || 0)) / 86400);
-    if (S.backupLast && days < S.backupEvery) return;
     try { if (sessionStorage.getItem('hub-bk-told')) return; sessionStorage.setItem('hub-bk-told', '1'); } catch (e) {}
     toast(S.backupLast ? 'Backup reminder: your last backup was ' + days + ' days ago. Use the Backup icon.' : 'Backup reminder: no backup yet. Use the Backup icon.');
   }
@@ -2102,7 +2103,7 @@
   function setupForm() {
     var nm = S.siteName && S.siteName !== 'My Site' ? S.siteName : guessName(S.host || '');
     openDlg('<div class="ix-ico">' + svg(ICON.key) + '</div><h2>Welcome!</h2><div id="ix-setst"></div>' +
-      '<p class="ix-note">One password unlocks editing on every page. You can open this box any time from the key icon.</p>');
+      '<p class="ix-note">One password unlocks editing on every page. Later closes this box. It opens again from the key in the bar, or the gear on Home.</p>');
     var val = function (id) { var e = document.getElementById(id); return e ? e.value : ''; }, wantLock = false;
     stepper($('#ix-setst'), { kind: 'numbers', linear: true, complete: 'Create My Site', skip: function () { closeDlg(); }, skipText: 'Later',
       steps: [
@@ -2814,10 +2815,11 @@
     /* (1.65.1) A page that needs the login (Settings when logged out): a card with the site's logo, a line and the Log In button, on a
        faint dot grid. One copy for every such page, styled by shell.css, so it never falls back to the browser's own grey button. */
     gate: function (host, title, text) {   // built from elements (textContent), so nothing is read as HTML
+      if (S.setup) { title = 'Set Up Your Site'; text = 'This site has no password yet. Set one to start editing.'; }   // (1.86.19) a new site has nothing to log in with
       var el = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
       var wrap = el('div', 'ix-gate'), card = el('div', 'ix-gcard'), img = el('img', 'ix-llogo'), btn = el('button', 'ix-btn pri ix-wide');
       img.alt = ''; img.src = S.logo ? ROOT + S.logo : CORE + 'assets/brand/logo-192.png';
-      btn.type = 'button'; btn.id = 'ix-glg'; var NS = 'http://www.w3.org/2000/svg', ic = document.createElementNS(NS, 'svg'), pa = document.createElementNS(NS, 'path'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true'); pa.setAttribute('d', ICON.key); ic.appendChild(pa); btn.appendChild(ic); btn.appendChild(document.createTextNode(' Log In'));
+      btn.type = 'button'; btn.id = 'ix-glg'; var NS = 'http://www.w3.org/2000/svg', ic = document.createElementNS(NS, 'svg'), pa = document.createElementNS(NS, 'path'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true'); pa.setAttribute('d', ICON.key); ic.appendChild(pa); btn.appendChild(ic); btn.appendChild(document.createTextNode(S.setup ? ' Set Up Your Site' : ' Log In'));
       btn.onclick = function () { login().then(function () { location.reload(); }, function () {}); };
       card.append(img, el('h1', '', title), el('p', '', text), btn); wrap.appendChild(card);
       host.replaceChildren(wrap);

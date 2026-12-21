@@ -310,7 +310,7 @@ function bk_import(array $parts, array $pick, string $mode = 'replace'): array {
         $done[] = 'Home';
     }
     if (!empty($pick['settings']) && isset($parts['settings']) && is_array($parts['settings'])) {
-        $s = $parts['settings']; $s['backupLast'] = hub_settings()['backupLast']; $s['logo'] = hub_settings()['logo'];
+        $s = $parts['settings']; $s['backupLast'] = hub_settings()['backupLast']; $s['siteMade'] = hub_settings()['siteMade']; $s['logo'] = hub_settings()['logo'];
         if (!empty($s['logoData']) && preg_match('/^([A-Za-z0-9+\/=]+);(png|jpg|webp|gif|ico)$/', (string)$s['logoData'], $m) && ($bin = base64_decode($m[1], true)) !== false && strlen($bin) < 400000 && bk_is_image($bin)) {
             @mkdir(HUB_MEDIA . '/brand', 0755, true);
             $logo = HUB_LAYOUT_HERE['media'] . '/brand/logo-' . dechex(time()) . bin2hex(random_bytes(2)) . '.' . $m[2];

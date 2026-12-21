@@ -208,7 +208,7 @@ case 'setup':
     hub_rate_clear();
     hub_setup_done();
     $nm = trim(strip_tags((string)($b['siteName'] ?? '')));
-    hub_settings_update(function ($s) use ($nm, $b) { if ($nm !== '') $s['siteName'] = $nm; return hub_new_site_look(hub_setup_defaults($s, $b)); });   // writes settings.php and Tools' config.json right away
+    hub_settings_update(function ($s) use ($nm, $b) { if ($nm !== '') $s['siteName'] = $nm; $s['siteMade'] = time(); return hub_new_site_look(hub_setup_defaults($s, $b)); });   // writes settings.php and Tools' config.json right away
     hub_start_session($a);
     hub_json(200, ['ok' => true]);
 
@@ -406,7 +406,7 @@ case 'settings':
     $in = body(2)['settings'] ?? null;
     if (!is_array($in)) hub_json(400, ['ok' => false, 'error' => 'Nothing to save.']);
     // only what Settings edits; the backup date and logo always come from the file as it is now
-    unset($in['backupLast'], $in['logo']);
+    unset($in['backupLast'], $in['siteMade'], $in['logo']);
     $changed = [];
     $s = hub_settings_update(function ($cur) use ($in, &$changed) {
         $changed = [];

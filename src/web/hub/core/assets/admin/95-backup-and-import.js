@@ -258,7 +258,7 @@
       var j = r[0], n = r[1] || {}, enc = r[2] || {}, cl = r[3] || {};
       if (!j.ok) { p.innerHTML = '<p class="ix-err">' + esc(j.error) + '</p>'; return; }
       var parts = j.parts, last = +S.backupLast || 0, every = +S.backupEvery || 0;
-      var due = every > 0 && (!last || (Date.now() / 1000 - last) / 86400 >= every);
+      var due = every > 0 && (Date.now() / 1000 - Math.max(+S.backupFrom || 0, last)) / 86400 >= every;   // (1.86.19) a new site counts from the day it was made
       var tgOn = !!(n.ok && n.hasToken && n.chat);
       var newest = j.versions.length ? j.versions.reduce(function (a, v) { return v.time > a ? v.time : a; }, 0) : 0;
       p.innerHTML =

@@ -92,6 +92,7 @@ function hub_settings_default(): array {
         'backupEvery' => 7,         // days between backup reminders, 0 = off
         'tz'          => 'Asia/Kolkata',   // the site's time zone (India Standard Time by default): today, due times, reminders
         'backupLast'  => 0,
+        'siteMade'    => 0,         // (1.86.19) when the password was first set: the first backup reminder counts from here, not from 1970
         'tools'    => ['title' => 'TOOLS', 'emoji' => '', 'logo' => '', 'favicon' => ''],
         'off'      => [],           // (1.79.0) features turned off for real (not only hidden): any of HUB_FEATURES
         'pages'    => [],           // the bar's tabs: [{id, name, hide}] in the order shown (empty = default names and order)
@@ -154,6 +155,7 @@ function hub_clean_settings(array $in): array {
     $tz = (string)($in['tz'] ?? 'Asia/Kolkata');
     $o['tz'] = hub_tz_ok($tz) ? $tz : 'Asia/Kolkata';
     $o['backupLast']  = max(0, (int)($in['backupLast'] ?? 0));
+    $o['siteMade']    = max(0, (int)($in['siteMade'] ?? 0));
     $t = is_array($in['tools'] ?? null) ? $in['tools'] : [];
     $img = function ($v) { return is_string($v) && ($v === '' || (strlen($v) < 700000 && preg_match('#^data:image/(png|jpeg|webp|gif|x-icon|vnd\.microsoft\.icon);base64,[A-Za-z0-9+/=]+$#', $v))) ? $v : ''; };
     $o['pages'] = hub_clean_pages($in['pages'] ?? []);
@@ -273,6 +275,7 @@ function hub_public_state(): array {
         $o['recoveryLeft'] = count($a['recovery'] ?? []);
         $o['backupEvery'] = $s['backupEvery'];
         $o['backupLast'] = $s['backupLast'];
+        $o['backupFrom'] = hub_backup_from($s);
         $o['dataOutside'] = hub_data_outside();
         $o['tools'] = $s['tools'];
         $o['myPresets'] = $s['myPresets'];
@@ -297,6 +300,11 @@ function hub_new_site_look(array $s): array {
 }
 /* A brand-new site starts with the time zone of the browser that set it up and the theme that follows the device; the setup
    dialog sends both. Existing sites keep what they have: the fallbacks in hub_settings() ('dark', 'Asia/Kolkata') stay as they were. */
+/** (1.86.19) The time a backup reminder counts from: the last full backup, or else the day the site was made. A site from before
+ *  1.86.19 has no siteMade, so it counts from 0 and is due as it was before. */
+function hub_backup_from(array $s): int { return (int)($s['backupLast'] ?? 0) ?: (int)($s['siteMade'] ?? 0); }
+/** Is a backup due? Only when reminders are on and the time since hub_backup_from() has reached their number of days. */
+function hub_backup_due(array $s, int $now): bool { $every = (int)($s['backupEvery'] ?? 0); return $every > 0 && $now - hub_backup_from($s) >= $every * 86400; }
 function hub_setup_defaults(array $s, array $b): array {
     $tz = (string)($b['tz'] ?? '');
     if ($tz !== '' && hub_tz_ok($tz)) $s['tz'] = $tz;

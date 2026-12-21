@@ -201,10 +201,12 @@
   function cornerButton() {
     var c = APP === 'home' && document.querySelector('.corner'), b = c && c.querySelector('[data-ix="corner"]');
     if (!c || H.hasAttribute('data-ix-bar')) { if (b) b.remove(); return; }
-    if (b) return;
-    b = document.createElement('button'); b.type = 'button'; b.className = 'chip round'; b.setAttribute('data-ix', 'corner');
-    b.setAttribute('aria-label', 'Menu'); b.title = 'Menu'; b.innerHTML = svg(ICON.gear);
-    c.appendChild(b);
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-ix', 'corner'); c.appendChild(b); }
+    /* (1.86.19) a site with no password yet says so on the gear, so a new owner sees where to start; afterwards it is the plain gear */
+    var set = !!S.setup; if (b.dataset.setup === String(set)) return;
+    b.dataset.setup = String(set); b.className = set ? 'chip ix-setup' : 'chip round';
+    b.setAttribute('aria-label', set ? 'Set Up Your Site' : 'Menu'); b.title = set ? 'Set Up Your Site' : 'Menu';
+    b.innerHTML = svg(ICON.gear) + (set ? '<span>Set Up Your Site</span>' : '');
   }
   function cornerMenu(b) {
     if (S.admin === undefined) return whenKnown(function () { if (S.admin !== undefined) cornerMenu(b); });
@@ -221,7 +223,7 @@
   /* The Backup icon is green, and red while a backup is due (Backup > Remind me every). Clicking it turns it green again
      for a day; exporting a full backup starts the countdown over. */
   function backupDue() {
-    var every = +S.backupEvery || 0, last = +S.backupLast || 0;
+    var every = +S.backupEvery || 0, last = Math.max(+S.backupFrom || 0, +S.backupLast || 0);   // (1.86.19) backupFrom: the last backup, or the day the site was made
     if (!S.admin && !S.adm || every <= 0) return false;
     if (last && (Date.now() / 1000 - last) / 86400 < every) return false;
     var ack = +(ls.get('hub-bk-ack') || 0);
@@ -232,7 +234,6 @@
   function backupReminder() {
     if (!S.admin || !backupDue() || APP === 'settings') return;   // same rule as the red icon; (1.61.6) not on Settings, whose menu already says when Backup is due
     var days = Math.floor((Date.now() / 1000 - (S.backupLast || 0)) / 86400);
-    if (S.backupLast && days < S.backupEvery) return;
     try { if (sessionStorage.getItem('hub-bk-told')) return; sessionStorage.setItem('hub-bk-told', '1'); } catch (e) {}
     toast(S.backupLast ? 'Backup reminder: your last backup was ' + days + ' days ago. Use the Backup icon.' : 'Backup reminder: no backup yet. Use the Backup icon.');
   }

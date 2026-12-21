@@ -5,7 +5,7 @@ swipe in Tasks (touch), the count-up numbers in Cards, and the Presets screen wi
 1.65.1: the logged-out Settings card, the login window, search results at full width, Keyboard Shortcuts in search and in Settings > General,
 the What's New light, Erase Everything, the hover glow and the edit bar. 1.67.0: the bar's colour tiles, line, search border and tray.
     python3 tests/browser/polish_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8979)"""
-import json, os, re, subprocess, sys
+import json, os, re, subprocess, sys, time
 from urllib.parse import urlparse
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import SEED, Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_set_passphrase, page_errors
@@ -727,6 +727,12 @@ try:
         ns = Site(ZIP, 8974, setup=False)
         try:
             np_ = b.new_context(viewport={'width': 1280, 'height': 860}).new_page(); page_errors(np_, errs)
+            # (1.86.19) before the password exists: Home's gear says Set Up Your Site, and Settings offers that instead of a Log In with nothing to log in with
+            np_.goto(ns.base + '/'); wait_js(np_, "!!document.querySelector('[data-ix=corner][data-setup=true]')", 20000)
+            f1 = np_.evaluate("(() => { const b = document.querySelector('[data-ix=corner]'); return [b.textContent.trim(), b.getAttribute('aria-label')]; })()")
+            np_.goto(ns.base + '/web/settings/'); wait_js(np_, "!!document.getElementById('ix-glg')", 20000)
+            f2 = np_.evaluate("[document.querySelector('.ix-gcard h1').textContent, document.getElementById('ix-glg').textContent.trim()]")
+            check('P69a a site with no password yet: Home\'s gear and the Settings page both say Set Up Your Site (1.86.19)', f1 == ['Set Up Your Site', 'Set Up Your Site'] and f2 == ['Set Up Your Site', 'Set Up Your Site'], (f1, f2))
             np_.goto(ns.base + '/web/links/'); wait_js(np_, "!!(window.HUB && HUB.login)", 20000)
             np_.evaluate("() => { HUB.login(); }"); wait_js(np_, "!!document.querySelector('#ix-setst .ix-st-next')", 20000)   # a new site: Log In opens the setup
             code = re.search(r'([A-Z0-9]{4}(?:-[A-Z0-9]{4})+|[A-Z0-9]{8,})', open(ns.dir + '/site-data/core/SETUP-CODE.php').read().split('?>')[-1]).group(1)
@@ -739,6 +745,9 @@ try:
             until(lambda: ns.get('state').get('setup') is False, 15000); np_.wait_for_load_state(); np_.wait_for_timeout(1500)
             landed = 'security/data-protection' if until(lambda: '/web/settings/' in np_.url and np_.evaluate("!!document.querySelector('#ix-encst')"), 20000) else np_.url   # (1.79.0) the box "Lock my private data next" is ticked: Settings opens at the passphrase steps
             due = np_.evaluate("localStorage.getItem('hl-tour-due')")
+            made = ns.php("$s = hub_settings(); echo json_encode([$s['siteMade'], $s['backupLast']]);"); bk = np_.evaluate("(() => { const b = document.querySelector('#ix-bar [data-ix=backup]'); return b ? b.classList.contains('due') : null; })()")
+            made = json.loads(made or '[0, -1]')
+            check('P69b a site made a moment ago is not told a backup is due: it counts from the day the site was made (1.86.19)', made[1] == 0 and abs(made[0] - time.time()) < 120 and bk is False, (made, bk))
             np_.goto(ns.base + '/web/home/'); wait_js(np_, "!!document.querySelector('#hlTour .ix-st-dots')", 15000)
             t1 = np_.evaluate("[document.querySelectorAll('#hlTour .ix-st-dots button').length, !!document.querySelector('.hl-spot')]")
             np_.click('#hlTour .ix-st-skip'); np_.wait_for_timeout(300)

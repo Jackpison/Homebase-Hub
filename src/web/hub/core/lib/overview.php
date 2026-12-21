@@ -47,7 +47,7 @@ function hub_overview(): array {
     if ($tg['ready'] && $tg['cronLast'] && $now - $tg['cronLast'] > 1800) $alerts[] = ['level' => 'warn', 'go' => 'telegram', 'text' => 'Telegram\'s schedule (the cron job) has not run for ' . max(1, (int)round(($now - $tg['cronLast']) / 3600)) . ' hours, so no messages go out.'];
     if ($tg['bkError'] !== '') $alerts[] = ['level' => 'warn', 'go' => 'telegram', 'text' => 'The last backup to Telegram failed: ' . $tg['bkError']];
     $last = (int)$s['backupLast']; $every = (int)$s['backupEvery'];
-    if ($every > 0 && (!$last || ($now - $last) / 86400 >= $every)) $alerts[] = ['level' => 'info', 'go' => 'backup', 'text' => $last ? 'A backup is due (your last full one was ' . (int)round(($now - $last) / 86400) . ' days ago).' : 'You have not made a full backup yet.'];
+    if (hub_backup_due($s, $now)) $alerts[] = ['level' => 'info', 'go' => 'backup', 'text' => $last ? 'A backup is due (your last full one was ' . (int)round(($now - $last) / 86400) . ' days ago).' : 'You have not made a full backup yet.'];
     $f = $up['files'] ?? null;
     if ($f && ($f['extra'] > 0 || $f['changed'] > 0)) $alerts[] = ['level' => $f['extra'] > 0 ? 'warn' : 'info', 'go' => 'files', 'text' => ($f['extra'] > 0 ? $f['extra'] . ' file' . ($f['extra'] > 1 ? 's are' : ' is') . ' not part of this version of the site. ' : '') . ($f['changed'] > 0 ? $f['changed'] . ' file' . ($f['changed'] > 1 ? 's were' : ' was') . ' changed by hand.' : '')];
     if (!empty($up['staged'])) $alerts[] = ['level' => 'info', 'go' => 'updates', 'text' => 'An update (' . $up['staged']['version'] . ') is checked and waiting for you to apply it.'];

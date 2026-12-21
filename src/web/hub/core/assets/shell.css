@@ -1464,3 +1464,6 @@ html[data-ix-ico="6"][data-theme="dark"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="
 #ix-page .ix-eg-ic{display:inline-flex;gap:8px}
 #ix-page .ix-eg-ic .ix-rt{width:30px;height:30px;min-width:30px;flex:0 0 30px}
 #ix-page .ix-eg-ic .ix-rt svg{width:16px;height:16px}
+.corner .chip.ix-setup{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:8px;padding:0 16px 0 12px;background:var(--ix-accent,#ffc21a);color:#111;border-color:transparent;text-shadow:none}
+.corner .chip.ix-setup svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.corner .chip.round{flex:none}
