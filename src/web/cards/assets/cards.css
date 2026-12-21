@@ -211,3 +211,6 @@ dialog p{color:var(--mute);margin:0 0 6px}
 
 /* (1.80.7) light mode: the holder dots are bright like in dark mode (--tl:26% is for text, which needs the dark shade; a dot does not) */
 :root[data-theme="light"] .dot{--tl:52%}
+
+/* (1.86.21) the first card button is the accent colour, like the first button on the other empty pages */
+#firstcard{background:var(--ix-accent,#ffd45c);border-color:var(--ix-accent,#ffd45c);color:var(--ix-ink,#111)}

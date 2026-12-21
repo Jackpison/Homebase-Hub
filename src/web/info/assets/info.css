@@ -297,3 +297,10 @@ body.editing .tabi:not(.on) .tab:not(.add){padding-right:0}
 #bxdlg .bxhcctl button{white-space:nowrap}
 #bxdlg .bxhcctl{flex:none;flex-wrap:wrap;justify-content:flex-end}
 @media (max-width:480px){#bxdlg .ix-srow>.bxhcctl,#bxdlg .ix-rcw>.bxhcctl,#bxdlg .ix-rcw>:where(.ix-rc-a)>.bxhcctl{flex:1 0 100%;justify-content:flex-start}}
+
+/* (1.86.21) an empty box: Add Notes under Nothing here yet, and a way in from another app under an empty tab */
+.info .addnote{display:flex;margin-top:10px;background:var(--ix-accent,#ffd45c);color:var(--ix-ink,#111);border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.info .addnote:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.firstimp{margin:14px 2px 0;color:var(--mute);font-size:14px}
+.firstimp a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.panels:has(+ .firstimp:not([hidden])){flex:0 0 auto}

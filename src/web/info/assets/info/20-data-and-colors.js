@@ -139,6 +139,7 @@ function syncDom(){
 // Renders the open tab's boxes right away and the other tabs' boxes when the browser is idle.
 let idleJob=0;
 function renderSoon(){
+  {const fi=$("firstimp");if(fi)fi.hidden=!(authed&&TABS.length>0&&TABS.every(t=>!t.enc&&t.boxes.every(b=>!b.bad&&!b.notes.trim())))}   // (1.86.21) a new site's Info: where notes from another app come in
   const now=TABS.find(t=>t.id===active);if(now)now.boxes.forEach(renderBox);
   const rest=TABS.filter(t=>t!==now).flatMap(t=>t.boxes);
   /** @type {any} */
@@ -155,6 +156,8 @@ $("panels").addEventListener("click",e=>{
   const cc=/** @type {any} */ (e.target).closest(".cbc");
   if(cc){copyText(cc.previousElementSibling.textContent).then(ok=>{cc.textContent=ok?"Copied":"Copy failed";cc.classList.toggle("ok",ok);
     setTimeout(()=>{cc.textContent="Copy";cc.classList.remove("ok")},1500)});return}
+  const an=/** @type {any} */ (e.target).closest("[data-addnote]");
+  if(an){const b=findBox(an.closest(".box").dataset.key);if(b&&!busy.has(b.key)){if(!EDIT)setEdit(true);guard(()=>openEditor(b))}return}
   const ab=/** @type {any} */ (e.target).closest("[data-addbox]");if(ab){addBox(TABS.find(t=>t.id===ab.closest(".boxes").dataset.tab));return}
   const btn=/** @type {any} */ (e.target).closest("[data-r]");if(!btn)return;
   const b=findBox(btn.closest(".box").dataset.key);if(!b)return;

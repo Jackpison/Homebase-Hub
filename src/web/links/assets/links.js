@@ -950,7 +950,9 @@ function draw() {
   if (!q && !cur.categories.length) grid.append(h('div', { class: 'nores first' },
     h('b', {}, S.editing ? 'This tab has no categories yet' : 'This tab is empty'),
     h('span', {}, S.editing ? 'Add one to any column below.' : 'Add a category, then your first links.'),
-    S.auth && !S.editing ? h('button', { class: 'btn primary', type: 'button', onclick: () => { const t = /** @type {HTMLElement} */ (document.querySelector('[data-hub=toggle]')); if (t) t.click(); } }, 'Add Your First Links') : null));
+    S.auth && !S.editing ? h('div', { class: 'firstbtns' },
+      h('button', { class: 'btn primary', type: 'button', onclick: () => { const t = /** @type {HTMLElement} */ (document.querySelector('[data-hub=toggle]')); if (t) t.click(); } }, 'Add Your First Links'),
+      h('button', { class: 'btn', type: 'button', onclick: () => { const t = document.getElementById('importBmBtn'); if (t) t.click(); } }, 'Import From Your Browser')) : null));   // (1.86.21) or bring the browser's bookmarks in
   const most = !q && !cur.encrypted ? mostUsed() : null; if (most) grid.append(most);
   grid.append(board);
 }

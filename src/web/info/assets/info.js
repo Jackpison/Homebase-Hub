@@ -284,6 +284,7 @@ function syncDom(){
 // Renders the open tab's boxes right away and the other tabs' boxes when the browser is idle.
 let idleJob=0;
 function renderSoon(){
+  {const fi=$("firstimp");if(fi)fi.hidden=!(authed&&TABS.length>0&&TABS.every(t=>!t.enc&&t.boxes.every(b=>!b.bad&&!b.notes.trim())))}   // (1.86.21) a new site's Info: where notes from another app come in
   const now=TABS.find(t=>t.id===active);if(now)now.boxes.forEach(renderBox);
   const rest=TABS.filter(t=>t!==now).flatMap(t=>t.boxes);
   /** @type {any} */
@@ -300,6 +301,8 @@ $("panels").addEventListener("click",e=>{
   const cc=/** @type {any} */ (e.target).closest(".cbc");
   if(cc){copyText(cc.previousElementSibling.textContent).then(ok=>{cc.textContent=ok?"Copied":"Copy failed";cc.classList.toggle("ok",ok);
     setTimeout(()=>{cc.textContent="Copy";cc.classList.remove("ok")},1500)});return}
+  const an=/** @type {any} */ (e.target).closest("[data-addnote]");
+  if(an){const b=findBox(an.closest(".box").dataset.key);if(b&&!busy.has(b.key)){if(!EDIT)setEdit(true);guard(()=>openEditor(b))}return}
   const ab=/** @type {any} */ (e.target).closest("[data-addbox]");if(ab){addBox(TABS.find(t=>t.id===ab.closest(".boxes").dataset.tab));return}
   const btn=/** @type {any} */ (e.target).closest("[data-r]");if(!btn)return;
   const b=findBox(btn.closest(".box").dataset.key);if(!b)return;
@@ -523,7 +526,7 @@ function renderBox(b){
   e.title.textContent=b.title;
   {const n=b.title||"Untitled";e.copy.setAttribute("aria-label","Copy "+n);e.edit.setAttribute("aria-label","Edit "+n);e.cfg.setAttribute("aria-label","Box Settings: "+n)}   // (1.86.20) a screen reader hears which box, not "Edit" six times
   e.info.innerHTML=b.bad?'<span class="bad">This box couldn\'t be decrypted. Lock and unlock again, or check the passphrase.</span>'
-    :b.notes.trim()?rich(b.notes):'<span class="empty">Nothing here yet.</span>';
+    :b.notes.trim()?rich(b.notes):'<span class="empty">Nothing here yet.</span>'+(authed?'<button type="button" class="addnote" data-addnote>Add Notes</button>':'');   // (1.86.21) an empty box says how to fill it
   e.info.classList.toggle("can-tick",canTick());
   if(HL&&b.notes.trim())markText(e.info,HL);
   e.meta.textContent=busy.has(b.key)?"Saving…":whenShort(b.saved);e.meta.title=b.saved?"Updated "+when(b.saved):"";
@@ -564,13 +567,14 @@ async function fetchData(){
 }
 // Takes server data in: replaces the page if nothing is being edited, otherwise merges it in around open editors.
 function takeData(j){
-  server=true;locked=!!j.locked;authed=!!j.auth;
+  const was=authed;server=true;locked=!!j.locked;authed=!!j.auth;
   const ih=(j.page&&j.page.iconHash)||"";
   if(sig(j)!==sig({tabs:plainTabs(),rev:REV,page:PAGE,timer:TIMER,closed:CLOSED})){
     if(openEdits()&&!j.closed&&!CLOSED){mergeTabs(j);PAGE=normPage(j.page);TIMER=normTimer(j.timer);renderPage();applyColors(PAGE.colors);}
     else applyData(j);
   }
   PAGE.iconHash=ih;keepLocal();renderAuth();
+  if(was!==authed)renderSoon();   // (1.86.21) logged in or out with the same data: the boxes still redraw (Add Notes shows only to you)
   autoUnlock();
 }
 // (1.72.0) the site search finds boxes in locked tabs too, while they are unlocked on this page (read from memory, never stored)
