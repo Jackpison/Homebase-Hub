@@ -89,26 +89,14 @@
       [].forEach.call(box.querySelectorAll('[data-go],[data-gl]'), function (b) { b.onclick = function () { go(b.dataset.go || b.dataset.gl); }; });
     }, function () { if (box.isConnected) box.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
   }
-  /* (1.87.1) General: Your Site with a preview beside it (the bar, the browser tab and the clock at your site, live as you type),
-     then the site at a glance and a few shortcuts. Same frame as Appearance. */
-  function gnLogo(cls) { return '<span class="' + cls + '">' + (S.logo ? '<img src="' + esc(ROOT + S.logo) + '" alt="">' : '<span>' + esc(((draft.siteName || S.siteName || 'M').trim().charAt(0) || 'M').toUpperCase()) + '</span>') + '</span>'; }
+  /* (1.87.1) General: Your Site (name, logo, time zone with the time there now), then the site at a glance and a few shortcuts */
   function gnZoneName(z) {
     var n = ''; try { n = (new Intl.DateTimeFormat('en-US', { timeZone: z, timeZoneName: 'long' }).formatToParts(new Date()).filter(function (x) { return x.type === 'timeZoneName'; })[0] || {}).value || ''; } catch (e) {}
     return n && !/^GMT/.test(n) ? n : z.replace(/_/g, ' ').replace(/\//g, ' / ');   // a browser without zone names gives GMT+00:00: show the zone itself
   }
-  function gnPreview() {
-    return '<div class="ix-apvh"><b>Preview</b><span class="ix-pill">As You Type</span></div>' +
-      '<div class="ix-gnp" inert>' +
-        '<div class="ix-gnb">' + gnLogo('ix-gnl') + '<b id="ix-gnn"></b><span class="ix-gnbt"><i></i><i></i><i></i></span></div>' +
-        '<small class="ix-gncap">The bar</small>' +
-        '<div class="ix-gnt"><span class="ix-gntab">' + gnLogo('ix-gnf') + '<span id="ix-gntn"></span><i aria-hidden="true">×</i></span><span class="ix-gnurl"></span></div>' +
-        '<small class="ix-gncap">The browser tab</small>' +
-        '<div class="ix-gnc"><small>Time at your site</small><b id="ix-gnct">--:--</b><span id="ix-gncd"></span><span id="ix-gncz"></span></div>' +
-      '</div><p class="ix-note">Nothing is kept until you press Save Settings.</p>';
-  }
   function pGeneral(p) {
     var mine = ''; try { mine = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
-    p.innerHTML = '<div class="ix-apg ix-gng"><div class="ix-apm">' +
+    p.innerHTML = '<div class="ix-gng">' +
       '<div class="ix-sect">Your Site</div><div class="ix-autob ix-secb">' +
       rowCard({ ic: ICON.tag, k: '#3b82f6', title: 'Site Name', desc: 'Shown in the bar, Telegram messages and backup names.', act: '<input type="text" id="ix-name" maxlength="30" value="' + esc(draft.siteName) + '" aria-label="Site Name">' }) +
       rowCard({ cls: 'ix-gnlogo', ic: ICON.image, k: '#ec4899', title: 'Site Logo', desc: 'Shown in the bar and the browser tab. PNG, JPG, WebP or GIF. You can also drop a picture here.', act:
@@ -116,22 +104,21 @@
         '<button type="button" class="ix-btn" id="ix-lu">' + svg(ICON.upload) + 'Change Logo</button><button type="button" class="ix-btn" id="ix-lx"' + (S.logo ? '' : ' hidden') + '>Remove</button>' +
         '<input type="file" id="ix-lf2" accept="image/png,image/jpeg,image/webp,image/gif" hidden>' }) +
       rowCard({ ic: ICON.globe, k: '#f59e0b', title: 'Time Zone', desc: 'Today, due times, backups and Telegram all follow it.', act: '<select id="ix-tz" class="ix-sel" aria-label="Time Zone">' + tzOptions(draft.tz || 'Asia/Kolkata') + '</select>',
-        body: mine ? '<div class="ix-gntz">This device is set to ' + esc(mine.replace(/_/g, ' ')) + '.<button type="button" class="ix-linkbtn" id="ix-tzme" data-z="' + esc(mine) + '">Use This Zone</button></div>' : '', hide: true }) +
+        body: '<div class="ix-gnclk"><span class="ix-gnclk-t" id="ix-gnct">--:--</span><span class="ix-gnclk-d"><b id="ix-gncd"></b><small id="ix-gncz"></small></span></div>' +
+          (mine ? '<div class="ix-gntz" hidden>This device is set to ' + esc(mine.replace(/_/g, ' ')) + '.<button type="button" class="ix-linkbtn" id="ix-tzme" data-z="' + esc(mine) + '">Use This Zone</button></div>' : '') }) +
       '</div>' +
       '<div class="ix-sect">At a Glance</div><div id="ix-gl">' + spinRow('Looking…') + '</div>' +
       '<div class="ix-sect">Shortcuts</div><div class="ix-gnqa">' +
         [['backup', ICON.box, '#f97316', 'Back Up', 'Download or schedule a backup'], ['updates', ICON.up, '#14b8a6', 'Updates', 'Check for a new version'],
          ['security/password', ICON.lock, '#22c55e', 'Change Password', 'The website password'], ['features', ICON.grid, '#8b5cf6', 'Features', 'Turn pages on or off']].map(function (q) {
           return '<button type="button" class="ix-gnq" data-go="' + q[0] + '"><span class="ix-gnqi ix-ic" style="--tc:' + q[2] + '">' + svg(q[1]) + '</span><span><b>' + q[3] + '</b><small>' + q[4] + '</small></span></button>'; }).join('') +
-      '</div></div><aside class="ix-apv ix-gnv" aria-label="Preview">' + gnPreview() + '</aside></div>';
+      '</div></div>';
     [].forEach.call(p.querySelectorAll('.ix-gnq'), function (b) { b.onclick = function () { go(b.dataset.go); }; });
     var nameIn = p.querySelector('#ix-name');
-    var pvName = function () {
-      var n = (nameIn.value || '').trim() || 'Homebase Hub';
-      p.querySelector('#ix-gnn').textContent = n; p.querySelector('#ix-gntn').textContent = n;
-      if (!S.logo) [].forEach.call(p.querySelectorAll('.ix-gnl>span,.ix-gnf>span'), function (x) { x.textContent = n.charAt(0).toUpperCase(); });
+    var pvName = function () {   // the letter that stands in for a logo follows the name as you type
+      var n = (nameIn.value || '').trim() || 'M', l = p.querySelector('#ix-lp>span'); if (l) l.textContent = n.charAt(0).toUpperCase();
     };
-    var clock = function () {
+    var clkT = 0, clock = function () {
       if (!p.isConnected || !p.querySelector('#ix-gnct')) return;
       var z = draft.tz || 'Asia/Kolkata', d = new Date();
       try {
@@ -139,17 +126,18 @@
         p.querySelector('#ix-gncd').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: z, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
       } catch (e) {}
       p.querySelector('#ix-gncz').textContent = gnZoneName(z) + ' · ' + (tzOff(z).replace('GMT', 'UTC') || 'UTC');
-      var me = p.querySelector('#ix-tzme'); if (me) me.closest('.ix-rc-x').hidden = me.dataset.z === z;
-      setTimeout(clock, 1000 * (60 - d.getSeconds()) || 1000);
+      var me = p.querySelector('#ix-tzme'); if (me) me.parentNode.hidden = me.dataset.z === z;
+      clearTimeout(clkT); clkT = setTimeout(clock, 1000 * (60 - d.getSeconds()) || 1000);   // once a minute, on the minute (one timer, however often it is redrawn)
     };
     pvName(); clock();
     nameIn.addEventListener('input', pvName);
     var meB = p.querySelector('#ix-tzme');
     if (meB) meB.onclick = function () {
       var z = meB.dataset.z, sel = p.querySelector('#ix-tz');
-      if (![].some.call(sel.options, function (o) { return o.value === z; })) sel.insertAdjacentHTML('afterbegin', tzOpt(z, z));
+      if (![].some.call(sel.options, function (o) { return o.value === z; })) sel.insertBefore(new Option(z, z), sel.firstChild);
       sel.value = z; draft.tz = z; clock(); sel.focus();
     };
+    p.querySelector('#ix-tz').addEventListener('change', function () { setTimeout(clock, 0); });
     // drop a picture on the Site Logo row: the same path as Change Logo
     var lrow = p.querySelector('.ix-gnlogo');
     lrow.addEventListener('dragover', function (e) { if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); lrow.classList.add('drop'); } });

@@ -131,13 +131,18 @@ try:
         check("S10b Updates has two tabs, Update and Changelog (1.77.1: Versions and Version Map are one list; the Notes moved to Features)", ok and pg.evaluate("document.querySelectorAll('#ix-pane .ix-subseg').length") == 0, pg.evaluate(sub))
         ok = at('#general', "!!document.querySelector('#ix-name')")
         gen = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-rc-t b')].map(e => e.textContent), document.querySelectorAll('#ix-pane .ix-subt').length]")
-        check('S10c General holds Overview (1.80.9, first), Site Name, Site Logo and Time Zone, and no tabs (the Site Address card was removed in 1.80.6): Start Here was removed in 1.78.0', ok and gen == [['Overview', 'Site Name', 'Site Logo', 'Time Zone'], 0] and at('#setup', h2 + " === 'General'"), gen)
+        check('S10c (1.87.1) General holds Site Name, Site Logo and Time Zone, then At a Glance and Shortcuts, and no tabs: Start Here was removed in 1.78.0', ok and gen == [['Site Name', 'Site Logo', 'Time Zone'], 0] and at('#setup', h2 + " === 'General'"), gen)
         wait_js(pg, "document.querySelectorAll('#ix-gl .ix-hcards > *').length === 4", 8000)   # the tiles fill in after the pane opens
         gl_line = pg.evaluate("(() => { const b = document.querySelector('#ix-gl'); return b ? [getComputedStyle(b.parentElement).borderTopWidth, document.querySelectorAll('#ix-gl .ix-hcards > *').length] : null; })()")
         lines = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-rc-x, #ix-pc .ix-ec.ix-auto .ix-ec-b')].map(b => getComputedStyle(b).borderTopWidth)")   # (1.86.9) General is rows now
         check('S10l (1.84.7, 1.84.8) General > Overview shows its four status tiles, and no Settings card has a line between its title and its content', gl_line is not None and gl_line[0] == '0px' and gl_line[1] == 4 and lines and all(x == '0px' for x in lines), (gl_line, lines))
         rows = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-rc')].map(c => [c.querySelector('.ix-rc-t b').textContent, !!c.querySelector(':scope > .ix-rc-a') && !c.querySelector(':scope > .ix-rc-x')])")
-        check('S10i (1.79.7) a card with one control is a slim row (Site Name, Site Logo, Time Zone); Overview is a full card (1.86.9: rowCard rows, the field at the right)', rows == [['Overview', False], ['Site Name', True], ['Site Logo', True], ['Time Zone', True]], rows)
+        check('S10i (1.79.7) Site Name and Site Logo are slim rows with the field at the right; Time Zone also shows the time there now (1.87.1)', rows == [['Site Name', True], ['Site Logo', True], ['Time Zone', False]], rows)
+        gq = pg.evaluate("[[...document.querySelectorAll('#ix-pc > .ix-gng > .ix-sect')].map(x => x.textContent), [...document.querySelectorAll('#ix-pc .ix-gnq b')].map(x => x.textContent), /\\d:\\d\\d/.test((document.querySelector('#ix-gnct') || {}).textContent || '')]")
+        check('S10t (1.87.1) General: Your Site, At a Glance and Shortcuts parts; four shortcuts; the Time Zone row shows the time at the site', gq[0] == ['Your Site', 'At a Glance', 'Shortcuts'] and gq[1] == ['Back Up', 'Updates', 'Change Password', 'Features'] and gq[2], gq)
+        pg.click('#ix-pc .ix-gnq[data-go="updates"]'); gup = until(lambda: pg.evaluate("location.hash.indexOf('updates') >= 0"), 5000)
+        check('S10u (1.87.1) a General shortcut opens its page (Updates)', gup, pg.evaluate("location.hash"))
+        at('#general', "!!document.querySelector('#ix-name')")
         tzw = pg.evaluate("(() => { const s = document.querySelector('#ix-tz'); return [s.scrollWidth, s.clientWidth, getComputedStyle(s).fontSize]; })()")
         check('S10j (1.80.6) the Time Zone drop-down shows "India Standard Time, IST (UTC+5:30)" whole, not cut off', tzw[0] <= tzw[1] + 1 and tzw[2] == '14px', tzw)
         tzn = until(lambda: pg.evaluate("document.querySelectorAll('#ix-tz option').length > 300 && [...document.querySelectorAll('#ix-tz option')].some(o => o.value === 'Europe/London')"), 15000)   # the list fills in steps: wait for the last zone too
@@ -158,12 +163,17 @@ try:
         ok = at('#logsign', "document.querySelectorAll('#ix-pc .ix-chkrow').length >= 3")
         rows = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-chkrow b')].map(b => b.textContent)")
         check('S10e Logs > Activity (1.78.0, was Sign-Ins) lists what was done, with what it was about', ok and 'Backup: downloaded: links' in rows and 'Settings Saved: theme, accent color' in rows and 'Site Updated: 1.77.5 to 1.78.0' in rows and at('#logs', tabs + " === 'Notifications|Activity|PHP Errors'"), rows)
+        at('#logsign', "!!document.querySelector('#ix-pc .ix-acl')")
+        lg = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-lgsum .ix-lgst b')].length, [...document.querySelectorAll('#ix-pc .ix-acl')].length, [...document.querySelectorAll('#ix-pc .ix-sect')].map(x => x.textContent).find(t => t.startsWith('Today')) || '', [...document.querySelectorAll('#ix-pc .ix-acr-i')].map(i => getComputedStyle(i).backgroundImage.startsWith('linear-gradient')), new Set([...document.querySelectorAll('#ix-pc .ix-acr-i')].map(i => i.style.getPropertyValue('--tc'))).size]")
+        check('S10v (1.87.1) Logs > Activity: four counts at the top, rows grouped by day under a "Today" heading, each with its own solid colour tile by kind', lg[0] == 4 and lg[1] >= 1 and lg[2].startswith('Today') and len(lg[3]) >= 3 and all(lg[3]) and lg[4] >= 3, lg)
         # (1.79.3) Notifications keep more: the kind, where it happened, the detail and the full date with seconds
         pg.evaluate("HUB.toast('Link deleted: Router page', false, false, null, 'It was in the Home category')")
         at('#logs', "!!document.querySelector('#ix-pc .ix-lgr .ix-lgk')"); pg.reload(wait_until='domcontentloaded')
         ok = at('#logs', "[...document.querySelectorAll('#ix-pc .ix-lgr')].some(r => r.innerText.includes('Router page'))")
         row1 = pg.evaluate("([...document.querySelectorAll('#ix-pc .ix-lgr')].find(r => r.innerText.includes('Router page')) || {innerText: ''}).innerText")
         check('S10f Logs > Notifications shows what kind it was, where, the detail and the full date with seconds', ok and 'Link deleted: Router page' in row1 and 'Deleted' in row1 and 'It was in the Home category' in row1 and re.search(r'20\d\d.*\d:\d\d:\d\d', row1.replace('\n', ' ')) is not None, row1)
+        nt = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-lgr .ix-ntl')].slice(0, 3).map(t => [getComputedStyle(t).backgroundImage.includes('linear-gradient'), getComputedStyle(t.querySelector('svg')).stroke])")
+        check('S10w (1.87.1) a message tile in Logs is a solid colour tile with a white icon, like the rest of the site', len(nt) >= 1 and all(x[0] and x[1] == 'rgb(255, 255, 255)' for x in nt), nt)
         # (1.80.6) 100 lines to a page in Logs > Notifications; 250 seeded lines make three pages
         pg.evaluate("localStorage.setItem('hub-notelog', JSON.stringify(Array.from({length: 250}, (_, i) => ({id: 'pgs' + String(i).padStart(5, '0'), m: 'Seed ' + i, b: false, k: '', s: '', p: '', w: '', d: '', ts: Date.now() - i * 1000}))))")
         pg.reload(wait_until='domcontentloaded')
@@ -235,9 +245,9 @@ try:
         check('S11x (1.84.5) Look: Focus Ring, Switches, Fields, Corners, Spacing and Motion have 5, 5, 5, 4, 3 and 2 choices; each shows at once (a small switch is 40 px, an underline field has only a bottom line, Sharp corners, Roomy rows, reduced motion) and the first choice removes it',
               sixc == [5, 5, 5, 4, 3, 2] and shown2 == ['3', '1', '3', '1', '2', '1'] and look[0] == 40 and look[1] == '2px' and look[2] == '0px' and look[3] == '1.8px' and look[4] == '17px' and look[5].startswith('1e-05') and back1 == [None] * 6, (sixc, shown2, look, back1))
         # (1.84.9) every Look row has a small live sample in the middle (on a screen wide enough for it); a sample shows the current choice and the Motion dot stops with Always Reduce
-        eg = pg.evaluate("[...document.querySelectorAll('#ix-pc select[data-ui]')].map(s => { const e = s.closest('.ix-tg').querySelector('.ix-eg'); return !!e && e.children.length > 0 && getComputedStyle(e).display !== 'none'; })")
+        eg = pg.evaluate("[...document.querySelectorAll('#ix-pc select[data-ui]:not([data-ui=ico])')].map(s => { const e = s.closest('.ix-tg').querySelector('.ix-eg'); return !!e && e.children.length > 0 && getComputedStyle(e).display !== 'none'; })")
         setui('mot', '1'); dot0 = pg.evaluate("getComputedStyle(document.querySelector('#ix-pc .ix-eg-dot')).animationIterationCount"); setui('mot', '0')
-        check('S11y (1.84.9) Look: each of the twelve rows (three for Icons since 1.84.14) has a live sample between its name and its list; the Motion sample stops moving with Always Reduce', len(eg) == 12 and all(eg) and dot0 == '1', (eg, dot0))
+        check('S11y (1.84.9) Look: each of the eleven list rows has a live sample between its name and its list (Tile is a picker of cards since 1.87.1); the Motion sample stops moving with Always Reduce', len(eg) == 11 and all(eg) and dot0 == '1', (eg, dot0))
         # (1.84.14) Look > Icons: Tile (5), Shape (3) and Line (3); a choice shows at once on every icon tile (the Settings menu, the bar, the sample), the first choice removes it
         ic3 = pg.evaluate("['ico', 'ics', 'icw'].map(k => document.querySelectorAll('#ix-pc select[data-ui=' + k + '] option').length)")
         tilebg = "(() => { const t = document.querySelector('#ix-page .ix-snav .ix-sti'), b = document.querySelector('#ix-bar .ix-pt'), e = document.querySelector('#ix-pc .ix-eg-ic .ix-rt'); return [getComputedStyle(t).backgroundImage !== 'none', getComputedStyle(b).backgroundImage !== 'none', getComputedStyle(e).backgroundImage !== 'none', getComputedStyle(t).borderTopLeftRadius, getComputedStyle(e.querySelector('svg')).strokeWidth]; })()"
@@ -249,8 +259,19 @@ try:
         for seg_ in ('ico', 'ics', 'icw'): setui(seg_, '0')
         back3 = pg.evaluate("[document.documentElement.dataset.ixIco, document.documentElement.dataset.ixIcs, document.documentElement.dataset.ixIcw]")
         again = pg.evaluate(tilebg)
-        check('S11z (1.84.14) Look > Icons: Tile, Shape and Line (7, 3 and 3 choices: iPhone and Android since a later 1.84.14 change); Outline, Circle and Bold show at once on the Settings menu, the bar and the sample (no colour fill, round, a thicker line) and Color, Rounded and Classic bring the built-in look back',
-              ic3 == [7, 3, 3] and before[:3] == [True, True, True] and shown3 == ['2', '1', '2'] and after[:3] == [False, False, False] and after[3] == '50%' and after[4] == '2.7px' and 'inset' in outline and back3 == [None] * 3 and again == before, (ic3, before, shown3, after, outline, back3, again))
+        check('S11z (1.84.14) Look > Icons: Tile, Shape and Line (9, 3 and 3 choices: iPhone and Android since a later 1.84.14 change, Glass and Neon since 1.87.1); Outline, Circle and Bold show at once on the Settings menu, the bar and the sample (no colour fill, round, a thicker line) and Color, Rounded and Classic bring the built-in look back',
+              ic3 == [9, 3, 3] and before[:3] == [True, True, True] and shown3 == ['2', '1', '2'] and after[:3] == [False, False, False] and after[3] == '50%' and after[4] == '2.7px' and 'inset' in outline and back3 == [None] * 3 and again == before, (ic3, before, shown3, after, outline, back3, again))
+        # (1.87.1) Tile is seven cards showing three icons each; a click or the arrow keys choose, Save shows, and Settings rows keep their own colour in Soft
+        pk = pg.evaluate("[document.querySelectorAll('#ix-pc .ix-icpk-b').length, [...document.querySelectorAll('#ix-pc .ix-icpk-b b')].map(b => b.textContent).join(','), document.querySelectorAll('#ix-pc .ix-icpk-b .ix-icpk-s i').length]")
+        pg.click('#ix-pc .ix-icpk-b[data-ico="5"]'); until(lambda: pg.evaluate("!document.getElementById('ix-sf').hidden"), 5000)
+        pk2 = pg.evaluate("[document.documentElement.dataset.ixIco, document.querySelector('#ix-pc .ix-icpk-b[aria-checked=true]').dataset.ico, !document.getElementById('ix-sf').hidden]")
+        pg.focus('#ix-pc .ix-icpk-b[data-ico="5"]'); pg.keyboard.press('ArrowLeft')
+        pk3 = pg.evaluate("[document.documentElement.dataset.ixIco, document.activeElement.dataset.ico, getComputedStyle(document.querySelector('#ix-pc .ix-rc .ix-rc-i')).backgroundColor]")
+        setui('ico', '0')
+        check('S11p (1.87.1) Icons > Tile is nine cards (Glass and Neon are new) of three sample icons; a click picks one at once and shows Save; Left picks the one before; in Soft a Settings row tile keeps its own colour (it went grey before)',
+              pk[0] == 9 and pk[1] == 'Color,Soft,Outline,One Color,No Tile,iPhone,Android,Glass,Neon' and pk[2] == 27 and pk2 == ['5', '5', True] and pk3[:2] == ['4', '4'], (pk, pk2, pk3))
+        setui('ico', '1'); soft = pg.evaluate("(() => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(document.querySelector('#ix-pc .ix-rc .ix-rc-i')).backgroundColor; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data]; })()"); setui('ico', '0')
+        check('S11q (1.87.1) Tile Soft: a Settings row tile is a tint of its own colour (Font is blue), not grey', soft[3] > 0 and max(soft[:3]) - min(soft[:3]) > 60, soft)
         # (1.84.15) the 1.84.14 bug: a Look choice showed no Save Settings and was never saved (Settings' own list lacked the Icons choices).
         # Every one of the twelve now shows Save; a saved one reaches Links and is still there after a reload of Settings.
         keys = pg.evaluate("[...document.querySelectorAll('#ix-pc select[data-ui]')].map(s => s.dataset.ui)")

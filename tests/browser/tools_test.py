@@ -41,6 +41,8 @@ try:
         check('N1b (1.80.5) a tool card icon is a solid gradient tile with a white glyph, like the bar icons', ti[0] and ti[1] == 'rgb(255, 255, 255)', ti)
         tc = pg.evaluate("new Set([...document.querySelectorAll('#root .tc .tci')].slice(0, 8).map(t => getComputedStyle(t).getPropertyValue('--tc').trim())).size")
         check('N1c (1.87.0) the first eight tools each have their own tile colour', tc >= 6, tc)
+        nt = pg.evaluate("[...document.querySelectorAll('.tnav .ni .nt')].map(t => [getComputedStyle(t).getPropertyValue('--tc').trim(), getComputedStyle(t).backgroundImage.includes('linear-gradient')])")
+        check('N1f (1.87.1) the side list tiles (All Tools, Recent, Favourites, the sections) are solid tiles, each in its own colour (they were all gold before)', len(nt) >= 6 and all(x[1] for x in nt) and len(set(x[0] for x in nt)) >= 6, nt)
         pg.evaluate("document.documentElement.setAttribute('data-ix-ico', '3')")
         mono = pg.evaluate("new Set([...document.querySelectorAll('#root .tc .tci')].slice(0, 8).map(t => getComputedStyle(t).backgroundImage)).size")
         pg.evaluate("document.documentElement.removeAttribute('data-ix-ico')")

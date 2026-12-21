@@ -58,6 +58,9 @@ try:
         check('B7b (1.87.0) the file shows a solid grey text tile with a white icon in the list', fc is not None and ' text' in fc[0] and fc[1] and fc[2] == 'rgb(255, 255, 255)', fc)
         nv = pg.evaluate("[...document.querySelectorAll('.fnav .fnt')].map(t => getComputedStyle(t).backgroundImage.includes('linear-gradient')).filter(Boolean).length")
         check('B7d (1.87.0) the five places in the side list each have a coloured tile', nv == 5, nv)
+        pg.click('#setbtn'); stt = until(lambda: pg.evaluate("(document.querySelector('dialog[open] h2') || {}).textContent === 'Files Settings'"), 5000)
+        pg.keyboard.press('Escape'); until(lambda: pg.evaluate("!document.querySelector('dialog[open]')"), 5000)
+        check('B7e (1.87.1) the Settings button under Storage opens Files Settings', stt, pg.evaluate("(document.querySelector('dialog[open] h2') || {}).textContent"))
         up = pg.evaluate("[...document.querySelectorAll('#ups .uc')].map(c => c.className + '|' + c.querySelector('small').textContent)")
         check('B7c the Transfers box keeps a card for it: "Uploaded · 38 B" (1.66.0)', any('done' in u and 'Uploaded · 38 B' in u for u in up), up)
 

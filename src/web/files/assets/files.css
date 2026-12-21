@@ -354,7 +354,7 @@ dialog textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);bo
 .lk .linkbox{flex-wrap:wrap}
 
 /* (1.80.0) storage view, phone bar and swipes */
-.stbtn{margin-top:10px;width:100%}
+.stbtn{margin-top:10px;width:100%}.setbtn{margin-top:8px}
 .stor{display:grid;gap:12px}
 .stsec{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px 16px}
 .sth{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}

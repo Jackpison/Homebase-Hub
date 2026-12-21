@@ -1117,36 +1117,50 @@ html body #ix-page .ix-autob :is(.ix-rc){padding:var(--ix-row-py) var(--ix-row-p
 #ix-page .ix-uir>select.ix-sel{width:100%;max-width:none;flex:none}
 @media (max-width:760px){#ix-page .ix-uir{grid-template-columns:minmax(0,1fr) 150px}}
 @media (max-width:420px){#ix-page .ix-uir{grid-template-columns:minmax(0,1fr) 128px;gap:10px}}
-/* (1.87.1) General: Your Site with a preview beside it, At a Glance, Shortcuts */
-#ix-page .ix-gnp{display:grid;gap:6px}
-#ix-page .ix-gncap{font-size:11.5px;color:var(--ix-mu);margin:0 2px 6px}
-#ix-page .ix-gnb{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:var(--ix-s2);border:1px solid var(--ix-line)}
-#ix-page .ix-gnb b{font-size:14px;color:var(--ix-tx);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-#ix-page .ix-gnbt{display:flex;gap:5px}#ix-page .ix-gnbt i{width:18px;height:18px;border-radius:6px;background:var(--ix-line2)}
-#ix-page :is(.ix-gnl,.ix-gnf){display:grid;place-items:center;flex:none;overflow:hidden;background:var(--ix-accent);color:#111;font-weight:800}
-#ix-page .ix-gnl{width:30px;height:30px;border-radius:9px;font-size:15px}
-#ix-page .ix-gnf{width:16px;height:16px;border-radius:4px;font-size:10px}
-#ix-page :is(.ix-gnl,.ix-gnf) img{width:100%;height:100%;object-fit:contain;background:var(--ix-s1)}
-#ix-page .ix-gnt{border-radius:12px 12px 4px 4px;background:color-mix(in srgb,var(--ix-s2) 60%,#000);padding:7px 8px 0;border:1px solid var(--ix-line)}
-#ix-page .ix-gntab{display:flex;align-items:center;gap:7px;max-width:82%;padding:7px 10px;border-radius:9px 9px 0 0;background:var(--ix-s2);font-size:12.5px;color:var(--ix-tx)}
-#ix-page .ix-gntab>span:not(.ix-gnf){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ix-page .ix-gntab i{font-style:normal;color:var(--ix-mu)}
-#ix-page .ix-gnurl{display:block;height:8px}
-#ix-page .ix-gnc{display:grid;gap:2px;padding:14px;border-radius:14px;background:linear-gradient(145deg,color-mix(in srgb,#f59e0b 14%,var(--ix-s2)),var(--ix-s2));border:1px solid var(--ix-line)}
-#ix-page .ix-gnc small{font-size:11.5px;color:var(--ix-mu);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
-#ix-page .ix-gnc b{font-size:30px;line-height:1.15;color:var(--ix-tx);font-variant-numeric:tabular-nums}
-#ix-page .ix-gnc span{font-size:13px;color:var(--ix-mu)}
+/* (1.87.1) General: Your Site with the time at your site, At a Glance, Shortcuts */
 #ix-page .ix-gnlogo.drop{outline:2px dashed var(--ix-accent);outline-offset:-4px;border-radius:14px}
 #ix-page .ix-gng .ix-gntz{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ix-mu)}
-#ix-page .ix-gng .ix-hcards{grid-template-columns:repeat(2,minmax(0,1fr))}
 #ix-page .ix-gnqa{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 #ix-page .ix-gnq{display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:16px;border:1px solid var(--ix-line);background:var(--ix-s1);color:var(--ix-tx);font:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
 #ix-page .ix-gnq:hover{border-color:var(--ix-line2);transform:translateY(-1px)}
 #ix-page .ix-gnq b{display:block;font-size:14px}#ix-page .ix-gnq small{display:block;font-size:12.5px;color:var(--ix-mu);margin-top:2px}
 #ix-page .ix-gnqi{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none}
 #ix-page .ix-gnqi svg{width:20px;height:20px;fill:none;stroke-linecap:round;stroke-linejoin:round}
-@media (max-width:1180px){#ix-page .ix-gnv .ix-gnp{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}#ix-page .ix-gnv .ix-gnc{grid-column:1/-1}#ix-page .ix-gnv .ix-gncap{display:none}}
-@media (max-width:640px){#ix-page .ix-gnqa{grid-template-columns:1fr 1fr}#ix-page .ix-gnq{padding:12px;gap:10px}#ix-page .ix-gnq small{display:none}#ix-page .ix-gnc b{font-size:24px}}
+@media (max-width:640px){#ix-page .ix-gnqa{grid-template-columns:1fr 1fr}#ix-page .ix-gnq{padding:12px;gap:10px}#ix-page .ix-gnq small{display:none}}
 #ix-page .ix-gng .ix-gntz{flex-wrap:wrap}#ix-page .ix-gng #ix-tzme{white-space:nowrap}
-@media (max-width:640px){#ix-page .ix-gnv .ix-gnp{grid-template-columns:minmax(0,1fr)}#ix-page .ix-gnv .ix-gnb{display:none}#ix-page .ix-gnv .ix-gntab{max-width:100%}}
-@media (max-width:480px){#ix-page .ix-gng .ix-hcards{grid-template-columns:minmax(0,1fr)}}
+#ix-page .ix-gnclk{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,#f59e0b 12%,var(--ix-s2)),var(--ix-s2));border:1px solid var(--ix-line)}
+#ix-page .ix-gnclk-t{font-size:26px;font-weight:700;line-height:1;color:var(--ix-tx);font-variant-numeric:tabular-nums;white-space:nowrap}
+#ix-page .ix-gnclk-d{display:grid;gap:2px;min-width:0}#ix-page .ix-gnclk-d b{font-size:14px;color:var(--ix-tx)}#ix-page .ix-gnclk-d small{font-size:12.5px;color:var(--ix-mu)}
+#ix-page .ix-gng .ix-gntz{margin-top:10px}
+@media (max-width:480px){#ix-page .ix-gng .ix-hcards{grid-template-columns:minmax(0,1fr)}#ix-page .ix-gnclk-t{font-size:22px}}
+/* (1.87.1) Logs: counts at the top of each tab, activity by day with a tile for each kind, one card per error log */
+#ix-page .ix-lgsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0 14px;max-width:var(--ix-cw)}
+#ix-page .ix-lgst{display:flex;align-items:center;gap:11px;padding:12px 14px;border-radius:14px;border:1px solid var(--ix-line);background:var(--ix-s1);color:var(--ix-tx);font:inherit;text-align:left}
+#ix-page button.ix-lgst{cursor:pointer;transition:border-color .15s}#ix-page button.ix-lgst:hover{border-color:var(--ix-line2)}
+#ix-page button.ix-lgst[aria-pressed="true"]{border-color:var(--ix-accent);box-shadow:inset 0 0 0 1px var(--ix-accent)}
+#ix-page .ix-lgst-i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+#ix-page :is(.ix-lgst-i,.ix-acr-i,.ix-logh .ix-ic,.ix-lgok .ix-ic) svg{width:18px;height:18px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#ix-page .ix-lgst b{display:block;font-size:19px;line-height:1.1;font-variant-numeric:tabular-nums}#ix-page .ix-lgst small{display:block;font-size:12.5px;color:var(--ix-mu);margin-top:2px}
+#ix-page .ix-acl{max-width:var(--ix-cw);margin-bottom:6px}
+#ix-page .ix-chkrow.ix-acr{align-items:center}
+#ix-page .ix-chkrow.ix-acr>.ix-acr-i{width:34px;height:34px;border-radius:10px;flex:none;display:grid;place-items:center}
+#ix-page .ix-chkrow.ix-acr>div{flex:1}
+#ix-page .ix-acr b{display:block;overflow-wrap:anywhere}#ix-page .ix-acr small{display:block;font-size:12.5px;margin-top:2px}
+#ix-page .ix-acr-t{flex:none;font-size:12.5px;color:var(--ix-mu);white-space:nowrap}
+#ix-page .ix-logh{display:flex;align-items:center;gap:10px;margin-bottom:10px}#ix-page .ix-logh .ix-ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none}
+#ix-page .ix-logh b{flex:1;min-width:0;overflow-wrap:anywhere}#ix-page .ix-logh small{color:var(--ix-mu);font-size:12.5px}
+#ix-page .ix-lgok .ix-ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;margin:0 auto 10px}#ix-page .ix-lgok .ix-ic svg{width:22px;height:22px}
+@media (max-width:640px){#ix-page .ix-lgsum{grid-template-columns:1fr 1fr}#ix-page .ix-lgst{padding:10px 12px}#ix-page .ix-acr-t{align-self:flex-start}}
+#ix-page #ix-actclr:has(>input[hidden]),#ix-page #ix-acterr:empty{display:none}
+/* (1.87.1) Icons > Tile: seven cards, each with three icons in that look */
+#ix-page .ix-icpk{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin:4px 0 14px}
+#ix-page .ix-icpk-b{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;border-radius:14px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);cursor:pointer;text-align:left;font:inherit;transition:border-color .15s,box-shadow .15s,transform .15s}
+#ix-page .ix-icpk-b:hover{border-color:color-mix(in srgb,var(--ix-tx) 30%,var(--ix-line2))}
+#ix-page .ix-icpk-b[aria-checked="true"]{border-color:var(--ix-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ix-accent) 20%,transparent)}
+#ix-page .ix-icpk-s{display:flex;gap:6px;margin-bottom:8px}
+#ix-page .ix-icpk-s i{width:30px;height:30px;display:grid;place-items:center}
+#ix-page .ix-icpk-s svg{width:17px;height:17px;fill:none;stroke:var(--st);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#ix-page .ix-icpk-b b{font-size:13.5px;font-weight:650}
+#ix-page .ix-icpk-b small{font-size:12px;color:var(--ix-mu)}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){#ix-page .ix-icpk-b:hover{transform:translateY(-2px)}}
+#ix-page .ix-icpk-b:is([data-ico="4"],[data-ico="8"]) .ix-icpk-s svg{filter:drop-shadow(0 0 4px var(--st))}

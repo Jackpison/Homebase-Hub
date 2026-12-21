@@ -511,26 +511,14 @@
       [].forEach.call(box.querySelectorAll('[data-go],[data-gl]'), function (b) { b.onclick = function () { go(b.dataset.go || b.dataset.gl); }; });
     }, function () { if (box.isConnected) box.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
   }
-  /* (1.87.1) General: Your Site with a preview beside it (the bar, the browser tab and the clock at your site, live as you type),
-     then the site at a glance and a few shortcuts. Same frame as Appearance. */
-  function gnLogo(cls) { return '<span class="' + cls + '">' + (S.logo ? '<img src="' + esc(ROOT + S.logo) + '" alt="">' : '<span>' + esc(((draft.siteName || S.siteName || 'M').trim().charAt(0) || 'M').toUpperCase()) + '</span>') + '</span>'; }
+  /* (1.87.1) General: Your Site (name, logo, time zone with the time there now), then the site at a glance and a few shortcuts */
   function gnZoneName(z) {
     var n = ''; try { n = (new Intl.DateTimeFormat('en-US', { timeZone: z, timeZoneName: 'long' }).formatToParts(new Date()).filter(function (x) { return x.type === 'timeZoneName'; })[0] || {}).value || ''; } catch (e) {}
     return n && !/^GMT/.test(n) ? n : z.replace(/_/g, ' ').replace(/\//g, ' / ');   // a browser without zone names gives GMT+00:00: show the zone itself
   }
-  function gnPreview() {
-    return '<div class="ix-apvh"><b>Preview</b><span class="ix-pill">As You Type</span></div>' +
-      '<div class="ix-gnp" inert>' +
-        '<div class="ix-gnb">' + gnLogo('ix-gnl') + '<b id="ix-gnn"></b><span class="ix-gnbt"><i></i><i></i><i></i></span></div>' +
-        '<small class="ix-gncap">The bar</small>' +
-        '<div class="ix-gnt"><span class="ix-gntab">' + gnLogo('ix-gnf') + '<span id="ix-gntn"></span><i aria-hidden="true">×</i></span><span class="ix-gnurl"></span></div>' +
-        '<small class="ix-gncap">The browser tab</small>' +
-        '<div class="ix-gnc"><small>Time at your site</small><b id="ix-gnct">--:--</b><span id="ix-gncd"></span><span id="ix-gncz"></span></div>' +
-      '</div><p class="ix-note">Nothing is kept until you press Save Settings.</p>';
-  }
   function pGeneral(p) {
     var mine = ''; try { mine = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
-    p.innerHTML = '<div class="ix-apg ix-gng"><div class="ix-apm">' +
+    p.innerHTML = '<div class="ix-gng">' +
       '<div class="ix-sect">Your Site</div><div class="ix-autob ix-secb">' +
       rowCard({ ic: ICON.tag, k: '#3b82f6', title: 'Site Name', desc: 'Shown in the bar, Telegram messages and backup names.', act: '<input type="text" id="ix-name" maxlength="30" value="' + esc(draft.siteName) + '" aria-label="Site Name">' }) +
       rowCard({ cls: 'ix-gnlogo', ic: ICON.image, k: '#ec4899', title: 'Site Logo', desc: 'Shown in the bar and the browser tab. PNG, JPG, WebP or GIF. You can also drop a picture here.', act:
@@ -538,22 +526,21 @@
         '<button type="button" class="ix-btn" id="ix-lu">' + svg(ICON.upload) + 'Change Logo</button><button type="button" class="ix-btn" id="ix-lx"' + (S.logo ? '' : ' hidden') + '>Remove</button>' +
         '<input type="file" id="ix-lf2" accept="image/png,image/jpeg,image/webp,image/gif" hidden>' }) +
       rowCard({ ic: ICON.globe, k: '#f59e0b', title: 'Time Zone', desc: 'Today, due times, backups and Telegram all follow it.', act: '<select id="ix-tz" class="ix-sel" aria-label="Time Zone">' + tzOptions(draft.tz || 'Asia/Kolkata') + '</select>',
-        body: mine ? '<div class="ix-gntz">This device is set to ' + esc(mine.replace(/_/g, ' ')) + '.<button type="button" class="ix-linkbtn" id="ix-tzme" data-z="' + esc(mine) + '">Use This Zone</button></div>' : '', hide: true }) +
+        body: '<div class="ix-gnclk"><span class="ix-gnclk-t" id="ix-gnct">--:--</span><span class="ix-gnclk-d"><b id="ix-gncd"></b><small id="ix-gncz"></small></span></div>' +
+          (mine ? '<div class="ix-gntz" hidden>This device is set to ' + esc(mine.replace(/_/g, ' ')) + '.<button type="button" class="ix-linkbtn" id="ix-tzme" data-z="' + esc(mine) + '">Use This Zone</button></div>' : '') }) +
       '</div>' +
       '<div class="ix-sect">At a Glance</div><div id="ix-gl">' + spinRow('Looking…') + '</div>' +
       '<div class="ix-sect">Shortcuts</div><div class="ix-gnqa">' +
         [['backup', ICON.box, '#f97316', 'Back Up', 'Download or schedule a backup'], ['updates', ICON.up, '#14b8a6', 'Updates', 'Check for a new version'],
          ['security/password', ICON.lock, '#22c55e', 'Change Password', 'The website password'], ['features', ICON.grid, '#8b5cf6', 'Features', 'Turn pages on or off']].map(function (q) {
           return '<button type="button" class="ix-gnq" data-go="' + q[0] + '"><span class="ix-gnqi ix-ic" style="--tc:' + q[2] + '">' + svg(q[1]) + '</span><span><b>' + q[3] + '</b><small>' + q[4] + '</small></span></button>'; }).join('') +
-      '</div></div><aside class="ix-apv ix-gnv" aria-label="Preview">' + gnPreview() + '</aside></div>';
+      '</div></div>';
     [].forEach.call(p.querySelectorAll('.ix-gnq'), function (b) { b.onclick = function () { go(b.dataset.go); }; });
     var nameIn = p.querySelector('#ix-name');
-    var pvName = function () {
-      var n = (nameIn.value || '').trim() || 'Homebase Hub';
-      p.querySelector('#ix-gnn').textContent = n; p.querySelector('#ix-gntn').textContent = n;
-      if (!S.logo) [].forEach.call(p.querySelectorAll('.ix-gnl>span,.ix-gnf>span'), function (x) { x.textContent = n.charAt(0).toUpperCase(); });
+    var pvName = function () {   // the letter that stands in for a logo follows the name as you type
+      var n = (nameIn.value || '').trim() || 'M', l = p.querySelector('#ix-lp>span'); if (l) l.textContent = n.charAt(0).toUpperCase();
     };
-    var clock = function () {
+    var clkT = 0, clock = function () {
       if (!p.isConnected || !p.querySelector('#ix-gnct')) return;
       var z = draft.tz || 'Asia/Kolkata', d = new Date();
       try {
@@ -561,17 +548,18 @@
         p.querySelector('#ix-gncd').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: z, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
       } catch (e) {}
       p.querySelector('#ix-gncz').textContent = gnZoneName(z) + ' · ' + (tzOff(z).replace('GMT', 'UTC') || 'UTC');
-      var me = p.querySelector('#ix-tzme'); if (me) me.closest('.ix-rc-x').hidden = me.dataset.z === z;
-      setTimeout(clock, 1000 * (60 - d.getSeconds()) || 1000);
+      var me = p.querySelector('#ix-tzme'); if (me) me.parentNode.hidden = me.dataset.z === z;
+      clearTimeout(clkT); clkT = setTimeout(clock, 1000 * (60 - d.getSeconds()) || 1000);   // once a minute, on the minute (one timer, however often it is redrawn)
     };
     pvName(); clock();
     nameIn.addEventListener('input', pvName);
     var meB = p.querySelector('#ix-tzme');
     if (meB) meB.onclick = function () {
       var z = meB.dataset.z, sel = p.querySelector('#ix-tz');
-      if (![].some.call(sel.options, function (o) { return o.value === z; })) sel.insertAdjacentHTML('afterbegin', tzOpt(z, z));
+      if (![].some.call(sel.options, function (o) { return o.value === z; })) sel.insertBefore(new Option(z, z), sel.firstChild);
       sel.value = z; draft.tz = z; clock(); sel.focus();
     };
+    p.querySelector('#ix-tz').addEventListener('change', function () { setTimeout(clock, 0); });
     // drop a picture on the Site Logo row: the same path as Change Logo
     var lrow = p.querySelector('.ix-gnlogo');
     lrow.addEventListener('dragover', function (e) { if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); lrow.classList.add('drop'); } });
@@ -632,6 +620,41 @@
     return list.map(function (r) {
       return '<div class="ix-tg ix-uir"><span>' + r[1] + '<small>' + r[2] + '</small></span><span class="ix-eg" aria-hidden="true">' + (EG[r[0]] || '') + '</span><select class="ix-sel" data-ui="' + r[0] + '" aria-label="' + r[1] + '">' + r[3].map(function (o) {
         return '<option value="' + o[0] + '"' + (((draft.ui || {})[r[0]] | 0) === (o[0] | 0) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'; }).join('');
+  }
+  /* (1.87.1) Icons > Tile as seven cards that each show three icons in that look; the list behind them keeps the value (and saves as before) */
+  var ICO_LOOKS = [['0', 'Color', 'Bright tiles'], ['1', 'Soft', 'A light tint'], ['2', 'Outline', 'A thin ring'], ['3', 'One Color', 'Your accent'], ['4', 'No Tile', 'Just the icon'], ['5', 'iPhone', 'Glossy squares'], ['6', 'Android', 'Pastel circles'], ['7', 'Glass', 'See-through tint'], ['8', 'Neon', 'A glowing ring']];
+  var ICO_PATHS = ['M12 4v11M7 10l5 5 5-5M5 20h14', 'M5 12l5 5L20 7', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2'];
+  function icoTile(i, c) {
+    var mix = function (a, n, b) { return 'color-mix(in srgb,' + a + ' ' + n + '%,' + b + ')'; }, bg = 'none', ring = 'none', st = c, rad = '9px';
+    if (i === 0) { bg = 'linear-gradient(145deg,' + mix(c, 84, '#fff') + ',' + mix(c, 92, '#000') + ')'; st = '#fff'; }
+    else if (i === 1) { bg = mix(c, 22, 'transparent'); ring = 'inset 0 0 0 1px ' + mix(c, 30, 'transparent'); }
+    else if (i === 2) { bg = mix(c, 7, 'transparent'); ring = 'inset 0 0 0 1.5px ' + mix(c, 80, 'transparent'); }
+    else if (i === 3) { bg = 'linear-gradient(145deg,' + mix('var(--ix-accent)', 84, '#fff') + ',' + mix('var(--ix-accent)', 92, '#000') + ')'; st = 'var(--ix-ink,#000)'; }
+    else if (i === 5) { bg = 'linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.08) 48%,rgba(255,255,255,0) 50%),linear-gradient(180deg,' + mix(c, 70, '#fff') + ',' + c + ' 55%,' + mix(c, 78, '#000') + ')'; st = '#fff'; rad = '27%'; ring = 'inset 0 1px 0 rgba(255,255,255,.55),0 3px 8px -2px ' + mix(c, 60, 'transparent'); }
+    else if (i === 6) { bg = mix(c, 34, 'var(--ix-s2,#f3f1f8)'); st = mix(c, 55, 'var(--ix-tx,#111)'); rad = '50%'; }
+    else if (i === 7) { bg = 'linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%),linear-gradient(145deg,' + mix(c, 72, 'rgba(255,255,255,.3)') + ',' + mix(c, 34, 'rgba(255,255,255,.05)') + ')'; ring = 'inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.16),0 4px 12px -4px ' + mix(c, 55, 'transparent'); st = '#fff'; }
+    else if (i === 8) { bg = mix(c, 12, '#0b0b10'); ring = 'inset 0 0 0 1.5px ' + c + ',inset 0 0 9px -2px ' + mix(c, 70, 'transparent') + ',0 0 10px -2px ' + mix(c, 75, 'transparent'); st = mix(c, 45, '#fff'); }
+    else if (i === 4) { ring = 'none'; }
+    return 'background:' + bg + ';box-shadow:' + ring + ';border-radius:' + rad + ';--st:' + st;
+  }
+  function icoPick() {
+    var cur = String((draft.ui || {}).ico | 0);
+    return '<div class="ix-icpk" role="radiogroup" aria-label="Tile: what is behind each icon">' + ICO_LOOKS.map(function (o, i) {
+      return '<button type="button" class="ix-icpk-b" role="radio" data-ico="' + o[0] + '" aria-checked="' + (cur === o[0]) + '" tabindex="' + (cur === o[0] ? 0 : -1) + '"><span class="ix-icpk-s" aria-hidden="true">' +
+        ['#3b82f6', '#22c55e', '#a855f7'].map(function (c, k) { return '<i style="' + icoTile(i, c) + '"><svg viewBox="0 0 24 24"><path d="' + ICO_PATHS[k] + '"/></svg></i>'; }).join('') +
+        '</span><b>' + o[1] + '</b><small>' + o[2] + '</small></button>'; }).join('') +
+      '<select class="ix-sel ix-sr" data-ui="ico" tabindex="-1" aria-hidden="true">' + ICO_LOOKS.map(function (o) { return '<option value="' + o[0] + '"' + (cur === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+  }
+  function bindIcoPick(a) {
+    var box = a.querySelector('.ix-icpk'); if (!box) return;
+    var sel = box.querySelector('select'), bs = [].slice.call(box.querySelectorAll('.ix-icpk-b'));
+    var mark = function () { bs.forEach(function (b) { var on = b.dataset.ico === sel.value; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }); };
+    var pick = function (b) { sel.value = b.dataset.ico; sel.dispatchEvent(new Event('change', { bubbles: true })); mark(); };
+    bs.forEach(function (b, i) {
+      b.onclick = function () { pick(b); };
+      b.onkeydown = function (e) { var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0; if (!d) return; e.preventDefault(); var n = bs[(i + d + bs.length) % bs.length]; pick(n); n.focus(); };
+    });
+    sel.addEventListener('change', mark);
   }
   /* (1.87.0) Appearance in four tabs: Style (mode, accent, presets and colors), Bar and Tabs, Controls, and Glass. A live preview sits beside the
      choices on every tab: it stays in view on a computer and is a strip at the top on a phone. Changes show at once; Save Settings keeps them. */
@@ -860,15 +883,15 @@
         ['rng', 'Sliders', 'The track and the handle', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Chunky'], ['3', 'Square'], ['4', 'Glow']]],
         ['foc', 'Focus Ring', 'The outline that follows the keyboard', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold'], ['3', 'Glow'], ['4', 'Double']]]]) }) + '</div>' +
       // (1.84.14) one icon look for every page: the tiles in the bar, the Settings menu and cards, and every settings window
-      '<div class="ix-sect">Icons and Shape</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.grid, k: '#a855f7', title: 'Icons', desc: 'The icon tiles in the bar, in Settings, in every settings window, in Tools and in Files.', body: uiRows([
-        ['ico', 'Tile', 'What is behind each icon', [['0', 'Color'], ['1', 'Soft'], ['2', 'Outline'], ['3', 'One Color'], ['4', 'No Tile'], ['5', 'iPhone'], ['6', 'Android']]],
+      '<div class="ix-sect">Icons and Shape</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.grid, k: '#a855f7', title: 'Icons', desc: 'The icon tiles in the bar, in Settings, in every settings window, in Tools and in Files.', body: icoPick() + uiRows([
         ['ics', 'Shape', 'The shape of the tile', [['0', 'Rounded'], ['1', 'Circle'], ['2', 'Square']]],
         ['icw', 'Line', 'How thick the icons are drawn', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold']]]]) }) +
       rowCard({ ic: ICON.shapes, k: '#22c55e', title: 'Shape, Spacing and Motion', desc: 'Roundness, room and motion on every page.', body: uiRows([
         ['cor', 'Corners', 'Windows, cards and fields', [['0', 'Classic'], ['1', 'Sharp'], ['2', 'Rounder'], ['3', 'Roundest']]],
         ['den', 'Spacing', 'The room between rows in Settings and windows', [['0', 'Classic'], ['1', 'Compact'], ['2', 'Roomy']]],
         ['mot', 'Motion', 'Animations on every page', [['0', 'Follow Device'], ['1', 'Always Reduce']]]]) }) + '</div>');
-    a.querySelectorAll('select[data-ui]').forEach(function (sel) { sel.onchange = function () { draft.ui = draft.ui || {}; draft.ui[sel.dataset.ui] = sel.value | 0; preview(); }; });   // (1.84.8) the Look choices are lists, like Font
+    a.querySelectorAll('select[data-ui]').forEach(function (sel) { sel.onchange = function () { draft.ui = draft.ui || {}; draft.ui[sel.dataset.ui] = sel.value | 0; preview(); }; });
+    bindIcoPick(a);   // (1.84.8) the Look choices are lists, like Font
     a.querySelector('#ix-font').onchange = function (e) { draft.font = e.target.value; a.querySelector('#ix-fontc').hidden = draft.font !== 'custom'; if (draft.font === 'custom') a.querySelector('#ix-fontc').focus(); preview(); };
     a.querySelector('#ix-fontc').oninput = function (e) { draft.fontCustom = e.target.value; preview(); };
     a.querySelectorAll('[data-ts]').forEach(function (b) { b.onclick = function () { textSizes(b.dataset.ts); }; });
@@ -3442,7 +3465,21 @@
     else if (e.ev === 'passkey') label = x === 'removed' ? 'Passkey Removed' : 'Passkey Added';
     else if (e.ev === 'settings') label += ': ' + x.split(', ').map(function (k) { return LOGKEY[k] || k; }).filter(function (k, i, a) { return a.indexOf(k) === i; }).join(', ');
     else if (x && e.ev !== 'login') label += ': ' + x;   // what it was about: the parts restored, "3 files", "passphrase set"
-    return checkRow(m[1], m[2], esc(label), esc(e.who || '') + ' · ' + esc(e.ip || '') + (e.cc ? ' (' + esc(e.cc) + ')' : '') + ' · ' + esc(ago(e.t)));
+    var k = m[1] === 'warn' ? ['#f59e0b', ICON.warn] : ACTKIND[e.ev] || ['#64748b', ICON.log];
+    return '<div class="ix-chkrow ix-acr' + (m[1] ? ' ' + m[1] : '') + '"><i class="ix-acr-i ix-ic" style="--tc:' + k[0] + '" aria-hidden="true">' + svg(k[1]) + '</i><div><b>' + esc(label) + '</b><small>' +
+      esc(e.who || '') + ' · ' + esc(e.ip || '') + (e.cc ? ' (' + esc(e.cc) + ')' : '') + '</small></div><time class="ix-acr-t" title="' + esc(new Date(e.t * 1000).toLocaleString()) + '">' + esc(ago(e.t)) + '</time></div>';
+  }
+  /* (1.87.1) each kind of activity has its colour and icon: logins blue, keys and passkeys green, backups orange, updates teal, settings purple, files sky */
+  var ACTKIND = {};
+  [[['login', 'logoutall', 'session_revoke', 'approval'], '#3b82f6', ICON.user], [['password', 'twostep_on', 'twostep_off', 'recovery', 'passkey'], '#22c55e', ICON.key], [['encryption'], '#14b8a6', ICON.lock],
+   [['backup', 'restore', 'version_restore'], '#f97316', ICON.box], [['update', 'update_back'], '#14b8a6', ICON.up], [['settings', 'logo', 'features', 'cleanup', 'telegram'], '#8b5cf6', ICON.sliders],
+   [['files', 'files_delete'], '#0ea5e9', ICON.file], [['reset', 'activity_cleared'], '#ef4444', ICON.reset]].forEach(function (g) { g[0].forEach(function (ev) { ACTKIND[ev] = [g[1], g[2]]; }); });
+  /* (1.87.1) a row of counts at the top of a Logs tab; a count with a filter is a button that applies it */
+  function lgSum(items) {
+    return '<div class="ix-lgsum">' + items.map(function (it) {
+      var tag = it.f ? 'button type="button" data-lgs="' + it.f + '"' + (it.on ? ' aria-pressed="true"' : ' aria-pressed="false"') : 'div';
+      return '<' + tag + ' class="ix-lgst"><span class="ix-lgst-i ix-ic" style="--tc:' + it.c + '" aria-hidden="true">' + svg(it.ic) + '</span><span><b>' + it.n + '</b><small>' + it.t + '</small></span></' + tag.split(' ')[0] + '>';
+    }).join('') + '</div>';
   }
   var LOGDAY = function (ts) { var d = new Date(ts), t = new Date(), y = new Date(Date.now() - 864e5); return d.toDateString() === t.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); };
   /* (1.80.6) 100 lines to a page. (1.80.8) First, Previous, a page number box, Next and Last. */
@@ -3497,7 +3534,11 @@
       full.forEach(function (n) { var d = LOGDAY(n.ts); perDay[d] = (perDay[d] || 0) + 1; });   // (1.80.8) how many each day has, in its heading
       f.pg = Math.min(f.pg, lgPages(full.length) - 1);
       var list = full.slice(f.pg * LOGPAGE, (f.pg + 1) * LOGPAGE);
+      var today = LOGDAY(Date.now()), devs = {}, bad = 0;
+      all.forEach(function (n) { if (n.dev) devs[n.dev] = 1; if (n.b) bad++; });
       p.innerHTML = tabHead(ICON.bell, 'Notifications', 'Every message the site showed you, from every device you log in from, newest first. The last 30 days are kept.') +
+        lgSum([{ n: all.filter(function (n) { return LOGDAY(n.ts) === today; }).length, t: 'Today', ic: ICON.bell, c: '#3b82f6' }, { n: bad, t: bad === 1 ? 'Problem' : 'Problems', ic: ICON.warn, c: bad ? '#ef4444' : '#22c55e', f: 'bad', on: only },
+          { n: Object.keys(devs).length || 1, t: Object.keys(devs).length === 1 || !Object.keys(devs).length ? 'Device' : 'Devices', ic: ICON.device, c: '#8b5cf6' }, { n: all.length, t: 'In 30 Days', ic: ICON.clock, c: '#64748b' }]) +
         lgBar(f, false, '<div class="ix-seg" role="tablist" aria-label="Show"><button type="button" role="tab" data-f="all" aria-selected="' + !only + '">All</button><button type="button" role="tab" data-f="bad" aria-selected="' + only + '">Problems</button></div>',
           '<button type="button" class="ix-btn" id="ix-lgex">Export</button>' +
           '<select id="ix-lgage" aria-label="Clear older messages"' + (all.length ? '' : ' disabled') + '><option value="">Clear Older Than\u2026</option><option value="1">1 Day</option><option value="7">7 Days</option><option value="14">14 Days</option></select>' +
@@ -3510,6 +3551,7 @@
       [].forEach.call(p.querySelectorAll('.ix-lgr .ix-lgt b'), function (b, i) { b.textContent = list[i].m; });
       [].forEach.call(p.querySelectorAll('.ix-lgr .ix-lgd'), function (d, i) { if (list[i].d) d.textContent = list[i].d; else d.remove(); });
       p.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { only = b.dataset.f === 'bad'; f.pg = 0; draw(); }; });
+      var sb = p.querySelector('[data-lgs="bad"]'); if (sb) sb.onclick = function () { only = !only; f.pg = 0; draw(); };
       lgBind(p, f, draw, function () { lgCsv('notifications-' + lgStamp(), ['Time', 'Message', 'Detail', 'Where', 'Device'], full.map(function (n) { return [new Date(n.ts).toISOString(), n.m, n.d || '', n.p || n.s || '', n.dev || '']; })); });
       lgPagerOn(p, f, full.length, function (n) { f.pg = n; draw(); p.scrollIntoView({ block: 'start' }); });
       var c = p.querySelector('#ix-lgclr'); if (c) c.onclick = function () { K.noteLogClear(); all = []; draw(); };   // for every device
@@ -3531,11 +3573,16 @@
       };
       var show = function () {
       var full = shown(); f.pg = Math.min(f.pg, lgPages(full.length) - 1);
-      var rows = full.slice(f.pg * LOGPAGE, (f.pg + 1) * LOGPAGE).map(actRow);
+      var day = '', perDay = {}, page = full.slice(f.pg * LOGPAGE, (f.pg + 1) * LOGPAGE);
+      full.forEach(function (e) { var d = LOGDAY(e.t * 1000); perDay[d] = (perDay[d] || 0) + 1; });
+      var rows = page.map(function (e) { var d = LOGDAY(e.t * 1000), head = d !== day ? (day ? '</div>' : '') + '<div class="ix-sect">' + esc(d) + ' · ' + perDay[d] + '</div><div class="ix-checks ix-acl">' : ''; day = d; return head + actRow(e); });
+      var cnt = function (list) { return j.events.filter(function (e) { return list.indexOf(e.ev) >= 0; }).length; };
+      var sum = lgSum([{ n: cnt(['login']), t: 'Logins', ic: ICON.user, c: '#3b82f6', f: 'logins', on: f.kind === 'logins' }, { n: cnt(['failed', 'locked']), t: 'Wrong Tries', ic: ICON.warn, c: cnt(['failed', 'locked']) ? '#f59e0b' : '#22c55e', f: 'logins', on: false },
+        { n: cnt(LGKINDS.backups), t: 'Backups', ic: ICON.box, c: '#f97316', f: 'backups', on: f.kind === 'backups' }, { n: cnt(LGKINDS.settings), t: 'Changes', ic: ICON.sliders, c: '#8b5cf6', f: 'settings', on: f.kind === 'settings' }]);
       p.innerHTML = tabHead(ICON.out, 'Activity', 'What was done on your site and who logged in: backups, updates, restores, settings saved, passkeys, encryption and every login. The last 30 days are kept, 100 lines to a page. Who is logged in right now is under Security › Devices.') +
-        lgBar(f, true, '', '<button type="button" class="ix-btn" id="ix-lgex">Export</button><button type="button" class="ix-btn" id="ix-actgo"' + (j.events.length ? '' : ' disabled') + '>Clear</button>', [full.length + (full.length === 1 ? ' line' : ' lines'), '100 per page']) +
+        sum + lgBar(f, true, '', '<button type="button" class="ix-btn" id="ix-lgex">Export</button><button type="button" class="ix-btn" id="ix-actgo"' + (j.events.length ? '' : ' disabled') + '>Clear</button>', [full.length + (full.length === 1 ? ' line' : ' lines'), '100 per page']) +
         '<form class="ix-row" id="ix-actclr" autocomplete="off"><input type="password" id="ix-actpw" placeholder="Website Password" autocomplete="current-password" aria-label="Website Password" hidden style="max-width:240px"></form><p class="ix-err" id="ix-acterr"></p>' +
-        (rows.length ? '<div class="ix-checks">' + rows.join('') + '</div>' : '<div class="ix-empty"><b>' + (j.events.length ? 'No Matches' : 'No Activity Yet') + '</b><p>' + (j.events.length ? 'Try a different search, kind or time.' : 'Logins, backups, updates and changes to settings appear here.') + '</p></div>') + lgPager(full.length, f.pg);
+        (rows.length ? rows.join('') + '</div>' : '<div class="ix-empty"><b>' + (j.events.length ? 'No Matches' : 'No Activity Yet') + '</b><p>' + (j.events.length ? 'Try a different search, kind or time.' : 'Logins, backups, updates and changes to settings appear here.') + '</p></div>') + lgPager(full.length, f.pg);
       var pw = p.querySelector('#ix-actpw'), go = p.querySelector('#ix-actgo'), er = p.querySelector('#ix-acterr');
       go.onclick = function () {   // first press asks for the password; the second clears. One line stays: that it was cleared.
         if (pw.hidden) { pw.hidden = false; pw.focus(); go.textContent = 'Clear Activity'; return; }
@@ -3549,6 +3596,7 @@
       p.querySelector('#ix-actclr').onsubmit = function (e) { e.preventDefault(); go.click(); };
       lgBind(p, f, show, function () { lgCsv('activity-' + lgStamp(), ['Time', 'What', 'Detail', 'Browser', 'Address', 'Country'], full.map(function (e) { return [new Date(e.t * 1000).toISOString(), (LOGEV[e.ev] || [e.ev])[0], e.x || '', e.who || '', e.ip || '', e.cc || '']; })); });
       lgPagerOn(p, f, full.length, function (n) { f.pg = n; show(); });
+      [].forEach.call(p.querySelectorAll('[data-lgs]'), function (b) { b.onclick = function () { f.kind = f.kind === b.dataset.lgs ? 'all' : b.dataset.lgs; f.pg = 0; show(); }; });
       };
       show();
     }, function () { p.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
@@ -3567,9 +3615,13 @@
     p.innerHTML = spinRow('Looking for PHP error logs…');
     api('health').then(function (h) {
       if (!h || !h.ok) { p.innerHTML = '<p class="ix-err">' + esc((h && h.error) || 'Could not load.') + '</p>'; return; }
-      p.innerHTML = tabHead(ICON.warn, 'PHP Errors', 'From your host\'s error_log files, newest last. Clearing them is under Health.') +
-        (h.logs.length ? h.logs.map(function (l) { return '<div class="ix-log"><b>' + esc(l.file) + '</b><pre>' + esc(lgGroup(l.lines).join('\n')) + '</pre></div>'; }).join('')
-          : '<div class="ix-empty"><b>No Errors Logged</b><p>Nothing has gone wrong that your server wrote down.</p></div>');
+      var lines = 0, kinds = 0; h.logs.forEach(function (l) { lines += l.lines.length; kinds += lgGroup(l.lines).length; });
+      p.innerHTML = tabHead(ICON.warn, 'PHP Errors', 'From your host\'s error_log files, newest last. The same error again and again shows once, with how many times. Clearing them is under Health.') +
+        lgSum([{ n: h.logs.length, t: h.logs.length === 1 ? 'Log File' : 'Log Files', ic: ICON.file, c: '#64748b' }, { n: lines, t: lines === 1 ? 'Line' : 'Lines', ic: ICON.log, c: lines ? '#ef4444' : '#22c55e' }, { n: kinds, t: kinds === 1 ? 'Different Error' : 'Different Errors', ic: ICON.warn, c: kinds ? '#f59e0b' : '#22c55e' }]) +
+        (h.logs.length ? h.logs.map(function (l) { return '<div class="ix-log"><div class="ix-logh"><span class="ix-ic" style="--tc:#ef4444" aria-hidden="true">' + svg(ICON.file) + '</span><b>' + esc(l.file) + '</b><small>' + l.lines.length + (l.lines.length === 1 ? ' line' : ' lines') + '</small></div><pre>' + esc(lgGroup(l.lines).join('\n')) + '</pre></div>'; }).join('') +
+            '<div class="ix-row"><button type="button" class="ix-btn" data-go="cleanup">' + svg(ICON.reset) + 'Clear Them in Health</button></div>'
+          : '<div class="ix-empty ix-lgok"><span class="ix-ic" style="--tc:#22c55e" aria-hidden="true">' + svg(ICON.check) + '</span><b>No Errors Logged</b><p>Nothing has gone wrong that your server wrote down.</p></div>');
+      [].forEach.call(p.querySelectorAll('[data-go]'), function (b) { b.onclick = function () { go(b.dataset.go); }; });
     }, function () { p.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
   }
   /* (1.72.0) the site-wide search finds Settings too: [name, where it opens, more words, the section's name] */

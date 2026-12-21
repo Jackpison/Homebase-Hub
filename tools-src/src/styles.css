@@ -18,9 +18,9 @@ body{background:var(--bg);color:var(--text);margin:0}
 .ni{display:flex;align-items:center;gap:11px;padding:6px 10px;border-radius:12px;color:var(--text);border:0;background:none;font:inherit;font-weight:600;cursor:pointer;text-align:left;width:100%;min-width:0}
 /* 1.60: the page you are on: a soft tint in its section's colour and a filled icon (no edge bar); the section of the open tool: a lighter tint */
 .ni:hover{background:var(--card-2)}.ni[aria-current=page]{background:color-mix(in srgb,var(--cc) 14%,transparent)}.ni.open:not([aria-current]){background:color-mix(in srgb,var(--cc) 7%,transparent)}
-.ni[aria-current=page] .nt{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 0 0 2px color-mix(in srgb,var(--cc) 45%,transparent)}.ni[aria-current=page] .nb{background:color-mix(in srgb,var(--cc) 24%,transparent);color:var(--text)}
+.ni[aria-current=page] .nt{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 0 0 2px color-mix(in srgb,var(--tc) 45%,transparent)}.ni[aria-current=page] .nb{background:color-mix(in srgb,var(--cc) 24%,transparent);color:var(--text)}
 .nsep{display:block;margin:14px 12px 6px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.nt{width:32px;height:32px;flex:none;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--cc,var(--accent)) 92%,#fff),color-mix(in srgb,var(--cc,var(--accent)) 58%,#000))}.nl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nt{width:32px;height:32px;flex:none;border-radius:10px;display:grid;place-items:center}.nl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nb{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--card-2);color:var(--muted)}
 .nbot{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:2px}.nrow{display:flex;gap:6px;align-items:center}.nrow .ni{flex:1}
 .ncollapse{width:38px;height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:none;color:var(--muted);cursor:pointer}.ncollapse:hover{color:var(--text);background:var(--card-2)}
@@ -170,8 +170,9 @@ ins.dw{text-decoration:none;background:color-mix(in srgb,var(--good) 26%,transpa
 .tabseg{margin:0 0 14px;flex-wrap:wrap}
 
 /* (1.80.5) icon tiles like the bar's app icons: a solid gradient of the section colour with a white glyph */
-.nt,.sdot{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 2px 8px color-mix(in srgb,var(--cc,var(--accent)) 28%,transparent)}
+.sdot{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 2px 8px color-mix(in srgb,var(--cc,var(--accent)) 28%,transparent)}
 
 /* (1.80.7) Light mode: the tool tiles use bright hues (the text colours are too dark for a tile and went muddy); white icon on a soft gradient */
 [data-theme=light] .c-images{--ct:var(--t-images)}[data-theme=light] .c-photos{--ct:var(--t-photos)}[data-theme=light] .c-pdf{--ct:var(--t-pdf)}[data-theme=light] .c-utilities{--ct:var(--t-utilities)}[data-theme=light] .c-calculators{--ct:var(--t-calculators)}[data-theme=light] .c-documents{--ct:var(--t-documents)}[data-theme=light] .c-gold{--ct:var(--t-gold)}
-[data-theme=light] .nt,[data-theme=light] .sdot{background:linear-gradient(145deg,color-mix(in srgb,var(--ct,var(--cc,var(--accent))) 82%,#fff),var(--ct,var(--cc,var(--accent))));box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 2px 8px color-mix(in srgb,var(--ct,var(--cc,var(--accent))) 35%,transparent)}
+[data-theme=light] .sdot{background:linear-gradient(145deg,color-mix(in srgb,var(--ct,var(--cc,var(--accent))) 82%,#fff),var(--ct,var(--cc,var(--accent))));box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 2px 8px color-mix(in srgb,var(--ct,var(--cc,var(--accent))) 35%,transparent)}
+.c-all{--cc:#6366f1}.c-recent{--cc:#22c55e}.c-fav{--cc:#f59e0b}.c-org{--cc:#64748b}.c-set{--cc:#71717a}

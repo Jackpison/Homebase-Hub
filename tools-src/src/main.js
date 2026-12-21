@@ -38,11 +38,14 @@ function layout() {
   app.dataset.layout = S.layout; app.dataset.compact = String(S.layout === 'side' && S.compact);
 }
 
+// (1.87.1) the side list's tiles are solid like the bar's, each in its own colour, and follow the Icons setting (.ix-ic)
+const NCOL = { 'c-all': '#6366f1', 'c-recent': '#22c55e', 'c-fav': '#f59e0b', 'c-org': '#64748b', 'c-set': '#71717a', 'c-images': '#14b8a6', 'c-photos': '#3b82f6', 'c-pdf': '#ef4444', 'c-documents': '#0ea5e9', 'c-calculators': '#f97316', 'c-utilities': '#8b5cf6' };
+const ntile = (ic, cls) => { const t = h('span', { class: 'nt ix-ic' }, icon(ic)); t.style.setProperty('--tc', NCOL[cls] || '#71717a'); return t; };
 function drawNav(route, cur) {
   const S = st.state(), side = S.layout === 'side';
   const count = (c) => visible(TOOLS.filter((t) => t.cat === c)).length;
   const item = (href, ic, label, on, cls, n, open) => h('a', { href, class: 'ni ' + cls + (open ? ' open' : ''), 'aria-current': on ? 'page' : null, title: label },
-    h('span', { class: 'nt' }, icon(ic)), h('span', { class: 'nl', text: label }), n != null ? h('span', { class: 'nb', text: String(n) }) : null);
+    ntile(ic, cls), h('span', { class: 'nl', text: label }), n != null ? h('span', { class: 'nb', text: String(n) }) : null);
   const sections = st.sections(CATS).flatMap((c) => {
     // 1.60: a section is one line; its tools are on the page itself (the menu no longer unfolds a list under it)
     const here = cur && cur.cat === c.id;
@@ -50,13 +53,13 @@ function drawNav(route, cur) {
   });
   const collapse = side ? h('button', { type: 'button', class: 'ncollapse', 'aria-label': S.compact ? 'Expand the menu to show names' : 'Collapse the menu to icons', title: S.compact ? 'Expand the menu' : 'Collapse the menu', onClick: () => { st.setCompact(!S.compact); layout(); drawNav(route, cur); } }, icon('panel')) : null;
   nav.replaceChildren(...[
-    item('#/', 'apps', 'All Tools', route === '#/', 'c-gold', visible(TOOLS).length),
-    item('#/recent', 'clock', 'Recent', route === '#/recent', 'c-gold'),
-    item('#/favourites', 'star', 'Favourites', route === '#/favourites', 'c-gold'),
+    item('#/', 'apps', 'All Tools', route === '#/', 'c-all', visible(TOOLS).length),
+    item('#/recent', 'clock', 'Recent', route === '#/recent', 'c-recent'),
+    item('#/favourites', 'star', 'Favourites', route === '#/favourites', 'c-fav'),
     h('span', { class: 'nsep', text: 'Sections', 'aria-hidden': 'true' }),
     ...sections,
-    h('div', { class: 'nbot' }, item('#/organise', 'organise', 'Organise', route === '#/organise', 'c-gold'),
-      h('div', { class: 'nrow' }, item('#/settings', 'settings', 'Settings', route === '#/settings', 'c-gold'), collapse)),
+    h('div', { class: 'nbot' }, item('#/organise', 'organise', 'Organise', route === '#/organise', 'c-org'),
+      h('div', { class: 'nrow' }, item('#/settings', 'settings', 'Settings', route === '#/settings', 'c-set'), collapse)),
   ].filter(Boolean));
 }
 

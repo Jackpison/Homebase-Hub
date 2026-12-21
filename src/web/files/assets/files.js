@@ -1360,7 +1360,7 @@ function wire() {
   $("up").onclick = $("uph").onclick = () => $("pick").click();
   $("newb").onclick = e => { e.stopPropagation(); if (pm && pm.classList.contains("newm")) closeMenu(); else newMenu(); };
   $("mk").onclick = $("mkh").onclick = mkdir;
-  $("psets").onclick = settingsBox;
+  $("psets").onclick = settingsBox; $("setbtn").onclick = settingsBox;   // (1.87.1) Settings under Storage too
   $("stbtn").onclick = storageBox;
   phone();
   $("pick").onchange = e => { uploadAll([...e.target.files].map(f => ({ file: f, parts: [] }))); e.target.value = ""; };
