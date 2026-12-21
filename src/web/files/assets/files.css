@@ -474,3 +474,13 @@ dialog textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);bo
 
 /* (1.86.20) the narrowest phones: search gets its own line, so it is not cut to three letters */
 @media (max-width:380px){.fa .top .search{order:0;flex:1 1 100%;min-width:0}}
+
+/* (1.87.0) solid tiles: a list row's type and the places in the menu, each in its own colour (.ix-ic in shell.css; the Icons choice in Settings changes them) */
+.ico.ix-ic,.ico.d.ix-ic{color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--k) 84%,#fff),color-mix(in srgb,var(--k) 92%,#000));box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 2px 8px -2px color-mix(in srgb,var(--k) 45%,transparent);border-radius:10px}
+.ico.ix-ic svg{stroke:#fff;stroke-width:2.2}
+.ico.ix-ic.d{--tc:#f59e0b}.ico.ix-ic.image{--tc:#14b8a6}.ico.ix-ic.pdf{--tc:#ef4444}.ico.ix-ic.video{--tc:#8b5cf6}.ico.ix-ic.audio{--tc:#ec4899}.ico.ix-ic.zip{--tc:#b45309}.ico.ix-ic.text,.ico.ix-ic.file{--tc:#64748b}
+.ico.ix-ic.d[class*="lb-"]{--tc:var(--lbc)}
+.ico.ix-ic.hasth{background:none;box-shadow:none}
+.fnav .fnt{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none}
+.fnav .fnt svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.fnav [data-t=files] .fnt{--tc:#f59e0b}.fnav [data-t=recent] .fnt{--tc:#3b82f6}.fnav [data-t=shared] .fnt{--tc:#14b8a6}.fnav [data-t=starred] .fnt{--tc:#eab308}.fnav [data-t=trash] .fnt{--tc:#ef4444}

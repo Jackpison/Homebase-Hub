@@ -39,6 +39,12 @@ try:
         check('N1 the home lists all %d tools, with no page error' % len(DATA['tools']), n == len(DATA['tools']) and not errs, (n, errs))
         ti = pg.evaluate("(() => { const t = document.querySelector('#root .tci'), c = getComputedStyle(t); return [c.backgroundImage.includes('linear-gradient'), c.color]; })()")
         check('N1b (1.80.5) a tool card icon is a solid gradient tile with a white glyph, like the bar icons', ti[0] and ti[1] == 'rgb(255, 255, 255)', ti)
+        tc = pg.evaluate("new Set([...document.querySelectorAll('#root .tc .tci')].slice(0, 8).map(t => getComputedStyle(t).getPropertyValue('--tc').trim())).size")
+        check('N1c (1.87.0) the first eight tools each have their own tile colour', tc >= 6, tc)
+        pg.evaluate("document.documentElement.setAttribute('data-ix-ico', '3')")
+        mono = pg.evaluate("new Set([...document.querySelectorAll('#root .tc .tci')].slice(0, 8).map(t => getComputedStyle(t).backgroundImage)).size")
+        pg.evaluate("document.documentElement.removeAttribute('data-ix-ico')")
+        check('N1d (1.87.0) with Icons set to One Color every tool tile takes the same colour', mono == 1, mono)
         NULLS = "(() => { const w = document.createTreeWalker(document.getElementById('root'), NodeFilter.SHOW_TEXT); let n = 0; while (w.nextNode()) if (/^(null|undefined)+$/.test(w.currentNode.nodeValue.trim())) n++; return n; })()"
         check('N1b no stray "null" or "undefined" text on the home', pg.evaluate(NULLS) == 0)
         st = pg.evaluate("JSON.parse(localStorage.getItem('tools.v3'))")

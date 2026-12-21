@@ -54,8 +54,10 @@ try:
               and TXT not in open(s.dir + '/site-data/files/blobs/' + blobs[0], 'rb').read(), (blobs, items))
         stored = open(s.dir + '/site-data/files/files.php').read()
         check('B7 the list the server keeps holds no name', 'hello' not in stored and stored.startswith('<?php'))
-        fc = pg.evaluate("(() => { const r = [...document.querySelectorAll('#list .row')].find(r => r.querySelector('.nm[title=\"hello.txt\"]')); const c = r && r.querySelector('.fcd'); return c ? [c.className, c.querySelector('.fclb').textContent] : null; })()")
-        check('B7b the file shows its type card (TXT) in the list (1.66.0)', fc is not None and 'k-txt' in fc[0] and fc[1] == 'txt', fc)
+        fc = pg.evaluate("(() => { const r = [...document.querySelectorAll('#list .row')].find(r => r.querySelector('.nm[title=\"hello.txt\"]')); const c = r && r.querySelector('.ico.ix-ic'); if (!c) return null; const st = getComputedStyle(c); return [c.className, st.backgroundImage.includes('linear-gradient'), getComputedStyle(c.querySelector('svg')).stroke]; })()")
+        check('B7b (1.87.0) the file shows a solid grey text tile with a white icon in the list', fc is not None and ' text' in fc[0] and fc[1] and fc[2] == 'rgb(255, 255, 255)', fc)
+        nv = pg.evaluate("[...document.querySelectorAll('.fnav .fnt')].map(t => getComputedStyle(t).backgroundImage.includes('linear-gradient')).filter(Boolean).length")
+        check('B7d (1.87.0) the five places in the side list each have a coloured tile', nv == 5, nv)
         up = pg.evaluate("[...document.querySelectorAll('#ups .uc')].map(c => c.className + '|' + c.querySelector('small').textContent)")
         check('B7c the Transfers box keeps a card for it: "Uploaded · 38 B" (1.66.0)', any('done' in u and 'Uploaded · 38 B' in u for u in up), up)
 
@@ -518,8 +520,8 @@ try:
         sh = pg.evaluate("[document.querySelector('#dform h3') && [...document.querySelectorAll('#dform h3')].map(x => x.textContent), !!document.querySelector('#dform .ix-sx')]")
         check('B122 the Share window is framed, with Your Links and New Link parts', sh[0] == ['Your Links', 'New Link'] and sh[1], sh)
         pg.click('#dlg .ix-sx')
-        fd = pg.evaluate("(() => { const d = document.querySelector('#list .row .ico.d'); if (!d) return null; const s = d.querySelector('svg.fold'); return [!!s, s ? s.querySelectorAll('path').length : 0, getComputedStyle(s.querySelector('.ff')).fill, getComputedStyle(d).backgroundImage]; })()")
-        check('B123 (1.80.7) a folder is the flat two-tone folder (yellow front #fcd053, no tile behind it)', fd is not None and fd[0] and fd[1] == 2 and fd[2] == 'rgb(252, 208, 83)' and fd[3] == 'none', fd)
+        fd = pg.evaluate("(() => { const d = document.querySelector('#list .row .ico.d'); if (!d) return null; const st = getComputedStyle(d); return [d.classList.contains('ix-ic'), st.getPropertyValue('--tc').trim() || st.getPropertyValue('--k').trim(), st.backgroundImage.includes('linear-gradient'), getComputedStyle(d.querySelector('svg')).stroke]; })()")
+        check('B123 (1.87.0) a folder in the list is an amber tile with a white folder', fd is not None and fd[0] and fd[2] and fd[3] == 'rgb(255, 255, 255)', fd)
 
         # ---- (1.80.4) button hover: main buttons sweep a lighter fill, other buttons tint ----
         pg.goto(s.base + '/web/files/'); wait_js(pg, "window.__files && __files.state().started", 20000)
