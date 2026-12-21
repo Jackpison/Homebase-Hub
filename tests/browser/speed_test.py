@@ -212,7 +212,9 @@ try:
         rp = rc.new_page(); rp.goto(s.base + '/', wait_until='load'); wait_js(rp, "document.readyState === 'complete'", 10000)   # the count stops once the page has loaded
         check('V33 Home: loading the page reads the window width 0 times (each read while the page is being built can lay it out again)', rp.evaluate('window.__iw') == 0, rp.evaluate('window.__iw'))
         rp.goto(s.base + '/web/tools/'); wait_js(rp, "document.querySelectorAll('.results > .sec').length > 3", 20000)
-        check('V34 Tools: sections below the screen are not laid out until you scroll to them (content-visibility)', rp.evaluate("getComputedStyle(document.querySelector('.results > .sec')).contentVisibility") == 'auto')
+        wait_js(rp, "!!document.querySelector('.results.laid')", 5000)
+        cv = rp.evaluate("(() => { const r = document.querySelector('.results'), v = () => getComputedStyle(r.querySelector('.sec')).contentVisibility, after = v(); r.classList.remove('laid'); const first = v(); r.classList.add('laid'); return [first, after]; })()")
+        check('V34 (1.87.3) Tools: sections below the screen are skipped for the first paint (content-visibility), then all laid out, so nothing jumps while scrolling in Safari', cv == ['auto', 'visible'], cv)
         rc.close()
         check('Vend no page error', not errs, errs)
         b.close()

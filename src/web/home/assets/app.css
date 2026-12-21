@@ -26,7 +26,7 @@ html,body{height:100%;overflow:hidden;background:#05060B;color:var(--ink);font-f
 button,input{font:inherit;color:inherit}
 a{color:inherit;text-decoration:none}
 [hidden]{display:none!important}
-:focus-visible{outline:2px solid #A8D8FF;outline-offset:3px;border-radius:8px}
+:focus-visible{outline:2px solid #A8D8FF;outline-offset:3px}
 svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* ================= background ================= */

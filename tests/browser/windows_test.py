@@ -103,6 +103,14 @@ try:
         goto(pg, s.base, 'info', info_ready); pg.evaluate("document.getElementById('bkdlg').showModal()"); audit('Info Export', pg, 'bkdlg')
         goto(pg, s.base, 'info', info_ready); pg.evaluate("document.querySelector('[data-e=colors]').click()"); audit('Info Edit Colors', pg, 'kdlg')
         goto(pg, s.base, 'info', info_ready); pg.evaluate("document.getElementById('uldlg').showModal()"); audit('Info Unlock', pg, 'uldlg')
+        small = {}
+        for page, ready, ids in (('links', links_ready, ['keyDlg', 'nameDlg', 'verDlg', 'iconDlg']), ('info', info_ready, ['uldlg', 'idlg'])):
+            goto(pg, s.base, page, ready)
+            for i in ids: small[i] = pg.evaluate("i => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); const d = document.getElementById(i); d.showModal(); const w = d.offsetWidth, k = !!d.querySelector('.ix-sh .ix-dico svg'); d.close(); return [w <= 460, k]; }", i)
+        goto(pg, s.base, 'links', links_ready)
+        rad = pg.evaluate("async () => { const d = document.getElementById('verDlg'), h = getComputedStyle(document.getElementById('nameDlg')).borderRadius; d.showModal(); await new Promise(r => setTimeout(r, 300)); const v = getComputedStyle(d).borderRadius, f = document.activeElement === d; d.close(); return [f, h, v]; }")
+        check('W1873b a window that has the keyboard focus keeps its round corners (Links reset them to 4 px)', rad[0] and rad[1] == rad[2], rad)
+        check('W1873 a window with one or two fields is at most 460 px wide, and both Unlock windows have the lock tile', all(v[0] for v in small.values()) and small['keyDlg'][1] and small['uldlg'][1], small)
         goto(pg, s.base, 'info', info_ready); pg.evaluate("document.getElementById('idlg').showModal()"); audit('Info Import Backup', pg, 'idlg')
         goto(pg, s.base, 'info', info_ready); pg.evaluate("document.querySelectorAll('#tabs .pen')[0].click()"); audit('Info Edit Tab', pg, 'hubTabDlg')
         goto(pg, s.base, 'info', info_ready); pg.keyboard.press('e'); pg.wait_for_selector('#ix-ebar:not([hidden])', timeout=10000)

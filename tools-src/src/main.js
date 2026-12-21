@@ -87,8 +87,12 @@ function matches(t, q) {
   return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
 }
 
+/* (1.87.3) the sections below the screen are skipped only for the first paint. Then all are laid out, so their heights are real: a guessed
+   height made the page jump in Safari when a section came into view, and a press landed beside its button. */
+let laid = false;
 function pageHome(q = '') {
-  const results = h('div', { class: 'results' });
+  const results = h('div', { class: laid ? 'results laid' : 'results' });
+  if (!laid) setTimeout(() => { laid = true; results.classList.add('laid'); }, 300);
   const search = h('input', { type: 'search', class: 'inp big', id: 'tools-q', value: q, placeholder: 'Try "heic", "compress pdf" or "qr"', autocomplete: 'off', 'aria-label': 'Search the tools' });
   const count = h('p', { class: 'count', role: 'status', 'aria-live': 'polite' });
   const draw = () => {
