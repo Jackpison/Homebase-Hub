@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.19 | A new site says Set Up Your Site and is not told to back up on day one; Escape closes forms; clearer logo upload errors; one box colour |
 | 1.86.18 | Info boxes show a short time and fit their text; Add Box comes after every box; Cards search icon; a tidier Files top on phones |
 | 1.86.17 | Home's Widgets and Background rows get their own icons; Home and Tools load faster on phones; Features switches no longer lose a quick second change |
 | 1.86.16 | Publishes 1.86.15, whose release stopped on a GitHub fault |
@@ -229,6 +230,37 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.19
+
+### A New Site
+
+- Before a password is set, Home's gear says **Set Up Your Site**, and the Settings page offers the same button instead of a Log In with nothing to log in with.
+- A site made a moment ago is no longer told that a backup is due. The reminder now counts from the day the site was made, until the first backup. Sites made before this version work as before.
+- The welcome box says where it opens again: the key in the bar, or the gear on Home.
+- On a phone, Home's reload button no longer gets squeezed next to the gear.
+
+### Keyboard
+
+- A form that opens under its row (Change Password, Locked Out?, Add a Passkey, Choose a Zip and the others) closes with Escape and puts you back on its button.
+- Second Step: Left and Right move between the choices, and picking one with Enter keeps your place instead of jumping to the top of the page. Escape cancels a change.
+- Escape inside the open site search closes it.
+- A button that only says Show or Change also says which row it is for, for screen readers.
+
+### Fixes
+
+- A logo upload the host refuses now says why in one short line: a firewall, a size limit, a busy site or a server error. Before, it blamed the folder permissions.
+- The Settings search and the site search no longer share one id on the Settings page.
+
+### Look
+
+- Every box, on the Settings page and in the page windows, takes its colour from one place. Nothing looks different.
+
+### Website
+
+- Every picture on the website and in the PDF guides is retaken from this version. Two old Settings pictures are gone, and a check now fails if a picture is left over or missing.
 
 ---
 
