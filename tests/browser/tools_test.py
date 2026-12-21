@@ -318,6 +318,7 @@ try:
         dr = pg.evaluate("[document.querySelector('.hero h1').textContent, [...document.querySelectorAll('.opt')].map(a => a.getAttribute('href').slice(7)), !!document.querySelector('.shnote')]")
         check('N16c a PDF picked there offers only the tools that take a PDF, the most used first', dr[0] == 'What to do with this file?' and dr[1][:2] == ['pdf-compress', 'pdf-merge'] and all(i.startswith('pdf-') for i in dr[1]) and len(dr[1]) == 10 and not dr[2], dr)
         pg.click('.opt[href="#/tool/pdf-split"]') if pg.is_visible('.opt[href="#/tool/pdf-split"]') else (pg.click('.hero .bmore'), pg.click('.opt[href="#/tool/pdf-split"]'))
+        OPENED.append('pdf-split')
         got = until(lambda: '3 pages' in pg.inner_text('#root .tbody'), 20000); pg.goto(U + '#/'); wait_js(pg, "!!document.querySelector('.hdrop')", 8000)
         check('N16d the tool opens with the file already in it, and the first page is ready for the next one', got)
         pg.evaluate("(() => { const d = new DataTransfer(); d.items.add(new File(['x'], 'a.xyz')); document.querySelector('.boxes').dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })); })()")

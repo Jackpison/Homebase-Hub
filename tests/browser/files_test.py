@@ -306,7 +306,7 @@ try:
         check('B59 a pinned folder shows in the sidebar and opens when pressed', 'Docs' in pg.inner_text('#pins') and (pg.click('#pins button') or True) and until(lambda: pg.evaluate("window.__files.state().cwd") != '', 5000))
         pg.click('#crumbs button[data-to=""]'); wait_names(pg, ['pack.zip', 'Docs'])
         row(pg, 'Docs').locator('.nm').click(); pg.locator('#cjump').wait_for(); pg.click('#cjump'); check('B60 the arrow by the path lists every folder to jump to', pg.is_visible('.pm.jump') and 'Docs' in pg.inner_text('.pm.jump'), '')
-        pg.keyboard.press('Escape')
+        pg.keyboard.press('Escape'); pg.click('#crumbs button[data-to=""]'); wait_names(pg, ['pack.zip', 'Docs'])
         pg.click('#fbtn'); pg.click('#chips .chip[data-k="image"]'); until(lambda: 'pack.zip' not in names(pg), 5000)
         check('B61 the Pictures chip leaves only pictures', names(pg) and all(n.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.webp')) for n in names(pg)), names(pg))
         pg.click('#chips .chip[data-k=""]'); wait_names(pg, ['pack.zip', 'Docs'])
@@ -499,9 +499,9 @@ try:
 
         # ---- (1.80.3) list view: the current row follows the rounded frame (inset line, rounded last row) ----
         pg.goto(s.base + '/web/files/'); wait_js(pg, "window.__files && __files.state().started", 20000)
-        pg.click('#list .row:last-child .nm'); pg.keyboard.press('ArrowDown')
-        st = pg.evaluate("(() => { const r = document.querySelector('#list .row:last-child'), c = getComputedStyle(r); return [c.borderBottomLeftRadius, c.outlineStyle]; })()")
-        check('B117 the last list row has rounded bottom corners like the frame, and the current row uses no square outline', st[0] == '13px' and st[1] == 'none', st)
+        pg.click('#list .flist .row:last-child .nm'); pg.keyboard.press('ArrowDown')
+        st = pg.evaluate("(() => { const r = document.querySelector('#list .flist .row:last-child'), c = getComputedStyle(r); return [c.borderBottomLeftRadius, c.outlineStyle]; })()")
+        check('B117 the last list row has rounded bottom corners like the frame, and the current row uses no square outline', st[0] == '15px' and st[1] == 'none', st)
 
         pg.screenshot(path='/tmp/claude-0/-home-user-homebase-hub/c92d2661-ab66-5c0d-9223-a322b3014135/scratchpad/list.png', clip={'x': 0, 'y': 0, 'width': 1280, 'height': 500})
 

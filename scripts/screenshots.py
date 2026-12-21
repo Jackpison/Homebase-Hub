@@ -2,7 +2,7 @@
 """Screenshots of the real app with demo data: python3 scripts/screenshots.py build/site-update-X.Y.Z.zip OUTDIR [--webp]
 --webp also writes them into website/img as WebP (with the cut-out versions the pages use).
 Needs PHP and Playwright with Chromium. Pages load only from the local test server."""
-import sys, os, time, json, subprocess, shutil, zipfile, urllib.request, http.cookiejar, re, datetime, http.server
+import sys, os, io, time, json, subprocess, shutil, zipfile, urllib.request, http.cookiejar, re, datetime, http.server
 os.environ['PHP_CLI_SERVER_WORKERS']='6'
 from playwright.sync_api import sync_playwright
 UA='Mozilla/5.0 (X11; Linux x86_64) HomebaseShots/1.0'; PW='correct horse battery staple'
@@ -215,14 +215,25 @@ with sync_playwright() as p:
     up('Passport scan.pdf', fb('fixture-2pages.pdf'), 'application/pdf'); up('Holiday photo.png', fb('fixture-image.png'), 'image/png')
     up('Router settings.txt', b'Router: 192.168.1.1\nWi-Fi: Homebase-5G\nBackup the config every month.\n', 'text/plain'); up('Invoice 1042.pdf', fb('fixture-2pages.pdf'), 'application/pdf')
     pg.wait_for_selector('#list .row .nm[title="Invoice 1042.pdf"]', timeout=30000); pg.wait_for_timeout(800)
-    pg.click('#newb'); pg.click('.pm button:has-text("New Folder")'); pg.fill('#dname', 'Home Documents'); pg.click('#dform .act .pri'); pg.wait_for_selector('#list .row .nm[title="Home Documents"]', timeout=15000)
+    def scene(sky, low, hill, sun):   # a drawn landscape, so the pictures show real thumbnails and no one's photo
+        im = Image.new('RGB', (1200, 860)); dr = ImageDraw.Draw(im)
+        for y in range(860): dr.line((0, y, 1200, y), fill=tuple(int(sky[k] + (low[k] - sky[k]) * y / 620) if y < 620 else low[k] for k in range(3)))
+        dr.ellipse((800, 150, 960, 310), fill=sun)
+        for q, pts in enumerate(([(0, 430), (380, 560), (820, 690), (1200, 760)], [(1200, 520), (760, 640), (300, 760), (0, 830)])):
+            dr.polygon(pts + ([(1200, 860), (0, 860)] if q == 0 else [(0, 860), (1200, 860)]), fill=tuple(int(v * (1 - .32 * q)) for v in hill))
+        bf = io.BytesIO(); im.save(bf, 'JPEG', quality=88); return bf.getvalue()
+    for fn, a in (('Hills.jpg', ((126, 186, 238), (222, 238, 250), (62, 112, 178), (255, 250, 225))), ('Sunset Bay.jpg', ((244, 150, 104), (250, 206, 146), (44, 122, 116), (255, 232, 170)))): up(fn, scene(*a), 'image/jpeg')
+    pg.wait_for_selector('#list .row .nm[title="Sunset Bay.jpg"]', timeout=30000)
+    for nf in ('Photos', 'Receipts', 'Work', 'Home Documents'):
+        pg.click('#newb'); pg.click('.pm button:has-text("New Folder")'); pg.fill('#dname', nf); pg.click('#dform .act .pri'); pg.wait_for_selector('#list .row .nm[title="%s"]' % nf, timeout=15000)
     rowf = lambda n: pg.locator('#list .row', has=pg.locator('.nm[title="%s"]' % n))
     def menuf(n, it): pg.evaluate("(() => { const u = document.getElementById('ups'); if (u) u.hidden = true; })()"); rowf(n).locator('.more').click(); pg.locator('.pm button', has_text=it).first.click()
-    rowf('Passport scan.pdf').locator('.nm').click(); pg.wait_for_selector('#det:not([hidden]) .star', timeout=8000); pg.click('#det .star'); pg.wait_for_timeout(800)   # the star in the details panel
+    rowf('Sunset Bay.jpg').locator('.nm').click(); pg.wait_for_selector('#det:not([hidden]) .star', timeout=8000); pg.click('#det .star'); pg.wait_for_timeout(800)   # the star in the details panel
     menuf('Rent agreement.pdf', 'Share Link'); pg.wait_for_selector('#dform button:has-text("Make a New Link")'); pg.click('#dform button:has-text("Make a New Link")'); pg.wait_for_selector('#dform .lk', timeout=15000); pg.wait_for_timeout(600)
-    clean(pg); shot(pg, 'files-share'); pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
-    if not pg.evaluate("!!document.querySelector('#det:not([hidden])') && !!document.querySelector('#det .star')"): rowf('Passport scan.pdf').locator('.nm').click()   # a second click would un-pick it
-    pg.wait_for_selector('#det:not([hidden])', timeout=8000); pg.wait_for_timeout(700); clean(pg); shot(pg, 'files')
+    pg.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })"); clean(pg); shot(pg, 'files-share'); pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
+    if not pg.evaluate("!!document.querySelector('#det:not([hidden])') && !!document.querySelector('#det .star')"): rowf('Sunset Bay.jpg').locator('.nm').click()   # a second click would un-pick it
+    pg.wait_for_selector('#det:not([hidden])', timeout=8000); pg.wait_for_timeout(700); clean(pg)
+    pg.mouse.move(700, 860); pg.evaluate("document.activeElement.blur(); window.scrollTo({ top: 0, behavior: 'instant' })"); pg.wait_for_timeout(400); shot(pg, 'files')
     item(pg, 'Files Settings'); clean(pg); shot(pg, 'files-settings'); pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     # Tasks Settings: the calendar link
     pg.goto(B + '/web/tasks/', wait_until='domcontentloaded'); pg.wait_for_selector('#sdlg', state='attached'); pg.wait_for_timeout(1200); pg.evaluate("document.getElementById('sdlg').showModal()")

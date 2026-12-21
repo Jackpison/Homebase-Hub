@@ -258,6 +258,8 @@ try:
             me.length, me[0].querySelector('.ix-rc-t b').textContent, me[0].querySelector('.ix-clnb').textContent.length > 40, new Set(v).size === v.length && !v.includes(me[0].dataset.i), !!document.getElementById('ix-clold')]; })()""")
         check('L27 (1.88.0) Updates is one timeline without tabs: your version once, "You Are Here", with its notes open; every other version once; the newest 4 older series, all closed, and Show Older Series for the rest; filter chips',
               cg == [True, 4, 0, 6, 0, 1, 'Version %s You Are Here' % s.version(), True, True, True], cg)
+        nt = pg.evaluate("(() => { const n = document.querySelector('.ix-tln.me .ix-clnb'), b = document.querySelector('.ix-clall'); if (!b) return n.scrollHeight <= 460; const h0 = n.offsetHeight; b.click(); const h1 = n.offsetHeight, t = b.textContent; b.click(); return h0 <= 340 && h1 > h0 && t === 'Show Less' && b.textContent === 'Show All Notes'; })()")
+        check('L27f long notes of your version show their first part, and Show All Notes opens the rest', nt is True, nt)
         pg.fill('#ix-clq', '1.70'); wait_js(pg, "document.getElementById('ix-clcount').textContent.length > 0", 5000)
         old = pg.evaluate("[!document.querySelector('#ix-cll details.ix-cg[data-k=\"1.70\"]').hidden, document.getElementById('ix-clold').parentNode.hidden]")
         pg.fill('#ix-clq', ''); pg.evaluate("document.getElementById('ix-clq').dispatchEvent(new Event('input'))")

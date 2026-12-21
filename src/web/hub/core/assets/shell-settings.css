@@ -1153,6 +1153,8 @@ html body #ix-page .ix-autob :is(.ix-rc){padding:var(--ix-row-py) var(--ix-row-p
 #ix-page .ix-tln .ix-rc-t>b .ix-pill{margin-left:8px;vertical-align:2px}
 #ix-page .ix-upwhen{font-size:13px;color:var(--ix-mu);margin-right:4px}
 #ix-page .ix-clnb>:first-child{margin-top:4px}
+#ix-page .ix-clnb.clip{max-height:330px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+#ix-page .ix-clall{margin-top:10px}
 #ix-page #ix-clcount:empty{display:none}
 /* one older version: its number and one line; the saved one looks the same and carries Go Back */
 #ix-page .ix-tln>.ix-cl>summary{flex-wrap:nowrap;align-items:baseline;gap:12px;padding:15px 46px 15px 18px}

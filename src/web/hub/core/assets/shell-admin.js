@@ -1968,6 +1968,12 @@
       (E.length ? '' : '<p class="ix-note">The notes of each version could not be read. Updating and going back still work.</p>') +
       (staged ? '' : upBox('zip', zipRow) + upBox('daily', upDaily(st.gh || {})));
     clWire(p, E);
+    /* long notes show their first part, so the older versions stay in view */
+    var nb = p.querySelector('.ix-tln.me .ix-clnb');
+    if (nb && nb.scrollHeight > 460) {
+      var mb = document.createElement('button'); mb.type = 'button'; mb.className = 'ix-btn ix-clall'; mb.textContent = 'Show All Notes'; mb.setAttribute('aria-expanded', 'false'); nb.classList.add('clip'); nb.after(mb);
+      mb.onclick = function () { var clip = nb.classList.toggle('clip'); mb.textContent = clip ? 'Show All Notes' : 'Show Less'; mb.setAttribute('aria-expanded', String(!clip)); };
+    }
     var ar = p.querySelector('.ix-upar'), ad = p.querySelector('.ix-clin');
     if (ar) { ar.onclick = function () { ad.open = !ad.open; }; ad.addEventListener('toggle', function () { ar.setAttribute('aria-expanded', String(ad.open)); }); }
     bindRows(p, ov);
