@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.22 | One focus line on every box and button, Double without a gap; page Settings windows narrower |
 | 1.86.21 | Empty pages show the next step |
 | 1.86.20 | Clear reasons when an upload or save fails; the keyboard keeps its place; the narrowest phones fit |
 | 1.86.19 | A new site says Set Up Your Site and is not told to back up on day one; Escape closes forms; clearer logo upload errors; one box colour |
@@ -232,6 +233,20 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.22
+
+### Focus Ring
+
+- The focus ring now sits on the edge of a button or box, so it reads as one line instead of two. Before, it sat a few pixels away from the border with every choice.
+- **Double** is one solid band with a lighter outer edge. Before, it had a dark gap that looked like two separate lines.
+- Text boxes get one line on their own edge with every choice. With Classic they had no ring at all.
+
+### Windows
+
+- Each page's Settings window and the Import and Export window are 600 px wide instead of 720 px, so short rows no longer stretch across the screen. Phones are unchanged.
 
 ---
 
