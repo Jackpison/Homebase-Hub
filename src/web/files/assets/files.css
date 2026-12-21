@@ -471,3 +471,6 @@ dialog textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);bo
   .fa .top .search{order:0;flex:1 1 90px;min-width:90px;max-width:none}
   .fa .top{gap:6px}.fa .top #vsw button{padding:0 9px}.fa .top select.sel{padding:0 6px;font-size:13px;max-width:132px}
 }
+
+/* (1.86.20) the narrowest phones: search gets its own line, so it is not cut to three letters */
+@media (max-width:380px){.fa .top .search{order:0;flex:1 1 100%;min-width:0}}

@@ -209,6 +209,7 @@
 #ix-page .ix-hcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:14px}
 #ix-page .ix-hcards.six{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:560px){#ix-page .ix-hcards.six{grid-template-columns:repeat(2,minmax(0,1fr))}}   /* (1.61.6) Health's six cards: 3 + 3, never 5 + 1 alone */
+@media (max-width:400px){#ix-page .ix-hcards.six{grid-template-columns:minmax(0,1fr)}}   /* (1.86.20) one per line on the narrowest phones */
 #ix-page .ix-hc{position:relative;border:1px solid var(--ix-box-line);border-radius:18px;background:var(--ix-box-bg);padding:10px 14px;display:flex;gap:12px;align-items:center;min-width:0}
 #ix-page .ix-hc-i{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;box-shadow:0 8px 18px -10px rgba(0,0,0,.7)}
 #ix-page .ix-hc-i svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}

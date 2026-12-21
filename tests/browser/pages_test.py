@@ -920,6 +920,32 @@ try:
         check('P91 (1.84.4) Links, Info, Cards, Tasks and Files Settings each have Take the Tour: the window closes, a four-step tour lights up the page and it closes at the end; Tools has the tour in Ctrl+K',
               all(v[0] == 4 and v[1] and v[2] and v[3] for v in tours.values()) and len(tours) == 5 and bool(tools_tour), (tours, tools_tour))
         tc.close()
+        # ---- (1.86.20) the narrowest phones (320 px): no page scrolls sideways, and in each Settings window (and Links' Colors)
+        # a row's words keep a readable width (its buttons go under them) and no footer button is cut off
+        nc = b.new_context(user_agent=UA, viewport={'width': 320, 'height': 640}, has_touch=True, is_mobile=True); nc.add_cookies(cookies); nc.route('**/*', handle)
+        nc.add_init_script("try{localStorage.setItem('ix-seen-ver','%s');localStorage.setItem('ix-tips',JSON.stringify({off:1}))}catch(e){}" % ver)
+        np_ = nc.new_page(); narrow = {}
+        NARROW = """(() => { const W = document.documentElement.clientWidth, d = [...document.querySelectorAll('dialog')].find(x => x.open);
+          const bad = [];
+          if (document.scrollingElement.scrollWidth > W + 1) bad.push('page scrolls sideways');
+          if (d) { const r = d.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1) bad.push('window wider than the screen');
+            const sb = d.querySelector('.ix-sb'); if (sb && sb.scrollWidth > sb.clientWidth + 1) bad.push('window scrolls sideways');
+            for (const t of d.querySelectorAll('.ix-rc-t')) { const q = t.getBoundingClientRect(); if (q.width && q.width < 120 && t.textContent.trim().length > 12) bad.push('narrow ' + Math.round(q.width) + ' ' + t.textContent.trim().slice(0, 20)); }
+            for (const x of d.querySelectorAll(':is(.ix-sf,.df,.act,.actions) :is(button,.btn)')) { const q = x.getBoundingClientRect(); if (q.width && (x.scrollWidth > x.clientWidth + 2 || q.left < r.left - 1 || q.right > r.right + 1)) bad.push('cut ' + x.textContent.trim()); } }
+          return bad; })()"""
+        for name, ready, opener in (('links', '.cat', "document.getElementById('settingsBtn').click()"), ('links-colors', '.cat', "document.getElementById('colorsBtn').click()"),
+                                    ('info', '#panels', "document.querySelector('[data-e=settings]').click()"), ('cards', '#list .row.item', "document.querySelector('[data-a=title]').click()"),
+                                    ('tasks', '#list', "document.getElementById('psets').click()"), ('files', '#list', "document.getElementById('psets').click()")):
+            np_.goto(B + '/web/%s/' % name.split('-')[0], wait_until='domcontentloaded'); until(lambda: np_.evaluate("!!document.querySelector('%s')" % ready), 15000)
+            page = np_.evaluate(NARROW)
+            np_.evaluate(opener); until(lambda: np_.evaluate("[...document.querySelectorAll('dialog')].some(d => d.open)"), 8000); settle(np_)
+            narrow[name] = page + np_.evaluate(NARROW)
+        for t in ('general', 'security', 'health', 'updates'):
+            np_.goto(B + '/web/settings/#' + t, wait_until='domcontentloaded'); until(lambda: np_.evaluate("!!document.querySelector('#ix-page .ix-rcw')"), 15000)
+            narrow['settings-' + t] = np_.evaluate(NARROW)
+        check('P92 (1.86.20) at 320 px no page scrolls sideways; in every page Settings window and Links Colors no row is squeezed beside its buttons and no footer button is cut',
+              len(narrow) == 10 and not any(narrow.values()), narrow)
+        nc.close()
         b.close()
 finally:
     php.terminate(); shutil.rmtree(D, ignore_errors=True)
