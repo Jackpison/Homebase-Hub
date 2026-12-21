@@ -583,5 +583,5 @@ html[data-ix-bar][data-ix-nav="dock"] .snack{bottom:calc(var(--ix-dock,76px) + 2
 .subadd input[type=url]{flex:1 1 240px;min-width:0}.subadd input[type=text],.subadd #s-subname{flex:1 1 120px;min-width:0}
 .subadd input[type=color]{width:44px;height:38px;padding:2px;flex:none}
 
-/* (1.86.20) the narrowest phones: the sort list gets its own line, so its words stay on one line */
-@media (max-width:380px){.tools .sel{flex:1 1 100%}}
+/* (1.86.20) phones: the sort list gets its own line, so its words stay on one line */
+@media (max-width:430px){.tools .sel{flex:1 1 100%}}
