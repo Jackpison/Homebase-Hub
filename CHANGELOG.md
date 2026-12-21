@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.88.0 | Updates and Changelog as one timeline; a new Files page with Quick Access; drop a file in Tools to see what fits; a clearer Settings menu |
 | 1.87.2 | Look choices back to lists, a lighter shared style sheet, safer message tiles |
 | 1.87.1 | Icon looks as a picker, with Glass and Neon; General and Logs rebuilt; a calmer search box; Settings in Files |
 | 1.87.0 | Appearance in four tabs with the Live Preview beside it, Features as one page of cards, coloured icon tiles in Tools and Files |
@@ -236,6 +237,54 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.88.0
+
+### Updates
+
+- Settings > Updates is one timeline instead of two tabs. A new version stands on top with **Update Now**, yours is marked **You Are Here** with its notes open, and **Go Back** sits on the version that is saved.
+- Search and the filters go through every version. Old links to the changelog still work.
+- After **Check Now** the Settings menu says New Version at once, not after a reload.
+
+### Files
+
+- **Quick Access** shows your starred and newest files as picture cards.
+- Folders are tiles with the number of files in them, in the list and in the grid.
+- One storage card shows what pictures, videos, documents and the rest take. It opens Storage, and its gear opens Files Settings.
+- The details panel has the picture, the facts, then **Download** and **Share Link**. Click the picture to preview the file.
+- The type, size and date filters open from the funnel beside Sort.
+- On a phone, search and New share a line, and storage comes after your files.
+
+### Tools
+
+- Drop a file on the first page, or pick one, and see every tool that can use it. The one you pick opens with your file in it. The file stays in your browser.
+- **Your Tools** puts your favourites and the ones you used last in one row.
+- Every section is one box with its most used tools first.
+- On a phone the section names are back in the top row.
+
+### Settings
+
+- The menu has four groups: Your Site, Keep Safe, Messages and Upkeep.
+- Clearer labels: Backup says when ("16 h ago"), Health counts what needs a look, Telegram says Not Sending when its schedule stopped, Features says how many pages are on, and Logs counts the problems since your last visit.
+- Features no longer describes Suggested for You, which left Files in 1.79.1.
+
+### Windows
+
+- Unlock and the other small windows are narrow, and Unlock looks the same on Links and Info.
+- With Glass on Settings Windows, bright buttons behind a window no longer glow through it.
+
+### Fixed
+
+- Tools in Safari: the page could jump while you pressed a button, so the press missed.
+- Links and Home: whatever had the keyboard focus lost its round corners.
+- Settings > Appearance on phones: the presets are two in a row again.
+
+### Under the Hood
+
+- About 170 style rules that were always overridden are gone, and a new check keeps them from coming back.
+- The "this page is private" screen is built in one place for Cards, Tasks and Files.
 
 ---
 
