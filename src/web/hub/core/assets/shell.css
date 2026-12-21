@@ -625,10 +625,12 @@ kbd{font:600 12.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7p
 /* (1.64.0) the card is the page's Boxes and Cards colour (--ix-s1, set by a preset or Settings > Appearance > Colors), a little lifted by the text colour */
 /* (1.86.8) One set of sizes for every box of rows: the page windows (.ix-grp) and the Settings page (.ix-autob) read the same --ix-row-py
    (the space above and below a row, which Density changes) and --ix-box-r (the box's corners). Change them here and both follow. */
-:root{--ix-row-py:16px;--ix-row-px:18px;--ix-box-r:16px}
+:root{--ix-row-py:16px;--ix-row-px:18px;--ix-box-r:16px;--ix-box-bg:var(--ix-s1);--ix-box-line:var(--ix-line)}
+/* (1.86.19) One box colour: a box is one step lighter than what is under it. On the Settings page that is the panel colour; inside a window, whose own background is the panel colour, the box lifts a little more. Change it here, and every box follows. */
+:is(dialog,.ix-sdlg,.sheet){--ix-box-bg:color-mix(in srgb,var(--ix-s1,#0e0e0e) 95%,var(--ix-tx,#f2f2f2));--ix-box-line:color-mix(in srgb,var(--ix-line,#262626) 70%,currentColor 8%)}
 html[data-ix-den="1"]{--ix-row-py:8px}
 html[data-ix-den="2"]{--ix-row-py:23px}
-.ix-grp,.ix-card{background:color-mix(in srgb,var(--ix-s1,#0e0e0e) 95%,var(--ix-tx,#f2f2f2));border:1px solid color-mix(in srgb,var(--ix-line,#262626) 70%,currentColor 8%);border-radius:var(--ix-box-r);padding:2px 14px;margin:0 0 6px}
+.ix-grp,.ix-card{background:var(--ix-box-bg);border:1px solid var(--ix-box-line);border-radius:var(--ix-box-r);padding:2px 14px;margin:0 0 6px}
 .ix-grp>.ix-srow,.ix-grp>.ix-rcw{margin:0;padding:calc(var(--ix-row-py) * .75) 0}
 .ix-grp>:not([hidden])~.ix-srow:not([hidden]),.ix-grp>:not([hidden])~.ix-rcw:not([hidden]){border-top:1px solid color-mix(in srgb,currentColor 10%,transparent)}
 .ix-grp>.hint{margin:-6px 0 12px;font-size:12.5px}.ix-grp>.hint:empty{display:none}

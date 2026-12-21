@@ -168,6 +168,17 @@ try:
             if pg.evaluate("(() => { const t = document.querySelector('#ix-ebtip'); return !!(t && t.offsetParent && t.textContent.trim()); })()"):
                 tabbed = True; break
         check('U17t a hint shows when you move through a Settings window with Tab', tabbed)
+        # (1.86.19) one box colour: a window box and a Settings page box both read --ix-box-bg and --ix-box-line, so changing them once changes both
+        PROBE = "(sel) => { const e = document.querySelector(sel); if (!e) return null; const c = getComputedStyle(e); return [c.backgroundColor, c.borderTopColor]; }"
+        pg.evaluate("document.querySelector('dialog.ix-pset[open]').style.cssText += ';--ix-box-bg:rgb(1, 2, 3);--ix-box-line:rgb(4, 5, 6)'")
+        win_box = pg.evaluate(PROBE, 'dialog.ix-pset[open] .ix-grp')
+        pg.keyboard.press('Escape')
+        pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('#ix-page .ix-secb .ix-rc')", 20000)
+        pg.evaluate("document.documentElement.style.cssText += ';--ix-box-bg:rgb(1, 2, 3);--ix-box-line:rgb(4, 5, 6)'")
+        page_box = [pg.evaluate(PROBE, '#ix-page ' + c) for c in ('.ix-autob', '.ix-checks, .ix-cl, .ix-tabg, .ix-autob')]
+        check('U17u one box colour: a window box and a Settings page box both follow --ix-box-bg and --ix-box-line', win_box == ['rgb(1, 2, 3)', 'rgb(4, 5, 6)'] and all(v == ['rgb(1, 2, 3)', 'rgb(4, 5, 6)'] for v in page_box), [win_box, page_box])
+        pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.querySelector('[data-hub-main]') && !!window.HUB", 20000); pg.mouse.move(2, 2)
+        pg.evaluate("document.querySelector('[data-hub-main]').click()"); wait_js(pg, "!!document.querySelector('dialog.ix-pset[open] .ix-grp')", 15000)
         pg.keyboard.press('Escape')
         check('U17w one Settings window on every page: the same width and buttons, General, Privacy, Look first, the Page Title ready to type in, and no hint over it', same and all(v[3] == 'general|privacy|look' and v[4] and v[5] for v in win.values()), win)
         pg.goto(s.base + '/web/tasks/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && typeof loaded !== 'undefined' && loaded", 20000); pg.evaluate("document.getElementById('psets').click()"); wait_js(pg, "document.getElementById('sdlg').open", 10000)
