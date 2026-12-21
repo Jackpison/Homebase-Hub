@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.87.1 | Icon looks as a picker, with Glass and Neon; General and Logs rebuilt; a calmer search box; Settings in Files |
 | 1.87.0 | Appearance in four tabs with the Live Preview beside it, Features as one page of cards, coloured icon tiles in Tools and Files |
 | 1.86.22 | One focus line on every box and button, Double without a gap; page Settings windows narrower |
 | 1.86.21 | Empty pages show the next step |
@@ -234,6 +235,38 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.87.1
+
+### Icons
+
+- Settings › Appearance › Controls › Icons: Tile is now a set of cards, each showing three icons in that look. Click one, or use the arrow keys.
+- Two new looks: **Glass** (see-through, glossy tiles) and **Neon** (dark tiles with a glowing ring).
+- Soft, Outline, One Color, No Tile and iPhone look richer. iPhone has a real gloss and No Tile icons glow softly.
+- Settings rows keep their own colours in every look. Before, most looks turned them grey, and One Color missed them.
+- Icon tiles in the bar lift a little when you point at them.
+- Messages, Logs and the Tools side list use the same solid colour tiles as the rest of the site.
+
+### Appearance and General
+
+- Controls: the sample icons and lists line up row under row.
+- Every row in Appearance and General has its own icon and colour.
+- General has three parts: Your Site, At a Glance and Shortcuts (Back Up, Updates, Change Password, Features).
+- The Time Zone row shows the time at your site. When your device is in another zone, Use This Zone switches to it.
+- You can drop a picture straight onto the Site Logo row.
+
+### Logs
+
+- Each tab starts with counts. On Notifications and Activity, a count filters the list when you click it.
+- Activity is grouped by day, and each entry has a colour tile for its kind.
+- PHP Errors has a header for each log file and a button to clear them in Health.
+
+### Search and Files
+
+- The search box in the bar is calmer, with Ctrl and K as two small keys that hide while you type. Search boxes on other pages use the same hint text.
+- Files has a Settings button under Storage.
 
 ---
 

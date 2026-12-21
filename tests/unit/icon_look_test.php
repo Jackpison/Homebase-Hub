@@ -35,7 +35,7 @@ $tops = function (string $src, string $before): array {
 $page = $tops($js, 'var UI_TOP =');
 $loader = (string)file_get_contents($site . '/web/hub/core/assets/shell/75-settings-loader-and-clicks.js');
 preg_match('/function canonUi[^\n]*/', $frame, $cu);
-t('the server knows the three Icons choices', ($server['ico'] ?? 0) === 6 && ($server['ics'] ?? 0) === 2 && ($server['icw'] ?? 0) === 2);
+t('the server knows the three Icons choices', ($server['ico'] ?? 0) === 8 && ($server['ics'] ?? 0) === 2 && ($server['icw'] ?? 0) === 2);
 t('every page puts the same Look choices on the page as the server keeps', $page === $server, json_encode([$page, $server]) ?: '');
 t('Settings has no list of its own: it counts and saves with the same list every page uses (a change shows Save Settings)',
   isset($cu[0]) && strpos($cu[0], 'var top = K.UI_TOP;') !== false && strpos($cu[0], 'btn: 4') === false && strpos($loader, 'UI_TOP: UI_TOP') !== false);
