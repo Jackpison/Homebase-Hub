@@ -31,7 +31,7 @@
   window.fetch._ixHost = true;
 })();
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.86.22" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.87.2" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
@@ -187,7 +187,7 @@
   }
   /* (1.84.15) Appearance > Look: each choice and its last number (0 is the built-in look). The one list in the browser: every page uses it here,
      and Settings uses it to know what changed and what to save (shell-admin.js gets it as K.UI_TOP). The server keeps the same list: hub_clean_ui. */
-  var UI_TOP = { btn: 4, fx: 4, rng: 4, foc: 4, sw: 4, fld: 4, cor: 3, den: 2, mot: 1, ico: 6, ics: 2, icw: 2 };
+  var UI_TOP = { btn: 4, fx: 4, rng: 4, foc: 4, sw: 4, fld: 4, cor: 3, den: 2, mot: 1, ico: 8, ics: 2, icw: 2 };
   function applyAttrs() {
     H.setAttribute('data-ix-app', APP);
     H.setAttribute('data-ix-nav', S.nav || 'top');
@@ -460,7 +460,7 @@
   /* (1.79.9) every message wears the colour of the page (or Settings) it came from, so the source can be guessed at a glance */
   function noteColor(n) { var a = n.a; if (!a) Object.keys(NOTE_SRC).forEach(function (k) { if (String(n.s) === NOTE_SRC[k]) a = k; }); return a === 'settings' || !PAGE_TILE[a] ? '#8b5cf6' : pageColor(a); }
   function noteP(p) { return String(p).replace(/^(.+) › \1$/i, '$1'); }   // (1.84.5) older lines said "Links › Links"
-  function noteTile(kind) { return '<span class="ix-ntl ' + kind + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + NOTE_ICON[kind] + '"/></svg></span>'; }
+  function noteTile(kind) { if (!Object.prototype.hasOwnProperty.call(NOTE_ICON, kind)) kind = 'ok'; return '<span class="ix-ntl ix-ic ' + kind + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + NOTE_ICON[kind] + '"/></svg></span>'; }
   function noteBell() {
     var b = document.getElementById('ix-bell'), n = noteNew, box = document.getElementById('ix-toast'), live = box && box.querySelector('.ix-nc');
     var tools = document.querySelector('#ix-bar .ix-tools');   // (1.79.12) with the bar showing, the bell sits in it next to the theme button; without a bar it floats in the corner
@@ -951,7 +951,8 @@
       var hit = rtHit(o.rt || o.text || ''); tile = '<span class="ix-rc-i ix-rt" aria-hidden="true" style="--c:rgb(' + hit[2] + ')"><svg viewBox="0 0 24 24"><path d="' + hit[1] + '"/></svg></span>';
       tt = '<' + tag + ' class="ix-rc-t"' + (o.label ? ' for="' + o.label + '"' : '') + '>' + tt + '</' + tag + '>';
     } else {
-      tile = '<span class="ix-rc-i"' + (o.color ? ' style="background:' + o.color + ';color:#fff"' : '') + '>' + svg(o.ic) + '</span>';
+      // (1.87.1) o.k: the row's own tile colour (a fixed #hex from our code), so rows in one part are told apart at a glance
+      tile = '<span class="ix-rc-i"' + (o.color ? ' style="background:' + o.color + ';color:#fff"' : o.k && /^#[0-9a-f]{6}$/i.test(o.k) ? ' style="--sc:' + o.k + '"' : '') + '>' + svg(o.ic) + '</span>';
       tt = '<div class="ix-rc-t">' + tt + '</div>';
     }
     return '<div class="ix-rc' + (o.win ? ' ix-rcw' : '') + (o.cls ? ' ' + o.cls : '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + (o.rt ? ' data-rt="' + esc(o.rt) + '"' : '') + '>' + tile + tt +
@@ -1193,7 +1194,7 @@
     } else {
       html = '<button type="button" class="ix-ib ix-menu" data-ix="menu" aria-label="Pages" title="Pages">' + svg(ICON.menu) + '</button>' + brand + links +
         '<div class="ix-search" id="ix-sbox">' + svg(ICON.search) + '<input type="search" id="ix-q" placeholder="' + 'Search' + '" autocomplete="off" spellcheck="false" aria-label="Search the Whole Site">' +
-          '<button type="button" class="ix-fbtn" data-ix="filters" aria-label="Search Options" title="Search Options">' + svg(ICON.filter) + '</button><kbd>' + (/Mac|iPhone|iPad/.test(navigator.platform || '') ? '\u2318 + K' : 'Ctrl + K') + '</kbd></div>' +
+          '<button type="button" class="ix-fbtn" data-ix="filters" aria-label="Search Options" title="Search Options">' + svg(ICON.filter) + '</button><kbd aria-hidden="true"><span>' + (/Mac|iPhone|iPad/.test(navigator.platform || '') ? '\u2318' : 'Ctrl') + '</span><span>K</span></kbd></div>' +
         '<div class="ix-tools">' + iconBtn('search', 'Search', toolTile('search', svg(ICON.search)), 'ix-sbtn') + theme + edit + me + '</div>';
     }
     var key = html + '|' + (S.siteName || '') + '|' + (S.logo || '');   // a new name or logo draws the bar again too

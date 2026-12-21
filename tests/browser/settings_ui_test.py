@@ -272,7 +272,9 @@ try:
         # ---- Colors: shorter ----
         pg.goto(s.base + '/web/settings/#colors'); wait_js(pg, "!!document.querySelector('#ix-pgc')", 20000)
         col = pg.evaluate("(() => { const d = document.getElementById('ix-pgc'); return [!!d.checkVisibility(), [...document.querySelectorAll('.ix-cr')].filter(e => e.checkVisibility()).length, document.body.innerText.includes('Same Look on Every Page'), !document.querySelector('[data-sa]') && document.querySelectorAll('.ix-apk [data-c]').length === 10]; })()")
-        check('U18 the Colors tab shows Accent Color (the ten-color picker, 1.70.0) and 8 color rows, and the per-page colors always shown (Start Page: one Accent row)', col == [True, 9, False, True], col)
+        pg.click('#ix-pc [data-cedit=pg]'); wait_js(pg, "document.getElementById('ix-pgc').checkVisibility()", 5000)
+        col.append(pg.evaluate("[...document.querySelectorAll('.ix-cr')].filter(e => e.checkVisibility()).length"))
+        check('U18 (1.87.0) Style shows Accent Color (the ten-color picker, 1.70.0); the color rows wait behind Edit; Choose Pages opens the per-page colors (Start Page: one Accent row)', col == [False, 0, False, True, 1], col)
         pg.click('#ix-pgc [data-seg=pgsel] button[data-v=info]')
         n19 = pg.evaluate("[document.querySelectorAll('#ix-pgc .ix-cr').length, !!document.querySelector('#ix-pgc [data-pg=info]'), !!document.querySelector('#ix-pgc [data-ap=info]')]")
         pg.fill('#ix-pgc [data-pg=info] + .ix-hex', '#223344')

@@ -178,7 +178,7 @@ function hub_glass_ranges(): array {
 function hub_clean_ui($in): array {
     $o = [];
     if (!is_array($in)) return $o;
-    foreach (['btn' => 4, 'fx' => 4, 'rng' => 4, 'foc' => 4, 'sw' => 4, 'fld' => 4, 'cor' => 3, 'den' => 2, 'mot' => 1, 'ico' => 6, 'ics' => 2, 'icw' => 2] as $k => $top) {
+    foreach (['btn' => 4, 'fx' => 4, 'rng' => 4, 'foc' => 4, 'sw' => 4, 'fld' => 4, 'cor' => 3, 'den' => 2, 'mot' => 1, 'ico' => 8, 'ics' => 2, 'icw' => 2] as $k => $top) {
         $v = $in[$k] ?? 0;
         if (is_string($v) && preg_match('/^[0-9]$/', $v)) $v = (int)$v;
         if (is_int($v) && $v >= 1 && $v <= $top) $o[$k] = $v;

@@ -147,7 +147,7 @@
   /* (1.79.9) every message wears the colour of the page (or Settings) it came from, so the source can be guessed at a glance */
   function noteColor(n) { var a = n.a; if (!a) Object.keys(NOTE_SRC).forEach(function (k) { if (String(n.s) === NOTE_SRC[k]) a = k; }); return a === 'settings' || !PAGE_TILE[a] ? '#8b5cf6' : pageColor(a); }
   function noteP(p) { return String(p).replace(/^(.+) › \1$/i, '$1'); }   // (1.84.5) older lines said "Links › Links"
-  function noteTile(kind) { return '<span class="ix-ntl ' + kind + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + NOTE_ICON[kind] + '"/></svg></span>'; }
+  function noteTile(kind) { if (!Object.prototype.hasOwnProperty.call(NOTE_ICON, kind)) kind = 'ok'; return '<span class="ix-ntl ix-ic ' + kind + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + NOTE_ICON[kind] + '"/></svg></span>'; }
   function noteBell() {
     var b = document.getElementById('ix-bell'), n = noteNew, box = document.getElementById('ix-toast'), live = box && box.querySelector('.ix-nc');
     var tools = document.querySelector('#ix-bar .ix-tools');   // (1.79.12) with the bar showing, the bell sits in it next to the theme button; without a bar it floats in the corner

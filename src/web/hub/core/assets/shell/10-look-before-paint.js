@@ -27,7 +27,7 @@
   }
   /* (1.84.15) Appearance > Look: each choice and its last number (0 is the built-in look). The one list in the browser: every page uses it here,
      and Settings uses it to know what changed and what to save (shell-admin.js gets it as K.UI_TOP). The server keeps the same list: hub_clean_ui. */
-  var UI_TOP = { btn: 4, fx: 4, rng: 4, foc: 4, sw: 4, fld: 4, cor: 3, den: 2, mot: 1, ico: 6, ics: 2, icw: 2 };
+  var UI_TOP = { btn: 4, fx: 4, rng: 4, foc: 4, sw: 4, fld: 4, cor: 3, den: 2, mot: 1, ico: 8, ics: 2, icw: 2 };
   function applyAttrs() {
     H.setAttribute('data-ix-app', APP);
     H.setAttribute('data-ix-nav', S.nav || 'top');

@@ -116,11 +116,11 @@ try:
         h2 = "(document.querySelector('#ix-pane .ix-ph h2') || {}).textContent"
         sub = "[...document.querySelectorAll('#ix-pane .ix-subseg [aria-selected=true]')].map(e => e.textContent).join('')"
         places = [('#updates', 'Updates', 'Update'), ('#files', 'Health', 'Server Check'), ('#health', 'Health', 'Overview'), ('#domains', 'Health', 'Overview'), ('#check', 'Health', 'Server Check'),
-                  ('#changelog', 'Updates', "Changelog"), ('#system', 'Updates', 'Update'), ('#look', 'Appearance', 'Look'), ('#themes', 'Appearance', 'Presets'),
-                  ('#colors', 'Appearance', 'Colors'), ('#glass', 'Appearance', 'Glass'), ('#nav', 'Appearance', 'Look'), ('#pages', 'Appearance', 'Look'), ('#logs', 'Logs', 'Notifications'),
+                  ('#changelog', 'Updates', "Changelog"), ('#system', 'Updates', 'Update'), ('#look', 'Appearance', 'Style'), ('#themes', 'Appearance', 'Style'),
+                  ('#colors', 'Appearance', 'Style'), ('#glass', 'Appearance', 'Glass'), ('#nav', 'Appearance', 'Bar and Tabs'), ('#pages', 'Appearance', 'Bar and Tabs'), ('#controls', 'Appearance', 'Controls'), ('#logs', 'Logs', 'Notifications'),
                   ('#telegram/backups', 'Backup & Restore', 'Back Up')]
         bad = [h for h, t, u in places if not at(h, h2 + " === %s && %s === %s" % (json.dumps(t), sel, json.dumps(u)))]
-        check('S10 every address opens its section and tab (#system, from 1.48, opens Updates; #pages and #nav open Appearance > Look (1.78.0), #domains Health, #setup General; 1.70.0: #files opens Server Check, #changelog Changelog, #telegram/backups Backup & Restore)', not bad, bad)
+        check('S10 every address opens its section and tab (#system, from 1.48, opens Updates; #pages and #nav open Appearance > Bar and Tabs, #themes and #colors open Style (1.87.0), #domains Health, #setup General; 1.70.0: #files opens Server Check, #changelog Changelog, #telegram/backups Backup & Restore)', not bad, bad)
         # (1.86.0) no tabs: the old addresses open Security and scroll to the part that holds them now
         sp = [(h, part) for h, part in (('#security/login-approval', 'login'), ('#security/telegram-login-approval', 'login'), ('#security/passkeys', 'login'), ('#security/encryption', 'data'), ('#security/data-protection', 'data'), ('#security/trusted-browsers', 'dev'))]
         bad_s = [h for h, part in sp if not (at(h, h2 + " === 'Security' && !!document.querySelector('#ix-sp-%s')" % part) and until(lambda: pg.evaluate("document.getElementById('ix-sp-%s').getBoundingClientRect().top < innerHeight" % part), 8000))]
@@ -131,13 +131,18 @@ try:
         check("S10b Updates has two tabs, Update and Changelog (1.77.1: Versions and Version Map are one list; the Notes moved to Features)", ok and pg.evaluate("document.querySelectorAll('#ix-pane .ix-subseg').length") == 0, pg.evaluate(sub))
         ok = at('#general', "!!document.querySelector('#ix-name')")
         gen = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-rc-t b')].map(e => e.textContent), document.querySelectorAll('#ix-pane .ix-subt').length]")
-        check('S10c General holds Overview (1.80.9, first), Site Name, Site Logo and Time Zone, and no tabs (the Site Address card was removed in 1.80.6): Start Here was removed in 1.78.0', ok and gen == [['Overview', 'Site Name', 'Site Logo', 'Time Zone'], 0] and at('#setup', h2 + " === 'General'"), gen)
+        check('S10c (1.87.1) General holds Site Name, Site Logo and Time Zone, then At a Glance and Shortcuts, and no tabs: Start Here was removed in 1.78.0', ok and gen == [['Site Name', 'Site Logo', 'Time Zone'], 0] and at('#setup', h2 + " === 'General'"), gen)
         wait_js(pg, "document.querySelectorAll('#ix-gl .ix-hcards > *').length === 4", 8000)   # the tiles fill in after the pane opens
         gl_line = pg.evaluate("(() => { const b = document.querySelector('#ix-gl'); return b ? [getComputedStyle(b.parentElement).borderTopWidth, document.querySelectorAll('#ix-gl .ix-hcards > *').length] : null; })()")
         lines = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-rc-x, #ix-pc .ix-ec.ix-auto .ix-ec-b')].map(b => getComputedStyle(b).borderTopWidth)")   # (1.86.9) General is rows now
         check('S10l (1.84.7, 1.84.8) General > Overview shows its four status tiles, and no Settings card has a line between its title and its content', gl_line is not None and gl_line[0] == '0px' and gl_line[1] == 4 and lines and all(x == '0px' for x in lines), (gl_line, lines))
         rows = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-rc')].map(c => [c.querySelector('.ix-rc-t b').textContent, !!c.querySelector(':scope > .ix-rc-a') && !c.querySelector(':scope > .ix-rc-x')])")
-        check('S10i (1.79.7) a card with one control is a slim row (Site Name, Site Logo, Time Zone); Overview is a full card (1.86.9: rowCard rows, the field at the right)', rows == [['Overview', False], ['Site Name', True], ['Site Logo', True], ['Time Zone', True]], rows)
+        check('S10i (1.79.7) Site Name and Site Logo are slim rows with the field at the right; Time Zone also shows the time there now (1.87.1)', rows == [['Site Name', True], ['Site Logo', True], ['Time Zone', False]], rows)
+        gq = pg.evaluate("[[...document.querySelectorAll('#ix-pc > .ix-gng > .ix-sect')].map(x => x.textContent), [...document.querySelectorAll('#ix-pc .ix-gnq b')].map(x => x.textContent), /\\d:\\d\\d/.test((document.querySelector('#ix-gnct') || {}).textContent || '')]")
+        check('S10t (1.87.1) General: Your Site, At a Glance and Shortcuts parts; four shortcuts; the Time Zone row shows the time at the site', gq[0] == ['Your Site', 'At a Glance', 'Shortcuts'] and gq[1] == ['Back Up', 'Updates', 'Change Password', 'Features'] and gq[2], gq)
+        pg.click('#ix-pc .ix-gnq[data-go="updates"]'); gup = until(lambda: pg.evaluate("location.hash.indexOf('updates') >= 0"), 5000)
+        check('S10u (1.87.1) a General shortcut opens its page (Updates)', gup, pg.evaluate("location.hash"))
+        at('#general', "!!document.querySelector('#ix-name')")
         tzw = pg.evaluate("(() => { const s = document.querySelector('#ix-tz'); return [s.scrollWidth, s.clientWidth, getComputedStyle(s).fontSize]; })()")
         check('S10j (1.80.6) the Time Zone drop-down shows "India Standard Time, IST (UTC+5:30)" whole, not cut off', tzw[0] <= tzw[1] + 1 and tzw[2] == '14px', tzw)
         tzn = until(lambda: pg.evaluate("document.querySelectorAll('#ix-tz option').length > 300 && [...document.querySelectorAll('#ix-tz option')].some(o => o.value === 'Europe/London')"), 15000)   # the list fills in steps: wait for the last zone too
@@ -158,12 +163,17 @@ try:
         ok = at('#logsign', "document.querySelectorAll('#ix-pc .ix-chkrow').length >= 3")
         rows = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-chkrow b')].map(b => b.textContent)")
         check('S10e Logs > Activity (1.78.0, was Sign-Ins) lists what was done, with what it was about', ok and 'Backup: downloaded: links' in rows and 'Settings Saved: theme, accent color' in rows and 'Site Updated: 1.77.5 to 1.78.0' in rows and at('#logs', tabs + " === 'Notifications|Activity|PHP Errors'"), rows)
+        at('#logsign', "!!document.querySelector('#ix-pc .ix-acl')")
+        lg = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-lgsum .ix-lgst b')].length, [...document.querySelectorAll('#ix-pc .ix-acl')].length, [...document.querySelectorAll('#ix-pc .ix-sect')].map(x => x.textContent).find(t => t.startsWith('Today')) || '', [...document.querySelectorAll('#ix-pc .ix-acr-i')].map(i => getComputedStyle(i).backgroundImage.startsWith('linear-gradient')), new Set([...document.querySelectorAll('#ix-pc .ix-acr-i')].map(i => i.style.getPropertyValue('--tc'))).size]")
+        check('S10v (1.87.1) Logs > Activity: four counts at the top, rows grouped by day under a "Today" heading, each with its own solid colour tile by kind', lg[0] == 4 and lg[1] >= 1 and lg[2].startswith('Today') and len(lg[3]) >= 3 and all(lg[3]) and lg[4] >= 3, lg)
         # (1.79.3) Notifications keep more: the kind, where it happened, the detail and the full date with seconds
         pg.evaluate("HUB.toast('Link deleted: Router page', false, false, null, 'It was in the Home category')")
         at('#logs', "!!document.querySelector('#ix-pc .ix-lgr .ix-lgk')"); pg.reload(wait_until='domcontentloaded')
         ok = at('#logs', "[...document.querySelectorAll('#ix-pc .ix-lgr')].some(r => r.innerText.includes('Router page'))")
         row1 = pg.evaluate("([...document.querySelectorAll('#ix-pc .ix-lgr')].find(r => r.innerText.includes('Router page')) || {innerText: ''}).innerText")
         check('S10f Logs > Notifications shows what kind it was, where, the detail and the full date with seconds', ok and 'Link deleted: Router page' in row1 and 'Deleted' in row1 and 'It was in the Home category' in row1 and re.search(r'20\d\d.*\d:\d\d:\d\d', row1.replace('\n', ' ')) is not None, row1)
+        nt = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-lgr .ix-ntl')].slice(0, 3).map(t => [getComputedStyle(t).backgroundImage.includes('linear-gradient'), getComputedStyle(t.querySelector('svg')).stroke])")
+        check('S10w (1.87.1) a message tile in Logs is a solid colour tile with a white icon, like the rest of the site', len(nt) >= 1 and all(x[0] and x[1] == 'rgb(255, 255, 255)' for x in nt), nt)
         # (1.80.6) 100 lines to a page in Logs > Notifications; 250 seeded lines make three pages
         pg.evaluate("localStorage.setItem('hub-notelog', JSON.stringify(Array.from({length: 250}, (_, i) => ({id: 'pgs' + String(i).padStart(5, '0'), m: 'Seed ' + i, b: false, k: '', s: '', p: '', w: '', d: '', ts: Date.now() - i * 1000}))))")
         pg.reload(wait_until='domcontentloaded')
@@ -197,28 +207,39 @@ try:
         pg.fill('#ix-actpw', PW); pg.click('#ix-actgo')
         gone = until(lambda: pg.evaluate("document.querySelectorAll('#ix-pc .ix-chkrow').length === 1 && document.querySelector('#ix-pc .ix-chkrow b').textContent.startsWith('Activity Cleared')"), 12000)
         check('S10f Logs > Activity > Clear asks for the website password, a wrong one clears nothing, the right one leaves one "Activity Cleared" line (1.79.0)', wrong and gone, (wrong, gone))
-        ok = at('#nav', tabs + " === 'Look|Colors|Presets|Glass' && !!document.querySelector('#ix-pc #ix-tabl .ix-pgr') && !!document.querySelector('#ix-pc .ix-navpick')")
-        cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-rc-t b')].map(e => e.textContent)")   # (1.86.10) rows, like the rest of Settings
-        check('S11 Appearance > Look holds the everyday choices (Theme, Font, Text Sizes), then the bar (Navigation Style with the two bar switches, the Tabs list), then the finer details (Buttons and Controls, Shape Spacing and Motion, Live Preview) (1.84.12)', ok and cards == ['Theme', 'Font', 'Text Sizes', 'Navigation Style', 'Tabs', 'Buttons and Controls', 'Icons', 'Shape, Spacing and Motion', 'Live Preview'] and pg.evaluate("!!document.querySelector('#ix-hb') && !!document.querySelector('#ix-bh')"), (pg.evaluate(tabs), cards))
+        ok = at('#nav', tabs + " === 'Style|Bar and Tabs|Controls|Glass' && !!document.querySelector('#ix-pc #ix-tabl .ix-pgr') && !!document.querySelector('#ix-pc .ix-navpick')")
+        cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-apm .ix-rc-t b')].map(e => e.textContent)")
+        check('S11 (1.87.0) Appearance has four tabs (Style, Bar and Tabs, Controls, Glass); Bar and Tabs holds Navigation Style with the two bar switches and the Tabs list',
+              ok and cards == ['Navigation Style', 'Tabs'] and pg.evaluate("!!document.querySelector('#ix-hb') && !!document.querySelector('#ix-bh')"), (pg.evaluate(tabs), cards))
+        at('#controls', "!!document.querySelector('#ix-pc select[data-ui=btn]')")
         def setui(k, v): pg.select_option('#ix-pc select[data-ui=%s]' % k, v)   # (1.84.8) the Look choices are lists
         # (1.83.3) Buttons, Effects and Sliders: five choices each; a choice shows on the page at once, the first choice is the built-in look
         five = pg.evaluate("['btn', 'fx', 'rng'].map(k => document.querySelectorAll('#ix-pc select[data-ui=' + k + '] option').length)")
         for seg_, val in (('btn', '2'), ('fx', '4'), ('rng', '1')): setui(seg_, val)
         shown = pg.evaluate("[document.documentElement.dataset.ixBtn, document.documentElement.dataset.ixFx, document.documentElement.dataset.ixRng]")
-        pill = pg.evaluate("getComputedStyle(document.querySelector('#ix-pc .ix-uisamp .ix-btn')).borderTopLeftRadius")
+        pill = pg.evaluate("getComputedStyle(document.querySelector('#ix-pc .ix-apvs .ix-btn')).borderTopLeftRadius")
         for seg_ in ('btn', 'fx', 'rng'): setui(seg_, '0')
         back0 = pg.evaluate("[document.documentElement.dataset.ixBtn, document.documentElement.dataset.ixFx, document.documentElement.dataset.ixRng]")
         check('S11u (1.83.3) Look has Buttons, Effects and Sliders with five choices each; a choice shows at once (Pill makes round buttons) and the first choice removes it', five == [5, 5, 5] and shown == ['2', '4', '1'] and pill.startswith('999') and back0 == [None, None, None], (five, shown, pill, back0))
-        # (1.84.3) the Live Preview shows buttons, chips and a link, a field and a list, and sliders; a sample chip switches on and off; nothing in it is styled by hand-me-down rules (no plain text button)
-        lp = pg.evaluate("(() => { const u = document.querySelector('#ix-pc .ix-uisamp'); const c = u.querySelector('.fbtn'); const a = c.getAttribute('aria-pressed'); c.click(); const b = c.getAttribute('aria-pressed'); c.click(); return [[u.querySelectorAll('.ix-uir').length, u.querySelectorAll('.ix-uir:first-child .ix-btn').length, u.querySelectorAll('.ix-uir:first-child .fbtn').length, !!u.querySelector('.ix-linkbtn'), !!u.querySelector('textarea')], a, b, u.querySelectorAll('input[type=range]').length, !!u.querySelector('select') && !!u.querySelector('input[type=text]'), getComputedStyle(u.querySelector('.fbtn')).borderTopWidth] })()")
-        check('S11v (1.84.12) Look > Live Preview is one panel: a row of four buttons, two chips and a link, then a row of a field, a list and a note; a sample chip switches on and off', lp[0] == [2, 4, 2, True, True] and lp[1] == 'false' and lp[2] == 'true' and lp[3] == 0 and lp[4] and lp[5] != '0px', lp)
+        # (1.87.0) the Live Preview sits beside the choices on Style, Bar and Tabs and Controls (Glass has its photo); it shows the bar, a card with buttons and a switch,
+        # a field and a list, chips with icons and a slider; it can't be clicked into; its Dark and Light switch shows the other mode on the whole page for now
+        lp = []
+        for h in ('#look', '#bar', '#controls'):
+            at(h, "!!document.querySelector('#ix-pc .ix-apv .ix-apvs')")
+            lp.append(pg.evaluate("(() => { const v = document.querySelector('#ix-pc .ix-apv'), u = v.querySelector('.ix-apvs'), r = v.getBoundingClientRect(), m = document.querySelector('#ix-pc .ix-apm').getBoundingClientRect(); return [u.querySelectorAll('.ix-apvb span').length, u.querySelectorAll('.ix-btn').length, !!u.querySelector('input.ix-sw'), !!u.querySelector('input[type=text]') && !!u.querySelector('select'), u.querySelectorAll('.fbtn').length, !!u.querySelector('input[type=range]'), u.inert, getComputedStyle(v).position, r.left > m.right - 2]; })()"))
+        at('#controls', "!!document.querySelector('#ix-pc .ix-apv [data-seg=pvmode]')")
+        pg.click('#ix-pc .ix-apv [data-seg=pvmode] [data-v=light]')
+        lightpv = until(lambda: pg.evaluate("document.documentElement.dataset.theme === 'light' && !!document.querySelector('#ix-pc select[data-ui=btn]')"), 5000)
+        pg.click('#ix-pc .ix-apv [data-seg=pvmode] [data-v=dark]'); until(lambda: pg.evaluate("document.documentElement.dataset.theme === 'dark'"), 5000)
+        check('S11v (1.87.0) the Live Preview is beside the choices on Style, Bar and Tabs and Controls (sticky, on the right): the bar, two buttons and a switch, a field and a list, chips and a slider, none of it clickable; its Light switch shows light mode at once',
+              all(x == [4, 3, True, True, 2, True, True, 'sticky', True] for x in lp) and lightpv, (lp, lightpv))
         # (1.84.5) Focus Ring, Switches, Fields, Corners, Spacing and Motion: each shows at once on the page, the first choice removes it
         sixc = pg.evaluate("['foc', 'sw', 'fld', 'cor', 'den', 'mot'].map(k => document.querySelectorAll('#ix-pc select[data-ui=' + k + '] option').length)")
         for seg_, val in (('foc', '3'), ('sw', '1'), ('fld', '3'), ('cor', '1'), ('den', '2'), ('mot', '1')): setui(seg_, val)
         html_ = "[...['ixFoc', 'ixSw', 'ixFld', 'ixCor', 'ixDen', 'ixMot'].map(k => document.documentElement.dataset[k])]"
         shown2 = pg.evaluate(html_)
         until(lambda: pg.evaluate("getComputedStyle(document.querySelector('#ix-pc .ix-eg-rows .ix-tg')).paddingBottom") == '17px', 3000)   # a row's spacing eases in
-        look = pg.evaluate("(() => { const u = document.querySelector('#ix-pc .ix-uisamp'), sw = document.querySelector('#ix-pc .ix-eg input.ix-sw'), f = u.querySelector('input[type=text]'), bx = document.querySelector('#ix-pc .ix-eg-box'), t = getComputedStyle(document.querySelector('#ix-pc .ix-eg-rows .ix-tg')); return [sw.getBoundingClientRect().width, getComputedStyle(f).borderBottomWidth, getComputedStyle(f).borderTopWidth, getComputedStyle(bx).borderTopLeftRadius, t.paddingBottom, getComputedStyle(document.querySelector('#ix-pc .ix-btn')).transitionDuration]; })()")
+        look = pg.evaluate("(() => { const u = document.querySelector('#ix-pc .ix-apvs'), sw = document.querySelector('#ix-pc .ix-eg input.ix-sw'), f = u.querySelector('input[type=text]'), bx = document.querySelector('#ix-pc .ix-eg-box'), t = getComputedStyle(document.querySelector('#ix-pc .ix-eg-rows .ix-tg')); return [sw.getBoundingClientRect().width, getComputedStyle(f).borderBottomWidth, getComputedStyle(f).borderTopWidth, getComputedStyle(bx).borderTopLeftRadius, t.paddingBottom, getComputedStyle(document.querySelector('#ix-pc .ix-btn')).transitionDuration]; })()")
         for seg_ in ('foc', 'sw', 'fld', 'cor', 'den', 'mot'): setui(seg_, '0')
         back1 = pg.evaluate(html_)
         check('S11x (1.84.5) Look: Focus Ring, Switches, Fields, Corners, Spacing and Motion have 5, 5, 5, 4, 3 and 2 choices; each shows at once (a small switch is 40 px, an underline field has only a bottom line, Sharp corners, Roomy rows, reduced motion) and the first choice removes it',
@@ -238,8 +259,14 @@ try:
         for seg_ in ('ico', 'ics', 'icw'): setui(seg_, '0')
         back3 = pg.evaluate("[document.documentElement.dataset.ixIco, document.documentElement.dataset.ixIcs, document.documentElement.dataset.ixIcw]")
         again = pg.evaluate(tilebg)
-        check('S11z (1.84.14) Look > Icons: Tile, Shape and Line (7, 3 and 3 choices: iPhone and Android since a later 1.84.14 change); Outline, Circle and Bold show at once on the Settings menu, the bar and the sample (no colour fill, round, a thicker line) and Color, Rounded and Classic bring the built-in look back',
-              ic3 == [7, 3, 3] and before[:3] == [True, True, True] and shown3 == ['2', '1', '2'] and after[:3] == [False, False, False] and after[3] == '50%' and after[4] == '2.7px' and 'inset' in outline and back3 == [None] * 3 and again == before, (ic3, before, shown3, after, outline, back3, again))
+        check('S11z (1.84.14) Look > Icons: Tile, Shape and Line (9, 3 and 3 choices: iPhone and Android since a later 1.84.14 change, Glass and Neon since 1.87.1); Outline, Circle and Bold show at once on the Settings menu, the bar and the sample (no colour fill, round, a thicker line) and Color, Rounded and Classic bring the built-in look back',
+              ic3 == [9, 3, 3] and before[:3] == [True, True, True] and shown3 == ['2', '1', '2'] and after[:3] == [False, False, False] and after[3] == '50%' and after[4] == '2.7px' and 'inset' in outline and back3 == [None] * 3 and again == before, (ic3, before, shown3, after, outline, back3, again))
+        # (1.87.2) Tile lists nine looks (Glass and Neon are new; the cards of 1.87.1 went back to a list)
+        tl = pg.evaluate("[...document.querySelectorAll('#ix-pc select[data-ui=ico] option')].map(o => o.textContent).join(',')")
+        setui('ico', '8'); neon = pg.evaluate("[document.documentElement.dataset.ixIco, getComputedStyle(document.querySelector('#ix-bar .ix-pt')).boxShadow.includes('inset')]"); setui('ico', '0')
+        check('S11p (1.87.1, 1.87.2) Icons > Tile is a list of nine looks; Neon shows at once as a glowing ring on the bar icons', tl == 'Color,Soft,Outline,One Color,No Tile,iPhone,Android,Glass,Neon' and neon == ['8', True], (tl, neon))
+        setui('ico', '1'); soft = pg.evaluate("(() => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(document.querySelector('#ix-pc .ix-rc .ix-rc-i')).backgroundColor; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data]; })()"); setui('ico', '0')
+        check('S11q (1.87.1) Tile Soft: a Settings row tile is a tint of its own colour (Font is blue), not grey', soft[3] > 0 and max(soft[:3]) - min(soft[:3]) > 60, soft)
         # (1.84.15) the 1.84.14 bug: a Look choice showed no Save Settings and was never saved (Settings' own list lacked the Icons choices).
         # Every one of the twelve now shows Save; a saved one reaches Links and is still there after a reload of Settings.
         keys = pg.evaluate("[...document.querySelectorAll('#ix-pc select[data-ui]')].map(s => s.dataset.ui)")
@@ -252,15 +279,18 @@ try:
         pg.click('#ix-save'); until(lambda: ((s.get('state').get('ui') or {}).get('icw')) == 2, 8000)
         lp_ = ctx.new_page(); lp_.goto(s.base + '/web/links/', wait_until='domcontentloaded'); wait_js(lp_, "document.readyState === 'complete'", 15000)
         onlinks = lp_.evaluate("[document.documentElement.dataset.ixIcw, document.documentElement.dataset.ixIco]"); lp_.close()
-        at('#look', "!!document.querySelector('#ix-pc select[data-ui=icw]')"); pg.reload(); wait_js(pg, "!!document.querySelector('#ix-pc select[data-ui=icw]')", 15000)
+        at('#controls', "!!document.querySelector('#ix-pc select[data-ui=icw]')"); pg.reload(); wait_js(pg, "!!document.querySelector('#ix-pc select[data-ui=icw]')", 15000)
         kept = pg.evaluate("[document.querySelector('#ix-pc select[data-ui=icw]').value, document.querySelector('#ix-pc select[data-ui=ico]').value]")
         s.post('settings', {'settings': {'ui': {}}})
         check('S11w (1.84.15) every Look choice (all twelve) shows Save Settings when changed; a saved Line Bold and Tile iPhone reach Links and are kept after a reload',
               len(keys) == 12 and nosave == [] and onlinks == ['2', '5'] and kept == ['2', '5'], (keys, nosave, onlinks, kept))
-        ok = at('#look', "!!document.querySelector('#ix-font')")
-        cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-rc-t b')].map(e => e.textContent)")   # (1.86.10) rows, like the rest of Settings
-        check('S13 Look shows the bar too; the accent and the glass switch are on their own tabs',
-              ok and cards == ['Theme', 'Font', 'Text Sizes', 'Navigation Style', 'Tabs', 'Buttons and Controls', 'Icons', 'Shape, Spacing and Motion', 'Live Preview'] and pg.evaluate("!!document.querySelector('#ix-pc .ix-navpick') && !document.querySelector('#ix-glass, #ix-pc .ix-apk, #ix-look')"), cards)
+        ok = at('#look', "!!document.querySelector('#ix-pc #ix-colors')")
+        style = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-apm > .ix-sect')].map(x => x.firstChild.textContent.trim()), [...document.querySelectorAll('#ix-pc .ix-apm .ix-rc-t b')].map(e => e.textContent)]")
+        at('#controls', "!!document.querySelector('#ix-font')")
+        ctl = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-apm > .ix-sect')].map(x => x.firstChild.textContent.trim()), [...document.querySelectorAll('#ix-pc .ix-apm .ix-rc-t b')].map(e => e.textContent), !document.querySelector('#ix-glass, #ix-pc .ix-apk, #ix-pc .ix-navpick')]")
+        check('S13 (1.87.0) Style holds Your Look (Mode, Accent Color, Preset, My Presets) and Fine-Tune Colors (Menu Bar, Page, Text, Different Colors per Page, Start Over); Controls holds Text, Buttons and Fields, Icons and Shape, and nothing from the other tabs',
+              ok and style == [['Your Look', 'Fine-Tune Colors'], ['Mode', 'Accent Color', 'Preset', 'My Presets', 'Menu Bar', 'Page', 'Text', 'Different Colors per Page', 'Start Over']]
+              and ctl == [['Text', 'Buttons and Fields', 'Icons and Shape'], ['Font', 'Text Sizes', 'Buttons and Controls', 'Icons', 'Shape, Spacing and Motion'], True], (style, ctl))
         pg.click('#ix-pc [data-ts="cards"]'); wait_js(pg, "!!document.querySelector('#ix-dlg.open #ix-tzs')", 5000)
         tsz = pg.evaluate("[document.querySelector('#ix-dlg.open h2').textContent, document.querySelectorAll('#ix-dlg.open input[type=range]').length, !!document.querySelector('#ix-dlg.open .ix-tss-cards')]")
         pg.evaluate("(() => { const r = document.querySelector('#ix-dlg.open input[type=range]'); r.value = r.max; r.dispatchEvent(new Event('input')); })()")
@@ -275,14 +305,14 @@ try:
         check('S14b the glass on/off switch is on the Glass tab (Glass on the Bar)', ok)
         ok = at('#features', "!!document.querySelector('#ix-pc .ix-help #ix-inst') && !!document.querySelector('#ix-pc .ix-help #ix-keysb')")
         check('S14e Features ends with Install on Your Phone and Keyboard Shortcuts (1.77.2)', ok)
-        ok = at('#features', "document.querySelectorAll('#ix-pc .ix-rc [data-ft]').length >= 7")
-        opn = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-rc a.ix-btn')].map(a => a.getAttribute('href').replace(/^.*web\\//, ''))")
-        check('S14f every Features row has an Open link to its page (1.77.3)', ok and opn == ['home/', 'links/', 'info/', 'cards/', 'tasks/', 'files/', 'tools/'], opn)
-        pg.click('#ix-pc [data-ft="files"]'); pg.wait_for_selector('#ix-pc .ix-frel [data-rel]')
-        rel = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-frel [data-rel]')].map(b => b.dataset.rel)")
-        pg.click('#ix-pc .ix-frel [data-rel="security/encryption"]')
+        ok = at('#features', "document.querySelectorAll('#ix-pc .ix-fcard').length === 8")
+        opn = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-fcard a.ix-btn')].map(a => a.getAttribute('href').replace(/^.*web\\//, ''))")
+        check('S14f every page card on Features has an Open link to its page (1.77.3; cards since 1.87.0)', ok and opn == ['home/', 'links/', 'info/', 'cards/', 'tasks/', 'files/', 'tools/'], opn)
+        pg.click('#ix-pc [data-ftm="files"]'); pg.wait_for_selector('#ix-fm-files .ix-frel [data-rel]')
+        rel = pg.evaluate("[...document.querySelectorAll('#ix-fm-files .ix-frel [data-rel]')].map(b => b.dataset.rel)")
+        pg.click('#ix-fm-files .ix-frel [data-rel="security/encryption"]')
         wait_js(pg, h2 + " === 'Security'", 8000)
-        check('S14g a feature page lists its related settings and a button opens them (Files: Encryption in Security)', rel == ['security/encryption', 'backup/overview'] and pg.evaluate(h2) == 'Security' and until(lambda: pg.evaluate("document.getElementById('ix-sp-data').getBoundingClientRect().top < innerHeight"), 8000), (rel, pg.evaluate(h2)))   # (1.86.0) at Lock Private Data
+        check('S14g What It Does lists a page\'s related settings and a button opens them (Files: Encryption in Security)', rel == ['security/encryption', 'backup/overview'] and pg.evaluate(h2) == 'Security' and until(lambda: pg.evaluate("document.getElementById('ix-sp-data').getBoundingClientRect().top < innerHeight"), 8000), (rel, pg.evaluate(h2)))   # (1.86.0) at Lock Private Data
         ok = at('#check', "!!document.querySelector('#ix-pc .ix-scbox .ix-checks') && !!document.querySelector('#ix-pc #ix-fnb') && !!document.querySelector('#ix-pc .ix-fls .ix-chgs, #ix-pc .ix-fls .ix-status')")
         check('S14d Health > Server Check ends with Files That Do Not Belong', ok)
         # (1.79.0) Health > Cleanup: earlier versions beyond the newest three can be cleaned with a held button; the page's own data stays
@@ -316,16 +346,19 @@ try:
         s.php("hub_settings_update(function ($x) { $x['off'] = []; return $x; });")
         check('S14h (1.86.17) two Features switches flipped quickly while the server is slow both stay off (one save at a time; the older list never wins)',
               ok and done and both == '["telegram","cards"]' and screen, (ok, done, both, screen))
-        at('#look', "!!document.querySelector('#ix-font')")
-        pg.click('#ix-pane .ix-subt [data-grp="themes"]')
-        wait_js(pg, "document.querySelectorAll('#ix-pc .ix-preset').length > 0", 10000)
-        n = pg.evaluate("document.querySelectorAll('#ix-pc .ix-preset').length")   # the dark-mode list
-        pg.click('#ix-pc [data-seg="cmode"] [data-v="light"]'); wait_js(pg, "document.querySelector('#ix-pc [data-seg=cmode] [data-v=light]').getAttribute('aria-pressed') === 'true' && document.querySelectorAll('#ix-pc .ix-preset').length > 0", 5000)
-        n += pg.evaluate("document.querySelectorAll('#ix-pc .ix-preset').length")   # and the light-mode list
-        pg.click('#ix-pc [data-seg="cmode"] [data-v="dark"]'); wait_js(pg, "document.querySelector('#ix-pc [data-seg=cmode] [data-v=dark]').getAttribute('aria-pressed') === 'true'", 5000)
-        check('S15 Appearance > Presets has all 155 presets (dark and light together; 1.59 removed near-duplicates and added vivid ones; 1.64 added Soft Dark and Soft Warm; 1.75 added six Spotlight looks in dark and light)', n == 155, n)
-        # a font chosen in Look survives a later save made after changing only the accent
-        at('#look', "!!document.querySelector('#ix-font')")
+        # (1.87.0) Browse All opens every preset for the mode the preview shows; Light in the preview opens the light list
+        at('#themes', "document.querySelectorAll('#ix-dlg.open #ix-pgrid .ix-preset').length > 0")
+        n = pg.evaluate("document.querySelectorAll('#ix-dlg.open #ix-pgrid .ix-preset').length"); t1 = pg.inner_text('#ix-dlg.open h2')
+        pg.keyboard.press('Escape'); wait_js(pg, "!document.querySelector('#ix-dlg.open')", 5000)
+        pg.click('#ix-pc .ix-apv [data-seg=pvmode] [data-v=light]'); wait_js(pg, "document.documentElement.dataset.theme === 'light' && !!document.getElementById('ix-pbrowse')", 5000)
+        pg.click('#ix-pbrowse'); wait_js(pg, "document.querySelectorAll('#ix-dlg.open #ix-pgrid .ix-preset').length > 0", 5000)
+        n += pg.evaluate("document.querySelectorAll('#ix-dlg.open #ix-pgrid .ix-preset').length"); t2 = pg.inner_text('#ix-dlg.open h2')
+        pg.keyboard.press('Escape'); wait_js(pg, "!document.querySelector('#ix-dlg.open')", 5000)
+        pg.click('#ix-pc .ix-apv [data-seg=pvmode] [data-v=dark]'); wait_js(pg, "document.documentElement.dataset.theme === 'dark'", 5000)
+        check('S15 Browse All has all 155 presets (dark and light together; 1.59 removed near-duplicates and added vivid ones; 1.64 added Soft Dark and Soft Warm; 1.75 added six Spotlight looks in dark and light; 1.87.0: in a window, for the mode the preview shows)',
+              n == 155 and t1 == 'Presets for Dark Mode' and t2 == 'Presets for Light Mode', (n, t1, t2))
+        # a font chosen in Controls survives a later save made after changing only the accent
+        at('#controls', "!!document.querySelector('#ix-font')")
         pg.select_option('#ix-font', 'georgia'); pg.click('#ix-save'); until(lambda: s.get('state').get('font') == 'georgia', 5000)
         at('#colors', "!!document.querySelector('#ix-pc .ix-apk')")
         pg.click('#ix-pc .ix-sw [data-c="#0ea5e9"]'); pg.click('#ix-save'); until(lambda: s.get('state').get('accent') == '#0ea5e9', 5000)

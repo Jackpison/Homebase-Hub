@@ -16,6 +16,9 @@ import './styles.css';
 
 const TOOLS = DATA.tools, CATS = DATA.categories;
 const BY = Object.fromEntries(TOOLS.map((t) => [t.id, t]));
+// (1.87.0) each tool wears its own colour on a solid tile (neighbours in tools.json differ); Settings > Appearance > Icons can change the tile
+const TCOL = ['#ef4444', '#f97316', '#f59e0b', '#84cc16', '#22c55e', '#14b8a6', '#06b6d4', '#0ea5e9', '#3b82f6', '#6366f1', '#8b5cf6', '#a855f7', '#d946ef', '#ec4899', '#f43f5e'];
+const ttile = (t, cls) => { const s = h('span', { class: 'tci ix-ic' + (cls ? ' ' + cls : '') }, icon(t.icon)); s.style.setProperty('--tc', TCOL[(TOOLS.indexOf(t) * 4) % TCOL.length]); return s; };
 // (1.61.9) tools that became a tab of another: their old addresses, favourites and recent entries open that tab
 const MOVED = { 'svg-png': ['image-converter', 'svg'], 'img-base64': ['image-converter', 'base64'] };
 st.load(new Set(TOOLS.map((t) => t.id)), Object.fromEntries(Object.entries(MOVED).map(([a, b]) => [a, b[0]])));
@@ -35,11 +38,14 @@ function layout() {
   app.dataset.layout = S.layout; app.dataset.compact = String(S.layout === 'side' && S.compact);
 }
 
+// (1.87.1) the side list's tiles are solid like the bar's, each in its own colour, and follow the Icons setting (.ix-ic)
+const NCOL = { 'c-all': '#6366f1', 'c-recent': '#22c55e', 'c-fav': '#f59e0b', 'c-org': '#64748b', 'c-set': '#71717a', 'c-images': '#14b8a6', 'c-photos': '#3b82f6', 'c-pdf': '#ef4444', 'c-documents': '#0ea5e9', 'c-calculators': '#f97316', 'c-utilities': '#8b5cf6' };
+const ntile = (ic, cls) => { const t = h('span', { class: 'nt ix-ic' }, icon(ic)); t.style.setProperty('--tc', NCOL[cls] || '#71717a'); return t; };
 function drawNav(route, cur) {
   const S = st.state(), side = S.layout === 'side';
   const count = (c) => visible(TOOLS.filter((t) => t.cat === c)).length;
   const item = (href, ic, label, on, cls, n, open) => h('a', { href, class: 'ni ' + cls + (open ? ' open' : ''), 'aria-current': on ? 'page' : null, title: label },
-    h('span', { class: 'nt' }, icon(ic)), h('span', { class: 'nl', text: label }), n != null ? h('span', { class: 'nb', text: String(n) }) : null);
+    ntile(ic, cls), h('span', { class: 'nl', text: label }), n != null ? h('span', { class: 'nb', text: String(n) }) : null);
   const sections = st.sections(CATS).flatMap((c) => {
     // 1.60: a section is one line; its tools are on the page itself (the menu no longer unfolds a list under it)
     const here = cur && cur.cat === c.id;
@@ -47,13 +53,13 @@ function drawNav(route, cur) {
   });
   const collapse = side ? h('button', { type: 'button', class: 'ncollapse', 'aria-label': S.compact ? 'Expand the menu to show names' : 'Collapse the menu to icons', title: S.compact ? 'Expand the menu' : 'Collapse the menu', onClick: () => { st.setCompact(!S.compact); layout(); drawNav(route, cur); } }, icon('panel')) : null;
   nav.replaceChildren(...[
-    item('#/', 'apps', 'All Tools', route === '#/', 'c-gold', visible(TOOLS).length),
-    item('#/recent', 'clock', 'Recent', route === '#/recent', 'c-gold'),
-    item('#/favourites', 'star', 'Favourites', route === '#/favourites', 'c-gold'),
+    item('#/', 'apps', 'All Tools', route === '#/', 'c-all', visible(TOOLS).length),
+    item('#/recent', 'clock', 'Recent', route === '#/recent', 'c-recent'),
+    item('#/favourites', 'star', 'Favourites', route === '#/favourites', 'c-fav'),
     h('span', { class: 'nsep', text: 'Sections', 'aria-hidden': 'true' }),
     ...sections,
-    h('div', { class: 'nbot' }, item('#/organise', 'organise', 'Organise', route === '#/organise', 'c-gold'),
-      h('div', { class: 'nrow' }, item('#/settings', 'settings', 'Settings', route === '#/settings', 'c-gold'), collapse)),
+    h('div', { class: 'nbot' }, item('#/organise', 'organise', 'Organise', route === '#/organise', 'c-org'),
+      h('div', { class: 'nrow' }, item('#/settings', 'settings', 'Settings', route === '#/settings', 'c-set'), collapse)),
   ].filter(Boolean));
 }
 
@@ -69,7 +75,7 @@ function card(t) {
   const star = h('button', { type: 'button', class: 'star', 'aria-pressed': String(st.isFav(t.id)), 'aria-label': 'Favourite: ' + t.name }, icon(st.isFav(t.id) ? 'starf' : 'star'));
   star.addEventListener('click', () => { const on = st.toggleFav(t.id); star.setAttribute('aria-pressed', String(on)); star.replaceChildren(icon(on ? 'starf' : 'star')); toast(on ? t.name + ' is a favourite' : t.name + ' is no longer a favourite'); });
   return h('article', { class: 'tc c-' + t.cat },
-    h('a', { href: '#/tool/' + t.id, class: 'tcm' }, h('span', { class: 'tci' }, icon(t.icon)), h('b', { text: t.name }), h('span', { class: 'td', text: t.desc }),
+    h('a', { href: '#/tool/' + t.id, class: 'tcm' }, ttile(t), h('b', { text: t.name }), h('span', { class: 'td', text: t.desc }),
       h('span', { class: 'tf' }, chips(t) || h('span'), h('span', { class: 'go', 'aria-hidden': 'true' }, icon('ext')))),
     t.popular ? h('span', { class: 'pop-b', text: 'Popular' }) : null, star);
 }
@@ -162,9 +168,9 @@ async function pageTool(id, tab) {
   const more = visible(TOOLS.filter((x) => x.cat === t.cat && x.id !== t.id)).slice(0, 8);
   view.replaceChildren(
     h('header', { class: 'th c-' + t.cat }, h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: '#/', text: 'Home' }), h('span', { 'aria-hidden': 'true', text: '/' }), h('a', { href: '#/s/' + t.cat, text: catName(t.cat) }), h('span', { 'aria-hidden': 'true', text: '/' }), h('span', { 'aria-current': 'page', text: t.name })),
-      h('div', { class: 'tt' }, h('span', { class: 'tci big' }, icon(t.icon)), h('div', {}, h('h1', { text: t.name }), h('p', { text: t.desc }), chips(t)), star)),
+      h('div', { class: 'tt' }, ttile(t, 'big'), h('div', {}, h('h1', { text: t.name }), h('p', { text: t.desc }), chips(t)), star)),
     body,
-    more.length ? h('section', { class: 'moretools c-' + t.cat }, h('h2', { text: 'More Tools' }), h('div', { class: 'mgrid' }, more.map((x) => h('a', { href: '#/tool/' + x.id, class: 'mt' }, h('span', { class: 'tci' }, icon(x.icon)), h('span', { text: x.name }), icon('ext'))))) : null);
+    more.length ? h('section', { class: 'moretools c-' + t.cat }, h('h2', { text: 'More Tools' }), h('div', { class: 'mgrid' }, more.map((x) => h('a', { href: '#/tool/' + x.id, class: 'mt' }, ttile(x), h('span', { text: x.name }), icon('ext'))))) : null);
   if (!LOAD[id]) { body.replaceChildren(h('p', { class: 'note', text: 'This tool is being rebuilt and will be back in the next version.' })); body.removeAttribute('aria-busy'); return; }
   try {
     const mod = await LOAD[id]();

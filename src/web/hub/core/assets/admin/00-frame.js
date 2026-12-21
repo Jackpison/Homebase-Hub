@@ -14,8 +14,8 @@
  *   frame      SECTIONS, PANES, mount(), go(), pane(), tabify(), boxify(), the draft and "Save Settings" (saveSettings)
  *   search     SEARCH: add a line here for every new setting
  *   General    helpCards (shown in Features), pGeneral, textSizes
- *   Appearance pLook, barHtml, accentHtml, pColors, PRESETS / PRESET_GROUPS (data), pThemes, pGlass
- *   Bar        barPartHtml and bindBarPart (bar settings and tabs, the middle of Look), tabEditor (In the Bar and Hidden)
+ *   Appearance pStyle (and browsePresets), pBarTabs, pControls, pGlass, the live preview (livePv, apFrame), barHtml, accentHtml, PRESETS / PRESET_GROUPS (data)
+ *   Bar        barPartHtml and bindBarPart (bar settings and tabs, Appearance > Bar and Tabs), tabEditor (In the Bar and Hidden)
  *   Telegram   pRemind                    Health      pCheck (Server Check: checkInto, then pFiles)
  *   Menu       decorateNav, paintHead, stepBar
  *   Changelog mdInline, mdBlocks, clParse, pChangelog (a tab of Updates)
@@ -47,6 +47,20 @@
   ICON.device = 'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2';
   ICON.desktop = 'M3 4h18v12H3zM8 20h8M12 16v4';
   ICON.clock = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2';
+  // (1.87.1) a glyph for each Appearance and General row, so no two rows in a part share one
+  ICON.contrast = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 7.5h4.8M12 12h6M12 16.5h4.8';
+  ICON.layers = 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5';
+  ICON.reset = 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5';
+  ICON.font = 'M4 19l5-14 5 14M6 14h6M17 10.5a2.5 2.5 0 0 1 5 0V19M22 15.5c-1.5-1-5-1-5 1.5s3.5 2.5 5 1';
+  ICON.textsize = 'M3 7V5h11v2M8.5 5v14M6.5 19h4M14 13v-1.5h7V13M17.5 11.5V19M16 19h3';
+  ICON.shapes = 'M8.3 10a.7.7 0 0 1-.6-1l3.7-6a.7.7 0 0 1 1.2 0l3.7 6a.7.7 0 0 1-.6 1zM3 14h7v7H3zM17.5 13.5a3.75 3.75 0 1 1 0 7.5 3.75 3.75 0 0 1 0-7.5z';
+  ICON.drop = 'M12 2.7l5.7 5.7a8 8 0 1 1-11.3 0z';
+  ICON.sliders = 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4';
+  ICON.layout = 'M3 3h18v18H3zM3 9h18M9 21V9';
+  ICON.tag = 'M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4zM7.5 7.5h.01';
+  ICON.globe = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20';
+  ICON.tabs = 'M3 8h18v12H3zM3 8V5a1 1 0 0 1 1-1h5l2 4M11 8V5a1 1 0 0 1 1-1h4l2 4';
+  ICON.bolt = 'M13 2L4 14h7l-1 8 9-12h-7z';
   ICON.log = 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4';
   ICON.info = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01';
   ICON.warn = 'M12 3l10 18H2zM12 10v5M12 18h.01';
@@ -55,7 +69,7 @@
   // [id, name, icon, what it is for (shown under the title), sub-tabs [[id, name]], menu group]
   var SECTIONS = [
     ['general', 'General', ICON.home, 'Your site\'s name, logo and time zone.', null, 'Web Setting'],
-    ['look', 'Appearance', ICON.palette, 'The theme, font, bar and tabs, colors and glass.', [['look', 'Look'], ['colors', 'Colors'], ['themes', 'Presets'], ['glass', 'Glass']], 'Web Setting'],
+    ['look', 'Appearance', ICON.palette, 'Your look, the bar and tabs, controls and glass.', [['look', 'Style'], ['bar', 'Bar and Tabs'], ['controls', 'Controls'], ['glass', 'Glass']], 'Web Setting'],
     ['security', 'Security', ICON.shield, 'Login, private data and devices.', null, 'Data Setting'],
     ['telegram', 'Telegram', ICON.send, 'Reminders, login alerts and instant replies, sent to your phone.', null, 'Data Setting'],
     ['backup', 'Backup & Restore', ICON.box, 'Download, restore or start over, and backups sent to Telegram.', null, 'Data Setting'],
@@ -63,8 +77,8 @@
     ['health', 'Health', ICON.pulse, 'Version, speed, errors and a check of your server.', [['health', 'Overview'], ['check', 'Server Check'], ['cleanup', 'Cleanup']], 'System Setting'],
     // (1.77.1) Updates has two tabs: Update and Changelog (one list of every version; the old Notes moved to Features)
     ['updates', 'Updates', ICON.upload, 'Update from GitHub or a zip, go back, and what changed in each version.', [['updates', 'Update'], ['changelog', 'Changelog']], 'System Setting'],
-    // (1.76.0) Features: what the site does, page by page, with the settings of each part (Files' work right there)
-    ['features', 'Features', ICON.grid, 'What the site offers, page by page.', [['features', 'All'], ['ft-home', 'Home'], ['ft-links', 'Links'], ['ft-info', 'Info'], ['ft-cards', 'Cards'], ['ft-tasks', 'Tasks'], ['ft-files', 'Files'], ['ft-tools', 'Tools']], 'System Setting']];
+    // (1.76.0) Features: what the site does, page by page; (1.87.0) one page of cards, with each page's on/off switch
+    ['features', 'Features', ICON.grid, 'What each page does, which ones are on, and help with the site.', null, 'System Setting']];
   /* (1.66.0) the left panel in the "System tiles" look: a solid colour tile with a white icon for each section (icons from Lucide,
      lucide.dev, ISC licence: see web/hub/docs/THIRD-PARTY.md). [colour, the icon's SVG inside] */
   var SEC_TILE = {
@@ -88,7 +102,7 @@
     hl.style.opacity = '1'; hl.style.top = on.offsetTop + 'px'; hl.style.height = on.offsetHeight + 'px';
     nav.style.setProperty('--hc', on.style.getPropertyValue('--c'));
   }
-  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pLook, themes: pThemes, colors: pColors, glass: pGlass, security: pSecurity, telegram: pRemind, backup: pBackup, updates: pUpdate, health: pHealth, check: pCheck, cleanup: pCleanup, changelog: pChangelog, features: pFeatures };
+  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pStyle, bar: pBarTabs, controls: pControls, glass: pGlass, security: pSecurity, telegram: pRemind, backup: pBackup, updates: pUpdate, health: pHealth, check: pCheck, cleanup: pCleanup, changelog: pChangelog, features: pFeatures };
   var PANE_FN = new Map(Object.keys(PANES).map(function (k) { return [k, PANES[k]]; }));   // a Map never answers a built-in name like "constructor"
   var SUB_OF = Object.create(null);   // sub-tab -> its section (nav -> general, colors -> look); no built-in names (#constructor is not a section)
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -194,9 +208,9 @@
     ['Features', 'features', 'what the site does pages home links info cards tasks files tools'],
     ['Cloud Backup', 'backup', 'webdav nextcloud owncloud synology nas storage box off site copy encrypted schedule'],
     ['Offline Reading', 'features', 'offline airplane no connection internet read without cache device app'],
-    ['Navigation Style', 'look', 'top bar sidebar dock menu rail pill bottom navigation'], ['Show the Bar on the Home Page', 'look', 'home start page corner bar'], ['Hide the Bar While Scrolling', 'look', 'auto hide slide away stay put fixed scroll dock shrink bar'], ['Bar Glass', 'glass', 'glass bend frost tint fringe saturation refraction transparent'], ['Rename, Reorder or Hide Tabs', 'look', 'tabs pages names order navigation'],
-    ['Font', 'look', 'typeface text trebuchet georgia'], ['Theme', 'look', 'dark light amoled follow device system'], ['Text Sizes', 'look', 'bigger smaller font size info cards zoom'], ['Accent Color', 'colors', 'gold buttons highlight'],
-    ['Presets', 'themes', 'themes looks dracula nord gallery surprise my save share import export'], ['Colors', 'colors', 'background text borders menu bar page accent per page'],
+    ['Navigation Style', 'bar', 'top bar sidebar dock menu rail pill bottom navigation'], ['Show the Bar on the Home Page', 'bar', 'home start page corner bar'], ['Hide the Bar While Scrolling', 'bar', 'auto hide slide away stay put fixed scroll dock shrink bar'], ['Bar Glass', 'glass', 'glass bend frost tint fringe saturation refraction transparent'], ['Rename, Reorder or Hide Tabs', 'bar', 'tabs pages names order navigation'],
+    ['Font', 'controls', 'typeface text trebuchet georgia'], ['Buttons and Controls', 'controls', 'buttons switches fields sliders focus ring effects glow'], ['Icons', 'controls', 'icon tile shape line iphone android circle'], ['Shape, Spacing and Motion', 'controls', 'corners rounded sharp compact roomy animation motion'], ['Theme', 'look', 'dark light amoled follow device system'], ['Text Sizes', 'controls', 'bigger smaller font size info cards zoom'], ['Accent Color', 'look', 'gold buttons highlight'],
+    ['Presets', 'look', 'themes looks dracula nord gallery surprise my save share import export'], ['Colors', 'look', 'background text borders menu bar page accent per page'],
     ['Website Password', 'security/password', 'change login'], ['Lock Private Data', 'security/encryption', 'encryption passphrase encrypt lock private tabs backups'], ['Recovery Key', 'security/encryption', 'forgot passphrase spare'],
     ['Passkeys', 'security/passkeys', 'passkey fingerprint face pin webauthn security key log in without password'], ['Second Step', 'security/two-step-login', '2fa two-step authenticator app totp recovery codes telegram tap approve login approval'],
     ['Trusted Browsers', 'security/trusted-browsers', 'skip second step code remember'], ['Devices and Login History', 'security/devices', 'log out sessions activity wrong password ip'],
@@ -232,10 +246,13 @@
   }
   /* Open a section, one of its sub-tabs ('colors'), or a tab inside it ('security/encryption'). */
   function go(target) {
+    if (document.querySelector('#ix-dlg.open .ix-brw')) closeDlg();   // (1.87.0) a new address closes Browse Presets first: while it is open, the page's parts are looked up in it
     target = String(target || '').replace(/^#/, ''); var parts = target.split('/'), id = parts[0] || 'general';
     if (id === 'remind') id = 'telegram';
     if (id === 'system') id = 'updates';   // the System section of 1.48 is Updates, Health and Changelog again
-    if (id === 'pages' || id === 'nav') id = 'look';   // Pages (1.48.5) and the Bar tab (1.78.0) are now part of Look
+    if (id === 'pages' || id === 'nav') id = 'bar';   // Pages (1.48.5) and the Bar tab (1.78.0): Appearance > Bar and Tabs since 1.87.0
+    if (id === 'colors' || id === 'themes') { apJump = id; id = 'look'; }   // (1.87.0) Colors and Presets are part of Style
+    if (/^ft-/.test(id)) { ftJump = id.slice(3); id = 'features'; }   // (1.87.0) the page tabs of Features are cards on one page now
     if (id === 'domains') id = 'health';   // Domains and Uptime was removed in 1.78.0
     if (id === 'setup') id = 'general';   // Start Here was removed in 1.78.0
     // (1.70.0) the moves: Updates > Files is part of Health > Server Check; Telegram > Backups is part of Backup & Restore
@@ -324,7 +341,7 @@
   function mountPane(sub) {
     var draw = PANE_FN.get(sub); if (typeof draw !== 'function') { sub = 'general'; draw = PANE_FN.get(sub); }   // only a pane of ours runs, whatever the address says
     var pc = $('#ix-pc'); if (tabObs) { tabObs.disconnect(); tabObs = null; }
-    var box = BOXIFY[sub] || /^ft-/.test(sub);
+    var box = BOXIFY[sub];
     if (TABBED[sub] || box) { tabObs = new MutationObserver(function () { if (TABBED[sub]) tabify(pc, sub); if (box) boxify(pc); }); tabObs.observe(pc, { childList: true }); }
     draw(pc); if (TABBED[sub]) tabify(pc, sub); if (box) boxify(pc);
   }

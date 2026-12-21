@@ -14,8 +14,8 @@
  *   frame      SECTIONS, PANES, mount(), go(), pane(), tabify(), boxify(), the draft and "Save Settings" (saveSettings)
  *   search     SEARCH: add a line here for every new setting
  *   General    helpCards (shown in Features), pGeneral, textSizes
- *   Appearance pLook, barHtml, accentHtml, pColors, PRESETS / PRESET_GROUPS (data), pThemes, pGlass
- *   Bar        barPartHtml and bindBarPart (bar settings and tabs, the middle of Look), tabEditor (In the Bar and Hidden)
+ *   Appearance pStyle (and browsePresets), pBarTabs, pControls, pGlass, the live preview (livePv, apFrame), barHtml, accentHtml, PRESETS / PRESET_GROUPS (data)
+ *   Bar        barPartHtml and bindBarPart (bar settings and tabs, Appearance > Bar and Tabs), tabEditor (In the Bar and Hidden)
  *   Telegram   pRemind                    Health      pCheck (Server Check: checkInto, then pFiles)
  *   Menu       decorateNav, paintHead, stepBar
  *   Changelog mdInline, mdBlocks, clParse, pChangelog (a tab of Updates)
@@ -47,6 +47,20 @@
   ICON.device = 'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2';
   ICON.desktop = 'M3 4h18v12H3zM8 20h8M12 16v4';
   ICON.clock = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2';
+  // (1.87.1) a glyph for each Appearance and General row, so no two rows in a part share one
+  ICON.contrast = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 7.5h4.8M12 12h6M12 16.5h4.8';
+  ICON.layers = 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5';
+  ICON.reset = 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5';
+  ICON.font = 'M4 19l5-14 5 14M6 14h6M17 10.5a2.5 2.5 0 0 1 5 0V19M22 15.5c-1.5-1-5-1-5 1.5s3.5 2.5 5 1';
+  ICON.textsize = 'M3 7V5h11v2M8.5 5v14M6.5 19h4M14 13v-1.5h7V13M17.5 11.5V19M16 19h3';
+  ICON.shapes = 'M8.3 10a.7.7 0 0 1-.6-1l3.7-6a.7.7 0 0 1 1.2 0l3.7 6a.7.7 0 0 1-.6 1zM3 14h7v7H3zM17.5 13.5a3.75 3.75 0 1 1 0 7.5 3.75 3.75 0 0 1 0-7.5z';
+  ICON.drop = 'M12 2.7l5.7 5.7a8 8 0 1 1-11.3 0z';
+  ICON.sliders = 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4';
+  ICON.layout = 'M3 3h18v18H3zM3 9h18M9 21V9';
+  ICON.tag = 'M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4zM7.5 7.5h.01';
+  ICON.globe = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20';
+  ICON.tabs = 'M3 8h18v12H3zM3 8V5a1 1 0 0 1 1-1h5l2 4M11 8V5a1 1 0 0 1 1-1h4l2 4';
+  ICON.bolt = 'M13 2L4 14h7l-1 8 9-12h-7z';
   ICON.log = 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4';
   ICON.info = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01';
   ICON.warn = 'M12 3l10 18H2zM12 10v5M12 18h.01';
@@ -55,7 +69,7 @@
   // [id, name, icon, what it is for (shown under the title), sub-tabs [[id, name]], menu group]
   var SECTIONS = [
     ['general', 'General', ICON.home, 'Your site\'s name, logo and time zone.', null, 'Web Setting'],
-    ['look', 'Appearance', ICON.palette, 'The theme, font, bar and tabs, colors and glass.', [['look', 'Look'], ['colors', 'Colors'], ['themes', 'Presets'], ['glass', 'Glass']], 'Web Setting'],
+    ['look', 'Appearance', ICON.palette, 'Your look, the bar and tabs, controls and glass.', [['look', 'Style'], ['bar', 'Bar and Tabs'], ['controls', 'Controls'], ['glass', 'Glass']], 'Web Setting'],
     ['security', 'Security', ICON.shield, 'Login, private data and devices.', null, 'Data Setting'],
     ['telegram', 'Telegram', ICON.send, 'Reminders, login alerts and instant replies, sent to your phone.', null, 'Data Setting'],
     ['backup', 'Backup & Restore', ICON.box, 'Download, restore or start over, and backups sent to Telegram.', null, 'Data Setting'],
@@ -63,8 +77,8 @@
     ['health', 'Health', ICON.pulse, 'Version, speed, errors and a check of your server.', [['health', 'Overview'], ['check', 'Server Check'], ['cleanup', 'Cleanup']], 'System Setting'],
     // (1.77.1) Updates has two tabs: Update and Changelog (one list of every version; the old Notes moved to Features)
     ['updates', 'Updates', ICON.upload, 'Update from GitHub or a zip, go back, and what changed in each version.', [['updates', 'Update'], ['changelog', 'Changelog']], 'System Setting'],
-    // (1.76.0) Features: what the site does, page by page, with the settings of each part (Files' work right there)
-    ['features', 'Features', ICON.grid, 'What the site offers, page by page.', [['features', 'All'], ['ft-home', 'Home'], ['ft-links', 'Links'], ['ft-info', 'Info'], ['ft-cards', 'Cards'], ['ft-tasks', 'Tasks'], ['ft-files', 'Files'], ['ft-tools', 'Tools']], 'System Setting']];
+    // (1.76.0) Features: what the site does, page by page; (1.87.0) one page of cards, with each page's on/off switch
+    ['features', 'Features', ICON.grid, 'What each page does, which ones are on, and help with the site.', null, 'System Setting']];
   /* (1.66.0) the left panel in the "System tiles" look: a solid colour tile with a white icon for each section (icons from Lucide,
      lucide.dev, ISC licence: see web/hub/docs/THIRD-PARTY.md). [colour, the icon's SVG inside] */
   var SEC_TILE = {
@@ -88,7 +102,7 @@
     hl.style.opacity = '1'; hl.style.top = on.offsetTop + 'px'; hl.style.height = on.offsetHeight + 'px';
     nav.style.setProperty('--hc', on.style.getPropertyValue('--c'));
   }
-  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pLook, themes: pThemes, colors: pColors, glass: pGlass, security: pSecurity, telegram: pRemind, backup: pBackup, updates: pUpdate, health: pHealth, check: pCheck, cleanup: pCleanup, changelog: pChangelog, features: pFeatures };
+  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pStyle, bar: pBarTabs, controls: pControls, glass: pGlass, security: pSecurity, telegram: pRemind, backup: pBackup, updates: pUpdate, health: pHealth, check: pCheck, cleanup: pCleanup, changelog: pChangelog, features: pFeatures };
   var PANE_FN = new Map(Object.keys(PANES).map(function (k) { return [k, PANES[k]]; }));   // a Map never answers a built-in name like "constructor"
   var SUB_OF = Object.create(null);   // sub-tab -> its section (nav -> general, colors -> look); no built-in names (#constructor is not a section)
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -194,9 +208,9 @@
     ['Features', 'features', 'what the site does pages home links info cards tasks files tools'],
     ['Cloud Backup', 'backup', 'webdav nextcloud owncloud synology nas storage box off site copy encrypted schedule'],
     ['Offline Reading', 'features', 'offline airplane no connection internet read without cache device app'],
-    ['Navigation Style', 'look', 'top bar sidebar dock menu rail pill bottom navigation'], ['Show the Bar on the Home Page', 'look', 'home start page corner bar'], ['Hide the Bar While Scrolling', 'look', 'auto hide slide away stay put fixed scroll dock shrink bar'], ['Bar Glass', 'glass', 'glass bend frost tint fringe saturation refraction transparent'], ['Rename, Reorder or Hide Tabs', 'look', 'tabs pages names order navigation'],
-    ['Font', 'look', 'typeface text trebuchet georgia'], ['Theme', 'look', 'dark light amoled follow device system'], ['Text Sizes', 'look', 'bigger smaller font size info cards zoom'], ['Accent Color', 'colors', 'gold buttons highlight'],
-    ['Presets', 'themes', 'themes looks dracula nord gallery surprise my save share import export'], ['Colors', 'colors', 'background text borders menu bar page accent per page'],
+    ['Navigation Style', 'bar', 'top bar sidebar dock menu rail pill bottom navigation'], ['Show the Bar on the Home Page', 'bar', 'home start page corner bar'], ['Hide the Bar While Scrolling', 'bar', 'auto hide slide away stay put fixed scroll dock shrink bar'], ['Bar Glass', 'glass', 'glass bend frost tint fringe saturation refraction transparent'], ['Rename, Reorder or Hide Tabs', 'bar', 'tabs pages names order navigation'],
+    ['Font', 'controls', 'typeface text trebuchet georgia'], ['Buttons and Controls', 'controls', 'buttons switches fields sliders focus ring effects glow'], ['Icons', 'controls', 'icon tile shape line iphone android circle'], ['Shape, Spacing and Motion', 'controls', 'corners rounded sharp compact roomy animation motion'], ['Theme', 'look', 'dark light amoled follow device system'], ['Text Sizes', 'controls', 'bigger smaller font size info cards zoom'], ['Accent Color', 'look', 'gold buttons highlight'],
+    ['Presets', 'look', 'themes looks dracula nord gallery surprise my save share import export'], ['Colors', 'look', 'background text borders menu bar page accent per page'],
     ['Website Password', 'security/password', 'change login'], ['Lock Private Data', 'security/encryption', 'encryption passphrase encrypt lock private tabs backups'], ['Recovery Key', 'security/encryption', 'forgot passphrase spare'],
     ['Passkeys', 'security/passkeys', 'passkey fingerprint face pin webauthn security key log in without password'], ['Second Step', 'security/two-step-login', '2fa two-step authenticator app totp recovery codes telegram tap approve login approval'],
     ['Trusted Browsers', 'security/trusted-browsers', 'skip second step code remember'], ['Devices and Login History', 'security/devices', 'log out sessions activity wrong password ip'],
@@ -232,10 +246,13 @@
   }
   /* Open a section, one of its sub-tabs ('colors'), or a tab inside it ('security/encryption'). */
   function go(target) {
+    if (document.querySelector('#ix-dlg.open .ix-brw')) closeDlg();   // (1.87.0) a new address closes Browse Presets first: while it is open, the page's parts are looked up in it
     target = String(target || '').replace(/^#/, ''); var parts = target.split('/'), id = parts[0] || 'general';
     if (id === 'remind') id = 'telegram';
     if (id === 'system') id = 'updates';   // the System section of 1.48 is Updates, Health and Changelog again
-    if (id === 'pages' || id === 'nav') id = 'look';   // Pages (1.48.5) and the Bar tab (1.78.0) are now part of Look
+    if (id === 'pages' || id === 'nav') id = 'bar';   // Pages (1.48.5) and the Bar tab (1.78.0): Appearance > Bar and Tabs since 1.87.0
+    if (id === 'colors' || id === 'themes') { apJump = id; id = 'look'; }   // (1.87.0) Colors and Presets are part of Style
+    if (/^ft-/.test(id)) { ftJump = id.slice(3); id = 'features'; }   // (1.87.0) the page tabs of Features are cards on one page now
     if (id === 'domains') id = 'health';   // Domains and Uptime was removed in 1.78.0
     if (id === 'setup') id = 'general';   // Start Here was removed in 1.78.0
     // (1.70.0) the moves: Updates > Files is part of Health > Server Check; Telegram > Backups is part of Backup & Restore
@@ -324,7 +341,7 @@
   function mountPane(sub) {
     var draw = PANE_FN.get(sub); if (typeof draw !== 'function') { sub = 'general'; draw = PANE_FN.get(sub); }   // only a pane of ours runs, whatever the address says
     var pc = $('#ix-pc'); if (tabObs) { tabObs.disconnect(); tabObs = null; }
-    var box = BOXIFY[sub] || /^ft-/.test(sub);
+    var box = BOXIFY[sub];
     if (TABBED[sub] || box) { tabObs = new MutationObserver(function () { if (TABBED[sub]) tabify(pc, sub); if (box) boxify(pc); }); tabObs.observe(pc, { childList: true }); }
     draw(pc); if (TABBED[sub]) tabify(pc, sub); if (box) boxify(pc);
   }
@@ -427,17 +444,31 @@
   }
   /* (1.70.0) Overview > Start Here: under Guided Setup, Install on Your Phone and Keyboard Shortcuts (they were in General; they are help, not settings) */
   function helpCards(p) {
-    // (1.86.12) rows, like the rest of Settings (the ids stay: links point at them)
-    p.innerHTML = rowCard({ id: 'ix-install', ic: ICON.down, title: 'Install on Your Phone', desc: 'Opens like an app, with its own icon.', body:
-      '<details class="ix-how"><summary>How to Install</summary><div class="ix-steps"><h4>iPhone or iPad</h4><p>In Safari, tap Share, then Add to Home Screen.</p>' +
-      '<h4>Android</h4><p>In Chrome, open the menu (the three dots), then Install App or Add to Home Screen.</p>' +
-      '<h4>Computer</h4><p>In Chrome or Edge, click the install icon at the right end of the address bar, or open the menu and choose Install.</p></div></details>' +
-      '<button type="button" class="ix-btn pri" id="ix-inst" hidden>' + svg(ICON.down) + 'Install</button>' }) +
-      rowCard({ id: 'ix-keyh', cls: 'ix-kbonly', ic: ICON.keyboard, title: 'Keyboard Shortcuts', desc: 'Search, go to a page and edit from the keyboard. Press <kbd>?</kbd> on any page to see them all.',
-        act: '<button type="button" class="ix-btn" id="ix-keysb">' + svg(ICON.keyboard) + 'View Shortcuts</button>' }) +
+    // (1.87.0) five small tiles on Features (the ids stay: links and tests point at them)
+    var tipsOff = K.tips.isOff(), hintsOn = K.hints.isOn();
+    p.innerHTML = '<div class="ix-htiles">' +
+      htile({ id: 'ix-tiph', c: '#f59e0b', ic: ICON.bell, title: 'First-Use Tips', desc: tipsOff ? 'Off. Turn them on and they show again, one at a time, as you visit each page.' : 'A short note next to a feature the first time you see it, one per visit.',
+        act: '<button type="button" class="ix-btn" id="ix-tipall">' + (tipsOff ? 'Turn Tips On' : 'Show All Again') + '</button>' + (tipsOff ? '' : '<button type="button" class="ix-linkbtn" id="ix-tipoff">Turn Off</button>') }) +
+      htile({ id: 'ix-hinth', c: '#8b5cf6', cls: 'ix-kbonly', ic: ICON.info, title: 'Hover Hints', top: '<input type="checkbox" class="ix-sw" id="ix-hintonoff"' + (hintsOn ? ' checked' : '') + ' aria-label="Hover Hints">',
+        desc: 'A short sentence when you point at a setting or a button and wait a moment.',
+        act: '<select class="ix-sel" id="ix-hintdelay" aria-label="How fast hints appear"' + (hintsOn ? '' : ' disabled') + '><option value="fast">Fast</option><option value="normal">Normal</option><option value="slow">Slow</option></select>' }) +
+      htile({ id: 'ix-keyh', c: '#64748b', cls: 'ix-kbonly', ic: ICON.keyboard, title: 'Keyboard Shortcuts', desc: 'Search, go to a page and edit from the keyboard. Press <kbd>?</kbd> on any page.',
+        act: '<button type="button" class="ix-btn" id="ix-keysb">View Shortcuts</button>' }) +
+      htile({ id: 'ix-install', c: '#22c55e', ic: ICON.down, title: 'Install on Your Phone', desc: 'Opens like an app, with its own icon.',
+        act: '<button type="button" class="ix-btn pri" id="ix-inst" hidden>' + svg(ICON.down) + 'Install</button>' +
+          '<details class="ix-how"><summary>How to Install</summary><div class="ix-steps"><h4>iPhone or iPad</h4><p>In Safari, tap Share, then Add to Home Screen.</p>' +
+          '<h4>Android</h4><p>In Chrome, open the menu (the three dots), then Install App or Add to Home Screen.</p>' +
+          '<h4>Computer</h4><p>In Chrome or Edge, click the install icon at the right end of the address bar, or open the menu and choose Install.</p></div></details>' }) +
       // (1.72.0) Offline Reading: one switch for this device (the copy stays in this browser only)
-      rowCard({ id: 'ix-offh', ic: ICON.box, title: 'Offline Reading', desc: 'Open Home, Links, Info, Cards and Tasks without a connection, read-only. Only on this device; Log Out deletes the copy, and locked tabs stay locked.', body:
-      '<label class="ix-tg"><span>On This Device<small id="ix-offst">' + (OFFL().can() ? 'Off' : 'Needs a secure (https) connection.') + '</small></span><input type="checkbox" id="ix-offsw"' + (OFFL().on() ? ' checked' : '') + (OFFL().can() ? '' : ' disabled') + '></label>' });
+      htile({ id: 'ix-offh', c: '#0ea5e9', ic: ICON.box, title: 'Offline Reading', top: '<input type="checkbox" class="ix-sw" id="ix-offsw"' + (OFFL().on() ? ' checked' : '') + (OFFL().can() ? '' : ' disabled') + ' aria-label="Offline Reading on this device">',
+        desc: 'Home, Links, Info, Cards and Tasks without a connection, read-only, on this device. Log Out deletes the copy.',
+        act: '<small id="ix-offst">' + (OFFL().can() ? 'Off' : 'Needs a secure (https) connection.') + '</small>' }) + '</div>';
+    var redo = function () { helpCards(p); };
+    p.querySelector('#ix-tipall').onclick = function () { K.tips.reset(); toast(tipsOff ? 'Tips are on.' : 'The tips will show again, one at a time.'); redo(); };
+    if (p.querySelector('#ix-tipoff')) p.querySelector('#ix-tipoff').onclick = function () { K.tips.setOff(true); toast('Tips are off.'); redo(); };
+    p.querySelector('#ix-hintonoff').onchange = function (e) { K.hints.setOn(e.target.checked); toast(e.target.checked ? 'Hints are on.' : 'Hints are off.'); p.querySelector('#ix-hintdelay').disabled = !e.target.checked; };
+    var sel = p.querySelector('#ix-hintdelay'); sel.value = K.hints.delay();
+    sel.onchange = function () { K.hints.setDelay(sel.value); toast('Hints appear ' + sel.value.toLowerCase() + '.'); };
     p.querySelector('#ix-keysb').onclick = function () { window.HUB.showKeys(); };
     var offSt = function () {
       var st = p.querySelector('#ix-offst'); if (!st || !OFFL().can()) return;
@@ -480,17 +511,65 @@
       [].forEach.call(box.querySelectorAll('[data-go],[data-gl]'), function (b) { b.onclick = function () { go(b.dataset.go || b.dataset.gl); }; });
     }, function () { if (box.isConnected) box.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
   }
+  /* (1.87.1) General: Your Site (name, logo, time zone with the time there now), then the site at a glance and a few shortcuts */
+  function gnZoneName(z) {
+    var n = ''; try { n = (new Intl.DateTimeFormat('en-US', { timeZone: z, timeZoneName: 'long' }).formatToParts(new Date()).filter(function (x) { return x.type === 'timeZoneName'; })[0] || {}).value || ''; } catch (e) {}
+    return n && !/^GMT/.test(n) ? n : z.replace(/_/g, ' ').replace(/\//g, ' / ');   // a browser without zone names gives GMT+00:00: show the zone itself
+  }
   function pGeneral(p) {
-    // (1.86.9) General is built from rowCard, the same rows as Security, Updates and Health (it was headings the frame turned into cards)
-    p.innerHTML = '<div class="ix-autob ix-secb">' + rowCard({ cls: 'ix-glrow', ic: ICON.pulse, title: 'Overview', desc: 'Backup, login, security and what needs you.', body: '<div id="ix-gl">' + spinRow('Looking…') + '</div>' }) + '</div>' +
+    var mine = ''; try { mine = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    p.innerHTML = '<div class="ix-gng">' +
       '<div class="ix-sect">Your Site</div><div class="ix-autob ix-secb">' +
-      rowCard({ ic: ICON.edit, title: 'Site Name', desc: 'Shown in the bar, Telegram messages and backup names.', act: '<input type="text" id="ix-name" maxlength="30" value="' + esc(draft.siteName) + '" aria-label="Site Name">' }) +
-      rowCard({ ic: ICON.image, title: 'Site Logo', desc: 'Shown in the bar and the browser tab. PNG, JPG, WebP or GIF.', act:
+      rowCard({ ic: ICON.tag, k: '#3b82f6', title: 'Site Name', desc: 'Shown in the bar, Telegram messages and backup names.', act: '<input type="text" id="ix-name" maxlength="30" value="' + esc(draft.siteName) + '" aria-label="Site Name">' }) +
+      rowCard({ cls: 'ix-gnlogo', ic: ICON.image, k: '#ec4899', title: 'Site Logo', desc: 'Shown in the bar and the browser tab. PNG, JPG, WebP or GIF. You can also drop a picture here.', act:
         '<span class="ix-logoprev" id="ix-lp">' + (S.logo ? '<img src="' + esc(ROOT + S.logo) + '" alt="">' : '<span>' + esc((S.siteName || 'M').charAt(0).toUpperCase()) + '</span>') + '</span>' +
-        '<button type="button" class="ix-btn" id="ix-lu">' + svg(ICON.image) + 'Change Logo</button><button type="button" class="ix-btn" id="ix-lx"' + (S.logo ? '' : ' hidden') + '>Remove</button>' +
+        '<button type="button" class="ix-btn" id="ix-lu">' + svg(ICON.upload) + 'Change Logo</button><button type="button" class="ix-btn" id="ix-lx"' + (S.logo ? '' : ' hidden') + '>Remove</button>' +
         '<input type="file" id="ix-lf2" accept="image/png,image/jpeg,image/webp,image/gif" hidden>' }) +
-      rowCard({ ic: ICON.clock, title: 'Time Zone', desc: 'Today, due times, backups and Telegram all follow it.', act: '<select id="ix-tz" class="ix-sel" aria-label="Time Zone">' + tzOptions(draft.tz || 'Asia/Kolkata') + '</select>' }) +
-      '</div>';   // (1.80.6) no Site Address card: the address is the one in the browser, and the version is in the footer
+      rowCard({ ic: ICON.globe, k: '#f59e0b', title: 'Time Zone', desc: 'Today, due times, backups and Telegram all follow it.', act: '<select id="ix-tz" class="ix-sel" aria-label="Time Zone">' + tzOptions(draft.tz || 'Asia/Kolkata') + '</select>',
+        body: '<div class="ix-gnclk"><span class="ix-gnclk-t" id="ix-gnct">--:--</span><span class="ix-gnclk-d"><b id="ix-gncd"></b><small id="ix-gncz"></small></span></div>' +
+          (mine ? '<div class="ix-gntz" hidden>This device is set to ' + esc(mine.replace(/_/g, ' ')) + '.<button type="button" class="ix-linkbtn" id="ix-tzme" data-z="' + esc(mine) + '">Use This Zone</button></div>' : '') }) +
+      '</div>' +
+      '<div class="ix-sect">At a Glance</div><div id="ix-gl">' + spinRow('Looking…') + '</div>' +
+      '<div class="ix-sect">Shortcuts</div><div class="ix-gnqa">' +
+        [['backup', ICON.box, '#f97316', 'Back Up', 'Download or schedule a backup'], ['updates', ICON.up, '#14b8a6', 'Updates', 'Check for a new version'],
+         ['security/password', ICON.lock, '#22c55e', 'Change Password', 'The website password'], ['features', ICON.grid, '#8b5cf6', 'Features', 'Turn pages on or off']].map(function (q) {
+          return '<button type="button" class="ix-gnq" data-go="' + q[0] + '"><span class="ix-gnqi ix-ic" style="--tc:' + q[2] + '">' + svg(q[1]) + '</span><span><b>' + q[3] + '</b><small>' + q[4] + '</small></span></button>'; }).join('') +
+      '</div></div>';
+    [].forEach.call(p.querySelectorAll('.ix-gnq'), function (b) { b.onclick = function () { go(b.dataset.go); }; });
+    var nameIn = p.querySelector('#ix-name');
+    var pvName = function () {   // the letter that stands in for a logo follows the name as you type
+      var n = (nameIn.value || '').trim() || 'M', l = p.querySelector('#ix-lp>span'); if (l) l.textContent = n.charAt(0).toUpperCase();
+    };
+    var clkT = 0, clock = function () {
+      if (!p.isConnected || !p.querySelector('#ix-gnct')) return;
+      var z = draft.tz || 'Asia/Kolkata', d = new Date();
+      try {
+        p.querySelector('#ix-gnct').textContent = new Intl.DateTimeFormat('en-US', { timeZone: z, hour: 'numeric', minute: '2-digit' }).format(d);
+        p.querySelector('#ix-gncd').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: z, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+      } catch (e) {}
+      p.querySelector('#ix-gncz').textContent = gnZoneName(z) + ' · ' + (tzOff(z).replace('GMT', 'UTC') || 'UTC');
+      var me = p.querySelector('#ix-tzme'); if (me) me.parentNode.hidden = me.dataset.z === z;
+      clearTimeout(clkT); clkT = setTimeout(clock, 1000 * (60 - d.getSeconds()) || 1000);   // once a minute, on the minute (one timer, however often it is redrawn)
+    };
+    pvName(); clock();
+    nameIn.addEventListener('input', pvName);
+    var meB = p.querySelector('#ix-tzme');
+    if (meB) meB.onclick = function () {
+      var z = meB.dataset.z, sel = p.querySelector('#ix-tz');
+      if (![].some.call(sel.options, function (o) { return o.value === z; })) sel.insertBefore(new Option(z, z), sel.firstChild);
+      sel.value = z; draft.tz = z; clock(); sel.focus();
+    };
+    p.querySelector('#ix-tz').addEventListener('change', function () { setTimeout(clock, 0); });
+    // drop a picture on the Site Logo row: the same path as Change Logo
+    var lrow = p.querySelector('.ix-gnlogo');
+    lrow.addEventListener('dragover', function (e) { if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); lrow.classList.add('drop'); } });
+    lrow.addEventListener('dragleave', function () { lrow.classList.remove('drop'); });
+    lrow.addEventListener('drop', function (e) {
+      e.preventDefault(); lrow.classList.remove('drop');
+      var f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return;
+      if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type)) { toast('Use a PNG, JPG, WebP or GIF picture.', true); return; }
+      upLogo(f);
+    });
     glance(p.querySelector('#ix-gl'));
     var tzSel = p.querySelector('#ix-tz'), tzFilled = false, tzRows = null, tzAt = 0;
     // the long list is added after the page is drawn, 60 zones at a time while the page is idle; touching the list adds the rest at once
@@ -509,20 +588,20 @@
     tzSel.onchange = function (e) { draft.tz = e.target.value; };
     p.querySelector('#ix-name').oninput = function (e) { draft.siteName = e.target.value; };
     p.querySelector('#ix-lu').onclick = function () { p.querySelector('#ix-lf2').click(); };
-    p.querySelector('#ix-lf2').onchange = function (e) {
-      var f = e.target.files[0]; if (!f) return;
+    function upLogo(f) {
       smallImage(f, 192, function (data) {
         api('logo', { data: data }).then(function (j) {
           if (!j.ok) { toast(saveFail(j, 'The logo was not changed.'), true); return; }
           S.logo = draft.logo = j.state.logo; remember(S); redraw(); applyFavicon(); subPane('general'); toast('Logo updated.');
         }, function () { toast("Can't reach the server. The logo was not changed.", true); });
       });
-    };
+    }
+    p.querySelector('#ix-lf2').onchange = function (e) { var f = e.target.files[0]; if (f) upLogo(f); };
     p.querySelector('#ix-lx').onclick = function () {
       api('logo', { remove: true }).then(function (j) { if (j.ok) { S.logo = draft.logo = ''; remember(S); redraw(); subPane('general'); toast('Logo removed.'); } });
     };
   }
-  /* Appearance > Look: the theme, the font and the text sizes, then the bar (style, behaviour, tabs; they had a tab of their own before 1.78.0). Accent Color is on Colors, the glass switch on Glass. */
+  /* Appearance (1.87.0): Style, Bar and Tabs, Controls and Glass, each with a live preview beside it. Accent Color is on Style, the glass switch on Glass. */
   /* (1.84.8) one row per Look choice: its name and what it changes on the left, a list on the right (the same as the toggle rows elsewhere in Settings) */
   var EG = {   /* the sample in the middle of each row: real controls, so the choice shows at once; the page's own look rules style them */
     btn: '<button type="button" class="ix-btn pri" tabindex="-1">Save</button><button type="button" class="ix-btn" tabindex="-1">Cancel</button>',
@@ -539,51 +618,254 @@
   EG.ics = EG.ico; EG.icw = EG.ico;
   function uiRows(list) {
     return list.map(function (r) {
-      return '<div class="ix-tg"><span>' + r[1] + '<small>' + r[2] + '</small></span><span class="ix-eg" aria-hidden="true">' + (EG[r[0]] || '') + '</span><select class="ix-sel" data-ui="' + r[0] + '" aria-label="' + r[1] + '">' + r[3].map(function (o) {
+      return '<div class="ix-tg ix-uir"><span>' + r[1] + '<small>' + r[2] + '</small></span><span class="ix-eg" aria-hidden="true">' + (EG[r[0]] || '') + '</span><select class="ix-sel" data-ui="' + r[0] + '" aria-label="' + r[1] + '">' + r[3].map(function (o) {
         return '<option value="' + o[0] + '"' + (((draft.ui || {})[r[0]] | 0) === (o[0] | 0) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'; }).join('');
   }
-  function pLook(p) {
-    /* (1.84.12) the everyday choices first (theme, font, text sizes), then the bar and its tabs, then the finer details of controls with their preview */
-    p.innerHTML = '<div class="ix-sect">Theme and Text</div><div class="ix-autob ix-secb">' +
-      rowCard({ ic: ICON.palette, title: 'Theme', desc: 'The default look. The sun/moon button in the bar changes it just for you.', act: seg('theme', [['auto', 'Follow Device'], ['dark', 'Dark'], ['light', 'Light']], draft.theme) }) +
-      rowCard({ ic: ICON.type, title: 'Font', desc: 'One font for every page.', act: '<select id="ix-font" class="ix-sel" aria-label="Font">' +
+  /* (1.87.0) Appearance in four tabs: Style (mode, accent, presets and colors), Bar and Tabs, Controls, and Glass. A live preview sits beside the
+     choices on every tab: it stays in view on a computer and is a strip at the top on a phone. Changes show at once; Save Settings keeps them. */
+  var apJump = '';   // set by go() for an old address: #colors opens Style at Fine-Tune Colors, #themes opens Browse Presets
+  function curMode() { return colorMode || (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'); }
+  function colorsDraft() {
+    var cur = draft.colors = draft.colors || {};
+    ['dark', 'light', 'pg'].forEach(function (m) { if (!cur[m] || Array.isArray(cur[m])) cur[m] = {}; });   // PHP sends an empty set as []
+    PG_APPS.forEach(function (a) { if (!cur.pg[a[0]] || Array.isArray(cur.pg[a[0]])) cur.pg[a[0]] = {}; });
+    return cur;
+  }
+  function keepY(p, fn) { var pn = p.closest('.ix-pane'), y = pn ? pn.scrollTop : 0; fn(); if (pn) pn.scrollTop = y; }
+  /* the preview: a small page made of the real controls, so the page's own look rules draw them the way your choices do */
+  function livePv() {
+    return '<div class="ix-apvh"><b>Live Preview</b>' + seg('pvmode', [['dark', 'Dark'], ['light', 'Light']], curMode()) + '</div>' +
+      '<div class="ix-apvs" inert>' +
+        '<div class="ix-apvb"><i></i><span>Links</span><span class="on">Info</span><span>Cards</span><span>Tasks</span></div>' +
+        '<div class="ix-apvc"><b>Groceries</b><small>Milk, bread and eggs</small><div class="ix-apvr"><button type="button" class="ix-btn pri">Save</button><button type="button" class="ix-btn">Cancel</button><input type="checkbox" class="ix-sw" checked aria-label="Sample switch"></div></div>' +
+        '<div class="ix-apvr"><input type="text" placeholder="A text box" aria-label="Sample text box"><select class="ix-sel" aria-label="Sample list"><option>A list</option></select></div>' +
+        '<div class="ix-apvr ix-apvx"><button type="button" class="fbtn" aria-pressed="true">All</button><button type="button" class="fbtn" aria-pressed="false">Today</button>' + EG.ico + '</div>' +
+        '<div class="ix-apvr ix-apvx"><input type="range" min="0" max="100" value="60" style="--p:60%" aria-label="Sample slider"><button type="button" class="ix-btn ix-eg-foc">Focus</button></div>' +
+      '</div><p class="ix-note">Nothing is kept until you press Save Settings.</p>';
+  }
+  /* a tab of Appearance: its choices, and the preview beside them (Glass brings its own); returns the part that holds the choices */
+  function apFrame(p, main, redraw, side) {
+    p.innerHTML = '<div class="ix-apg"><div class="ix-apm">' + main + '</div><aside class="ix-apv" aria-label="Live Preview">' + (side || livePv()) + '</aside></div>';
+    bindSeg(p.querySelector('.ix-apv'), function (k, v) { colorMode = v; K.previewTheme(v); if (redraw) keepY(p, redraw); });
+    return p.querySelector('.ix-apm');
+  }
+  /* Style: the look as a whole. Mode, accent, a preset and your own presets first; the single colors under Fine-Tune Colors, each group behind Edit. */
+  var PICKS = { dark: ['AMOLED', 'Midnight', 'Dracula', 'Nord', 'Tokyo Night', 'Catppuccin Mocha', 'Gruvbox', 'Rosé Pine'] };
+  var colOpen = {}, mixOn = null, mpOpen = false;   // the color groups opened with Edit; the Surprise Me mix that is on; the Save This Look form
+  function presetSame(a, b) {
+    var ka = Object.keys(a).filter(function (k) { return a[k]; }).sort(), kb = Object.keys(b).filter(function (k) { return b[k]; }).sort();
+    return ka.join() === kb.join() && ka.every(function (k) { return String(a[k]).toLowerCase() === String(b[k]).toLowerCase(); });
+  }
+  function presetIsOn(pr, set) { return presetSame(pr.c, set) && (!presetAccent || !pr.a || pr.a === draft.accent); }
+  function presetCard(pr, i, def, on) {
+    var c = Object.assign({}, def, pr.c), acc = presetAccent && pr.a ? pr.a : (draft.accent || S.accent || '#ffc21a');
+    return '<button type="button" class="ix-preset" data-pre="' + i + '" data-g="' + pr.g + '" data-name="' + esc(pr.n.toLowerCase()) + '" aria-pressed="' + on + '" title="' + esc(pr.n) + (pr.a ? ' (accent ' + pr.a + ')' : '') + '">' +
+      miniPage(c, acc) + '<span class="ix-pn">' + esc(pr.n) + '</span><small class="ix-pgl">' + esc((PRESET_GROUPS.filter(function (g) { return g[0] === pr.g; })[0] || ['', ''])[1]) + '</small></button>';
+  }
+  function usePreset(m, pr) { colorsDraft()[m] = JSON.parse(JSON.stringify(pr.c)); if (presetAccent && pr.a) draft.accent = pr.a; mixOn = null; preview(); }
+  function crow(label, val, shown, attrs) {
+    val = /^#[0-9a-f]{6}$/i.test(String(val || '')) ? String(val) : ''; shown = /^#[0-9a-f]{6}$/i.test(String(shown || '')) ? String(shown) : '#000000';   // only a real colour code reaches the page
+    return '<div class="ix-cr"><span>' + esc(label) + '</span><input type="color" ' + attrs + ' value="' + esc(shown) + '" aria-label="' + esc(label) + '">' +
+      '<input type="text" class="ix-hex" maxlength="7" placeholder="' + esc(shown) + '" value="' + esc(val) + '" spellcheck="false" aria-label="' + esc(label) + ', hex code">' +
+      '<button type="button" class="ix-ib ix-crx" title="Back to the Default"' + (val ? '' : ' hidden') + ' aria-label="Reset ' + esc(label) + '">↺</button></div>';
+  }
+  function pStyle(p) {
+    var cur = colorsDraft(), m = curMode(); colorMode = m;
+    var set = cur[m], def = COLOR_DEFAULT[m], list = presetList(m), redraw = function () { pStyle(p); };
+    var current = list.filter(function (pr) { return presetIsOn(pr, set); })[0];
+    var mixed = !current && mixOn && mixOn.m === m && presetSame(mixOn.c, set);
+    var names = PICKS[m] || list.filter(function (pr) { return pr.g !== 'mine'; }).slice(0, 8).map(function (pr) { return pr.n; });
+    var picks = list.filter(function (pr) { return pr.g === 'mine'; }).slice(-3).concat(names.map(function (n) { return list.filter(function (pr) { return pr.n === n && pr.g !== 'mine'; })[0]; }).filter(Boolean));
+    if (current && picks.indexOf(current) < 0) picks.unshift(current);
+    picks = picks.slice(0, 8);
+    var now = current ? 'Now: ' + esc(current.n) + '.' : mixed ? 'Now: ' + esc(mixOn.n) + '.' : Object.keys(set).length ? 'Now: your own mix.' : 'Now: the built-in colors.';
+    var nMine = (S.myPresets || []).length;
+    var anyPg = PG_APPS.some(function (a) { return cur.pg[a[0]][m]; }) || Object.keys(draft.accentPg || {}).length > 0;
+    var pgs = [['home', 'Start Page']].concat(PG_APPS);
+    var own = function (id) { return !!((cur.pg[id] && cur.pg[id][m]) || (draft.accentPg || {})[id]); };
+    if (!pgs.some(function (a) { return a[0] === pgSel; })) pgSel = 'home';
+    var pgBg = pgSel === 'home' ? '' : cur.pg[pgSel][m], pgAc = (draft.accentPg || {})[pgSel];
+    var dots = function (keys) { return '<span class="ix-cdots" aria-hidden="true">' + keys.map(function (k) { return '<i data-k="' + k[0] + '" style="background:' + esc(set[k[0]] || def[k[0]]) + '"></i>'; }).join('') + '</span>'; };
+    var edit = function (k, label) { return '<button type="button" class="ix-btn" data-cedit="' + k + '" aria-expanded="' + !!colOpen[k] + '">' + (colOpen[k] ? 'Done' : label) + '</button>'; };
+    var mode = m === 'dark' ? 'Dark' : 'Light';
+    var a = apFrame(p, '<div class="ix-sect">Your Look</div><div class="ix-autob ix-secb">' +
+      rowCard({ ic: ICON.contrast, k: '#6366f1', title: 'Mode', desc: 'Dark or light for everyone. The sun/moon button in the bar changes it for you.', act: seg('theme', [['auto', 'Follow Device'], ['dark', 'Dark'], ['light', 'Light']], draft.theme) }) +
+      accentHtml() +
+      rowCard({ cls: 'ix-prow', ic: ICON.sparkle, k: '#f59e0b', title: 'Preset', desc: now,
+        act: '<button type="button" class="ix-btn" id="ix-sura">' + svg(ICON.sparkle) + 'Surprise Me</button><button type="button" class="ix-btn pri" id="ix-pbrowse">Browse All ' + list.length + '</button>',
+        body: (mixed ? '<div class="ix-mixr"><span>' + esc(mixOn.n) + ' is a mix made just now, not one of the presets.</span><button type="button" class="ix-btn" id="ix-surs">Save to My Presets</button></div>' : '') + '<div class="ix-picks">' + picks.map(function (pr) { return presetCard(pr, list.indexOf(pr), def, pr === current); }).join('') + '</div>' }) +
+      rowCard({ cls: 'ix-mpbox', ic: ICON.layers, k: '#8b5cf6', title: 'My Presets', desc: nMine ? nMine + ' saved. Save the look you have now as one more.' : 'Save the look you have now to use again later.',
+        act: '<button type="button" class="ix-btn" id="ix-mpopen" aria-expanded="' + mpOpen + '">Save This Look</button>',
+        body: '<div class="ix-row ix-mpform"' + (mpOpen ? '' : ' hidden') + '><input type="text" id="ix-mpn" maxlength="30" placeholder="Name This Look" aria-label="Name for this look"><button type="button" class="ix-btn pri" id="ix-mps">Save</button><button type="button" class="ix-btn" id="ix-mpc">Cancel</button></div>' +
+          (S.myPresets || []).map(function (mp, i) { return '<div class="ix-dev"><span class="ix-dev-i" style="background:' + esc(mp.a || '#888') + '"></span><div class="ix-dev-b"><b>' + esc(mp.n) + '</b></div><button type="button" class="ix-btn danger" data-hold title="Hold to delete" data-mpd="' + i + '">Delete</button></div>'; }).join('') +
+          '<div class="ix-row ix-mpio"><button type="button" class="ix-btn" id="ix-mpx">' + svg(ICON.down) + 'Export</button><label class="ix-btn" for="ix-mpf">' + svg(ICON.upload) + 'Import</label><input type="file" id="ix-mpf" accept=".json,application/json" hidden><span class="ix-note">A file with your presets, to keep or to open on another site.</span></div>' +
+          '<p class="ix-err" id="ix-mpe"></p>' }) + '</div>' +
+      '<div class="ix-sect" id="ix-colors">Fine-Tune Colors<span class="ix-secp ix-pill">' + mode + ' Mode</span></div>' +
+      '<p class="ix-sectd">These change ' + mode.toLowerCase() + ' mode, the one in the preview. Switch the preview to change the other.</p><div class="ix-autob ix-secb">' +
+      COLOR_GROUPS.map(function (g, gi) {
+        return rowCard({ cls: 'ix-cgr', ic: g[3], k: g[4], title: g[0], desc: g[1], act: dots(g[2]) + edit(gi, 'Edit'), hide: !colOpen[gi],
+          body: '<div class="ix-cgrp">' + g[2].map(function (k) { return crow(k[1], set[k[0]], set[k[0]] || def[k[0]], 'data-k="' + k[0] + '"'); }).join('') + '</div>' });
+      }).join('') +
+      rowCard({ ic: ICON.layout, k: '#14b8a6', title: 'Different Colors per Page', act: edit('pg', 'Choose Pages'), hide: !colOpen.pg,
+        desc: (anyPg ? 'Some pages have colors of their own; the dot marks them.' : 'Off: every page uses the colors above.') + ' A tab\'s own color is under the pencil on that tab.',
+        body: '<div class="ix-cgrp ix-pgc" id="ix-pgc">' + seg('pgsel', pgs.map(function (x) { return [x[0], esc(x[1]) + (own(x[0]) ? '<i class="ix-pgdot" aria-label="has its own colors"></i>' : '')]; }), pgSel) +
+          '<div class="ix-pgrows">' + (pgSel === 'home' ? '' : crow('Background', pgBg, pgBg || set.bg || def.bg, 'data-pg="' + pgSel + '"')) + crow('Accent', pgAc, pgAc || draft.accent || '#ffc21a', 'data-ap="' + pgSel + '"') + '</div></div>' }) +
+      rowCard({ ic: ICON.reset, k: '#64748b', title: 'Start Over', desc: 'Back to the built-in ' + mode.toLowerCase() + ' colors, on every page.', act: '<button type="button" class="ix-btn" id="ix-cres">Reset ' + mode + ' Mode</button>' }) + '</div>', redraw);
+    bindSeg(a, function (k, v) {
+      if (k === 'theme') { draft.theme = v; colorMode = ''; K.previewTheme(v); keepY(p, redraw); }
+      else if (k === 'pgsel') { pgSel = v; keepY(p, redraw); }
+    });
+    bindAccent(a);
+    a.querySelectorAll('[data-cedit]').forEach(function (b) {
+      var x = b.closest('.ix-rc').querySelector('.ix-rc-x'), k = b.dataset.cedit, label = k === 'pg' ? 'Choose Pages' : 'Edit';
+      b.onclick = function () {
+        colOpen[k] = !colOpen[k]; x.hidden = !colOpen[k]; b.textContent = colOpen[k] ? 'Done' : label; b.setAttribute('aria-expanded', String(colOpen[k]));
+        if (colOpen[k]) { var f = x.querySelector('.ix-hex, button'); if (f) f.focus(); }
+      };
+      x.addEventListener('keydown', function (e) { if (e.key === 'Escape' && colOpen[k]) { e.preventDefault(); e.stopPropagation(); b.click(); b.focus(); } });
+    });
+    a.querySelectorAll('.ix-cr').forEach(function (r) {
+      var sw = r.querySelector('input[type=color]'), tx = r.querySelector('.ix-hex'), x = r.querySelector('.ix-crx');
+      var put = function (v) {
+        if (sw.dataset.ap) { draft.accentPg = draft.accentPg || {}; if (v) draft.accentPg[sw.dataset.ap] = v; else delete draft.accentPg[sw.dataset.ap]; }
+        else if (sw.dataset.pg) { if (v) cur.pg[sw.dataset.pg][m] = v; else delete cur.pg[sw.dataset.pg][m]; }
+        else { if (v) set[sw.dataset.k] = v; else delete set[sw.dataset.k]; var dt = a.querySelector('.ix-cdots [data-k="' + sw.dataset.k + '"]'); if (dt) dt.style.background = v || def[sw.dataset.k]; }
+        x.hidden = !v; preview();
+        if (sw.dataset.pg || sw.dataset.ap) { var d = a.querySelector('[data-seg=pgsel] [aria-pressed=true]'); if (d) { var had = d.querySelector('.ix-pgdot'), id = sw.dataset.pg || sw.dataset.ap; if (own(id) && !had) d.insertAdjacentHTML('beforeend', '<i class="ix-pgdot" aria-label="has its own colors"></i>'); else if (!own(id) && had) had.remove(); } }
+      };
+      bindHex(sw, tx, put, true);
+      x.onclick = function () { tx.value = ''; sw.value = tx.placeholder; put(''); };
+    });
+    a.querySelector('#ix-cres').onclick = function () { cur[m] = {}; PG_APPS.forEach(function (x) { delete cur.pg[x[0]][m]; }); mixOn = null; preview(); keepY(p, redraw); };
+    a.querySelectorAll('.ix-picks [data-pre]').forEach(function (b) { b.onclick = function () { usePreset(m, list[+b.dataset.pre]); keepY(p, redraw); }; });
+    a.querySelector('#ix-pbrowse').onclick = function () { browsePresets(m, function () { keepY(p, redraw); }); };
+    /* Surprise Me: a new colour mix for this mode, on at once (Save Settings keeps it); pressed again, another one */
+    a.querySelector('#ix-sura').onclick = function () {
+      var mx = mixColors(m); if (!mx) return;
+      var c = JSON.parse(JSON.stringify(mx.c)); delete c.accent; cur[m] = c; draft.accent = mx.a; mixOn = { m: m, n: mx.n, c: c, a: mx.a };
+      preview(); keepY(p, redraw); var nb = p.querySelector('#ix-sura'); if (nb) nb.focus();
+      toast('"' + mx.n + '" is on. Save Settings keeps it.');
+    };
+    var mpe = a.querySelector('#ix-mpe'), again = function () { keepY(p, redraw); };
+    if (a.querySelector('#ix-surs')) a.querySelector('#ix-surs').onclick = function () {
+      var mine = (S.myPresets || []).filter(function (x) { return x.n !== mixOn.n; });
+      mine.push({ n: mixOn.n, a: mixOn.a, dark: JSON.parse(JSON.stringify(cur.dark || {})), light: JSON.parse(JSON.stringify(cur.light || {})) });
+      saveMine(mine.slice(-40)).then(function () { toast('Saved as "' + mixOn.n + '" in My Presets.'); mixOn = null; again(); }, function (e) { mpe.textContent = e.message; });
+    };
+    /* My Presets: Save This Look opens its name box in place (Escape or Cancel closes it) */
+    var form = a.querySelector('.ix-mpform'), opener = a.querySelector('#ix-mpopen');
+    var showForm = function (on) { mpOpen = on; form.hidden = !on; opener.setAttribute('aria-expanded', String(on)); if (on) a.querySelector('#ix-mpn').focus(); else opener.focus(); };
+    opener.onclick = function () { showForm(!mpOpen); };
+    a.querySelector('#ix-mpc').onclick = function () { showForm(false); };
+    form.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); showForm(false); } else if (e.key === 'Enter' && e.target.id === 'ix-mpn') { e.preventDefault(); a.querySelector('#ix-mps').click(); } });
+    a.querySelector('#ix-mps').onclick = function () {
+      var name = a.querySelector('#ix-mpn').value.trim(); if (!name) { mpe.textContent = 'Give this look a name first.'; return; }
+      var mine = (S.myPresets || []).filter(function (x) { return x.n !== name; });
+      mine.push({ n: name, a: draft.accent || '', dark: JSON.parse(JSON.stringify(cur.dark || {})), light: JSON.parse(JSON.stringify(cur.light || {})) });
+      saveMine(mine.slice(-40)).then(function () { toast('Saved as "' + name + '".'); mpOpen = false; again(); }, function (e) { mpe.textContent = e.message; });
+    };
+    a.querySelectorAll('[data-mpd]').forEach(function (b) { b.onclick = function () {
+      saveMine((S.myPresets || []).filter(function (x, i) { return i !== +b.dataset.mpd; })).then(function () { toast('Deleted.'); again(); }, function (e) { mpe.textContent = e.message; }); }; });
+    a.querySelector('#ix-mpx').onclick = function () {
+      if (!(S.myPresets || []).length) { mpe.textContent = 'You have no presets of your own to export yet.'; return; }
+      download('my-presets-' + new Date().toISOString().slice(0, 10) + '.json', 'application/json', JSON.stringify({ type: 'site-presets', version: 1, presets: S.myPresets }, null, 2)); mpe.textContent = '';
+    };
+    a.querySelector('#ix-mpf').onchange = function (e) {
+      var f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+      if (f.size > 400000) { mpe.textContent = 'That file is too big to be a preset file.'; return; }
+      var rd = new FileReader();
+      rd.onload = function () {
+        var j; try { j = JSON.parse(String(rd.result)); } catch (x) { mpe.textContent = 'That is not a preset file (it could not be read).'; return; }
+        var lst = Array.isArray(j) ? j : j && j.presets; if (!Array.isArray(lst)) { mpe.textContent = 'That is not a preset file (no presets in it).'; return; }
+        var mine = (S.myPresets || []).slice(), added = 0, hex = /^#[0-9a-f]{6}$/i;
+        lst.forEach(function (x) {
+          if (!x || typeof x.n !== 'string' || !x.n.trim()) return;
+          var e2 = { n: x.n.trim().slice(0, 30), a: hex.test(x.a || '') ? x.a : '', dark: {}, light: {} };
+          ['dark', 'light'].forEach(function (md) { Object.keys(x[md] || {}).forEach(function (k) { if (COLOR_KEYS.some(function (c) { return c[0] === k; }) && hex.test(x[md][k])) e2[md][k] = x[md][k]; }); });
+          mine = mine.filter(function (y) { return y.n !== e2.n; }); mine.push(e2); added++;
+        });
+        if (!added) { mpe.textContent = 'No usable presets were found in that file.'; return; }
+        saveMine(mine.slice(-40)).then(function () { toast('Imported ' + added + (added === 1 ? ' preset.' : ' presets.')); again(); }, function (e3) { mpe.textContent = e3.message; });
+      };
+      rd.readAsText(f);
+    };
+    var jump = apJump; apJump = '';
+    if (jump === 'colors') { var cs = a.querySelector('#ix-colors'); if (cs) cs.scrollIntoView({ block: 'start' }); }
+    else if (jump === 'themes') browsePresets(m, function () { keepY(p, redraw); });
+  }
+  /* Browse All: every preset of this mode in a window, with the search, the groups (remembered) and the accent switch. One click tries a preset on the whole site. */
+  function browsePresets(m, done) {
+    var list = presetList(m), def = COLOR_DEFAULT[m];
+    var groups = PRESET_GROUPS.filter(function (g) { return list.some(function (pr) { return pr.g === g[0]; }); });
+    var grp = presetGroup !== 'all' && groups.some(function (g) { return g[0] === presetGroup; }) ? presetGroup : 'all';
+    var cards = function () { var set = colorsDraft()[m];
+      return groups.map(function (g) { return '<span class="ix-psep" data-g="' + g[0] + '">' + g[1] + '</span>' + list.filter(function (pr) { return pr.g === g[0]; }).map(function (pr) { return presetCard(pr, list.indexOf(pr), def, presetIsOn(pr, set)); }).join(''); }).join(''); };
+    openDlg('<div class="ix-brw"><div class="ix-brwh"><h2>Presets for ' + (m === 'dark' ? 'Dark' : 'Light') + ' Mode</h2><button type="button" class="ix-ib ix-brwx" data-ix="close" aria-label="Close">×</button>' +
+      '<div class="ix-ptools"><input type="search" id="ix-psearch" class="ix-psearch" placeholder="Search ' + list.length + ' Presets" aria-label="Search Presets" autocomplete="off" spellcheck="false" autofocus>' +
+        '<label class="ix-tg ix-pacl"><span>Use Each Preset\'s Accent</span><input type="checkbox" class="ix-sw" id="ix-pacc"' + (presetAccent ? ' checked' : '') + '></label></div>' +
+      '<div class="ix-pfilt" role="group" aria-label="Preset Groups"><button type="button" data-pg-f="all" aria-pressed="' + (grp === 'all') + '">All <small>' + list.length + '</small></button>' +
+        groups.map(function (g) { var n = list.filter(function (pr) { return pr.g === g[0]; }).length; return '<button type="button" data-pg-f="' + g[0] + '" aria-pressed="' + (grp === g[0]) + '">' + g[1] + ' <small>' + n + '</small></button>'; }).join('') + '</div></div>' +
+      '<div class="ix-brwb"><div class="ix-pcount" id="ix-pcount" aria-live="polite"></div><div class="ix-presets" id="ix-pgrid" data-grp="' + grp + '">' + cards() + '</div>' +
+        '<p class="ix-note ix-pnone" id="ix-pnone" hidden>No preset matches that name. Try a color or a style, like "blue", "mint" or "terminal".</p></div>' +
+      '<div class="ix-brwf"><span class="ix-note">A click tries a preset on the whole site. Save Settings keeps it.</span><button type="button" class="ix-btn pri" data-ix="close">Done</button></div></div>', true);
+    var dl = D(), grid = dl.querySelector('#ix-pgrid'), search = dl.querySelector('#ix-psearch');
+    function applyFilter() {
+      var t = search.value.trim().toLowerCase(), g = grid.dataset.grp, shown = 0, all = grid.querySelectorAll('.ix-preset');
+      all.forEach(function (c) { var hide = t ? c.dataset.name.indexOf(t) < 0 : (g !== 'all' && c.dataset.g !== g); c.hidden = hide; if (!hide) shown++; });
+      grid.querySelectorAll('.ix-psep').forEach(function (sp) { sp.hidden = !!t || g !== 'all'; });
+      dl.querySelector('#ix-pcount').textContent = t ? shown + ' of ' + all.length + ' match' + (shown === 1 ? 'es' : '') : (g === 'all' ? all.length + ' presets' : shown + ' in this group');
+      dl.querySelector('#ix-pnone').hidden = shown > 0;
+    }
+    function bindCards() {
+      grid.querySelectorAll('[data-pre]').forEach(function (b) { b.onclick = function () {
+        usePreset(m, list[+b.dataset.pre]);
+        grid.querySelectorAll('[data-pre]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        done();
+      }; });
+    }
+    search.oninput = applyFilter;
+    dl.querySelector('#ix-pacc').onchange = function (e) { presetAccent = e.target.checked; lsSet('ix-pacc', presetAccent ? '1' : '0'); grid.innerHTML = cards(); bindCards(); applyFilter(); done(); };
+    dl.querySelectorAll('[data-pg-f]').forEach(function (b) { b.onclick = function () {
+      presetGroup = b.dataset.pgF; lsSet('ix-pgroup', presetGroup); grid.dataset.grp = presetGroup; search.value = '';
+      dl.querySelectorAll('[data-pg-f]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); applyFilter();
+    }; });
+    bindCards(); applyFilter();
+    var on = grid.querySelector('[aria-pressed="true"]'); if (on && !search.value) setTimeout(function () { on.scrollIntoView({ block: 'nearest' }); }, 60);
+  }
+  /* Controls: the font and text sizes, then how buttons, fields, icons and corners look on every page */
+  function pControls(p) {
+    var a = apFrame(p, '<div class="ix-sect">Text</div><div class="ix-autob ix-secb">' +
+      rowCard({ ic: ICON.font, k: '#3b82f6', title: 'Font', desc: 'One font for every page.', act: '<select id="ix-font" class="ix-sel" aria-label="Font">' +
         FONTS.map(function (f) { return '<option value="' + f[0] + '"' + (draft.font === f[0] || (!draft.font && f[0] === 'default') ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') + '</select>' +
       '<input type="text" id="ix-fontc" maxlength="40" placeholder="Font name, like Calibri" value="' + esc(draft.fontCustom || '') + '" aria-label="Font Name"' + (draft.font === 'custom' ? '' : ' hidden') + '>' }) +
-      rowCard({ ic: ICON.type, title: 'Text Sizes', desc: 'Bigger or smaller text on Info and Cards. Links has its own, in Links Settings.',
+      rowCard({ ic: ICON.textsize, k: '#06b6d4', title: 'Text Sizes', desc: 'Bigger or smaller text on Info and Cards. Links has its own, in Links Settings.',
         act: '<button type="button" class="ix-btn" data-ts="info">' + svg(ICON.type) + 'Info Text Sizes</button><button type="button" class="ix-btn" data-ts="cards">' + svg(ICON.type) + 'Cards Text Sizes</button>' }) + '</div>' +
-      '<div class="ix-sect">The Bar</div>' + barPartHtml() +   // (1.86.3) three parts, each one box of rows, like Security
-      '<div class="ix-sect">Details</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.filter, title: 'Buttons and Controls', desc: 'How controls look on every page. Classic is the usual look.', body: uiRows([
+      '<div class="ix-sect">Buttons and Fields</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.sliders, k: '#f97316', title: 'Buttons and Controls', desc: 'How controls look on every page. Classic is the usual look.', body: uiRows([
         ['btn', 'Buttons', 'Their shape and fill', [['0', 'Classic'], ['1', 'Square'], ['2', 'Pill'], ['3', 'Outline'], ['4', 'Solid']]],
         ['fx', 'Effects', 'The glow when you point at a button', [['0', 'Normal'], ['1', 'Off'], ['2', 'Subtle'], ['3', 'Rich'], ['4', 'Glow']]],
         ['sw', 'Switches', 'The on and off switches', [['0', 'Classic'], ['1', 'Small'], ['2', 'Square'], ['3', 'Outline'], ['4', 'Big']]],
         ['fld', 'Fields', 'Text boxes and lists in Settings and windows', [['0', 'Classic'], ['1', 'Outline'], ['2', 'Filled'], ['3', 'Underline'], ['4', 'Pill']]],
         ['rng', 'Sliders', 'The track and the handle', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Chunky'], ['3', 'Square'], ['4', 'Glow']]],
-        ['foc', 'Focus Ring', 'The outline that follows the keyboard', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold'], ['3', 'Glow'], ['4', 'Double']]]]) }) +
+        ['foc', 'Focus Ring', 'The outline that follows the keyboard', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold'], ['3', 'Glow'], ['4', 'Double']]]]) }) + '</div>' +
       // (1.84.14) one icon look for every page: the tiles in the bar, the Settings menu and cards, and every settings window
-      rowCard({ ic: ICON.grid, title: 'Icons', desc: 'The small icon tiles in the bar, in Settings and in every settings window.', body: uiRows([
-        ['ico', 'Tile', 'What is behind each icon', [['0', 'Color'], ['1', 'Soft'], ['2', 'Outline'], ['3', 'One Color'], ['4', 'No Tile'], ['5', 'iPhone'], ['6', 'Android']]],
+      '<div class="ix-sect">Icons and Shape</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.grid, k: '#a855f7', title: 'Icons', desc: 'The icon tiles in the bar, in Settings, in every settings window, in Tools and in Files.', body: uiRows([
+        ['ico', 'Tile', 'What is behind each icon', [['0', 'Color'], ['1', 'Soft'], ['2', 'Outline'], ['3', 'One Color'], ['4', 'No Tile'], ['5', 'iPhone'], ['6', 'Android'], ['7', 'Glass'], ['8', 'Neon']]],
         ['ics', 'Shape', 'The shape of the tile', [['0', 'Rounded'], ['1', 'Circle'], ['2', 'Square']]],
         ['icw', 'Line', 'How thick the icons are drawn', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold']]]]) }) +
-      rowCard({ ic: ICON.card, title: 'Shape, Spacing and Motion', desc: 'Roundness, room and motion on every page.', body: uiRows([
+      rowCard({ ic: ICON.shapes, k: '#22c55e', title: 'Shape, Spacing and Motion', desc: 'Roundness, room and motion on every page.', body: uiRows([
         ['cor', 'Corners', 'Windows, cards and fields', [['0', 'Classic'], ['1', 'Sharp'], ['2', 'Rounder'], ['3', 'Roundest']]],
         ['den', 'Spacing', 'The room between rows in Settings and windows', [['0', 'Classic'], ['1', 'Compact'], ['2', 'Roomy']]],
-        ['mot', 'Motion', 'Animations on every page', [['0', 'Follow Device'], ['1', 'Always Reduce']]]]) }) +
-      rowCard({ ic: ICON.eye, title: 'Live Preview', desc: 'Buttons, chips and fields with your choices. Nothing in it is saved.', body: '<div class="ix-uisamp"><div class="ix-uic">' +
-        '<div class="ix-uir"><button type="button" class="ix-btn">Button</button><button type="button" class="ix-btn pri">Primary</button><button type="button" class="ix-btn danger">Delete</button><button type="button" class="ix-btn" disabled>Disabled</button>' +
-          '<span class="ix-uisep" aria-hidden="true"></span><button type="button" class="fbtn" aria-pressed="false">Off</button><button type="button" class="fbtn" aria-pressed="true">On</button><button type="button" class="ix-linkbtn">A text link</button></div>' +
-        '<div class="ix-uir"><input type="text" placeholder="A text field" aria-label="Field preview"><select class="ix-sel" aria-label="List preview"><option>First choice</option><option>Second choice</option><option>Third choice</option></select><textarea rows="1" placeholder="A longer note" aria-label="Note preview"></textarea></div>' +
-      '</div></div>' }) + '</div>';
-    bindBarPart(p);
-    bindSeg(p, function (k, v) { draft[k] = v; if (k === 'theme') K.previewTheme(v); });
-    p.querySelectorAll('select[data-ui]').forEach(function (sel) { sel.onchange = function () { draft.ui = draft.ui || {}; draft.ui[sel.dataset.ui] = sel.value | 0; preview(); }; });   // (1.84.8) the Look choices are lists, like Font
-    p.querySelector('#ix-font').onchange = function (e) { draft.font = e.target.value; p.querySelector('#ix-fontc').hidden = draft.font !== 'custom'; if (draft.font === 'custom') p.querySelector('#ix-fontc').focus(); preview(); };
-    p.querySelector('#ix-fontc').oninput = function (e) { draft.fontCustom = e.target.value; preview(); };
-    p.querySelectorAll('.ix-uisamp .fbtn').forEach(function (b) { b.onclick = function () { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); }; });   // (1.84.3) the sample chips switch on and off
-    p.querySelectorAll('[data-ts]').forEach(function (b) { b.onclick = function () { textSizes(b.dataset.ts); }; });
+        ['mot', 'Motion', 'Animations on every page', [['0', 'Follow Device'], ['1', 'Always Reduce']]]]) }) + '</div>');
+    a.querySelectorAll('select[data-ui]').forEach(function (sel) { sel.onchange = function () { draft.ui = draft.ui || {}; draft.ui[sel.dataset.ui] = sel.value | 0; preview(); }; });   // (1.84.8) the Look choices are lists, like Font
+    a.querySelector('#ix-font').onchange = function (e) { draft.font = e.target.value; a.querySelector('#ix-fontc').hidden = draft.font !== 'custom'; if (draft.font === 'custom') a.querySelector('#ix-fontc').focus(); preview(); };
+    a.querySelector('#ix-fontc').oninput = function (e) { draft.fontCustom = e.target.value; preview(); };
+    a.querySelectorAll('[data-ts]').forEach(function (b) { b.onclick = function () { textSizes(b.dataset.ts); }; });
   }
+  /* Bar and Tabs: where the bar sits and how it acts, then its tabs */
+  function pBarTabs(p) { bindBarPart(apFrame(p, '<div class="ix-sect">The Bar</div>' + barPartHtml())); }
   /* the bar: how it looks and acts, then its tabs */
   function barHtml() {
-    return rowCard({ ic: ICON.menu, title: 'Navigation Style', desc: 'Where the bar sits, on every page. Its glass is on the Glass tab.', body: '<div class="ix-navpick">' + [['top', 't', 'Top Bar'], ['side', 's', 'Sidebar'], ['dock', 'd', 'Bottom Dock']].map(function (o) { return '<button type="button" class="' + o[1] + '" data-n="' + o[0] + '" aria-pressed="' + (draft.nav === o[0]) + '"><i></i>' + o[2] + '</button>'; }).join('') + '</div>' +
+    return rowCard({ ic: ICON.layout, k: '#0ea5e9', title: 'Navigation Style', desc: 'Where the bar sits, on every page. Its glass is on the Glass tab.', body: '<div class="ix-navpick">' + [['top', 't', 'Top Bar'], ['side', 's', 'Sidebar'], ['dock', 'd', 'Bottom Dock']].map(function (o) { return '<button type="button" class="' + o[1] + '" data-n="' + o[0] + '" aria-pressed="' + (draft.nav === o[0]) + '"><i></i>' + o[2] + '</button>'; }).join('') + '</div>' +
       '<label class="ix-tg"><span>Show the Bar on the Home Page<small>Off keeps the home page clean; a corner button opens the menu.</small></span><input type="checkbox" id="ix-hb"' + (draft.homeBar ? ' checked' : '') + '></label>' +
       '<label class="ix-tg"><span>Rounded Bar<small>The top bar floats with rounded corners. Off makes it a flat bar across the top edge.</small></span><input type="checkbox" id="ix-br"' + (draft.barRound !== false ? ' checked' : '') + '></label>' +
       '<label class="ix-tg"><span>Hide the Bar While Scrolling<small>The top bar slides away as you scroll down and comes back as you scroll up; the dock shrinks a little. Off keeps the bar in place. This device only: your phone and your computer can differ.</small></span><input type="checkbox" id="ix-bh"' + (barHideNow() ? ' checked' : '') + '></label>' });
@@ -602,7 +884,7 @@
   var ACC_SW = ['#ffc21a', '#fb923c', '#e11d48', '#f472b6', '#a78bfa', '#8b5cf6', '#3b82f6', '#0ea5e9', '#10b981', '#84cc16'];
   function accentHtml() {
     var tickOn = function (c) { var n = parseInt(c.slice(1), 16); return ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 140 ? '#111' : '#fff'; };
-    return rowCard({ ic: ICON.palette, title: 'Accent Color', desc: 'Buttons, the current page, links and highlights, on every page, in dark and light mode.', body: '<div class="ix-cgrp"><div class="ix-sw"><div class="ix-apk" role="group" aria-label="Accent Color">' + ACC_SW.map(function (c, i) {
+    return rowCard({ ic: ICON.palette, k: '#ec4899', title: 'Accent Color', desc: 'Buttons, the current page, links and highlights, on every page, in dark and light mode.', body: '<div class="ix-cgrp"><div class="ix-sw"><div class="ix-apk" role="group" aria-label="Accent Color">' + ACC_SW.map(function (c, i) {
         var on = draft.accent === c, first = ACC_SW.indexOf(draft.accent) < 0 ? i === 0 : on;
         return '<button type="button" data-c="' + c + '" data-hex="' + c + '" style="--c:' + c + '" aria-label="Accent color ' + c + (on ? ', chosen' : '') + '" aria-pressed="' + on + '" tabindex="' + (first ? 0 : -1) + '">' +
           '<svg class="ix-apt" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="' + tickOn(c) + '"/></svg></button>'; }).join('') + '</div>' +
@@ -687,9 +969,9 @@
   }
   /* Colors: one mode at a time (the site switches to it, so changes show live), grouped by what they paint. Empty = the built-in color. */
   var COLOR_GROUPS = [
-    ['Menu Bar', 'The top bar, sidebar or dock, on every page.', [['bar', 'Background'], ['barText', 'Tabs and Icons']], ICON.menu],
-    ['Page', 'What sits behind and around your content.', [['bg', 'Page Background'], ['box', 'Boxes and Cards'], ['panel', 'Menus and Dialogs'], ['line', 'Borders']], ICON.pages],
-    ['Text', 'Headings, body text, and quieter labels and hints.', [['text', 'Text'], ['mute', 'Secondary Text']], ICON.type]
+    ['Menu Bar', 'The top bar, sidebar or dock, on every page.', [['bar', 'Background'], ['barText', 'Tabs and Icons']], ICON.menu, '#0ea5e9'],
+    ['Page', 'What sits behind and around your content.', [['bg', 'Page Background'], ['box', 'Boxes and Cards'], ['panel', 'Menus and Dialogs'], ['line', 'Borders']], ICON.pages, '#22c55e'],
+    ['Text', 'Headings, body text, and quieter labels and hints.', [['text', 'Text'], ['mute', 'Secondary Text']], ICON.font, '#3b82f6']
   ];
   /* Presets: n = name, g = group, c = colors (left out = the built-in color), a = accent ('' = keep yours). */
   var PRESET_GROUPS = [['mine', 'My Presets'], ['site', 'Site Looks'], ['classic', 'Editor Classics'], ['modern', 'Modern'], ['vivid', 'Vivid'], ['neon', 'Neon'], ['soft', 'Soft'], ['pastel', 'Pastel'], ['earth', 'Earthy'], ['mono', 'Monochrome'], ['retro', 'Retro'], ['contrast', 'High Contrast'], ['spot', 'Spotlight']];
@@ -867,94 +1149,6 @@
       S.myPresets = j.state.myPresets || []; return S.myPresets;
     });
   }
-  function presetsHtml(m, set, def) {
-    var list = presetList(m), acc0 = draft.accent || S.accent || '#ffc21a';
-    var same = function (a, b) { var ka = Object.keys(a).filter(function (k) { return a[k]; }).sort(), kb = Object.keys(b).filter(function (k) { return b[k]; }).sort();
-      return ka.join() === kb.join() && ka.every(function (k) { return String(a[k]).toLowerCase() === String(b[k]).toLowerCase(); }); };
-    var isOn = function (pr) { return same(pr.c, set) && (!presetAccent || !pr.a || pr.a === draft.accent); };
-    var current = list.filter(isOn)[0];
-    var groups = PRESET_GROUPS.filter(function (g) { return list.some(function (pr) { return pr.g === g[0]; }); });
-    // the remembered group, or All when this mode has none of it (the choice is kept for the other mode)
-    var grp = presetGroup !== 'all' && groups.some(function (g) { return g[0] === presetGroup; }) ? presetGroup : 'all';
-    var card = function (pr) {
-      var i = list.indexOf(pr), c = Object.assign({}, def, pr.c), acc = presetAccent && pr.a ? pr.a : acc0;
-      return '<button type="button" class="ix-preset" data-pre="' + i + '" data-g="' + pr.g + '" data-name="' + esc(pr.n.toLowerCase()) + '" aria-pressed="' + isOn(pr) + '" title="' + esc(pr.n) + (pr.a ? ' (accent ' + pr.a + ')' : '') + '">' +
-        miniPage(c, acc) + '<span class="ix-pn">' + esc(pr.n) + '</span><small class="ix-pgl">' + esc((PRESET_GROUPS.filter(function (g) { return g[0] === pr.g; })[0] || ['', ''])[1]) + '</small></button>';
-    };
-    var body = groups.map(function (g) { return '<span class="ix-psep" data-g="' + g[0] + '">' + g[1] + '</span>' + list.filter(function (pr) { return pr.g === g[0]; }).map(card).join(''); }).join('');
-    /* (1.86.3) three parts like Security: Surprise Me, Presets (the accent switch in one box, then the search, groups and grid) and My Presets (one box of rows) */
-    var nMine = (S.myPresets || []).length;
-    return '<div class="ix-sect">Surprise Me</div>' +
-      '<div class="ix-sur" id="ix-sur" aria-live="polite"><div class="ix-surpv" id="ix-surpv"></div><div class="ix-surt"><h3 id="ix-surn">A New Mix</h3>' +
-        '<p>A colour mix made just now for ' + (m === 'dark' ? 'dark' : 'light') + ' mode, checked to be easy to read. Not one of the presets.</p>' +
-        '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-sura">' + svg(ICON.sparkle) + 'Another One</button><button type="button" class="ix-btn" id="ix-suru">Use It</button><button type="button" class="ix-btn" id="ix-surs">Save to My Presets</button></div>' +
-        '<div class="ix-surw" id="ix-surw" hidden><span class="ix-spin" aria-hidden="true"><i></i><i></i><i></i></span><small>Mixing…</small></div></div></div>' +
-      '<div class="ix-sect" id="ix-presets">Presets<span class="ix-secp ix-pill">' + (current ? 'Now: ' + esc(current.n) : Object.keys(set).length ? 'Now: Your Own Mix' : 'Now: Built-In') + '</span></div>' +
-      '<p class="ix-sectd">' + list.length + ' looks for ' + (m === 'dark' ? 'dark' : 'light') + ' mode. One click fills the whole mode; fine-tune any color in the Colors tab afterwards.</p>' +
-      '<div class="ix-autob ix-secb">' + rowCard({ cls: 'ix-pacr', ic: ICON.palette, title: 'Use the Preset\'s Accent Color', desc: 'Presets like Dracula or Nord bring their own accent. Off keeps yours.',
-        act: '<label class="ix-tg ix-tgr"><input type="checkbox" id="ix-pacc" aria-label="Use the Preset\'s Accent Color"' + (presetAccent ? ' checked' : '') + '></label>' }) + '</div>' +
-      '<div class="ix-ptools"><input type="search" id="ix-psearch" class="ix-psearch" placeholder="Search ' + list.length + ' Presets" aria-label="Search Presets" autocomplete="off" spellcheck="false"></div>' +
-      '<div class="ix-pfilt" role="group" aria-label="Preset Groups"><button type="button" data-pg-f="all" aria-pressed="' + (grp === 'all') + '">All <small>' + list.length + '</small></button>' +
-        groups.map(function (g) { var n = list.filter(function (pr) { return pr.g === g[0]; }).length; return '<button type="button" data-pg-f="' + g[0] + '" aria-pressed="' + (grp === g[0]) + '">' + g[1] + ' <small>' + n + '</small></button>'; }).join('') + '</div>' +
-      '<div class="ix-pcount" id="ix-pcount" aria-live="polite"></div>' +
-      '<div class="ix-presets" id="ix-pgrid" data-grp="' + grp + '">' + body + '</div><p class="ix-note ix-pnone" id="ix-pnone" hidden>No preset matches that name. Try a color or a style, like "blue", "mint" or "terminal".</p>' +
-      '<div class="ix-sect" id="ix-mypre">My Presets<span class="ix-secp ix-pill">' + (nMine ? nMine + ' Saved' : 'None Yet') + '</span></div><div class="ix-autob ix-secb ix-mpbox">' +
-        rowCard({ cls: 'ix-mpsave', ic: ICON.palette, title: 'Save the Look You Have Now', desc: 'Your dark and light colors and your accent, as a preset of your own. It shows under My Presets and is kept in your backups.',
-          body: '<div class="ix-row"><input type="text" id="ix-mpn" maxlength="30" placeholder="Name This Look" aria-label="Name for this look" style="flex:1;min-width:180px"><button type="button" class="ix-btn pri" id="ix-mps">Save Current Look</button></div>' }) +
-        (S.myPresets || []).map(function (mp, i) { return '<div class="ix-dev"><span class="ix-dev-i" style="background:' + esc(mp.a || '#888') + '"></span><div class="ix-dev-b"><b>' + esc(mp.n) + '</b></div><button type="button" class="ix-btn danger" data-hold title="Hold to delete" data-mpd="' + i + '">Delete</button></div>'; }).join('') +
-        rowCard({ cls: 'ix-mpshare', ic: ICON.down, title: 'Share Presets', desc: 'A file with your presets, to keep or to open on another site.',
-          act: '<button type="button" class="ix-btn" id="ix-mpx">' + svg(ICON.down) + 'Export</button><label class="ix-btn" for="ix-mpf">' + svg(ICON.upload) + 'Import</label><input type="file" id="ix-mpf" accept=".json,application/json" hidden>' }) +
-      '</div><p class="ix-err" id="ix-mpe"></p>';
-  }
-  function pColors(p) {
-    var cur = draft.colors = draft.colors || {};
-    ['dark', 'light', 'pg'].forEach(function (m) { if (!cur[m] || Array.isArray(cur[m])) cur[m] = {}; });   // PHP sends an empty set as []
-    PG_APPS.forEach(function (a) { if (!cur.pg[a[0]] || Array.isArray(cur.pg[a[0]])) cur.pg[a[0]] = {}; });
-    var m = colorMode || (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'); colorMode = m;
-    var set = cur[m], def = COLOR_DEFAULT[m];
-    var anyPg = PG_APPS.some(function (a) { return cur.pg[a[0]][m]; }) || Object.keys(draft.accentPg || {}).length > 0;
-    var pgs = [['home', 'Start Page']].concat(PG_APPS);
-    var own = function (id) { return !!((cur.pg[id] && cur.pg[id][m]) || (draft.accentPg || {})[id]); };
-    if (!pgs.some(function (a) { return a[0] === pgSel; })) pgSel = 'home';
-    var pgBg = pgSel === 'home' ? '' : cur.pg[pgSel][m], pgAc = (draft.accentPg || {})[pgSel];
-    var row = function (k, label, val, shown, attrs) {
-      val = /^#[0-9a-f]{6}$/i.test(String(val || '')) ? String(val) : ''; shown = /^#[0-9a-f]{6}$/i.test(String(shown || '')) ? String(shown) : '#000000';   // only a real colour code reaches the page
-      return '<div class="ix-cr"><span>' + esc(label) + '</span><input type="color" ' + attrs + ' value="' + esc(shown) + '" aria-label="' + esc(label) + '">' +
-        '<input type="text" class="ix-hex" maxlength="7" placeholder="' + esc(shown) + '" value="' + esc(val) + '" spellcheck="false" aria-label="' + esc(label) + ', hex code">' +
-        '<button type="button" class="ix-ib ix-crx" title="Back to the Default"' + (val ? '' : ' hidden') + ' aria-label="Reset ' + esc(label) + '">↺</button></div>';
-    };
-    p.innerHTML = '<div class="ix-row" style="gap:10px">' + seg('cmode', [['dark', 'Dark Mode'], ['light', 'Light Mode']], m) +
-      '<button type="button" class="ix-btn" id="ix-cres">Reset ' + (m === 'dark' ? 'Dark' : 'Light') + ' Mode</button></div>' +
-      '<div class="ix-sect">Every Page</div><div class="ix-autob ix-secb">' + accentHtml() +
-      COLOR_GROUPS.map(function (g) {
-        return rowCard({ ic: g[3], title: g[0], desc: g[1], body: '<div class="ix-cgrp">' + g[2].map(function (k) {
-          return row(k[0], k[1], set[k[0]], set[k[0]] || def[k[0]], 'data-k="' + k[0] + '"');
-        }).join('') + '</div>' });
-      }).join('') + '</div>' +
-      '<div class="ix-sect">One Page</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.grid, title: 'Different Colors per Page',
-        desc: (anyPg ? 'The dot marks pages with colors of their own.' : 'Every page uses the colors above. Pick a page to give it its own.') + ' A tab\'s own color is under the pencil on that tab.',
-        body: '<div class="ix-cgrp ix-pgc" id="ix-pgc">' +
-        seg('pgsel', pgs.map(function (a) { return [a[0], esc(a[1]) + (own(a[0]) ? '<i class="ix-pgdot" aria-label="has its own colors"></i>' : '')]; }), pgSel) +
-        '<div class="ix-pgrows">' +
-          (pgSel === 'home' ? '' : row('', 'Background', pgBg, pgBg || set.bg || def.bg, 'data-pg="' + pgSel + '"')) +
-          row('', 'Accent', pgAc, pgAc || draft.accent || '#ffc21a', 'data-ap="' + pgSel + '"') +
-        '</div></div>' }) + '</div>';
-    bindSeg(p, function (k, v) { if (k === 'cmode') { colorMode = v; K.previewTheme(v); pColors(p); } else if (k === 'pgsel') { pgSel = v; pColors(p); } });
-    p.querySelectorAll('.ix-cr').forEach(function (r) {
-      var sw = r.querySelector('input[type=color]'), tx = r.querySelector('.ix-hex'), x = r.querySelector('.ix-crx');
-      var put = function (v) {
-        if (sw.dataset.ap) { draft.accentPg = draft.accentPg || {}; if (v) draft.accentPg[sw.dataset.ap] = v; else delete draft.accentPg[sw.dataset.ap]; }
-        else if (sw.dataset.pg) { if (v) cur.pg[sw.dataset.pg][m] = v; else delete cur.pg[sw.dataset.pg][m]; }
-        else { if (v) set[sw.dataset.k] = v; else delete set[sw.dataset.k]; }
-        x.hidden = !v; preview(); if (sw.dataset.pg || sw.dataset.ap) { var d = p.querySelector('[data-seg=pgsel] [aria-pressed=true]'); if (d) { var had = d.querySelector('.ix-pgdot'), id = sw.dataset.pg || sw.dataset.ap; if (own(id) && !had) d.insertAdjacentHTML('beforeend', '<i class="ix-pgdot" aria-label="has its own colors"></i>'); else if (!own(id) && had) had.remove(); } }
-      };
-      bindHex(sw, tx, put, true);
-      x.onclick = function () { tx.value = ''; sw.value = tx.placeholder; put(''); };
-    });
-    bindAccent(p);
-    p.querySelector('#ix-cres').onclick = function () { cur[m] = {}; PG_APPS.forEach(function (a) { delete cur.pg[a[0]][m]; }); preview(); pColors(p); };
-  }
-  /* Appearance > Presets: the whole gallery on its own tab, dark or light mode, one click fills every color */
   /* (1.65.0) a preset card's picture: a small page in its colours (the bar with its pages, two boxes with text, an accent button) */
   function miniPage(c, acc) {
     return '<span class="ix-pv" style="background:' + c.bg + ';border-color:' + c.line + '"><i style="background:' + c.bar + '"><em style="background:' + c.mute + '"></em><em style="background:' + acc + '"></em><em style="background:' + c.mute + '"></em><em style="background:' + c.mute + '"></em></i>' +
@@ -987,7 +1181,6 @@
     }
     return null;
   }
-  var lastMix = { dark: null, light: null };
   /* (1.68.2) Appearance > Glass; (1.68.4) one glass for the whole site: the bar, the dock, the Home widgets and the places under Where.
      The real bar and the preview follow each move (preview); Save keeps it. */
   function pGlass(p) {
@@ -999,22 +1192,23 @@
       return '<div class="ix-tsf ix-gxf"><label for="ix-gx-' + g[0] + '">' + g[1] + '<small>' + esc(g[2]) + '</small></label><div class="ix-tsr"><input type="range" id="ix-gx-' + g[0] + '" data-g="' + g[0] + '" min="' + g[3] + '" max="' + g[4] + '" step="1" value="' + v + '"><output>' + v + g[6] + '</output></div></div>'; };
     var sw = function (id, name, help, on, off) { return '<label class="ix-tg"><span>' + name + '<small>' + esc(help) + '</small></span><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + (off ? ' disabled' : '') + '></label>'; };
     var photo = ROOT + 'web/home/starter/mountains.jpg';
-    p.innerHTML = '<div class="ix-sect">Your Glass</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.sparkle, title: 'Glass', desc: 'One glass for the whole site: the top bar or the dock, the Home widgets, and the places you pick under Where.', body:
-        sw('ix-glass2', 'Glass on the Bar', 'The top bar or the dock (not the sidebar). The Home widgets are always glass.', draft.glass) +
-        '<div class="ix-gpv" aria-hidden="true"><i class="ix-gpvb"><b></b><b></b><b></b><em></em></i>' +
+    var side = '<div class="ix-apvh"><b>Live Preview</b></div><div class="ix-gpv" aria-hidden="true"><i class="ix-gpvb"><b></b><b></b><b></b><em></em></i>' +
           '<i class="ix-gpvc">6:13</i><i class="ix-gpvw"><b>Note</b><span>Buy milk. Call the plumber on Monday.</span></i><i class="ix-gpvd"><b></b><b></b><b></b><b></b><b></b></i></div>' +
-        '<p class="ix-note">The preview follows every change. ' + (bends ? 'Liquid shows on the real glass (with Only Over Photos: on the start page).' : 'This browser shows frosted glass: Liquid, Edge Width and Colour Fringe change nothing here; Chrome and Edge show them.') + '</p>' }) +
-      rowCard({ ic: ICON.palette, title: 'Quick Picks', desc: 'A starting point; everything below fine-tunes it. Solid is easiest to read on busy photos.', body: seg('gpick', GPICKS.map(function (k) { return [k[0], k[1]]; }), picked ? picked[0] : '') }) + '</div>' +
-      '<div class="ix-sect">Details</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.gear, title: 'Fine-Tune', desc: 'Every glass on the site follows these.', body:
+      '<p class="ix-note">The preview follows every change. ' + (bends ? 'Liquid shows on the real glass (with Only Over Photos: on the start page).' : 'This browser shows frosted glass: Liquid, Edge Width and Colour Fringe change nothing here; Chrome and Edge show them.') + '</p>';
+    var main = '<div class="ix-sect">Your Glass</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.drop, k: '#06b6d4', title: 'Glass', desc: 'One glass for the whole site: the top bar or the dock, the Home widgets, and the places you pick under Where.', body:
+        sw('ix-glass2', 'Glass on the Bar', 'The top bar or the dock (not the sidebar). The Home widgets are always glass.', draft.glass) }) +
+      rowCard({ ic: ICON.bolt, k: '#f59e0b', title: 'Quick Picks', desc: 'A starting point; everything below fine-tunes it. Solid is easiest to read on busy photos.', body: seg('gpick', GPICKS.map(function (k) { return [k[0], k[1]]; }), picked ? picked[0] : '') }) + '</div>' +
+      '<div class="ix-sect">Details</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.sliders, k: '#f97316', title: 'Fine-Tune', desc: 'Every glass on the site follows these.', body:
         '<div class="ix-gxt"><span>Tone<small>Auto follows the theme; Light and Dark keep one look.</small></span>' + seg('gtone', [['0', 'Auto'], ['1', 'Light'], ['2', 'Dark']], String(val('tone', 0))) + '</div>' +
         GFX.filter(function (g) { return g[7] === 'fine'; }).map(slider).join('') }) +
-      rowCard({ ic: ICON.sparkle, title: 'Liquid', desc: 'Bends what is under the edges of the glass, with a thin colour fringe. Over text it mirrors the words a little, so at first it shows only over the start page\'s photo.', body:
+      rowCard({ ic: ICON.sparkle, k: '#8b5cf6', title: 'Liquid', desc: 'Bends what is under the edges of the glass, with a thin colour fringe. Over text it mirrors the words a little, so at first it shows only over the start page\'s photo.', body:
         GFX.filter(function (g) { return g[7] === 'liquid'; }).map(slider).join('') +
         sw('ix-gphoto', 'Only Over Photos', 'Liquid on the start page (the photo); plain glass on pages of text.', val('photo', 1) === 1) }) + '</div>' +
-      '<div class="ix-sect">More Places</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.grid, title: 'Where', desc: 'Glass in more places, each on its own switch. These stay easy to read: they keep most of their own colour.', body:
+      '<div class="ix-sect">More Places</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.layers, k: '#14b8a6', title: 'Where', desc: 'Glass in more places, each on its own switch. These stay easy to read: they keep most of their own colour.', body:
         sw('ix-gwhome', 'Home Widgets', 'Today, Countdown, Note, Calendar, Quote and the open widget.', true, true) +
         GWHERE.map(function (w) { return sw('ix-g' + w[0], w[1], w[2], val(w[0], 0) === 1); }).join('') +
         '<div class="ix-acts"><button type="button" class="ix-btn" id="ix-gxr">Reset to Default</button></div>' }) + '</div>';
+    apFrame(p, main, null, side);
     p.querySelector('.ix-gpv').style.backgroundImage = 'url("' + photo + '")';   // the start page's own mountain photo
     var setFx = function (k, v) { var o = Object.assign({}, draft.glassFx); o[k] = v; draft.glassFx = canonGfx(o); };
     var markPick = function () { var pk = GPICKS.filter(function (k) { return gLook(canonGfx(k[2])) === gLook(draft.glassFx); })[0];
@@ -1035,102 +1229,9 @@
     });
     p.querySelector('#ix-gxr').onclick = function () { draft.glassFx = {}; preview(); pGlass(p); };
   }
-  function pThemes(p) {
-    var cur = draft.colors = draft.colors || {};
-    ['dark', 'light', 'pg'].forEach(function (k) { if (!cur[k] || Array.isArray(cur[k])) cur[k] = {}; });
-    PG_APPS.forEach(function (a) { if (!cur.pg[a[0]] || Array.isArray(cur.pg[a[0]])) cur.pg[a[0]] = {}; });
-    var m = colorMode || (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'); colorMode = m;
-    var set = cur[m], def = COLOR_DEFAULT[m];
-    var html = presetsHtml(m, set, def);
-    p.innerHTML = '<div class="ix-row" style="gap:10px">' + seg('cmode', [['dark', 'Dark Mode'], ['light', 'Light Mode']], m) +
-      '<button type="button" class="ix-btn" id="ix-cres">Reset ' + (m === 'dark' ? 'Dark' : 'Light') + ' Mode</button></div>' + html;
-    bindSeg(p, function (k, v) { if (k === 'cmode') { colorMode = v; K.previewTheme(v); pThemes(p); } });
-    p.querySelector('#ix-pacc').onchange = function (e) { presetAccent = e.target.checked; lsSet('ix-pacc', presetAccent ? '1' : '0'); var y = p.closest('.ix-pane').scrollTop; pThemes(p); p.closest('.ix-pane').scrollTop = y; };
-    /* group chips and the search box only show and hide cards that are already drawn (no redraw, so typing keeps its place) */
-    var grid = p.querySelector('#ix-pgrid'), search = p.querySelector('#ix-psearch'), cards = [].slice.call(grid.querySelectorAll('.ix-preset')), seps = [].slice.call(grid.querySelectorAll('.ix-psep'));
-    function applyFilter() {
-      var t = search.value.trim().toLowerCase(), g = grid.dataset.grp, shown = 0;
-      cards.forEach(function (c) { var hide = t ? c.dataset.name.indexOf(t) < 0 : (g !== 'all' && c.dataset.g !== g); c.hidden = hide; if (!hide) shown++; });
-      seps.forEach(function (sp) { sp.hidden = !!t || g !== 'all'; });
-      p.querySelector('#ix-pcount').textContent = t ? shown + ' of ' + cards.length + ' match' + (shown === 1 ? 'es' : '') : (g === 'all' ? cards.length + ' presets' : shown + ' in this group');
-      p.querySelector('#ix-pnone').hidden = shown > 0;
-    }
-    search.oninput = applyFilter;
-    p.querySelectorAll('[data-pg-f]').forEach(function (b) { b.onclick = function () {
-      presetGroup = b.dataset.pgF; lsSet('ix-pgroup', presetGroup); grid.dataset.grp = presetGroup; search.value = '';
-      p.querySelectorAll('[data-pg-f]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); applyFilter();
-    }; });
-    /* Surprise Me: Another One mixes again (the loader shows for a moment), Use It fills this mode's colours and the accent like a preset
-       (Save Settings keeps them), Save to My Presets keeps the mix by its name. */
-    var showMix = function (mx) {
-      p.querySelector('#ix-surpv').innerHTML = miniPage(Object.assign({}, def, mx.c), mx.a);
-      p.querySelector('#ix-surn').textContent = mx.n;
-    };
-    if (!lastMix[m]) lastMix[m] = mixColors(m);
-    if (lastMix[m]) showMix(lastMix[m]);
-    p.querySelector('#ix-sura').onclick = function () {
-      var w = p.querySelector('#ix-surw'), bt = this; w.hidden = false; bt.disabled = true;
-      setTimeout(function () { var mx = mixColors(m); if (mx) { lastMix[m] = mx; showMix(mx); } w.hidden = true; bt.disabled = false; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450);
-    };
-    p.querySelector('#ix-suru').onclick = function () {
-      var mx = lastMix[m]; if (!mx) return;
-      cur[m] = JSON.parse(JSON.stringify(mx.c)); delete cur[m].accent; draft.accent = mx.a;
-      var y = p.closest('.ix-pane').scrollTop; preview(); pThemes(p); p.closest('.ix-pane').scrollTop = y;
-      toast('"' + mx.n + '" is on. Save Settings keeps it.');
-    };
-    p.querySelector('#ix-surs').onclick = function () {
-      var mx = lastMix[m]; if (!mx) return;
-      var mine = (S.myPresets || []).filter(function (x) { return x.n !== mx.n; }), c = JSON.parse(JSON.stringify(mx.c)); delete c.accent;
-      var item = { n: mx.n, a: mx.a, dark: JSON.parse(JSON.stringify(cur.dark || {})), light: JSON.parse(JSON.stringify(cur.light || {})) }; item[m] = c;
-      mine.push(item);
-      saveMine(mine.slice(-40)).then(function () { toast('Saved as "' + mx.n + '" in My Presets.'); }, function (e) { mpe.textContent = e.message; });
-    };
-    applyFilter();
-    p.querySelectorAll('[data-pre]').forEach(function (b) { b.onclick = function () {
-      var pr = presetList(m)[+b.dataset.pre];
-      cur[m] = JSON.parse(JSON.stringify(pr.c));
-      if (presetAccent && pr.a) draft.accent = pr.a;   // shown in Appearance too, kept with Save Settings
-      var y = p.closest('.ix-pane').scrollTop; preview(); pThemes(p); p.closest('.ix-pane').scrollTop = y;
-    }; });
-    p.querySelector('#ix-cres').onclick = function () { cur[m] = {}; PG_APPS.forEach(function (a) { delete cur.pg[a[0]][m]; }); preview(); pThemes(p); };
-    /* My Presets */
-    var mpe = p.querySelector('#ix-mpe'), keepScroll = function (fn) { var y = p.closest('.ix-pane').scrollTop; fn(); p.closest('.ix-pane').scrollTop = y; };
-    var again = function () { keepScroll(function () { pThemes(p); }); };
-    p.querySelector('#ix-mps').onclick = function () {
-      var name = p.querySelector('#ix-mpn').value.trim(); if (!name) { mpe.textContent = 'Give this look a name first.'; return; }
-      var mine = (S.myPresets || []).filter(function (x) { return x.n !== name; });
-      mine.push({ n: name, a: draft.accent || '', dark: JSON.parse(JSON.stringify(cur.dark || {})), light: JSON.parse(JSON.stringify(cur.light || {})) });
-      saveMine(mine.slice(-40)).then(function () { toast('Saved as "' + name + '".'); presetGroup = 'mine'; lsSet('ix-pgroup', 'mine'); again(); }, function (e) { mpe.textContent = e.message; });
-    };
-    p.querySelectorAll('[data-mpd]').forEach(function (b) { b.onclick = function () {
-      saveMine((S.myPresets || []).filter(function (x, i) { return i !== +b.dataset.mpd; })).then(function () { toast('Deleted.'); again(); }, function (e) { mpe.textContent = e.message; }); }; });
-    p.querySelector('#ix-mpx').onclick = function () {
-      if (!(S.myPresets || []).length) { mpe.textContent = 'You have no presets of your own to export yet.'; return; }
-      download('my-presets-' + new Date().toISOString().slice(0, 10) + '.json', 'application/json', JSON.stringify({ type: 'site-presets', version: 1, presets: S.myPresets }, null, 2)); mpe.textContent = '';
-    };
-    p.querySelector('#ix-mpf').onchange = function (e) {
-      var f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
-      if (f.size > 400000) { mpe.textContent = 'That file is too big to be a preset file.'; return; }
-      var rd = new FileReader();
-      rd.onload = function () {
-        var j; try { j = JSON.parse(String(rd.result)); } catch (x) { mpe.textContent = 'That is not a preset file (it could not be read).'; return; }
-        var list = Array.isArray(j) ? j : j && j.presets; if (!Array.isArray(list)) { mpe.textContent = 'That is not a preset file (no presets in it).'; return; }
-        var mine = (S.myPresets || []).slice(), added = 0, hex = /^#[0-9a-f]{6}$/i;
-        list.forEach(function (x) {
-          if (!x || typeof x.n !== 'string' || !x.n.trim()) return;
-          var e2 = { n: x.n.trim().slice(0, 30), a: hex.test(x.a || '') ? x.a : '', dark: {}, light: {} };
-          ['dark', 'light'].forEach(function (md) { Object.keys(x[md] || {}).forEach(function (k) { if (COLOR_KEYS.some(function (c) { return c[0] === k; }) && hex.test(x[md][k])) e2[md][k] = x[md][k]; }); });
-          mine = mine.filter(function (y) { return y.n !== e2.n; }); mine.push(e2); added++;
-        });
-        if (!added) { mpe.textContent = 'No usable presets were found in that file.'; return; }
-        saveMine(mine.slice(-40)).then(function () { toast('Imported ' + added + (added === 1 ? ' preset.' : ' presets.')); presetGroup = 'mine'; lsSet('ix-pgroup', 'mine'); again(); }, function (e3) { mpe.textContent = e3.message; });
-      };
-      rd.readAsText(f);
-    };
-  }
   /* (1.86.10) the bar's part of Look as rows (Navigation Style, Tabs); pLook puts it in the page, bindBarPart wires it */
   function barPartHtml() {
-    return '<div class="ix-autob ix-secb">' + barHtml() + rowCard({ ic: ICON.pages, title: 'Tabs', desc: 'The pages in your bar, in this order. Drag a tab to move it, and click a name to rename it. Home is your logo and site name.',
+    return '<div class="ix-autob ix-secb">' + barHtml() + rowCard({ ic: ICON.tabs, k: '#f97316', title: 'Tabs', desc: 'The pages in your bar, in this order. Drag a tab to move it, and click a name to rename it. Home is your logo and site name.',
       body: '<div class="ix-tabl" id="ix-tabl"></div><div class="ix-row"><button type="button" class="ix-btn" id="ix-tabreset">Reset Names and Order</button></div>' }) + '</div>';
   }
   function bindBarPart(p) {
@@ -1430,12 +1531,11 @@
   /* ---------- Changelog: web/hub/docs/CHANGELOG.md, read through the API (the docs folder is closed to browsers) ---------- */
   var CL = null;             // the parsed file (kept while Settings is open)
   function mdInline(src) {                // everything is escaped first; only code, bold, italic and web links are turned back into markup
-    return String(src).split(/(`[^`]+`)/).map(function (part) {
-      if (part.charAt(0) === '`' && part.length > 2 && part.charAt(part.length - 1) === '`') return '<code>' + esc(part.slice(1, -1)) + '</code>';
-      var t = esc(part);
-      t = t.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s][^*]*)\*(?![\w*])/g, '$1<i>$2</i>');
-      return t.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-    }).join('');
+    // (1.87.0) code is set aside first, so bold around a code word works too ("**Never delete `site-data`.**")
+    var codes = [], t = esc(String(src).replace(/\u0000/g, '').replace(/`([^`]+)`/g, function (m, c) { codes.push(c); return '\u0000' + (codes.length - 1) + '\u0000'; }));
+    t = t.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s][^*]*)\*(?![\w*])/g, '$1<i>$2</i>');
+    t = t.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    return t.replace(/\u0000(\d+)\u0000/g, function (m, n) { return '<code>' + esc(codes[+n]) + '</code>'; });
   }
   function mdBlocks(md) {
     var L = String(md).replace(/\r/g, '').split('\n'), out = [], i = 0, stack = [];
@@ -1643,8 +1743,8 @@
         ["Saved presets", "Keep a signature, a watermark, a QR style, image sizes or your business details on your server, while logged in. They are in your backups too."]] }
   ];
   FEATS.forEach(function (f) { f.c = K.pageColor(f.id); });   // (1.79.3) each page wears its own color, the one on its tab in the bar
-  // (1.77.3) where each page keeps its settings: buttons on the page's Features tab that open them
-  var REL = { home: [['Look', 'look'], ['Colors', 'colors'], ['Glass', 'glass']],
+  // (1.77.3) where each page keeps its settings: buttons under What It Does that open them
+  var REL = { home: [['Style', 'look'], ['Controls', 'controls'], ['Glass', 'glass']],
     links: [['Back Up Links', 'backup/overview'], ['Export Bookmarks', 'backup/export'], ['Import Bookmarks', 'backup/restore']],
     info: [['Back Up Info', 'backup/overview'], ['Lock Tabs', 'security/encryption']],
     cards: [['Back Up Cards', 'backup/overview'], ['Lock Cards', 'security/encryption']],
@@ -1652,18 +1752,18 @@
     files: [['Encryption', 'security/encryption'], ['Back Up Files', 'backup/overview']],
     tools: [] };
   FEATS.forEach(function (f) { f.rel = REL[f.id] || []; });
-  FEATS.forEach(function (f) { PANES['ft-' + f.id] = function (p) { pFeature(p, f); }; PANE_FN.set('ft-' + f.id, PANES['ft-' + f.id]); });   // (the tabs themselves are listed in SECTIONS)
+  /* (1.87.0) Telegram has a card too: it is the other part that can be turned off */
+  var TG = { id: 'telegram', name: 'Telegram', c: SEC_TILE.telegram[0], ic: ICON.send, go: 'telegram',
+    lead: 'Reminders, login alerts and backups, sent to your phone by your own bot. Answer a reminder right from the message.',
+    hl: [['Reminders with buttons', 'A task that is due arrives as a message with Done, Skip and Snooze.'],
+      ['Login alerts and approval', 'Hear about every login, and approve a new one with a tap.'],
+      ['Backups to Telegram', 'A copy of your site sent to the chat on a schedule.'],
+      ['Instant Replies', 'Ask the bot for today\'s tasks, add one, or search Links, without opening the site.']],
+    rel: [['Telegram Setup', 'telegram/setup'], ['Telegram Messages', 'telegram/messages'], ['Instant Replies', 'telegram/instant-replies']] };
   /* (1.79.0) Turn Off What You Don't Use: a switch for each page that can go. Off is for real: the page and what it runs stop, and Telegram's settings hide. Your data stays. */
   var OFFS = [['telegram', 'Telegram', 'The bot, reminders, Telegram backups and login approval stop. The Telegram settings hide.'], ['tasks', 'Tasks', 'The page and its reminders stop.'], ['cards', 'Cards', 'The page stops.'],
     ['files', 'Files', 'The page and its share links stop.'], ['tools', 'Tools', 'The page stops.']];
   function applyOff() { var off = S.off || [], b = PAGE && PAGE.querySelector('[data-sec=telegram]'); if (b) b.hidden = off.indexOf('telegram') >= 0; }
-  function offCard() {
-    var off = S.off || [];
-    return rowCard({ ic: ICON.gear, title: 'Turn Off What You Do Not Use', desc: 'Off is for real, not only hidden: the page stops answering and what it runs in the background stops. Your data stays, and turning it on again brings everything back.',
-      body: '<div class="ix-offl">' + OFFS.map(function (o) {
-        return '<label class="ix-tg"><span>' + o[1] + '<small>' + o[2] + '</small></span><input type="checkbox" data-off="' + o[0] + '"' + (off.indexOf(o[0]) < 0 ? ' checked' : '') + ' aria-label="' + o[1] + ' is on"></label>';
-      }).join('') + '</div><p class="ix-err" id="ix-offe"></p>' });
-  }
   /* (1.86.17) one save at a time: two switches flipped quickly sent two saves that could land in either order, so the older list
      won and a page came back on. Each save now waits for the one before, sends the switches as they are when it goes out,
      and only the last reply redraws the page (an earlier one would flip back a switch that was changed after it). */
@@ -1680,69 +1780,64 @@
           if (!j.ok) { c.checked = !c.checked; er.textContent = j.error || 'Could not save.'; return; }
           if (my !== offN) return;
           S.off = j.state.off || []; remember(S); applyOff(); redraw();
+          if (p.isConnected) { var y = window.scrollY; pFeatures(p); window.scrollTo(0, y); var sw = p.querySelector('[data-off="' + c.dataset.off + '"]'); if (sw) sw.focus({ preventScroll: true }); }   // (1.87.0) the card says Off and drops Open
           toast((c.checked ? '' : 'Turned off: ') + (OFFS.filter(function (o) { return o[0] === c.dataset.off; })[0] || [0, ''])[1] + (c.checked ? ' is on again.' : '.'));
         }, function () { c.checked = !c.checked; er.textContent = "Can't reach the server. Nothing was changed."; });
         offQ = offQ.then(null, function () {});
       };
     });
   }
-  function pFeatures(p) {
-    /* (1.84.12) three plain parts under the switches: the pages, then help and tips, then notes to read */
-    p.innerHTML = offCard() + '<div class="ix-sect">Pages</div><div class="ix-rcl">' + FEATS.map(function (f) {
-      return rowCard({ ic: f.ic, color: f.c, title: esc(f.name) + (f.hl.some(function (h) { return h[2]; }) ? ' <span class="ix-cl-tag">New</span>' : ''), desc: esc(f.lead),
-        act: '<a class="ix-btn" href="' + K.ROOT + f.url + '">Open</a><button type="button" class="ix-btn" data-ft="' + f.id + '">See More</button>' });
-    }).join('') + '</div>';
-    p.querySelectorAll('[data-ft]').forEach(function (b) { b.onclick = function () { subPane('ft-' + b.dataset.ft); }; });
-    bindOff(p);
-    // (1.82.1) the first-use tips: bring them all back, or turn them off
-    p.insertAdjacentHTML('beforeend', '<div class="ix-sect">Help and Tips</div>');
-    var hw = document.createElement('div'); hw.className = 'ix-rcl'; p.appendChild(hw);   // (1.86.2) Help and Tips is one box of rows
-    var tp = document.createElement('div');
-    var tipRow = function () {
-      var off = K.tips.isOff();
-      tp.innerHTML = rowCard({ ic: ICON.bell, title: 'First-Use Tips', desc: off ? 'Tips are off. Turn them on and they show again, one at a time, as you visit each page.' : 'A short note next to a feature the first time you see it, one per visit. Open a page below and press Show Tips to see its notes again.',
-        act: '<button type="button" class="ix-btn" id="ix-tipall">' + (off ? 'Turn Tips On' : 'Show All Tips Again') + '</button>' + (off ? '' : '<button type="button" class="ix-btn" id="ix-tipoff">Turn Tips Off</button>') });
-      var a = tp.querySelector('#ix-tipall'), o = tp.querySelector('#ix-tipoff');
-      a.onclick = function () { K.tips.reset(); toast(off ? 'Tips are on.' : 'The tips will show again, one at a time.'); tipRow(); };
-      if (o) o.onclick = function () { K.tips.setOff(true); toast('Tips are off.'); tipRow(); };
-    };
-    tipRow(); hw.appendChild(tp);
-    // (1.82.5) hover hints: a short sentence with a pointer when you point at a setting or a button; on or off, and how fast
-    var hp = document.createElement('div');
-    var hintRow = function () {
-      var on = K.hints.isOn(), d = K.hints.delay();
-      hp.innerHTML = rowCard({ ic: ICON.info, title: 'Hover Hints', desc: on ? 'A short sentence appears when you point at a setting or a button and wait a moment. Computers only.' : 'Hints are off. Turn them on to see a short sentence when you point at a setting or a button.',
-        act: '<button type="button" class="ix-btn" id="ix-hintonoff">' + (on ? 'Turn Hints Off' : 'Turn Hints On') + '</button>' +
-          (on ? '<select class="ix-btn" id="ix-hintdelay" aria-label="How fast hints appear"><option value="fast">Fast</option><option value="normal">Normal</option><option value="slow">Slow</option></select>' : '') });
-      hp.querySelector('#ix-hintonoff').onclick = function () { K.hints.setOn(!on); toast(on ? 'Hints are off.' : 'Hints are on.'); hintRow(); };
-      var sel = hp.querySelector('#ix-hintdelay');
-      if (sel) { sel.value = d; sel.onchange = function () { K.hints.setDelay(sel.value); toast('Hints appear ' + sel.value.toLowerCase() + '.'); }; }
-    };
-    hintRow(); hw.appendChild(hp);
-    // (1.77.2) Install on Your Phone, Keyboard Shortcuts and Offline Reading moved here from Start Here: they are help about the site, not setup
-    var hb = document.createElement('div'); hb.className = 'ix-help'; hw.appendChild(hb); helpCards(hb);
-    // (1.77.2) the notes that used to be a tab of What's New (how updating works and a few things worth knowing), as the same row cards
-    var nb = document.createElement('div'); p.appendChild(nb);
-    clLoad().then(function (cl) {
-      if (!cl.notes.length) return;
-      nb.innerHTML = '<div class="ix-sect">Read More</div><div class="ix-rcl">' + cl.notes.map(function (x, i) {
-        return rowCard({ ic: ICON.file, title: esc(x.title), act: '<button type="button" class="ix-btn" data-note="' + i + '" aria-expanded="false">Read</button>', body: '<div class="ix-md">' + mdBlocks(x.body) + '</div>', hide: true });
-      }).join('') + '</div>';
-      nb.querySelectorAll('[data-note]').forEach(function (b) { b.onclick = function () {
-        var x = b.closest('.ix-rc').querySelector('.ix-rc-x'), open = x.hidden; x.hidden = !open; b.textContent = open ? 'Hide' : 'Read'; b.setAttribute('aria-expanded', open ? 'true' : 'false'); }; });
-    }).catch(function () {});
+  /* (1.87.0) Features is one page: a card for each page and for Telegram, with its switch on the card and What It Does opening under it;
+     then the help as five small tiles; then one line of notes to read. The old #ft-home and the like open the page with that card open. */
+  var ftOpen = '', ftJump = '';
+  function ftCard(f) {
+    var off = S.off || [], o = OFFS.filter(function (x) { return x[0] === f.id; })[0], isOff = !!o && off.indexOf(f.id) >= 0, open = ftOpen === f.id;
+    var isNew = f.hl.some(function (h) { return h[2]; });
+    return '<div class="ix-fcard' + (isOff ? ' off' : '') + (open ? ' open' : '') + '" id="ix-ft-' + f.id + '" style="--fc:' + f.c + '">' +
+      '<div class="ix-fch"><span class="ix-tile-i ix-fci" aria-hidden="true">' + svg(f.ic) + '</span><b>' + esc(f.name) + (isNew ? ' <span class="ix-cl-tag">New</span>' : '') + '</b>' +
+        (o ? '<input type="checkbox" class="ix-sw" data-off="' + f.id + '"' + (isOff ? '' : ' checked') + ' aria-label="' + esc(f.name) + ' is on" title="Off: ' + esc(o[2]) + '">' : '<span class="ix-pill">Always On</span>') + '</div>' +
+      '<p>' + (isOff ? '<b>Off.</b> ' + esc(o[2]) + ' Your data stays.' : esc(f.lead)) + '</p>' +
+      '<div class="ix-fca">' + (isOff ? '' : (f.go ? '<button type="button" class="ix-btn" data-fgo="' + f.go + '">Open</button>' : '<a class="ix-btn" href="' + K.ROOT + f.url + '">Open</a>')) +
+        '<button type="button" class="ix-btn ix-fmb" data-ftm="' + f.id + '" aria-expanded="' + open + '" aria-controls="ix-fm-' + f.id + '">What It Does' + svg('M6 9l6 6 6-6') + '</button></div>' +
+      '<div class="ix-fmore" id="ix-fm-' + f.id + '"' + (open ? '' : ' hidden') + '>' +
+        '<div class="ix-fhl">' + f.hl.map(function (h, i) { return '<div class="ix-fhl-c"><span class="ix-fhl-n">' + (i + 1) + '</span><div><b>' + esc(h[0]) + (h[2] ? ' <span class="ix-cl-tag">New</span>' : '') + '</b><p>' + esc(h[1]) + '</p></div></div>'; }).join('') + '</div>' +
+        (f.rel.length || K.tips.has(f.id) ? '<div class="ix-frel"><span>Related Settings</span>' + f.rel.map(function (r) { return '<button type="button" class="ix-btn" data-rel="' + r[1] + '">' + esc(r[0]) + '</button>'; }).join('') +
+          (K.tips.has(f.id) ? '<button type="button" class="ix-btn" data-tips="' + f.id + '">Show Tips</button>' : '') + '</div>' : '') +
+      '</div></div>';
   }
-  function pFeature(p, f) {
-    p.innerHTML = '<div class="ix-fhero" style="--fc:' + f.c + '"><span class="ix-fhero-i" style="background:' + f.c + '">' + svg(f.ic) + '</span><div class="ix-fhero-t"><div class="ix-fhero-h">' + esc(f.name) + '</div><p>' + esc(f.lead) + '</p></div>' +
-      (K.tips.has(f.id) ? '<button type="button" class="ix-btn" data-tips="' + f.id + '">Show Tips</button>' : '') + '<a class="ix-btn pri" href="' + K.ROOT + f.url + '">Open ' + esc(f.name) + '</a></div>' +
-      '<div class="ix-fhl">' + f.hl.map(function (h, i) { return '<div class="ix-fhl-c" style="--fc:' + f.c + '"><span class="ix-fhl-n">' + (i + 1) + '</span><div><b>' + esc(h[0]) + (h[2] ? ' <span class="ix-cl-tag">New</span>' : '') + '</b><p>' + esc(h[1]) + '</p></div></div>'; }).join('') + '</div>';
-    var tb = p.querySelector('[data-tips]'); if (tb) tb.onclick = function () { K.tips.reset(f.id); location.href = K.ROOT + f.url; };   // (1.82.1) the page's tips show again when it opens
-    if (f.rel.length) {
-      var rb = document.createElement('div'); rb.className = 'ix-frel ix-autob ix-secb';   // (1.86.12) one row, like the rest of Settings
-      rb.innerHTML = rowCard({ ic: ICON.gear, title: 'Related Settings', desc: 'Where ' + esc(f.name) + ' keeps its settings.', act: f.rel.map(function (r) { return '<button type="button" class="ix-btn" data-rel="' + r[1] + '">' + esc(r[0]) + '</button>'; }).join('') });
-      p.appendChild(rb);
-      rb.querySelectorAll('[data-rel]').forEach(function (b) { b.onclick = function () { go(b.dataset.rel); }; });
-    }
+  function htile(o) {
+    return '<div class="ix-htile' + (o.cls ? ' ' + o.cls : '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + '><div class="ix-hth"><span class="ix-tile-i" style="--sc:' + o.c + '" aria-hidden="true">' + svg(o.ic) + '</span><b>' + o.title + '</b>' + (o.top || '') + '</div>' +
+      '<p>' + o.desc + '</p><div class="ix-hta">' + (o.act || '') + '</div></div>';
+  }
+  function pFeatures(p) {
+    var jump = ftJump; ftJump = ''; if (jump) ftOpen = jump;
+    p.innerHTML = '<div class="ix-sect">Pages</div><p class="ix-note ix-fnote">A switch turns a page off for real, not only hidden: it stops answering and its background work stops. Your data stays.</p>' +
+      '<div class="ix-fgrid">' + FEATS.concat([TG]).map(ftCard).join('') + '</div><p class="ix-err" id="ix-offe"></p>' +
+      '<div class="ix-sect">Help and Tips</div><div class="ix-help"></div><p class="ix-note ix-fread" hidden></p>';
+    bindOff(p);
+    p.querySelectorAll('[data-ftm]').forEach(function (b) { b.onclick = function () {
+      var id = b.dataset.ftm, c = b.closest('.ix-fcard'), m = c.querySelector('.ix-fmore'), open = m.hidden;
+      p.querySelectorAll('.ix-fcard.open').forEach(function (x) { if (x !== c) { x.classList.remove('open'); x.querySelector('.ix-fmore').hidden = true; x.querySelector('[data-ftm]').setAttribute('aria-expanded', 'false'); } });
+      m.hidden = !open; c.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open)); ftOpen = open ? id : '';
+      if (open) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }; });
+    p.querySelectorAll('.ix-fmore').forEach(function (m) { m.onkeydown = function (e) { if (e.key === 'Escape') { e.stopPropagation(); var b = m.closest('.ix-fcard').querySelector('[data-ftm]'); b.click(); b.focus(); } }; });
+    p.querySelectorAll('[data-fgo]').forEach(function (b) { b.onclick = function () { go(b.dataset.fgo); }; });
+    p.querySelectorAll('[data-rel]').forEach(function (b) { b.onclick = function () { go(b.dataset.rel); }; });
+    p.querySelectorAll('[data-tips]').forEach(function (b) { b.onclick = function () { var f = FEATS.filter(function (x) { return x.id === b.dataset.tips; })[0]; K.tips.reset(f.id); location.href = K.ROOT + f.url; }; });   // (1.82.1) the page's tips show again when it opens
+    if (jump) { var jc = p.querySelector('#ix-ft-' + jump); if (jc) setTimeout(function () { jc.scrollIntoView({ block: 'start' }); }, 30); }
+    helpCards(p.querySelector('.ix-help'));
+    // (1.77.2) the notes that used to be a tab of What's New (how updating works and a few things worth knowing): one line of links, each opens in a window
+    var nb = p.querySelector('.ix-fread');
+    clLoad().then(function (cl) {
+      if (!cl.notes.length || !nb.isConnected) return;
+      nb.innerHTML = '<span>Read more:</span>' + cl.notes.map(function (x, i) { return '<button type="button" class="ix-linkbtn" data-note="' + i + '">' + esc(x.title) + '</button>'; }).join('');
+      nb.hidden = false;
+      nb.querySelectorAll('[data-note]').forEach(function (b) { b.onclick = function () {
+        var x = cl.notes[+b.dataset.note];
+        openDlg('<h2>' + esc(x.title) + '</h2><div class="ix-md">' + mdBlocks(x.body) + '</div><div class="ix-row" style="justify-content:flex-end"><button type="button" class="ix-btn pri" data-ix="close">Done</button></div>');
+      }; });
+    }).catch(function () {});
   }
   /* ---------- Updates ---------- */
   function rnd16() { var a = new Uint8Array(8); crypto.getRandomValues(a); return [].map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
@@ -3335,7 +3430,21 @@
     else if (e.ev === 'passkey') label = x === 'removed' ? 'Passkey Removed' : 'Passkey Added';
     else if (e.ev === 'settings') label += ': ' + x.split(', ').map(function (k) { return LOGKEY[k] || k; }).filter(function (k, i, a) { return a.indexOf(k) === i; }).join(', ');
     else if (x && e.ev !== 'login') label += ': ' + x;   // what it was about: the parts restored, "3 files", "passphrase set"
-    return checkRow(m[1], m[2], esc(label), esc(e.who || '') + ' · ' + esc(e.ip || '') + (e.cc ? ' (' + esc(e.cc) + ')' : '') + ' · ' + esc(ago(e.t)));
+    var k = m[1] === 'warn' ? ['#f59e0b', ICON.warn] : ACTKIND[e.ev] || ['#64748b', ICON.log];
+    return '<div class="ix-chkrow ix-acr' + (m[1] ? ' ' + m[1] : '') + '"><i class="ix-acr-i ix-ic" style="--tc:' + k[0] + '" aria-hidden="true">' + svg(k[1]) + '</i><div><b>' + esc(label) + '</b><small>' +
+      esc(e.who || '') + ' · ' + esc(e.ip || '') + (e.cc ? ' (' + esc(e.cc) + ')' : '') + '</small></div><time class="ix-acr-t" title="' + esc(new Date(e.t * 1000).toLocaleString()) + '">' + esc(ago(e.t)) + '</time></div>';
+  }
+  /* (1.87.1) each kind of activity has its colour and icon: logins blue, keys and passkeys green, backups orange, updates teal, settings purple, files sky */
+  var ACTKIND = {};
+  [[['login', 'logoutall', 'session_revoke', 'approval'], '#3b82f6', ICON.user], [['password', 'twostep_on', 'twostep_off', 'recovery', 'passkey'], '#22c55e', ICON.key], [['encryption'], '#14b8a6', ICON.lock],
+   [['backup', 'restore', 'version_restore'], '#f97316', ICON.box], [['update', 'update_back'], '#14b8a6', ICON.up], [['settings', 'logo', 'features', 'cleanup', 'telegram'], '#8b5cf6', ICON.sliders],
+   [['files', 'files_delete'], '#0ea5e9', ICON.file], [['reset', 'activity_cleared'], '#ef4444', ICON.reset]].forEach(function (g) { g[0].forEach(function (ev) { ACTKIND[ev] = [g[1], g[2]]; }); });
+  /* (1.87.1) a row of counts at the top of a Logs tab; a count with a filter is a button that applies it */
+  function lgSum(items) {
+    return '<div class="ix-lgsum">' + items.map(function (it) {
+      var tag = it.f ? 'button type="button" data-lgs="' + it.f + '"' + (it.on ? ' aria-pressed="true"' : ' aria-pressed="false"') : 'div';
+      return '<' + tag + ' class="ix-lgst"><span class="ix-lgst-i ix-ic" style="--tc:' + it.c + '" aria-hidden="true">' + svg(it.ic) + '</span><span><b>' + it.n + '</b><small>' + it.t + '</small></span></' + tag.split(' ')[0] + '>';
+    }).join('') + '</div>';
   }
   var LOGDAY = function (ts) { var d = new Date(ts), t = new Date(), y = new Date(Date.now() - 864e5); return d.toDateString() === t.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); };
   /* (1.80.6) 100 lines to a page. (1.80.8) First, Previous, a page number box, Next and Last. */
@@ -3390,7 +3499,11 @@
       full.forEach(function (n) { var d = LOGDAY(n.ts); perDay[d] = (perDay[d] || 0) + 1; });   // (1.80.8) how many each day has, in its heading
       f.pg = Math.min(f.pg, lgPages(full.length) - 1);
       var list = full.slice(f.pg * LOGPAGE, (f.pg + 1) * LOGPAGE);
+      var today = LOGDAY(Date.now()), devs = {}, bad = 0;
+      all.forEach(function (n) { if (n.dev) devs[n.dev] = 1; if (n.b) bad++; });
       p.innerHTML = tabHead(ICON.bell, 'Notifications', 'Every message the site showed you, from every device you log in from, newest first. The last 30 days are kept.') +
+        lgSum([{ n: all.filter(function (n) { return LOGDAY(n.ts) === today; }).length, t: 'Today', ic: ICON.bell, c: '#3b82f6' }, { n: bad, t: bad === 1 ? 'Problem' : 'Problems', ic: ICON.warn, c: bad ? '#ef4444' : '#22c55e', f: 'bad', on: only },
+          { n: Object.keys(devs).length || 1, t: Object.keys(devs).length === 1 || !Object.keys(devs).length ? 'Device' : 'Devices', ic: ICON.device, c: '#8b5cf6' }, { n: all.length, t: 'In 30 Days', ic: ICON.clock, c: '#64748b' }]) +
         lgBar(f, false, '<div class="ix-seg" role="tablist" aria-label="Show"><button type="button" role="tab" data-f="all" aria-selected="' + !only + '">All</button><button type="button" role="tab" data-f="bad" aria-selected="' + only + '">Problems</button></div>',
           '<button type="button" class="ix-btn" id="ix-lgex">Export</button>' +
           '<select id="ix-lgage" aria-label="Clear older messages"' + (all.length ? '' : ' disabled') + '><option value="">Clear Older Than\u2026</option><option value="1">1 Day</option><option value="7">7 Days</option><option value="14">14 Days</option></select>' +
@@ -3403,6 +3516,7 @@
       [].forEach.call(p.querySelectorAll('.ix-lgr .ix-lgt b'), function (b, i) { b.textContent = list[i].m; });
       [].forEach.call(p.querySelectorAll('.ix-lgr .ix-lgd'), function (d, i) { if (list[i].d) d.textContent = list[i].d; else d.remove(); });
       p.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { only = b.dataset.f === 'bad'; f.pg = 0; draw(); }; });
+      var sb = p.querySelector('[data-lgs="bad"]'); if (sb) sb.onclick = function () { only = !only; f.pg = 0; draw(); };
       lgBind(p, f, draw, function () { lgCsv('notifications-' + lgStamp(), ['Time', 'Message', 'Detail', 'Where', 'Device'], full.map(function (n) { return [new Date(n.ts).toISOString(), n.m, n.d || '', n.p || n.s || '', n.dev || '']; })); });
       lgPagerOn(p, f, full.length, function (n) { f.pg = n; draw(); p.scrollIntoView({ block: 'start' }); });
       var c = p.querySelector('#ix-lgclr'); if (c) c.onclick = function () { K.noteLogClear(); all = []; draw(); };   // for every device
@@ -3424,11 +3538,16 @@
       };
       var show = function () {
       var full = shown(); f.pg = Math.min(f.pg, lgPages(full.length) - 1);
-      var rows = full.slice(f.pg * LOGPAGE, (f.pg + 1) * LOGPAGE).map(actRow);
+      var day = '', perDay = {}, page = full.slice(f.pg * LOGPAGE, (f.pg + 1) * LOGPAGE);
+      full.forEach(function (e) { var d = LOGDAY(e.t * 1000); perDay[d] = (perDay[d] || 0) + 1; });
+      var rows = page.map(function (e) { var d = LOGDAY(e.t * 1000), head = d !== day ? (day ? '</div>' : '') + '<div class="ix-sect">' + esc(d) + ' · ' + perDay[d] + '</div><div class="ix-checks ix-acl">' : ''; day = d; return head + actRow(e); });
+      var cnt = function (list) { return j.events.filter(function (e) { return list.indexOf(e.ev) >= 0; }).length; };
+      var sum = lgSum([{ n: cnt(['login']), t: 'Logins', ic: ICON.user, c: '#3b82f6', f: 'logins', on: f.kind === 'logins' }, { n: cnt(['failed', 'locked']), t: 'Wrong Tries', ic: ICON.warn, c: cnt(['failed', 'locked']) ? '#f59e0b' : '#22c55e', f: 'logins', on: false },
+        { n: cnt(LGKINDS.backups), t: 'Backups', ic: ICON.box, c: '#f97316', f: 'backups', on: f.kind === 'backups' }, { n: cnt(LGKINDS.settings), t: 'Changes', ic: ICON.sliders, c: '#8b5cf6', f: 'settings', on: f.kind === 'settings' }]);
       p.innerHTML = tabHead(ICON.out, 'Activity', 'What was done on your site and who logged in: backups, updates, restores, settings saved, passkeys, encryption and every login. The last 30 days are kept, 100 lines to a page. Who is logged in right now is under Security › Devices.') +
-        lgBar(f, true, '', '<button type="button" class="ix-btn" id="ix-lgex">Export</button><button type="button" class="ix-btn" id="ix-actgo"' + (j.events.length ? '' : ' disabled') + '>Clear</button>', [full.length + (full.length === 1 ? ' line' : ' lines'), '100 per page']) +
+        sum + lgBar(f, true, '', '<button type="button" class="ix-btn" id="ix-lgex">Export</button><button type="button" class="ix-btn" id="ix-actgo"' + (j.events.length ? '' : ' disabled') + '>Clear</button>', [full.length + (full.length === 1 ? ' line' : ' lines'), '100 per page']) +
         '<form class="ix-row" id="ix-actclr" autocomplete="off"><input type="password" id="ix-actpw" placeholder="Website Password" autocomplete="current-password" aria-label="Website Password" hidden style="max-width:240px"></form><p class="ix-err" id="ix-acterr"></p>' +
-        (rows.length ? '<div class="ix-checks">' + rows.join('') + '</div>' : '<div class="ix-empty"><b>' + (j.events.length ? 'No Matches' : 'No Activity Yet') + '</b><p>' + (j.events.length ? 'Try a different search, kind or time.' : 'Logins, backups, updates and changes to settings appear here.') + '</p></div>') + lgPager(full.length, f.pg);
+        (rows.length ? rows.join('') + '</div>' : '<div class="ix-empty"><b>' + (j.events.length ? 'No Matches' : 'No Activity Yet') + '</b><p>' + (j.events.length ? 'Try a different search, kind or time.' : 'Logins, backups, updates and changes to settings appear here.') + '</p></div>') + lgPager(full.length, f.pg);
       var pw = p.querySelector('#ix-actpw'), go = p.querySelector('#ix-actgo'), er = p.querySelector('#ix-acterr');
       go.onclick = function () {   // first press asks for the password; the second clears. One line stays: that it was cleared.
         if (pw.hidden) { pw.hidden = false; pw.focus(); go.textContent = 'Clear Activity'; return; }
@@ -3442,6 +3561,7 @@
       p.querySelector('#ix-actclr').onsubmit = function (e) { e.preventDefault(); go.click(); };
       lgBind(p, f, show, function () { lgCsv('activity-' + lgStamp(), ['Time', 'What', 'Detail', 'Browser', 'Address', 'Country'], full.map(function (e) { return [new Date(e.t * 1000).toISOString(), (LOGEV[e.ev] || [e.ev])[0], e.x || '', e.who || '', e.ip || '', e.cc || '']; })); });
       lgPagerOn(p, f, full.length, function (n) { f.pg = n; show(); });
+      [].forEach.call(p.querySelectorAll('[data-lgs]'), function (b) { b.onclick = function () { f.kind = f.kind === b.dataset.lgs ? 'all' : b.dataset.lgs; f.pg = 0; show(); }; });
       };
       show();
     }, function () { p.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
@@ -3460,9 +3580,13 @@
     p.innerHTML = spinRow('Looking for PHP error logs…');
     api('health').then(function (h) {
       if (!h || !h.ok) { p.innerHTML = '<p class="ix-err">' + esc((h && h.error) || 'Could not load.') + '</p>'; return; }
-      p.innerHTML = tabHead(ICON.warn, 'PHP Errors', 'From your host\'s error_log files, newest last. Clearing them is under Health.') +
-        (h.logs.length ? h.logs.map(function (l) { return '<div class="ix-log"><b>' + esc(l.file) + '</b><pre>' + esc(lgGroup(l.lines).join('\n')) + '</pre></div>'; }).join('')
-          : '<div class="ix-empty"><b>No Errors Logged</b><p>Nothing has gone wrong that your server wrote down.</p></div>');
+      var lines = 0, kinds = 0; h.logs.forEach(function (l) { lines += l.lines.length; kinds += lgGroup(l.lines).length; });
+      p.innerHTML = tabHead(ICON.warn, 'PHP Errors', 'From your host\'s error_log files, newest last. The same error again and again shows once, with how many times. Clearing them is under Health.') +
+        lgSum([{ n: h.logs.length, t: h.logs.length === 1 ? 'Log File' : 'Log Files', ic: ICON.file, c: '#64748b' }, { n: lines, t: lines === 1 ? 'Line' : 'Lines', ic: ICON.log, c: lines ? '#ef4444' : '#22c55e' }, { n: kinds, t: kinds === 1 ? 'Different Error' : 'Different Errors', ic: ICON.warn, c: kinds ? '#f59e0b' : '#22c55e' }]) +
+        (h.logs.length ? h.logs.map(function (l) { return '<div class="ix-log"><div class="ix-logh"><span class="ix-ic" style="--tc:#ef4444" aria-hidden="true">' + svg(ICON.file) + '</span><b>' + esc(l.file) + '</b><small>' + l.lines.length + (l.lines.length === 1 ? ' line' : ' lines') + '</small></div><pre>' + esc(lgGroup(l.lines).join('\n')) + '</pre></div>'; }).join('') +
+            '<div class="ix-row"><button type="button" class="ix-btn" data-go="cleanup">' + svg(ICON.reset) + 'Clear Them in Health</button></div>'
+          : '<div class="ix-empty ix-lgok"><span class="ix-ic" style="--tc:#22c55e" aria-hidden="true">' + svg(ICON.check) + '</span><b>No Errors Logged</b><p>Nothing has gone wrong that your server wrote down.</p></div>');
+      [].forEach.call(p.querySelectorAll('[data-go]'), function (b) { b.onclick = function () { go(b.dataset.go); }; });
     }, function () { p.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
   }
   /* (1.72.0) the site-wide search finds Settings too: [name, where it opens, more words, the section's name] */

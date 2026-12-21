@@ -14,7 +14,21 @@
     else if (e.ev === 'passkey') label = x === 'removed' ? 'Passkey Removed' : 'Passkey Added';
     else if (e.ev === 'settings') label += ': ' + x.split(', ').map(function (k) { return LOGKEY[k] || k; }).filter(function (k, i, a) { return a.indexOf(k) === i; }).join(', ');
     else if (x && e.ev !== 'login') label += ': ' + x;   // what it was about: the parts restored, "3 files", "passphrase set"
-    return checkRow(m[1], m[2], esc(label), esc(e.who || '') + ' · ' + esc(e.ip || '') + (e.cc ? ' (' + esc(e.cc) + ')' : '') + ' · ' + esc(ago(e.t)));
+    var k = m[1] === 'warn' ? ['#f59e0b', ICON.warn] : ACTKIND[e.ev] || ['#64748b', ICON.log];
+    return '<div class="ix-chkrow ix-acr' + (m[1] ? ' ' + m[1] : '') + '"><i class="ix-acr-i ix-ic" style="--tc:' + k[0] + '" aria-hidden="true">' + svg(k[1]) + '</i><div><b>' + esc(label) + '</b><small>' +
+      esc(e.who || '') + ' · ' + esc(e.ip || '') + (e.cc ? ' (' + esc(e.cc) + ')' : '') + '</small></div><time class="ix-acr-t" title="' + esc(new Date(e.t * 1000).toLocaleString()) + '">' + esc(ago(e.t)) + '</time></div>';
+  }
+  /* (1.87.1) each kind of activity has its colour and icon: logins blue, keys and passkeys green, backups orange, updates teal, settings purple, files sky */
+  var ACTKIND = {};
+  [[['login', 'logoutall', 'session_revoke', 'approval'], '#3b82f6', ICON.user], [['password', 'twostep_on', 'twostep_off', 'recovery', 'passkey'], '#22c55e', ICON.key], [['encryption'], '#14b8a6', ICON.lock],
+   [['backup', 'restore', 'version_restore'], '#f97316', ICON.box], [['update', 'update_back'], '#14b8a6', ICON.up], [['settings', 'logo', 'features', 'cleanup', 'telegram'], '#8b5cf6', ICON.sliders],
+   [['files', 'files_delete'], '#0ea5e9', ICON.file], [['reset', 'activity_cleared'], '#ef4444', ICON.reset]].forEach(function (g) { g[0].forEach(function (ev) { ACTKIND[ev] = [g[1], g[2]]; }); });
+  /* (1.87.1) a row of counts at the top of a Logs tab; a count with a filter is a button that applies it */
+  function lgSum(items) {
+    return '<div class="ix-lgsum">' + items.map(function (it) {
+      var tag = it.f ? 'button type="button" data-lgs="' + it.f + '"' + (it.on ? ' aria-pressed="true"' : ' aria-pressed="false"') : 'div';
+      return '<' + tag + ' class="ix-lgst"><span class="ix-lgst-i ix-ic" style="--tc:' + it.c + '" aria-hidden="true">' + svg(it.ic) + '</span><span><b>' + it.n + '</b><small>' + it.t + '</small></span></' + tag.split(' ')[0] + '>';
+    }).join('') + '</div>';
   }
   var LOGDAY = function (ts) { var d = new Date(ts), t = new Date(), y = new Date(Date.now() - 864e5); return d.toDateString() === t.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); };
   /* (1.80.6) 100 lines to a page. (1.80.8) First, Previous, a page number box, Next and Last. */
@@ -69,7 +83,11 @@
       full.forEach(function (n) { var d = LOGDAY(n.ts); perDay[d] = (perDay[d] || 0) + 1; });   // (1.80.8) how many each day has, in its heading
       f.pg = Math.min(f.pg, lgPages(full.length) - 1);
       var list = full.slice(f.pg * LOGPAGE, (f.pg + 1) * LOGPAGE);
+      var today = LOGDAY(Date.now()), devs = {}, bad = 0;
+      all.forEach(function (n) { if (n.dev) devs[n.dev] = 1; if (n.b) bad++; });
       p.innerHTML = tabHead(ICON.bell, 'Notifications', 'Every message the site showed you, from every device you log in from, newest first. The last 30 days are kept.') +
+        lgSum([{ n: all.filter(function (n) { return LOGDAY(n.ts) === today; }).length, t: 'Today', ic: ICON.bell, c: '#3b82f6' }, { n: bad, t: bad === 1 ? 'Problem' : 'Problems', ic: ICON.warn, c: bad ? '#ef4444' : '#22c55e', f: 'bad', on: only },
+          { n: Object.keys(devs).length || 1, t: Object.keys(devs).length === 1 || !Object.keys(devs).length ? 'Device' : 'Devices', ic: ICON.device, c: '#8b5cf6' }, { n: all.length, t: 'In 30 Days', ic: ICON.clock, c: '#64748b' }]) +
         lgBar(f, false, '<div class="ix-seg" role="tablist" aria-label="Show"><button type="button" role="tab" data-f="all" aria-selected="' + !only + '">All</button><button type="button" role="tab" data-f="bad" aria-selected="' + only + '">Problems</button></div>',
           '<button type="button" class="ix-btn" id="ix-lgex">Export</button>' +
           '<select id="ix-lgage" aria-label="Clear older messages"' + (all.length ? '' : ' disabled') + '><option value="">Clear Older Than\u2026</option><option value="1">1 Day</option><option value="7">7 Days</option><option value="14">14 Days</option></select>' +
@@ -82,6 +100,7 @@
       [].forEach.call(p.querySelectorAll('.ix-lgr .ix-lgt b'), function (b, i) { b.textContent = list[i].m; });
       [].forEach.call(p.querySelectorAll('.ix-lgr .ix-lgd'), function (d, i) { if (list[i].d) d.textContent = list[i].d; else d.remove(); });
       p.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { only = b.dataset.f === 'bad'; f.pg = 0; draw(); }; });
+      var sb = p.querySelector('[data-lgs="bad"]'); if (sb) sb.onclick = function () { only = !only; f.pg = 0; draw(); };
       lgBind(p, f, draw, function () { lgCsv('notifications-' + lgStamp(), ['Time', 'Message', 'Detail', 'Where', 'Device'], full.map(function (n) { return [new Date(n.ts).toISOString(), n.m, n.d || '', n.p || n.s || '', n.dev || '']; })); });
       lgPagerOn(p, f, full.length, function (n) { f.pg = n; draw(); p.scrollIntoView({ block: 'start' }); });
       var c = p.querySelector('#ix-lgclr'); if (c) c.onclick = function () { K.noteLogClear(); all = []; draw(); };   // for every device
@@ -103,11 +122,16 @@
       };
       var show = function () {
       var full = shown(); f.pg = Math.min(f.pg, lgPages(full.length) - 1);
-      var rows = full.slice(f.pg * LOGPAGE, (f.pg + 1) * LOGPAGE).map(actRow);
+      var day = '', perDay = {}, page = full.slice(f.pg * LOGPAGE, (f.pg + 1) * LOGPAGE);
+      full.forEach(function (e) { var d = LOGDAY(e.t * 1000); perDay[d] = (perDay[d] || 0) + 1; });
+      var rows = page.map(function (e) { var d = LOGDAY(e.t * 1000), head = d !== day ? (day ? '</div>' : '') + '<div class="ix-sect">' + esc(d) + ' · ' + perDay[d] + '</div><div class="ix-checks ix-acl">' : ''; day = d; return head + actRow(e); });
+      var cnt = function (list) { return j.events.filter(function (e) { return list.indexOf(e.ev) >= 0; }).length; };
+      var sum = lgSum([{ n: cnt(['login']), t: 'Logins', ic: ICON.user, c: '#3b82f6', f: 'logins', on: f.kind === 'logins' }, { n: cnt(['failed', 'locked']), t: 'Wrong Tries', ic: ICON.warn, c: cnt(['failed', 'locked']) ? '#f59e0b' : '#22c55e', f: 'logins', on: false },
+        { n: cnt(LGKINDS.backups), t: 'Backups', ic: ICON.box, c: '#f97316', f: 'backups', on: f.kind === 'backups' }, { n: cnt(LGKINDS.settings), t: 'Changes', ic: ICON.sliders, c: '#8b5cf6', f: 'settings', on: f.kind === 'settings' }]);
       p.innerHTML = tabHead(ICON.out, 'Activity', 'What was done on your site and who logged in: backups, updates, restores, settings saved, passkeys, encryption and every login. The last 30 days are kept, 100 lines to a page. Who is logged in right now is under Security › Devices.') +
-        lgBar(f, true, '', '<button type="button" class="ix-btn" id="ix-lgex">Export</button><button type="button" class="ix-btn" id="ix-actgo"' + (j.events.length ? '' : ' disabled') + '>Clear</button>', [full.length + (full.length === 1 ? ' line' : ' lines'), '100 per page']) +
+        sum + lgBar(f, true, '', '<button type="button" class="ix-btn" id="ix-lgex">Export</button><button type="button" class="ix-btn" id="ix-actgo"' + (j.events.length ? '' : ' disabled') + '>Clear</button>', [full.length + (full.length === 1 ? ' line' : ' lines'), '100 per page']) +
         '<form class="ix-row" id="ix-actclr" autocomplete="off"><input type="password" id="ix-actpw" placeholder="Website Password" autocomplete="current-password" aria-label="Website Password" hidden style="max-width:240px"></form><p class="ix-err" id="ix-acterr"></p>' +
-        (rows.length ? '<div class="ix-checks">' + rows.join('') + '</div>' : '<div class="ix-empty"><b>' + (j.events.length ? 'No Matches' : 'No Activity Yet') + '</b><p>' + (j.events.length ? 'Try a different search, kind or time.' : 'Logins, backups, updates and changes to settings appear here.') + '</p></div>') + lgPager(full.length, f.pg);
+        (rows.length ? rows.join('') + '</div>' : '<div class="ix-empty"><b>' + (j.events.length ? 'No Matches' : 'No Activity Yet') + '</b><p>' + (j.events.length ? 'Try a different search, kind or time.' : 'Logins, backups, updates and changes to settings appear here.') + '</p></div>') + lgPager(full.length, f.pg);
       var pw = p.querySelector('#ix-actpw'), go = p.querySelector('#ix-actgo'), er = p.querySelector('#ix-acterr');
       go.onclick = function () {   // first press asks for the password; the second clears. One line stays: that it was cleared.
         if (pw.hidden) { pw.hidden = false; pw.focus(); go.textContent = 'Clear Activity'; return; }
@@ -121,6 +145,7 @@
       p.querySelector('#ix-actclr').onsubmit = function (e) { e.preventDefault(); go.click(); };
       lgBind(p, f, show, function () { lgCsv('activity-' + lgStamp(), ['Time', 'What', 'Detail', 'Browser', 'Address', 'Country'], full.map(function (e) { return [new Date(e.t * 1000).toISOString(), (LOGEV[e.ev] || [e.ev])[0], e.x || '', e.who || '', e.ip || '', e.cc || '']; })); });
       lgPagerOn(p, f, full.length, function (n) { f.pg = n; show(); });
+      [].forEach.call(p.querySelectorAll('[data-lgs]'), function (b) { b.onclick = function () { f.kind = f.kind === b.dataset.lgs ? 'all' : b.dataset.lgs; f.pg = 0; show(); }; });
       };
       show();
     }, function () { p.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
@@ -139,8 +164,12 @@
     p.innerHTML = spinRow('Looking for PHP error logs…');
     api('health').then(function (h) {
       if (!h || !h.ok) { p.innerHTML = '<p class="ix-err">' + esc((h && h.error) || 'Could not load.') + '</p>'; return; }
-      p.innerHTML = tabHead(ICON.warn, 'PHP Errors', 'From your host\'s error_log files, newest last. Clearing them is under Health.') +
-        (h.logs.length ? h.logs.map(function (l) { return '<div class="ix-log"><b>' + esc(l.file) + '</b><pre>' + esc(lgGroup(l.lines).join('\n')) + '</pre></div>'; }).join('')
-          : '<div class="ix-empty"><b>No Errors Logged</b><p>Nothing has gone wrong that your server wrote down.</p></div>');
+      var lines = 0, kinds = 0; h.logs.forEach(function (l) { lines += l.lines.length; kinds += lgGroup(l.lines).length; });
+      p.innerHTML = tabHead(ICON.warn, 'PHP Errors', 'From your host\'s error_log files, newest last. The same error again and again shows once, with how many times. Clearing them is under Health.') +
+        lgSum([{ n: h.logs.length, t: h.logs.length === 1 ? 'Log File' : 'Log Files', ic: ICON.file, c: '#64748b' }, { n: lines, t: lines === 1 ? 'Line' : 'Lines', ic: ICON.log, c: lines ? '#ef4444' : '#22c55e' }, { n: kinds, t: kinds === 1 ? 'Different Error' : 'Different Errors', ic: ICON.warn, c: kinds ? '#f59e0b' : '#22c55e' }]) +
+        (h.logs.length ? h.logs.map(function (l) { return '<div class="ix-log"><div class="ix-logh"><span class="ix-ic" style="--tc:#ef4444" aria-hidden="true">' + svg(ICON.file) + '</span><b>' + esc(l.file) + '</b><small>' + l.lines.length + (l.lines.length === 1 ? ' line' : ' lines') + '</small></div><pre>' + esc(lgGroup(l.lines).join('\n')) + '</pre></div>'; }).join('') +
+            '<div class="ix-row"><button type="button" class="ix-btn" data-go="cleanup">' + svg(ICON.reset) + 'Clear Them in Health</button></div>'
+          : '<div class="ix-empty ix-lgok"><span class="ix-ic" style="--tc:#22c55e" aria-hidden="true">' + svg(ICON.check) + '</span><b>No Errors Logged</b><p>Nothing has gone wrong that your server wrote down.</p></div>');
+      [].forEach.call(p.querySelectorAll('[data-go]'), function (b) { b.onclick = function () { go(b.dataset.go); }; });
     }, function () { p.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
   }

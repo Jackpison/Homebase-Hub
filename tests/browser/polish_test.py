@@ -120,8 +120,12 @@ try:
         check('P19 search results use the row\'s width (the Tools row was squeezed into a 34 px tile and cut off)', w[0] > 60 and w[1], w)   # 1.84.4: the text column is as wide as its words (a short first result is under 150 px), never a 34 px tile
         pg.fill('#ix-q', '?'); wait_js(pg, "[...document.querySelectorAll('#ix-sres .ix-r b')].some(b => b.textContent === 'Keyboard Shortcuts')", 8000)
         first = pg.evaluate("document.querySelector('#ix-sres .ix-r b').textContent")
-        pg.keyboard.press('Enter'); wait_js(pg, "!!document.querySelector('#ix-dlg.open .ix-keys')", 5000)
-        check('P20 (1.79.7) the search box just says "Search"; typing ? shows Keyboard Shortcuts first and Enter opens the list', ph == 'Search' and first == 'Keyboard Shortcuts', (ph, first))
+        # (1.87.2) Enter only once the box itself has Keyboard Shortcuts chosen, and a slow machine gets 15 s; a miss says what the page showed
+        sel_ok = until(lambda: pg.evaluate("(() => { const a = document.querySelector('#ix-sres [aria-selected=true] b'); return document.activeElement.id === 'ix-q' && !!a && a.textContent === 'Keyboard Shortcuts'; })()"), 8000)
+        pg.keyboard.press('Enter'); kopen = until(lambda: pg.evaluate("!!document.querySelector('#ix-dlg.open .ix-keys')"), 15000)
+        kstate = None if kopen else pg.evaluate("[document.activeElement && document.activeElement.id, document.getElementById('ix-q').value, document.getElementById('ix-sres').hidden, !!document.querySelector('#ix-dlg'), location.hash]")
+        check('P20 (1.79.7) the search box just says "Search"; typing ? shows Keyboard Shortcuts first and Enter opens the list', ph == 'Search' and first == 'Keyboard Shortcuts' and sel_ok and kopen, (ph, first, sel_ok, kopen, kstate))
+        if not kopen: pg.evaluate("document.getElementById('ix-q').blur()"); pg.evaluate("HUB && HUB.showKeys && HUB.showKeys()")
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         pg.click('#ix-bell'); pg.click('#ix-nlist [data-keys]'); wait_js(pg, "!!document.querySelector('#ix-dlg.open .ix-keys')", 5000)
         check('P20b (1.79.12) the Alerts list has a Shortcuts button that opens the keyboard shortcuts, and there is no floating ? button', pg.evaluate("!document.getElementById('ix-keysf') && !document.getElementById('ix-nlist')"))
@@ -186,18 +190,20 @@ try:
         check('P35 Updates: the same bar shows where an update is, with no clickable steps', u0 == [4, 0, 'Upload the Zip'], u0)
 
         # ---- Presets and Surprise Me ----
-        pg.goto(s.base + '/web/settings/#themes'); wait_js(pg, "!!document.getElementById('ix-sur') && !!document.getElementById('ix-surn').textContent", 20000)
+        pg.goto(s.base + '/web/settings/#themes'); wait_js(pg, "document.querySelectorAll('#ix-dlg.open #ix-pgrid .ix-preset').length > 0", 20000)
         cards = pg.evaluate("[...document.querySelectorAll('#ix-pgrid .ix-preset')].slice(0, 3).map(c => [!!c.querySelector('.ix-pv i em'), c.querySelectorAll('.ix-pv b').length, !!c.querySelector('.ix-pn'), !!c.querySelector('.ix-pgl')])")
         check('P13 Presets: each card is a small page (bar, two boxes) with its name and group', cards and all(c == [True, 2, True, True] for c in cards), cards)
+        pg.keyboard.press('Escape'); wait_js(pg, "!document.querySelector('#ix-dlg.open') && !!document.getElementById('ix-sura')", 5000)
+        # (1.87.0) Surprise Me puts a new named mix on the whole site at once; the Preset row says so and offers Save to My Presets; Save Settings keeps it
         names, ok = [], True
         for i in range(5):
-            names.append(pg.inner_text('#ix-surn'))
-            mix = pg.evaluate("(() => { const v = document.querySelector('#ix-surpv .ix-pv'), b = v.querySelector('b'), ems = b.querySelectorAll('em'), rgb = c => '#' + c.match(/\\d+/g).slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join(''); return [rgb(getComputedStyle(b).backgroundColor), rgb(getComputedStyle(ems[0]).backgroundColor), rgb(getComputedStyle(ems[1]).backgroundColor)]; })()")
-            ok = ok and pg.evaluate(CONTRAST, [mix[1], mix[0]]) >= 7 and pg.evaluate(CONTRAST, [mix[2], mix[0]]) >= 4.5
-            pg.click('#ix-sura'); wait_js(pg, "!document.getElementById('ix-sura').disabled", 5000)
-        check('P14 Surprise Me makes a new named mix each time, every one easy to read (text 7:1, muted 4.5:1 on the boxes)', len(set(names)) >= 3 and ok, names)
-        pg.click('#ix-suru'); pg.wait_for_timeout(500)
-        check('P15 Use It puts the mix on and waits for Save Settings', 'is on' in pg.evaluate("(document.getElementById('ix-toast') || {}).textContent || ''") and pg.evaluate("!!document.querySelector('#ix-sf') && !document.querySelector('#ix-sf').hidden"))
+            pg.click('#ix-sura'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-mixr span')", 5000)
+            names.append(pg.evaluate("document.querySelector('#ix-pc .ix-mixr span').textContent.split(' is a mix')[0]"))
+            col = pg.evaluate("(() => { const c = getComputedStyle(document.documentElement), rgb = v => { const d = document.createElement('i'); d.style.color = v; document.body.append(d); const r = getComputedStyle(d).color; d.remove(); return '#' + r.match(/\\d+/g).slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join(''); }; return [rgb(c.getPropertyValue('--ix-s1')), rgb(c.getPropertyValue('--ix-tx')), rgb(c.getPropertyValue('--ix-mu'))]; })()")
+            ok = ok and pg.evaluate(CONTRAST, [col[1], col[0]]) >= 7 and pg.evaluate(CONTRAST, [col[2], col[0]]) >= 4.5
+        check('P14 (1.87.0) Surprise Me puts a new named mix on the site each time, every one easy to read (text 7:1, muted 4.5:1 on the boxes)', len(set(names)) >= 3 and ok, (names, ok))
+        check('P15 (1.87.0) the mix waits for Save Settings, and the Preset row offers Save to My Presets', pg.evaluate("!!document.getElementById('ix-surs') && !!document.querySelector('#ix-sf') && !document.querySelector('#ix-sf').hidden"))
+        pg.click('#ix-discard') if pg.query_selector('#ix-discard:not([disabled])') else None
         # ---- (1.67.0) the bar: page colour tiles, a glowing line under the current page, the search border, the tray of tiles ----
         pg.goto(s.base + '/web/info/'); wait_js(pg, "!!document.querySelector('#ix-bar .ix-pline')", 20000)
         pg.evaluate("document.documentElement.dataset.theme = 'dark'"); pg.wait_for_timeout(500)

@@ -235,16 +235,21 @@ try:
             pg.goto(s.base + '/web/settings/#' + sec); wait_js(pg, "!!document.querySelector('#ix-pc') && document.querySelector('#ix-pc').children.length > 0", 20000); pg.wait_for_timeout(500)
             widths[sec] = pg.evaluate("Math.max(...[...document.querySelectorAll('#ix-pc > *')].filter(e => !e.classList.contains('ix-tabbar') && e.offsetParent).map(e => Math.round(e.getBoundingClientRect().width)))")
         check('L19 every section stops at the same width (the content width, 1160 px at most)', len(set(widths.values())) == 1 and all(w <= 1161 for w in widths.values()), widths)
-        pg.goto(s.base + '/web/settings/#look'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-rc .ix-rc-a')", 20000)
-        lr = pg.evaluate("Object.fromEntries([...document.querySelectorAll('#ix-pc .ix-rc')].map(c => [c.querySelector('.ix-rc-t b').textContent, !!c.querySelector(':scope > .ix-rc-a') && !c.querySelector(':scope > .ix-rc-x')]))")
-        check('L1r (1.79.7; rows since 1.86.10) Look: Theme, Font and Text Sizes are slim rows with their control on the right; Navigation Style (a picker and switches) has its body under it', lr.get('Theme') and lr.get('Font') and lr.get('Text Sizes') and lr.get('Navigation Style') is False, lr)
-        pg.goto(s.base + '/web/settings/#colors'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-seg')", 20000)
-        gap = pg.evaluate("(() => { const s = document.querySelector('#ix-pc .ix-row .ix-seg'), b = [...document.querySelectorAll('#ix-pc .ix-row button')].find(x => /^Reset/.test(x.textContent)); return Math.round(b.getBoundingClientRect().left - s.getBoundingClientRect().right); })()")
-        check('L20 Colors: Reset sits next to the Dark/Light choice', 0 <= gap <= 30, gap)
-        # (1.84.12) Colors looks like the other panes: each group is a card with its own icon; no loose notes under the cards; the same on Look
-        wait_js(pg, "document.querySelectorAll('#ix-pc .ix-rc .ix-rc-t b').length >= 5", 5000)
-        cc = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-rc-t b')].map(e => e.textContent), new Set([...document.querySelectorAll('#ix-pc .ix-rc-i svg path:first-child')].map(p => p.getAttribute('d'))).size, document.querySelectorAll('#ix-pc > .ix-note').length, !!document.querySelector('#ix-pc .ix-rc #ix-pgc .ix-cr')]")
-        check('L20c Colors: Accent Color, Menu Bar, Page, Text and Different Colors per Page are cards, each with its own icon, and nothing is left as a loose note', cc[0] == ['Accent Color', 'Menu Bar', 'Page', 'Text', 'Different Colors per Page'] and cc[1] == 5 and cc[2] == 0 and cc[3], cc)
+        rowmap = "Object.fromEntries([...document.querySelectorAll('#ix-pc .ix-apm .ix-rc')].map(c => [c.querySelector('.ix-rc-t b').textContent, !!c.querySelector(':scope > .ix-rc-a') && !c.querySelector(':scope > .ix-rc-x:not([hidden])')]))"
+        lr = {}
+        for h, tab in (('look', 'Style'), ('controls', 'Controls'), ('bar', 'Bar and Tabs')):
+            pg.goto(s.base + '/web/settings/#' + h); wait_js(pg, "(document.querySelector('#ix-pane .ix-subt [aria-selected=true]') || {}).textContent === '%s' && !!document.querySelector('#ix-pc .ix-apm .ix-rc')" % tab, 20000); lr.update(pg.evaluate(rowmap))
+        check('L1r (1.79.7; 1.87.0 tabs) Mode (Style), Font and Text Sizes (Controls) are slim rows with their control on the right; Navigation Style (Bar and Tabs) has its body under it', lr.get('Mode') and lr.get('Font') and lr.get('Text Sizes') and lr.get('Navigation Style') is False, lr)
+        # (1.87.0) Fine-Tune Colors: Menu Bar, Page and Text are slim rows with their color dots; Edit opens the hex boxes under the row, Escape closes them
+        pg.goto(s.base + '/web/settings/#colors'); wait_js(pg, "!!document.querySelector('#ix-pc [data-cedit]')", 20000)
+        cc = pg.evaluate("(() => { const r = [...document.querySelectorAll('#ix-pc [data-cedit]')].map(b => b.closest('.ix-rc')); return [r.map(x => x.querySelector('.ix-rc-t b').textContent), r.slice(0, 3).map(x => x.querySelectorAll('.ix-cdots i').length > 1), r.map(x => !!x.querySelector('.ix-cgrp, #ix-pgc') && x.querySelector('.ix-cgrp, #ix-pgc').closest('.ix-rc-x').hidden), new Set([...document.querySelectorAll('#ix-pc .ix-apm .ix-rc-i svg path:first-child')].map(p => p.getAttribute('d'))).size, document.querySelectorAll('#ix-pc .ix-apm > .ix-note').length, document.getElementById('ix-colors').getBoundingClientRect().top < innerHeight]; })()")
+        edit0 = "document.querySelector('#ix-pc [data-cedit=\"0\"]').closest('.ix-rc').querySelector('.ix-rc-x')"
+        pg.click('#ix-pc [data-cedit="0"]'); wait_js(pg, "!" + edit0 + ".hidden", 5000)
+        hexes = pg.evaluate(edit0 + ".querySelectorAll('input[type=text]').length")
+        pg.focus('#ix-pc [data-cedit="0"]'); pg.keyboard.press('Tab'); pg.keyboard.press('Escape')
+        shut = until(lambda: pg.evaluate(edit0 + ".hidden"), 3000)
+        check('L20c (1.87.0) Fine-Tune Colors: Menu Bar, Page, Text and Different Colors per Page are rows with their own icon, closed at first (#colors scrolls to them); the color groups show dots; Edit opens the hex boxes and Escape closes them',
+              cc[0] == ['Menu Bar', 'Page', 'Text', 'Different Colors per Page'] and all(cc[1]) and all(cc[2]) and cc[3] >= 8 and cc[4] == 0 and cc[5] and hexes >= 2 and shut, (cc, hexes, shut))
 
         # ---- 1.76.0: What's New in series, Features, the storage limit ----
         pg.goto(s.base + '/web/settings/#changelog'); wait_js(pg, "!!document.querySelector('#ix-cll details.ix-cg')", 20000)
@@ -273,26 +278,35 @@ try:
         pg.click('.ix-fchip[data-t=Fixes]'); wait_js(pg, "document.getElementById('ix-clcount').textContent.length > 0", 5000)
         fx = pg.evaluate("(() => [...document.querySelectorAll('#ix-cll details.ix-cl')].filter(d => !d.hidden).length)()")
         check('L27b the Fixes chip hides the versions that fixed nothing', 0 < fx < pg.evaluate("document.querySelectorAll('#ix-cll details.ix-cl').length"), fx)
-        pg.goto(s.base + '/web/settings/#features'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-rc [data-ft]').length === 7", 20000)
-        check('L28 Features: a row card for each of the seven pages (and the Good to Know notes below), and a tab for each', pg.evaluate("document.querySelectorAll('#ix-pane .ix-subt [role=tab]').length") == 8)
-        wait_js(pg, "[...document.querySelectorAll('#ix-pc .ix-sect')].some(x => x.textContent === 'Read More')", 10000)
-        fs = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-sect')].map(x => x.textContent), (() => { const h = document.querySelector('#ix-pc .ix-help .ix-rc .ix-rc-i'), r = (document.getElementById('ix-tipall') || document.body).closest('.ix-rc').querySelector('.ix-rc-i'); return h && r ? [getComputedStyle(h).width, getComputedStyle(h).backgroundColor] + '' === [getComputedStyle(r).width, getComputedStyle(r).backgroundColor] + '' : false; })()]")
-        check('L28b (1.84.12) Features has three plain parts, Pages, Help and Tips, Read More; Install, Keyboard Shortcuts and Offline Reading have the same plain icon tile as the rows around them', fs[0] == ['Pages', 'Help and Tips', 'Read More'] and fs[1], fs)
-        # (1.86.3) Appearance and Health in the Security pattern: part headings, one box of rows under each, nothing loose between them
-        parts = "(() => [[...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), document.querySelectorAll('#ix-pc > .ix-autob').length, document.querySelectorAll('#ix-pc > .ix-ec, #ix-pc > h3').length])()"
+        pg.goto(s.base + '/web/settings/#features'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-fcard').length === 8 && !document.querySelector('#ix-pc .ix-fread').hidden", 20000)
+        fs = pg.evaluate("""(() => [document.querySelectorAll('#ix-pane .ix-subt [role=tab]').length, [...document.querySelectorAll('#ix-pc .ix-sect')].map(x => x.textContent),
+          [...document.querySelectorAll('#ix-pc .ix-fcard')].map(c => c.querySelector('.ix-fch b').firstChild.textContent.trim() + (c.querySelector('[data-off]') ? ':switch' : c.querySelector('.ix-pill') ? ':always' : '')),
+          [...document.querySelectorAll('#ix-pc .ix-fmore')].every(m => m.hidden), [...document.querySelectorAll('#ix-pc .ix-htile')].map(t => t.querySelector('.ix-hth b').textContent),
+          [...document.querySelectorAll('#ix-pc .ix-fread [data-note]')].length, new Set([...document.querySelectorAll('#ix-pc .ix-htile .ix-tile-i, #ix-pc .ix-fci')].map(e => getComputedStyle(e).backgroundImage !== 'none' || getComputedStyle(e).backgroundColor)).size >= 1])()""")
+        check('L28 (1.87.0) Features is one page with no tabs: a card for each page and Telegram (Home, Links and Info always on, the rest with their switch), all closed; Help and Tips as five tiles; Read more as one line of notes',
+              fs[0] == 0 and fs[1] == ['Pages', 'Help and Tips'] and fs[2] == ['Home:always', 'Links:always', 'Info:always', 'Cards:switch', 'Tasks:switch', 'Files:switch', 'Tools:switch', 'Telegram:switch'] and fs[3]
+              and fs[4] == ['First-Use Tips', 'Hover Hints', 'Keyboard Shortcuts', 'Install on Your Phone', 'Offline Reading'] and fs[5] >= 1 and fs[6], fs)
+        pg.click('#ix-pc .ix-fread [data-note="0"]'); wait_js(pg, "!!document.querySelector('#ix-dlg.open .ix-md')", 5000)
+        note = pg.evaluate("[document.querySelector('#ix-dlg.open h2').textContent.length > 3, !/\\*\\*/.test(document.querySelector('#ix-dlg.open .ix-md').textContent)]")
+        pg.keyboard.press('Escape'); wait_js(pg, "!document.querySelector('#ix-dlg.open')", 5000)
+        check('L28b (1.87.0) a note opens in a window, with no stray ** left from bold around a code word', note == [True, True], note)
+        # (1.87.0) Appearance's four tabs: part headings, one box of rows under each, nothing loose between them
+        parts = "(() => [[...document.querySelectorAll('#ix-pc .ix-apm > .ix-sect')].map(x => x.firstChild.textContent.trim()), document.querySelectorAll('#ix-pc .ix-apm > .ix-autob').length, document.querySelectorAll('#ix-pc .ix-apm > .ix-ec, #ix-pc .ix-apm > h3').length])()"
         got = {}
-        for h, ready in (('look', "!!document.querySelector('#ix-pc > .ix-autob #ix-tabl')"), ('colors', "document.querySelectorAll('#ix-pc > .ix-autob').length === 2"), ('glass', "document.querySelectorAll('#ix-pc > .ix-autob').length === 3")):
-            pg.goto(s.base + '/web/settings/#' + h); wait_js(pg, ready, 20000); got[h] = pg.evaluate(parts)
-        check('L30 (1.86.3) Look, Colors and Glass are parts of one box each (Theme and Text, The Bar, Details; Every Page, One Page; Your Glass, Details, More Places)',
-              got == {'look': [['Theme and Text', 'The Bar', 'Details'], 3, 0], 'colors': [['Every Page', 'One Page'], 2, 0], 'glass': [['Your Glass', 'Details', 'More Places'], 3, 0]}, got)
-        pg.goto(s.base + '/web/settings/#themes'); wait_js(pg, "!!document.querySelector('#ix-mypre .ix-secp')", 20000)
-        th = pg.evaluate("[[...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), !!document.querySelector('.ix-secb #ix-pacc'), document.querySelector('#ix-mypre .ix-secp').textContent, !!document.querySelector('details#ix-mypre, details#ix-presets')]")
+        for h, tab in (('look', 'Style'), ('bar', 'Bar and Tabs'), ('controls', 'Controls'), ('glass', 'Glass')):
+            pg.goto(s.base + '/web/settings/#' + h); wait_js(pg, "(document.querySelector('#ix-pane .ix-subt [aria-selected=true]') || {}).textContent === '%s' && !!document.querySelector('#ix-pc .ix-apm > .ix-autob')" % tab, 20000); got[h] = pg.evaluate(parts)
+        check('L30 (1.87.0) Style, Bar and Tabs, Controls and Glass are parts of one box each (Your Look, Fine-Tune Colors; The Bar; Text, Buttons and Fields, Icons and Shape; Your Glass, Details, More Places)',
+              got == {'look': [['Your Look', 'Fine-Tune Colors'], 2, 0], 'bar': [['The Bar'], 1, 0], 'controls': [['Text', 'Buttons and Fields', 'Icons and Shape'], 3, 0], 'glass': [['Your Glass', 'Details', 'More Places'], 3, 0]}, got)
+        pg.goto(s.base + '/web/settings/#look'); wait_js(pg, "!!document.getElementById('ix-mpopen')", 20000)
+        mpdesc = "document.querySelector('.ix-mpbox .ix-rc-t').textContent"
+        th = [pg.evaluate("document.querySelectorAll('#ix-pc .ix-picks .ix-preset').length"), pg.evaluate("document.querySelector('.ix-mpform').closest('.ix-rc-x') ? !!document.querySelector('.ix-mpform').hidden || document.querySelector('.ix-mpform').offsetParent === null : true"), 'saved' not in pg.evaluate(mpdesc)]
+        pg.click('#ix-mpopen'); wait_js(pg, "document.getElementById('ix-mpn').offsetParent !== null", 5000)
         pg.fill('#ix-mpn', 'Test Look'); pg.click('#ix-mps')
-        th.append(until(lambda: pg.evaluate("(document.querySelector('#ix-mypre .ix-secp') || {}).textContent === '1 Saved' && document.querySelectorAll('.ix-mpbox .ix-dev').length === 1"), 8000))
+        th.append(until(lambda: pg.evaluate(mpdesc).find('1 saved') >= 0 and pg.evaluate("document.querySelectorAll('.ix-mpbox .ix-dev').length === 1"), 8000))
         hold(pg, '.ix-mpbox [data-mpd="0"]')
-        th.append(until(lambda: pg.evaluate("(document.querySelector('#ix-mypre .ix-secp') || {}).textContent === 'None Yet' && !document.querySelector('.ix-mpbox .ix-dev')"), 8000))
-        check('L30b Presets is three parts (Surprise Me, Presets, My Presets); the accent switch is a row; My Presets saves a look as a row and deletes it again',
-              th == [['Surprise Me', 'Presets', 'My Presets'], True, 'None Yet', False, True, True], th)
+        th.append(until(lambda: pg.evaluate(mpdesc).find('saved') < 0 and pg.evaluate("!document.querySelector('.ix-mpbox .ix-dev')"), 8000))
+        check('L30b (1.87.0) Style shows eight presets to pick from; My Presets keeps its form closed until Save This Look, saves a look as a row and deletes it again',
+              th == [8, True, True, True, True], th)
         pg.goto(s.base + '/web/settings/#health'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-accbox > details.ix-acc').length === 5", 20000)
         he = pg.evaluate("[[...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), document.querySelectorAll('#ix-pc .ix-accbox summary .ix-acci').length, document.querySelectorAll('#ix-pc > .ix-secb .ix-hfix').length, document.querySelectorAll('#ix-pc > details').length]")
         check('L30c Health > Overview is three parts (Needs a Look, At a Glance, Details); the five lists are one box, each with its icon', he == [['Needs a Look', 'At a Glance', 'Details'], 5, 1, 0], he)
@@ -322,8 +336,14 @@ try:
                   fr == ['Extra Files', True, True, ['web/zz-left-behind.txt'], True, 0], fr)
         finally:
             os.remove(ex)
-        pg.goto(s.base + '/web/settings/#ft-files'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-fhl-c').length >= 5", 20000)
-        check('L29 Features > Files shows what Files offers (highlights and an Open Files button) and holds no settings', pg.evaluate("[document.querySelectorAll('#ix-pc input,#ix-pc select').length, /Open Files/.test(document.querySelector('#ix-pc .ix-fhero a').textContent)]") == [0, True])
+        pg.goto(s.base + '/web/settings/#ft-files'); wait_js(pg, "!!document.querySelector('#ix-fm-files:not([hidden]) .ix-fhl-c')", 20000)
+        l29 = pg.evaluate("[document.querySelectorAll('#ix-fm-files .ix-fhl-c').length, document.querySelectorAll('#ix-pc .ix-fmore:not([hidden])').length, document.querySelector('[data-ftm=files]').getAttribute('aria-expanded'), document.querySelector('#ix-ft-files').getBoundingClientRect().top < innerHeight, document.querySelector('#ix-ft-files a.ix-btn').getAttribute('href').endsWith('web/files/')]")
+        pg.click('[data-ftm=links]'); wait_js(pg, "!document.getElementById('ix-fm-links').hidden", 5000)
+        l29.append(pg.evaluate("[document.getElementById('ix-fm-files').hidden, document.querySelectorAll('#ix-pc .ix-fmore:not([hidden])').length]"))
+        pg.focus('#ix-fm-links [data-rel]'); pg.keyboard.press('Escape')
+        l29.append(pg.evaluate("[document.getElementById('ix-fm-links').hidden, document.activeElement.dataset.ftm]"))
+        check('L29 (1.87.0) #ft-files opens Features with the Files card open (its highlights and Open); What It Does on another card closes the first; Escape closes it and goes back to its button',
+              l29[0] >= 5 and l29[1:5] == [1, 'true', True, True] and l29[5] == [True, 1] and l29[6] == [True, 'links'], l29)
 
         # ---- 1.77.0: Cloud Backup (the card in Backup & Restore) ----
         pg.goto(s.base + '/web/settings/#backup'); wait_js(pg, "!!document.getElementById('ix-cloud')", 20000)
@@ -471,8 +491,8 @@ try:
             pg.goto(s.base + '/web/settings/#' + sec); wait_js(pg, "!!document.querySelector('#ix-pc') && document.querySelector('#ix-pc').children.length > 0", 20000); pg.wait_for_timeout(500)
             r = pg.evaluate("[...document.querySelectorAll('#ix-page .ix-tg input[type=checkbox], #ix-page input.ix-sw')].filter(e => e.offsetParent).map(e => [e.id || e.dataset.k || e.dataset.t || e.dataset.grp || '?', e.offsetWidth, e.offsetHeight])")
             sw += len(r); bad += [(sec, x) for x in r if x[1] != 52 or x[2] != 26]
-        pg.goto(s.base + '/web/settings/#themes'); wait_js(pg, "!!document.getElementById('ix-pacc')", 20000)
-        pacc = pg.evaluate("(() => { const r = document.getElementById('ix-pacc').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()")
+        pg.goto(s.base + '/web/settings/#themes'); wait_js(pg, "!!document.querySelector('#ix-dlg.open #ix-pacc')", 20000)
+        pacc = pg.evaluate("(() => { const e = document.getElementById('ix-pacc'); return [e.offsetWidth, e.offsetHeight]; })()")   # (1.87.0) in the Browse window, which grows in as it opens
         check('L38 every switch in Settings is 52 x 26, also the older ones (Use the Preset\'s Accent Color, Show the Bar on the Home Page, the Telegram and Backup switches)', sw >= 6 and not bad and pacc == [52, 26], (sw, bad[:6], pacc))
 
         # ---- 1.64.0: one look for every window, calmer tone, Visit Counts in Look ----
