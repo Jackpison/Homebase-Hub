@@ -111,6 +111,12 @@ function hub_auth(): ?array {
     }
     return $GLOBALS['__hub_auth'];
 }
+/* (1.86.20) The login file is there but PHP can't read it: a host move or an upload as another user changed its owner or permissions.
+   The site must not look new then (Set Up, "No password is set yet"): it says what to fix instead, and setup is refused. */
+function hub_auth_unreadable(): bool { $f = hub_auth_file(); clearstatcache(true, $f); return is_file($f) && !is_readable($f); }
+function hub_auth_unreadable_msg(): string {
+    return 'PHP cannot read the login file (' . (hub_data_outside() ? hub_data_root() : basename(HUB_PUBLIC) . '/site-data') . '/core/auth.php). In your hosting file manager, give the site-data folder back to the web server: folders 755, files 644. Nothing was changed.';
+}
 function hub_auth_save(array $a): void {
     if (!hub_write_guarded(hub_auth_file(), $a)) hub_json(500, ['ok' => false, 'error' => 'Could not save the login file.']);
     $GLOBALS['__hub_auth'] = $a;
@@ -229,6 +235,7 @@ function hub_end_session(): void {
  */
 function hub_check_login(string $pw, string $code = '', bool $trust = false): array {
     $a = hub_auth();
+    if (!$a && hub_auth_unreadable()) return ['ok' => false, 'code' => 500, 'error' => hub_auth_unreadable_msg()];
     if (!$a) return ['ok' => false, 'code' => 409, 'error' => 'No password is set yet.', 'setup' => true];
     if (($w = hub_rate_wait()) > 0) return ['ok' => false, 'code' => 429, 'error' => 'Too many wrong tries. Try again in ' . max(1, (int)ceil($w / 60)) . ' minutes.'];
     if ($pw === '' || !password_verify($pw, $a['hash'])) {

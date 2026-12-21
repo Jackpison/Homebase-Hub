@@ -172,14 +172,14 @@ function pool_download(string $src, array $c, array $site): array
             $ext = ['video/mp4' => 'mp4', 'video/webm' => 'webm'][$mime] ?? null;
             if (!$ext) { @unlink($tmp); $last = 'Not a usable video'; continue; }
             $file = PHOTO_DIR . '/' . $src . '-' . bin2hex(random_bytes(8)) . '.' . $ext;
-            if (!@rename($tmp, $file)) { if (!@copy($tmp, $file)) { @unlink($tmp); $last = 'Can\'t save the file (check the photos folder permissions)'; continue; } @unlink($tmp); }
+            if (!@rename($tmp, $file)) { if (!@copy($tmp, $file)) { @unlink($tmp); $last = hub_cant_write(dirname($file)); continue; } @unlink($tmp); }
         } else {
             $size = @getimagesize($tmp);
             if (!isset(PHOTO_TYPES[$mime]) || !$size) { @unlink($tmp); $last = 'Not a usable image'; continue; }
             [$w, $h] = $size;
             if ($w < 1200 || $w / max(1, $h) < 1.15) { @unlink($tmp); return [null, null]; } // portrait or tiny: skip quietly
             $file = PHOTO_DIR . '/' . $src . '-' . bin2hex(random_bytes(8)) . '.' . PHOTO_TYPES[$mime];
-            if (!@rename($tmp, $file)) { if (!@copy($tmp, $file)) { @unlink($tmp); $last = 'Can\'t save the file (check the photos folder permissions)'; continue; } @unlink($tmp); }
+            if (!@rename($tmp, $file)) { if (!@copy($tmp, $file)) { @unlink($tmp); $last = hub_cant_write(dirname($file)); continue; } @unlink($tmp); }
             $file = shrink_photo($file, $w, $h, $mime);
         }
         @chmod($file, 0644);

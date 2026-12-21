@@ -192,6 +192,7 @@ case 'notify_today':
 case 'setup':
     need_post();
     if (hub_auth() !== null) hub_json(409, ['ok' => false, 'error' => 'A password is already set. Log in instead.']);
+    if (hub_auth_unreadable()) hub_json(500, ['ok' => false, 'error' => hub_auth_unreadable_msg()]);   // (1.86.20) not a new site: its login file can't be read
     $b = body();
     if (($w = hub_rate_wait()) > 0) hub_json(429, ['ok' => false, 'error' => 'Too many wrong tries. Wait a few minutes.']);
     $code = strtoupper(preg_replace('/\s+/', '', (string)($b['code'] ?? '')));   // spaces from copy and paste don't count
@@ -202,7 +203,7 @@ case 'setup':
     if (!$fh) hub_json(409, ['ok' => false, 'error' => 'A password was just set. Log in instead.']);
     $a = hub_new_auth($pw);
     $json = HUB_GUARD . json_encode($a);
-    if (fwrite($fh, $json) !== strlen($json)) { fclose($fh); @unlink(hub_auth_file()); hub_json(500, ['ok' => false, 'error' => 'Could not save the login file. Check the folder permissions.']); }
+    if (fwrite($fh, $json) !== strlen($json)) { fclose($fh); @unlink(hub_auth_file()); hub_json(500, ['ok' => false, 'error' => hub_cant_write(hub_dir('core'))]); }
     fclose($fh); @chmod(hub_auth_file(), 0600);
     $GLOBALS['__hub_auth'] = $a;
     hub_rate_clear();
@@ -245,7 +246,7 @@ case 'pk_login_finish':
         $hit = pk_lock_run(function () use ($b, $chal) {
             $keys = pk_keys(); $key = pk_login($b, $chal, $keys);
             foreach ($keys as $i => $k) if ($k['id'] === $key['id']) $keys[$i] = $key;
-            if (!pk_save($keys)) throw new Exception('Could not save (check the folder permissions).');
+            if (!pk_save($keys)) throw new Exception(hub_cant_write(hub_dir('core')));
             return $key;
         });
     } catch (Exception $e) { $why = $e->getMessage(); }
@@ -286,7 +287,7 @@ case 'pk_register_finish':
             foreach ($keys as $k) if ($k['id'] === $new['id']) throw new Exception('This device already has a passkey here.');
             if (count($keys) >= PK_MAX_KEYS) throw new Exception('That is the most passkeys (' . PK_MAX_KEYS . '). Remove one first.');
             $keys[] = $new;
-            if (!pk_save($keys)) throw new Exception('Could not save (check the folder permissions).');
+            if (!pk_save($keys)) throw new Exception(hub_cant_write(hub_dir('core')));
         });
     } catch (Exception $e) { hub_json(400, ['ok' => false, 'error' => $e->getMessage()]); }
     hub_act('passkey', 'added');
@@ -772,7 +773,7 @@ case 'sv_save':   // {vault, prev, password}: the browser wrapped the key with t
     $why = sv_swap(is_array($b['vault'] ?? null) ? $b['vault'] : [], (string)($b['prev'] ?? ''));
     if ($why === 'bad') hub_json(400, ['ok' => false, 'error' => 'That key does not look right. Nothing was changed.']);
     if ($why === 'conflict') hub_json(409, ['ok' => false, 'error' => 'The key changed on another device. Close Settings and try again.']);
-    if ($why !== '') hub_json(500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']);
+    if ($why !== '') hub_json(500, ['ok' => false, 'error' => hub_cant_write(hub_dir('core'))]);
     hub_json(200, ['ok' => true]);
 
 /* ---- Health > Cleanup (1.79.0): what can be let go, and letting it go ---- */
@@ -851,13 +852,13 @@ case 'cloud_save':
     $d['on'] = !empty($b['on']) && $d['url'] !== '' && $d['user'] !== '' && $d['pass'] !== '' && ($type !== 's3' || $d['bucket'] !== '');
     $d['every'] = in_array((int)($b['every'] ?? $d['every']), [1, 3, 7], true) ? (int)($b['every'] ?? $d['every']) : 1;
     $d['keep'] = max(1, min(CL_KEEP_MAX, (int)($b['keep'] ?? $d['keep'])));
-    if (!cl_save($d)) hub_json(500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']);
+    if (!cl_save($d)) hub_json(500, ['ok' => false, 'error' => hub_cant_write(hub_dir('core'))]);
     hub_json(200, cl_view($d));
 
 case 'cloud_clear':   // Disconnect (1.79.6)
     need_post(); need_admin();
     require_once __DIR__ . '/lib/cloud.php';
-    if (!cl_forget()) hub_json(500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']);
+    if (!cl_forget()) hub_json(500, ['ok' => false, 'error' => hub_cant_write(hub_dir('core'))]);
     hub_json(200, cl_view(cl_load()) + ['message' => 'Disconnected. The copies already in the cloud were not touched.']);
 
 case 'cloud_list':   // Restore from Cloud (1.79.5): the copies in the saved folder or bucket
