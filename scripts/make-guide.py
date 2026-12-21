@@ -292,7 +292,7 @@ story += chapter('11', 'Settings', 'Everything about the site, in one page.',
  phones(['m-settings', 'm-tasks', 'm-info'], 'On a phone, Settings opens with its menu, and every page fits the screen.'))
 
 story += chapter('12', 'Updates', 'Update from GitHub with one click and your password, or by uploading a zip.',
- shot('s-updates', 'Settings, Updates: Update From GitHub above, Update the Site by zip below.'),
+ shot('s-updates', 'Settings, Updates: a new version on top, yours below it, then the older ones.'),
  *sub('Update from GitHub'),
  steps(['Open %s, then %s.' % (C('Settings'), C('Updates')), 'Press %s.' % C('Check Now'), 'If a newer version exists, press %s. The site downloads it and checks its size and SHA-256, then gives it the same checks as an uploaded zip.' % C('Download and Check Version X'),
         'Read what will change and what the new version says about itself.', 'Type your website password and apply it.']),

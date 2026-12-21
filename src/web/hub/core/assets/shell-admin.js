@@ -1742,7 +1742,8 @@
         ["Tasks Settings", "Your currency, when a task counts as due soon, what the page opens on, and how dates look."]] },
     { id: "files", name: "Files", c: "#0ea5e9", ic: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', url: "web/files/",
       lead: "Keep documents, photos and anything else on your own server, in folders you name. Each file is locked in your browser before it is sent, so the server only ever holds scrambled data.",
-      hl: [["Point and act", "Share, Download and Star appear when you point at a row, and the list says who can see each file."], ["Folders, search and preview", "Make folders, search by name, and open a picture, a PDF or a text file without downloading it. A folder downloads as one zip."],
+      hl: [["Quick Access", "Your starred and newest files as pictures on top, then your folders, then your files."],
+        ["Point and act", "Share, Download and Star appear when you point at a row, and the list says who can see each file."], ["Folders, search and preview", "Make folders, search by name, and open a picture, a PDF or a text file without downloading it. A folder downloads as one zip."],
         ["Locked before it leaves your browser", "Every file has its own key, and the name is locked too. Your passphrase unlocks them; the server never gets it."],
         ["Share links you control", "Make a link for one file and choose when it ends. The key sits after the # in the address, so it is never sent to your server. Switch share links off to end them all."],
         ["Starred and Recent", "Star the files you reach for, and see the newest ones under Recent."],
@@ -1750,7 +1751,8 @@
         ["Files Settings", "The storage limit, share links on or off, and how long the Trash keeps things."]] },
     { id: "tools", name: "Tools", c: "#14b8a6", ic: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z', url: "web/tools/",
       lead: "Resize and convert images, merge and sign PDFs, work out loans and savings, make invoices, scan QR codes and more. Search, star your favourites and get on with your day.",
-      hl: [["Heavy engines load on demand", "OCR, background removal and PDF encryption load only when a tool needs them."],
+      hl: [["Start with a file", "Drop a photo, a PDF or a table on the page and see every tool that can use it. The one you pick opens with your file in it."],
+        ["Heavy engines load on demand", "OCR, background removal and PDF encryption load only when a tool needs them."],
         ["Favourites and your own order", "Star favourites, drag tools to reorder them or move them between sections, and hide the ones you never use."],
         ["Side menu or tabs", "Show the sections as a side menu, or as tabs on top. Phones always get tabs."],
         ["Search them all", "Find a tool by name or by what it does."],
@@ -2007,7 +2009,7 @@
     p.innerHTML = '<p class="ix-ld">Comparing your server with this version\'s file list…</p>';
     api('files_scan').then(function (j) {
       if (!j.ok) { p.innerHTML = '<p class="ix-err">' + esc(j.error || 'Could not check.') + '</p>'; return; }
-      if (j.noList) { p.innerHTML = '<div class="ix-status"><span>!</span><span><b>This copy of the site has no file list yet.</b> Update once with the File Manager (or with the Update tab on a site that has one); after that this tab can show you which files do not belong.</span></div>'; return; }
+      if (j.noList) { p.innerHTML = '<div class="ix-status"><span>!</span><span><b>This copy of the site has no file list yet.</b> Update once with the File Manager (or with Updates on a site that has one); after that this tab can show you which files do not belong.</span></div>'; return; }
       var ex = j.extra || [], odd = ex.length + j.changed.length + j.missing.length, pill = document.getElementById('ix-fnbp');
       if (pill) { pill.className = 'ix-secp ix-pill ' + (odd ? 'warn' : 'good'); pill.textContent = odd ? odd + ' to Look At' : 'All in Place'; }   // (1.86.3) the part heading on Server Check says it at a glance
       var stat = function (n, label, cls) { return '<div class="ix-chg ' + cls + '"><b>' + n + '</b><small>' + label + '</small></div>'; };
@@ -2020,9 +2022,9 @@
           (ex.length ? rowCard({ ic: ICON.file, title: 'Extra Files', desc: 'Not part of any version of the site. You see the list first and nothing goes until you confirm with your password.',
             act: '<span class="ix-mu"><a href="#" id="ix-fall">Select All</a> · <a href="#" id="ix-fnone">None</a></span>',
             body: '<div class="ix-frl">' + list + '</div><div class="ix-apl"><label for="ix-fpw">Website Password</label><div class="ix-row"><input type="password" id="ix-fpw" autocomplete="current-password" style="max-width:340px"><button type="button" data-hold class="ix-btn danger" id="ix-fdel">Delete Selected</button></div></div><p class="ix-err" id="ix-fe"></p>' }) : '') +
-          (j.changed.length ? rowCard({ ic: ICON.edit, title: 'Changed by Hand', desc: 'These differ from what version ' + esc(j.version) + ' ships. If you did not change them yourself, apply the same version again from the Update tab to put them back.',
+          (j.changed.length ? rowCard({ ic: ICON.edit, title: 'Changed by Hand', desc: 'These differ from what version ' + esc(j.version) + ' ships. If you did not change them yourself, apply the same version again from Updates to put them back.',
             body: '<div class="ix-frl">' + j.changed.map(function (c) { return '<div class="ix-fr"><span class="ix-frp"><code>' + esc(c.path) + '</code></span><span class="ix-mu ix-frs">' + size(c.size) + '</span></div>'; }).join('') + '</div>' }) : '') +
-          (j.missing.length ? rowCard({ ic: ICON.search, title: 'Missing', desc: 'These belong to this version but are not on your server. Apply the same version again from the Update tab to bring them back.',
+          (j.missing.length ? rowCard({ ic: ICON.search, title: 'Missing', desc: 'These belong to this version but are not on your server. Apply the same version again from Updates to bring them back.',
             body: '<div class="ix-frl">' + j.missing.map(function (m) { return '<div class="ix-fr"><span class="ix-frp"><code>' + esc(m) + '</code></span></div>'; }).join('') + '</div>' }) : '') +
           '</div>' : '') +
         (j.other && j.other.length ? '<p class="ix-note">Other items in your site folder (not part of this site, never listed for deletion or touched): ' + j.other.map(function (o) { return '<code>' + esc(o) + '</code>'; }).join(' ') + '</p>' : '') +

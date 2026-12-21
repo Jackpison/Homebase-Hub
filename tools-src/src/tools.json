@@ -42,7 +42,7 @@
    "id": "pdf-split",
    "name": "Split PDF",
    "cat": "pdf",
-   "desc": "Split into single pages, every N pages, custom ranges, or pick the pages to keep.",
+   "desc": "Split into single pages, every N pages, custom ranges, or pick the pages to keep.", "short": "By page or by range",
    "kw": [
     "split",
     "separate",
@@ -65,7 +65,7 @@
    "id": "pdf-organize",
    "name": "Organize PDF Pages",
    "cat": "pdf",
-   "desc": "Reorder, rotate, delete and duplicate pages with thumbnails. Combine pages from several PDFs.",
+   "desc": "Reorder, rotate, delete and duplicate pages with thumbnails. Combine pages from several PDFs.", "short": "Reorder, turn or delete pages",
    "kw": [
     "organize",
     "reorder",
@@ -88,7 +88,7 @@
    "id": "pdf-sign",
    "name": "Sign PDF",
    "cat": "pdf",
-   "desc": "Draw, type or upload your signature and place it anywhere on the pages.",
+   "desc": "Draw, type or upload your signature and place it anywhere on the pages.", "short": "Draw, type or place a signature",
    "kw": [
     "sign",
     "signature",
@@ -109,7 +109,7 @@
    "id": "pdf-annotate",
    "name": "Fill and Annotate PDF",
    "cat": "pdf",
-   "desc": "Add text, dates, ticks, crosses, highlights and white-out to forms and documents.",
+   "desc": "Add text, dates, ticks, crosses, highlights and white-out to forms and documents.", "short": "Text, ticks and highlights",
    "kw": [
     "fill",
     "form",
@@ -135,7 +135,7 @@
    "id": "pdf-protect",
    "name": "Protect or Unlock PDF",
    "cat": "pdf",
-   "desc": "Add a password with AES-256, limit printing and copying, or remove a password you know.",
+   "desc": "Add a password with AES-256, limit printing and copying, or remove a password you know.", "short": "Add or remove a password",
    "kw": [
     "password",
     "protect",
@@ -159,7 +159,7 @@
    "id": "pdf-stamp",
    "name": "Watermark and Page Numbers",
    "cat": "pdf",
-   "desc": "Stamp text or a logo on every page and add page numbers in the style you like.",
+   "desc": "Stamp text or a logo on every page and add page numbers in the style you like.", "short": "Stamp text, number the pages",
    "kw": [
     "watermark",
     "page numbers",
@@ -182,7 +182,7 @@
    "id": "pdf-text",
    "name": "PDF and Image to Text",
    "cat": "pdf",
-   "desc": "Copy the text out of PDFs and photos. Scanned pages are read with OCR, right in your browser.",
+   "desc": "Copy the text out of PDFs and photos. Scanned pages are read with OCR, right in your browser.", "short": "Read the words, scans too",
    "kw": [
     "ocr",
     "text",
@@ -209,7 +209,7 @@
    "id": "img-rotate",
    "name": "Rotate and Flip",
    "cat": "images",
-   "desc": "Rotate, flip and straighten photos one by one or in a batch, with automatic crop.",
+   "desc": "Rotate, flip and straighten photos one by one or in a batch, with automatic crop.", "short": "Turn, straighten or mirror",
    "kw": [
     "rotate",
     "flip",
@@ -237,7 +237,7 @@
    "id": "img-adjust",
    "name": "Image Editor",
    "cat": "images",
-   "desc": "Brightness, contrast, saturation, warmth, sharpness and one-tap filters.",
+   "desc": "Brightness, contrast, saturation, warmth, sharpness and one-tap filters.", "short": "Light, colour and filters",
    "kw": [
     "edit",
     "brightness",
@@ -268,7 +268,7 @@
    "id": "img-watermark",
    "name": "Watermark Images",
    "cat": "images",
-   "desc": "Add text or your logo to many photos at once: position, tile, opacity and size.",
+   "desc": "Add text or your logo to many photos at once: position, tile, opacity and size.", "short": "Your name or logo on photos",
    "kw": [
     "watermark",
     "logo",
@@ -295,7 +295,7 @@
    "id": "img-colors",
    "name": "Color Picker and Palette",
    "cat": "images",
-   "desc": "Pick any colour from an image and get its main palette as HEX, RGB and HSL.",
+   "desc": "Pick any colour from an image and get its main palette as HEX, RGB and HSL.", "short": "Pick a colour, get a palette",
    "kw": [
     "color",
     "colour",
@@ -323,7 +323,7 @@
    "id": "img-beautify",
    "name": "Screenshot Beautifier",
    "cat": "images",
-   "desc": "Put screenshots on a gradient with padding, rounded corners, shadow and a window frame.",
+   "desc": "Put screenshots on a gradient with padding, rounded corners, shadow and a window frame.", "short": "A frame around a screenshot",
    "kw": [
     "screenshot",
     "mockup",
@@ -350,7 +350,7 @@
    "id": "bg-remove",
    "name": "Background Remover",
    "cat": "photos",
-   "desc": "Remove the background with on-device AI, touch it up, then keep it clear or put in a colour.",
+   "desc": "Remove the background with on-device AI, touch it up, then keep it clear or put in a colour.", "short": "Cut out a person or thing",
    "kw": [
     "background",
     "remove background",
@@ -378,7 +378,7 @@
    "id": "img-redact",
    "name": "Blur and Redact",
    "cat": "photos",
-   "desc": "Hide faces, number plates and ID numbers with blur, pixelation or solid boxes.",
+   "desc": "Hide faces, number plates and ID numbers with blur, pixelation or solid boxes.", "short": "Hide faces and numbers",
    "kw": [
     "blur",
     "redact",
@@ -407,7 +407,7 @@
    "id": "id-photo",
    "name": "Passport and ID Photo",
    "cat": "photos",
-   "desc": "Crop to official sizes for passports, visas and ID cards, then print copies on one sheet.",
+   "desc": "Crop to official sizes for passports, visas and ID cards, then print copies on one sheet.", "short": "Ready sizes, ready to print",
    "kw": [
     "passport",
     "visa",
@@ -435,7 +435,7 @@
    "id": "meme",
    "name": "Meme and Text on Image",
    "cat": "photos",
-   "desc": "Add bold captions or any text to a picture: fonts, outline, shadow, drag to place.",
+   "desc": "Add bold captions or any text to a picture: fonts, outline, shadow, drag to place.", "short": "Big words on a picture",
    "kw": [
     "meme",
     "caption",
@@ -462,7 +462,7 @@
    "id": "image-converter",
    "name": "Image Converter",
    "cat": "images",
-   "desc": "Convert HEIC, PNG, WebP, TIFF, BMP, GIF or AVIF in a batch, turn SVG into PNG, or make Base64 from an image and back.",
+   "desc": "Convert HEIC, PNG, WebP, TIFF, BMP, GIF or AVIF in a batch, turn SVG into PNG, or make Base64 from an image and back.", "short": "HEIC, WebP, AVIF, PNG, JPG",
    "kw": [
     "convert",
     "converter",
@@ -503,7 +503,7 @@
    "id": "image-compress",
    "name": "Image Compressor",
    "cat": "images",
-   "desc": "Shrink photos to a target size in KB or MB, or by quality. See exactly how much you saved.",
+   "desc": "Shrink photos to a target size in KB or MB, or by quality. See exactly how much you saved.", "short": "To a size in KB, or by quality",
    "kw": [
     "compress",
     "reduce",
@@ -535,7 +535,7 @@
    "id": "image-resize",
    "name": "Image Resizer",
    "cat": "images",
-   "desc": "Resize by pixels or percentage with aspect lock, social presets and an optional size cap.",
+   "desc": "Resize by pixels or percentage with aspect lock, social presets and an optional size cap.", "short": "Pixels, percent, social sizes",
    "kw": [
     "resize",
     "dimensions",
@@ -563,7 +563,7 @@
    "id": "pdf-compress",
    "name": "PDF Compressor",
    "cat": "pdf",
-   "desc": "Make PDFs smaller for email and uploads, with a clear before and after.",
+   "desc": "Make PDFs smaller for email and uploads, with a clear before and after.", "short": "Make a PDF smaller",
    "kw": [
     "compress",
     "reduce",
@@ -584,7 +584,7 @@
    "id": "pdf-merge",
    "name": "Merge PDF",
    "cat": "pdf",
-   "desc": "Combine several PDFs into one, in any order, without quality loss.",
+   "desc": "Combine several PDFs into one, in any order, without quality loss.", "short": "Several PDFs into one",
    "kw": [
     "merge",
     "combine",
@@ -603,7 +603,7 @@
    "id": "images-to-pdf",
    "name": "Images → PDF",
    "cat": "pdf",
-   "desc": "Turn JPG, PNG, HEIC or any images into one PDF. Reorder pages, pick size and margins.",
+   "desc": "Turn JPG, PNG, HEIC or any images into one PDF. Reorder pages, pick size and margins.", "short": "Photos into one PDF",
    "kw": [
     "jpg to pdf",
     "png to pdf",
@@ -629,7 +629,7 @@
    "id": "pdf-to-images",
    "name": "PDF → Images",
    "cat": "pdf",
-   "desc": "Save every page, or a range, as JPG or PNG images.",
+   "desc": "Save every page, or a range, as JPG or PNG images.", "short": "Each page as a picture",
    "kw": [
     "pdf to jpg",
     "pdf to png",
@@ -651,7 +651,7 @@
    "id": "image-crop",
    "name": "Quick Crop",
    "cat": "photos",
-   "desc": "Crop freely or to 1:1, 4:3, 3:2, 16:9, 9:16 or exact pixel sizes.",
+   "desc": "Crop freely or to 1:1, 4:3, 3:2, 16:9, 9:16 or exact pixel sizes.", "short": "Free, square or a set shape",
    "kw": [
     "crop",
     "cut",
@@ -678,7 +678,7 @@
    "id": "circle-crop",
    "name": "Circle Crop",
    "cat": "photos",
-   "desc": "Round profile pictures with a transparent background and an optional border.",
+   "desc": "Round profile pictures with a transparent background and an optional border.", "short": "A round picture for a profile",
    "kw": [
     "circle",
     "round",
@@ -703,7 +703,7 @@
    "id": "collage",
    "name": "Collage Maker",
    "cat": "photos",
-   "desc": "2 to 50 photos, 21 layouts, titles and watermarks. Export JPG, PNG, WebP or PDF.",
+   "desc": "2 to 50 photos, 21 layouts, titles and watermarks. Export JPG, PNG, WebP or PDF.", "short": "Several photos on one page",
    "kw": [
     "collage",
     "grid",
@@ -730,7 +730,7 @@
    "id": "image-metadata",
    "name": "Photo Metadata",
    "cat": "photos",
-   "desc": "See the camera, date and GPS location hidden in photos, and remove it before sharing.",
+   "desc": "See the camera, date and GPS location hidden in photos, and remove it before sharing.", "short": "See it, or remove it",
    "kw": [
     "exif",
     "gps",
@@ -758,7 +758,7 @@
    "id": "qr-generator",
    "name": "QR Code Generator",
    "cat": "utilities",
-   "desc": "QR codes for links, text, Wi-Fi, email and phone. Custom colours, PNG or SVG.",
+   "desc": "QR codes for links, text, Wi-Fi, email and phone. Custom colours, PNG or SVG.", "short": "Links, Wi-Fi and contacts",
    "kw": [
     "qr",
     "qrcode",
@@ -772,7 +772,7 @@
    "id": "favicon",
    "name": "Favicon Downloader & Maker",
    "cat": "utilities",
-   "desc": "Grab any website's favicon, or turn your logo into a complete favicon pack with .ico and app icons.",
+   "desc": "Grab any website's favicon, or turn your logo into a complete favicon pack with .ico and app icons.", "short": "Get one, or make a full set",
    "kw": [
     "favicon",
     "icon",
@@ -790,7 +790,7 @@
    "id": "json-formatter",
    "name": "JSON Formatter",
    "cat": "documents",
-   "desc": "Format, minify, sort and validate JSON with exact error locations.",
+   "desc": "Format, minify, sort and validate JSON with exact error locations.", "short": "Tidy, check and sort",
    "kw": [
     "json",
     "format",
@@ -813,7 +813,7 @@
    "id": "text-tools",
    "name": "Text Tools",
    "cat": "documents",
-   "desc": "Word counter, case converter, Base64 and URL encoding in one place.",
+   "desc": "Word counter, case converter, Base64 and URL encoding in one place.", "short": "Count, change case, clean up",
    "kw": [
     "word count",
     "counter",
@@ -834,7 +834,7 @@
    "id": "hash-generator",
    "name": "Hash Generator",
    "cat": "utilities",
-   "desc": "SHA-1, SHA-256, SHA-384 and SHA-512 checksums for text or files.",
+   "desc": "SHA-1, SHA-256, SHA-384 and SHA-512 checksums for text or files.", "short": "Check a file or a text",
    "kw": [
     "hash",
     "checksum",
@@ -850,7 +850,7 @@
    "id": "loan-emi",
    "name": "EMI Calculator",
    "cat": "calculators",
-   "desc": "Monthly payment, total interest and the full repayment schedule of a home, car or personal loan.",
+   "desc": "Monthly payment, total interest and the full repayment schedule of a home, car or personal loan.", "short": "A loan, month by month",
    "kw": [
     "emi",
     "loan",
@@ -872,7 +872,7 @@
    "id": "sip-calculator",
    "name": "SIP and Lumpsum Calculator",
    "cat": "calculators",
-   "desc": "What a monthly SIP, with an optional yearly step-up, or a one-time investment may grow to.",
+   "desc": "What a monthly SIP, with an optional yearly step-up, or a one-time investment may grow to.", "short": "What monthly savings become",
    "kw": [
     "sip",
     "mutual fund",
@@ -890,7 +890,7 @@
    "id": "fd-rd-calculator",
    "name": "FD and RD Calculator",
    "cat": "calculators",
-   "desc": "Maturity value and interest of a fixed deposit or a recurring deposit.",
+   "desc": "Maturity value and interest of a fixed deposit or a recurring deposit.", "short": "Deposits and their interest",
    "kw": [
     "fd",
     "rd",
@@ -908,7 +908,7 @@
    "id": "percentage-calculator",
    "name": "Percentage and Discount Calculator",
    "cat": "calculators",
-   "desc": "Percent of a number, percent change, discounts, and adding or removing a percentage.",
+   "desc": "Percent of a number, percent change, discounts, and adding or removing a percentage.", "short": "Discount, tax and change",
    "kw": [
     "percent",
     "percentage",
@@ -927,7 +927,7 @@
    "id": "age-date-calculator",
    "name": "Age and Date Calculator",
    "cat": "calculators",
-   "desc": "Exact age, days between two dates with working days, and a date plus or minus some days.",
+   "desc": "Exact age, days between two dates with working days, and a date plus or minus some days.", "short": "Your age, days between dates",
    "kw": [
     "age",
     "birthday",
@@ -945,7 +945,7 @@
    "id": "unit-converter",
    "name": "Unit Converter",
    "cat": "calculators",
-   "desc": "Length, weight, area with Indian land units, volume, temperature, speed, data and more.",
+   "desc": "Length, weight, area with Indian land units, volume, temperature, speed, data and more.", "short": "Length, weight, heat and more",
    "kw": [
     "unit",
     "convert",
@@ -967,7 +967,7 @@
    "id": "number-to-words",
    "name": "Number to Words",
    "cat": "calculators",
-   "desc": "Any amount in words, the Indian way (lakh, crore) or the international way, for cheques and invoices.",
+   "desc": "Any amount in words, the Indian way (lakh, crore) or the international way, for cheques and invoices.", "short": "Amounts written out",
    "kw": [
     "words",
     "amount in words",
@@ -985,7 +985,7 @@
    "id": "invoice-generator",
    "name": "Invoice Generator",
    "cat": "documents",
-   "desc": "Make a clean PDF invoice with your logo, items, a tax line (or two halves) and the total in words.",
+   "desc": "Make a clean PDF invoice with your logo, items, a tax line (or two halves) and the total in words.", "short": "A clean invoice as a PDF",
    "kw": [
     "invoice",
     "bill",
@@ -1006,7 +1006,7 @@
    "id": "text-compare",
    "name": "Text Compare",
    "cat": "documents",
-   "desc": "See what changed between two texts, line by line or word by word.",
+   "desc": "See what changed between two texts, line by line or word by word.", "short": "See what changed",
    "kw": [
     "diff",
     "compare",
@@ -1023,7 +1023,7 @@
    "id": "markdown-editor",
    "name": "Markdown Editor",
    "cat": "documents",
-   "desc": "Write Markdown with a live preview, then save it as .md or .html, or print it as a PDF.",
+   "desc": "Write Markdown with a live preview, then save it as .md or .html, or print it as a PDF.", "short": "Write, and see it as you go",
    "kw": [
     "markdown",
     "md",
@@ -1047,7 +1047,7 @@
    "id": "csv-json-converter",
    "name": "CSV, JSON and Excel Converter",
    "cat": "documents",
-   "desc": "Turn CSV, TSV, JSON and Excel (.xlsx) files into each other, with a preview.",
+   "desc": "Turn CSV, TSV, JSON and Excel (.xlsx) files into each other, with a preview.", "short": "Tables from one to another",
    "kw": [
     "csv",
     "json",
@@ -1075,7 +1075,7 @@
    "id": "barcode-generator",
    "name": "Barcode Generator",
    "cat": "utilities",
-   "desc": "Make Code 128, EAN-13, UPC and other barcodes, saved as PNG or SVG.",
+   "desc": "Make Code 128, EAN-13, UPC and other barcodes, saved as PNG or SVG.", "short": "Code 128, EAN-13 and UPC",
    "kw": [
     "barcode",
     "ean",
@@ -1097,7 +1097,7 @@
    "id": "timezone-converter",
    "name": "Time Zone Converter",
    "cat": "calculators",
-   "desc": "A date and time in one place, shown in every time zone you pick.",
+   "desc": "A date and time in one place, shown in every time zone you pick.", "short": "The time in other cities",
    "kw": [
     "time zone",
     "timezone",
@@ -1114,7 +1114,7 @@
    "id": "random-picker",
    "name": "Random Picker",
    "cat": "utilities",
-   "desc": "Pick names from a list, shuffle, pick numbers, toss a coin or roll dice. Fair every time.",
+   "desc": "Pick names from a list, shuffle, pick numbers, toss a coin or roll dice. Fair every time.", "short": "Names, numbers and dice",
    "kw": [
     "random",
     "picker",
@@ -1133,7 +1133,7 @@
    "id": "recorder",
    "name": "Screen and Voice Recorder",
    "cat": "utilities",
-   "desc": "Record your screen with sound on a computer, or your voice on any device, and save it.",
+   "desc": "Record your screen with sound on a computer, or your voice on any device, and save it.", "short": "Saved on your device",
    "kw": [
     "record",
     "screen recorder",

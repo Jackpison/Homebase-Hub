@@ -23,7 +23,6 @@
 <body>
 <div class="fa" id="fa">
 <aside class="fside" aria-label="Files menu">
-  <button type="button" class="btn pri newb" id="newb" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New</button>
   <nav class="fnav" id="tabs" role="group" aria-label="Where">
     <button type="button" data-t="files" aria-pressed="true"><span class="ix-ic fnt" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>My Files</button>
     <button type="button" data-t="recent" aria-pressed="false"><span class="ix-ic fnt" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg></span>Recent</button>
@@ -32,9 +31,9 @@
     <button type="button" data-t="trash" aria-pressed="false"><span class="ix-ic fnt" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></span>Trash<em id="tn"></em></button>
   </nav>
   <div class="pins" id="pins" hidden></div>
-  <div class="usage" id="usage" aria-live="polite"></div>
-  <button type="button" class="btn stbtn" id="stbtn">Storage</button>
-  <button type="button" class="btn stbtn setbtn" id="setbtn">Settings</button>
+  <!-- (1.88.0) one storage card: it opens Storage; the gear opens Files Settings -->
+  <div class="stcard"><button type="button" class="stbtn" id="stbtn" title="Storage: what takes the room"><span class="usage" id="usage"></span></button>
+    <button type="button" class="ib setbtn" id="setbtn" aria-label="Files Settings" title="Files Settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.9 2 2 0 1 1-2.9 2.9 1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2 2 2 0 1 1-2.9-2.9 1.7 1.7 0 0 0-1.2-2.9 2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9 2 2 0 1 1 2.9-2.9 1.7 1.7 0 0 0 2.9-1.2 2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2 2 2 0 1 1 2.9 2.9 1.7 1.7 0 0 0 1.2 2.9 2 2 0 1 1 0 4 1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
 </aside>
 <main class="wrap" id="app">
   <div class="top">
@@ -48,6 +47,8 @@
     <select class="sel" id="sort" aria-label="Sort">
       <option value="name">Sort: Name</option><option value="date">Sort: Newest First</option><option value="size">Sort: Biggest First</option>
     </select>
+    <button type="button" class="btn fbtn" id="fbtn" aria-label="Filters" title="Filters" aria-expanded="false" aria-controls="chips"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></svg></button>
+    <button type="button" class="btn pri newb" id="newb" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New</button>
     <button type="button" class="btn" id="mk"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5"/></svg><span class="lbl">New Folder</span></button>
     <button type="button" class="btn pri" id="up"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span class="lbl">Upload</span></button>
     <!-- the pencil menu (Files Settings) and the edit bar (Upload, New Folder) take these over -->
@@ -58,7 +59,7 @@
     </span>
   </div>
 
-  <div class="tabrow"><nav class="crumbs" id="crumbs" aria-label="Folder"></nav><span class="cnt" id="cnt" aria-live="polite"></span><button type="button" class="btn" id="sela" hidden>Select All</button><button type="button" class="btn danger" id="empty" hidden>Empty Trash</button></div>
+  <div class="tabrow"><nav class="crumbs" id="crumbs" aria-label="Folder"></nav><button type="button" class="btn" id="sela" hidden>Select All</button><button type="button" class="btn danger" id="empty" hidden>Empty Trash</button></div>
 
   <div class="chips" id="chips" role="group" aria-label="Show only" hidden></div>
   <div class="note" id="lock" hidden></div>

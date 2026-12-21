@@ -23,12 +23,13 @@
       { h: 'Add a Task', p: 'Press Add or type in Quick Add. Pick a date, and Remind Me if you like.', spot: '#add, #qadd' },
       { h: 'Filters', p: 'Filters narrow the list by category, price or status.', spot: '#fbtn' }] },
     files: { name: 'Files', steps: [
-      { h: 'Your Files', p: 'Folders and files live here, on your own server.', spot: '#list' },
-      { h: 'Upload', p: 'Press Upload or drop files on the page. New Folder makes a folder.', spot: '#drop, #list' },
+      { h: 'Your Files', p: 'Your starred and newest files are on top in Quick Access, then your folders and files.', spot: '#list' },
+      { h: 'New', p: 'New uploads files or a folder and makes folders. You can also drop files anywhere on the page.', spot: '#newb' },
       { h: 'Share and Lock', p: 'A file can have a share link, or be locked with a passphrase that stays in your browser.', spot: '#list' },
       { h: 'Trash', p: 'Deleted files wait in Trash. Files Settings sets how long they stay.', spot: '' }] },
     tools: { name: 'Tools', steps: [
       { h: 'Find a Tool', p: 'Type in the search box, or pick a section on the left. Every tool runs in your browser.', spot: '#tools-q' },
+      { h: 'Start With a File', p: 'Drop a file here to see every tool that can use it. The one you pick opens with your file in it.', spot: '.hdrop' },
       { h: 'Favourites and Recent', p: 'Star a tool to keep it in Favourites. Recent shows the ones you used last.', spot: 'a[href="#/favourites"]' },
       { h: 'Organise', p: 'Organise lets you hide the tools you do not use.', spot: 'a[href="#/organise"]' }] }
   };

@@ -23,7 +23,7 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .top{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .top h1{margin:0 8px 0 0;font-size:24px}
 html[data-ix-bar] .top h1{display:none}
-.search{display:flex;align-items:center;gap:8px;flex:1;min-width:150px;max-width:420px;height:36px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:var(--box)}
+.search{display:flex;align-items:center;gap:10px;flex:1;min-width:150px;height:42px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--box)}
 .search:focus-within{border-color:var(--acc)}
 .search input{flex:1;min-width:0;border:0;background:none;outline:0;height:100%}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:var(--box);cursor:pointer;font-weight:600;white-space:nowrap;font-size:14px}
@@ -32,9 +32,9 @@ html[data-ix-bar] .top h1{display:none}
 .btn.pri:hover{filter:brightness(1.07)}
 .btn.danger{color:var(--late)}
 .btn[disabled]{opacity:.5;cursor:default}
-select.sel{height:36px;border:1px solid var(--line);border-radius:9px;background:var(--box);padding:0 10px;cursor:pointer}   /* (1.61.6) only the Sort dropdown: a picked row is .row.sel too */
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;background:var(--box);padding:3px;gap:2px}
-.seg button{border:0;background:none;padding:0 12px;height:30px;border-radius:7px;cursor:pointer;color:var(--mute);font-size:13.5px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+select.sel{height:42px;border:1px solid var(--line);border-radius:12px;background:var(--box);padding:0 12px;cursor:pointer;font-weight:600}   /* (1.61.6) only the Sort dropdown: a picked row is .row.sel too */
+.seg{display:inline-flex;height:42px;border:1px solid var(--line);border-radius:12px;background:var(--box);padding:4px;gap:2px}
+.seg button{border:0;background:none;padding:0 10px;height:32px;border-radius:9px;cursor:pointer;color:var(--mute);display:inline-flex;align-items:center}
 .seg button[aria-pressed="true"]{background:color-mix(in srgb,var(--fg) 14%,var(--box));color:var(--fg)}
 .seg button:not([aria-pressed="true"]):hover{color:var(--fg)}
 .seg em{font-style:normal;font-size:12px;color:var(--mute);margin-left:2px}
@@ -54,20 +54,23 @@ select.sel{height:36px;border:1px solid var(--line);border-radius:9px;background
 .bulk .btn{font-size:13.5px}
 
 /* the list */
-.drop{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--box);min-height:140px;overflow:hidden}
+.drop{position:relative;min-height:140px}
 .dropmsg{display:none;position:absolute;inset:0;place-items:center;background:color-mix(in srgb,var(--acc) 14%,var(--box));border:2px dashed var(--acc);border-radius:14px;font-weight:700;z-index:3;pointer-events:none}
 .drop.over .dropmsg{display:grid}
-.list{display:flex;flex-direction:column}
-.lh{display:grid;grid-template-columns:34px minmax(0,1fr) var(--cSize) var(--cStar) var(--cMod) var(--cAcc) var(--cMore);gap:8px;align-items:center;padding:8px 12px;color:var(--mute);border-bottom:1px solid var(--line)}
-.row{display:grid;grid-template-columns:34px minmax(0,1fr) var(--cSize) var(--cStar) var(--cMod) var(--cAcc) var(--cMore);gap:8px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--line);min-height:50px}
+.list{display:block}
+.flist{border:1px solid var(--line);border-radius:16px;background:var(--box);overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto 84px 92px 36px;gap:10px;align-items:center;padding:8px 12px 8px 16px;border-bottom:1px solid var(--line);min-height:56px}
 .row:last-child{border-bottom:0}
 .row:hover{background:color-mix(in srgb,var(--fg) 4%,transparent)}
 .row.sel{background:color-mix(in srgb,var(--acc) 10%,transparent)}
-.row .ck{width:18px;height:18px;accent-color:var(--acc);margin:0 0 0 4px;cursor:pointer}
-.nm{display:flex;align-items:center;gap:11px;min-width:0;border:0;background:none;padding:4px 0;text-align:left;cursor:pointer;font-weight:600}
+/* (1.88.0) the tick box lies on the type tile: it shows when you point at the row, when it is ticked and for the keyboard */
+.row .ck{position:absolute;left:24px;top:50%;z-index:1;width:20px;height:20px;margin:-10px 0 0;accent-color:var(--acc);cursor:pointer;opacity:0}
+.row:hover .ck,.row .ck:checked,.row .ck:focus-visible{opacity:1}
+.row:hover .nm .ico.ix-ic svg,.row:has(.ck:checked) .nm .ico.ix-ic svg{opacity:0}
+.nm{display:flex;align-items:center;gap:13px;min-width:0;border:0;background:none;padding:4px 0;text-align:left;cursor:pointer;font-weight:600}
 .nm span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nm small{display:block;color:var(--mute);font-weight:400;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ico{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:color-mix(in srgb,var(--c,var(--mute)) 15%,transparent);color:var(--c,var(--mute));flex:none}
+.ico{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--c,var(--mute)) 15%,transparent);color:var(--c,var(--mute));flex:none}
 .ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ico.d{--c:var(--acc)}.ico.pdf{--c:#ff8fab}.ico.zip{--c:#ffb86b}
 .cell{color:var(--mute);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -78,28 +81,30 @@ select.sel{height:36px;border:1px solid var(--line);border-radius:9px;background
 .none b{display:block;color:var(--fg);font-size:17px;margin-bottom:4px}
 
 /* grid view (1.61.6: Drive-style tiles: a picture or a big icon on top, the name and size below, the tick box and the menu over the corner) */
-.list.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px;padding:12px}
-.list.grid .lh{display:none}
-.list.grid .row{display:flex;flex-direction:column;align-items:stretch;border:1px solid var(--line);border-radius:14px;padding:8px;gap:4px;position:relative;min-height:0;background:var(--panel);transition:border-color .15s,background .15s}
-.list.grid .row:hover{border-color:color-mix(in srgb,var(--fg) 22%,var(--line))}
-.list.grid .row.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--panel))}
-.list.grid .row .ck{position:absolute;top:14px;left:14px;z-index:1;opacity:0;transition:opacity .15s}
-.list.grid .row:hover .ck,.list.grid .row.sel .ck,.list.grid .row .ck:focus-visible{opacity:1}
-.list.grid .nm{flex-direction:column;align-items:stretch;gap:8px;flex:1;padding:0}
-.list.grid .ico{width:100%;height:auto;aspect-ratio:4/3;border-radius:10px;margin:0;overflow:hidden}
-.list.grid .ico svg{width:40px;height:40px}
-.list.grid .ico img.th,.fdet .pv img.th{width:100%;height:100%;object-fit:cover;display:block}
-.list.grid .t{padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.list.grid .cell.dt,.list.grid .cell.meta,.list.grid .cell.vis,.list.grid .cell.starc,.list.grid .qa{display:none}
-.list.grid .ib.more{position:absolute;top:12px;right:12px;background:color-mix(in srgb,var(--panel) 85%,transparent)}
-.list.grid .cell.sz{font-size:12.5px;color:var(--mute);padding:0 4px 2px}
+.fgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px}
+.fgal .row{display:flex;flex-direction:column;align-items:stretch;border:1px solid var(--line);border-radius:14px;padding:8px;gap:4px;position:relative;min-height:0;background:var(--panel);transition:border-color .15s,background .15s}
+.fgal .row:hover{border-color:color-mix(in srgb,var(--fg) 22%,var(--line))}
+.fgal .row.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--panel))}
+.fgal .row .ck{top:14px;left:14px;margin:0}
+.fgal .nm{flex-direction:column;align-items:stretch;gap:8px;flex:1;padding:0}
+.fgal .ico{width:100%;height:auto;aspect-ratio:4/3;border-radius:10px;margin:0;overflow:hidden}
+.fgal .ico svg{width:40px;height:40px}
+.fgal .ico img.th,.fdet .pv img.th{width:100%;height:100%;object-fit:cover;display:block}
+.fgal .t{padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fgal .cell.dt,.fgal .cell.meta,.fgal .cell.vis,.fgal .qa{display:none}
+.fgal .ib.more{position:absolute;top:12px;right:12px;background:color-mix(in srgb,var(--panel) 85%,transparent)}
+.fgal .cell.sz{font-size:12.5px;color:var(--mute);padding:0 4px 2px}
 .fdet .pv.hasth{overflow:hidden;padding:0}
 
 /* usage */
-.usage{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;color:var(--mute);font-size:13.5px}
-.usage .bar{flex:0 1 260px;min-width:120px;height:8px;border-radius:99px;background:color-mix(in srgb,var(--fg) 12%,transparent);overflow:hidden}
-.usage .bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
-.usage .bar i.hot{background:var(--late)}
+.stcard{position:relative;margin-top:18px}
+.stbtn{display:block;width:100%;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--box);text-align:left;cursor:pointer}
+.stbtn:hover{border-color:var(--acc)}
+.stcard .setbtn{position:absolute;top:8px;right:8px}
+.usage{display:block;color:var(--mute);font-size:13px}
+.usage>b{display:block;padding-right:34px;color:var(--fg);font-size:14.5px}
+.usage .stack{height:9px;margin:12px 0}.usage .stack.hot{box-shadow:0 0 0 2px var(--late)}
+.ulg{display:grid;gap:5px}.ulg>span{display:flex;align-items:center;gap:8px}.ulg i{width:9px;height:9px;border-radius:3px;flex:none}.ulg em{margin-left:auto;font-style:normal}
 .sync{position:fixed;left:14px;bottom:10px;font-size:12px;color:var(--mute);opacity:.8;pointer-events:none}
 html[data-ix-bar] .sync{display:none}
 
@@ -152,16 +157,13 @@ dialog input:focus,dialog select:focus{outline:0;border-color:var(--acc)}
 /* visitors */
 
 @media (max-width:760px){
-  .lh{display:none}
-  .row{grid-template-columns:34px minmax(0,1fr) 44px;grid-template-areas:"ck nm more" "ck meta more"}
-  .row .ck{grid-area:ck;align-self:start;margin-top:12px}
+  .row{grid-template-columns:minmax(0,1fr) auto 40px;grid-template-areas:"nm vis more" "meta meta more";row-gap:0}
+  .row .ck{top:28px}
   .row .nm{grid-area:nm}
-  .row .cell.sz,.row .cell.dt,.row .cell.vis,.row .cell.starc,.row .qa{display:none}
-  .row .meta{grid-area:meta;display:block}
+  .row .cell.sz,.row .cell.dt,.row .qa{display:none}
+  .row .cell.vis{grid-area:vis}
+  .row .meta{grid-area:meta;display:block;margin:-6px 0 2px 49px}
   .row .ib.more{grid-area:more}
-  .top .lbl{display:none}
-  .top .btn{padding:0 11px}
-  .search{order:9;flex-basis:100%;max-width:none}
 }
 @media (min-width:761px){.row .meta{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -178,39 +180,40 @@ dialog input:focus,dialog select:focus{outline:0;border-color:var(--acc)}
 .fa.hasdet{grid-template-columns:232px minmax(0,1fr) 340px}
 .fside{position:sticky;top:64px;padding:18px 12px 18px 18px;display:flex;flex-direction:column;gap:4px;min-height:60vh}
 html[data-ix-nav="side"] .fside{top:16px}
-.newb{height:46px;border-radius:14px;font-size:15px;width:max-content;padding:0 22px;margin-bottom:12px}
+.top .btn{height:42px;border-radius:12px}
+.top .fbtn{width:42px;padding:0}
+.fbtn.on{color:var(--acc-tx);border-color:var(--acc)}
+.top .newb{padding:0 18px;font-weight:700}
+.top .lbl{display:none}
 .fnav{display:flex;flex-direction:column;gap:2px}
 .fnav button{display:flex;align-items:center;gap:12px;height:42px;padding:0 12px;border:0;border-radius:11px;background:none;color:var(--mute);cursor:pointer;font-weight:600;text-align:left}
 .fnav button svg{width:19px;height:19px}
 .fnav button:hover{background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--fg)}
 .fnav button[aria-pressed="true"]{background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc-tx)}
 .fnav em{margin-left:auto;font-style:normal;font-size:12px}
-.fside .usage{margin-top:auto;flex-direction:column;align-items:flex-start;gap:6px}
-.fside .usage .bar{flex:none;width:100%}
 .fa .wrap{max-width:none;margin:0;padding:18px 18px 90px}
 .fdet{position:sticky;top:64px;margin:18px 18px 0 0;border:1px solid var(--line);border-radius:16px;background:var(--box);padding:16px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 84px);overflow:auto}
 html[data-ix-nav="side"] .fdet{top:16px}
-.fdet .dh{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.fdet .dh b{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
-.fdet .pv{height:170px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--mute)) 16%,var(--panel));color:var(--c,var(--mute))}
+.fdet .dh{display:flex;align-items:center;gap:4px}
+.fdet h3{flex:1;min-width:0;margin:0;font-size:17px;line-height:1.3;word-break:break-word}
+.fdet .star[aria-pressed="true"]{color:var(--acc-tx)}.fdet .star[aria-pressed="true"] svg{fill:currentColor}
+.fdet .pv{flex:none;width:100%;height:190px;padding:0;border:0;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--mute)) 16%,var(--panel));color:var(--c,var(--mute))}
+button.pv{cursor:zoom-in}
 .fdet .pv svg{width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.fdet h3{margin:0;font-size:17px;word-break:break-word}
-.fdet .acts{display:flex;gap:8px;flex-wrap:wrap}.fdet .acts .btn{flex:1;min-width:92px;padding:0 8px}
-.fdet .locknote{display:flex;gap:9px;align-items:center;border:1px solid color-mix(in srgb,var(--good) 40%,transparent);background:color-mix(in srgb,var(--good) 10%,transparent);color:var(--good);border-radius:12px;padding:10px 12px;font-size:13.5px}
-.fdet .locknote svg{width:17px;height:17px;flex:none}
-.fdet dl{display:grid;grid-template-columns:84px 1fr;gap:8px 10px;margin:0;font-size:14px}.fdet dt{color:var(--mute)}.fdet dd{margin:0;word-break:break-word}
-.fdet .shb{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel)}
-.fdet .shb b{display:block}.fdet .shb small{display:block;color:var(--mute);margin:2px 0 8px}
-.fdet .star[aria-pressed="true"]{color:var(--acc-tx);border-color:var(--acc)}
+.fdet dl{margin:0;font-size:14px}.fdet dl div{display:flex;gap:14px;padding:9px 0;border-top:1px solid var(--line)}
+.fdet dt{color:var(--mute)}.fdet dd{flex:1;min-width:0;margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.fdet .acts{display:grid;gap:8px}.fdet .acts .btn{height:42px;border-radius:12px}
+.fdet .locknote{display:flex;gap:8px;align-items:center;margin:0;color:var(--mute);font-size:12.5px}
+.fdet .locknote svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--good);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .row .stm{color:var(--acc);margin-left:6px;font-size:13px}
 .pm.newm{min-width:180px}
 @media (max-width:1100px){.fa.hasdet{grid-template-columns:232px minmax(0,1fr)}.fdet{position:fixed;left:10px;right:10px;bottom:10px;top:auto;margin:0;z-index:25;box-shadow:0 16px 50px rgba(0,0,0,.55)}}
-@media (max-width:820px){.fa,.fa.hasdet{}.fside{position:static;flex-direction:row;align-items:center;min-height:0}.newb{}.fnav{flex-direction:row}.fnav button{white-space:nowrap}.fside .usage{}}
+@media (max-width:820px){.fnav{flex-direction:row}.fnav button{white-space:nowrap}}
 .pv.d{--c:var(--acc)}.pv.pdf{--c:#ff8fab}.pv.zip{--c:#ffb86b}
 .ico.image,.pv.image{--c:#5ce1c6}.ico.video,.pv.video{--c:#a9a3ff}.ico.audio,.pv.audio{--c:#f78fe4}.ico.text,.pv.text{--c:#6cb8ff}
 /* phones: nothing may be wider than the screen (a wide row made the whole page zoom out) */
 .fa,.fside,.fnav,.fa .wrap,.fa .top{min-width:0;max-width:100%}
-@media (max-width:820px){.fa,.fa.hasdet{grid-template-columns:minmax(0,1fr)}.fnav{flex:1 1 100%;overflow-x:auto;scrollbar-width:none}.fside{}.fa .top .search{}}
+@media (max-width:820px){.fa,.fa.hasdet{grid-template-columns:minmax(0,1fr)}.fnav{overflow-x:auto;scrollbar-width:none}}
 /* (1.61.6) phones: the details sheet takes at most half the screen and scrolls inside, so the list stays in view; the Transfers box
    moves up above the sheet instead of lying on it */
 @media (max-width:1100px){
@@ -225,8 +228,8 @@ html[data-ix-nav="side"] .fdet{top:16px}
 
 /* (1.66.0) file type cards (filecard.css) in the list, the grid, the details panel and the Share window */
 .ico.fc{background:none;border-radius:0}
-.list.grid .ico.fc{background:color-mix(in srgb,var(--fg) 4%,transparent);border-radius:10px;padding-right:8px}
-.list.grid .ico.fc.hasth{padding:0}
+.fgal .ico.fc{background:color-mix(in srgb,var(--fg) 4%,transparent);border-radius:10px;padding-right:8px}
+.fgal .ico.fc.hasth{padding:0}
 .fdet .pv.fc{background:color-mix(in srgb,var(--fg) 4%,var(--panel))}
 .fdet .pv.fc .fcd{margin-right:10px}
 .shfc{display:flex;align-items:center;gap:18px;margin:2px 0 12px}
@@ -264,7 +267,6 @@ html[data-ix-nav="side"] .fdet{top:16px}
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 42V22M23 30l9-9 9 9M20 44h24' fill='none' stroke='%23111' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat,var(--acc)}
 .none.zone b{font-size:19px}
 .none.zone .btn{margin-top:4px}
-.fside .usage{margin:auto 8px 8px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--box)}
 .row:hover{background:color-mix(in srgb,var(--fg) 4%,transparent)}
 
 /* (1.76.0) the storage limit: usual sizes as chips, the number and its unit, what is left on the server */
@@ -272,7 +274,8 @@ html[data-ix-nav="side"] .fdet{top:16px}
 #dlg .limn{display:block;color:var(--ix-mu);font-size:12.5px;line-height:1.45}
 
 /* (1.77.1) Files, the Dropbox way: who can see each file, and Share / Download / Star that appear when you point at a row */
-.cell.vis{font-size:13px}.cell.vis.on{color:var(--acc)}
+.cell.vis.on{padding:3px 11px;border-radius:99px;font-size:12px;font-weight:700;color:color-mix(in srgb,#14b8a6 78%,var(--fg));background:color-mix(in srgb,#14b8a6 15%,transparent)}
+.cell.sz,.cell.dt{text-align:right}
 .row .qa{display:flex;gap:4px;align-items:center;justify-content:flex-end;opacity:0;transition:opacity .12s;position:absolute}
 .row:hover .qa,.row:focus-within .qa{opacity:1}
 .row .qb{height:32px;min-width:32px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--fg);font:600 13px inherit;cursor:pointer;display:inline-grid;place-items:center}
@@ -281,7 +284,6 @@ html[data-ix-nav="side"] .fdet{top:16px}
 @media (hover:none){.row .qa{display:none}}
 
 .shend{align-items:center;flex-wrap:wrap}.shend label{color:var(--mute);font-size:13.5px}
-.fdet .pv.sum{height:110px}.fdet .pv.sum svg{width:48px;height:48px}.fdet .hint{margin:0;color:var(--mute);font-size:13.5px}
 /* (1.79.3) dragging files onto a folder, a folder in the path, or the Trash */
 .row.dragging{opacity:.45}
 .row.dropto,#crumbs button.dropto,#tabs button.dropto{outline:2px dashed var(--acc);outline-offset:-2px;background:color-mix(in srgb,var(--acc) 14%,transparent)}
@@ -293,7 +295,7 @@ html[data-ix-nav="side"] .fdet{top:16px}
 
 /* (1.80.0) keyboard cursor, filter chips, pinned folders, jump menu */
 .row.cur{outline:2px solid color-mix(in srgb,var(--acc) 70%,transparent);outline-offset:-2px}
-.list.grid .row.cur{outline-offset:1px;border-radius:14px}
+.fgal .row.cur{outline-offset:1px;border-radius:14px}
 .chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
 .chip{height:32px;padding:0 13px;border:1px solid var(--line);border-radius:99px;background:var(--box);color:var(--fg);font-weight:600;font-size:13.5px;cursor:pointer}
 .chip:hover{border-color:var(--acc)}
@@ -348,7 +350,6 @@ dialog textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);bo
 .lk .linkbox{flex-wrap:wrap}
 
 /* (1.80.0) storage view, phone bar and swipes */
-.stbtn{margin-top:10px;width:100%}.setbtn{margin-top:8px}
 .stor{display:grid;gap:12px}
 .stsec{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px 16px}
 .sth{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -361,7 +362,7 @@ dialog textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);bo
 .stb span{flex:1;min-width:0}
 .stb small{color:var(--mute);white-space:nowrap}
 .stb .dot{width:10px;height:10px;border-radius:50%;flex:none}
-.b-image{background:#42a5f5}.b-video{background:#ab47bc}.b-audio{background:#26a69a}.b-doc{background:#ffa726}.b-zip{background:#8d6e63}.b-other{background:#9e9e9e}.b-trash{background:var(--late)}
+.b-image{background:#14b8a6}.b-video{background:#8b5cf6}.b-audio{background:#ec4899}.b-doc{background:#ef4444}.b-zip{background:#b45309}.b-other{background:#64748b}.b-trash{background:var(--late)}
 .stl{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .stl li{display:flex;align-items:center;gap:10px;padding:6px 4px;border-radius:9px}
 .stl li:hover{background:color-mix(in srgb,var(--fg) 5%,transparent)}
@@ -374,9 +375,6 @@ dialog textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);bo
 .row{position:relative;transition:transform .12s}
 .row.swl{background:color-mix(in srgb,var(--late) 18%,transparent)}
 .row.swr{background:color-mix(in srgb,var(--acc) 18%,transparent)}
-@media (max-width:760px){
-  .stbtn{width:auto}
-}
 
 /* (1.80.1) a colour label paints a folder */
 .lbb.none{position:relative}
@@ -384,7 +382,7 @@ dialog textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);bo
 
 /* (1.80.1) each filter chip has its colour (the same colours as the Storage view) */
 .chip{--cc:var(--acc)}
-.chip[data-k="image"]{--cc:#42a5f5}.chip[data-k="doc"]{--cc:#ffa726}.chip[data-k="video"]{--cc:#ab47bc}.chip[data-k="audio"]{--cc:#26a69a}
+.chip[data-k="image"]{--cc:#14b8a6}.chip[data-k="doc"]{--cc:#ef4444}.chip[data-k="video"]{--cc:#8b5cf6}.chip[data-k="audio"]{--cc:#ec4899}
 .chip[data-k]{border-color:color-mix(in srgb,var(--cc) 40%,var(--line));color:color-mix(in srgb,var(--cc) 55%,var(--fg))}
 .chip[data-k]:hover{border-color:var(--cc)}
 .chip[data-k][aria-pressed="true"]{background:color-mix(in srgb,var(--cc) 22%,var(--box));border-color:var(--cc);color:var(--cc)}
@@ -397,38 +395,22 @@ dialog textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);bo
 .bulk .btn{background:transparent;border-color:transparent;color:#f2f2f2;height:34px}
 .bulk .btn:hover{background:#2a2a33;border-color:transparent}
 .bulk .btn.danger{color:#ff8a8a}
-.cnt{color:var(--mute);font-size:13.5px;white-space:nowrap}
-.list.grid .gh{grid-column:1/-1;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:700;padding:4px 2px 0}
-.list.grid .gh:not(:first-child){margin-top:10px}
 
-/* (1.80.3) list view: the current row is an inset line that follows the rounded frame, and the first and last rows share its corners */
-.list:not(.grid) .row.cur{outline:0;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 70%,transparent)}
-.list:not(.grid) .row:last-child{border-radius:0 0 13px 13px}
-.list:not(.grid) .row:first-child{border-radius:13px 13px 0 0}
-.list:not(.grid) .row:first-child:last-child{border-radius:13px}
+.flist .row.cur{outline:0;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 70%,transparent)}
+.flist .row:last-child{border-radius:0 0 15px 15px}
+.flist .row:first-child{border-radius:15px 15px 0 0}
+.flist .row:first-child:last-child{border-radius:15px}
 .pvno{margin:0 0 12px;text-align:center;color:var(--mute);max-width:420px}
 #pv:has(.pvno){display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
 
-/* (1.80.3) the Star column: a star you press, filled when starred */
-.row .starc{overflow:visible}
-.row .starc .ib{width:30px;height:30px;border:0;background:none;color:var(--mute);display:inline-grid;place-items:center;border-radius:8px;cursor:pointer}
-.row .starc .ib:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}
-.row .starc .ib svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.row .starc .ib[aria-pressed=true]{color:var(--acc)}.row .starc .ib[aria-pressed=true] svg{fill:currentColor}
 .zone .zbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}.zone .zsub{display:block;margin-top:4px;line-height:1.5}
 
-/* (1.80.4) list columns, their headers, and the row actions that sit just before Size */
-.list{--cSize:92px;--cStar:56px;--cMod:176px;--cAcc:120px;--cMore:44px}
-.lh{text-transform:none;letter-spacing:0;font-size:14.5px;font-weight:500;padding-top:12px;padding-bottom:12px}
-.row .cell.dt,.row .cell.vis,.row .cell.sz{font-size:15px;color:color-mix(in srgb,var(--fg) 78%,transparent)}
-.row .cell.vis.on{color:var(--acc)}
-.row .qa{right:calc(12px + var(--cMore) + var(--cAcc) + var(--cMod) + var(--cStar) + var(--cSize) + 40px);padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+/* the row actions that sit just before Size */
+.row .qa{right:244px;padding:4px;background:var(--box);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 /* (1.80.7) folders: the flat two-tone folder, no tile. A colour label (lb-red, lb-blue...) repaints the front and a darker back. */
 .ico.d,.pv.d{--ff:#fcd053;--fb:#feae26;background:none;box-shadow:none}
 .ico.d[class*="lb-"],.pv.d[class*="lb-"]{--ff:var(--lbc);--fb:color-mix(in srgb,var(--lbc) 74%,#000)}
 .fold{display:block}.fold .ff{fill:var(--ff)}.fold .fb{fill:var(--fb)}
-.ico.d .fold{width:30px;height:30px}
-.list.grid .ico.d .fold{width:64px;height:64px}
 .pv.d .fold{width:104px;height:104px}
 .fdet .pv.d,.pv.d{background:none}
 
@@ -443,31 +425,55 @@ dialog textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);bo
 .ix-sb .shend select:focus,.ix-sb .shend input:focus{border-color:var(--acc);outline:0}
 .ix-sb .shend .pwn{font-size:12.5px;line-height:1.45}
 @media (max-width:520px){.ix-sb .shend{grid-template-columns:1fr}}
-/* (1.80.4) with the details panel open the list is narrow: Access and the hover actions step aside (the panel has the same actions) */
-.fa.hasdet .list{--cAcc:-8px}
-.fa.hasdet .lh,.fa.hasdet .row{grid-template-columns:34px minmax(0,1fr) var(--cSize) var(--cStar) var(--cMod) var(--cMore)}
-.fa.hasdet .row .cell.vis,.fa.hasdet .lh>span:nth-child(6),.fa.hasdet .row .qa{display:none}
+/* with the details panel open the list is narrow: the hover actions step aside (the panel has the same ones) */
+.fa.hasdet .row .qa{display:none}
 
 /* (1.80.7) the star pops once when it is set */
 @keyframes starpop{0%{transform:scale(1)}40%{transform:scale(1.35) rotate(-10deg)}100%{transform:scale(1)}}
-.ib.pop[aria-pressed=true] svg{animation:starpop .45s ease-out}
-@media (prefers-reduced-motion:reduce){.ib.pop[aria-pressed=true] svg{animation:none}}
-/* (1.86.17) phones: the top is three short rows, not five. New with the places beside it (they scroll sideways), the storage
-   used as one thin line with Storage beside it, and search with List, Grid and Sort on one line */
+.stm.pop{display:inline-block;animation:starpop .45s ease-out}
+@media (prefers-reduced-motion:reduce){.stm.pop{animation:none}}
+/* (1.88.0) phones: the places scroll sideways on top, then search with New, then the view, Sort and Filters; the pinned folders and the storage card come after the files */
 @media (max-width:820px){
-  .fside{flex-wrap:wrap;row-gap:10px;column-gap:8px;padding:12px 18px 0}
-  .newb{height:40px;padding:0 16px;margin:0}
-  .fside .fnav{flex:1 1 55%;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
-  .fside .fnav button{height:40px;padding:0 10px;gap:8px}
-  .fside .usage{flex:1 1 60%;min-width:0;margin:0;padding:0;border:0;background:none;flex-direction:row;align-items:center;gap:10px;font-size:12.5px}
-  .fside .usage .bar{flex:1 1 auto;width:auto;min-width:50px;height:6px}
-  .fside .stbtn{width:auto;margin:0;height:34px;padding:0 12px;font-size:13px}
-  .fa .top .search{order:0;flex:1 1 90px;min-width:90px;max-width:none}
-  .fa .top{gap:6px}.fa .top #vsw button{padding:0 9px}.fa .top select.sel{padding:0 6px;font-size:13px;max-width:132px}
+  .fside{display:contents}
+  .fnav{order:0;padding:12px 18px 0;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  .fnav button{height:40px;padding:0 12px 0 8px;gap:9px}
+  .fa .wrap{order:1;padding:12px 18px 8px}
+  .pins{order:2;margin:12px 18px 0}
+  .stcard{order:3;margin:16px 18px 96px}
+  .top .search{flex:1 1 calc(100% - 110px)}
+  .top .newb{order:1}.top .seg,.top select.sel,.top .fbtn{order:2}
+  .top select.sel{flex:1;min-width:0}
 }
-
-/* (1.86.20) the narrowest phones: search gets its own line, so it is not cut to three letters */
-@media (max-width:380px){.fa .top .search{order:0;flex:1 1 100%;min-width:0}}
+/* (1.88.0) the parts of the page: a heading with its count, Quick Access as picture cards, folders as tiles */
+.gh{display:flex;align-items:center;gap:12px;min-height:30px;margin:22px 0 10px;color:var(--mute)}
+.gh:first-child{margin-top:4px}
+.gh h2{margin:0 auto 0 0;font-size:14.5px;font-weight:700}
+.gh .gn{font-size:14px;font-weight:700}
+#sela{height:28px;padding:0 10px;border-color:transparent;background:none;color:var(--mute);font-size:13px}
+#sela:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.crumbs.atroot button,.tabrow:has(.crumbs.atroot):not(:has(>.btn:not([hidden]))){display:none}
+.qk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.qc{position:relative;display:block;min-width:0;padding:0 0 11px;border:1px solid var(--line);border-radius:16px;background:var(--box);overflow:hidden;text-align:left;cursor:pointer}
+.qc:hover{border-color:color-mix(in srgb,var(--fg) 25%,var(--line))}
+.qc.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.qp{display:grid;place-items:center;height:104px;margin-bottom:10px;overflow:hidden;color:#fff;background:linear-gradient(160deg,color-mix(in srgb,var(--qc,#64748b) 74%,#fff),var(--qc,#64748b))}
+.qp.image{--qc:#14b8a6}.qp.pdf{--qc:#ef4444}.qp.video{--qc:#8b5cf6}.qp.audio{--qc:#ec4899}.qp.zip{--qc:#b45309}
+.qp svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.qp img.th{width:100%;height:104px;object-fit:cover;display:block}
+.qn,.qc small{display:block;padding:0 13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qn{font-weight:600}.qc small{color:var(--mute);font-size:12.5px}
+.qs{position:absolute;top:7px;right:9px;color:#ffd35a;font-size:17px;line-height:1;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(170px,(100% - 36px) / 4),1fr));gap:12px}
+.row.fo{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:none;gap:4px;min-height:0;padding:10px 6px 10px 13px;border:1px solid var(--line);border-radius:16px;background:var(--box)}
+.row.fo:hover{border-color:color-mix(in srgb,var(--fg) 25%,var(--line))}
+.row.fo.sel{border-color:var(--acc)}
+.row.fo .cell{display:none}
+.row.fo .nm,.row.fo .ib.more{grid-area:auto}
+.row.fo .ico{width:42px;height:42px;border-radius:13px}
+.row.fo .ico svg{width:20px;height:20px}
+.row.fo .ck{left:24px;top:50%}
+@media (max-width:760px){.qk,.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.row.fo{padding:9px 2px 9px 10px;gap:0}.row.fo .nm{gap:9px}.row.fo .ico{width:36px;height:36px;border-radius:11px}.row.fo .ck{left:18px}}
+@media (max-width:350px){.fgrid{grid-template-columns:minmax(0,1fr)}}
 
 /* (1.87.0) solid tiles: a list row's type and the places in the menu, each in its own colour (.ix-ic in shell.css; the Icons choice in Settings changes them) */
 .ico.ix-ic,.ico.d.ix-ic{color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--k) 84%,#fff),color-mix(in srgb,var(--k) 92%,#000));box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 2px 8px -2px color-mix(in srgb,var(--k) 45%,transparent);border-radius:10px}

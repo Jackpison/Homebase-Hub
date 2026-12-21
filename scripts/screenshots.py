@@ -112,7 +112,7 @@ with sync_playwright() as p:
             snap(pg,'tasks-calendar','/web/tasks/',click='#views button[data-view="cal"]')
             snap(pg,'tasks-analytics','/web/tasks/',click='#views button[data-view="an"]')
             snap(pg,'tools','/web/tools/')
-            for n,h in [('general','general'),('appearance','look'),('presets','themes'),('colors','colors'),('security','security'),('telegram','telegram'),('backup','backup'),('updates','updates'),('files','files'),('health','health'),('features','features'),('check','check'),('changelog','changelog')]:
+            for n,h in [('general','general'),('appearance','look'),('presets','themes'),('colors','colors'),('security','security'),('telegram','telegram'),('backup','backup'),('updates','updates'),('files','files'),('health','health'),('features','features'),('check','check')]:
                 snap(pg,'s-'+n,'/web/settings/#'+h)
             # (1.79.5, 1.79.6) Cloud Backup to an S3 bucket, made-up values written as a save would (the server refuses to save an address it cannot reach from here):
             # the card starts folded, and opens as a short list with Edit
@@ -218,10 +218,10 @@ with sync_playwright() as p:
     pg.click('#newb'); pg.click('.pm button:has-text("New Folder")'); pg.fill('#dname', 'Home Documents'); pg.click('#dform .act .pri'); pg.wait_for_selector('#list .row .nm[title="Home Documents"]', timeout=15000)
     rowf = lambda n: pg.locator('#list .row', has=pg.locator('.nm[title="%s"]' % n))
     def menuf(n, it): pg.evaluate("(() => { const u = document.getElementById('ups'); if (u) u.hidden = true; })()"); rowf(n).locator('.more').click(); pg.locator('.pm button', has_text=it).first.click()
-    rowf('Passport scan.pdf').locator('.nm').click(); pg.wait_for_selector('#det:not([hidden]) .btn.star', timeout=8000); pg.click('#det .btn.star'); pg.wait_for_timeout(800)   # Star is a button in the details panel
+    rowf('Passport scan.pdf').locator('.nm').click(); pg.wait_for_selector('#det:not([hidden]) .star', timeout=8000); pg.click('#det .star'); pg.wait_for_timeout(800)   # the star in the details panel
     menuf('Rent agreement.pdf', 'Share Link'); pg.wait_for_selector('#dform button:has-text("Make a New Link")'); pg.click('#dform button:has-text("Make a New Link")'); pg.wait_for_selector('#dform .lk', timeout=15000); pg.wait_for_timeout(600)
     clean(pg); shot(pg, 'files-share'); pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
-    if not pg.evaluate("!!document.querySelector('#det:not([hidden])') && !!document.querySelector('#det .btn.star')"): rowf('Passport scan.pdf').locator('.nm').click()   # a second click would un-pick it
+    if not pg.evaluate("!!document.querySelector('#det:not([hidden])') && !!document.querySelector('#det .star')"): rowf('Passport scan.pdf').locator('.nm').click()   # a second click would un-pick it
     pg.wait_for_selector('#det:not([hidden])', timeout=8000); pg.wait_for_timeout(700); clean(pg); shot(pg, 'files')
     item(pg, 'Files Settings'); clean(pg); shot(pg, 'files-settings'); pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     # Tasks Settings: the calendar link

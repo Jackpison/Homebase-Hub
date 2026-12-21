@@ -105,7 +105,7 @@ Every picture is the running app. Dark is the default and light is one click awa
 </tr>
 <tr>
 <td valign="top"><img src="website/img/cards-crop.webp" alt="Cards page with a table of example cards" width="100%"><br><sub><b>Cards.</b> Your cards in one table, with yearly charges added up.</sub></td>
-<td valign="top"><img src="website/img/files.webp" alt="Files page with a list of files and a details panel" width="100%"><br><sub><b>Files.</b> Private storage on your server, locked in your browser before it is sent.</sub></td>
+<td valign="top"><img src="website/img/files.webp" alt="Files page with Quick Access, folders and a details panel" width="100%"><br><sub><b>Files.</b> Private storage on your server, locked in your browser before it is sent.</sub></td>
 </tr>
 <tr>
 <td valign="top"><img src="website/img/s-general.webp" alt="Settings, General" width="100%"><br><sub><b>Settings.</b> Your site at a glance, with its name, logo and time zone.</sub></td>
@@ -336,7 +336,7 @@ On Telegram: <a href="https://t.me/Jackpison">@Jackpison</a>. For bugs, use <a h
 
 ## Contributing
 
-Bug reports and ideas are welcome. Found a bug? [Open an issue](https://github.com/Jackpison/Homebase-Hub/issues/new/choose) with your version (Settings > Changelog), what you did, what you expected and what happened. An idea or a question? Message [@Jackpison](https://t.me/Jackpison) on Telegram. [AGENTS.md](AGENTS.md) lists the rules and every check to run before a change.
+Bug reports and ideas are welcome. Found a bug? [Open an issue](https://github.com/Jackpison/Homebase-Hub/issues/new/choose) with your version (Settings > Updates), what you did, what you expected and what happened. An idea or a question? Message [@Jackpison](https://t.me/Jackpison) on Telegram. [AGENTS.md](AGENTS.md) lists the rules and every check to run before a change.
 
 ### Support the project
 
