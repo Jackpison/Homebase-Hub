@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.87.0 | Appearance in four tabs with the Live Preview beside it, Features as one page of cards, coloured icon tiles in Tools and Files |
 | 1.86.22 | One focus line on every box and button, Double without a gap; page Settings windows narrower |
 | 1.86.21 | Empty pages show the next step |
 | 1.86.20 | Clear reasons when an upload or save fails; the keyboard keeps its place; the narrowest phones fit |
@@ -233,6 +234,30 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.87.0
+
+### Appearance
+
+- Appearance has four tabs: **Style** (mode, accent and presets), **Bar and Tabs**, **Controls** (font, text sizes, buttons, icons, shape, spacing and motion) and **Glass**.
+- The **Live Preview** sits beside the choices on every tab, with its own Dark and Light switch. On a phone it is a small strip at the top.
+- Presets show eight picks and Surprise Me. **Browse All** opens every preset in a window with search and filters.
+- Colors are one row each for Menu Bar, Page and Text. The colour boxes appear when you press Edit.
+- Old links like Appearance › Colors or Themes open the right tab.
+
+### Features
+
+- Features is one page of cards: each page and Telegram has its switch, **Open**, and **What It Does**, which shows what the page does and its related settings.
+- Help and Tips are five small tiles. The notes on updating and good habits open in a window from one line of links.
+- Bold text next to a code word in the notes now shows as bold, not as stars.
+
+### Icons
+
+- Every tool in Tools has its own coloured tile.
+- In Files, each file type has its colour: folders amber, pictures teal, PDFs red, videos purple, sound pink, zips brown, text grey. The places in the side list have tiles too.
+- Both follow Settings › Appearance › Controls › Icons, including iPhone, Android and One Color.
 
 ---
 
