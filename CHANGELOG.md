@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.20 | Clear reasons when an upload or save fails; the keyboard keeps its place; the narrowest phones fit |
 | 1.86.19 | A new site says Set Up Your Site and is not told to back up on day one; Escape closes forms; clearer logo upload errors; one box colour |
 | 1.86.18 | Info boxes show a short time and fit their text; Add Box comes after every box; Cards search icon; a tidier Files top on phones |
 | 1.86.17 | Home's Widgets and Background rows get their own icons; Home and Tools load faster on phones; Features switches no longer lose a quick second change |
@@ -230,6 +231,28 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.20
+
+### When Something Fails
+
+- A save or upload that fails says why in one short line on every page: a firewall, a size limit, too many tries, a busy site or a server error. Before, only the logo upload did.
+- When PHP cannot write to a folder, the message names that folder and how to fix it in your hosting file manager.
+- When PHP cannot read the login file, the site says so instead of asking you to set it up again as if it were new. Nothing is changed.
+
+### Keyboard
+
+- After you save or close something, you land back where you were: Info's Edit and Box Settings, a link or category on Links, and Rename or More on Files.
+- Escape closes an Info box you have not changed. With changes, it says to press Save or Cancel.
+- Escape closes the notification list, and leaving the site search with Tab closes it.
+- Edit This Page puts you on the edit bar.
+
+### Small Phones
+
+- On screens up to 400 px wide, a settings row puts its buttons and lists under its words, so the words keep the width. Settings windows use nearly the whole screen.
+- The Links Colors buttons no longer run off the window, Health's At a Glance shows one tile per line, and the Files search and the Tasks sort list each get their own line.
 
 ---
 
