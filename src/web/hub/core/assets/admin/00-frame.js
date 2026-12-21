@@ -47,6 +47,20 @@
   ICON.device = 'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2';
   ICON.desktop = 'M3 4h18v12H3zM8 20h8M12 16v4';
   ICON.clock = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2';
+  // (1.87.1) a glyph for each Appearance and General row, so no two rows in a part share one
+  ICON.contrast = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 7.5h4.8M12 12h6M12 16.5h4.8';
+  ICON.layers = 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5';
+  ICON.reset = 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5';
+  ICON.font = 'M4 19l5-14 5 14M6 14h6M17 10.5a2.5 2.5 0 0 1 5 0V19M22 15.5c-1.5-1-5-1-5 1.5s3.5 2.5 5 1';
+  ICON.textsize = 'M3 7V5h11v2M8.5 5v14M6.5 19h4M14 13v-1.5h7V13M17.5 11.5V19M16 19h3';
+  ICON.shapes = 'M8.3 10a.7.7 0 0 1-.6-1l3.7-6a.7.7 0 0 1 1.2 0l3.7 6a.7.7 0 0 1-.6 1zM3 14h7v7H3zM17.5 13.5a3.75 3.75 0 1 1 0 7.5 3.75 3.75 0 0 1 0-7.5z';
+  ICON.drop = 'M12 2.7l5.7 5.7a8 8 0 1 1-11.3 0z';
+  ICON.sliders = 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4';
+  ICON.layout = 'M3 3h18v18H3zM3 9h18M9 21V9';
+  ICON.tag = 'M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4zM7.5 7.5h.01';
+  ICON.globe = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20';
+  ICON.tabs = 'M3 8h18v12H3zM3 8V5a1 1 0 0 1 1-1h5l2 4M11 8V5a1 1 0 0 1 1-1h4l2 4';
+  ICON.bolt = 'M13 2L4 14h7l-1 8 9-12h-7z';
   ICON.log = 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4';
   ICON.info = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01';
   ICON.warn = 'M12 3l10 18H2zM12 10v5M12 18h.01';

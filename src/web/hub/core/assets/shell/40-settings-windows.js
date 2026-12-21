@@ -167,7 +167,8 @@
       var hit = rtHit(o.rt || o.text || ''); tile = '<span class="ix-rc-i ix-rt" aria-hidden="true" style="--c:rgb(' + hit[2] + ')"><svg viewBox="0 0 24 24"><path d="' + hit[1] + '"/></svg></span>';
       tt = '<' + tag + ' class="ix-rc-t"' + (o.label ? ' for="' + o.label + '"' : '') + '>' + tt + '</' + tag + '>';
     } else {
-      tile = '<span class="ix-rc-i"' + (o.color ? ' style="background:' + o.color + ';color:#fff"' : '') + '>' + svg(o.ic) + '</span>';
+      // (1.87.1) o.k: the row's own tile colour (a fixed #hex from our code), so rows in one part are told apart at a glance
+      tile = '<span class="ix-rc-i"' + (o.color ? ' style="background:' + o.color + ';color:#fff"' : o.k && /^#[0-9a-f]{6}$/i.test(o.k) ? ' style="--sc:' + o.k + '"' : '') + '>' + svg(o.ic) + '</span>';
       tt = '<div class="ix-rc-t">' + tt + '</div>';
     }
     return '<div class="ix-rc' + (o.win ? ' ix-rcw' : '') + (o.cls ? ' ' + o.cls : '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + (o.rt ? ' data-rt="' + esc(o.rt) + '"' : '') + '>' + tile + tt +
