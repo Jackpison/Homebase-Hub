@@ -14,8 +14,8 @@
  *   frame      SECTIONS, PANES, mount(), go(), pane(), tabify(), boxify(), the draft and "Save Settings" (saveSettings)
  *   search     SEARCH: add a line here for every new setting
  *   General    helpCards (shown in Features), pGeneral, textSizes
- *   Appearance pLook, barHtml, accentHtml, pColors, PRESETS / PRESET_GROUPS (data), pThemes, pGlass
- *   Bar        barPartHtml and bindBarPart (bar settings and tabs, the middle of Look), tabEditor (In the Bar and Hidden)
+ *   Appearance pStyle (and browsePresets), pBarTabs, pControls, pGlass, the live preview (livePv, apFrame), barHtml, accentHtml, PRESETS / PRESET_GROUPS (data)
+ *   Bar        barPartHtml and bindBarPart (bar settings and tabs, Appearance > Bar and Tabs), tabEditor (In the Bar and Hidden)
  *   Telegram   pRemind                    Health      pCheck (Server Check: checkInto, then pFiles)
  *   Menu       decorateNav, paintHead, stepBar
  *   Changelog mdInline, mdBlocks, clParse, pChangelog (a tab of Updates)
@@ -55,7 +55,7 @@
   // [id, name, icon, what it is for (shown under the title), sub-tabs [[id, name]], menu group]
   var SECTIONS = [
     ['general', 'General', ICON.home, 'Your site\'s name, logo and time zone.', null, 'Web Setting'],
-    ['look', 'Appearance', ICON.palette, 'The theme, font, bar and tabs, colors and glass.', [['look', 'Look'], ['colors', 'Colors'], ['themes', 'Presets'], ['glass', 'Glass']], 'Web Setting'],
+    ['look', 'Appearance', ICON.palette, 'Your look, the bar and tabs, controls and glass.', [['look', 'Style'], ['bar', 'Bar and Tabs'], ['controls', 'Controls'], ['glass', 'Glass']], 'Web Setting'],
     ['security', 'Security', ICON.shield, 'Login, private data and devices.', null, 'Data Setting'],
     ['telegram', 'Telegram', ICON.send, 'Reminders, login alerts and instant replies, sent to your phone.', null, 'Data Setting'],
     ['backup', 'Backup & Restore', ICON.box, 'Download, restore or start over, and backups sent to Telegram.', null, 'Data Setting'],
@@ -88,7 +88,7 @@
     hl.style.opacity = '1'; hl.style.top = on.offsetTop + 'px'; hl.style.height = on.offsetHeight + 'px';
     nav.style.setProperty('--hc', on.style.getPropertyValue('--c'));
   }
-  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pLook, themes: pThemes, colors: pColors, glass: pGlass, security: pSecurity, telegram: pRemind, backup: pBackup, updates: pUpdate, health: pHealth, check: pCheck, cleanup: pCleanup, changelog: pChangelog, features: pFeatures };
+  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pStyle, bar: pBarTabs, controls: pControls, glass: pGlass, security: pSecurity, telegram: pRemind, backup: pBackup, updates: pUpdate, health: pHealth, check: pCheck, cleanup: pCleanup, changelog: pChangelog, features: pFeatures };
   var PANE_FN = new Map(Object.keys(PANES).map(function (k) { return [k, PANES[k]]; }));   // a Map never answers a built-in name like "constructor"
   var SUB_OF = Object.create(null);   // sub-tab -> its section (nav -> general, colors -> look); no built-in names (#constructor is not a section)
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -194,9 +194,9 @@
     ['Features', 'features', 'what the site does pages home links info cards tasks files tools'],
     ['Cloud Backup', 'backup', 'webdav nextcloud owncloud synology nas storage box off site copy encrypted schedule'],
     ['Offline Reading', 'features', 'offline airplane no connection internet read without cache device app'],
-    ['Navigation Style', 'look', 'top bar sidebar dock menu rail pill bottom navigation'], ['Show the Bar on the Home Page', 'look', 'home start page corner bar'], ['Hide the Bar While Scrolling', 'look', 'auto hide slide away stay put fixed scroll dock shrink bar'], ['Bar Glass', 'glass', 'glass bend frost tint fringe saturation refraction transparent'], ['Rename, Reorder or Hide Tabs', 'look', 'tabs pages names order navigation'],
-    ['Font', 'look', 'typeface text trebuchet georgia'], ['Theme', 'look', 'dark light amoled follow device system'], ['Text Sizes', 'look', 'bigger smaller font size info cards zoom'], ['Accent Color', 'colors', 'gold buttons highlight'],
-    ['Presets', 'themes', 'themes looks dracula nord gallery surprise my save share import export'], ['Colors', 'colors', 'background text borders menu bar page accent per page'],
+    ['Navigation Style', 'bar', 'top bar sidebar dock menu rail pill bottom navigation'], ['Show the Bar on the Home Page', 'bar', 'home start page corner bar'], ['Hide the Bar While Scrolling', 'bar', 'auto hide slide away stay put fixed scroll dock shrink bar'], ['Bar Glass', 'glass', 'glass bend frost tint fringe saturation refraction transparent'], ['Rename, Reorder or Hide Tabs', 'bar', 'tabs pages names order navigation'],
+    ['Font', 'controls', 'typeface text trebuchet georgia'], ['Buttons and Controls', 'controls', 'buttons switches fields sliders focus ring effects glow'], ['Icons', 'controls', 'icon tile shape line iphone android circle'], ['Shape, Spacing and Motion', 'controls', 'corners rounded sharp compact roomy animation motion'], ['Theme', 'look', 'dark light amoled follow device system'], ['Text Sizes', 'controls', 'bigger smaller font size info cards zoom'], ['Accent Color', 'look', 'gold buttons highlight'],
+    ['Presets', 'look', 'themes looks dracula nord gallery surprise my save share import export'], ['Colors', 'look', 'background text borders menu bar page accent per page'],
     ['Website Password', 'security/password', 'change login'], ['Lock Private Data', 'security/encryption', 'encryption passphrase encrypt lock private tabs backups'], ['Recovery Key', 'security/encryption', 'forgot passphrase spare'],
     ['Passkeys', 'security/passkeys', 'passkey fingerprint face pin webauthn security key log in without password'], ['Second Step', 'security/two-step-login', '2fa two-step authenticator app totp recovery codes telegram tap approve login approval'],
     ['Trusted Browsers', 'security/trusted-browsers', 'skip second step code remember'], ['Devices and Login History', 'security/devices', 'log out sessions activity wrong password ip'],
@@ -232,10 +232,12 @@
   }
   /* Open a section, one of its sub-tabs ('colors'), or a tab inside it ('security/encryption'). */
   function go(target) {
+    if (document.querySelector('#ix-dlg.open .ix-brw')) closeDlg();   // (1.87.0) a new address closes Browse Presets first: while it is open, the page's parts are looked up in it
     target = String(target || '').replace(/^#/, ''); var parts = target.split('/'), id = parts[0] || 'general';
     if (id === 'remind') id = 'telegram';
     if (id === 'system') id = 'updates';   // the System section of 1.48 is Updates, Health and Changelog again
-    if (id === 'pages' || id === 'nav') id = 'look';   // Pages (1.48.5) and the Bar tab (1.78.0) are now part of Look
+    if (id === 'pages' || id === 'nav') id = 'bar';   // Pages (1.48.5) and the Bar tab (1.78.0): Appearance > Bar and Tabs since 1.87.0
+    if (id === 'colors' || id === 'themes') { apJump = id; id = 'look'; }   // (1.87.0) Colors and Presets are part of Style
     if (id === 'domains') id = 'health';   // Domains and Uptime was removed in 1.78.0
     if (id === 'setup') id = 'general';   // Start Here was removed in 1.78.0
     // (1.70.0) the moves: Updates > Files is part of Health > Server Check; Telegram > Backups is part of Backup & Restore

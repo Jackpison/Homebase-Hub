@@ -14,8 +14,8 @@
  *   frame      SECTIONS, PANES, mount(), go(), pane(), tabify(), boxify(), the draft and "Save Settings" (saveSettings)
  *   search     SEARCH: add a line here for every new setting
  *   General    helpCards (shown in Features), pGeneral, textSizes
- *   Appearance pLook, barHtml, accentHtml, pColors, PRESETS / PRESET_GROUPS (data), pThemes, pGlass
- *   Bar        barPartHtml and bindBarPart (bar settings and tabs, the middle of Look), tabEditor (In the Bar and Hidden)
+ *   Appearance pStyle (and browsePresets), pBarTabs, pControls, pGlass, the live preview (livePv, apFrame), barHtml, accentHtml, PRESETS / PRESET_GROUPS (data)
+ *   Bar        barPartHtml and bindBarPart (bar settings and tabs, Appearance > Bar and Tabs), tabEditor (In the Bar and Hidden)
  *   Telegram   pRemind                    Health      pCheck (Server Check: checkInto, then pFiles)
  *   Menu       decorateNav, paintHead, stepBar
  *   Changelog mdInline, mdBlocks, clParse, pChangelog (a tab of Updates)
@@ -55,7 +55,7 @@
   // [id, name, icon, what it is for (shown under the title), sub-tabs [[id, name]], menu group]
   var SECTIONS = [
     ['general', 'General', ICON.home, 'Your site\'s name, logo and time zone.', null, 'Web Setting'],
-    ['look', 'Appearance', ICON.palette, 'The theme, font, bar and tabs, colors and glass.', [['look', 'Look'], ['colors', 'Colors'], ['themes', 'Presets'], ['glass', 'Glass']], 'Web Setting'],
+    ['look', 'Appearance', ICON.palette, 'Your look, the bar and tabs, controls and glass.', [['look', 'Style'], ['bar', 'Bar and Tabs'], ['controls', 'Controls'], ['glass', 'Glass']], 'Web Setting'],
     ['security', 'Security', ICON.shield, 'Login, private data and devices.', null, 'Data Setting'],
     ['telegram', 'Telegram', ICON.send, 'Reminders, login alerts and instant replies, sent to your phone.', null, 'Data Setting'],
     ['backup', 'Backup & Restore', ICON.box, 'Download, restore or start over, and backups sent to Telegram.', null, 'Data Setting'],
@@ -88,7 +88,7 @@
     hl.style.opacity = '1'; hl.style.top = on.offsetTop + 'px'; hl.style.height = on.offsetHeight + 'px';
     nav.style.setProperty('--hc', on.style.getPropertyValue('--c'));
   }
-  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pLook, themes: pThemes, colors: pColors, glass: pGlass, security: pSecurity, telegram: pRemind, backup: pBackup, updates: pUpdate, health: pHealth, check: pCheck, cleanup: pCleanup, changelog: pChangelog, features: pFeatures };
+  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pStyle, bar: pBarTabs, controls: pControls, glass: pGlass, security: pSecurity, telegram: pRemind, backup: pBackup, updates: pUpdate, health: pHealth, check: pCheck, cleanup: pCleanup, changelog: pChangelog, features: pFeatures };
   var PANE_FN = new Map(Object.keys(PANES).map(function (k) { return [k, PANES[k]]; }));   // a Map never answers a built-in name like "constructor"
   var SUB_OF = Object.create(null);   // sub-tab -> its section (nav -> general, colors -> look); no built-in names (#constructor is not a section)
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -194,9 +194,9 @@
     ['Features', 'features', 'what the site does pages home links info cards tasks files tools'],
     ['Cloud Backup', 'backup', 'webdav nextcloud owncloud synology nas storage box off site copy encrypted schedule'],
     ['Offline Reading', 'features', 'offline airplane no connection internet read without cache device app'],
-    ['Navigation Style', 'look', 'top bar sidebar dock menu rail pill bottom navigation'], ['Show the Bar on the Home Page', 'look', 'home start page corner bar'], ['Hide the Bar While Scrolling', 'look', 'auto hide slide away stay put fixed scroll dock shrink bar'], ['Bar Glass', 'glass', 'glass bend frost tint fringe saturation refraction transparent'], ['Rename, Reorder or Hide Tabs', 'look', 'tabs pages names order navigation'],
-    ['Font', 'look', 'typeface text trebuchet georgia'], ['Theme', 'look', 'dark light amoled follow device system'], ['Text Sizes', 'look', 'bigger smaller font size info cards zoom'], ['Accent Color', 'colors', 'gold buttons highlight'],
-    ['Presets', 'themes', 'themes looks dracula nord gallery surprise my save share import export'], ['Colors', 'colors', 'background text borders menu bar page accent per page'],
+    ['Navigation Style', 'bar', 'top bar sidebar dock menu rail pill bottom navigation'], ['Show the Bar on the Home Page', 'bar', 'home start page corner bar'], ['Hide the Bar While Scrolling', 'bar', 'auto hide slide away stay put fixed scroll dock shrink bar'], ['Bar Glass', 'glass', 'glass bend frost tint fringe saturation refraction transparent'], ['Rename, Reorder or Hide Tabs', 'bar', 'tabs pages names order navigation'],
+    ['Font', 'controls', 'typeface text trebuchet georgia'], ['Buttons and Controls', 'controls', 'buttons switches fields sliders focus ring effects glow'], ['Icons', 'controls', 'icon tile shape line iphone android circle'], ['Shape, Spacing and Motion', 'controls', 'corners rounded sharp compact roomy animation motion'], ['Theme', 'look', 'dark light amoled follow device system'], ['Text Sizes', 'controls', 'bigger smaller font size info cards zoom'], ['Accent Color', 'look', 'gold buttons highlight'],
+    ['Presets', 'look', 'themes looks dracula nord gallery surprise my save share import export'], ['Colors', 'look', 'background text borders menu bar page accent per page'],
     ['Website Password', 'security/password', 'change login'], ['Lock Private Data', 'security/encryption', 'encryption passphrase encrypt lock private tabs backups'], ['Recovery Key', 'security/encryption', 'forgot passphrase spare'],
     ['Passkeys', 'security/passkeys', 'passkey fingerprint face pin webauthn security key log in without password'], ['Second Step', 'security/two-step-login', '2fa two-step authenticator app totp recovery codes telegram tap approve login approval'],
     ['Trusted Browsers', 'security/trusted-browsers', 'skip second step code remember'], ['Devices and Login History', 'security/devices', 'log out sessions activity wrong password ip'],
@@ -232,10 +232,12 @@
   }
   /* Open a section, one of its sub-tabs ('colors'), or a tab inside it ('security/encryption'). */
   function go(target) {
+    if (document.querySelector('#ix-dlg.open .ix-brw')) closeDlg();   // (1.87.0) a new address closes Browse Presets first: while it is open, the page's parts are looked up in it
     target = String(target || '').replace(/^#/, ''); var parts = target.split('/'), id = parts[0] || 'general';
     if (id === 'remind') id = 'telegram';
     if (id === 'system') id = 'updates';   // the System section of 1.48 is Updates, Health and Changelog again
-    if (id === 'pages' || id === 'nav') id = 'look';   // Pages (1.48.5) and the Bar tab (1.78.0) are now part of Look
+    if (id === 'pages' || id === 'nav') id = 'bar';   // Pages (1.48.5) and the Bar tab (1.78.0): Appearance > Bar and Tabs since 1.87.0
+    if (id === 'colors' || id === 'themes') { apJump = id; id = 'look'; }   // (1.87.0) Colors and Presets are part of Style
     if (id === 'domains') id = 'health';   // Domains and Uptime was removed in 1.78.0
     if (id === 'setup') id = 'general';   // Start Here was removed in 1.78.0
     // (1.70.0) the moves: Updates > Files is part of Health > Server Check; Telegram > Backups is part of Backup & Restore
@@ -522,7 +524,7 @@
       api('logo', { remove: true }).then(function (j) { if (j.ok) { S.logo = draft.logo = ''; remember(S); redraw(); subPane('general'); toast('Logo removed.'); } });
     };
   }
-  /* Appearance > Look: the theme, the font and the text sizes, then the bar (style, behaviour, tabs; they had a tab of their own before 1.78.0). Accent Color is on Colors, the glass switch on Glass. */
+  /* Appearance (1.87.0): Style, Bar and Tabs, Controls and Glass, each with a live preview beside it. Accent Color is on Style, the glass switch on Glass. */
   /* (1.84.8) one row per Look choice: its name and what it changes on the left, a list on the right (the same as the toggle rows elsewhere in Settings) */
   var EG = {   /* the sample in the middle of each row: real controls, so the choice shows at once; the page's own look rules style them */
     btn: '<button type="button" class="ix-btn pri" tabindex="-1">Save</button><button type="button" class="ix-btn" tabindex="-1">Cancel</button>',
@@ -542,45 +544,248 @@
       return '<div class="ix-tg"><span>' + r[1] + '<small>' + r[2] + '</small></span><span class="ix-eg" aria-hidden="true">' + (EG[r[0]] || '') + '</span><select class="ix-sel" data-ui="' + r[0] + '" aria-label="' + r[1] + '">' + r[3].map(function (o) {
         return '<option value="' + o[0] + '"' + (((draft.ui || {})[r[0]] | 0) === (o[0] | 0) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'; }).join('');
   }
-  function pLook(p) {
-    /* (1.84.12) the everyday choices first (theme, font, text sizes), then the bar and its tabs, then the finer details of controls with their preview */
-    p.innerHTML = '<div class="ix-sect">Theme and Text</div><div class="ix-autob ix-secb">' +
-      rowCard({ ic: ICON.palette, title: 'Theme', desc: 'The default look. The sun/moon button in the bar changes it just for you.', act: seg('theme', [['auto', 'Follow Device'], ['dark', 'Dark'], ['light', 'Light']], draft.theme) }) +
+  /* (1.87.0) Appearance in four tabs: Style (mode, accent, presets and colors), Bar and Tabs, Controls, and Glass. A live preview sits beside the
+     choices on every tab: it stays in view on a computer and is a strip at the top on a phone. Changes show at once; Save Settings keeps them. */
+  var apJump = '';   // set by go() for an old address: #colors opens Style at Fine-Tune Colors, #themes opens Browse Presets
+  function curMode() { return colorMode || (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'); }
+  function colorsDraft() {
+    var cur = draft.colors = draft.colors || {};
+    ['dark', 'light', 'pg'].forEach(function (m) { if (!cur[m] || Array.isArray(cur[m])) cur[m] = {}; });   // PHP sends an empty set as []
+    PG_APPS.forEach(function (a) { if (!cur.pg[a[0]] || Array.isArray(cur.pg[a[0]])) cur.pg[a[0]] = {}; });
+    return cur;
+  }
+  function keepY(p, fn) { var pn = p.closest('.ix-pane'), y = pn ? pn.scrollTop : 0; fn(); if (pn) pn.scrollTop = y; }
+  /* the preview: a small page made of the real controls, so the page's own look rules draw them the way your choices do */
+  function livePv() {
+    return '<div class="ix-apvh"><b>Live Preview</b>' + seg('pvmode', [['dark', 'Dark'], ['light', 'Light']], curMode()) + '</div>' +
+      '<div class="ix-apvs" inert>' +
+        '<div class="ix-apvb"><i></i><span>Links</span><span class="on">Info</span><span>Cards</span><span>Tasks</span></div>' +
+        '<div class="ix-apvc"><b>Groceries</b><small>Milk, bread and eggs</small><div class="ix-apvr"><button type="button" class="ix-btn pri">Save</button><button type="button" class="ix-btn">Cancel</button><input type="checkbox" class="ix-sw" checked aria-label="Sample switch"></div></div>' +
+        '<div class="ix-apvr"><input type="text" placeholder="A text box" aria-label="Sample text box"><select class="ix-sel" aria-label="Sample list"><option>A list</option></select></div>' +
+        '<div class="ix-apvr ix-apvx"><button type="button" class="fbtn" aria-pressed="true">All</button><button type="button" class="fbtn" aria-pressed="false">Today</button>' + EG.ico + '</div>' +
+        '<div class="ix-apvr ix-apvx"><input type="range" min="0" max="100" value="60" style="--p:60%" aria-label="Sample slider"><button type="button" class="ix-btn ix-eg-foc">Focus</button></div>' +
+      '</div><p class="ix-note">Nothing is kept until you press Save Settings.</p>';
+  }
+  /* a tab of Appearance: its choices, and the preview beside them (Glass brings its own); returns the part that holds the choices */
+  function apFrame(p, main, redraw, side) {
+    p.innerHTML = '<div class="ix-apg"><div class="ix-apm">' + main + '</div><aside class="ix-apv" aria-label="Live Preview">' + (side || livePv()) + '</aside></div>';
+    bindSeg(p.querySelector('.ix-apv'), function (k, v) { colorMode = v; K.previewTheme(v); if (redraw) keepY(p, redraw); });
+    return p.querySelector('.ix-apm');
+  }
+  /* Style: the look as a whole. Mode, accent, a preset and your own presets first; the single colors under Fine-Tune Colors, each group behind Edit. */
+  var PICKS = { dark: ['AMOLED', 'Midnight', 'Dracula', 'Nord', 'Tokyo Night', 'Catppuccin Mocha', 'Gruvbox', 'Rosé Pine'] };
+  var colOpen = {}, mixOn = null, mpOpen = false;   // the color groups opened with Edit; the Surprise Me mix that is on; the Save This Look form
+  function presetSame(a, b) {
+    var ka = Object.keys(a).filter(function (k) { return a[k]; }).sort(), kb = Object.keys(b).filter(function (k) { return b[k]; }).sort();
+    return ka.join() === kb.join() && ka.every(function (k) { return String(a[k]).toLowerCase() === String(b[k]).toLowerCase(); });
+  }
+  function presetIsOn(pr, set) { return presetSame(pr.c, set) && (!presetAccent || !pr.a || pr.a === draft.accent); }
+  function presetCard(pr, i, def, on) {
+    var c = Object.assign({}, def, pr.c), acc = presetAccent && pr.a ? pr.a : (draft.accent || S.accent || '#ffc21a');
+    return '<button type="button" class="ix-preset" data-pre="' + i + '" data-g="' + pr.g + '" data-name="' + esc(pr.n.toLowerCase()) + '" aria-pressed="' + on + '" title="' + esc(pr.n) + (pr.a ? ' (accent ' + pr.a + ')' : '') + '">' +
+      miniPage(c, acc) + '<span class="ix-pn">' + esc(pr.n) + '</span><small class="ix-pgl">' + esc((PRESET_GROUPS.filter(function (g) { return g[0] === pr.g; })[0] || ['', ''])[1]) + '</small></button>';
+  }
+  function usePreset(m, pr) { colorsDraft()[m] = JSON.parse(JSON.stringify(pr.c)); if (presetAccent && pr.a) draft.accent = pr.a; mixOn = null; preview(); }
+  function crow(label, val, shown, attrs) {
+    val = /^#[0-9a-f]{6}$/i.test(String(val || '')) ? String(val) : ''; shown = /^#[0-9a-f]{6}$/i.test(String(shown || '')) ? String(shown) : '#000000';   // only a real colour code reaches the page
+    return '<div class="ix-cr"><span>' + esc(label) + '</span><input type="color" ' + attrs + ' value="' + esc(shown) + '" aria-label="' + esc(label) + '">' +
+      '<input type="text" class="ix-hex" maxlength="7" placeholder="' + esc(shown) + '" value="' + esc(val) + '" spellcheck="false" aria-label="' + esc(label) + ', hex code">' +
+      '<button type="button" class="ix-ib ix-crx" title="Back to the Default"' + (val ? '' : ' hidden') + ' aria-label="Reset ' + esc(label) + '">↺</button></div>';
+  }
+  function pStyle(p) {
+    var cur = colorsDraft(), m = curMode(); colorMode = m;
+    var set = cur[m], def = COLOR_DEFAULT[m], list = presetList(m), redraw = function () { pStyle(p); };
+    var current = list.filter(function (pr) { return presetIsOn(pr, set); })[0];
+    var mixed = !current && mixOn && mixOn.m === m && presetSame(mixOn.c, set);
+    var names = PICKS[m] || list.filter(function (pr) { return pr.g !== 'mine'; }).slice(0, 8).map(function (pr) { return pr.n; });
+    var picks = list.filter(function (pr) { return pr.g === 'mine'; }).slice(-3).concat(names.map(function (n) { return list.filter(function (pr) { return pr.n === n && pr.g !== 'mine'; })[0]; }).filter(Boolean));
+    if (current && picks.indexOf(current) < 0) picks.unshift(current);
+    picks = picks.slice(0, 8);
+    var now = current ? 'Now: ' + esc(current.n) + '.' : mixed ? 'Now: ' + esc(mixOn.n) + '.' : Object.keys(set).length ? 'Now: your own mix.' : 'Now: the built-in colors.';
+    var nMine = (S.myPresets || []).length;
+    var anyPg = PG_APPS.some(function (a) { return cur.pg[a[0]][m]; }) || Object.keys(draft.accentPg || {}).length > 0;
+    var pgs = [['home', 'Start Page']].concat(PG_APPS);
+    var own = function (id) { return !!((cur.pg[id] && cur.pg[id][m]) || (draft.accentPg || {})[id]); };
+    if (!pgs.some(function (a) { return a[0] === pgSel; })) pgSel = 'home';
+    var pgBg = pgSel === 'home' ? '' : cur.pg[pgSel][m], pgAc = (draft.accentPg || {})[pgSel];
+    var dots = function (keys) { return '<span class="ix-cdots" aria-hidden="true">' + keys.map(function (k) { return '<i data-k="' + k[0] + '" style="background:' + esc(set[k[0]] || def[k[0]]) + '"></i>'; }).join('') + '</span>'; };
+    var edit = function (k, label) { return '<button type="button" class="ix-btn" data-cedit="' + k + '" aria-expanded="' + !!colOpen[k] + '">' + (colOpen[k] ? 'Done' : label) + '</button>'; };
+    var mode = m === 'dark' ? 'Dark' : 'Light';
+    var a = apFrame(p, '<div class="ix-sect">Your Look</div><div class="ix-autob ix-secb">' +
+      rowCard({ ic: ICON.desktop, title: 'Mode', desc: 'Dark or light for everyone. The sun/moon button in the bar changes it for you.', act: seg('theme', [['auto', 'Follow Device'], ['dark', 'Dark'], ['light', 'Light']], draft.theme) }) +
+      accentHtml() +
+      rowCard({ cls: 'ix-prow', ic: ICON.sparkle, title: 'Preset', desc: now,
+        act: '<button type="button" class="ix-btn" id="ix-sura">' + svg(ICON.sparkle) + 'Surprise Me</button><button type="button" class="ix-btn pri" id="ix-pbrowse">Browse All ' + list.length + '</button>',
+        body: (mixed ? '<div class="ix-mixr"><span>' + esc(mixOn.n) + ' is a mix made just now, not one of the presets.</span><button type="button" class="ix-btn" id="ix-surs">Save to My Presets</button></div>' : '') + '<div class="ix-picks">' + picks.map(function (pr) { return presetCard(pr, list.indexOf(pr), def, pr === current); }).join('') + '</div>' }) +
+      rowCard({ cls: 'ix-mpbox', ic: ICON.box, title: 'My Presets', desc: nMine ? nMine + ' saved. Save the look you have now as one more.' : 'Save the look you have now to use again later.',
+        act: '<button type="button" class="ix-btn" id="ix-mpopen" aria-expanded="' + mpOpen + '">Save This Look</button>',
+        body: '<div class="ix-row ix-mpform"' + (mpOpen ? '' : ' hidden') + '><input type="text" id="ix-mpn" maxlength="30" placeholder="Name This Look" aria-label="Name for this look"><button type="button" class="ix-btn pri" id="ix-mps">Save</button><button type="button" class="ix-btn" id="ix-mpc">Cancel</button></div>' +
+          (S.myPresets || []).map(function (mp, i) { return '<div class="ix-dev"><span class="ix-dev-i" style="background:' + esc(mp.a || '#888') + '"></span><div class="ix-dev-b"><b>' + esc(mp.n) + '</b></div><button type="button" class="ix-btn danger" data-hold title="Hold to delete" data-mpd="' + i + '">Delete</button></div>'; }).join('') +
+          '<div class="ix-row ix-mpio"><button type="button" class="ix-btn" id="ix-mpx">' + svg(ICON.down) + 'Export</button><label class="ix-btn" for="ix-mpf">' + svg(ICON.upload) + 'Import</label><input type="file" id="ix-mpf" accept=".json,application/json" hidden><span class="ix-note">A file with your presets, to keep or to open on another site.</span></div>' +
+          '<p class="ix-err" id="ix-mpe"></p>' }) + '</div>' +
+      '<div class="ix-sect" id="ix-colors">Fine-Tune Colors<span class="ix-secp ix-pill">' + mode + ' Mode</span></div>' +
+      '<p class="ix-sectd">These change ' + mode.toLowerCase() + ' mode, the one in the preview. Switch the preview to change the other.</p><div class="ix-autob ix-secb">' +
+      COLOR_GROUPS.map(function (g, gi) {
+        return rowCard({ cls: 'ix-cgr', ic: g[3], title: g[0], desc: g[1], act: dots(g[2]) + edit(gi, 'Edit'), hide: !colOpen[gi],
+          body: '<div class="ix-cgrp">' + g[2].map(function (k) { return crow(k[1], set[k[0]], set[k[0]] || def[k[0]], 'data-k="' + k[0] + '"'); }).join('') + '</div>' });
+      }).join('') +
+      rowCard({ ic: ICON.grid, title: 'Different Colors per Page', act: edit('pg', 'Choose Pages'), hide: !colOpen.pg,
+        desc: (anyPg ? 'Some pages have colors of their own; the dot marks them.' : 'Off: every page uses the colors above.') + ' A tab\'s own color is under the pencil on that tab.',
+        body: '<div class="ix-cgrp ix-pgc" id="ix-pgc">' + seg('pgsel', pgs.map(function (x) { return [x[0], esc(x[1]) + (own(x[0]) ? '<i class="ix-pgdot" aria-label="has its own colors"></i>' : '')]; }), pgSel) +
+          '<div class="ix-pgrows">' + (pgSel === 'home' ? '' : crow('Background', pgBg, pgBg || set.bg || def.bg, 'data-pg="' + pgSel + '"')) + crow('Accent', pgAc, pgAc || draft.accent || '#ffc21a', 'data-ap="' + pgSel + '"') + '</div></div>' }) +
+      rowCard({ ic: ICON.back, title: 'Start Over', desc: 'Back to the built-in ' + mode.toLowerCase() + ' colors, on every page.', act: '<button type="button" class="ix-btn" id="ix-cres">Reset ' + mode + ' Mode</button>' }) + '</div>', redraw);
+    bindSeg(a, function (k, v) {
+      if (k === 'theme') { draft.theme = v; colorMode = ''; K.previewTheme(v); keepY(p, redraw); }
+      else if (k === 'pgsel') { pgSel = v; keepY(p, redraw); }
+    });
+    bindAccent(a);
+    a.querySelectorAll('[data-cedit]').forEach(function (b) {
+      var x = b.closest('.ix-rc').querySelector('.ix-rc-x'), k = b.dataset.cedit, label = k === 'pg' ? 'Choose Pages' : 'Edit';
+      b.onclick = function () {
+        colOpen[k] = !colOpen[k]; x.hidden = !colOpen[k]; b.textContent = colOpen[k] ? 'Done' : label; b.setAttribute('aria-expanded', String(colOpen[k]));
+        if (colOpen[k]) { var f = x.querySelector('.ix-hex, button'); if (f) f.focus(); }
+      };
+      x.addEventListener('keydown', function (e) { if (e.key === 'Escape' && colOpen[k]) { e.preventDefault(); e.stopPropagation(); b.click(); b.focus(); } });
+    });
+    a.querySelectorAll('.ix-cr').forEach(function (r) {
+      var sw = r.querySelector('input[type=color]'), tx = r.querySelector('.ix-hex'), x = r.querySelector('.ix-crx');
+      var put = function (v) {
+        if (sw.dataset.ap) { draft.accentPg = draft.accentPg || {}; if (v) draft.accentPg[sw.dataset.ap] = v; else delete draft.accentPg[sw.dataset.ap]; }
+        else if (sw.dataset.pg) { if (v) cur.pg[sw.dataset.pg][m] = v; else delete cur.pg[sw.dataset.pg][m]; }
+        else { if (v) set[sw.dataset.k] = v; else delete set[sw.dataset.k]; var dt = a.querySelector('.ix-cdots [data-k="' + sw.dataset.k + '"]'); if (dt) dt.style.background = v || def[sw.dataset.k]; }
+        x.hidden = !v; preview();
+        if (sw.dataset.pg || sw.dataset.ap) { var d = a.querySelector('[data-seg=pgsel] [aria-pressed=true]'); if (d) { var had = d.querySelector('.ix-pgdot'), id = sw.dataset.pg || sw.dataset.ap; if (own(id) && !had) d.insertAdjacentHTML('beforeend', '<i class="ix-pgdot" aria-label="has its own colors"></i>'); else if (!own(id) && had) had.remove(); } }
+      };
+      bindHex(sw, tx, put, true);
+      x.onclick = function () { tx.value = ''; sw.value = tx.placeholder; put(''); };
+    });
+    a.querySelector('#ix-cres').onclick = function () { cur[m] = {}; PG_APPS.forEach(function (x) { delete cur.pg[x[0]][m]; }); mixOn = null; preview(); keepY(p, redraw); };
+    a.querySelectorAll('.ix-picks [data-pre]').forEach(function (b) { b.onclick = function () { usePreset(m, list[+b.dataset.pre]); keepY(p, redraw); }; });
+    a.querySelector('#ix-pbrowse').onclick = function () { browsePresets(m, function () { keepY(p, redraw); }); };
+    /* Surprise Me: a new colour mix for this mode, on at once (Save Settings keeps it); pressed again, another one */
+    a.querySelector('#ix-sura').onclick = function () {
+      var mx = mixColors(m); if (!mx) return;
+      var c = JSON.parse(JSON.stringify(mx.c)); delete c.accent; cur[m] = c; draft.accent = mx.a; mixOn = { m: m, n: mx.n, c: c, a: mx.a };
+      preview(); keepY(p, redraw); var nb = p.querySelector('#ix-sura'); if (nb) nb.focus();
+      toast('"' + mx.n + '" is on. Save Settings keeps it.');
+    };
+    var mpe = a.querySelector('#ix-mpe'), again = function () { keepY(p, redraw); };
+    if (a.querySelector('#ix-surs')) a.querySelector('#ix-surs').onclick = function () {
+      var mine = (S.myPresets || []).filter(function (x) { return x.n !== mixOn.n; });
+      mine.push({ n: mixOn.n, a: mixOn.a, dark: JSON.parse(JSON.stringify(cur.dark || {})), light: JSON.parse(JSON.stringify(cur.light || {})) });
+      saveMine(mine.slice(-40)).then(function () { toast('Saved as "' + mixOn.n + '" in My Presets.'); mixOn = null; again(); }, function (e) { mpe.textContent = e.message; });
+    };
+    /* My Presets: Save This Look opens its name box in place (Escape or Cancel closes it) */
+    var form = a.querySelector('.ix-mpform'), opener = a.querySelector('#ix-mpopen');
+    var showForm = function (on) { mpOpen = on; form.hidden = !on; opener.setAttribute('aria-expanded', String(on)); if (on) a.querySelector('#ix-mpn').focus(); else opener.focus(); };
+    opener.onclick = function () { showForm(!mpOpen); };
+    a.querySelector('#ix-mpc').onclick = function () { showForm(false); };
+    form.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); showForm(false); } else if (e.key === 'Enter' && e.target.id === 'ix-mpn') { e.preventDefault(); a.querySelector('#ix-mps').click(); } });
+    a.querySelector('#ix-mps').onclick = function () {
+      var name = a.querySelector('#ix-mpn').value.trim(); if (!name) { mpe.textContent = 'Give this look a name first.'; return; }
+      var mine = (S.myPresets || []).filter(function (x) { return x.n !== name; });
+      mine.push({ n: name, a: draft.accent || '', dark: JSON.parse(JSON.stringify(cur.dark || {})), light: JSON.parse(JSON.stringify(cur.light || {})) });
+      saveMine(mine.slice(-40)).then(function () { toast('Saved as "' + name + '".'); mpOpen = false; again(); }, function (e) { mpe.textContent = e.message; });
+    };
+    a.querySelectorAll('[data-mpd]').forEach(function (b) { b.onclick = function () {
+      saveMine((S.myPresets || []).filter(function (x, i) { return i !== +b.dataset.mpd; })).then(function () { toast('Deleted.'); again(); }, function (e) { mpe.textContent = e.message; }); }; });
+    a.querySelector('#ix-mpx').onclick = function () {
+      if (!(S.myPresets || []).length) { mpe.textContent = 'You have no presets of your own to export yet.'; return; }
+      download('my-presets-' + new Date().toISOString().slice(0, 10) + '.json', 'application/json', JSON.stringify({ type: 'site-presets', version: 1, presets: S.myPresets }, null, 2)); mpe.textContent = '';
+    };
+    a.querySelector('#ix-mpf').onchange = function (e) {
+      var f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+      if (f.size > 400000) { mpe.textContent = 'That file is too big to be a preset file.'; return; }
+      var rd = new FileReader();
+      rd.onload = function () {
+        var j; try { j = JSON.parse(String(rd.result)); } catch (x) { mpe.textContent = 'That is not a preset file (it could not be read).'; return; }
+        var lst = Array.isArray(j) ? j : j && j.presets; if (!Array.isArray(lst)) { mpe.textContent = 'That is not a preset file (no presets in it).'; return; }
+        var mine = (S.myPresets || []).slice(), added = 0, hex = /^#[0-9a-f]{6}$/i;
+        lst.forEach(function (x) {
+          if (!x || typeof x.n !== 'string' || !x.n.trim()) return;
+          var e2 = { n: x.n.trim().slice(0, 30), a: hex.test(x.a || '') ? x.a : '', dark: {}, light: {} };
+          ['dark', 'light'].forEach(function (md) { Object.keys(x[md] || {}).forEach(function (k) { if (COLOR_KEYS.some(function (c) { return c[0] === k; }) && hex.test(x[md][k])) e2[md][k] = x[md][k]; }); });
+          mine = mine.filter(function (y) { return y.n !== e2.n; }); mine.push(e2); added++;
+        });
+        if (!added) { mpe.textContent = 'No usable presets were found in that file.'; return; }
+        saveMine(mine.slice(-40)).then(function () { toast('Imported ' + added + (added === 1 ? ' preset.' : ' presets.')); again(); }, function (e3) { mpe.textContent = e3.message; });
+      };
+      rd.readAsText(f);
+    };
+    var jump = apJump; apJump = '';
+    if (jump === 'colors') { var cs = a.querySelector('#ix-colors'); if (cs) cs.scrollIntoView({ block: 'start' }); }
+    else if (jump === 'themes') browsePresets(m, function () { keepY(p, redraw); });
+  }
+  /* Browse All: every preset of this mode in a window, with the search, the groups (remembered) and the accent switch. One click tries a preset on the whole site. */
+  function browsePresets(m, done) {
+    var list = presetList(m), def = COLOR_DEFAULT[m];
+    var groups = PRESET_GROUPS.filter(function (g) { return list.some(function (pr) { return pr.g === g[0]; }); });
+    var grp = presetGroup !== 'all' && groups.some(function (g) { return g[0] === presetGroup; }) ? presetGroup : 'all';
+    var cards = function () { var set = colorsDraft()[m];
+      return groups.map(function (g) { return '<span class="ix-psep" data-g="' + g[0] + '">' + g[1] + '</span>' + list.filter(function (pr) { return pr.g === g[0]; }).map(function (pr) { return presetCard(pr, list.indexOf(pr), def, presetIsOn(pr, set)); }).join(''); }).join(''); };
+    openDlg('<div class="ix-brw"><div class="ix-brwh"><h2>Presets for ' + (m === 'dark' ? 'Dark' : 'Light') + ' Mode</h2><button type="button" class="ix-ib ix-brwx" data-ix="close" aria-label="Close">×</button>' +
+      '<div class="ix-ptools"><input type="search" id="ix-psearch" class="ix-psearch" placeholder="Search ' + list.length + ' Presets" aria-label="Search Presets" autocomplete="off" spellcheck="false" autofocus>' +
+        '<label class="ix-tg ix-pacl"><span>Use Each Preset\'s Accent</span><input type="checkbox" class="ix-sw" id="ix-pacc"' + (presetAccent ? ' checked' : '') + '></label></div>' +
+      '<div class="ix-pfilt" role="group" aria-label="Preset Groups"><button type="button" data-pg-f="all" aria-pressed="' + (grp === 'all') + '">All <small>' + list.length + '</small></button>' +
+        groups.map(function (g) { var n = list.filter(function (pr) { return pr.g === g[0]; }).length; return '<button type="button" data-pg-f="' + g[0] + '" aria-pressed="' + (grp === g[0]) + '">' + g[1] + ' <small>' + n + '</small></button>'; }).join('') + '</div></div>' +
+      '<div class="ix-brwb"><div class="ix-pcount" id="ix-pcount" aria-live="polite"></div><div class="ix-presets" id="ix-pgrid" data-grp="' + grp + '">' + cards() + '</div>' +
+        '<p class="ix-note ix-pnone" id="ix-pnone" hidden>No preset matches that name. Try a color or a style, like "blue", "mint" or "terminal".</p></div>' +
+      '<div class="ix-brwf"><span class="ix-note">A click tries a preset on the whole site. Save Settings keeps it.</span><button type="button" class="ix-btn pri" data-ix="close">Done</button></div></div>', true);
+    var dl = D(), grid = dl.querySelector('#ix-pgrid'), search = dl.querySelector('#ix-psearch');
+    function applyFilter() {
+      var t = search.value.trim().toLowerCase(), g = grid.dataset.grp, shown = 0, all = grid.querySelectorAll('.ix-preset');
+      all.forEach(function (c) { var hide = t ? c.dataset.name.indexOf(t) < 0 : (g !== 'all' && c.dataset.g !== g); c.hidden = hide; if (!hide) shown++; });
+      grid.querySelectorAll('.ix-psep').forEach(function (sp) { sp.hidden = !!t || g !== 'all'; });
+      dl.querySelector('#ix-pcount').textContent = t ? shown + ' of ' + all.length + ' match' + (shown === 1 ? 'es' : '') : (g === 'all' ? all.length + ' presets' : shown + ' in this group');
+      dl.querySelector('#ix-pnone').hidden = shown > 0;
+    }
+    function bindCards() {
+      grid.querySelectorAll('[data-pre]').forEach(function (b) { b.onclick = function () {
+        usePreset(m, list[+b.dataset.pre]);
+        grid.querySelectorAll('[data-pre]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        done();
+      }; });
+    }
+    search.oninput = applyFilter;
+    dl.querySelector('#ix-pacc').onchange = function (e) { presetAccent = e.target.checked; lsSet('ix-pacc', presetAccent ? '1' : '0'); grid.innerHTML = cards(); bindCards(); applyFilter(); done(); };
+    dl.querySelectorAll('[data-pg-f]').forEach(function (b) { b.onclick = function () {
+      presetGroup = b.dataset.pgF; lsSet('ix-pgroup', presetGroup); grid.dataset.grp = presetGroup; search.value = '';
+      dl.querySelectorAll('[data-pg-f]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); applyFilter();
+    }; });
+    bindCards(); applyFilter();
+    var on = grid.querySelector('[aria-pressed="true"]'); if (on && !search.value) setTimeout(function () { on.scrollIntoView({ block: 'nearest' }); }, 60);
+  }
+  /* Controls: the font and text sizes, then how buttons, fields, icons and corners look on every page */
+  function pControls(p) {
+    var a = apFrame(p, '<div class="ix-sect">Text</div><div class="ix-autob ix-secb">' +
       rowCard({ ic: ICON.type, title: 'Font', desc: 'One font for every page.', act: '<select id="ix-font" class="ix-sel" aria-label="Font">' +
         FONTS.map(function (f) { return '<option value="' + f[0] + '"' + (draft.font === f[0] || (!draft.font && f[0] === 'default') ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') + '</select>' +
       '<input type="text" id="ix-fontc" maxlength="40" placeholder="Font name, like Calibri" value="' + esc(draft.fontCustom || '') + '" aria-label="Font Name"' + (draft.font === 'custom' ? '' : ' hidden') + '>' }) +
       rowCard({ ic: ICON.type, title: 'Text Sizes', desc: 'Bigger or smaller text on Info and Cards. Links has its own, in Links Settings.',
         act: '<button type="button" class="ix-btn" data-ts="info">' + svg(ICON.type) + 'Info Text Sizes</button><button type="button" class="ix-btn" data-ts="cards">' + svg(ICON.type) + 'Cards Text Sizes</button>' }) + '</div>' +
-      '<div class="ix-sect">The Bar</div>' + barPartHtml() +   // (1.86.3) three parts, each one box of rows, like Security
-      '<div class="ix-sect">Details</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.filter, title: 'Buttons and Controls', desc: 'How controls look on every page. Classic is the usual look.', body: uiRows([
+      '<div class="ix-sect">Buttons and Fields</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.filter, title: 'Buttons and Controls', desc: 'How controls look on every page. Classic is the usual look.', body: uiRows([
         ['btn', 'Buttons', 'Their shape and fill', [['0', 'Classic'], ['1', 'Square'], ['2', 'Pill'], ['3', 'Outline'], ['4', 'Solid']]],
         ['fx', 'Effects', 'The glow when you point at a button', [['0', 'Normal'], ['1', 'Off'], ['2', 'Subtle'], ['3', 'Rich'], ['4', 'Glow']]],
         ['sw', 'Switches', 'The on and off switches', [['0', 'Classic'], ['1', 'Small'], ['2', 'Square'], ['3', 'Outline'], ['4', 'Big']]],
         ['fld', 'Fields', 'Text boxes and lists in Settings and windows', [['0', 'Classic'], ['1', 'Outline'], ['2', 'Filled'], ['3', 'Underline'], ['4', 'Pill']]],
         ['rng', 'Sliders', 'The track and the handle', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Chunky'], ['3', 'Square'], ['4', 'Glow']]],
-        ['foc', 'Focus Ring', 'The outline that follows the keyboard', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold'], ['3', 'Glow'], ['4', 'Double']]]]) }) +
+        ['foc', 'Focus Ring', 'The outline that follows the keyboard', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold'], ['3', 'Glow'], ['4', 'Double']]]]) }) + '</div>' +
       // (1.84.14) one icon look for every page: the tiles in the bar, the Settings menu and cards, and every settings window
-      rowCard({ ic: ICON.grid, title: 'Icons', desc: 'The small icon tiles in the bar, in Settings and in every settings window.', body: uiRows([
+      '<div class="ix-sect">Icons and Shape</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.grid, title: 'Icons', desc: 'The icon tiles in the bar, in Settings, in every settings window, in Tools and in Files.', body: uiRows([
         ['ico', 'Tile', 'What is behind each icon', [['0', 'Color'], ['1', 'Soft'], ['2', 'Outline'], ['3', 'One Color'], ['4', 'No Tile'], ['5', 'iPhone'], ['6', 'Android']]],
         ['ics', 'Shape', 'The shape of the tile', [['0', 'Rounded'], ['1', 'Circle'], ['2', 'Square']]],
         ['icw', 'Line', 'How thick the icons are drawn', [['0', 'Classic'], ['1', 'Thin'], ['2', 'Bold']]]]) }) +
       rowCard({ ic: ICON.card, title: 'Shape, Spacing and Motion', desc: 'Roundness, room and motion on every page.', body: uiRows([
         ['cor', 'Corners', 'Windows, cards and fields', [['0', 'Classic'], ['1', 'Sharp'], ['2', 'Rounder'], ['3', 'Roundest']]],
         ['den', 'Spacing', 'The room between rows in Settings and windows', [['0', 'Classic'], ['1', 'Compact'], ['2', 'Roomy']]],
-        ['mot', 'Motion', 'Animations on every page', [['0', 'Follow Device'], ['1', 'Always Reduce']]]]) }) +
-      rowCard({ ic: ICON.eye, title: 'Live Preview', desc: 'Buttons, chips and fields with your choices. Nothing in it is saved.', body: '<div class="ix-uisamp"><div class="ix-uic">' +
-        '<div class="ix-uir"><button type="button" class="ix-btn">Button</button><button type="button" class="ix-btn pri">Primary</button><button type="button" class="ix-btn danger">Delete</button><button type="button" class="ix-btn" disabled>Disabled</button>' +
-          '<span class="ix-uisep" aria-hidden="true"></span><button type="button" class="fbtn" aria-pressed="false">Off</button><button type="button" class="fbtn" aria-pressed="true">On</button><button type="button" class="ix-linkbtn">A text link</button></div>' +
-        '<div class="ix-uir"><input type="text" placeholder="A text field" aria-label="Field preview"><select class="ix-sel" aria-label="List preview"><option>First choice</option><option>Second choice</option><option>Third choice</option></select><textarea rows="1" placeholder="A longer note" aria-label="Note preview"></textarea></div>' +
-      '</div></div>' }) + '</div>';
-    bindBarPart(p);
-    bindSeg(p, function (k, v) { draft[k] = v; if (k === 'theme') K.previewTheme(v); });
-    p.querySelectorAll('select[data-ui]').forEach(function (sel) { sel.onchange = function () { draft.ui = draft.ui || {}; draft.ui[sel.dataset.ui] = sel.value | 0; preview(); }; });   // (1.84.8) the Look choices are lists, like Font
-    p.querySelector('#ix-font').onchange = function (e) { draft.font = e.target.value; p.querySelector('#ix-fontc').hidden = draft.font !== 'custom'; if (draft.font === 'custom') p.querySelector('#ix-fontc').focus(); preview(); };
-    p.querySelector('#ix-fontc').oninput = function (e) { draft.fontCustom = e.target.value; preview(); };
-    p.querySelectorAll('.ix-uisamp .fbtn').forEach(function (b) { b.onclick = function () { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); }; });   // (1.84.3) the sample chips switch on and off
-    p.querySelectorAll('[data-ts]').forEach(function (b) { b.onclick = function () { textSizes(b.dataset.ts); }; });
+        ['mot', 'Motion', 'Animations on every page', [['0', 'Follow Device'], ['1', 'Always Reduce']]]]) }) + '</div>');
+    a.querySelectorAll('select[data-ui]').forEach(function (sel) { sel.onchange = function () { draft.ui = draft.ui || {}; draft.ui[sel.dataset.ui] = sel.value | 0; preview(); }; });   // (1.84.8) the Look choices are lists, like Font
+    a.querySelector('#ix-font').onchange = function (e) { draft.font = e.target.value; a.querySelector('#ix-fontc').hidden = draft.font !== 'custom'; if (draft.font === 'custom') a.querySelector('#ix-fontc').focus(); preview(); };
+    a.querySelector('#ix-fontc').oninput = function (e) { draft.fontCustom = e.target.value; preview(); };
+    a.querySelectorAll('[data-ts]').forEach(function (b) { b.onclick = function () { textSizes(b.dataset.ts); }; });
   }
+  /* Bar and Tabs: where the bar sits and how it acts, then its tabs */
+  function pBarTabs(p) { bindBarPart(apFrame(p, '<div class="ix-sect">The Bar</div>' + barPartHtml())); }
   /* the bar: how it looks and acts, then its tabs */
   function barHtml() {
     return rowCard({ ic: ICON.menu, title: 'Navigation Style', desc: 'Where the bar sits, on every page. Its glass is on the Glass tab.', body: '<div class="ix-navpick">' + [['top', 't', 'Top Bar'], ['side', 's', 'Sidebar'], ['dock', 'd', 'Bottom Dock']].map(function (o) { return '<button type="button" class="' + o[1] + '" data-n="' + o[0] + '" aria-pressed="' + (draft.nav === o[0]) + '"><i></i>' + o[2] + '</button>'; }).join('') + '</div>' +
@@ -867,94 +1072,6 @@
       S.myPresets = j.state.myPresets || []; return S.myPresets;
     });
   }
-  function presetsHtml(m, set, def) {
-    var list = presetList(m), acc0 = draft.accent || S.accent || '#ffc21a';
-    var same = function (a, b) { var ka = Object.keys(a).filter(function (k) { return a[k]; }).sort(), kb = Object.keys(b).filter(function (k) { return b[k]; }).sort();
-      return ka.join() === kb.join() && ka.every(function (k) { return String(a[k]).toLowerCase() === String(b[k]).toLowerCase(); }); };
-    var isOn = function (pr) { return same(pr.c, set) && (!presetAccent || !pr.a || pr.a === draft.accent); };
-    var current = list.filter(isOn)[0];
-    var groups = PRESET_GROUPS.filter(function (g) { return list.some(function (pr) { return pr.g === g[0]; }); });
-    // the remembered group, or All when this mode has none of it (the choice is kept for the other mode)
-    var grp = presetGroup !== 'all' && groups.some(function (g) { return g[0] === presetGroup; }) ? presetGroup : 'all';
-    var card = function (pr) {
-      var i = list.indexOf(pr), c = Object.assign({}, def, pr.c), acc = presetAccent && pr.a ? pr.a : acc0;
-      return '<button type="button" class="ix-preset" data-pre="' + i + '" data-g="' + pr.g + '" data-name="' + esc(pr.n.toLowerCase()) + '" aria-pressed="' + isOn(pr) + '" title="' + esc(pr.n) + (pr.a ? ' (accent ' + pr.a + ')' : '') + '">' +
-        miniPage(c, acc) + '<span class="ix-pn">' + esc(pr.n) + '</span><small class="ix-pgl">' + esc((PRESET_GROUPS.filter(function (g) { return g[0] === pr.g; })[0] || ['', ''])[1]) + '</small></button>';
-    };
-    var body = groups.map(function (g) { return '<span class="ix-psep" data-g="' + g[0] + '">' + g[1] + '</span>' + list.filter(function (pr) { return pr.g === g[0]; }).map(card).join(''); }).join('');
-    /* (1.86.3) three parts like Security: Surprise Me, Presets (the accent switch in one box, then the search, groups and grid) and My Presets (one box of rows) */
-    var nMine = (S.myPresets || []).length;
-    return '<div class="ix-sect">Surprise Me</div>' +
-      '<div class="ix-sur" id="ix-sur" aria-live="polite"><div class="ix-surpv" id="ix-surpv"></div><div class="ix-surt"><h3 id="ix-surn">A New Mix</h3>' +
-        '<p>A colour mix made just now for ' + (m === 'dark' ? 'dark' : 'light') + ' mode, checked to be easy to read. Not one of the presets.</p>' +
-        '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-sura">' + svg(ICON.sparkle) + 'Another One</button><button type="button" class="ix-btn" id="ix-suru">Use It</button><button type="button" class="ix-btn" id="ix-surs">Save to My Presets</button></div>' +
-        '<div class="ix-surw" id="ix-surw" hidden><span class="ix-spin" aria-hidden="true"><i></i><i></i><i></i></span><small>Mixing…</small></div></div></div>' +
-      '<div class="ix-sect" id="ix-presets">Presets<span class="ix-secp ix-pill">' + (current ? 'Now: ' + esc(current.n) : Object.keys(set).length ? 'Now: Your Own Mix' : 'Now: Built-In') + '</span></div>' +
-      '<p class="ix-sectd">' + list.length + ' looks for ' + (m === 'dark' ? 'dark' : 'light') + ' mode. One click fills the whole mode; fine-tune any color in the Colors tab afterwards.</p>' +
-      '<div class="ix-autob ix-secb">' + rowCard({ cls: 'ix-pacr', ic: ICON.palette, title: 'Use the Preset\'s Accent Color', desc: 'Presets like Dracula or Nord bring their own accent. Off keeps yours.',
-        act: '<label class="ix-tg ix-tgr"><input type="checkbox" id="ix-pacc" aria-label="Use the Preset\'s Accent Color"' + (presetAccent ? ' checked' : '') + '></label>' }) + '</div>' +
-      '<div class="ix-ptools"><input type="search" id="ix-psearch" class="ix-psearch" placeholder="Search ' + list.length + ' Presets" aria-label="Search Presets" autocomplete="off" spellcheck="false"></div>' +
-      '<div class="ix-pfilt" role="group" aria-label="Preset Groups"><button type="button" data-pg-f="all" aria-pressed="' + (grp === 'all') + '">All <small>' + list.length + '</small></button>' +
-        groups.map(function (g) { var n = list.filter(function (pr) { return pr.g === g[0]; }).length; return '<button type="button" data-pg-f="' + g[0] + '" aria-pressed="' + (grp === g[0]) + '">' + g[1] + ' <small>' + n + '</small></button>'; }).join('') + '</div>' +
-      '<div class="ix-pcount" id="ix-pcount" aria-live="polite"></div>' +
-      '<div class="ix-presets" id="ix-pgrid" data-grp="' + grp + '">' + body + '</div><p class="ix-note ix-pnone" id="ix-pnone" hidden>No preset matches that name. Try a color or a style, like "blue", "mint" or "terminal".</p>' +
-      '<div class="ix-sect" id="ix-mypre">My Presets<span class="ix-secp ix-pill">' + (nMine ? nMine + ' Saved' : 'None Yet') + '</span></div><div class="ix-autob ix-secb ix-mpbox">' +
-        rowCard({ cls: 'ix-mpsave', ic: ICON.palette, title: 'Save the Look You Have Now', desc: 'Your dark and light colors and your accent, as a preset of your own. It shows under My Presets and is kept in your backups.',
-          body: '<div class="ix-row"><input type="text" id="ix-mpn" maxlength="30" placeholder="Name This Look" aria-label="Name for this look" style="flex:1;min-width:180px"><button type="button" class="ix-btn pri" id="ix-mps">Save Current Look</button></div>' }) +
-        (S.myPresets || []).map(function (mp, i) { return '<div class="ix-dev"><span class="ix-dev-i" style="background:' + esc(mp.a || '#888') + '"></span><div class="ix-dev-b"><b>' + esc(mp.n) + '</b></div><button type="button" class="ix-btn danger" data-hold title="Hold to delete" data-mpd="' + i + '">Delete</button></div>'; }).join('') +
-        rowCard({ cls: 'ix-mpshare', ic: ICON.down, title: 'Share Presets', desc: 'A file with your presets, to keep or to open on another site.',
-          act: '<button type="button" class="ix-btn" id="ix-mpx">' + svg(ICON.down) + 'Export</button><label class="ix-btn" for="ix-mpf">' + svg(ICON.upload) + 'Import</label><input type="file" id="ix-mpf" accept=".json,application/json" hidden>' }) +
-      '</div><p class="ix-err" id="ix-mpe"></p>';
-  }
-  function pColors(p) {
-    var cur = draft.colors = draft.colors || {};
-    ['dark', 'light', 'pg'].forEach(function (m) { if (!cur[m] || Array.isArray(cur[m])) cur[m] = {}; });   // PHP sends an empty set as []
-    PG_APPS.forEach(function (a) { if (!cur.pg[a[0]] || Array.isArray(cur.pg[a[0]])) cur.pg[a[0]] = {}; });
-    var m = colorMode || (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'); colorMode = m;
-    var set = cur[m], def = COLOR_DEFAULT[m];
-    var anyPg = PG_APPS.some(function (a) { return cur.pg[a[0]][m]; }) || Object.keys(draft.accentPg || {}).length > 0;
-    var pgs = [['home', 'Start Page']].concat(PG_APPS);
-    var own = function (id) { return !!((cur.pg[id] && cur.pg[id][m]) || (draft.accentPg || {})[id]); };
-    if (!pgs.some(function (a) { return a[0] === pgSel; })) pgSel = 'home';
-    var pgBg = pgSel === 'home' ? '' : cur.pg[pgSel][m], pgAc = (draft.accentPg || {})[pgSel];
-    var row = function (k, label, val, shown, attrs) {
-      val = /^#[0-9a-f]{6}$/i.test(String(val || '')) ? String(val) : ''; shown = /^#[0-9a-f]{6}$/i.test(String(shown || '')) ? String(shown) : '#000000';   // only a real colour code reaches the page
-      return '<div class="ix-cr"><span>' + esc(label) + '</span><input type="color" ' + attrs + ' value="' + esc(shown) + '" aria-label="' + esc(label) + '">' +
-        '<input type="text" class="ix-hex" maxlength="7" placeholder="' + esc(shown) + '" value="' + esc(val) + '" spellcheck="false" aria-label="' + esc(label) + ', hex code">' +
-        '<button type="button" class="ix-ib ix-crx" title="Back to the Default"' + (val ? '' : ' hidden') + ' aria-label="Reset ' + esc(label) + '">↺</button></div>';
-    };
-    p.innerHTML = '<div class="ix-row" style="gap:10px">' + seg('cmode', [['dark', 'Dark Mode'], ['light', 'Light Mode']], m) +
-      '<button type="button" class="ix-btn" id="ix-cres">Reset ' + (m === 'dark' ? 'Dark' : 'Light') + ' Mode</button></div>' +
-      '<div class="ix-sect">Every Page</div><div class="ix-autob ix-secb">' + accentHtml() +
-      COLOR_GROUPS.map(function (g) {
-        return rowCard({ ic: g[3], title: g[0], desc: g[1], body: '<div class="ix-cgrp">' + g[2].map(function (k) {
-          return row(k[0], k[1], set[k[0]], set[k[0]] || def[k[0]], 'data-k="' + k[0] + '"');
-        }).join('') + '</div>' });
-      }).join('') + '</div>' +
-      '<div class="ix-sect">One Page</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.grid, title: 'Different Colors per Page',
-        desc: (anyPg ? 'The dot marks pages with colors of their own.' : 'Every page uses the colors above. Pick a page to give it its own.') + ' A tab\'s own color is under the pencil on that tab.',
-        body: '<div class="ix-cgrp ix-pgc" id="ix-pgc">' +
-        seg('pgsel', pgs.map(function (a) { return [a[0], esc(a[1]) + (own(a[0]) ? '<i class="ix-pgdot" aria-label="has its own colors"></i>' : '')]; }), pgSel) +
-        '<div class="ix-pgrows">' +
-          (pgSel === 'home' ? '' : row('', 'Background', pgBg, pgBg || set.bg || def.bg, 'data-pg="' + pgSel + '"')) +
-          row('', 'Accent', pgAc, pgAc || draft.accent || '#ffc21a', 'data-ap="' + pgSel + '"') +
-        '</div></div>' }) + '</div>';
-    bindSeg(p, function (k, v) { if (k === 'cmode') { colorMode = v; K.previewTheme(v); pColors(p); } else if (k === 'pgsel') { pgSel = v; pColors(p); } });
-    p.querySelectorAll('.ix-cr').forEach(function (r) {
-      var sw = r.querySelector('input[type=color]'), tx = r.querySelector('.ix-hex'), x = r.querySelector('.ix-crx');
-      var put = function (v) {
-        if (sw.dataset.ap) { draft.accentPg = draft.accentPg || {}; if (v) draft.accentPg[sw.dataset.ap] = v; else delete draft.accentPg[sw.dataset.ap]; }
-        else if (sw.dataset.pg) { if (v) cur.pg[sw.dataset.pg][m] = v; else delete cur.pg[sw.dataset.pg][m]; }
-        else { if (v) set[sw.dataset.k] = v; else delete set[sw.dataset.k]; }
-        x.hidden = !v; preview(); if (sw.dataset.pg || sw.dataset.ap) { var d = p.querySelector('[data-seg=pgsel] [aria-pressed=true]'); if (d) { var had = d.querySelector('.ix-pgdot'), id = sw.dataset.pg || sw.dataset.ap; if (own(id) && !had) d.insertAdjacentHTML('beforeend', '<i class="ix-pgdot" aria-label="has its own colors"></i>'); else if (!own(id) && had) had.remove(); } }
-      };
-      bindHex(sw, tx, put, true);
-      x.onclick = function () { tx.value = ''; sw.value = tx.placeholder; put(''); };
-    });
-    bindAccent(p);
-    p.querySelector('#ix-cres').onclick = function () { cur[m] = {}; PG_APPS.forEach(function (a) { delete cur.pg[a[0]][m]; }); preview(); pColors(p); };
-  }
-  /* Appearance > Presets: the whole gallery on its own tab, dark or light mode, one click fills every color */
   /* (1.65.0) a preset card's picture: a small page in its colours (the bar with its pages, two boxes with text, an accent button) */
   function miniPage(c, acc) {
     return '<span class="ix-pv" style="background:' + c.bg + ';border-color:' + c.line + '"><i style="background:' + c.bar + '"><em style="background:' + c.mute + '"></em><em style="background:' + acc + '"></em><em style="background:' + c.mute + '"></em><em style="background:' + c.mute + '"></em></i>' +
@@ -987,7 +1104,6 @@
     }
     return null;
   }
-  var lastMix = { dark: null, light: null };
   /* (1.68.2) Appearance > Glass; (1.68.4) one glass for the whole site: the bar, the dock, the Home widgets and the places under Where.
      The real bar and the preview follow each move (preview); Save keeps it. */
   function pGlass(p) {
@@ -999,11 +1115,11 @@
       return '<div class="ix-tsf ix-gxf"><label for="ix-gx-' + g[0] + '">' + g[1] + '<small>' + esc(g[2]) + '</small></label><div class="ix-tsr"><input type="range" id="ix-gx-' + g[0] + '" data-g="' + g[0] + '" min="' + g[3] + '" max="' + g[4] + '" step="1" value="' + v + '"><output>' + v + g[6] + '</output></div></div>'; };
     var sw = function (id, name, help, on, off) { return '<label class="ix-tg"><span>' + name + '<small>' + esc(help) + '</small></span><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + (off ? ' disabled' : '') + '></label>'; };
     var photo = ROOT + 'web/home/starter/mountains.jpg';
-    p.innerHTML = '<div class="ix-sect">Your Glass</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.sparkle, title: 'Glass', desc: 'One glass for the whole site: the top bar or the dock, the Home widgets, and the places you pick under Where.', body:
-        sw('ix-glass2', 'Glass on the Bar', 'The top bar or the dock (not the sidebar). The Home widgets are always glass.', draft.glass) +
-        '<div class="ix-gpv" aria-hidden="true"><i class="ix-gpvb"><b></b><b></b><b></b><em></em></i>' +
+    var side = '<div class="ix-apvh"><b>Live Preview</b></div><div class="ix-gpv" aria-hidden="true"><i class="ix-gpvb"><b></b><b></b><b></b><em></em></i>' +
           '<i class="ix-gpvc">6:13</i><i class="ix-gpvw"><b>Note</b><span>Buy milk. Call the plumber on Monday.</span></i><i class="ix-gpvd"><b></b><b></b><b></b><b></b><b></b></i></div>' +
-        '<p class="ix-note">The preview follows every change. ' + (bends ? 'Liquid shows on the real glass (with Only Over Photos: on the start page).' : 'This browser shows frosted glass: Liquid, Edge Width and Colour Fringe change nothing here; Chrome and Edge show them.') + '</p>' }) +
+      '<p class="ix-note">The preview follows every change. ' + (bends ? 'Liquid shows on the real glass (with Only Over Photos: on the start page).' : 'This browser shows frosted glass: Liquid, Edge Width and Colour Fringe change nothing here; Chrome and Edge show them.') + '</p>';
+    var main = '<div class="ix-sect">Your Glass</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.sparkle, title: 'Glass', desc: 'One glass for the whole site: the top bar or the dock, the Home widgets, and the places you pick under Where.', body:
+        sw('ix-glass2', 'Glass on the Bar', 'The top bar or the dock (not the sidebar). The Home widgets are always glass.', draft.glass) }) +
       rowCard({ ic: ICON.palette, title: 'Quick Picks', desc: 'A starting point; everything below fine-tunes it. Solid is easiest to read on busy photos.', body: seg('gpick', GPICKS.map(function (k) { return [k[0], k[1]]; }), picked ? picked[0] : '') }) + '</div>' +
       '<div class="ix-sect">Details</div><div class="ix-autob ix-secb">' + rowCard({ ic: ICON.gear, title: 'Fine-Tune', desc: 'Every glass on the site follows these.', body:
         '<div class="ix-gxt"><span>Tone<small>Auto follows the theme; Light and Dark keep one look.</small></span>' + seg('gtone', [['0', 'Auto'], ['1', 'Light'], ['2', 'Dark']], String(val('tone', 0))) + '</div>' +
@@ -1015,6 +1131,7 @@
         sw('ix-gwhome', 'Home Widgets', 'Today, Countdown, Note, Calendar, Quote and the open widget.', true, true) +
         GWHERE.map(function (w) { return sw('ix-g' + w[0], w[1], w[2], val(w[0], 0) === 1); }).join('') +
         '<div class="ix-acts"><button type="button" class="ix-btn" id="ix-gxr">Reset to Default</button></div>' }) + '</div>';
+    apFrame(p, main, null, side);
     p.querySelector('.ix-gpv').style.backgroundImage = 'url("' + photo + '")';   // the start page's own mountain photo
     var setFx = function (k, v) { var o = Object.assign({}, draft.glassFx); o[k] = v; draft.glassFx = canonGfx(o); };
     var markPick = function () { var pk = GPICKS.filter(function (k) { return gLook(canonGfx(k[2])) === gLook(draft.glassFx); })[0];
@@ -1034,99 +1151,6 @@
       r.oninput = function () { setFx(g[0], +r.value); r.nextElementSibling.textContent = r.value + g[6]; markPick(); preview(); };
     });
     p.querySelector('#ix-gxr').onclick = function () { draft.glassFx = {}; preview(); pGlass(p); };
-  }
-  function pThemes(p) {
-    var cur = draft.colors = draft.colors || {};
-    ['dark', 'light', 'pg'].forEach(function (k) { if (!cur[k] || Array.isArray(cur[k])) cur[k] = {}; });
-    PG_APPS.forEach(function (a) { if (!cur.pg[a[0]] || Array.isArray(cur.pg[a[0]])) cur.pg[a[0]] = {}; });
-    var m = colorMode || (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'); colorMode = m;
-    var set = cur[m], def = COLOR_DEFAULT[m];
-    var html = presetsHtml(m, set, def);
-    p.innerHTML = '<div class="ix-row" style="gap:10px">' + seg('cmode', [['dark', 'Dark Mode'], ['light', 'Light Mode']], m) +
-      '<button type="button" class="ix-btn" id="ix-cres">Reset ' + (m === 'dark' ? 'Dark' : 'Light') + ' Mode</button></div>' + html;
-    bindSeg(p, function (k, v) { if (k === 'cmode') { colorMode = v; K.previewTheme(v); pThemes(p); } });
-    p.querySelector('#ix-pacc').onchange = function (e) { presetAccent = e.target.checked; lsSet('ix-pacc', presetAccent ? '1' : '0'); var y = p.closest('.ix-pane').scrollTop; pThemes(p); p.closest('.ix-pane').scrollTop = y; };
-    /* group chips and the search box only show and hide cards that are already drawn (no redraw, so typing keeps its place) */
-    var grid = p.querySelector('#ix-pgrid'), search = p.querySelector('#ix-psearch'), cards = [].slice.call(grid.querySelectorAll('.ix-preset')), seps = [].slice.call(grid.querySelectorAll('.ix-psep'));
-    function applyFilter() {
-      var t = search.value.trim().toLowerCase(), g = grid.dataset.grp, shown = 0;
-      cards.forEach(function (c) { var hide = t ? c.dataset.name.indexOf(t) < 0 : (g !== 'all' && c.dataset.g !== g); c.hidden = hide; if (!hide) shown++; });
-      seps.forEach(function (sp) { sp.hidden = !!t || g !== 'all'; });
-      p.querySelector('#ix-pcount').textContent = t ? shown + ' of ' + cards.length + ' match' + (shown === 1 ? 'es' : '') : (g === 'all' ? cards.length + ' presets' : shown + ' in this group');
-      p.querySelector('#ix-pnone').hidden = shown > 0;
-    }
-    search.oninput = applyFilter;
-    p.querySelectorAll('[data-pg-f]').forEach(function (b) { b.onclick = function () {
-      presetGroup = b.dataset.pgF; lsSet('ix-pgroup', presetGroup); grid.dataset.grp = presetGroup; search.value = '';
-      p.querySelectorAll('[data-pg-f]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); applyFilter();
-    }; });
-    /* Surprise Me: Another One mixes again (the loader shows for a moment), Use It fills this mode's colours and the accent like a preset
-       (Save Settings keeps them), Save to My Presets keeps the mix by its name. */
-    var showMix = function (mx) {
-      p.querySelector('#ix-surpv').innerHTML = miniPage(Object.assign({}, def, mx.c), mx.a);
-      p.querySelector('#ix-surn').textContent = mx.n;
-    };
-    if (!lastMix[m]) lastMix[m] = mixColors(m);
-    if (lastMix[m]) showMix(lastMix[m]);
-    p.querySelector('#ix-sura').onclick = function () {
-      var w = p.querySelector('#ix-surw'), bt = this; w.hidden = false; bt.disabled = true;
-      setTimeout(function () { var mx = mixColors(m); if (mx) { lastMix[m] = mx; showMix(mx); } w.hidden = true; bt.disabled = false; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450);
-    };
-    p.querySelector('#ix-suru').onclick = function () {
-      var mx = lastMix[m]; if (!mx) return;
-      cur[m] = JSON.parse(JSON.stringify(mx.c)); delete cur[m].accent; draft.accent = mx.a;
-      var y = p.closest('.ix-pane').scrollTop; preview(); pThemes(p); p.closest('.ix-pane').scrollTop = y;
-      toast('"' + mx.n + '" is on. Save Settings keeps it.');
-    };
-    p.querySelector('#ix-surs').onclick = function () {
-      var mx = lastMix[m]; if (!mx) return;
-      var mine = (S.myPresets || []).filter(function (x) { return x.n !== mx.n; }), c = JSON.parse(JSON.stringify(mx.c)); delete c.accent;
-      var item = { n: mx.n, a: mx.a, dark: JSON.parse(JSON.stringify(cur.dark || {})), light: JSON.parse(JSON.stringify(cur.light || {})) }; item[m] = c;
-      mine.push(item);
-      saveMine(mine.slice(-40)).then(function () { toast('Saved as "' + mx.n + '" in My Presets.'); }, function (e) { mpe.textContent = e.message; });
-    };
-    applyFilter();
-    p.querySelectorAll('[data-pre]').forEach(function (b) { b.onclick = function () {
-      var pr = presetList(m)[+b.dataset.pre];
-      cur[m] = JSON.parse(JSON.stringify(pr.c));
-      if (presetAccent && pr.a) draft.accent = pr.a;   // shown in Appearance too, kept with Save Settings
-      var y = p.closest('.ix-pane').scrollTop; preview(); pThemes(p); p.closest('.ix-pane').scrollTop = y;
-    }; });
-    p.querySelector('#ix-cres').onclick = function () { cur[m] = {}; PG_APPS.forEach(function (a) { delete cur.pg[a[0]][m]; }); preview(); pThemes(p); };
-    /* My Presets */
-    var mpe = p.querySelector('#ix-mpe'), keepScroll = function (fn) { var y = p.closest('.ix-pane').scrollTop; fn(); p.closest('.ix-pane').scrollTop = y; };
-    var again = function () { keepScroll(function () { pThemes(p); }); };
-    p.querySelector('#ix-mps').onclick = function () {
-      var name = p.querySelector('#ix-mpn').value.trim(); if (!name) { mpe.textContent = 'Give this look a name first.'; return; }
-      var mine = (S.myPresets || []).filter(function (x) { return x.n !== name; });
-      mine.push({ n: name, a: draft.accent || '', dark: JSON.parse(JSON.stringify(cur.dark || {})), light: JSON.parse(JSON.stringify(cur.light || {})) });
-      saveMine(mine.slice(-40)).then(function () { toast('Saved as "' + name + '".'); presetGroup = 'mine'; lsSet('ix-pgroup', 'mine'); again(); }, function (e) { mpe.textContent = e.message; });
-    };
-    p.querySelectorAll('[data-mpd]').forEach(function (b) { b.onclick = function () {
-      saveMine((S.myPresets || []).filter(function (x, i) { return i !== +b.dataset.mpd; })).then(function () { toast('Deleted.'); again(); }, function (e) { mpe.textContent = e.message; }); }; });
-    p.querySelector('#ix-mpx').onclick = function () {
-      if (!(S.myPresets || []).length) { mpe.textContent = 'You have no presets of your own to export yet.'; return; }
-      download('my-presets-' + new Date().toISOString().slice(0, 10) + '.json', 'application/json', JSON.stringify({ type: 'site-presets', version: 1, presets: S.myPresets }, null, 2)); mpe.textContent = '';
-    };
-    p.querySelector('#ix-mpf').onchange = function (e) {
-      var f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
-      if (f.size > 400000) { mpe.textContent = 'That file is too big to be a preset file.'; return; }
-      var rd = new FileReader();
-      rd.onload = function () {
-        var j; try { j = JSON.parse(String(rd.result)); } catch (x) { mpe.textContent = 'That is not a preset file (it could not be read).'; return; }
-        var list = Array.isArray(j) ? j : j && j.presets; if (!Array.isArray(list)) { mpe.textContent = 'That is not a preset file (no presets in it).'; return; }
-        var mine = (S.myPresets || []).slice(), added = 0, hex = /^#[0-9a-f]{6}$/i;
-        list.forEach(function (x) {
-          if (!x || typeof x.n !== 'string' || !x.n.trim()) return;
-          var e2 = { n: x.n.trim().slice(0, 30), a: hex.test(x.a || '') ? x.a : '', dark: {}, light: {} };
-          ['dark', 'light'].forEach(function (md) { Object.keys(x[md] || {}).forEach(function (k) { if (COLOR_KEYS.some(function (c) { return c[0] === k; }) && hex.test(x[md][k])) e2[md][k] = x[md][k]; }); });
-          mine = mine.filter(function (y) { return y.n !== e2.n; }); mine.push(e2); added++;
-        });
-        if (!added) { mpe.textContent = 'No usable presets were found in that file.'; return; }
-        saveMine(mine.slice(-40)).then(function () { toast('Imported ' + added + (added === 1 ? ' preset.' : ' presets.')); presetGroup = 'mine'; lsSet('ix-pgroup', 'mine'); again(); }, function (e3) { mpe.textContent = e3.message; });
-      };
-      rd.readAsText(f);
-    };
   }
   /* (1.86.10) the bar's part of Look as rows (Navigation Style, Tabs); pLook puts it in the page, bindBarPart wires it */
   function barPartHtml() {
@@ -1644,7 +1668,7 @@
   ];
   FEATS.forEach(function (f) { f.c = K.pageColor(f.id); });   // (1.79.3) each page wears its own color, the one on its tab in the bar
   // (1.77.3) where each page keeps its settings: buttons on the page's Features tab that open them
-  var REL = { home: [['Look', 'look'], ['Colors', 'colors'], ['Glass', 'glass']],
+  var REL = { home: [['Style', 'look'], ['Controls', 'controls'], ['Glass', 'glass']],
     links: [['Back Up Links', 'backup/overview'], ['Export Bookmarks', 'backup/export'], ['Import Bookmarks', 'backup/restore']],
     info: [['Back Up Info', 'backup/overview'], ['Lock Tabs', 'security/encryption']],
     cards: [['Back Up Cards', 'backup/overview'], ['Lock Cards', 'security/encryption']],

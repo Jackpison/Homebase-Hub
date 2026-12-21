@@ -61,7 +61,7 @@
   ];
   FEATS.forEach(function (f) { f.c = K.pageColor(f.id); });   // (1.79.3) each page wears its own color, the one on its tab in the bar
   // (1.77.3) where each page keeps its settings: buttons on the page's Features tab that open them
-  var REL = { home: [['Look', 'look'], ['Colors', 'colors'], ['Glass', 'glass']],
+  var REL = { home: [['Style', 'look'], ['Controls', 'controls'], ['Glass', 'glass']],
     links: [['Back Up Links', 'backup/overview'], ['Export Bookmarks', 'backup/export'], ['Import Bookmarks', 'backup/restore']],
     info: [['Back Up Info', 'backup/overview'], ['Lock Tabs', 'security/encryption']],
     cards: [['Back Up Cards', 'backup/overview'], ['Lock Cards', 'security/encryption']],

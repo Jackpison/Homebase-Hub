@@ -292,7 +292,7 @@ html.ix-swiping,html.ix-swiping body{overflow-x:hidden}
 #ix-dlg code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;background:var(--ix-bg);border:1px solid var(--ix-line);border-radius:6px;padding:2px 6px;color:var(--ix-tx);word-break:break-all}
 #ix-dlg .ix-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:700px){#ix-dlg{padding:0;place-items:end stretch}#ix-dlg .ix-box{border-radius:18px 18px 0 0;width:100%}#ix-dlg .ix-box.wide{height:calc(100dvh - 20px)}}
-#ix-dlg input[type=checkbox],#ix-dlg input[type=radio]{accent-color:var(--ix-accent);width:17px;height:17px;margin:0}
+#ix-dlg input[type=checkbox]:not(.ix-sw),#ix-dlg input[type=radio]{accent-color:var(--ix-accent);width:17px;height:17px;margin:0}
 #ix-dlg .ix-ver .ix-btn{height:32px;font-size:13px;margin-left:auto}
 /* messages appear at the top of the page,just under the bar,so they never cover the editing bars at the bottom */
 html[data-ix-bar][data-ix-nav="top"] .toast{top:calc(var(--ix-top-now) + 14px)!important}
@@ -1288,7 +1288,6 @@ html[data-ix-rng="4"] input[type=range]{--rth:6px}
 html[data-ix-rng="4"] input[type=range]::-webkit-slider-runnable-track{box-shadow:0 0 12px color-mix(in srgb,var(--rc) 60%,transparent)}
 html[data-ix-rng="4"] input[type=range]::-webkit-slider-thumb{background:var(--rc);box-shadow:0 0 0 4px color-mix(in srgb,var(--rc) 30%,transparent),0 0 16px var(--rc)}
 html[data-ix-rng="4"] input[type=range]::-moz-range-thumb{background:var(--rc);box-shadow:0 0 0 4px color-mix(in srgb,var(--rc) 30%,transparent),0 0 16px var(--rc)}
-.ix-uisamp{margin:10px 0 0}
 /* (1.84.9) the small live sample in the middle of a Look row: it uses the real controls, so it shows the choice at once */
 .ix-eg{display:flex;align-items:center;justify-content:center;gap:10px;flex:1 1 auto;min-width:0;pointer-events:auto}
 .ix-eg input[type=text]{width:130px;min-width:0;height:34px;padding:0 10px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);border-radius:10px;font:inherit;font-size:13px}
@@ -1305,11 +1304,7 @@ html[data-ix-rng="4"] input[type=range]::-moz-range-thumb{background:var(--rc);b
 .ix-eg-trk{width:130px;padding:4px 0}
 @keyframes ix-egd{from{transform:translateX(0)}to{transform:translateX(112px)}}
 @media (max-width:760px){.ix-eg{display:none}}
-.ix-uisamp input[type=range]{flex:1 1 120px;min-width:100px}
-.ix-uisamp{display:block}
-.ix-uir{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
-.ix-uir input[type=range]{flex:1 1 140px;min-width:110px}
-.ix-uir :is(.fbtn){height:40px;padding:0 14px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);border-radius:10px;font:inherit;font-size:14px;cursor:pointer}
+.ix-apvr .fbtn{height:34px;padding:0 12px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);border-radius:10px;font:inherit;font-size:13px;cursor:default}
 
 /* ---------- (1.84.5) Appearance > Look: Focus Ring, Switches, Fields, Corners, Spacing and Motion. 0 (no attribute) is the built-in look. ---------- */
 /* Focus Ring (data-ix-foc): 1 Thin, 2 Bold, 3 Glow, 4 Double. Shows only for the keyboard, as before. */
@@ -1348,8 +1343,8 @@ html[data-ix-cor="1"]{--ix-cr:3px;--ix-crs:2px}
 html[data-ix-cor="2"]{--ix-cr:26px;--ix-crs:14px}
 html[data-ix-cor="3"]{--ix-cr:34px;--ix-crs:22px}
 html[data-ix-cor]{--ix-win-radius:var(--ix-cr)}
-html[data-ix-cor] :is(#ix-dlg,.ix-sdlg,.sheet,#ix-nlist,.ix-nc,.wcard,.ix-uic,.ix-uisamp,.ix-eg-box,.ix-eg-rows){border-radius:var(--ix-cr)}
-html[data-ix-cor] :is(#ix-nlist .ix-nc,.ix-uic,.ix-eg-box,.ix-eg-rows){border-radius:calc(var(--ix-cr) * .6)}
+html[data-ix-cor] :is(#ix-dlg,.ix-sdlg,.sheet,#ix-nlist,.ix-nc,.wcard,.ix-apvs,.ix-apvc,.ix-eg-box,.ix-eg-rows){border-radius:var(--ix-cr)}
+html[data-ix-cor] :is(#ix-nlist .ix-nc,.ix-apvc,.ix-eg-box,.ix-eg-rows){border-radius:calc(var(--ix-cr) * .6)}
 html[data-ix-cor]:not([data-ix-fld="3"]):not([data-ix-fld="4"]) :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]){border-radius:var(--ix-crs)}
 /* Spacing (data-ix-den): 1 Compact, 2 Roomy: the rows and cards of Settings and the rows of windows */
 html[data-ix-den="1"] #ix-page .ix-tg{padding-block:7px}
@@ -1360,7 +1355,6 @@ html[data-ix-den="2"] #ix-page :is(.ix-rc-x)>.ix-tg{padding-block:19px}
 html[data-ix-den="2"] .ix-srow,html[data-ix-den="2"] .ix-rcw{margin-bottom:20px}
 /* Motion (data-ix-mot): 1 Always Reduce: what the device setting does, whatever the device says */
 html[data-ix-mot] *,html[data-ix-mot] ::before,html[data-ix-mot] ::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}
-.ix-uic textarea{flex:1 1 200px;min-width:0;height:40px;padding:9px 12px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);border-radius:10px;font:inherit;font-size:14px;resize:none}
 
 /* (1.83.3) moved here from Settings so the Widgets sheet on Home uses the same picker (:is(#ix-page,.sheet)). (1.65.3) the Accent Color picker: adapted from Uiverse.io by Cobp, "horrible-quail-18" (https://uiverse.io/Cobp/horrible-quail-18, MIT).
    Ten squares side by side; on a computer the one under the mouse (or keyboard focus) grows 1.5x and its neighbours 1.3x and 1.15x, with the
@@ -1414,19 +1408,13 @@ html[data-ix-mot] *,html[data-ix-mot] ::before,html[data-ix-mot] ::after{animati
 }
 
 /* (1.84.3) Live Preview in Buttons, Effects and Sliders: four small groups side by side (one column on a narrow window) */
-.ix-uic{padding:14px;border-radius:10px;background:color-mix(in srgb,var(--ix-tx) 4%,transparent);display:grid;gap:12px}
-.ix-uic .ix-uir{margin-top:0}
-.ix-uisep{width:1px;height:24px;background:var(--ix-line2)}
-.ix-uic input[type=text]{flex:1 1 120px;min-width:0;height:40px;padding:0 12px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);border-radius:10px;font:inherit;font-size:14px}
-.ix-uic input[type=text]:focus{outline:none;border-color:var(--ix-accent)}
-.ix-uic select.ix-sel{flex:0 1 150px;min-width:0}
+.ix-apvr input[type=text]{height:36px;padding:0 12px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);border-radius:10px;font:inherit;font-size:13px}
 
 /* (1.84.4) Page tours (Take the Tour in a page's Settings): the same card as the Home Tour, and the lit part of the page */
 .ix-tour{position:fixed;z-index:2147483005;left:50%;bottom:max(110px,calc(env(safe-area-inset-bottom) + 96px));transform:translateX(-50%);width:min(420px,calc(100% - 32px));color:#fff}
 .ix-tour .ix-st-frame{--ix-tx:#fff;--ix-mu:rgba(255,255,255,.72)}
 .ix-tour-h{margin:0 0 4px;font-size:17px}.ix-tour-p{margin:0;font-size:14px;line-height:1.5;opacity:.85}
 .ix-spot{outline:2px solid var(--ix-accent,#ffc21a)!important;outline-offset:6px;border-radius:16px;box-shadow:0 0 0 8px color-mix(in srgb,var(--ix-accent,#ffc21a) 25%,transparent)!important;transition:outline-offset .3s}
-@media (max-width:760px){.ix-uisep{display:none}}
 
 /* ---------- (1.84.14) Appearance > Look > Icons: one look for every icon tile (the bar, the Settings menu, cards and heads, row cards,
    settings windows, the tabs list, Tasks' smart lists). Each tile names its colour as --k; Color (0) is the built-in look and adds nothing.
