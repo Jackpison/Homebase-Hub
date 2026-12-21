@@ -345,18 +345,18 @@ try:
                 if _re.search(rx, f): return f
             return None
         def gear_edit():
-            pg.mouse.move(1, 1); tab_to(r'^Edit and Settings'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300); pg.keyboard.press('Enter')
-            until(lambda: pg.evaluate("!!document.querySelector('#ix-ebar:not([hidden])')"), 8000); pg.wait_for_timeout(500); return pg.evaluate(FOC)
+            pg.mouse.move(1, 1); tab_to(r'^Edit and Settings'); pg.keyboard.press('Enter'); until(lambda: not _re.match(r'^Edit and Settings', pg.evaluate(FOC) or ''), 5000); pg.keyboard.press('Enter')
+            until(lambda: pg.evaluate("!!document.querySelector('#ix-ebar:not([hidden])') && !!document.activeElement.closest('#ix-ebar')"), 8000); return pg.evaluate(FOC)
         pg.goto(s.base + '/web/info/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.box').length > 0", 20000); pg.wait_for_load_state('networkidle')
         on_bar = gear_edit()
-        bell = tab_to(r'^Alerts'); pg.keyboard.press('Enter'); pg.wait_for_selector('#ix-nlist'); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+        bell = tab_to(r'^Alerts'); pg.keyboard.press('Enter'); pg.wait_for_selector('#ix-nlist'); pg.keyboard.press('Escape'); until(lambda: pg.evaluate("!document.getElementById('ix-nlist')"), 5000)
         k_bell = [bell is not None, pg.evaluate("!document.getElementById('ix-nlist')"), pg.evaluate("document.activeElement.id")]
         tab_to(r'^Search the Whole Site'); opened = pg.evaluate("!document.getElementById('ix-sres').hidden")
         tab_to(r'^Edit and Settings'); closed = pg.evaluate("document.getElementById('ix-sres').hidden")
         box = tab_to(r'^Edit (?!This|tab|and)'); pg.keyboard.press('Enter'); wait_js(pg, "document.activeElement.tagName === 'TEXTAREA'", 5000)
-        pg.keyboard.press('Escape'); pg.wait_for_timeout(300); esc_closed = [pg.evaluate("[...document.querySelectorAll('.box .form')].every(f => f.hidden)"), pg.evaluate(FOC)]
+        pg.keyboard.press('Escape'); until(lambda: pg.evaluate("[...document.querySelectorAll('.box .form')].every(f => f.hidden)"), 5000); esc_closed = [pg.evaluate("[...document.querySelectorAll('.box .form')].every(f => f.hidden)"), pg.evaluate(FOC)]
         pg.keyboard.press('Enter'); wait_js(pg, "document.activeElement.tagName === 'TEXTAREA'", 5000); pg.keyboard.press('End'); pg.keyboard.type(' kb')
-        pg.keyboard.press('Escape'); pg.wait_for_timeout(200); kept = [pg.evaluate("[...document.querySelectorAll('.box .form')].some(f => !f.hidden)"), pg.evaluate("[...document.querySelectorAll('.box .msg')].map(m => m.textContent).join(' ')")]
+        pg.keyboard.press('Escape'); until(lambda: pg.evaluate("/Press Save/.test([...document.querySelectorAll('.box .msg')].map(m => m.textContent).join(' '))"), 5000); kept = [pg.evaluate("[...document.querySelectorAll('.box .form')].some(f => !f.hidden)"), pg.evaluate("[...document.querySelectorAll('.box .msg')].map(m => m.textContent).join(' ')")]
         tab_to(r'^Save$', 20); pg.keyboard.press('Enter'); until(lambda: pg.evaluate(FOC) == box, 8000)
         check('U38 by keyboard: Edit This Page from the gear lands on the edit bar; Escape closes the alerts back onto the bell; Tab out of the search closes its panel',
               on_bar not in ('BODY', None) and 'Import and Export' in on_bar and k_bell == [True, True, 'ix-bell'] and opened and closed, (on_bar, k_bell, opened, closed))
@@ -365,7 +365,7 @@ try:
         s.php("""$f = hub_dir('links') . '/bookmarks.php'; $d = hub_jread($f) ?: ['settings' => new stdClass, 'tabs' => []]; $d['tabs'][0]['categories'][] = ['id' => 'kbcat', 'title' => 'Keyboard', 'col' => 0, 'links' => []]; hub_write_guarded($f, $d);""")
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.tab').length", 20000); pg.wait_for_load_state('networkidle')
         gear_edit(); add = tab_to(r'^Add link$'); pg.keyboard.press('Enter'); wait_js(pg, "document.activeElement.id === 'lUrl'", 5000)
-        pg.keyboard.type('https://example.org/kb'); pg.keyboard.press('Enter'); until(lambda: pg.evaluate("!document.getElementById('linkDlg').open"), 5000); pg.wait_for_timeout(1200)
+        pg.keyboard.type('https://example.org/kb'); pg.keyboard.press('Enter'); until(lambda: pg.evaluate("!document.getElementById('linkDlg').open"), 5000); until(lambda: pg.evaluate(FOC) == 'Add link', 8000)
         k_link = [add, pg.evaluate(FOC), pg.evaluate("[...document.querySelectorAll('.links li a')].some(a => a.href === 'https://example.org/kb')")]
         s.php("""$f = hub_dir('links') . '/bookmarks.php'; $d = hub_jread($f); foreach ($d['tabs'] as &$t) $t['categories'] = array_values(array_filter($t['categories'], fn($c) => $c['id'] !== 'kbcat')); hub_write_guarded($f, $d);""")
         check('U40 Links by keyboard: Add link, type the address, Enter: the link is added and you are back on Add link (it fell to the page before)', k_link == ['Add link', 'Add link', True], k_link)
