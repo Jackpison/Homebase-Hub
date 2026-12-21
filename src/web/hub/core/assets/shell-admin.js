@@ -386,6 +386,17 @@
   }
   function preview() { K.previewWith(draft); }
   /* Shrinks a picked image to a small PNG so the logo stays light. */
+  /* (1.86.19) One short reason when an upload or save fails, by what the server answered (issue #28: "fails with a long error message").
+     The server's own message comes first; a page a host's firewall or limit sends back instead has no message, so the status says why. */
+  function saveFail(j, what) {
+    if (j && j.error) return j.error;
+    var st = j && j._status;
+    return st === 413 ? 'The image is larger than this host accepts. ' + what :
+      st === 403 || st === 406 ? 'Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it. ' + what :
+      st === 503 ? 'The site could not take it just now. ' + what :   // also what the shell hands back when the host's firewall answered (it says so itself)
+      st >= 500 ? 'The server had an error. Settings > Health lists it. ' + what :
+      st ? 'The server answered ' + st + '. ' + what : "Can't reach the server. " + what;
+  }
   function smallImage(file, px, cb) {
     var r = new FileReader();
     r.onload = function () {
@@ -396,7 +407,7 @@
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         cb(c.toDataURL('image/png'));
       };
-      img.onerror = function () { toast("That image can't be read."); };
+      img.onerror = function () { toast("That image can't be read. Pick a PNG, JPG, WebP or GIF.", true); };
       img.src = r.result;
     };
     r.readAsDataURL(file);
@@ -511,7 +522,7 @@
       var f = e.target.files[0]; if (!f) return;
       smallImage(f, 192, function (data) {
         api('logo', { data: data }).then(function (j) {
-          if (!j.ok) { toast(j.error || ('Could not save the logo. The server answered ' + (j._status || 'nothing') + (j._status === 413 ? ' (the image is too big for this host).' : '. Ask your host to check that web/hub/media can be written to.')), true); return; }
+          if (!j.ok) { toast(saveFail(j, 'The logo was not changed.'), true); return; }
           S.logo = draft.logo = j.state.logo; remember(S); redraw(); applyFavicon(); subPane('general'); toast('Logo updated.');
         }, function () { toast("Can't reach the server. The logo was not changed.", true); });
       });

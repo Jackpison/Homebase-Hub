@@ -198,6 +198,19 @@ try:
         check('U17kd Escape inside the open search panel closes it and puts you back in the search box', k3 == [True, 'ix-q'], k3)
         dup = pg.evaluate("(() => { const n = {}; document.querySelectorAll('[id]').forEach(e => { n[e.id] = (n[e.id] || 0) + 1; }); return Object.keys(n).filter(k => n[k] > 1); })()")
         check('U17ke no two elements on the Settings page share an id (the Settings search and the site search both used ix-sres)', not dup, dup)
+        # (1.86.19, issue #28) a logo upload the host refuses says why in one short line: a firewall (403) or a size limit (413) sends a page, not a message
+        PNG = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'+'1f15c4890000000d49444154789c6360f80f0000010101'+'00189dd1f10000000049454e44ae426082')
+        said = {}
+        for st in (406, 413):
+            pg.goto(s.base + '/web/settings/#general'); wait_js(pg, "!!document.getElementById('ix-lf2')", 20000)
+            pg.route('**/api.php?action=logo', (lambda code: lambda r: r.fulfill(status=code, content_type='text/html', body='<html><body><h1>Not Acceptable</h1>' + 'x' * 400 + '</body></html>'))(st))
+            pg.evaluate("(() => { const t = document.getElementById('ix-toast'); if (t) t.remove(); })()")
+            pg.set_input_files('#ix-lf2', {'name': 'logo.png', 'mimeType': 'image/png', 'buffer': PNG})
+            until(lambda: pg.evaluate("!!document.querySelector('#ix-toast') && /logo was not changed/.test(document.querySelector('#ix-toast').textContent)"), 8000)
+            said[st] = pg.evaluate("(document.querySelector('#ix-toast') || {}).textContent || ''")
+            pg.unroute('**/api.php?action=logo')
+        check('U17kf a refused logo upload says why in one short line (406: the host blocked it; 413: larger than the host accepts)',
+              'Your host blocked it' in said.get(406, '') and 'larger than this host accepts' in said.get(413, '') and all(len(v) < 260 and 'Not Acceptable' not in v for v in said.values()), said)
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.querySelector('[data-hub-main]') && !!window.HUB", 20000); pg.mouse.move(2, 2)
         pg.evaluate("document.querySelector('[data-hub-main]').click()"); wait_js(pg, "!!document.querySelector('dialog.ix-pset[open] .ix-grp')", 15000)
         pg.keyboard.press('Escape')
