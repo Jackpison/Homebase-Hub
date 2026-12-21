@@ -22,17 +22,31 @@
   }
   /* (1.70.0) Overview > Start Here: under Guided Setup, Install on Your Phone and Keyboard Shortcuts (they were in General; they are help, not settings) */
   function helpCards(p) {
-    // (1.86.12) rows, like the rest of Settings (the ids stay: links point at them)
-    p.innerHTML = rowCard({ id: 'ix-install', ic: ICON.down, title: 'Install on Your Phone', desc: 'Opens like an app, with its own icon.', body:
-      '<details class="ix-how"><summary>How to Install</summary><div class="ix-steps"><h4>iPhone or iPad</h4><p>In Safari, tap Share, then Add to Home Screen.</p>' +
-      '<h4>Android</h4><p>In Chrome, open the menu (the three dots), then Install App or Add to Home Screen.</p>' +
-      '<h4>Computer</h4><p>In Chrome or Edge, click the install icon at the right end of the address bar, or open the menu and choose Install.</p></div></details>' +
-      '<button type="button" class="ix-btn pri" id="ix-inst" hidden>' + svg(ICON.down) + 'Install</button>' }) +
-      rowCard({ id: 'ix-keyh', cls: 'ix-kbonly', ic: ICON.keyboard, title: 'Keyboard Shortcuts', desc: 'Search, go to a page and edit from the keyboard. Press <kbd>?</kbd> on any page to see them all.',
-        act: '<button type="button" class="ix-btn" id="ix-keysb">' + svg(ICON.keyboard) + 'View Shortcuts</button>' }) +
+    // (1.87.0) five small tiles on Features (the ids stay: links and tests point at them)
+    var tipsOff = K.tips.isOff(), hintsOn = K.hints.isOn();
+    p.innerHTML = '<div class="ix-htiles">' +
+      htile({ id: 'ix-tiph', c: '#f59e0b', ic: ICON.bell, title: 'First-Use Tips', desc: tipsOff ? 'Off. Turn them on and they show again, one at a time, as you visit each page.' : 'A short note next to a feature the first time you see it, one per visit.',
+        act: '<button type="button" class="ix-btn" id="ix-tipall">' + (tipsOff ? 'Turn Tips On' : 'Show All Again') + '</button>' + (tipsOff ? '' : '<button type="button" class="ix-linkbtn" id="ix-tipoff">Turn Off</button>') }) +
+      htile({ id: 'ix-hinth', c: '#8b5cf6', cls: 'ix-kbonly', ic: ICON.info, title: 'Hover Hints', top: '<input type="checkbox" class="ix-sw" id="ix-hintonoff"' + (hintsOn ? ' checked' : '') + ' aria-label="Hover Hints">',
+        desc: 'A short sentence when you point at a setting or a button and wait a moment.',
+        act: '<select class="ix-sel" id="ix-hintdelay" aria-label="How fast hints appear"' + (hintsOn ? '' : ' disabled') + '><option value="fast">Fast</option><option value="normal">Normal</option><option value="slow">Slow</option></select>' }) +
+      htile({ id: 'ix-keyh', c: '#64748b', cls: 'ix-kbonly', ic: ICON.keyboard, title: 'Keyboard Shortcuts', desc: 'Search, go to a page and edit from the keyboard. Press <kbd>?</kbd> on any page.',
+        act: '<button type="button" class="ix-btn" id="ix-keysb">View Shortcuts</button>' }) +
+      htile({ id: 'ix-install', c: '#22c55e', ic: ICON.down, title: 'Install on Your Phone', desc: 'Opens like an app, with its own icon.',
+        act: '<button type="button" class="ix-btn pri" id="ix-inst" hidden>' + svg(ICON.down) + 'Install</button>' +
+          '<details class="ix-how"><summary>How to Install</summary><div class="ix-steps"><h4>iPhone or iPad</h4><p>In Safari, tap Share, then Add to Home Screen.</p>' +
+          '<h4>Android</h4><p>In Chrome, open the menu (the three dots), then Install App or Add to Home Screen.</p>' +
+          '<h4>Computer</h4><p>In Chrome or Edge, click the install icon at the right end of the address bar, or open the menu and choose Install.</p></div></details>' }) +
       // (1.72.0) Offline Reading: one switch for this device (the copy stays in this browser only)
-      rowCard({ id: 'ix-offh', ic: ICON.box, title: 'Offline Reading', desc: 'Open Home, Links, Info, Cards and Tasks without a connection, read-only. Only on this device; Log Out deletes the copy, and locked tabs stay locked.', body:
-      '<label class="ix-tg"><span>On This Device<small id="ix-offst">' + (OFFL().can() ? 'Off' : 'Needs a secure (https) connection.') + '</small></span><input type="checkbox" id="ix-offsw"' + (OFFL().on() ? ' checked' : '') + (OFFL().can() ? '' : ' disabled') + '></label>' });
+      htile({ id: 'ix-offh', c: '#0ea5e9', ic: ICON.box, title: 'Offline Reading', top: '<input type="checkbox" class="ix-sw" id="ix-offsw"' + (OFFL().on() ? ' checked' : '') + (OFFL().can() ? '' : ' disabled') + ' aria-label="Offline Reading on this device">',
+        desc: 'Home, Links, Info, Cards and Tasks without a connection, read-only, on this device. Log Out deletes the copy.',
+        act: '<small id="ix-offst">' + (OFFL().can() ? 'Off' : 'Needs a secure (https) connection.') + '</small>' }) + '</div>';
+    var redo = function () { helpCards(p); };
+    p.querySelector('#ix-tipall').onclick = function () { K.tips.reset(); toast(tipsOff ? 'Tips are on.' : 'The tips will show again, one at a time.'); redo(); };
+    if (p.querySelector('#ix-tipoff')) p.querySelector('#ix-tipoff').onclick = function () { K.tips.setOff(true); toast('Tips are off.'); redo(); };
+    p.querySelector('#ix-hintonoff').onchange = function (e) { K.hints.setOn(e.target.checked); toast(e.target.checked ? 'Hints are on.' : 'Hints are off.'); p.querySelector('#ix-hintdelay').disabled = !e.target.checked; };
+    var sel = p.querySelector('#ix-hintdelay'); sel.value = K.hints.delay();
+    sel.onchange = function () { K.hints.setDelay(sel.value); toast('Hints appear ' + sel.value.toLowerCase() + '.'); };
     p.querySelector('#ix-keysb').onclick = function () { window.HUB.showKeys(); };
     var offSt = function () {
       var st = p.querySelector('#ix-offst'); if (!st || !OFFL().can()) return;

@@ -289,14 +289,14 @@ try:
         check('S14b the glass on/off switch is on the Glass tab (Glass on the Bar)', ok)
         ok = at('#features', "!!document.querySelector('#ix-pc .ix-help #ix-inst') && !!document.querySelector('#ix-pc .ix-help #ix-keysb')")
         check('S14e Features ends with Install on Your Phone and Keyboard Shortcuts (1.77.2)', ok)
-        ok = at('#features', "document.querySelectorAll('#ix-pc .ix-rc [data-ft]').length >= 7")
-        opn = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-rc a.ix-btn')].map(a => a.getAttribute('href').replace(/^.*web\\//, ''))")
-        check('S14f every Features row has an Open link to its page (1.77.3)', ok and opn == ['home/', 'links/', 'info/', 'cards/', 'tasks/', 'files/', 'tools/'], opn)
-        pg.click('#ix-pc [data-ft="files"]'); pg.wait_for_selector('#ix-pc .ix-frel [data-rel]')
-        rel = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-frel [data-rel]')].map(b => b.dataset.rel)")
-        pg.click('#ix-pc .ix-frel [data-rel="security/encryption"]')
+        ok = at('#features', "document.querySelectorAll('#ix-pc .ix-fcard').length === 8")
+        opn = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-fcard a.ix-btn')].map(a => a.getAttribute('href').replace(/^.*web\\//, ''))")
+        check('S14f every page card on Features has an Open link to its page (1.77.3; cards since 1.87.0)', ok and opn == ['home/', 'links/', 'info/', 'cards/', 'tasks/', 'files/', 'tools/'], opn)
+        pg.click('#ix-pc [data-ftm="files"]'); pg.wait_for_selector('#ix-fm-files .ix-frel [data-rel]')
+        rel = pg.evaluate("[...document.querySelectorAll('#ix-fm-files .ix-frel [data-rel]')].map(b => b.dataset.rel)")
+        pg.click('#ix-fm-files .ix-frel [data-rel="security/encryption"]')
         wait_js(pg, h2 + " === 'Security'", 8000)
-        check('S14g a feature page lists its related settings and a button opens them (Files: Encryption in Security)', rel == ['security/encryption', 'backup/overview'] and pg.evaluate(h2) == 'Security' and until(lambda: pg.evaluate("document.getElementById('ix-sp-data').getBoundingClientRect().top < innerHeight"), 8000), (rel, pg.evaluate(h2)))   # (1.86.0) at Lock Private Data
+        check('S14g What It Does lists a page\'s related settings and a button opens them (Files: Encryption in Security)', rel == ['security/encryption', 'backup/overview'] and pg.evaluate(h2) == 'Security' and until(lambda: pg.evaluate("document.getElementById('ix-sp-data').getBoundingClientRect().top < innerHeight"), 8000), (rel, pg.evaluate(h2)))   # (1.86.0) at Lock Private Data
         ok = at('#check', "!!document.querySelector('#ix-pc .ix-scbox .ix-checks') && !!document.querySelector('#ix-pc #ix-fnb') && !!document.querySelector('#ix-pc .ix-fls .ix-chgs, #ix-pc .ix-fls .ix-status')")
         check('S14d Health > Server Check ends with Files That Do Not Belong', ok)
         # (1.79.0) Health > Cleanup: earlier versions beyond the newest three can be cleaned with a held button; the page's own data stays

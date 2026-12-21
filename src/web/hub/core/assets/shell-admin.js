@@ -63,8 +63,8 @@
     ['health', 'Health', ICON.pulse, 'Version, speed, errors and a check of your server.', [['health', 'Overview'], ['check', 'Server Check'], ['cleanup', 'Cleanup']], 'System Setting'],
     // (1.77.1) Updates has two tabs: Update and Changelog (one list of every version; the old Notes moved to Features)
     ['updates', 'Updates', ICON.upload, 'Update from GitHub or a zip, go back, and what changed in each version.', [['updates', 'Update'], ['changelog', 'Changelog']], 'System Setting'],
-    // (1.76.0) Features: what the site does, page by page, with the settings of each part (Files' work right there)
-    ['features', 'Features', ICON.grid, 'What the site offers, page by page.', [['features', 'All'], ['ft-home', 'Home'], ['ft-links', 'Links'], ['ft-info', 'Info'], ['ft-cards', 'Cards'], ['ft-tasks', 'Tasks'], ['ft-files', 'Files'], ['ft-tools', 'Tools']], 'System Setting']];
+    // (1.76.0) Features: what the site does, page by page; (1.87.0) one page of cards, with each page's on/off switch
+    ['features', 'Features', ICON.grid, 'What each page does, which ones are on, and help with the site.', null, 'System Setting']];
   /* (1.66.0) the left panel in the "System tiles" look: a solid colour tile with a white icon for each section (icons from Lucide,
      lucide.dev, ISC licence: see web/hub/docs/THIRD-PARTY.md). [colour, the icon's SVG inside] */
   var SEC_TILE = {
@@ -238,6 +238,7 @@
     if (id === 'system') id = 'updates';   // the System section of 1.48 is Updates, Health and Changelog again
     if (id === 'pages' || id === 'nav') id = 'bar';   // Pages (1.48.5) and the Bar tab (1.78.0): Appearance > Bar and Tabs since 1.87.0
     if (id === 'colors' || id === 'themes') { apJump = id; id = 'look'; }   // (1.87.0) Colors and Presets are part of Style
+    if (/^ft-/.test(id)) { ftJump = id.slice(3); id = 'features'; }   // (1.87.0) the page tabs of Features are cards on one page now
     if (id === 'domains') id = 'health';   // Domains and Uptime was removed in 1.78.0
     if (id === 'setup') id = 'general';   // Start Here was removed in 1.78.0
     // (1.70.0) the moves: Updates > Files is part of Health > Server Check; Telegram > Backups is part of Backup & Restore
@@ -326,7 +327,7 @@
   function mountPane(sub) {
     var draw = PANE_FN.get(sub); if (typeof draw !== 'function') { sub = 'general'; draw = PANE_FN.get(sub); }   // only a pane of ours runs, whatever the address says
     var pc = $('#ix-pc'); if (tabObs) { tabObs.disconnect(); tabObs = null; }
-    var box = BOXIFY[sub] || /^ft-/.test(sub);
+    var box = BOXIFY[sub];
     if (TABBED[sub] || box) { tabObs = new MutationObserver(function () { if (TABBED[sub]) tabify(pc, sub); if (box) boxify(pc); }); tabObs.observe(pc, { childList: true }); }
     draw(pc); if (TABBED[sub]) tabify(pc, sub); if (box) boxify(pc);
   }
@@ -429,17 +430,31 @@
   }
   /* (1.70.0) Overview > Start Here: under Guided Setup, Install on Your Phone and Keyboard Shortcuts (they were in General; they are help, not settings) */
   function helpCards(p) {
-    // (1.86.12) rows, like the rest of Settings (the ids stay: links point at them)
-    p.innerHTML = rowCard({ id: 'ix-install', ic: ICON.down, title: 'Install on Your Phone', desc: 'Opens like an app, with its own icon.', body:
-      '<details class="ix-how"><summary>How to Install</summary><div class="ix-steps"><h4>iPhone or iPad</h4><p>In Safari, tap Share, then Add to Home Screen.</p>' +
-      '<h4>Android</h4><p>In Chrome, open the menu (the three dots), then Install App or Add to Home Screen.</p>' +
-      '<h4>Computer</h4><p>In Chrome or Edge, click the install icon at the right end of the address bar, or open the menu and choose Install.</p></div></details>' +
-      '<button type="button" class="ix-btn pri" id="ix-inst" hidden>' + svg(ICON.down) + 'Install</button>' }) +
-      rowCard({ id: 'ix-keyh', cls: 'ix-kbonly', ic: ICON.keyboard, title: 'Keyboard Shortcuts', desc: 'Search, go to a page and edit from the keyboard. Press <kbd>?</kbd> on any page to see them all.',
-        act: '<button type="button" class="ix-btn" id="ix-keysb">' + svg(ICON.keyboard) + 'View Shortcuts</button>' }) +
+    // (1.87.0) five small tiles on Features (the ids stay: links and tests point at them)
+    var tipsOff = K.tips.isOff(), hintsOn = K.hints.isOn();
+    p.innerHTML = '<div class="ix-htiles">' +
+      htile({ id: 'ix-tiph', c: '#f59e0b', ic: ICON.bell, title: 'First-Use Tips', desc: tipsOff ? 'Off. Turn them on and they show again, one at a time, as you visit each page.' : 'A short note next to a feature the first time you see it, one per visit.',
+        act: '<button type="button" class="ix-btn" id="ix-tipall">' + (tipsOff ? 'Turn Tips On' : 'Show All Again') + '</button>' + (tipsOff ? '' : '<button type="button" class="ix-linkbtn" id="ix-tipoff">Turn Off</button>') }) +
+      htile({ id: 'ix-hinth', c: '#8b5cf6', cls: 'ix-kbonly', ic: ICON.info, title: 'Hover Hints', top: '<input type="checkbox" class="ix-sw" id="ix-hintonoff"' + (hintsOn ? ' checked' : '') + ' aria-label="Hover Hints">',
+        desc: 'A short sentence when you point at a setting or a button and wait a moment.',
+        act: '<select class="ix-sel" id="ix-hintdelay" aria-label="How fast hints appear"' + (hintsOn ? '' : ' disabled') + '><option value="fast">Fast</option><option value="normal">Normal</option><option value="slow">Slow</option></select>' }) +
+      htile({ id: 'ix-keyh', c: '#64748b', cls: 'ix-kbonly', ic: ICON.keyboard, title: 'Keyboard Shortcuts', desc: 'Search, go to a page and edit from the keyboard. Press <kbd>?</kbd> on any page.',
+        act: '<button type="button" class="ix-btn" id="ix-keysb">View Shortcuts</button>' }) +
+      htile({ id: 'ix-install', c: '#22c55e', ic: ICON.down, title: 'Install on Your Phone', desc: 'Opens like an app, with its own icon.',
+        act: '<button type="button" class="ix-btn pri" id="ix-inst" hidden>' + svg(ICON.down) + 'Install</button>' +
+          '<details class="ix-how"><summary>How to Install</summary><div class="ix-steps"><h4>iPhone or iPad</h4><p>In Safari, tap Share, then Add to Home Screen.</p>' +
+          '<h4>Android</h4><p>In Chrome, open the menu (the three dots), then Install App or Add to Home Screen.</p>' +
+          '<h4>Computer</h4><p>In Chrome or Edge, click the install icon at the right end of the address bar, or open the menu and choose Install.</p></div></details>' }) +
       // (1.72.0) Offline Reading: one switch for this device (the copy stays in this browser only)
-      rowCard({ id: 'ix-offh', ic: ICON.box, title: 'Offline Reading', desc: 'Open Home, Links, Info, Cards and Tasks without a connection, read-only. Only on this device; Log Out deletes the copy, and locked tabs stay locked.', body:
-      '<label class="ix-tg"><span>On This Device<small id="ix-offst">' + (OFFL().can() ? 'Off' : 'Needs a secure (https) connection.') + '</small></span><input type="checkbox" id="ix-offsw"' + (OFFL().on() ? ' checked' : '') + (OFFL().can() ? '' : ' disabled') + '></label>' });
+      htile({ id: 'ix-offh', c: '#0ea5e9', ic: ICON.box, title: 'Offline Reading', top: '<input type="checkbox" class="ix-sw" id="ix-offsw"' + (OFFL().on() ? ' checked' : '') + (OFFL().can() ? '' : ' disabled') + ' aria-label="Offline Reading on this device">',
+        desc: 'Home, Links, Info, Cards and Tasks without a connection, read-only, on this device. Log Out deletes the copy.',
+        act: '<small id="ix-offst">' + (OFFL().can() ? 'Off' : 'Needs a secure (https) connection.') + '</small>' }) + '</div>';
+    var redo = function () { helpCards(p); };
+    p.querySelector('#ix-tipall').onclick = function () { K.tips.reset(); toast(tipsOff ? 'Tips are on.' : 'The tips will show again, one at a time.'); redo(); };
+    if (p.querySelector('#ix-tipoff')) p.querySelector('#ix-tipoff').onclick = function () { K.tips.setOff(true); toast('Tips are off.'); redo(); };
+    p.querySelector('#ix-hintonoff').onchange = function (e) { K.hints.setOn(e.target.checked); toast(e.target.checked ? 'Hints are on.' : 'Hints are off.'); p.querySelector('#ix-hintdelay').disabled = !e.target.checked; };
+    var sel = p.querySelector('#ix-hintdelay'); sel.value = K.hints.delay();
+    sel.onchange = function () { K.hints.setDelay(sel.value); toast('Hints appear ' + sel.value.toLowerCase() + '.'); };
     p.querySelector('#ix-keysb').onclick = function () { window.HUB.showKeys(); };
     var offSt = function () {
       var st = p.querySelector('#ix-offst'); if (!st || !OFFL().can()) return;
@@ -1454,12 +1469,11 @@
   /* ---------- Changelog: web/hub/docs/CHANGELOG.md, read through the API (the docs folder is closed to browsers) ---------- */
   var CL = null;             // the parsed file (kept while Settings is open)
   function mdInline(src) {                // everything is escaped first; only code, bold, italic and web links are turned back into markup
-    return String(src).split(/(`[^`]+`)/).map(function (part) {
-      if (part.charAt(0) === '`' && part.length > 2 && part.charAt(part.length - 1) === '`') return '<code>' + esc(part.slice(1, -1)) + '</code>';
-      var t = esc(part);
-      t = t.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s][^*]*)\*(?![\w*])/g, '$1<i>$2</i>');
-      return t.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-    }).join('');
+    // (1.87.0) code is set aside first, so bold around a code word works too ("**Never delete `site-data`.**")
+    var codes = [], t = esc(String(src).replace(/\u0000/g, '').replace(/`([^`]+)`/g, function (m, c) { codes.push(c); return '\u0000' + (codes.length - 1) + '\u0000'; }));
+    t = t.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s][^*]*)\*(?![\w*])/g, '$1<i>$2</i>');
+    t = t.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    return t.replace(/\u0000(\d+)\u0000/g, function (m, n) { return '<code>' + esc(codes[+n]) + '</code>'; });
   }
   function mdBlocks(md) {
     var L = String(md).replace(/\r/g, '').split('\n'), out = [], i = 0, stack = [];
@@ -1667,7 +1681,7 @@
         ["Saved presets", "Keep a signature, a watermark, a QR style, image sizes or your business details on your server, while logged in. They are in your backups too."]] }
   ];
   FEATS.forEach(function (f) { f.c = K.pageColor(f.id); });   // (1.79.3) each page wears its own color, the one on its tab in the bar
-  // (1.77.3) where each page keeps its settings: buttons on the page's Features tab that open them
+  // (1.77.3) where each page keeps its settings: buttons under What It Does that open them
   var REL = { home: [['Style', 'look'], ['Controls', 'controls'], ['Glass', 'glass']],
     links: [['Back Up Links', 'backup/overview'], ['Export Bookmarks', 'backup/export'], ['Import Bookmarks', 'backup/restore']],
     info: [['Back Up Info', 'backup/overview'], ['Lock Tabs', 'security/encryption']],
@@ -1676,18 +1690,18 @@
     files: [['Encryption', 'security/encryption'], ['Back Up Files', 'backup/overview']],
     tools: [] };
   FEATS.forEach(function (f) { f.rel = REL[f.id] || []; });
-  FEATS.forEach(function (f) { PANES['ft-' + f.id] = function (p) { pFeature(p, f); }; PANE_FN.set('ft-' + f.id, PANES['ft-' + f.id]); });   // (the tabs themselves are listed in SECTIONS)
+  /* (1.87.0) Telegram has a card too: it is the other part that can be turned off */
+  var TG = { id: 'telegram', name: 'Telegram', c: SEC_TILE.telegram[0], ic: ICON.send, go: 'telegram',
+    lead: 'Reminders, login alerts and backups, sent to your phone by your own bot. Answer a reminder right from the message.',
+    hl: [['Reminders with buttons', 'A task that is due arrives as a message with Done, Skip and Snooze.'],
+      ['Login alerts and approval', 'Hear about every login, and approve a new one with a tap.'],
+      ['Backups to Telegram', 'A copy of your site sent to the chat on a schedule.'],
+      ['Instant Replies', 'Ask the bot for today\'s tasks, add one, or search Links, without opening the site.']],
+    rel: [['Telegram Setup', 'telegram/setup'], ['Telegram Messages', 'telegram/messages'], ['Instant Replies', 'telegram/instant-replies']] };
   /* (1.79.0) Turn Off What You Don't Use: a switch for each page that can go. Off is for real: the page and what it runs stop, and Telegram's settings hide. Your data stays. */
   var OFFS = [['telegram', 'Telegram', 'The bot, reminders, Telegram backups and login approval stop. The Telegram settings hide.'], ['tasks', 'Tasks', 'The page and its reminders stop.'], ['cards', 'Cards', 'The page stops.'],
     ['files', 'Files', 'The page and its share links stop.'], ['tools', 'Tools', 'The page stops.']];
   function applyOff() { var off = S.off || [], b = PAGE && PAGE.querySelector('[data-sec=telegram]'); if (b) b.hidden = off.indexOf('telegram') >= 0; }
-  function offCard() {
-    var off = S.off || [];
-    return rowCard({ ic: ICON.gear, title: 'Turn Off What You Do Not Use', desc: 'Off is for real, not only hidden: the page stops answering and what it runs in the background stops. Your data stays, and turning it on again brings everything back.',
-      body: '<div class="ix-offl">' + OFFS.map(function (o) {
-        return '<label class="ix-tg"><span>' + o[1] + '<small>' + o[2] + '</small></span><input type="checkbox" data-off="' + o[0] + '"' + (off.indexOf(o[0]) < 0 ? ' checked' : '') + ' aria-label="' + o[1] + ' is on"></label>';
-      }).join('') + '</div><p class="ix-err" id="ix-offe"></p>' });
-  }
   /* (1.86.17) one save at a time: two switches flipped quickly sent two saves that could land in either order, so the older list
      won and a page came back on. Each save now waits for the one before, sends the switches as they are when it goes out,
      and only the last reply redraws the page (an earlier one would flip back a switch that was changed after it). */
@@ -1704,69 +1718,64 @@
           if (!j.ok) { c.checked = !c.checked; er.textContent = j.error || 'Could not save.'; return; }
           if (my !== offN) return;
           S.off = j.state.off || []; remember(S); applyOff(); redraw();
+          if (p.isConnected) { var y = window.scrollY; pFeatures(p); window.scrollTo(0, y); var sw = p.querySelector('[data-off="' + c.dataset.off + '"]'); if (sw) sw.focus({ preventScroll: true }); }   // (1.87.0) the card says Off and drops Open
           toast((c.checked ? '' : 'Turned off: ') + (OFFS.filter(function (o) { return o[0] === c.dataset.off; })[0] || [0, ''])[1] + (c.checked ? ' is on again.' : '.'));
         }, function () { c.checked = !c.checked; er.textContent = "Can't reach the server. Nothing was changed."; });
         offQ = offQ.then(null, function () {});
       };
     });
   }
-  function pFeatures(p) {
-    /* (1.84.12) three plain parts under the switches: the pages, then help and tips, then notes to read */
-    p.innerHTML = offCard() + '<div class="ix-sect">Pages</div><div class="ix-rcl">' + FEATS.map(function (f) {
-      return rowCard({ ic: f.ic, color: f.c, title: esc(f.name) + (f.hl.some(function (h) { return h[2]; }) ? ' <span class="ix-cl-tag">New</span>' : ''), desc: esc(f.lead),
-        act: '<a class="ix-btn" href="' + K.ROOT + f.url + '">Open</a><button type="button" class="ix-btn" data-ft="' + f.id + '">See More</button>' });
-    }).join('') + '</div>';
-    p.querySelectorAll('[data-ft]').forEach(function (b) { b.onclick = function () { subPane('ft-' + b.dataset.ft); }; });
-    bindOff(p);
-    // (1.82.1) the first-use tips: bring them all back, or turn them off
-    p.insertAdjacentHTML('beforeend', '<div class="ix-sect">Help and Tips</div>');
-    var hw = document.createElement('div'); hw.className = 'ix-rcl'; p.appendChild(hw);   // (1.86.2) Help and Tips is one box of rows
-    var tp = document.createElement('div');
-    var tipRow = function () {
-      var off = K.tips.isOff();
-      tp.innerHTML = rowCard({ ic: ICON.bell, title: 'First-Use Tips', desc: off ? 'Tips are off. Turn them on and they show again, one at a time, as you visit each page.' : 'A short note next to a feature the first time you see it, one per visit. Open a page below and press Show Tips to see its notes again.',
-        act: '<button type="button" class="ix-btn" id="ix-tipall">' + (off ? 'Turn Tips On' : 'Show All Tips Again') + '</button>' + (off ? '' : '<button type="button" class="ix-btn" id="ix-tipoff">Turn Tips Off</button>') });
-      var a = tp.querySelector('#ix-tipall'), o = tp.querySelector('#ix-tipoff');
-      a.onclick = function () { K.tips.reset(); toast(off ? 'Tips are on.' : 'The tips will show again, one at a time.'); tipRow(); };
-      if (o) o.onclick = function () { K.tips.setOff(true); toast('Tips are off.'); tipRow(); };
-    };
-    tipRow(); hw.appendChild(tp);
-    // (1.82.5) hover hints: a short sentence with a pointer when you point at a setting or a button; on or off, and how fast
-    var hp = document.createElement('div');
-    var hintRow = function () {
-      var on = K.hints.isOn(), d = K.hints.delay();
-      hp.innerHTML = rowCard({ ic: ICON.info, title: 'Hover Hints', desc: on ? 'A short sentence appears when you point at a setting or a button and wait a moment. Computers only.' : 'Hints are off. Turn them on to see a short sentence when you point at a setting or a button.',
-        act: '<button type="button" class="ix-btn" id="ix-hintonoff">' + (on ? 'Turn Hints Off' : 'Turn Hints On') + '</button>' +
-          (on ? '<select class="ix-btn" id="ix-hintdelay" aria-label="How fast hints appear"><option value="fast">Fast</option><option value="normal">Normal</option><option value="slow">Slow</option></select>' : '') });
-      hp.querySelector('#ix-hintonoff').onclick = function () { K.hints.setOn(!on); toast(on ? 'Hints are off.' : 'Hints are on.'); hintRow(); };
-      var sel = hp.querySelector('#ix-hintdelay');
-      if (sel) { sel.value = d; sel.onchange = function () { K.hints.setDelay(sel.value); toast('Hints appear ' + sel.value.toLowerCase() + '.'); }; }
-    };
-    hintRow(); hw.appendChild(hp);
-    // (1.77.2) Install on Your Phone, Keyboard Shortcuts and Offline Reading moved here from Start Here: they are help about the site, not setup
-    var hb = document.createElement('div'); hb.className = 'ix-help'; hw.appendChild(hb); helpCards(hb);
-    // (1.77.2) the notes that used to be a tab of What's New (how updating works and a few things worth knowing), as the same row cards
-    var nb = document.createElement('div'); p.appendChild(nb);
-    clLoad().then(function (cl) {
-      if (!cl.notes.length) return;
-      nb.innerHTML = '<div class="ix-sect">Read More</div><div class="ix-rcl">' + cl.notes.map(function (x, i) {
-        return rowCard({ ic: ICON.file, title: esc(x.title), act: '<button type="button" class="ix-btn" data-note="' + i + '" aria-expanded="false">Read</button>', body: '<div class="ix-md">' + mdBlocks(x.body) + '</div>', hide: true });
-      }).join('') + '</div>';
-      nb.querySelectorAll('[data-note]').forEach(function (b) { b.onclick = function () {
-        var x = b.closest('.ix-rc').querySelector('.ix-rc-x'), open = x.hidden; x.hidden = !open; b.textContent = open ? 'Hide' : 'Read'; b.setAttribute('aria-expanded', open ? 'true' : 'false'); }; });
-    }).catch(function () {});
+  /* (1.87.0) Features is one page: a card for each page and for Telegram, with its switch on the card and What It Does opening under it;
+     then the help as five small tiles; then one line of notes to read. The old #ft-home and the like open the page with that card open. */
+  var ftOpen = '', ftJump = '';
+  function ftCard(f) {
+    var off = S.off || [], o = OFFS.filter(function (x) { return x[0] === f.id; })[0], isOff = !!o && off.indexOf(f.id) >= 0, open = ftOpen === f.id;
+    var isNew = f.hl.some(function (h) { return h[2]; });
+    return '<div class="ix-fcard' + (isOff ? ' off' : '') + (open ? ' open' : '') + '" id="ix-ft-' + f.id + '" style="--fc:' + f.c + '">' +
+      '<div class="ix-fch"><span class="ix-tile-i ix-fci" aria-hidden="true">' + svg(f.ic) + '</span><b>' + esc(f.name) + (isNew ? ' <span class="ix-cl-tag">New</span>' : '') + '</b>' +
+        (o ? '<input type="checkbox" class="ix-sw" data-off="' + f.id + '"' + (isOff ? '' : ' checked') + ' aria-label="' + esc(f.name) + ' is on" title="Off: ' + esc(o[2]) + '">' : '<span class="ix-pill">Always On</span>') + '</div>' +
+      '<p>' + (isOff ? '<b>Off.</b> ' + esc(o[2]) + ' Your data stays.' : esc(f.lead)) + '</p>' +
+      '<div class="ix-fca">' + (isOff ? '' : (f.go ? '<button type="button" class="ix-btn" data-fgo="' + f.go + '">Open</button>' : '<a class="ix-btn" href="' + K.ROOT + f.url + '">Open</a>')) +
+        '<button type="button" class="ix-btn ix-fmb" data-ftm="' + f.id + '" aria-expanded="' + open + '" aria-controls="ix-fm-' + f.id + '">What It Does' + svg('M6 9l6 6 6-6') + '</button></div>' +
+      '<div class="ix-fmore" id="ix-fm-' + f.id + '"' + (open ? '' : ' hidden') + '>' +
+        '<div class="ix-fhl">' + f.hl.map(function (h, i) { return '<div class="ix-fhl-c"><span class="ix-fhl-n">' + (i + 1) + '</span><div><b>' + esc(h[0]) + (h[2] ? ' <span class="ix-cl-tag">New</span>' : '') + '</b><p>' + esc(h[1]) + '</p></div></div>'; }).join('') + '</div>' +
+        (f.rel.length || K.tips.has(f.id) ? '<div class="ix-frel"><span>Related Settings</span>' + f.rel.map(function (r) { return '<button type="button" class="ix-btn" data-rel="' + r[1] + '">' + esc(r[0]) + '</button>'; }).join('') +
+          (K.tips.has(f.id) ? '<button type="button" class="ix-btn" data-tips="' + f.id + '">Show Tips</button>' : '') + '</div>' : '') +
+      '</div></div>';
   }
-  function pFeature(p, f) {
-    p.innerHTML = '<div class="ix-fhero" style="--fc:' + f.c + '"><span class="ix-fhero-i" style="background:' + f.c + '">' + svg(f.ic) + '</span><div class="ix-fhero-t"><div class="ix-fhero-h">' + esc(f.name) + '</div><p>' + esc(f.lead) + '</p></div>' +
-      (K.tips.has(f.id) ? '<button type="button" class="ix-btn" data-tips="' + f.id + '">Show Tips</button>' : '') + '<a class="ix-btn pri" href="' + K.ROOT + f.url + '">Open ' + esc(f.name) + '</a></div>' +
-      '<div class="ix-fhl">' + f.hl.map(function (h, i) { return '<div class="ix-fhl-c" style="--fc:' + f.c + '"><span class="ix-fhl-n">' + (i + 1) + '</span><div><b>' + esc(h[0]) + (h[2] ? ' <span class="ix-cl-tag">New</span>' : '') + '</b><p>' + esc(h[1]) + '</p></div></div>'; }).join('') + '</div>';
-    var tb = p.querySelector('[data-tips]'); if (tb) tb.onclick = function () { K.tips.reset(f.id); location.href = K.ROOT + f.url; };   // (1.82.1) the page's tips show again when it opens
-    if (f.rel.length) {
-      var rb = document.createElement('div'); rb.className = 'ix-frel ix-autob ix-secb';   // (1.86.12) one row, like the rest of Settings
-      rb.innerHTML = rowCard({ ic: ICON.gear, title: 'Related Settings', desc: 'Where ' + esc(f.name) + ' keeps its settings.', act: f.rel.map(function (r) { return '<button type="button" class="ix-btn" data-rel="' + r[1] + '">' + esc(r[0]) + '</button>'; }).join('') });
-      p.appendChild(rb);
-      rb.querySelectorAll('[data-rel]').forEach(function (b) { b.onclick = function () { go(b.dataset.rel); }; });
-    }
+  function htile(o) {
+    return '<div class="ix-htile' + (o.cls ? ' ' + o.cls : '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + '><div class="ix-hth"><span class="ix-tile-i" style="--sc:' + o.c + '" aria-hidden="true">' + svg(o.ic) + '</span><b>' + o.title + '</b>' + (o.top || '') + '</div>' +
+      '<p>' + o.desc + '</p><div class="ix-hta">' + (o.act || '') + '</div></div>';
+  }
+  function pFeatures(p) {
+    var jump = ftJump; ftJump = ''; if (jump) ftOpen = jump;
+    p.innerHTML = '<div class="ix-sect">Pages</div><p class="ix-note ix-fnote">A switch turns a page off for real, not only hidden: it stops answering and its background work stops. Your data stays.</p>' +
+      '<div class="ix-fgrid">' + FEATS.concat([TG]).map(ftCard).join('') + '</div><p class="ix-err" id="ix-offe"></p>' +
+      '<div class="ix-sect">Help and Tips</div><div class="ix-help"></div><p class="ix-note ix-fread" hidden></p>';
+    bindOff(p);
+    p.querySelectorAll('[data-ftm]').forEach(function (b) { b.onclick = function () {
+      var id = b.dataset.ftm, c = b.closest('.ix-fcard'), m = c.querySelector('.ix-fmore'), open = m.hidden;
+      p.querySelectorAll('.ix-fcard.open').forEach(function (x) { if (x !== c) { x.classList.remove('open'); x.querySelector('.ix-fmore').hidden = true; x.querySelector('[data-ftm]').setAttribute('aria-expanded', 'false'); } });
+      m.hidden = !open; c.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open)); ftOpen = open ? id : '';
+      if (open) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }; });
+    p.querySelectorAll('.ix-fmore').forEach(function (m) { m.onkeydown = function (e) { if (e.key === 'Escape') { e.stopPropagation(); var b = m.closest('.ix-fcard').querySelector('[data-ftm]'); b.click(); b.focus(); } }; });
+    p.querySelectorAll('[data-fgo]').forEach(function (b) { b.onclick = function () { go(b.dataset.fgo); }; });
+    p.querySelectorAll('[data-rel]').forEach(function (b) { b.onclick = function () { go(b.dataset.rel); }; });
+    p.querySelectorAll('[data-tips]').forEach(function (b) { b.onclick = function () { var f = FEATS.filter(function (x) { return x.id === b.dataset.tips; })[0]; K.tips.reset(f.id); location.href = K.ROOT + f.url; }; });   // (1.82.1) the page's tips show again when it opens
+    if (jump) { var jc = p.querySelector('#ix-ft-' + jump); if (jc) setTimeout(function () { jc.scrollIntoView({ block: 'start' }); }, 30); }
+    helpCards(p.querySelector('.ix-help'));
+    // (1.77.2) the notes that used to be a tab of What's New (how updating works and a few things worth knowing): one line of links, each opens in a window
+    var nb = p.querySelector('.ix-fread');
+    clLoad().then(function (cl) {
+      if (!cl.notes.length || !nb.isConnected) return;
+      nb.innerHTML = '<span>Read more:</span>' + cl.notes.map(function (x, i) { return '<button type="button" class="ix-linkbtn" data-note="' + i + '">' + esc(x.title) + '</button>'; }).join('');
+      nb.hidden = false;
+      nb.querySelectorAll('[data-note]').forEach(function (b) { b.onclick = function () {
+        var x = cl.notes[+b.dataset.note];
+        openDlg('<h2>' + esc(x.title) + '</h2><div class="ix-md">' + mdBlocks(x.body) + '</div><div class="ix-row" style="justify-content:flex-end"><button type="button" class="ix-btn pri" data-ix="close">Done</button></div>');
+      }; });
+    }).catch(function () {});
   }
   /* ---------- Updates ---------- */
   function rnd16() { var a = new Uint8Array(8); crypto.getRandomValues(a); return [].map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
