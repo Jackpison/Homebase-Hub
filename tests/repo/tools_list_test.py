@@ -15,8 +15,8 @@ ids = [t['id'] for t in data['tools']]; cats = [c['id'] for c in data['categorie
 icons = set(re.findall(r'^\s*([a-z0-9]+):', open(os.path.join(SRC, 'icons.js'), encoding='utf-8').read(), re.M))
 check('T1 every tool has its file tools/<id>.js, and every file is a tool', set(ids) == {f[:-3] for f in os.listdir(os.path.join(SRC, 'tools')) if f.endswith('.js')}, sorted(set(ids) ^ {f[:-3] for f in os.listdir(os.path.join(SRC, 'tools'))}))
 check('T2 ids are unique, lower-case words with dashes', len(ids) == len(set(ids)) and all(re.match(r'^[a-z0-9]+(-[a-z0-9]+)*$', i) for i in ids))
-bad = [t['id'] for t in data['tools'] if t['cat'] not in cats or t['icon'] not in icons or not t.get('name') or not t.get('desc')]
-check('T3 every tool names a known section and icon, with a name and a description', not bad and all(c['icon'] in icons for c in data['categories']), bad)
+bad = [t['id'] for t in data['tools'] if t['cat'] not in cats or t['icon'] not in icons or not t.get('name') or not t.get('desc') or not 3 < len(t.get('short') or '') <= 34]
+check('T3 every tool names a known section and icon, with a name, a description and a short line (34 letters at most)', not bad and all(c['icon'] in icons for c in data['categories']), bad)
 css = open(os.path.join(SRC, 'styles.css'), encoding='utf-8').read()
 check('T4 every section has its colour (dark and light) and its page accent', all(css.count('--c-%s:' % c) == 2 and '.c-%s{' % c in css and '.view[data-cat=%s]' % c in css for c in cats), [c for c in cats if css.count('--c-%s:' % c) != 2])
 tt = open(os.path.join(ROOT, 'tests', 'browser', 'tools_test.py'), encoding='utf-8').read()

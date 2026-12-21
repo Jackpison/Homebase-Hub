@@ -74,9 +74,16 @@
     else if ('serviceWorker' in navigator && navigator.serviceWorker.controller && /api\.php\?action=sw$/.test(navigator.serviceWorker.controller.scriptURL)) offline.stop();   // switched off in another tab
   }
 
+  /* (1.87.3) The one "this page is private" screen, for a visitor on Cards, Tasks or Files (each page had its own copy, and Files its own look). */
+  function privateScreen(title, why) {
+    document.body.innerHTML = '<div id="ix-private"><div class="ix-ico"><svg viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h1></h1><p>This page is private. Log in to see it.</p><button type="button">Log In</button></div>';
+    document.querySelector('#ix-private h1').textContent = title;
+    document.querySelector('#ix-private button').onclick = function () { login(why).then(function () { location.reload(); }, function () {}); };
+    refresh();
+  }
   window.HUB = {
     app: APP, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, undo: function (msg, run, ms) { toast(msg, false, false, { label: 'Undo', run: run, ms: ms }); }, theme: themeNow, setTheme: setTheme,
-    isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, fetch: hubFetch, esc: esc, isHex: isHex, failWhy: failWhy,   // (1.86.20) one reason for a failed upload or save, on every page
+    isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, privateScreen: privateScreen, fetch: hubFetch, esc: esc, isHex: isHex, failWhy: failWhy,   // (1.86.20) one reason for a failed upload or save, on every page
     bufB64u: bufB64u, b64uBuf: b64uBuf, bookmarksHtml: bookmarksHtml,   // (1.61.0) for the passkey screens of Settings
     api: api,   // (1.60) the core API with the security token, for pages without their own (Tools' presets)
     stepper: stepper,   // (1.69.0) a flow of a few steps (Links import, Files share, the Home tour)

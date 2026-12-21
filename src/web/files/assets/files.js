@@ -35,7 +35,7 @@ const ICONS = {
   pdf: "M6 3h9l4 4v14H6zM14 3v5h5M9 14h6M9 17h4",
   text: "M6 3h9l4 4v14H6zM14 3v5h5M9 12h6M9 15h6M9 18h4",
   zip: "M6 3h9l4 4v14H6zM14 3v5h5M11 8h2M11 11h2M11 14h2M10 17h4v3h-4z",
-  more: "M12 6h.01M12 12h.01M12 18h.01",
+  more: "M6 12h.01M12 12h.01M18 12h.01",
   down: "M12 4v12M7 11l5 5 5-5M5 20h14",
   share: "M18 8a3 3 0 1 0-3-3M6 15a3 3 0 1 0 0 .01M18 22a3 3 0 1 0 0-.01M8.6 13.5l6.8 4M15.4 6.5l-6.8 4",
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
@@ -404,15 +404,16 @@ function drawList() {
   if (noPass) { lock.hidden = false; lock.append(h("p", {}, h("b", { text: "Files are locked with your encryption passphrase. " }), "Set one first, in Settings, Security, Encryption."), h("button", { type: "button", class: "btn pri", text: "Open Encryption Settings", onclick: () => window.HUB ? HUB.settings("security/encryption") : location.href = "../settings/#security/encryption" })); }
   else if (!unlocked && D.items.length) { lock.hidden = false; lock.append(h("p", {}, h("b", { text: "Your files are locked. " }), "Type your encryption passphrase to see their names and open them."), h("button", { type: "button", class: "btn pri", text: "Unlock", onclick: () => { ensureKey(); } })); }
   else lock.hidden = true;
-  /* rows */
-  const list = shown(), box = $("list"), grid = D.settings.view === "grid";
+  /* rows (1.88.0): Quick Access, then the folders as tiles, then the files; the Trash is one plain list */
+  const list = shown(), box = $("list"), grid = D.settings.view === "grid", parts = tab !== "trash";
+  const fo = parts ? list.filter(x => x.t === "d") : [], fi = parts ? list.filter(x => x.t !== "d") : list, qk = quickOf();
   box.className = "list" + (grid ? " grid" : ""); box.replaceChildren();
-  if (list.length && !grid) box.append(h("div", { class: "lh" }, h("span", {}, h("input", { type: "checkbox", class: "ck", id: "lhck", "aria-label": "Select all", onchange: toggleAll })), h("span", { "aria-hidden": "true", text: "Name" }), h("span", { "aria-hidden": "true", text: "Size" }), h("span", { "aria-hidden": "true", text: "Star" }), h("span", { "aria-hidden": "true", text: "Last Modified" }), h("span", { "aria-hidden": "true", text: "Access" }), h("span")));
-  /* (1.80.1) the grid has a Folders part and a Files part, each with its count; the header says how many of each are here */
-  const nF = list.filter(x => x.t === "d").length, nFi = list.length - nF, sect = grid && tab === "files" && !q && nF && nFi;
-  let lastT = "";
-  for (const i of list) { if (sect && i.t !== lastT) { lastT = i.t; box.append(h("div", { class: "gh", text: (i.t === "d" ? "Folders · " + nF : "Files · " + nFi) })); } box.append(row(i)); }
-  const cnt = $("cnt"); cnt.textContent = list.length && (tab === "files" || q) ? nF + (nF === 1 ? " folder" : " folders") + " · " + nFi + (nFi === 1 ? " file" : " files") : "";
+  const head = (t, n, kid) => h("div", { class: "gh" }, h("h2", { text: t }), kid, n ? h("span", { class: "gn num", text: String(n) }) : null);
+  if (qk.length) box.append(head("Quick Access", 0), h("div", { class: "qk" }, qk.map(quick)));
+  if (fo.length) box.append(head("Folders", fo.length, fi.length ? null : SELA), h("div", { class: "fgrid" }, fo.map(row)));
+  if (fi.length) box.append(...(parts ? [head("Files", fi.length, SELA)] : []), h("div", { class: grid ? "fgal" : "flist" }, fi.map(row)));
+  if (!parts || !list.length) $("crumbs").after(SELA);
+  const root = tab === "files" && !q && !cwd; $("crumbs").classList.toggle("atroot", root);   // the menu already says My Files
   const none = $("none"); none.hidden = list.length > 0;
   none.classList.toggle("zone", !list.length && !q && (tab === "files" || !tab));   // (1.75.0) an empty folder is a drop zone
   if (!list.length) {
@@ -538,10 +539,12 @@ function pins() {
   if (!fs.length) return;
   box.append(h("b", { text: "Pinned" }), ...fs.map(f => h("button", { type: "button", "data-pin": f.id, "aria-pressed": String(tab === "files" && cwd === f.id), title: pathOf(f.id).map(nameOf).join(" / "), onclick: () => { tab = "files"; cwd = f.id; q = ""; $("q").value = ""; sel.clear(); render(); } }, svg("folder", "i"), h("span", { text: nameOf(f) }))));
 }
-/** (1.80.0) the filter chips under the path bar */
+/** (1.80.0) the filter chips; (1.88.0) the funnel beside Sort opens them, and a search or a filter keeps them open. Closing them clears the filters */
+let chipsOn = false;
 function chips() {
   const box = $("chips"); box.replaceChildren();
-  const on = tab === "files" || tab === "recent" || tab === "starred" || tab === "shared"; box.hidden = !on || !D.items.length || !unlocked; if (box.hidden) return;
+  const on = tab === "files" || tab === "recent" || tab === "starred" || tab === "shared"; const can = on && !!D.items.length && unlocked, b = $("fbtn"), set = !!(kindF || sizeF || dateF);
+  box.hidden = !can || !(chipsOn || set || q); b.hidden = !can; b.setAttribute("aria-expanded", String(!box.hidden)); b.classList.toggle("on", set); if (box.hidden) return;
   const chip = (v, t) => h("button", { type: "button", class: "chip", "data-k": v, "aria-pressed": String(kindF === v), text: t, onclick: () => { kindF = v; render(); } });
   const list = (id, label, cur1, opts, set) => { const s1 = h("select", { class: "sel chs", id, "aria-label": label, onchange: e => { set(e.target.value); render(); } }, opts.map(o => h("option", { value: o[0], text: o[1], selected: o[0] === cur1 }))); return s1; };
   box.append(chip("", "All"), chip("image", "Pictures"), chip("doc", "Documents"), chip("video", "Videos"), chip("audio", "Audio"),
@@ -564,30 +567,29 @@ const shareFlags = i => { const l = D.shares.filter(x => x.id === i.id); return 
 /** (1.80.1) a folder with a colour label is painted in that colour */
 const lbCls = i => i.t === "d" && (meta(i) || {}).lb ? " lb-" + (meta(i) || {}).lb : "";
 function row(i) {
-  const isD = i.t === "d", name = nameOf(i), sz = sizeOf(i), at = dateOf(i);
+  const isD = i.t === "d", tile = isD && tab !== "trash", name = nameOf(i), sz = sizeOf(i), at = dateOf(i);
   const where = q && i.p ? pathOf(i.p).map(nameOf).join(" / ") : "";
   const left = tab === "trash" ? Math.max(0, Math.ceil((i.del + D.settings.trashDays * 86400 - Date.now() / 1000) / 86400)) : 0;
-  const sub = tab === "trash" ? "Removed for good in " + left + (left === 1 ? " day" : " days") : (isD ? "Folder · " + fmt(bytesOf(i)) : fmt(sz)) + " · " + when(at) + (where ? " · in " + where : "");
+  const sub = tab === "trash" ? "Removed for good in " + left + (left === 1 ? " day" : " days") : (isD ? "Folder · " + fmt(bytesOf(i)) : fmt(sz)) + " · " + dayOf(at) + (where ? " · in " + where : "");
   const ck = h("input", { type: "checkbox", class: "ck", "aria-label": "Pick " + name, checked: sel.has(i.id), onchange: e => { anchor = cur = i.id; e.target.checked ? sel.add(i.id) : sel.delete(i.id); row.sync(); } });
   const open = h("button", { type: "button", class: "nm", title: name, onclick: ev => { cur = i.id; if (ev.shiftKey && anchor) return range(i.id); if (ev.ctrlKey || ev.metaKey) { anchor = i.id; sel.has(i.id) ? sel.delete(i.id) : sel.add(i.id); return row.sync(); } anchor = i.id; if (i.t === "d" || tab === "trash") return openItem(i); pick1(i.id); } },
-    // (1.87.0) a list row wears a solid tile in its type's colour (the Icons choice in Settings changes it); the grid keeps its picture cards
-    D.settings.view === "grid" ? h("span", { class: "ico " + icoOf(i) + lbCls(i) + (i.t === "d" ? "" : " fc") }, icoBody(i, "m")) : h("span", { class: "ico ix-ic " + icoOf(i) + lbCls(i) }, svg(icoName(i))), h("span", { class: "t" }, name, (meta(i) || {}).st ? h("span", { class: "stm", "aria-label": "Starred", text: "★" }) : null, OFFSET.has(i.id) ? h("span", { class: "stm offm", title: "Kept on this device", "aria-label": "Kept on this device", text: "⬇" }) : null, (meta(i) || {}).lb && i.t !== "d" ? h("span", { class: "lbd lb-" + (meta(i) || {}).lb, role: "img", "aria-label": "Label: " + (meta(i) || {}).lb }) : null, (meta(i) || {}).nt ? h("span", { class: "ntm", title: (meta(i) || {}).nt, role: "img", "aria-label": "Has a note", text: "✎" }) : null, where && tab === "files" ? h("small", { text: "in " + where }) : null));
+    // (1.87.0) a list row and a folder wear a solid tile in their type's colour (the Icons choice in Settings changes it); files in the grid keep their picture cards
+    D.settings.view === "grid" && !isD ? h("span", { class: "ico " + icoOf(i) + " fc" }, icoBody(i, "m")) : h("span", { class: "ico ix-ic " + icoOf(i) + lbCls(i) }, svg(icoName(i))), h("span", { class: "t" }, name, (meta(i) || {}).st ? h("span", { class: "stm" + (popId === i.id ? " pop" : ""), "aria-label": "Starred", text: "★" }) : null, OFFSET.has(i.id) ? h("span", { class: "stm offm", title: "Kept on this device", "aria-label": "Kept on this device", text: "⬇" }) : null, (meta(i) || {}).lb && i.t !== "d" ? h("span", { class: "lbd lb-" + (meta(i) || {}).lb, role: "img", "aria-label": "Label: " + (meta(i) || {}).lb }) : null, (meta(i) || {}).nt ? h("span", { class: "ntm", title: (meta(i) || {}).nt, role: "img", "aria-label": "Has a note", text: "✎" }) : null, where && tab === "files" ? h("small", { text: "in " + where }) : null, tile ? h("small", { class: "num", text: (n => n + (n === 1 ? " file" : " files"))(filesIn(i.id)), title: fmt(bytesOf(i)) }) : null));
   const more = h("button", { type: "button", class: "ib more", "aria-label": "More for " + name, "aria-haspopup": "menu", onclick: e => menu(e.currentTarget, i) }, svg("more"));
   const shared = D.shares.some(x => x.id === i.id);
-  const quick = tab === "trash" ? null : h("span", { class: "qa" },
+  const quick = tab === "trash" || isD ? null : h("span", { class: "qa" },
+    h("button", { type: "button", class: "ib qb", "aria-label": ((meta(i) || {}).st ? "Unstar " : "Star ") + name, title: "Star", "aria-pressed": String(!!(meta(i) || {}).st), onclick: e => { e.stopPropagation(); star(i); } }, svg("star")),
     i.t === "f" && D.settings.shares ? h("button", { type: "button", class: "qb", "aria-label": "Share " + name, onclick: e => { e.stopPropagation(); shareBox(i); } }, "Share") : null,
     h("button", { type: "button", class: "ib qb", "aria-label": "Download " + name, title: "Download", onclick: e => { e.stopPropagation(); download([i.id]); } }, svg("down")),
     h("button", { type: "button", class: "ib qb", "aria-label": "Rename " + name, title: "Rename", onclick: e => { e.stopPropagation(); rename(i); } }, svg("edit")),
     h("button", { type: "button", class: "ib qb", "aria-label": "Move " + name + " to Trash", title: "Move to Trash", onclick: e => { e.stopPropagation(); trash([i.id]); } }, svg("trash")));
-  const el = h("div", { class: "row" + (sel.has(i.id) ? " sel" : "") + (cur === i.id ? " cur" : ""), "data-id": i.id, draggable: tab === "trash" ? null : "true", ondblclick: () => { if (i.t === "f") openItem(i); }, oncontextmenu: e => { e.preventDefault(); e.stopPropagation(); cur = i.id; if (!sel.has(i.id)) { sel.clear(); sel.add(i.id); row.sync(); } menu(more, i, { x: e.clientX, y: e.clientY }); } },
-    ck, open, h("span", { class: "cell sz num", text: fmt(isD ? bytesOf(i) : sz) }),
-    h("span", { class: "cell starc" }, i.t === "f" && tab !== "trash" ? h("button", { type: "button", class: "ib" + (popId === i.id ? " pop" : ""), "aria-label": ((meta(i) || {}).st ? "Unstar " : "Star ") + name, title: "Star", "aria-pressed": String(!!(meta(i) || {}).st), onclick: e => { e.stopPropagation(); star(i); } }, svg("star")) : null),
-    h("span", { class: "cell dt", text: tab === "trash" ? left + (left === 1 ? " day left" : " days left") : stamp(at) }),
-    h("span", { class: "cell vis" + (shared ? " on" : ""), text: tab === "trash" ? "" : shared ? "Anyone with the link" + shareFlags(i) : "Only you" }), quick, more, h("span", { class: "cell meta", text: sub }));
-  if (D.settings.view === "grid") { const ic = open.querySelector(".ico"); if (ic) queueMicrotask(() => thumbWatch(ic, i)); }
+  const el = h("div", { class: "row" + (tile ? " fo" : "") + (sel.has(i.id) ? " sel" : "") + (cur === i.id ? " cur" : ""), "data-id": i.id, draggable: tab === "trash" ? null : "true", ondblclick: () => { if (i.t === "f") openItem(i); }, oncontextmenu: e => { e.preventDefault(); e.stopPropagation(); cur = i.id; if (!sel.has(i.id)) { sel.clear(); sel.add(i.id); row.sync(); } menu(more, i, { x: e.clientX, y: e.clientY }); } },
+    ck, open, h("span", { class: "cell vis" + (shared ? " on" : ""), title: shared ? "Anyone with the link" + shareFlags(i) : "", text: shared && tab !== "trash" ? "Shared" : "" }),
+    h("span", { class: "cell sz num", text: fmt(isD ? bytesOf(i) : sz) }), h("span", { class: "cell dt", title: stamp(at), text: tab === "trash" ? left + (left === 1 ? " day left" : " days left") : dayOf(at) }), quick, more, h("span", { class: "cell meta", text: sub }));
+  if (D.settings.view === "grid" && !isD) { const ic = open.querySelector(".ico"); if (ic) queueMicrotask(() => thumbWatch(ic, i)); }
   return el;
 }
-row.sync = () => { for (const r of $("list").querySelectorAll(".row")) { r.classList.toggle("sel", sel.has(r.dataset.id)); r.classList.toggle("cur", r.dataset.id === cur); const c = r.querySelector(".ck"); if (c) c.checked = sel.has(r.dataset.id); } bulk(); details(); };
+row.sync = () => { for (const c of $("list").querySelectorAll(".qc")) c.classList.toggle("sel", sel.has(c.dataset.q)); for (const r of $("list").querySelectorAll(".row")) { r.classList.toggle("sel", sel.has(r.dataset.id)); r.classList.toggle("cur", r.dataset.id === cur); const c = r.querySelector(".ck"); if (c) c.checked = sel.has(r.dataset.id); } bulk(); details(); };
 /** (1.80.0) Shift-click: everything from the row you clicked last to this one */
 function range(id) {
   const ids = shown().map(x => x.id), a = ids.indexOf(anchor), b = ids.indexOf(id); if (a < 0 || b < 0) return;
@@ -598,12 +600,35 @@ function range(id) {
 let keepDet = false;
 function pick1(id) { if (sel.size === 1 && sel.has(id)) { sel.clear(); keepDet = true; } else { sel.clear(); sel.add(id); } row.sync(); }
 
+/** (1.88.0) the storage card: how much is used, one bar split by type, and what each type takes */
 function usage() {
-  const u = $("usage"), max = D.max;
-  u.replaceChildren();
-  const used = D.usage;
-  u.append(h("span", { class: "num", text: fmt(used) + (max ? " of " + fmt(max) : "") + " used" }));
-  if (max) { const p = Math.min(100, used / max * 100); u.append(h("span", { class: "bar", role: "img", "aria-label": Math.round(p) + " percent used" }, h("i", { class: p > 90 ? "hot" : "", style: "width:" + p + "%" }))); }
+  const u = $("usage"), max = D.max, used = D.usage, by = {}, all = max || used || 1;
+  if (unlocked) for (const f of live()) if (f.t === "f") { const b = bucketOf(f), k = b === "image" || b === "video" || b === "doc" ? b : "other"; by[k] = (by[k] || 0) + (sizeOf(f) || 0); }
+  const known = (by.image || 0) + (by.video || 0) + (by.doc || 0), kinds = [["image", "Pictures", by.image || 0], ["video", "Videos", by.video || 0], ["doc", "Documents", by.doc || 0], ["other", "Other", Math.max(0, used - known)]];
+  u.replaceChildren(h("b", { class: "num", text: fmt(used) + (max ? " of " + fmt(max) : " used") }),
+    h("span", { class: "stack" + (max && used / max > 0.9 ? " hot" : ""), role: "img", "aria-label": max ? Math.round(used / max * 100) + " percent used" : "Share of the room by type" }, kinds.filter(k => k[2]).map(k => h("i", { class: "b-" + k[0], style: "width:" + Math.min(100, k[2] / all * 100) + "%" }))),
+    unlocked && used ? h("span", { class: "ulg" }, kinds.map(k => h("span", {}, h("i", { class: "b-" + k[0] }), k[1], h("em", { class: "num", text: fmt(k[2]) })))) : "");
+}
+
+/** (1.88.0) how many files a folder holds, the ones in its folders included */
+function filesIn(id) { let n = 0; for (const k of kidsOf(id)) n += k.t === "d" ? filesIn(k.id) : 1; return n; }
+/** (1.88.0) "Today", "Yesterday", "12 Dec"; the whole date and time are in the title */
+const dayOf = ms => {
+  const d = new Date(ms), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((day(new Date()) - day(d)) / 86400000);
+  return n === 0 ? "Today" : n === 1 ? "Yesterday" : d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()] + (d.getFullYear() === new Date().getFullYear() ? "" : " " + d.getFullYear());
+};
+/** (1.88.0) Quick Access on the first page: starred files, then the newest, four in all. Left out while you search or filter, and when there are too few files to need it */
+function quickOf() {
+  if (tab !== "files" || cwd || q || kindF || sizeF || dateF || !unlocked) return [];
+  const fs = live().filter(i => i.t === "f"); if (fs.length < 5) return [];
+  const st = i => (meta(i) || {}).st ? 1 : 0;
+  return fs.sort((a, b) => st(b) - st(a) || dateOf(b) - dateOf(a)).slice(0, 4);
+}
+function quick(i) {
+  const name = nameOf(i), pic = h("span", { class: "qp " + icoOf(i) }, svg(icoName(i)));
+  queueMicrotask(() => thumbWatch(pic, i));
+  return h("button", { type: "button", class: "qc" + (sel.has(i.id) ? " sel" : ""), "data-q": i.id, title: name, onclick: () => { cur = i.id; pick1(i.id); }, ondblclick: () => openItem(i) },
+    pic, (meta(i) || {}).st ? h("span", { class: "qs", "aria-label": "Starred", text: "★" }) : null, h("span", { class: "qn", text: name }), h("small", { text: dayOf(dateOf(i)) }));
 }
 
 /* ---------- the details panel (right side) ---------- */
@@ -623,28 +648,24 @@ function details(now) {
   det.hidden = false; fa.classList.add("hasdet");
   const isD = i.t === "d", name = nameOf(i), m = meta(i) || {};
   const where = pathOf(i.p || "").map(nameOf).join(" / ");
-  const acts = h("div", { class: "acts" },
-    isD ? h("button", { type: "button", class: "btn pri", onclick: () => openItem(i) }, svg("folder", "i"), "Open") : (previewable(i) ? h("button", { type: "button", class: "btn pri", onclick: () => openItem(i) }, svg("file", "i"), "Preview") : null),
-    h("button", { type: "button", class: "btn", onclick: () => download([i.id]) }, svg("down", "i"), "Download"),
-    h("button", { type: "button", class: "btn star", "aria-pressed": String(!!m.st), onclick: () => star(i) }, m.st ? "★ Starred" : "☆ Star"));
-  const shares = D.shares.filter(x => x.id === i.id).length;
+  const shares = D.shares.filter(x => x.id === i.id).length, canShare = !isD && D.settings.shares, line = (t, v) => h("div", {}, h("dt", { text: t }), h("dd", { text: v }));
+  const btn = (icon, text, cls, run) => h("button", { type: "button", class: "btn" + cls, onclick: run }, svg(icon, "i"), text);
+  const pv = h(isD || !previewable(i) ? "div" : "button", { class: "pv " + icoOf(i) + lbCls(i) + (isD ? "" : " fc"), type: isD || !previewable(i) ? null : "button", "aria-label": isD || !previewable(i) ? null : "Preview " + name, title: isD || !previewable(i) ? null : "Preview", onclick: isD || !previewable(i) ? null : () => openItem(i) }, icoBody(i, "l"));
+  queueMicrotask(() => thumbWatch(pv, i));
+  /* (1.88.0) the name on top with Star and Close, the picture (it opens the preview), what there is to know, then the two things people do */
   det.replaceChildren(...[
-    h("div", { class: "dh" }, h("b", { text: "Details" }), h("button", { type: "button", class: "ib", "aria-label": "Close details", onclick: () => { sel.clear(); row.sync(); } }, svg("x"))),
-    (() => { const pv = h("div", { class: "pv " + icoOf(i) + lbCls(i) + (i.t === "d" ? "" : " fc") }, icoBody(i, "l")); queueMicrotask(() => thumbWatch(pv, i)); return pv; })(),
-    h("h3", { text: name }), acts,
-    m.nt ? h("p", { class: "dnote", text: m.nt }) : null,
-    h("div", { class: "locknote" }, svg("lock"), "Locked in your browser. The server can't read it."),
-    h("dl", {}, h("dt", { text: "Type" }), h("dd", { text: isD ? "Folder" : (KIND[kindOf(name)] || (/\.([A-Za-z0-9]{1,8})$/.exec(name) || [, "File"])[1].toUpperCase() + " file") }),
-      h("dt", { text: "Size" }), h("dd", { text: fmt(bytesOf(i)) }),
-      h("dt", { text: "Modified" }), h("dd", { text: when(dateOf(i)) }), h("dt", { text: "Location" }), h("dd", { text: "My Files" + (where ? " / " + where : "") })),
-    !isD && D.settings.shares ? h("div", { class: "shb" }, h("b", { text: "Share Link" }), h("small", { text: shares ? shares + " active. Anyone with a link opens this file." : "None yet. Anyone with a link can open this file." }), h("button", { type: "button", class: "btn", onclick: () => shareBox(i) }, shares ? "Manage Links" : "Make a Link")) : null].filter(Boolean));
+    h("div", { class: "dh" }, h("h3", { text: name }), h("button", { type: "button", class: "ib star", "aria-pressed": String(!!m.st), "aria-label": m.st ? "Remove Star" : "Star", title: m.st ? "Remove Star" : "Star", onclick: () => star(i) }, svg("star")), h("button", { type: "button", class: "ib", "aria-label": "Close details", title: "Close", onclick: () => { sel.clear(); row.sync(); } }, svg("x"))),
+    pv, m.nt ? h("p", { class: "dnote", text: m.nt }) : null,
+    h("dl", {}, line("Type", isD ? "Folder" : (KIND[kindOf(name)] || (/\.([A-Za-z0-9]{1,8})$/.exec(name) || [, "File"])[1].toUpperCase() + " file")), line("Size", fmt(bytesOf(i))), line("Modified", dayOf(dateOf(i)) + ", " + new Date(dateOf(i)).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })),
+      line("Folder", where || "My Files"), canShare ? line("Share Link", shares ? shares + " active" : "None yet") : null),
+    h("div", { class: "acts" }, isD ? btn("folder", "Open", " pri", () => openItem(i)) : null, btn("down", "Download", isD ? "" : " pri", () => download([i.id])), canShare ? btn("link", shares ? "Manage Share Link" : "Share Link", "", () => shareBox(i)) : null),
+    h("p", { class: "locknote" }, svg("lock"), "Locked in your browser. The server can't read it.")].filter(Boolean));
 }
 function toggleAll() { const vis = shown(); if (sel.size === vis.length) sel.clear(); else for (const x of vis) sel.add(x.id); row.sync(); }
-/** The Select All button above the list (small screens use it too). */
+/** Select All: it sits on the Files heading (1.88.0), so it is kept here while the list is drawn again. */
+const SELA = $("sela");
 function selbtn() {
-  const vis = shown(), all = !!vis.length && sel.size === vis.length, ck = /** @type {HTMLInputElement | null} */ ($("lhck"));
-  if (ck) { ck.checked = all; ck.indeterminate = !all && sel.size > 0; }   // (1.79.1) Select All is the box at the top of the list
-  const b = $("sela"); if (!b) return; b.hidden = !vis.length || (D.settings.view !== "grid" && !matchMedia("(max-width:760px)").matches); b.textContent = sel.size && sel.size === vis.length ? "Clear Selection" : "Select All"; }
+  const vis = shown(); SELA.hidden = !vis.length; SELA.textContent = sel.size && sel.size === vis.length ? "Clear Selection" : "Select All"; }
 let popId = "";   // (1.80.7) the star just set pops once
 async function star(i) {
   if (!await ensureKey()) return;
@@ -1249,10 +1270,7 @@ async function settingsBox() {
 
 /* ---------- start ---------- */
 function privateScreen(j) {
-  document.body.innerHTML = '<div id="ix-private"><div class="ix-ico"><svg viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h1></h1><p>This page is private. Log in to see it.</p><button type="button">Log In</button></div>';
-  /** @type {any} */ (document.querySelector("#ix-private h1")).textContent = document.title || "Files";
-  /** @type {any} */ (document.querySelector("#ix-private button")).onclick = () => window.HUB ? HUB.login("Log in to see your files.").then(() => location.reload(), () => {}) : location.reload();
-  if (window.HUB && HUB.ready) HUB.ready();
+  HUB.privateScreen(document.title || "Files", "Log in to see your files.");
 }
 /* ---------- shared from the phone's Share button (1.61.0) ----------
    web/hub/share-sw.js keeps what was shared in this browser (Cache "hub-share") and opens this page with ?shared=<id>.
@@ -1309,7 +1327,7 @@ function keys(e) {
   if (typing || e.altKey || !started) return;
   if (pm && (e.key.startsWith("Arrow") || e.key === "Enter" || e.key === " ")) return;   // the open menu has its own keys
   const vis = shown(), ids = vis.map(x => x.id), at = ids.indexOf(cur), grid = D.settings.view === "grid";
-  const cols = grid ? Math.max(1, Math.round($("list").clientWidth / (($("list").querySelector(".row") || { clientWidth: 1 }).clientWidth + 12))) : 1;
+  const cols = grid ? Math.max(1, Math.round($("list").clientWidth / (($("list").querySelector(".fgal .row") || $("list").querySelector(".row") || { clientWidth: 1 }).clientWidth + 12))) : 1;
   const go = n => { if (!ids.length) return; n = Math.max(0, Math.min(ids.length - 1, n)); cur = ids[n]; if (e.shiftKey) { if (!anchor) anchor = ids[Math.max(0, at)]; range(cur); } else { anchor = cur; } row.sync(); const el = $("list").querySelector('.row[data-id="' + cur + '"]'); if (el) { el.scrollIntoView({ block: "nearest" }); } };
   const i = byId.get(cur);
   if (e.key === "ArrowDown") { e.preventDefault(); go(at < 0 ? 0 : at + cols); }
@@ -1369,7 +1387,8 @@ function wire() {
   $("pickres").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) resumeUpload(f); };
   /* (1.80.0) paste a picture or a file anywhere on the page: it is uploaded here */
   document.addEventListener("paste", e => { const fl = [...((e.clipboardData && e.clipboardData.files) || [])]; if (!fl.length || tab !== "files" || document.querySelector("dialog[open]") || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || "")) return; e.preventDefault(); uploadAll(fl.map((f, k) => ({ file: f.name && f.name !== "image.png" ? f : new File([f], "Pasted " + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + (k ? " " + (k + 1) : "") + "." + (ext(f.name) || (f.type.split("/")[1] || "png")), { type: f.type, lastModified: Date.now() }), parts: [] }))); });
-  $("sela").onclick = toggleAll;
+  SELA.onclick = toggleAll;
+  $("fbtn").onclick = () => { chipsOn = $("chips").hidden; if (!chipsOn) { kindF = sizeF = dateF = ""; render(); } else chips(); };
   $("empty").onclick = async () => { if (await confirmBox("Empty the Trash?", "Everything in the Trash is deleted for good. This can't be undone.", "Empty Trash", true)) await run(post("empty_trash"), "Trash emptied."); };
   $("tabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; tab = b.dataset.t; sel.clear(); q = ""; $("q").value = ""; render(); };
   $("vsw").onclick = e => { const b = e.target.closest("button"); if (!b) return; D.settings.view = b.dataset.v; render(); post("settings", { settings: { view: b.dataset.v } }); };

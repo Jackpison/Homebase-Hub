@@ -5,7 +5,7 @@ settings, the carry-over from the old Tools, light and dark) and every tool buil
     python3 tests/browser/tools_test.py build/site-update-X.Y.Z.zip [build/tools-new] [--browser ...]
 With a second argument (python3 scripts/build-tools.py makes build/tools-new) that staging copy is swapped in first.
 Needs PHP, Playwright and axe-core (npm ci). Port 8960."""
-import base64, io, json, os, shutil, sys, zipfile
+import base64, io, json, os, re, shutil, sys, zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import ROOT, FIX as FIXDIR, page_errors
@@ -308,6 +308,21 @@ try:
         check('D17 Fill and Annotate: text, a tick and a highlight are placed', pg.evaluate("document.querySelectorAll('#root .layer .item').length") == 3)
         data, name = run_save('Save the PDF', 60000); check('D18 ...and the text is in the saved PDF', 'Hello PDF' in rd(data).pages[0].extract_text(), name)
         shutil.rmtree(TMP, ignore_errors=True)
+
+        # (1.88.0) the first page: a file dropped or picked there shows the tools that take it, and goes into the one you choose
+        pg.goto(U + '#/'); wait_js(pg, "document.querySelectorAll('.boxes .bx').length === 6")
+        bx = pg.evaluate("[...document.querySelectorAll('.boxes .bx')].map(b => [[...b.querySelectorAll('.tr')].filter(r => r.offsetParent).length, (b.querySelector('.bmore') || {}).textContent])")
+        pg.click('.bx.c-pdf .bmore'); opened = pg.evaluate("[...document.querySelectorAll('.bx.c-pdf .tr')].filter(r => r.offsetParent).length")
+        check('N16b the first page has a box for each section with 4 tools and a button for the rest', all(n == 4 and re.match(r'^\d+ more$', m or '') for n, m in bx) and opened == 11, (bx, opened))
+        pg.set_input_files('#tools-file', P3); pg.wait_for_selector('.opt')
+        dr = pg.evaluate("[document.querySelector('.hero h1').textContent, [...document.querySelectorAll('.opt')].map(a => a.getAttribute('href').slice(7)), !!document.querySelector('.shnote')]")
+        check('N16c a PDF picked there offers only the tools that take a PDF, the most used first', dr[0] == 'What to do with this file?' and dr[1][:2] == ['pdf-compress', 'pdf-merge'] and all(i.startswith('pdf-') for i in dr[1]) and len(dr[1]) == 10 and not dr[2], dr)
+        pg.click('.opt[href="#/tool/pdf-split"]') if pg.is_visible('.opt[href="#/tool/pdf-split"]') else (pg.click('.hero .bmore'), pg.click('.opt[href="#/tool/pdf-split"]'))
+        OPENED.append('pdf-split')
+        got = until(lambda: '3 pages' in pg.inner_text('#root .tbody'), 20000); pg.goto(U + '#/'); wait_js(pg, "!!document.querySelector('.hdrop')", 8000)
+        check('N16d the tool opens with the file already in it, and the first page is ready for the next one', got)
+        pg.evaluate("(() => { const d = new DataTransfer(); d.items.add(new File(['x'], 'a.xyz')); document.querySelector('.boxes').dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })); })()")
+        no = until(lambda: 'No tool takes this file' in pg.inner_text('.hero'), 5000); pg.click('.hb .btn'); check('N16e a kind of file no tool takes says so, and Use Another File goes back', no and pg.is_visible('.hdrop'))
 
         # the app itself
         pg.goto(U + '#/'); wait_js(pg, "document.querySelectorAll('#root .tc').length > 0")

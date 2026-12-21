@@ -119,9 +119,9 @@ try:
         w = pg.evaluate("(() => { const t = document.querySelector('#ix-sres .ix-r .ix-rx'); return [t.getBoundingClientRect().width, t.querySelector('b').scrollWidth <= t.querySelector('b').clientWidth + 1]; })()")
         check('P19 search results use the row\'s width (the Tools row was squeezed into a 34 px tile and cut off)', w[0] > 60 and w[1], w)   # 1.84.4: the text column is as wide as its words (a short first result is under 150 px), never a 34 px tile
         pg.fill('#ix-q', '?'); wait_js(pg, "[...document.querySelectorAll('#ix-sres .ix-r b')].some(b => b.textContent === 'Keyboard Shortcuts')", 8000)
-        first = pg.evaluate("document.querySelector('#ix-sres .ix-r b').textContent")
         # (1.87.2) Enter only once the box itself has Keyboard Shortcuts chosen, and a slow machine gets 15 s; a miss says what the page showed
         sel_ok = until(lambda: pg.evaluate("(() => { const a = document.querySelector('#ix-sres [aria-selected=true] b'); return document.activeElement.id === 'ix-q' && !!a && a.textContent === 'Keyboard Shortcuts'; })()"), 8000)
+        first = pg.evaluate("document.querySelector('#ix-sres .ix-r b').textContent")   # (1.87.3) read once it is chosen: before that the Quick Actions list may still be showing
         pg.keyboard.press('Enter'); kopen = until(lambda: pg.evaluate("!!document.querySelector('#ix-dlg.open .ix-keys')"), 15000)
         kstate = None if kopen else pg.evaluate("[document.activeElement && document.activeElement.id, document.getElementById('ix-q').value, document.getElementById('ix-sres').hidden, !!document.querySelector('#ix-dlg'), location.hash]")
         check('P20 (1.79.7) the search box just says "Search"; typing ? shows Keyboard Shortcuts first and Enter opens the list', ph == 'Search' and first == 'Keyboard Shortcuts' and sel_ok and kopen, (ph, first, sel_ok, kopen, kstate))
@@ -173,7 +173,7 @@ try:
         pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('.ix-snav [data-sec=security][aria-current=page]')", 20000); pg.wait_for_timeout(700)
         until(lambda: pg.evaluate("(() => { const n = document.querySelector('.ix-snav'), on = n.querySelector('[aria-current=page]'), hl = n.querySelector('.ix-shl'); return !!hl && Math.round(hl.getBoundingClientRect().top) === Math.round(on.getBoundingClientRect().top); })()"), 4000)   # the highlight glides there (slower in WebKit)
         mn = pg.evaluate("(() => { const nav = document.querySelector('.ix-snav'), on = nav.querySelector('[aria-current=page]'), hl = nav.querySelector('.ix-shl'); return [nav.querySelectorAll('[data-sec] .ix-sti svg path, [data-sec] .ix-sti svg rect').length > 15, Math.round(hl.getBoundingClientRect().top) === Math.round(on.getBoundingClientRect().top), getComputedStyle(nav).getPropertyValue('--hc').trim(), [...nav.querySelectorAll('.ix-sgl')].map(e => e.textContent), !!nav.querySelector('.ix-scard .ix-out[data-ix=logout]')]; })()")
-        check('P31 Settings menu: every section has a colour tile with its icon; the highlight sits on the chosen one in its colour; Web, Data, System; Log Out in the site card', mn == [True, True, '#22c55e', ['Web', 'Data', 'System'], True], mn)
+        check('P31 Settings menu: every section has a colour tile with its icon; the highlight sits on the chosen one in its colour; Your Site, Keep Safe, Messages, Upkeep; Log Out in the site card', mn == [True, True, '#22c55e', ['Your Site', 'Keep Safe', 'Messages', 'Upkeep'], True], mn)
         pg.click('.ix-snav [data-sec=health]'); pg.wait_for_timeout(700)
         hc = pg.evaluate("(() => { const nav = document.querySelector('.ix-snav'), on = nav.querySelector('[aria-current=page]'), hl = nav.querySelector('.ix-shl'); return [on.dataset.sec, Math.round(hl.getBoundingClientRect().top) === Math.round(on.getBoundingClientRect().top), getComputedStyle(nav).getPropertyValue('--hc').trim()]; })()")
         check('P32 choosing another section moves the highlight there and takes its colour', hc == ['health', True, '#f43f5e'], hc)
@@ -503,8 +503,8 @@ try:
         wp.goto(s.base + '/web/links/'); wait_js(wp, "document.querySelectorAll('.cat').length > 0", 20000)
         wp.evaluate("document.getElementById('settingsBtn').click()"); wp.wait_for_selector('#setDlg[open]'); wp.wait_for_timeout(400)
         wn = wp.evaluate(WIN); wp.context.close()
-        check('P65 Where > Settings Windows: the window is see-through glass (55% of its own colour, 14 px frost) over a light layer, so the page shows through; off, windows are as before (1.68.5)',
-              0.5 < wg[0] < 0.6 and 'blur(14px)' in wg[1] and wg[2] <= 0.2 and wn[0] > 0.95 and wn[2] >= 0.4, (wg, wn))
+        check('P65 Where > Settings Windows: the window is see-through glass (1.87.3: 78% of its own colour, 36 px frost) over a light layer, so the page shows through; off, windows are as before (1.68.5)',
+              0.7 < wg[0] < 0.85 and 'blur(36px)' in wg[1] and wg[2] <= 0.2 and wn[0] > 0.95 and wn[2] >= 0.4, (wg, wn))
         # ---- (1.69.0) the Stepper (React Bits' Stepper, shell.js): Restore, Start Over, the passphrase, New Site Setup and the Home Tour ----
         sp = b.new_context(viewport={'width': 1280, 'height': 900}).new_page(); page_errors(sp, errs); browser_login(sp, s.base)
         sp.goto(s.base + '/web/settings/#backup/restore'); wait_js(sp, "!!document.querySelector('#ix-rst .ix-st-bars') && !!document.querySelector('#ix-imp')", 20000)

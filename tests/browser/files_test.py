@@ -167,11 +167,11 @@ try:
         # ---- (1.77.2) the details panel is open by default, with Select All
         pg.locator('.row .ck').first.wait_for()
         pg.evaluate("document.querySelectorAll('.row.sel').length && document.querySelector('#bulk .btn:last-child')?.click()")
-        pn = pg.evaluate("(() => [document.getElementById('det').hidden, !document.getElementById('selall'), !!document.getElementById('lhck') && document.getElementById('sela').hidden])()")
-        check('B24b nothing picked: the details panel stays closed (1.80.3), and the list has a Select All box at the top', pn == [True, True, True], pn)
-        pg.click('#lhck'); until(lambda: pg.evaluate("document.querySelectorAll('.row.sel').length") == pg.evaluate("document.querySelectorAll('.row').length"), 3000)
-        check('B24e the box at the top of the list picks every row, and clears them when pressed again (1.79.1)', pg.evaluate("document.getElementById('lhck').checked") and pg.evaluate("document.querySelectorAll('.row.sel').length") == pg.evaluate("document.querySelectorAll('.row').length"))
-        pg.click('#lhck'); check('B24d the top box clears the pick', pg.evaluate("document.querySelectorAll('.row.sel').length") == 0)
+        pn = pg.evaluate("(() => [document.getElementById('det').hidden, !document.getElementById('selall'), document.getElementById('sela').offsetParent !== null && !!document.getElementById('sela').closest('.gh')])()")
+        check('B24b nothing picked: the details panel stays closed (1.80.3), and Select All sits on the heading of the list (1.88.0)', pn == [True, True, True], pn)
+        pg.click('#sela'); until(lambda: pg.evaluate("document.querySelectorAll('.row.sel').length") == pg.evaluate("document.querySelectorAll('.row').length"), 3000)
+        check('B24e Select All picks every folder and file, and then says Clear Selection', pg.inner_text('#sela') == 'Clear Selection' and pg.evaluate("document.querySelectorAll('.row.sel').length") == pg.evaluate("document.querySelectorAll('.row').length"))
+        pg.click('#sela'); check('B24d Clear Selection clears the pick', pg.evaluate("document.querySelectorAll('.row.sel').length") == 0)
 
         # ---- share links ----
         pg.locator('.nm[title="Docs"]').click(); wait_names(pg, ['greeting.txt'])
@@ -210,8 +210,8 @@ try:
 
         # ---- the limit ----
         pg.click('#crumbs button:first-child')
-        sg = pg.evaluate("(() => [document.querySelectorAll('#app .sug').length === 0 ? 2 : 0, document.querySelectorAll('#list .row .qa').length > 0, [...document.querySelectorAll('#list .row .cell.vis')].every(c => /^(Only you|Anyone with the link)$/.test(c.textContent)), (document.querySelector('#list .lh') || {}).textContent])()")
-        check('B34c (1.79.1: no Suggested for You cards any more) each row says who can see it, and has Share / Download / Star for when you point at it', 2 <= sg[0] <= 5 and sg[1] and sg[2] and 'Access' in sg[3], sg)
+        sg = pg.evaluate("(() => [document.querySelectorAll('#app .sug').length === 0 ? 2 : 0, document.querySelectorAll('#list .row .qa').length > 0, [...document.querySelectorAll('#list .row .cell.vis')].every(c => /^(|Shared)$/.test(c.textContent)), [...document.querySelectorAll('#list .flist .qa')].every(q => ['Star', 'Unstar', 'Share', 'Download', 'Rename', 'Move'].filter(w => [...q.children].some(b => (b.getAttribute('aria-label') || '').startsWith(w + ' '))).length === 5)])()")
+        check('B34c (1.79.1: no Suggested for You cards any more) (1.88.0) a file with a share link says Shared, and each file has Star, Share, Download, Rename and Trash for when you point at it', 2 <= sg[0] <= 5 and sg[1] and sg[2] and sg[3], sg)
         pg.evaluate("document.getElementById('psets').click()"); pg.wait_for_selector('#dform .limin')
         fs = pg.evaluate("(() => { const d = document.getElementById('dlg'); const o = document.getElementById('donly'), sh = document.getElementById('dsh'); return [d.classList.contains('ix-sdlg'), !!d.querySelector('.ix-sh .ix-sx'), !!d.querySelector('.ix-sb'), o.textContent, o.classList.contains('ix-always'), d.classList.contains('ix-pset'), sh.classList.contains('ix-sw'), d.querySelector('.ix-sh h2').textContent, !!document.getElementById('dttl'), !!d.querySelector('[data-ix-editbar]')]; })()")
         check('B34b Files Settings is the shared Settings window: a close X, Hide From Visitors Always On (1.84.14: a label), Share Links as a switch, Page Title and Edit Bar as on the other pages', fs == [True, True, True, 'Always On', True, True, True, 'Files Settings', True, True], fs)
@@ -239,7 +239,8 @@ try:
         check('B38 nothing the server keeps holds a file name, any file\'s words, the picture, the passphrase or a file key',
               not any(x in blob for x in (b'greeting', b'photo.png', b'inside the folder', b'hello files', PP.encode(), PNG[:64], BIG[:64], key.encode())))
         # ---- 1.61.5: the Drive-style layout ----
-        pg.click('#tabs button[data-t=files]'); pg.locator('.crumbs button').first.click()
+        pg.click('#tabs button[data-t=files]')
+        if pg.is_visible('#crumbs button[data-to=""]'): pg.click('#crumbs button[data-to=""]')
         upload(pg, 'pack.zip', b'PK\x03\x04 not really a zip', 'application/zip'); wait_names(pg, ['pack.zip'])
         # the new file first shows at the end, then the refresh after the upload moves it into its place by name; a double-click that spans that move opens the row that slid under the pointer (CI, 1.80.10), so wait for the final order
         until(lambda: (lambda n: n == sorted(n, key=lambda x: (x != 'Docs', x.lower())))(names(pg)), 15000)
@@ -304,9 +305,9 @@ try:
         pg.locator('.pm button', has_text='Pin to Sidebar').click(); until(lambda: pg.is_visible('#pins button'), 10000)
         check('B59 a pinned folder shows in the sidebar and opens when pressed', 'Docs' in pg.inner_text('#pins') and (pg.click('#pins button') or True) and until(lambda: pg.evaluate("window.__files.state().cwd") != '', 5000))
         pg.click('#crumbs button[data-to=""]'); wait_names(pg, ['pack.zip', 'Docs'])
-        pg.click('#cjump'); check('B60 the arrow by the path lists every folder to jump to', pg.is_visible('.pm.jump') and 'Docs' in pg.inner_text('.pm.jump'), '')
-        pg.keyboard.press('Escape')
-        pg.click('#chips .chip[data-k="image"]'); until(lambda: 'pack.zip' not in names(pg), 5000)
+        row(pg, 'Docs').locator('.nm').click(); pg.locator('#cjump').wait_for(); pg.click('#cjump'); check('B60 the arrow by the path lists every folder to jump to', pg.is_visible('.pm.jump') and 'Docs' in pg.inner_text('.pm.jump'), '')
+        pg.keyboard.press('Escape'); pg.click('#crumbs button[data-to=""]'); wait_names(pg, ['pack.zip', 'Docs'])
+        pg.click('#fbtn'); pg.click('#chips .chip[data-k="image"]'); until(lambda: 'pack.zip' not in names(pg), 5000)
         check('B61 the Pictures chip leaves only pictures', names(pg) and all(n.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.webp')) for n in names(pg)), names(pg))
         pg.click('#chips .chip[data-k=""]'); wait_names(pg, ['pack.zip', 'Docs'])
         pg.select_option('#fsize', str(100 << 20)); until(lambda: 'pack.zip' not in names(pg), 5000)
@@ -396,8 +397,8 @@ try:
         v3 = b.new_context(viewport={'width': 1000, 'height': 800}); vp3 = v3.new_page(); vp3.goto(plink); wait_js(vp3, "document.getElementById('err').textContent.length > 0", 30000)
         check('B89 after its one download the link has ended', 'ended' in vp3.inner_text('#err'), vp3.inner_text('#err'))
         pg.reload(wait_until='domcontentloaded'); wait_names(pg, ['pack.zip']); pg.click('#tabs button[data-t=shared]'); until(lambda: 'pack.zip' in names(pg), 10000)
-        vis = pg.inner_text('#list .row .vis')
-        check('B90 the Shared Links tab shows the password and the downloads used (1/1)', 'Password' in vis and '1/1' in vis, vis)
+        vis = pg.inner_text('#list .row .vis') + ': ' + pg.get_attribute('#list .row .vis', 'title')
+        check('B90 the Shared Links tab says Shared, and its hint tells the password and the downloads used (1/1)', 'Password' in vis and '1/1' in vis, vis)
         stored = open(s.dir + '/site-data/files/files.json').read() if os.path.exists(s.dir + '/site-data/files/files.json') else open(s.dir + '/site-data/files/files.php').read()
         check('B91 the server keeps no password, only a hash', 'open sesame' not in stored and 'sesame' not in stored)
         check('B92 no page error on the link pages', not v2e, v2e)
@@ -498,15 +499,16 @@ try:
 
         # ---- (1.80.3) list view: the current row follows the rounded frame (inset line, rounded last row) ----
         pg.goto(s.base + '/web/files/'); wait_js(pg, "window.__files && __files.state().started", 20000)
-        pg.click('#list .row:last-child .nm'); pg.keyboard.press('ArrowDown')
-        st = pg.evaluate("(() => { const r = document.querySelector('#list .row:last-child'), c = getComputedStyle(r); return [c.borderBottomLeftRadius, c.outlineStyle]; })()")
-        check('B117 the last list row has rounded bottom corners like the frame, and the current row uses no square outline', st[0] == '13px' and st[1] == 'none', st)
+        pg.click('#list .flist .row:last-child .nm'); pg.keyboard.press('ArrowDown')
+        st = pg.evaluate("(() => { const r = document.querySelector('#list .flist .row:last-child'), c = getComputedStyle(r); return [c.borderBottomLeftRadius, c.outlineStyle]; })()")
+        check('B117 the last list row has rounded bottom corners like the frame, and the current row uses no square outline', st[0] == '15px' and st[1] == 'none', st)
 
         pg.screenshot(path='/tmp/claude-0/-home-user-homebase-hub/c92d2661-ab66-5c0d-9223-a322b3014135/scratchpad/list.png', clip={'x': 0, 'y': 0, 'width': 1280, 'height': 500})
 
         # ---- (1.80.3) a HEIC file is a picture: it is in Pictures and opens in the preview (or says what to do when the browser cannot draw it) ----
         pg.goto(s.base + '/web/files/'); wait_js(pg, "window.__files && __files.state().started", 20000)
         upload(pg, 'camera.heic', open(os.path.join(FIX, 'fixture-photo.heic'), 'rb').read(), 'image/heic'); wait_names(pg, ['camera.heic'])
+        if not pg.is_visible('#chips'): pg.click('#fbtn')
         pg.click('#chips .chip:has-text("Pictures")')
         check('B118 a HEIC file is listed under the Pictures filter', 'camera.heic' in names(pg), names(pg))
         row(pg, 'camera.heic').locator('.nm').dblclick(); pg.wait_for_selector('#pbox img, #pbox .pvno', timeout=20000)
@@ -516,9 +518,18 @@ try:
 
         # ---- (1.80.4) list headers and dates; folder tiles; the Share window ----
         pg.goto(s.base + '/web/files/'); wait_js(pg, "window.__files && __files.state().started", 20000)
-        hd = pg.evaluate("[...document.querySelectorAll('#list .lh span')].map(x => x.textContent.trim()).filter(Boolean)")
-        dts = pg.evaluate("[...document.querySelectorAll('#list .row .cell.dt')].map(x => x.textContent)")
-        check('B121 the list headers read Name, Size, Star, Last Modified, Access, and dates read 15/11/2026 9:29pm', hd == ['Name', 'Size', 'Star', 'Last Modified', 'Access'] and dts and all(re.match(r'^\d{1,2}/\d{1,2}/\d{4} \d{1,2}:\d{2}(am|pm)$', d) for d in dts), (hd, dts[:2]))
+        pg.wait_for_selector('#list .flist .row')
+        hd = pg.evaluate("[...document.querySelectorAll('#list .gh')].map(g => [g.querySelector('h2').textContent, (g.querySelector('.gn') || {}).textContent || ''])")
+        cn = pg.evaluate("[document.querySelectorAll('#list .fgrid .row.fo').length, document.querySelectorAll('#list .flist .row').length, document.querySelectorAll('#list .qk .qc').length]")
+        dts = pg.evaluate("[...document.querySelectorAll('#list .flist .row .cell.dt')].map(x => [x.textContent, x.title])")
+        check('B121 (1.88.0) the page has Quick Access (4 files), Folders as tiles and Files, each with its count; a date reads Today and its hint holds the full date and time',
+              hd == [['Quick Access', ''], ['Folders', str(cn[0])], ['Files', str(cn[1])]] and cn[2] == 4 and dts and all(d == 'Today' and re.match(r'^\d{1,2}/\d{1,2}/\d{4} \d{1,2}:\d{2}(am|pm)$', t) for d, t in dts), (hd, cn, dts[:2]))
+        nq = pg.get_attribute('#list .qc >> nth=0', 'data-q'); pg.click('#list .qc >> nth=0'); pg.wait_for_selector('#det:not([hidden]) h3')
+        qa = pg.evaluate("i => [document.querySelector('.qc.sel').dataset.q === i, document.querySelector('#det h3').textContent === document.querySelector('.qc.sel').title, [...document.querySelectorAll('#det dt')].map(x => x.textContent), [...document.querySelectorAll('#det .acts .btn')].map(x => x.textContent)]", nq)
+        check('B121b a Quick Access card opens that file in the details panel: Type, Size, Modified, Folder and Share Link, then Download and Share Link', qa[0] and qa[1] and qa[2] == ['Type', 'Size', 'Modified', 'Folder', 'Share Link'] and qa[3][0] == 'Download' and 'Share Link' in qa[3][1], qa)
+        pg.keyboard.press('Escape'); until(lambda: not pg.is_visible('#det'), 5000)
+        st = pg.evaluate("[[...document.querySelectorAll('#usage .ulg > span')].map(x => x.textContent.replace(/[\\d.]+ (B|KB|MB|GB)$/, '')), document.querySelectorAll('#usage .stack i').length > 1, document.getElementById('stbtn').contains(document.getElementById('usage'))]")
+        check('B121c the storage card has one bar split by type and says what each type takes', st == [['Pictures', 'Videos', 'Documents', 'Other'], True, True], st)
         menu(pg, 'photo.png', 'Share Link'); pg.wait_for_selector('#dlg.ix-sdlg #dform .shend')
         sh = pg.evaluate("[document.querySelector('#dform h3') && [...document.querySelectorAll('#dform h3')].map(x => x.textContent), !!document.querySelector('#dform .ix-sx')]")
         check('B122 the Share window is framed, with Your Links and New Link parts', sh[0] == ['Your Links', 'New Link'] and sh[1], sh)

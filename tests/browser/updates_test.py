@@ -32,7 +32,6 @@ class TS(socketserver.ThreadingMixIn, http.server.HTTPServer): daemon_threads = 
 
 
 srv = TS(('127.0.0.1', 8124), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
-HEADS = "[...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.textContent.trim())"
 try:
     s = Site(ZIP, 8991)
     with sync_playwright() as p:
@@ -50,36 +49,36 @@ try:
             except TimeoutError: return browser_login(pg, s.base)
             return ''
         updates("!!document.querySelector('#ix-ghc')")
-        before = pg.evaluate("[(document.querySelector('[data-body=gh] .ix-ghb') || {}).textContent, " + HEADS + "[0]]")
+        before = pg.evaluate("[document.querySelector('.ix-tln.me .ix-ghb').textContent.trim(), !!document.querySelector('.ix-tln.new'), document.querySelector('[data-pill=updates]').textContent]")
         pg.click('#ix-ghc'); wait_js(pg, "!!document.querySelector('#ix-ghi')", 20000)
-        gh = pg.evaluate("(() => { const a = document.querySelector('[data-body=gh] .ix-ghb'); return [" + HEADS + "[0], a.textContent.trim(), new URL(a.href).pathname, a.target, a.rel,"
-                         " document.querySelector('#ix-ghi').textContent, /A test release\\./.test(document.querySelector('[data-body=gh]').textContent)]; })()")
-        check('U1 Check Now finds the newer version: the Version heading says it is out, the GitHub button becomes Release Notes (the latest release, in a new tab) and Download and Check shows',
-              before[1].startswith('Version') and 'View on GitHub' in (before[0] or '') and gh[0] == 'VersionVersion %s Is Out' % NEXTV and gh[1] == 'Release Notes'
-              and gh[2].endswith('/releases/latest') and gh[3] == '_blank' and 'noopener' in gh[4] and gh[5] == 'Download and Check Version %s' % NEXTV and gh[6], (before, gh))
+        gh = pg.evaluate("(() => { const n = document.querySelector('.ix-tln.new'), a = n.querySelector('.ix-ghb'); return [n === document.querySelector('.ix-tln'), n.querySelector('.ix-rc-t b').textContent, a.textContent.trim(), new URL(a.href).pathname, a.target, a.rel,"
+                         " document.querySelector('#ix-ghi').textContent, /A test release\\./.test(n.textContent), document.querySelector('[data-pill=updates]').textContent]; })()")
+        check('U1 (1.88.0) Check Now finds the newer version: it stands on top of the timeline with its notes, Release Notes (the latest release, in a new tab) and Update Now; the menu says New Version at once',
+              before[0] == 'View on GitHub' and not before[1] and gh[:3] == [True, 'Version %s New Version' % NEXTV, 'Release Notes'] and gh[3].endswith('/releases/latest') and gh[4] == '_blank'
+              and 'noopener' in gh[5] and gh[6] == 'Update Now' and gh[7] and gh[8] == 'New Version', (before, gh))
 
         pg.click('#ix-ghi'); wait_js(pg, "!!document.querySelector('#ix-upw')", 60000)
         staged = pg.evaluate("[document.querySelector('[data-body=zip] .ix-rc-t b').textContent, !document.querySelector('#ix-ghc'), document.querySelector('.ix-zipcard').textContent]")
         staged[2] = 'version ' + NEXTV in staged[2] and 'SHA-256' in staged[2]
-        check('U2 Download and Check stages the download for review: "Ready: Version %s", its fingerprint shown, and nothing applied yet' % NEXTV,
-              staged == ['Ready: Version %s' % NEXTV, True, True] and s.version() == CURV, (staged, s.version()))
+        check('U2 Download and Check stages the download for review: "Version %s Ready to Apply", its fingerprint shown, and nothing applied yet' % NEXTV,
+              staged == ['Version %s Ready to Apply' % NEXTV, True, True] and s.version() == CURV, (staged, s.version()))
         pg.click('#ix-uap'); wait_js(pg, "/Type your website password/.test(document.getElementById('ix-ue').textContent)", 5000)
         pg.fill('#ix-upw', PW); pg.click('#ix-uap'); wait_js(pg, "/Now on version/.test(document.getElementById('ix-ue').textContent)", 90000)
         check('U3 Apply Update asks for the website password first, then installs the new version', s.version() == NEXTV, (s.version(), pg.evaluate("document.getElementById('ix-ue').textContent")))
 
         still_in()
         updates("!!document.querySelector('[data-xo=back]')")
-        bk = pg.evaluate(HEADS + "[2]")
+        bk = pg.evaluate("[...document.querySelectorAll('.ix-tln')].slice(0, 3).map(n => n.classList.contains('saved') ? n.querySelector('.ix-cl-v').textContent + n.querySelector('.ix-pill').textContent : '')")
         pg.click('[data-xo=back]'); pg.fill('#ix-bpw', PW); hold(pg, '#ix-ubk')
         wait_js(pg, "/Now on version/.test(document.getElementById('ix-be').textContent)", 90000)
-        check('U4 Go Back says which version is saved and returns to it with the website password', bk == 'Go BackVersion %s Saved' % CURV and s.version() == CURV, (bk, s.version()))
+        check('U4 Go Back says which version is saved and returns to it with the website password', CURV + 'Saved' in bk and s.version() == CURV, (bk, s.version()))
 
         still_in()
         updates("!!document.querySelector('[data-xo=zip]')")
         pg.click('[data-xo=zip]'); pg.set_input_files('#ix-ufile', NEW); wait_js(pg, "!!document.querySelector('#ix-upw')", 60000)
         up = pg.evaluate("document.querySelector('[data-body=zip] .ix-rc-t b').textContent")
         pg.fill('#ix-upw', PW); pg.click('#ix-uap'); wait_js(pg, "/Now on version/.test(document.getElementById('ix-ue').textContent)", 90000)
-        check('U5 Choose a Zip uploads a zip, shows it for review and applies it with the website password', up == 'Ready: Version %s' % NEXTV and s.version() == NEXTV, (up, s.version()))
+        check('U5 Choose a Zip uploads a zip, shows it for review and applies it with the website password', up == 'Version %s Ready to Apply' % NEXTV and s.version() == NEXTV, (up, s.version()))
         bad = [e for e in errs if 'Failed to load resource' not in e]
         check('U6 no page errors', not bad, bad)
         b.close()

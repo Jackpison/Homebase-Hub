@@ -486,7 +486,7 @@ try:
         wp.goto(B + '/web/settings/', wait_until='domcontentloaded'); until(lambda: wp.evaluate("!!document.querySelector('#ix-name')"), 15000, 200); wp.wait_for_timeout(500)
         wn = wp.evaluate("(document.querySelector('#ix-pane .ix-ph h2') || {}).textContent || ''")
         wctx.close()
-        check("P48 Settings opens on General and does not load the changelog until Updates > Changelog is opened",
+        check("P48 Settings opens on General and does not load the changelog until Updates is opened",
               wn == 'General' and not wsz, (wn, [(u[-40:], n) for u, n in wsz]))
         # P49: the shared encryption of encrypted tabs (shell.js HubVault, 1.53.2; before, Links, Info and Settings each had a copy).
         # It opens what the old copies made (tests/fixtures/vault-vectors.json), and what it makes opens with plain WebCrypto
@@ -752,12 +752,12 @@ try:
             gp.evaluate("document.querySelector('[data-hub=toggle]').click()")
             check('P63g (1.86.17) Info: a box shows a short time with the full date as its hint; editing, Add Box comes after every box',
                   mt and all(not t.startswith('Updated') and len(t) <= 22 and h.startswith('Updated ') for t, h in mt) and ab is True, (mt, ab))
-            # (1.86.17) Files on a phone: New and the places share one row, the storage line and Storage the next, search with List, Grid and Sort the next; Cards' search box has its search icon
+            # (1.86.17) (1.88.0) Files on a phone: the places, search with New, then List, Grid and Sort; storage after the files; Cards' search box has its search icon
             gp.goto(B + '/web/files/', wait_until='domcontentloaded'); ready(); wait_js(gp, "!!(window.__files && __files.state().started)", 20000)
-            fr = gp.evaluate("(() => { const t = s => Math.round(document.querySelector(s).getBoundingClientRect().top), h = s => Math.round(document.querySelector(s).getBoundingClientRect().height); return [t('#newb') + h('#newb') / 2 - t('#tabs') - h('#tabs') / 2, t('#usage') + h('#usage') / 2 - t('#stbtn') - h('#stbtn') / 2, t('.top .search') - t('#sort'), document.documentElement.scrollWidth <= innerWidth]; })()")
+            fr = gp.evaluate("(() => { const t = s => Math.round(document.querySelector(s).getBoundingClientRect().top), h = s => Math.round(document.querySelector(s).getBoundingClientRect().height); return [t('#newb') + h('#newb') / 2 - t('.top .search') - h('.top .search') / 2, t('#sort') - t('#vsw'), Math.min(0, t('.top .search') - t('#tabs') - h('#tabs')), document.documentElement.scrollWidth <= innerWidth && t('.stcard') > t('#drop')]; })()")
             gp.goto(B + '/web/cards/', wait_until='domcontentloaded'); ready(); gp.wait_for_selector('#fq', timeout=10000)
             cq = gp.evaluate("getComputedStyle(document.getElementById('fq')).backgroundImage.includes('svg')")
-            check('P63h (1.86.17) Files on a phone: three short rows at the top (New and the places, storage and Storage, search with view and sort), nothing wider than the screen; Cards search has its icon',
+            check('P63h (1.86.17) (1.88.0) Files on a phone: three short rows at the top (the places, search with New, the view with Sort), the storage card after the files, nothing wider than the screen; Cards search has its icon',
                   all(abs(x) <= 6 for x in fr[:3]) and fr[3] and cq, (fr, cq))
             gp.goto(B + '/web/home/', wait_until='domcontentloaded'); ready(); gp.wait_for_selector('#nextBg', timeout=10000); settle(gp)
             # (1.71.0) on a phone the next background waits 3 seconds after the page is ready

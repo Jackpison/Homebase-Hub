@@ -37,7 +37,7 @@ def add(tid, name, cat, icon, desc, kw):
     if not re.search(r'^\s*%s:' % re.escape(icon), icons, re.M): sys.exit('new-tool.py: no icon "%s" in icons.js' % icon)
     f = os.path.join(SRC, 'tools', tid + '.js')
     if os.path.exists(f): sys.exit('new-tool.py: ' + f + ' already exists')
-    data['tools'].append({'id': tid, 'name': name, 'cat': cat, 'desc': desc, 'kw': kw, 'icon': icon, 'popular': 0})
+    data['tools'].append({'id': tid, 'name': name, 'cat': cat, 'desc': desc, 'short': desc if len(desc) <= 34 else desc[:33].rsplit(' ', 1)[0], 'kw': kw, 'icon': icon, 'popular': 0})
     open(os.path.join(SRC, 'tools.json'), 'w', encoding='utf-8').write(json.dumps(data, indent=1, ensure_ascii=False) + '\n')
     open(f, 'w', encoding='utf-8').write(STARTER.format(name=name, desc=desc))
     return f

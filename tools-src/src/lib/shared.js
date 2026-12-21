@@ -5,22 +5,33 @@ import { h } from '../ui.js';
 
 const CACHE = 'hub-share';
 let pending = null;   // { id, files: File[] }
-let note = null;
+let note = null, told = () => {};
 
 const key = (id, p) => new URL('../hub/share-inbox/' + id + '/' + p, location.href).href;
 
 async function drop(id) {
+  if (!id) return;   // dropped on the Tools page itself (offer): nothing was stored
   try { const c = await caches.open(CACHE); for (const k of await c.keys()) if (k.url.includes('/share-inbox/' + id + '/')) await c.delete(k); } catch (e) { /* nothing kept */ }
 }
 
 function drawNote() {
   note?.remove(); note = null;
-  if (!pending || !pending.files.length) return;
+  told();
+  if (!pending || !pending.files.length || home()) return;
   note = h('div', { class: 'shnote', role: 'status' },
     h('span', { text: 'Shared with you: ' + pending.files.map((f) => f.name).join(', ') + '. Open a tool that takes this kind of file and it goes in.' }),
     h('button', { type: 'button', class: 'btn sm', text: 'Discard', onClick: () => { const id = pending.id; pending = null; drop(id); drawNote(); } }));
   document.body.append(note);
 }
+
+/** (1.88.0) the first page of Tools shows the waiting file and the tools that can use it, so the note at the bottom is for the other pages */
+const home = () => /^(#\/?|#\/search\/.*)?$/.test(location.hash.split('?')[0]);
+/** Files dropped or picked on the first page of Tools: they wait for the tool you choose, the same way a file from the phone does. Nothing is stored or sent. */
+export function offer(files) { if (pending) drop(pending.id); pending = files.length ? { id: '', files: [...files] } : null; drawNote(); }
+export const waiting = () => (pending ? pending.files.slice() : []);
+/** fn runs each time what is waiting changes (also when the page moves on: the note is drawn again) */
+export function onWaiting(fn) { told = fn; }
+export const redrawNote = () => drawNote();
 
 /** Reads ?shared=<id> once at start, takes the files out of the browser's storage, and shows what is waiting. */
 export async function loadShared() {

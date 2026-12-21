@@ -7,14 +7,14 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Information</title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.87.2">
-<link rel="stylesheet" href="../hub/core/assets/tabs.css?v=1.87.2">
-<script src="../hub/core/assets/shell.js?v=1.87.2" data-app="info"></script>
-<script src="../hub/core/assets/tabs.js?v=1.87.2"></script>
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.88.0">
+<link rel="stylesheet" href="../hub/core/assets/tabs.css?v=1.88.0">
+<script src="../hub/core/assets/shell.js?v=1.88.0" data-app="info"></script>
+<script src="../hub/core/assets/tabs.js?v=1.88.0"></script>
 <link rel="icon" id="favIcon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M8 13h8M8 17h8'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" id="touchIcon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M8 13h8M8 17h8'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/info.css?v=1.87.2">
-<script src="assets/info-boot.js?v=1.87.2"></script>
+<link rel="stylesheet" href="assets/info.css?v=1.88.0">
+<script src="assets/info-boot.js?v=1.88.0"></script>
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
 <link rel="manifest" href="../hub/core/api.php?action=manifest">
 <meta name="theme-color" content="#1a1a1a">
@@ -96,10 +96,10 @@
   </div>
 </dialog>
 
-<dialog id="uldlg" class="ix-sdlg">
+<dialog id="uldlg" class="ix-sdlg ix-small">
   <form id="ulform">
-    <h2>Unlock Encrypted Tabs</h2>
-    <p id="ulintro">Enter your encryption passphrase.</p>
+    <h2><span class="ix-dico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg></span>Unlock Encrypted Tabs</h2>
+    <p id="ulintro">Type your encryption passphrase to open the encrypted tabs in this browser.</p>
     <div class="f"><label><span id="ullbl">Passphrase or Recovery Key</span><input id="ulin" type="password" autocomplete="off"></label>
       <label class="chk"><input type="checkbox" id="ulkeep"> Keep unlocked on this device until I log out</label></div>
     <p id="ulmsg"></p>
@@ -143,7 +143,7 @@
   </form>
 </dialog>
 
-<dialog id="idlg" class="ix-sdlg">
+<dialog id="idlg" class="ix-sdlg ix-small">
   <form method="dialog" id="iform">
     <h2>Import Backup</h2>
     <p id="imsg"></p>
@@ -152,6 +152,6 @@
 </dialog>
 
 
-<script src="assets/info.js?v=1.87.2"></script>
+<script src="assets/info.js?v=1.88.0"></script>
 </body>
 </html>

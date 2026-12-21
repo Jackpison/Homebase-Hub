@@ -72,6 +72,7 @@
   }
   var lgStamp = function () { return new Date().toISOString().slice(0, 10); };
   function pLogNotes(p) {
+    lsSet('hub-logs-seen', String(Date.now())); if (OV) decorateNav();   // (1.87.3) opening Notifications clears the Logs label
     var all = K.noteLog().slice().reverse(), only = false, f = { q: '', days: '0', kind: 'all', pg: 0, fq: 0 };
     K.noteLogSync().then(function (l) { if (p.isConnected) { all = l.slice().reverse(); draw(); } });   // (1.79.12) the lines of every device
     var shown = function () {

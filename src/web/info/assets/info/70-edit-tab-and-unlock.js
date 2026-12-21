@@ -88,7 +88,7 @@ function openUnlock(){
     $("ullbl").textContent=lg?"Website Password":"Passphrase or Recovery Key";
     $("ulin").autocomplete=lg?"current-password":"off";
     $("ulintro").textContent=lg?"These tabs are still locked with your website password. Set an encryption passphrase in Settings › Security › Encryption to move them onto it."
-      :"Enter your encryption passphrase.";
+      :"Type your encryption passphrase to open the encrypted tabs in this browser.";
     $("ulkeep").checked=keepOn();
     uldlg.showModal();$("ulin").focus()});
 }

@@ -105,8 +105,23 @@ try:
         pg.goto(s.base + '/web/settings/#overview'); wait_js(pg, "document.querySelectorAll('#ix-page .ix-snav [data-sec]').length > 0", 20000)
         menu = pg.evaluate("[...document.querySelectorAll('#ix-page .ix-snav [data-sec] span')].map(e => e.textContent)")
         groups = pg.evaluate("[...document.querySelectorAll('#ix-page .ix-snav .ix-sgl')].map(e => e.textContent)")
-        check('S9 the Settings menu: Web Setting (General, Appearance), Data Setting (Security, Telegram, Backup & Restore, Logs), System Setting (Health, Updates, Features)',
-              menu == ['General', 'Appearance', 'Security', 'Telegram', 'Backup & Restore', 'Logs', 'Health', 'Updates', 'Features'] and groups == ['Web', 'Data', 'System'], (menu, groups))
+        check('S9 (1.87.3) the Settings menu: Your Site (General, Appearance, Features), Keep Safe (Security, Backup & Restore), Messages (Telegram, Logs), Upkeep (Updates, Health)',
+              menu == ['General', 'Appearance', 'Features', 'Security', 'Backup & Restore', 'Telegram', 'Logs', 'Updates', 'Health'] and groups == ['Your Site', 'Keep Safe', 'Messages', 'Upkeep'], (menu, groups))
+        wait_js(pg, "!!document.querySelector('[data-pill=features]').textContent", 15000)
+        pills = pg.evaluate("Object.fromEntries([...document.querySelectorAll('#ix-page .ix-snav [data-pill]')].map(e => [e.dataset.pill, e.textContent]))")
+        import re as _re
+        ok = (pills['general'] == '' and pills['features'] == '7 of 7 On'
+              and (pills['logs'] == '' or bool(_re.fullmatch(r'\d+ Problems?', pills['logs'])))
+              and (pills['health'] in ('All Fine', 'No HTTPS') or bool(_re.fullmatch(r'\d+ to Look At', pills['health']))))
+        words = [w for v in pills.values() for w in v.split() if w[:1].isalpha() and w not in ('of', 'to', 'at', 'h', 'min', 'ago', 'day', 'days')]
+        check('S9b (1.87.3) menu labels: Features "7 of 7 On", General none, Health from Needs a Look, Backup "… ago", all Title Case', ok and all(w[0].isupper() for w in words)
+              and (pills['backup'] in ('Never', 'Just Now') or pills['backup'].endswith(' ago')), pills)
+        pg.evaluate("localStorage.setItem('hub-logs-seen', '0'); localStorage.setItem('hub-notelog', JSON.stringify([{id:'s9a',m:'Could not save.',b:true,ts:Date.now()},{id:'s9b',m:'Saved.',b:false,ts:Date.now()},{id:'s9c',m:'Upload refused.',b:true,ts:Date.now()}]))")
+        pg.reload(); wait_js(pg, "!!document.querySelector('[data-pill=features]').textContent", 20000)
+        lg = [pg.inner_text('[data-pill=logs]')]
+        pg.click('.ix-snav [data-sec=logs]'); wait_js(pg, "document.querySelector('[data-pill=logs]').textContent === ''", 8000)
+        pg.reload(); wait_js(pg, "!!document.querySelector('[data-pill=features]').textContent", 20000); lg.append(pg.inner_text('[data-pill=logs]'))
+        check('S9c (1.87.3) Logs shows the problems since your last visit ("2 Problems"), and nothing once Logs was opened', lg == ['2 Problems', ''], lg)
         def at(h, expr):
             pg.goto(s.base + '/web/settings/' + h)
             try: wait_js(pg, expr, 10000); return True
@@ -115,20 +130,20 @@ try:
         sel = "(document.querySelector('#ix-pane .ix-subt [aria-selected=true]') || {}).textContent"
         h2 = "(document.querySelector('#ix-pane .ix-ph h2') || {}).textContent"
         sub = "[...document.querySelectorAll('#ix-pane .ix-subseg [aria-selected=true]')].map(e => e.textContent).join('')"
-        places = [('#updates', 'Updates', 'Update'), ('#files', 'Health', 'Server Check'), ('#health', 'Health', 'Overview'), ('#domains', 'Health', 'Overview'), ('#check', 'Health', 'Server Check'),
-                  ('#changelog', 'Updates', "Changelog"), ('#system', 'Updates', 'Update'), ('#look', 'Appearance', 'Style'), ('#themes', 'Appearance', 'Style'),
+        places = [('#files', 'Health', 'Server Check'), ('#health', 'Health', 'Overview'), ('#domains', 'Health', 'Overview'), ('#check', 'Health', 'Server Check'),
+                  ('#look', 'Appearance', 'Style'), ('#themes', 'Appearance', 'Style'),
                   ('#colors', 'Appearance', 'Style'), ('#glass', 'Appearance', 'Glass'), ('#nav', 'Appearance', 'Bar and Tabs'), ('#pages', 'Appearance', 'Bar and Tabs'), ('#controls', 'Appearance', 'Controls'), ('#logs', 'Logs', 'Notifications'),
                   ('#telegram/backups', 'Backup & Restore', 'Back Up')]
         bad = [h for h, t, u in places if not at(h, h2 + " === %s && %s === %s" % (json.dumps(t), sel, json.dumps(u)))]
-        check('S10 every address opens its section and tab (#system, from 1.48, opens Updates; #pages and #nav open Appearance > Bar and Tabs, #themes and #colors open Style (1.87.0), #domains Health, #setup General; 1.70.0: #files opens Server Check, #changelog Changelog, #telegram/backups Backup & Restore)', not bad, bad)
+        check('S10 every address opens its section and tab (#pages and #nav open Appearance > Bar and Tabs, #themes and #colors open Style (1.87.0), #domains Health, #setup General; 1.70.0: #files opens Server Check, #telegram/backups Backup & Restore)', not bad, bad)
         # (1.86.0) no tabs: the old addresses open Security and scroll to the part that holds them now
         sp = [(h, part) for h, part in (('#security/login-approval', 'login'), ('#security/telegram-login-approval', 'login'), ('#security/passkeys', 'login'), ('#security/encryption', 'data'), ('#security/data-protection', 'data'), ('#security/trusted-browsers', 'dev'))]
         bad_s = [h for h, part in sp if not (at(h, h2 + " === 'Security' && !!document.querySelector('#ix-sp-%s')" % part) and until(lambda: pg.evaluate("document.getElementById('ix-sp-%s').getBoundingClientRect().top < innerHeight" % part), 8000))]
         check('S10h (1.86.0) Security has no tabs, and the old addresses (Sign-In, Telegram Login Approval, Passkeys, Encryption, Trusted Browsers) open it at the part that holds them', not bad_s and not pg.evaluate("!!document.querySelector('#ix-pc .ix-tabbar')"), bad_s)
         odd = [h for h in ('#constructor', '#__proto__', '#hasOwnProperty', '#toString/x') if not at(h, h2 + " === 'General'")]
         check('S10d an address that is a built-in JavaScript name (#constructor, #__proto__ ...) opens General, not a broken page (2026-11)', not odd, odd)
-        ok = at('#changelog', tabs + " === \"Update|Changelog\"")
-        check("S10b Updates has two tabs, Update and Changelog (1.77.1: Versions and Version Map are one list; the Notes moved to Features)", ok and pg.evaluate("document.querySelectorAll('#ix-pane .ix-subseg').length") == 0, pg.evaluate(sub))
+        up = [h for h in ('#updates', '#changelog', '#system', '#updates/1.70.0') if not at(h, h2 + " === 'Updates' && !!document.querySelector('.ix-tl .ix-tln.me')")]
+        check('S10b (1.88.0) Updates is one page: #updates, #changelog and #system all open it, with no tabs', not up and pg.evaluate("document.querySelectorAll('#ix-pane .ix-subt').length") == 0, up)
         ok = at('#general', "!!document.querySelector('#ix-name')")
         gen = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-rc-t b')].map(e => e.textContent), document.querySelectorAll('#ix-pane .ix-subt').length]")
         check('S10c (1.87.1) General holds Site Name, Site Logo and Time Zone, then At a Glance and Shortcuts, and no tabs: Start Here was removed in 1.78.0', ok and gen == [['Site Name', 'Site Logo', 'Time Zone'], 0] and at('#setup', h2 + " === 'General'"), gen)
@@ -308,6 +323,8 @@ try:
         ok = at('#features', "document.querySelectorAll('#ix-pc .ix-fcard').length === 8")
         opn = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-fcard a.ix-btn')].map(a => a.getAttribute('href').replace(/^.*web\\//, ''))")
         check('S14f every page card on Features has an Open link to its page (1.77.3; cards since 1.87.0)', ok and opn == ['home/', 'links/', 'info/', 'cards/', 'tasks/', 'files/', 'tools/'], opn)
+        stale = pg.evaluate("[document.querySelector('#ix-pc').textContent.includes('Suggested for You'), document.querySelectorAll('#ix-pc .ix-fcard .ix-cl-tag').length]")
+        check('S14g (1.87.3) Features no longer describes Files\' Suggested for You (gone since 1.79.1), and no page card says New', stale == [False, 0], stale)
         pg.click('#ix-pc [data-ftm="files"]'); pg.wait_for_selector('#ix-fm-files .ix-frel [data-rel]')
         rel = pg.evaluate("[...document.querySelectorAll('#ix-fm-files .ix-frel [data-rel]')].map(b => b.dataset.rel)")
         pg.click('#ix-fm-files .ix-frel [data-rel="security/encryption"]')

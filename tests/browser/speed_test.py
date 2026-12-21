@@ -211,8 +211,9 @@ try:
         rc.add_init_script("""window.__iw = 0; for (const o of [window, Window.prototype]) { const d = Object.getOwnPropertyDescriptor(o, 'innerWidth'); if (d && d.get) { Object.defineProperty(o, 'innerWidth', { configurable: true, get() { if (document.readyState !== 'complete') window.__iw++; return d.get.call(this); } }); break; } }""")
         rp = rc.new_page(); rp.goto(s.base + '/', wait_until='load'); wait_js(rp, "document.readyState === 'complete'", 10000)   # the count stops once the page has loaded
         check('V33 Home: loading the page reads the window width 0 times (each read while the page is being built can lay it out again)', rp.evaluate('window.__iw') == 0, rp.evaluate('window.__iw'))
-        rp.goto(s.base + '/web/tools/'); wait_js(rp, "document.querySelectorAll('.results > .sec').length > 3", 20000)
-        check('V34 Tools: sections below the screen are not laid out until you scroll to them (content-visibility)', rp.evaluate("getComputedStyle(document.querySelector('.results > .sec')).contentVisibility") == 'auto')
+        rp.goto(s.base + '/web/tools/'); wait_js(rp, "document.querySelectorAll('.boxes .bx').length > 3", 20000)
+        cv = rp.evaluate("[...document.querySelectorAll('.boxes .bx')].map(b => [...b.querySelectorAll('.tr')].filter(r => r.offsetParent).length)")
+        check('V34 (1.88.0) Tools: each section lays out only its first 4 tools until you ask for more', cv and all(n <= 4 for n in cv), cv)
         rc.close()
         check('Vend no page error', not errs, errs)
         b.close()

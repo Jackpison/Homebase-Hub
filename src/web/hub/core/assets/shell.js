@@ -31,7 +31,7 @@
   window.fetch._ixHost = true;
 })();
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.87.2" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.88.0" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
@@ -952,10 +952,10 @@
       tt = '<' + tag + ' class="ix-rc-t"' + (o.label ? ' for="' + o.label + '"' : '') + '>' + tt + '</' + tag + '>';
     } else {
       // (1.87.1) o.k: the row's own tile colour (a fixed #hex from our code), so rows in one part are told apart at a glance
-      tile = '<span class="ix-rc-i"' + (o.color ? ' style="background:' + o.color + ';color:#fff"' : o.k && /^#[0-9a-f]{6}$/i.test(o.k) ? ' style="--sc:' + o.k + '"' : '') + '>' + svg(o.ic) + '</span>';
+      tile = o.plain ? '' : '<span class="ix-rc-i"' + (o.color ? ' style="background:' + o.color + ';color:#fff"' : o.k && /^#[0-9a-f]{6}$/i.test(o.k) ? ' style="--sc:' + o.k + '"' : '') + '>' + svg(o.ic) + '</span>';
       tt = '<div class="ix-rc-t">' + tt + '</div>';
     }
-    return '<div class="ix-rc' + (o.win ? ' ix-rcw' : '') + (o.cls ? ' ' + o.cls : '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + (o.rt ? ' data-rt="' + esc(o.rt) + '"' : '') + '>' + tile + tt +
+    return '<div class="ix-rc' + (o.win ? ' ix-rcw' : '') + (o.plain ? ' ix-rcp' : '') + (o.cls ? ' ' + o.cls : '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + (o.rt ? ' data-rt="' + esc(o.rt) + '"' : '') + '>' + tile + tt +
       (o.act ? '<div class="ix-rc-a">' + o.act + '</div>' : '') + (o.body ? '<div class="ix-rc-x"' + (o.hide ? ' hidden' : '') + '>' + o.body + '</div>' : '') + '</div>';
   }
   function sdlgDecorate(body, headSel) {
@@ -2456,12 +2456,13 @@
       { h: 'Add a Task', p: 'Press Add or type in Quick Add. Pick a date, and Remind Me if you like.', spot: '#add, #qadd' },
       { h: 'Filters', p: 'Filters narrow the list by category, price or status.', spot: '#fbtn' }] },
     files: { name: 'Files', steps: [
-      { h: 'Your Files', p: 'Folders and files live here, on your own server.', spot: '#list' },
-      { h: 'Upload', p: 'Press Upload or drop files on the page. New Folder makes a folder.', spot: '#drop, #list' },
+      { h: 'Your Files', p: 'Your starred and newest files are on top in Quick Access, then your folders and files.', spot: '#list' },
+      { h: 'New', p: 'New uploads files or a folder and makes folders. You can also drop files anywhere on the page.', spot: '#newb' },
       { h: 'Share and Lock', p: 'A file can have a share link, or be locked with a passphrase that stays in your browser.', spot: '#list' },
       { h: 'Trash', p: 'Deleted files wait in Trash. Files Settings sets how long they stay.', spot: '' }] },
     tools: { name: 'Tools', steps: [
       { h: 'Find a Tool', p: 'Type in the search box, or pick a section on the left. Every tool runs in your browser.', spot: '#tools-q' },
+      { h: 'Start With a File', p: 'Drop a file here to see every tool that can use it. The one you pick opens with your file in it.', spot: '.hdrop' },
       { h: 'Favourites and Recent', p: 'Star a tool to keep it in Favourites. Recent shows the ones you used last.', spot: 'a[href="#/favourites"]' },
       { h: 'Organise', p: 'Organise lets you hide the tools you do not use.', spot: 'a[href="#/organise"]' }] }
   };
@@ -2821,9 +2822,16 @@
     else if ('serviceWorker' in navigator && navigator.serviceWorker.controller && /api\.php\?action=sw$/.test(navigator.serviceWorker.controller.scriptURL)) offline.stop();   // switched off in another tab
   }
 
+  /* (1.87.3) The one "this page is private" screen, for a visitor on Cards, Tasks or Files (each page had its own copy, and Files its own look). */
+  function privateScreen(title, why) {
+    document.body.innerHTML = '<div id="ix-private"><div class="ix-ico"><svg viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h1></h1><p>This page is private. Log in to see it.</p><button type="button">Log In</button></div>';
+    document.querySelector('#ix-private h1').textContent = title;
+    document.querySelector('#ix-private button').onclick = function () { login(why).then(function () { location.reload(); }, function () {}); };
+    refresh();
+  }
   window.HUB = {
     app: APP, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, undo: function (msg, run, ms) { toast(msg, false, false, { label: 'Undo', run: run, ms: ms }); }, theme: themeNow, setTheme: setTheme,
-    isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, fetch: hubFetch, esc: esc, isHex: isHex, failWhy: failWhy,   // (1.86.20) one reason for a failed upload or save, on every page
+    isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, privateScreen: privateScreen, fetch: hubFetch, esc: esc, isHex: isHex, failWhy: failWhy,   // (1.86.20) one reason for a failed upload or save, on every page
     bufB64u: bufB64u, b64uBuf: b64uBuf, bookmarksHtml: bookmarksHtml,   // (1.61.0) for the passkey screens of Settings
     api: api,   // (1.60) the core API with the security token, for pages without their own (Tools' presets)
     stepper: stepper,   // (1.69.0) a flow of a few steps (Links import, Files share, the Home tour)

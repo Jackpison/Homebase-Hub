@@ -2,53 +2,72 @@
   function rnd16() { var a = new Uint8Array(8); crypto.getRandomValues(a); return [].map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
   function pUpdate(p) {
     p.innerHTML = '<p class="ix-ld">Looking at what this server allows…</p>';
-    api('update_status').then(function (st) {
+    // the changelog only adds the notes: without it the page still updates and goes back
+    Promise.all([api('update_status'), clLoad().catch(function () { return null; })]).then(function (r) {
+      var st = r[0]; st.cl = r[1];
       if (!st.ok) { p.innerHTML = '<p class="ix-err">' + esc(st.error || 'Could not load.') + '</p>'; return; }
       drawUpdate(p, st, null);
     }, function () { p.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
   }
 
-  /* (1.86.2) Updates in the Security pattern: three parts (Version, Update From a Zip, Go Back), each one box of rows; status at the end of each heading */
-  function uHead(id, t, pill, cls) { return '<div class="ix-sect" id="ix-up-' + id + '">' + t + (pill ? '<span class="ix-secp ix-pill ' + (cls || '') + '">' + pill + '</span>' : '') + '</div>'; }
-  function ghCard(st) {
-    var g = st.gh || {}, l = g.latest, newer = !!(g.newer && l), more = '';
+  /* (1.88.0) Updates is one timeline: a new version on top with its button, yours ("You Are Here") with its notes, then the older ones; Go Back sits on
+     the version that is saved. Each version is one box with the shared row; the zip and the daily check are two quiet rows under it. */
+  function upBox(id, rows) { return '<div class="ix-autob ix-secb ix-upb" data-body="' + id + '">' + rows + '</div>'; }
+  function upPill(t, cls) { return ' <span class="ix-pill ' + cls + '">' + t + '</span>'; }
+  function ghLink(g, newer) {
     /* (1.86.2) the project's page is a button with the GitHub mark (drawn here, nothing fetched); it says where it goes and what is there */
-    var proj = /^[\w.-]+\/[\w.-]+$/.test(g.repo || '') ? '<a class="ix-btn ix-ghb" href="https://github.com/' + esc(g.repo) + (newer ? '/releases/latest' : '') + '" target="_blank" rel="noopener" title="' + (newer ? 'Read the full release notes on GitHub' : 'The project\'s page on GitHub: source code, releases and issues') + '">' +
+    return /^[\w.-]+\/[\w.-]+$/.test(g.repo || '') ? '<a class="ix-btn ix-ghb" href="https://github.com/' + esc(g.repo) + (newer ? '/releases/latest' : '') + '" target="_blank" rel="noopener" title="' + (newer ? 'Read the full release notes on GitHub' : 'The project\'s page on GitHub: source code, releases and issues') + '">' +
       '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>' + (newer ? 'Release Notes' : 'View on GitHub') + '</a>' : '';
-    var when = g.at ? 'Last checked ' + esc(ago(g.at)) : 'Not checked yet';
-    if (!g.curl) more += '<div class="ix-status"><span>!</span><span>This server\'s PHP has no curl, so it cannot reach GitHub. You can still update by uploading a zip below.</span></div>';
-    if (newer && !g.phpOk) more += '<div class="ix-status"><span>!</span><span>Version ' + esc(l.version) + ' needs PHP ' + esc(l.minPhp) + ' or newer; this server has ' + esc(st.php) + '.</span></div>';
-    if (newer && g.phpOk) more += '<p class="ix-note">Nothing on your site changes yet. The download is checked against the SHA-256 GitHub lists, then goes through the same checks as an uploaded zip. You review the changes and type your website password to apply it.</p>';
-    if (g.err) more += '<p class="ix-err">Couldn\'t check: ' + esc(g.err) + '</p>';
-    more += '<p class="ix-err" id="ix-ghe"></p>';
-    var check = '<button type="button" class="ix-btn" id="ix-ghc"' + (g.curl ? '' : ' disabled') + '>Check Now</button>';
-    return uHead('gh', 'Version', newer ? 'Version ' + esc(l.version) + ' Is Out' : l ? 'Up to Date' : 'Not Checked', newer ? 'warn' : l ? 'good' : '') +
-      '<div class="ix-autob ix-secb ix-upb" data-body="gh">' +
-      rowCard({ cls: newer ? 'ix-upnew' : 'ix-upv', ic: newer ? ICON.sparkle : ICON.upload, title: newer ? 'Version ' + esc(l.version) + ' Is Available' : 'Version ' + esc(st.version),
-        desc: newer ? (l.published ? 'Published ' + esc(l.published.slice(0, 10)) + '. ' : '') + esc(l.notes || '') + ' You have ' + esc(st.version) + '.'
-          : (l ? 'Installed, and the newest version. ' : 'Installed. ') + when + '.',
-        act: (newer && g.phpOk ? '<button type="button" class="ix-btn pri" id="ix-ghi">Download and Check Version ' + esc(l.version) + '</button>' : '') + check + proj,
-        body: more }) +
-      rowCard({ cls: 'ix-quiet', ic: ICON.clock, title: 'Check GitHub Once a Day', desc: (g.auto ? 'On: the site asks GitHub once a day whether a new version is out. ' : 'Off: GitHub is asked only when you press Check Now. ') + 'Nothing ever installs by itself.' + (newer ? ' ' + when + '.' : ''),
-        act: '<label class="ix-tg ix-tgr"><input type="checkbox" id="ix-gha" aria-label="Check GitHub Once a Day"' + (g.auto ? ' checked' : '') + '></label>' }) +
-      '</div>';
   }
+  /* the one line a new version brings with it ("A; B; C") as a short list */
+  function upPoints(t) {
+    var a = String(t || '').split(/;\s+/).filter(Boolean); if (!a.length) return '';
+    return '<div class="ix-md ix-clnb"><ul>' + a.map(function (x) { return '<li>' + mdInline(x.charAt(0).toUpperCase() + x.slice(1).replace(/\.$/, '') + '.') + '</li>'; }).join('') + '</ul></div>';
+  }
+  function upNew(st) {
+    var g = st.gh || {}, l = g.latest; if (!(g.newer && l)) return '';
+    return '<div class="ix-tln new">' + upBox('new', rowCard({ plain: true, title: 'Version ' + esc(l.version) + upPill('New Version', 'warn'),
+      desc: (l.published ? 'Published ' + esc((clDay(l.published.slice(0, 10)) + ' ' + l.published.slice(0, 4)).trim()) + '. ' : '') + 'You review it before it installs.',
+      act: ghLink(g, true) + (g.phpOk ? '<button type="button" class="ix-btn pri" id="ix-ghi">' + svg(ICON.upload) + 'Update Now</button>' : ''),
+      body: upPoints(l.notes) + (g.phpOk ? '' : '<div class="ix-status"><span>!</span><span>Version ' + esc(l.version) + ' needs PHP ' + esc(l.minPhp) + ' or newer; this server has ' + esc(st.php) + '.</span></div>') + '<p class="ix-err" id="ix-ghie"></p>' })) + '</div>';
+  }
+  function upMe(st, now, i) {
+    var g = st.gh || {}, newer = !!(g.newer && g.latest), last = st.last;
+    return '<div class="ix-tln me"' + (now ? ' data-i="' + i + '"' : '') + '>' + upBox('gh', rowCard({ plain: true, title: 'Version ' + esc(st.version) + upPill('You Are Here', 'good'),
+      desc: last ? (last.how === 'back' ? 'You went back to it ' : 'Installed ') + esc(ago(last.at)) + '.' : '',
+      act: st.staged ? '' : '<span class="ix-upwhen">' + (g.at ? 'Checked ' + esc(ago(g.at)) : 'Not checked yet') + '</span>' + (newer ? '' : ghLink(g, false)) + '<button type="button" class="ix-btn" id="ix-ghc"' + (g.curl ? '' : ' disabled') + '>Check Now</button>',
+      body: (g.curl ? '' : '<div class="ix-status"><span>!</span><span>This server\'s PHP has no curl, so it cannot reach GitHub. You can still update with a zip, below.</span></div>') +
+        '<p class="ix-err" id="ix-ghe">' + (g.err ? 'Couldn\'t check: ' + esc(g.err) : '') + '</p>' + (now ? '<div class="ix-md ix-clnb">' + mdBlocks(now.body) + '</div>' : '') })) + '</div>';
+  }
+  /* the version Go Back returns to: one line like the others, with its own button; the arrow opens its notes */
+  function upBack(prev, e, i) {
+    return '<div class="ix-tln saved">' + upBox('back', rowCard({ plain: true, title: '<span class="ix-cl-v">' + esc(prev.version) + '</span><span class="ix-cl-d">' + (e ? mdInline(e.summary || e.label || '') : '') + '</span>',
+      act: upPill('Saved', 'warn') + '<button type="button" class="ix-btn" data-xo="back">Go Back</button>' + (e ? '<button type="button" class="ix-upar" aria-expanded="false" aria-label="What Changed in ' + esc(prev.version) + '"></button>' : ''), hide: true,
+      body: '<p class="ix-note">Saved ' + esc(ago(prev.at)) + ' (' + size(prev.bytes) + '), before the last update. Going back does not change your data.</p><div class="ix-apl"><label for="ix-bpw">Website Password</label><div class="ix-row"><input type="password" id="ix-bpw" autocomplete="current-password" style="max-width:340px"><button type="button" data-hold class="ix-btn" id="ix-ubk">Go Back to ' + esc(prev.version) + '</button></div></div><p class="ix-err" id="ix-be"></p>' }) +
+      (e ? '<details class="ix-cl ix-clin" data-i="' + i + '"><summary>What Changed in ' + esc(prev.version) + '</summary><div class="ix-cl-b ix-md"></div></details>' : '')) + '</div>';
+  }
+  function upDaily(g) {
+    return rowCard({ cls: 'ix-updaily', ic: ICON.clock, title: 'Check GitHub Once a Day', desc: (g.auto ? 'On: the site asks GitHub once a day whether a new version is out. ' : 'Off: GitHub is asked only when you press Check Now. ') + 'Nothing ever installs by itself.',
+      act: '<label class="ix-tg ix-tgr"><input type="checkbox" id="ix-gha" aria-label="Check GitHub Once a Day"' + (g.auto ? ' checked' : '') + '></label>' });
+  }
+  /* after a check: the menu label and the header say it at once, not after a reload */
+  function ghGot(st, j) { st.gh = j; if (OV && OV.update) { OV.update.newer = j.newer && j.latest ? j.latest.version : null; decorateNav(); } }
   function ghWire(p, st) {
-    var e = function (m) { var x = p.querySelector('#ix-ghe'); if (x) x.textContent = m || ''; };
+    var e = function (m, id) { var x = p.querySelector(id || '#ix-ghe'); if (x) x.textContent = m || ''; };
     var c = p.querySelector('#ix-ghc'), a = p.querySelector('#ix-gha'), i = p.querySelector('#ix-ghi');
-    if (c) c.onclick = function () { c.disabled = true; c.textContent = 'Checking…'; api('gh_check', {}).then(function (j) { if (j && j.repo) st.gh = j; drawUpdate(p, st, null); }, function () { c.disabled = false; c.textContent = 'Check Now'; e('Can\'t reach the server.'); }); };
+    if (c) c.onclick = function () { c.disabled = true; c.textContent = 'Checking…'; api('gh_check', {}).then(function (j) { if (j && j.repo) ghGot(st, j); drawUpdate(p, st, null); }, function () { c.disabled = false; c.textContent = 'Check Now'; e('Can\'t reach the server.'); }); };
     if (a) a.onchange = function () { api('gh_auto', { on: a.checked }).then(function (j) { if (j && j.repo) st.gh = j; }); };
     if (i) i.onclick = function () {
-      i.disabled = true; i.textContent = 'Downloading and Checking…'; e('');
+      i.disabled = true; i.textContent = 'Downloading and Checking…'; e('', '#ix-ghie');
       api('gh_install', {}).then(function (j) {
-        if (!j.ok) { i.disabled = false; i.textContent = 'Download and Check Version ' + st.gh.latest.version; e(j.error || 'The download did not work.'); return; }
+        if (!j.ok) { i.disabled = false; i.textContent = 'Update Now'; e(j.error || 'The download did not work.', '#ix-ghie'); return; }
         drawUpdate(p, st, j);
-      }, function () { i.disabled = false; i.textContent = 'Download and Check Version ' + st.gh.latest.version; e('Lost the connection while downloading. Nothing was changed.'); });
+      }, function () { i.disabled = false; i.textContent = 'Update Now'; e('Lost the connection while downloading. Nothing was changed.', '#ix-ghie'); });
     };
-    if (st.gh && st.gh.auto && st.gh.due && st.gh.curl && !st.ghTried) { st.ghTried = true; api('gh_check', { auto: true }).then(function (j) { if (j && j.repo) { st.gh = j; drawUpdate(p, st, null); } }); }
+    if (st.gh && st.gh.auto && st.gh.due && st.gh.curl && !st.ghTried) { st.ghTried = true; api('gh_check', { auto: true }).then(function (j) { if (j && j.repo) { ghGot(st, j); drawUpdate(p, st, null); } }); }
   }
   function drawUpdate(p, st, chk) {
-    var staged = (chk && chk.staged) || st.staged, plan = (chk && chk.plan) || st.plan, last = st.last, prev = st.previous;
+    var staged = (chk && chk.staged) || st.staged, plan = (chk && chk.plan) || st.plan, prev = st.previous;
     var problems = [];
     if (!st.canInflate) problems.push('This server cannot unpack zip files (PHP\'s zlib is missing). Ask your host to turn it on.');
     if (st.unwritable && st.unwritable.length) problems.push('The site is not allowed to change files in <code>' + st.unwritable.map(esc).join('</code>, <code>') + '</code>. Ask your host to allow it, or update with the File Manager.');
@@ -75,21 +94,30 @@
       review = '<label class="ix-dropz" id="ix-udz"><input type="file" id="ix-ufile" accept=".zip,application/zip"><b>Drop the Update Zip Here</b><span>or click to choose it</span></label>' +
         '<p class="ix-note">After the check you see its fingerprint (SHA-256), which you can compare with the one you were given. Nothing changes until you apply it.</p><div class="ix-upm" id="ix-upm"></div>';
     }
-    var ov = st.openU || (st.openU = {});
+    var ov = st.openU || (st.openU = {}), E = (st.cl && st.cl.entries) || [], at0 = -1, atP = -1;
+    E.forEach(function (e, i) { if (e.ver === st.version) at0 = i; if (prev && e.ver === prev.version) atP = i; });
+    st.staged = staged || null;
+    var zipRow = rowCard({ cls: 'ix-upzip', plain: !!staged, ic: ICON.box, title: staged ? 'Version ' + esc(staged.version) + upPill('Ready to Apply', 'warn') : 'Have a Zip Instead?',
+      desc: staged ? 'Checked. Review what changes below, then type your website password to apply it.' : 'Update from a zip you downloaded yourself. Only use one from a source you trust: it replaces the site\'s own code.',
+      act: staged ? '' : '<button type="button" class="ix-btn" data-xo="zip">Choose a Zip</button>', body: stepsHtml + review, hide: !staged });
+    var rest = clOlder(E, st.version, [st.version].concat(prev ? [prev.version] : []));
+    var nodes = rest.one.concat([{ v: st.version, html: upMe(st, E[at0], at0) }], prev && prev.version !== st.version ? [{ v: prev.version, html: upBack(prev, E[atP], atP) }] : []);
+    nodes.sort(function (a, b) { return clCmp(b.v, a.v); });   // after Go Back the saved version is the newer one, so it stands above yours
     p.innerHTML =
       (problems.length ? '<div class="ix-upprob">' + problems.map(function (m) { return '<div class="ix-status"><span>!</span><span>' + m + '</span></div>'; }).join('') + '</div>' : '') +
-      (staged ? '' : ghCard(st)) +
-      uHead('zip', 'Update From a Zip', staged ? 'Ready to Apply' : last ? (last.how === 'back' ? 'Went Back ' : 'Updated ') + esc(ago(last.at)) : '', staged ? 'warn' : '') +
-      '<div class="ix-autob ix-secb ix-upb" data-body="zip">' + rowCard({ cls: 'ix-upzip', ic: ICON.box,
-        title: staged ? 'Ready: Version ' + esc(staged.version) : 'Upload an Update Zip',
-        desc: staged ? 'Checked. Review what changes below, then type your website password to apply it.' : 'For a zip you downloaded yourself. Only use one from a source you trust: it replaces the site\'s own code.',
-        act: staged ? '' : '<button type="button" class="ix-btn" data-xo="zip">Choose a Zip</button>', body: stepsHtml + review, hide: !staged }) + '</div>' +
-      uHead('back', 'Go Back', prev ? 'Version ' + esc(prev.version) + ' Saved' : 'Nothing Saved Yet', '') +
-      '<div class="ix-autob ix-secb ix-upb" data-body="back">' + rowCard({ cls: 'ix-upback', ic: ICON.back,
-        title: prev ? 'Go Back to Version ' + esc(prev.version) : 'Nothing Saved Yet',
-        desc: prev ? 'Saved ' + esc(ago(prev.at)) + ' (' + size(prev.bytes) + '), before the last update. Going back does not change your data.' : 'The first update saves the version you have now, so you can come back to it in one press.',
-        act: prev ? '<button type="button" class="ix-btn" data-xo="back">Go Back</button>' : '', hide: true,
-        body: prev ? '<div class="ix-apl"><label for="ix-bpw">Website Password</label><div class="ix-row"><input type="password" id="ix-bpw" autocomplete="current-password" style="max-width:340px"><button type="button" data-hold class="ix-btn" id="ix-ubk">Go Back to ' + esc(prev.version) + '</button></div></div><p class="ix-err" id="ix-be"></p>' : '' }) + '</div>';
+      (E.length ? clBar() : '') +
+      '<div class="ix-tl" id="ix-cll">' + (staged ? '<div class="ix-tln new">' + upBox('zip', zipRow) + '</div>' : upNew(st)) + nodes.map(function (n) { return n.html; }).join('') + rest.groups + '</div>' +
+      (E.length ? '' : '<p class="ix-note">The notes of each version could not be read. Updating and going back still work.</p>') +
+      (staged ? '' : upBox('zip', zipRow) + upBox('daily', upDaily(st.gh || {})));
+    clWire(p, E);
+    /* long notes show their first part, so the older versions stay in view */
+    var nb = p.querySelector('.ix-tln.me .ix-clnb');
+    if (nb && nb.scrollHeight > 460) {
+      var mb = document.createElement('button'); mb.type = 'button'; mb.className = 'ix-btn ix-clall'; mb.textContent = 'Show All Notes'; mb.setAttribute('aria-expanded', 'false'); nb.classList.add('clip'); nb.after(mb);
+      mb.onclick = function () { var clip = nb.classList.toggle('clip'); mb.textContent = clip ? 'Show All Notes' : 'Show Less'; mb.setAttribute('aria-expanded', String(!clip)); };
+    }
+    var ar = p.querySelector('.ix-upar'), ad = p.querySelector('.ix-clin');
+    if (ar) { ar.onclick = function () { ad.open = !ad.open; }; ad.addEventListener('toggle', function () { ar.setAttribute('aria-expanded', String(ad.open)); }); }
     bindRows(p, ov);
     if (!staged) ghWire(p, st);
     var dz = p.querySelector('#ix-udz');
@@ -129,7 +157,7 @@
     p.innerHTML = '<p class="ix-ld">Comparing your server with this version\'s file list…</p>';
     api('files_scan').then(function (j) {
       if (!j.ok) { p.innerHTML = '<p class="ix-err">' + esc(j.error || 'Could not check.') + '</p>'; return; }
-      if (j.noList) { p.innerHTML = '<div class="ix-status"><span>!</span><span><b>This copy of the site has no file list yet.</b> Update once with the File Manager (or with the Update tab on a site that has one); after that this tab can show you which files do not belong.</span></div>'; return; }
+      if (j.noList) { p.innerHTML = '<div class="ix-status"><span>!</span><span><b>This copy of the site has no file list yet.</b> Update once with the File Manager (or with Updates on a site that has one); after that this tab can show you which files do not belong.</span></div>'; return; }
       var ex = j.extra || [], odd = ex.length + j.changed.length + j.missing.length, pill = document.getElementById('ix-fnbp');
       if (pill) { pill.className = 'ix-secp ix-pill ' + (odd ? 'warn' : 'good'); pill.textContent = odd ? odd + ' to Look At' : 'All in Place'; }   // (1.86.3) the part heading on Server Check says it at a glance
       var stat = function (n, label, cls) { return '<div class="ix-chg ' + cls + '"><b>' + n + '</b><small>' + label + '</small></div>'; };
@@ -142,9 +170,9 @@
           (ex.length ? rowCard({ ic: ICON.file, title: 'Extra Files', desc: 'Not part of any version of the site. You see the list first and nothing goes until you confirm with your password.',
             act: '<span class="ix-mu"><a href="#" id="ix-fall">Select All</a> · <a href="#" id="ix-fnone">None</a></span>',
             body: '<div class="ix-frl">' + list + '</div><div class="ix-apl"><label for="ix-fpw">Website Password</label><div class="ix-row"><input type="password" id="ix-fpw" autocomplete="current-password" style="max-width:340px"><button type="button" data-hold class="ix-btn danger" id="ix-fdel">Delete Selected</button></div></div><p class="ix-err" id="ix-fe"></p>' }) : '') +
-          (j.changed.length ? rowCard({ ic: ICON.edit, title: 'Changed by Hand', desc: 'These differ from what version ' + esc(j.version) + ' ships. If you did not change them yourself, apply the same version again from the Update tab to put them back.',
+          (j.changed.length ? rowCard({ ic: ICON.edit, title: 'Changed by Hand', desc: 'These differ from what version ' + esc(j.version) + ' ships. If you did not change them yourself, apply the same version again from Updates to put them back.',
             body: '<div class="ix-frl">' + j.changed.map(function (c) { return '<div class="ix-fr"><span class="ix-frp"><code>' + esc(c.path) + '</code></span><span class="ix-mu ix-frs">' + size(c.size) + '</span></div>'; }).join('') + '</div>' }) : '') +
-          (j.missing.length ? rowCard({ ic: ICON.search, title: 'Missing', desc: 'These belong to this version but are not on your server. Apply the same version again from the Update tab to bring them back.',
+          (j.missing.length ? rowCard({ ic: ICON.search, title: 'Missing', desc: 'These belong to this version but are not on your server. Apply the same version again from Updates to bring them back.',
             body: '<div class="ix-frl">' + j.missing.map(function (m) { return '<div class="ix-fr"><span class="ix-frp"><code>' + esc(m) + '</code></span></div>'; }).join('') + '</div>' }) : '') +
           '</div>' : '') +
         (j.other && j.other.length ? '<p class="ix-note">Other items in your site folder (not part of this site, never listed for deletion or touched): ' + j.other.map(function (o) { return '<code>' + esc(o) + '</code>'; }).join(' ') + '</p>' : '') +

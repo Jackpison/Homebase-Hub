@@ -33,6 +33,7 @@ This file is for anyone changing the code, people and AI tools alike. Read it be
 - Write plainly in everything a user reads: short sentences, the same names the screen shows, Title Case on buttons and headings in the app.
 - **Every new feature and every bug fix in the PHP code gets at least one unit test** in `tests/unit/` (a new `*_test.php` is picked up by itself; for a fix, write a test that fails without it). A change to a page or a tool gets a check in the matching browser test (`tests/*_test.py`). A green run proves only what the tests cover, so do not describe it as proof that everything works.
 - Do not claim something works unless you ran it and saw it work. Say what you did not test.
+- Nothing overwrites anything else (`tests/repo/structure_test.py` checks): change a rule where it is instead of adding a later rule with the same selector; a page's style sheet styles a shared `ix-` part only inside the page's own elements; a screen every page shows (like "this page is private") is built once in `shell.js`; a PHP function name is used once.
 
 ## Checks before a pull request
 
@@ -56,6 +57,7 @@ python3 tests/repo/check_libraries.py
 pip install ruff==0.14.0 && ruff check                              # Python lint for tests/ and scripts/ (rules in ruff.toml)
 python3 tests/repo/secrets_test.py                                   # no token or key in any file or in the last 50 commit messages
 python3 tests/repo/dead_code_test.py                                 # no PHP function or constant, JavaScript function or CSS class that nothing uses
+python3 tests/repo/structure_test.py                                 # nothing overwrites anything else (CSS layers, shared parts, PHP names)
 python3 scripts/build.py
 python3 scripts/make-site.py --no-guide
 python3 tests/server/update_test.py build/site-update-X.Y.Z.zip <previous release zip> <an older release zip>

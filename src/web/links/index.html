@@ -6,14 +6,14 @@
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Bookmarks</title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.87.2">
-<link rel="stylesheet" href="../hub/core/assets/tabs.css?v=1.87.2">
-<script src="assets/links-early.js?v=1.87.2"></script>
-<script src="../hub/core/assets/shell.js?v=1.87.2" data-app="links"></script>
-<script src="../hub/core/assets/tabs.js?v=1.87.2"></script>
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.88.0">
+<link rel="stylesheet" href="../hub/core/assets/tabs.css?v=1.88.0">
+<script src="assets/links-early.js?v=1.88.0"></script>
+<script src="../hub/core/assets/shell.js?v=1.88.0" data-app="links"></script>
+<script src="../hub/core/assets/tabs.js?v=1.88.0"></script>
 <link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🔖%3C/text%3E%3C/svg%3E">
-<script src="assets/links-boot.js?v=1.87.2"></script>
-<link rel="stylesheet" href="assets/links.css?v=1.87.2">
+<script src="assets/links-boot.js?v=1.88.0"></script>
+<link rel="stylesheet" href="assets/links.css?v=1.88.0">
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
 <link rel="manifest" href="../hub/core/api.php?action=manifest">
 <meta name="theme-color" content="#1a1a1a">
@@ -47,7 +47,7 @@
   <button class="btn primary" id="doneBtn" data-hub="done">Done</button>
 </div>
 
-<dialog id="verDlg" class="ix-sdlg"><form method="dialog">
+<dialog id="verDlg" class="ix-sdlg ix-small"><form method="dialog">
   <h3>Restore an Earlier Version</h3>
   <p class="hint">Up to 40 copies, one every 10 minutes. Restoring keeps a copy first.</p>
   <ul class="versions ix-sb-skip" id="verList"></ul>
@@ -73,7 +73,7 @@
   <div class="actions"><button class="btn primary" id="linkSave">Save Link</button><button class="btn" value="cancel" formnovalidate>Cancel</button></div>
 </form></dialog>
 
-<dialog id="nameDlg" class="ix-sdlg"><form method="dialog">
+<dialog id="nameDlg" class="ix-sdlg ix-small"><form method="dialog">
   <h3 id="nameDlgTitle">Name</h3>
   <div class="field"><label for="nameInput">Name</label><input id="nameInput" required maxlength="60"></div>
   <div class="actions"><button class="btn primary" id="nameSave">Save</button><button class="btn" value="cancel" formnovalidate>Cancel</button></div>
@@ -118,7 +118,7 @@
   <div class="actions"><button class="btn primary" id="textSave">Save Sizes</button><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn left" type="button" id="textReset">Reset Sizes</button></div>
 </form></dialog>
 
-<dialog id="iconDlg" class="ix-sdlg"><form method="dialog">
+<dialog id="iconDlg" class="ix-sdlg ix-small"><form method="dialog">
   <h3>Fetch Icons</h3>
   <p class="hint">Saves each site's icon on your server.</p>
   <label class="ix-srow" data-rt="icons"><span>Links Without an Icon<small id="iconCnt1"></small></span><input type="radio" name="iconMode" value="missing" checked></label>
@@ -128,8 +128,8 @@
   <div class="actions"><button class="btn primary" id="iconGo" type="button">Fetch Icons</button><button class="btn" value="cancel" formnovalidate>Close</button></div>
 </form></dialog>
 
-<dialog id="keyDlg" class="ix-sdlg"><form method="dialog">
-  <h3 id="keyTitle">Unlock Encrypted Tabs</h3>
+<dialog id="keyDlg" class="ix-sdlg ix-small"><form method="dialog">
+  <h3 id="keyTitle"><span class="ix-dico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg></span>Unlock Encrypted Tabs</h3>
   <p id="keyText"></p>
   <div class="field"><label for="keyPw" id="keyPwLbl">Encryption Passphrase</label><input type="password" id="keyPw" autocomplete="off"></div>
   <label class="check" style="margin-bottom:14px"><input type="checkbox" id="keyKeep"><span>Keep unlocked on this device until I log out</span></label>
@@ -141,6 +141,6 @@
 </form></dialog>
 
 
-<script src="assets/links.js?v=1.87.2"></script>
+<script src="assets/links.js?v=1.88.0"></script>
 </body>
 </html>

@@ -76,11 +76,7 @@ function persist(){
 function privateScreen(j){
   try{localStorage.removeItem("family4");localStorage.removeItem("cards3");localStorage.removeItem("notes4")}catch(e){}
   const t=(j&&j.settings&&j.settings.title)||document.title||"Cards";
-  document.body.innerHTML='<div id="ix-private"><div class="ix-ico"><svg viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg></div>'+
-    '<h1></h1><p>This page is private. Log in to see it.</p><button type="button">Log In</button></div>';
-  document.querySelector("#ix-private h1").textContent=t;
-  /** @type {HTMLElement} */ (document.querySelector("#ix-private button")).onclick=()=>window.HUB?HUB.login("Log in to see your cards.").then(()=>location.reload(),()=>{}):location.reload();
-  if(window.HUB&&HUB.ready)HUB.ready();
+  HUB.privateScreen(t,"Log in to see your cards.");
 }
 async function load(){
   let local={cards:SEED,people:[...new Set(SEED.map(c=>c.owner))],notes:""};

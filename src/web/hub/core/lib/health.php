@@ -100,6 +100,20 @@ function health_logs(): array {
     usort($out, function ($a, $b) { return $b['at'] <=> $a['at']; });
     return $out;
 }
+/**
+ * (1.87.3) What Health's "Needs a Look" lists, in one place so the Settings menu's Health label and the Health page agree:
+ * PHP error lines (or a log anyone can read), a backup that is due, a schedule that stopped, and leftovers from an update.
+ */
+function health_needs(array $logs, int $leftovers, array $s, int $cron, int $now): array {
+    $lines = 0; $open = false;
+    foreach ($logs as $l) { $lines += count($l['lines'] ?? []); if (($l['public'] ?? null) === true) $open = true; }
+    $out = [];
+    if ($lines > 0 || $open) $out[] = 'errors';
+    if (hub_backup_due($s, $now)) $out[] = 'backup';
+    if ($cron > 0 && $now - $cron >= 1800) $out[] = 'schedule';
+    if ($leftovers > 0) $out[] = 'leftovers';
+    return $out;
+}
 /** Clears an error_log inside the site folder (never anything else). */
 function health_clear_log(string $rel): bool {
     $p = @realpath(HUB_PUBLIC . '/' . $rel);
@@ -183,7 +197,7 @@ function health_report(): array {
         $f = glob($dir . '/' . $pat) ?: []; $b = 0; foreach ($f as $x) $b += (int)@filesize($x);
         $vers[$app] = ['count' => count($f), 'bytes' => $b];
     }
-    $s = hub_settings(); $n = nt_load(); $k = bk_key();
+    $s = hub_settings(); $n = nt_load(); $k = bk_key(); $logs = health_logs(); $left = health_leftovers();
     $free = function_exists('disk_free_space') ? @disk_free_space(HUB_PUBLIC) : false;
     $ext = [];
     foreach (['curl', 'openssl', 'mbstring', 'gd', 'zip', 'zlib', 'intl', 'fileinfo'] as $e) $ext[$e] = extension_loaded($e);
@@ -195,7 +209,8 @@ function health_report(): array {
         'backup' => ['last' => (int)$s['backupLast'], 'from' => hub_backup_from($s), 'every' => (int)$s['backupEvery'], 'telegram' => (int)$n['bkLast'], 'tgEvery' => (int)$n['bkEvery'], 'encrypted' => (bool)$k],
         'cron' => (int)@file_get_contents(hub_dir('core') . '/cron-last.txt'), 'reminders' => (int)$n['lastRun'],
         'bot' => ['ready' => $n['token'] !== '' && $n['chat'] !== '', 'on' => (bool)$n['on'], 'hook' => (bool)$n['hook'], 'error' => (string)$n['lastError']],
-        'speed' => health_speed(), 'logs' => health_logs(), 'leftovers' => health_leftovers(), 'update' => health_check_update(null),
+        'speed' => health_speed(), 'logs' => $logs, 'leftovers' => $left, 'update' => health_check_update(null),
+        'needs' => health_needs($logs, count($left), $s, (int)@file_get_contents(hub_dir('core') . '/cron-last.txt'), time()),
     ];
 }
 

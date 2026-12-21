@@ -347,7 +347,6 @@ function ensureKey() {
   if (!v) { toast('Set an encryption passphrase first: Settings › Security › Encryption.', true); return Promise.resolve(false); }
   return new Promise(resolve => {
     const dlg = $('#keyDlg'); let done = false, legacy = !!v.login;   // legacy: still locked with the website password (set a passphrase to move it)
-    $('#keyTitle').textContent = 'Unlock Encrypted Tabs';
     $('#keyText').textContent = legacy ? 'These tabs are still locked with your website password. Set an encryption passphrase in Settings › Security › Encryption to move them onto it.'
       : 'Type your encryption passphrase to open the encrypted tabs in this browser.';
     $('#keyPwLbl').textContent = legacy ? 'Website Password' : 'Passphrase or Recovery Key';
@@ -644,7 +643,7 @@ function openImport() {
   if (!S.auth) return toast('Log in to import bookmarks.', true);
   importer ||= new Promise((ok, no) => {
     const s = document.createElement('script');
-    s.src = 'assets/links-import.js?v=1.87.2';
+    s.src = 'assets/links-import.js?v=1.88.0';
     s.onload = () => window.LinksImport ? ok(window.LinksImport) : no(new Error('The importer did not start.'));
     s.onerror = () => no(new Error('Could not load the importer. Check your connection and try again.'));
     document.head.append(s);

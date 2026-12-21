@@ -54,7 +54,9 @@ function hub_overview(): array {
     $pn = hub_php_notice(); if ($pn) $alerts[] = ['level' => $pn['level'], 'go' => 'check', 'text' => $pn['text']];
     require_once __DIR__ . '/ghupdate.php'; $gh = gh_info();
     if ($gh['newer'] && empty($up['staged'])) $alerts[] = ['level' => 'info', 'go' => 'updates', 'text' => 'Version ' . $gh['latest']['version'] . ' is available on GitHub.'];
-    return ['ok' => true, 'version' => HUB, 'php' => PHP_VERSION, 'https' => hub_https(), 'siteName' => $s['siteName'], 'logo' => $s['logo'] !== '', 'tz' => $s['tz'],
+    require_once __DIR__ . '/health.php';
+    $needs = health_needs(health_logs(), count(health_leftovers()), $s, $tg['cronLast'], $now);
+    return ['ok' => true, 'version' => HUB, 'needs' => $needs, 'php' => PHP_VERSION, 'https' => hub_https(), 'siteName' => $s['siteName'], 'logo' => $s['logo'] !== '', 'tz' => $s['tz'],
             'protect' => $prot, 'telegram' => $tg,
             'backup' => ['last' => $last, 'every' => $every, 'enc' => hub_pp_on(), 'tg' => $tg['bkEvery']],
             'update' => ['newer' => $gh['newer'] ? $gh['latest']['version'] : null, 'last' => $up['last'] ?? null, 'staged' => $up['staged'] ?? null, 'hasManifest' => $st['hasManifest'], 'unwritable' => $st['unwritable'], 'previous' => $st['previous']],

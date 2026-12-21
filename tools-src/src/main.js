@@ -7,7 +7,7 @@ import DATA from './tools.json';
 import { icon } from './icons.js';
 import { h, button, seg, check, toast } from './ui.js';
 import * as st from './state.js';
-import { loadShared } from './lib/shared.js';
+import { loadShared, offer, waiting, onWaiting, redrawNote } from './lib/shared.js';
 import './styles.css';
 
 // LOAD (each tool's module, loaded when it is opened) is written from tools.json by build.mjs into load.gen.js (1.60): adding a tool
@@ -31,6 +31,7 @@ root.replaceChildren(app);
 let cleanup = null, lastList = '#/';
 
 const visible = (list) => list.filter((t) => !st.isHidden(t.id));
+const inCat = (id) => TOOLS.filter((t) => t.cat === id).sort((a, b) => (a.popular || 99) - (b.popular || 99));   // the most used first, until you make your own order (Organise)
 const catName = (id) => (CATS.find((c) => c.id === id) || {}).name || id;
 
 function layout() {
@@ -72,12 +73,10 @@ function chips(t) {
 }
 
 function card(t) {
-  const star = h('button', { type: 'button', class: 'star', 'aria-pressed': String(st.isFav(t.id)), 'aria-label': 'Favourite: ' + t.name }, icon(st.isFav(t.id) ? 'starf' : 'star'));
-  star.addEventListener('click', () => { const on = st.toggleFav(t.id); star.setAttribute('aria-pressed', String(on)); star.replaceChildren(icon(on ? 'starf' : 'star')); toast(on ? t.name + ' is a favourite' : t.name + ' is no longer a favourite'); });
   return h('article', { class: 'tc c-' + t.cat },
     h('a', { href: '#/tool/' + t.id, class: 'tcm' }, ttile(t), h('b', { text: t.name }), h('span', { class: 'td', text: t.desc }),
       h('span', { class: 'tf' }, chips(t) || h('span'), h('span', { class: 'go', 'aria-hidden': 'true' }, icon('ext')))),
-    t.popular ? h('span', { class: 'pop-b', text: 'Popular' }) : null, star);
+    t.popular ? h('span', { class: 'pop-b', text: 'Popular' }) : null, starBtn(t));
 }
 const grid = (list) => list.length ? h('div', { class: 'grid' }, list.map(card)) : null;
 const heading = (title, sub) => h('header', { class: 'vh' }, h('h1', { text: title }), sub ? h('p', { text: sub }) : null);
@@ -87,20 +86,45 @@ function matches(t, q) {
   return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
 }
 
+/* ---------- the first page (1.88.0): drop a file and see what fits, your own tools in one row, then every tool in a box of its section ---------- */
+function starBtn(t) {
+  const b = h('button', { type: 'button', class: 'star', 'aria-pressed': String(st.isFav(t.id)), 'aria-label': 'Favourite: ' + t.name }, icon(st.isFav(t.id) ? 'starf' : 'star'));
+  b.addEventListener('click', () => { const on = st.toggleFav(t.id); b.setAttribute('aria-pressed', String(on)); b.replaceChildren(icon(on ? 'starf' : 'star')); toast(on ? t.name + ' is a favourite' : t.name + ' is no longer a favourite'); drawMine(); });
+  return b;
+}
+const line = (t) => h('article', { class: 'tc tr' }, h('a', { href: '#/tool/' + t.id, class: 'tcm' }, ttile(t), h('span', {}, h('b', { text: t.name }), h('small', { text: t.short }))), starBtn(t));
+const SHOWN = 4;
+function box(c, list) {
+  const rows = list.map(line), rest = rows.slice(SHOWN);
+  rest.forEach((r) => { r.hidden = true; });
+  const more = rest.length ? h('button', { type: 'button', class: 'bmore', 'aria-expanded': 'false', text: rest.length + ' more' }) : null;
+  more?.addEventListener('click', () => { const open = more.getAttribute('aria-expanded') !== 'true'; rest.forEach((r) => { r.hidden = !open; }); more.setAttribute('aria-expanded', String(open)); more.textContent = open ? 'Show Less' : rest.length + ' more'; });
+  const dot = h('span', { class: 'nt ix-ic' }, icon(c.icon)); dot.style.setProperty('--tc', NCOL['c-' + c.id] || '#71717a');
+  return h('section', { class: 'bx c-' + c.id }, h('h3', {}, h('a', { href: '#/s/' + c.id }, dot, c.name, h('small', { text: String(list.length) }))), rows, more);
+}
+/** Favourites first, then what you used last: one row of small tiles */
+const mine = h('div');
+function drawMine() {
+  const S = st.state(), list = visible([...new Set([...S.fav, ...S.recent])].map((id) => BY[id]).filter(Boolean)).slice(0, 8);
+  mine.replaceChildren(...(list.length ? [h('div', { class: 'sh' }, h('h2', { text: 'Your Tools' }), h('a', { href: '#/favourites', text: 'Favourites' })),
+    h('div', { class: 'yt' }, list.map((t) => h('a', { href: '#/tool/' + t.id }, ttile(t), h('span', { text: t.name.replace(/ (Generator|Calculator|Downloader & Maker)$/, '') }), st.isFav(t.id) ? h('i', { class: 'ys', role: 'img', 'aria-label': 'Favourite' }, icon('starf')) : null)))] : []));
+}
+/** The tools that take every waiting file, the most used first */
+const SAME = { jpeg: 'jpg', tif: 'tiff', heif: 'heic', markdown: 'md', xls: 'xlsx' };
+const extOf = (f) => { const m = /\.([a-z0-9]+)$/i.exec(f.name); const e = m ? m[1].toLowerCase() : (f.type || '').split('/').pop(); return SAME[e] || e; };
+const fitting = (files) => visible(TOOLS).filter((t) => t.in && files.every((f) => t.in.includes(extOf(f)))).sort((a, b) => (a.popular || 99) - (b.popular || 99));
+const sizeOf = (n) => (n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
+
+let picUrl = '', picOf = null;   // the picture shown for the waiting file
 function pageHome(q = '') {
-  const results = h('div', { class: 'results' });
+  const results = h('div', { class: 'results' }), count = h('p', { class: 'count', role: 'status', 'aria-live': 'polite' });
   const search = h('input', { type: 'search', class: 'inp big', id: 'tools-q', value: q, placeholder: 'Try "heic", "compress pdf" or "qr"', autocomplete: 'off', 'aria-label': 'Search the tools' });
-  const count = h('p', { class: 'count', role: 'status', 'aria-live': 'polite' });
   const draw = () => {
-    const s = search.value.trim();
+    const s = search.value.trim(); mine.hidden = !!s;
     if (!s) {
       count.textContent = '';
-      const S = st.state(), recent = visible(S.recent.map((id) => BY[id]).filter(Boolean)).slice(0, 6), favs = visible(S.fav.map((id) => BY[id]).filter(Boolean));
-      results.replaceChildren(...[
-        recent.length ? h('section', { class: 'sec' }, h('div', { class: 'sh' }, h('h2', { text: 'Recently Used' }), h('a', { href: '#/recent', text: 'See all' })), grid(recent)) : null,
-        favs.length ? h('section', { class: 'sec' }, h('div', { class: 'sh' }, h('h2', { text: 'Favourites' })), grid(favs)) : null,
-        ...st.sections(CATS).map((c) => { const list = visible(st.ordered(c.id, TOOLS.filter((t) => t.cat === c.id))); return list.length ? h('section', { class: 'sec c-' + c.id }, h('div', { class: 'sh' }, h('h2', {}, h('span', { class: 'sdot' }, icon(c.icon)), c.name, h('small', { text: String(list.length) })), h('a', { href: '#/s/' + c.id, text: 'Open' })), h('p', { class: 'sd', text: c.desc }), grid(list)) : null; }),
-      ].filter(Boolean));
+      results.replaceChildren(h('div', { class: 'sh' }, h('h2', { text: 'All Tools' }), h('a', { href: '#/organise', text: 'Organise' })),
+        h('div', { class: 'boxes' }, st.sections(CATS).map((c) => { const list = visible(st.ordered(c.id, inCat(c.id))); return list.length ? box(c, list) : null; })));
       return;
     }
     const found = visible(TOOLS).filter((t) => matches(t, s));
@@ -108,17 +132,44 @@ function pageHome(q = '') {
     results.replaceChildren(grid(found) || '');
   };
   search.addEventListener('input', draw);
-  search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = results.querySelector('.tcm'); if (a) location.hash = a.getAttribute('href'); } });
-  const pop = TOOLS.filter((t) => t.popular).sort((a, b) => a.popular - b.popular);
-  view.replaceChildren(
-    h('section', { class: 'hero' }, h('h1', { text: 'What do you want to do?' }),
-      h('p', { text: TOOLS.length + ' tools for images, photos, PDFs and everyday jobs. They run in your browser.' }),
-      h('div', { class: 'qbox' }, icon('search'), search),
-      h('div', { class: 'pop' }, h('span', { text: 'Popular' }), pop.map((t) => h('a', { href: '#/tool/' + t.id, class: 'chip', text: t.name })))),
-    count, results);
+  search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = results.querySelector('.tcm'); if (search.value.trim() && a) location.hash = a.getAttribute('href'); } });
+  const pop = TOOLS.filter((t) => t.popular && !st.isHidden(t.id)).sort((a, b) => a.popular - b.popular).slice(0, 3);
+  const pick = h('input', { type: 'file', id: 'tools-file', multiple: true, class: 'sr', onChange: () => { if (pick.files.length) offer([...pick.files]); pick.value = ''; } });
+  const hero = h('section', { class: 'hero' });
+  const drawHero = () => {
+    const files = waiting(), f = files[0] || null;
+    if (picOf !== f) { if (picUrl) URL.revokeObjectURL(picUrl); picUrl = ''; picOf = f; }
+    if (!f) {
+      hero.replaceChildren(h('div', { class: 'ha' }, h('h1', { text: 'What do you want to do?' }), h('p', { text: 'Everything runs in your browser. Your files stay with you.' }),
+        h('div', { class: 'qbox' }, icon('search'), search), h('div', { class: 'pop' }, pop.map((t) => h('a', { href: '#/tool/' + t.id, class: 'chip', text: t.name })))),
+      h('div', { class: 'hb' }, pick, h('label', { class: 'hdrop', for: 'tools-file' }, h('span', { class: 'hup' }, icon('upload')), h('b', { text: 'Drop a File Here' }), h('span', { text: 'and see every tool that can use it' }))));
+      return;
+    }
+    const fit = fitting(files), kind = extOf(f).toUpperCase(), what = files.length > 1 ? 'these ' + files.length + ' files' : 'this file';
+    const opts = fit.map((t, n) => { const a = h('a', { href: '#/tool/' + t.id, class: 'opt' }, ttile(t), h('span', {}, h('b', { text: t.name }), h('small', { text: t.short }))); a.hidden = n > 5; return a; });
+    const more = opts.length > 6 ? h('button', { type: 'button', class: 'bmore', text: opts.length - 6 + ' more', onClick: () => { opts.forEach((o) => { o.hidden = false; }); more.remove(); opts[6].focus(); } }) : null;
+    const show = /^(jpg|png|webp|gif|avif|bmp|svg)$/.test(extOf(f)); if (show && !picUrl) picUrl = URL.createObjectURL(f);
+    const pic = show ? h('img', { src: picUrl, alt: '' }) : h('span', { class: 'hup' }, icon(extOf(f) === 'pdf' ? 'filepdf' : /^(heic|tiff)$/.test(extOf(f)) ? 'image' : 'archive'));
+    hero.replaceChildren(h('div', { class: 'ha' }, h('h1', { text: fit.length ? 'What to do with ' + what + '?' : 'No tool takes ' + what }),
+      h('p', { role: 'status', text: fit.length ? fit.length + (fit.length === 1 ? ' tool' : ' tools') + ' can use ' + (files.length > 1 ? 'them' : 'a ' + kind + ' file') + '. Pick one and it opens with ' + (files.length > 1 ? 'your files' : 'your file') + ' in it.' : files.length > 1 ? 'Try files of one kind, like only pictures or only PDFs.' : 'Tools opens pictures, PDFs, Markdown, JSON, CSV and Excel files.' }),
+      h('div', { class: 'opts' }, opts), more),
+    h('div', { class: 'hb got' }, pic, h('b', { text: files.length > 1 ? files.length + ' files' : f.name }), h('span', { text: files.length > 1 ? files.map((x) => x.name).slice(0, 3).join(', ') + (files.length > 3 ? '…' : '') : kind + ' · ' + sizeOf(f.size) }),
+      h('button', { type: 'button', class: 'btn sm', text: 'Use Another File', onClick: () => { offer([]); hero.querySelector('.hdrop')?.scrollIntoView({ block: 'nearest' }); search.focus({ preventScroll: true }); } })));
+  };
+  onWaiting(() => { if (hero.isConnected) { drawHero(); if (waiting().length) hero.querySelector('.opt, .got .btn').focus({ preventScroll: true }); } });
+  drawHero(); drawMine();
+  view.replaceChildren(hero, count, mine, results);
   draw();
-  if (!q) setTimeout(() => search.focus({ preventScroll: true }), 0);
+  if (!q && !waiting().length && matchMedia('(hover:hover)').matches) setTimeout(() => search.focus({ preventScroll: true }), 0);
 }
+/* a file dropped anywhere on the first page, or pasted there */
+const onHome = () => !!view.querySelector('.hero');
+for (const ev of ['dragover', 'dragleave', 'drop']) window.addEventListener(ev, (e) => {
+  if (!onHome() || ![...(e.dataTransfer?.types || [])].includes('Files')) return;
+  e.preventDefault(); view.querySelector('.hero').classList.toggle('over', ev === 'dragover');
+  if (ev === 'drop' && e.dataTransfer.files.length) offer([...e.dataTransfer.files]);
+});
+document.addEventListener('paste', (e) => { const fs = [...(e.clipboardData?.files || [])]; if (onHome() && fs.length) offer(fs); });
 
 function pageList(title, sub, list, empty) {
   view.replaceChildren(heading(title, sub), grid(list) || h('p', { class: 'empty', text: empty }));
@@ -127,7 +178,7 @@ function pageList(title, sub, list, empty) {
 function pageOrganise() {
   const body = h('div', { class: 'org' });
   const draw = () => body.replaceChildren(...st.sections(CATS).map((c, si, all) => {
-    const list = st.ordered(c.id, TOOLS.filter((t) => t.cat === c.id));
+    const list = st.ordered(c.id, inCat(c.id));
     // (1.61.9) a section moves up or down as a whole: the side menu, the home page and the tabs follow
     const smove = (by) => { st.moveSection(CATS, c.id, by); draw(); drawNav(location.hash || '#/organise'); const b = body.querySelector('[data-sec="' + c.id + '"] [data-m="' + (by < 0 ? 'up' : 'down') + '"]'); if (b && !b.disabled) b.focus(); };
     return h('section', { class: 'sec', 'data-sec': c.id }, h('div', { class: 'osh' }, h('h2', {}, icon(c.icon), c.name),
@@ -199,13 +250,14 @@ function route() {
     lastList = path;
     if (path === '#/recent') pageList('Recently Used', 'The tools you opened last, newest first.', visible(st.state().recent.map((id) => BY[id]).filter(Boolean)), 'Tools you open will show up here.');
     else if (path === '#/favourites') pageList('Favourites', 'Star a tool to keep it here.', visible(st.state().fav.map((id) => BY[id]).filter(Boolean)), 'No favourites yet. Press the star on any tool.');
-    else if (path.startsWith('#/s/') && CATS.some((c) => c.id === path.slice(4))) { const c = CATS.find((x) => x.id === path.slice(4)); pageList(c.name, c.desc, visible(st.ordered(c.id, TOOLS.filter((t) => t.cat === c.id))), 'Every tool in this section is hidden. Show them again in Organise.'); }
+    else if (path.startsWith('#/s/') && CATS.some((c) => c.id === path.slice(4))) { const c = CATS.find((x) => x.id === path.slice(4)); pageList(c.name, c.desc, visible(st.ordered(c.id, inCat(c.id))), 'Every tool in this section is hidden. Show them again in Organise.'); }
     else if (path === '#/organise') pageOrganise();
     else if (path === '#/settings') pageSettings();
     else if (path.startsWith('#/search/')) pageHome(decodeURIComponent(path.slice(9)));   // the site's search sends people here
     else pageHome(new URLSearchParams(qs || '').get('q') || '');
   }
   if (document.activeElement && document.activeElement !== document.body && !view.contains(document.activeElement)) view.focus({ preventScroll: true });
+  redrawNote();
   window.scrollTo(0, 0);
 }
 

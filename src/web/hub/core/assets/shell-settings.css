@@ -9,7 +9,7 @@
 /* The Settings page and the Settings dialogs: every rule here starts with #ix-page. Loaded by web/settings/ and, on other pages, only when Settings parts open. */
 #ix-page :focus-visible{outline:2px solid var(--ix-accent);outline-offset:2px}
 #ix-page *{box-sizing:border-box}
-#ix-page .ix-box{animation:ix-pop .16s ease-out;width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--ix-s1);border:1px solid var(--ix-line2);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.7);padding:26px}
+#ix-page .ix-box{width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--ix-s1);border:1px solid var(--ix-line2);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.7);padding:26px}
 #ix-page .ix-box.wide{width:min(940px,100%);padding:0;display:flex;flex-direction:column;height:min(680px,calc(100dvh - 32px))}
 #ix-page h2{margin:0 0 6px;font-size:21px}
 #ix-page h3{margin:20px 0 8px;font-size:14px;color:var(--ix-accent-tx)}
@@ -31,12 +31,9 @@
 #ix-page .ix-ico{width:50px;height:50px;border-radius:14px;background:var(--ix-soft);color:var(--ix-accent-tx);display:grid;place-items:center;margin-bottom:14px}
 #ix-page .ix-ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #ix-page code,#ix-page .ix-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;background:var(--ix-bg);border:1px solid var(--ix-line);border-radius:6px;padding:2px 6px;color:var(--ix-tx);word-break:break-all}
-#ix-page .ix-codes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
-#ix-page .ix-snav{width:210px;flex:none;padding:12px;border-right:1px solid var(--ix-line);display:flex;flex-direction:column;gap:3px;overflow:auto}
-#ix-page .ix-snav button{display:flex;align-items:center;gap:11px;height:40px;padding:0 12px;border-radius:9px;border:0;background:none;color:var(--ix-mu);font:inherit;font-size:14.5px;cursor:pointer;text-align:left}
-#ix-page .ix-snav button[aria-current="page"]{background:var(--ix-soft);color:var(--ix-accent-tx)}
+#ix-page .ix-snav{border-right:1px solid var(--ix-line)}
+#ix-page .ix-snav button{display:flex;align-items:center;border:0;background:none;font:inherit;cursor:pointer;text-align:left}
 #ix-page .ix-snav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#ix-page .ix-pane{flex:1;overflow:auto;padding:20px 26px 26px}
 #ix-page .ix-cr{display:flex;align-items:center;gap:10px;margin:0 0 8px;color:var(--ix-tx);font-size:14px}
 #ix-page .ix-cr span{flex:1}
 #ix-page .ix-cr input[type=color]{width:40px;height:32px;border:1px solid var(--ix-line2);border-radius:8px;background:none;padding:2px;cursor:pointer}
@@ -44,14 +41,13 @@
 #ix-page .ix-snav .ix-out{margin-top:auto;color:var(--ix-err)}
 #ix-page .ix-logoprev{width:52px;height:52px;border-radius:13px;background:var(--ix-s2);border:1px solid var(--ix-line2);display:grid;place-items:center;font-weight:700;font-size:22px;color:var(--ix-accent-tx);overflow:hidden}
 #ix-page .ix-logoprev img{width:100%;height:100%;object-fit:contain}
-#ix-page .ix-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#ix-page .ix-sf{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid var(--ix-line)}
-@media (max-width:700px){#ix-page .ix-box{border-radius:18px 18px 0 0;width:100%}#ix-page .ix-box.wide{height:calc(100dvh - 20px)}#ix-page .ix-snav{width:auto;flex-direction:row;border-right:0;border-bottom:1px solid var(--ix-line);overflow-x:auto}#ix-page .ix-snav button{flex:none}#ix-page .ix-pane{padding:16px}}
+#ix-page .ix-btn svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#ix-page .ix-sf{justify-content:flex-end;border-top:1px solid var(--ix-line)}
+@media (max-width:700px){#ix-page .ix-box{border-radius:18px 18px 0 0;width:100%}#ix-page .ix-box.wide{height:calc(100dvh - 20px)}#ix-page .ix-snav{border-right:0;border-bottom:1px solid var(--ix-line);overflow-x:auto}#ix-page .ix-snav button{flex:none}#ix-page .ix-pane{}}
 /* choices */
-#ix-page .ix-seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--ix-line2);border-radius:12px;background:color-mix(in srgb,var(--ix-tx) 7%,transparent);flex-wrap:wrap}
-#ix-page .ix-seg button{border:0;background:none;color:var(--ix-mu);font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:9px;cursor:pointer}
+#ix-page .ix-seg{display:inline-flex;border:1px solid var(--ix-line2);flex-wrap:wrap}
+#ix-page .ix-seg button{border:0;background:none;color:var(--ix-mu);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 #ix-page .ix-seg button:hover{color:var(--ix-tx)}
-#ix-page .ix-seg button[aria-pressed="true"]{background:color-mix(in srgb,var(--ix-tx) 13%,transparent);color:var(--ix-tx);box-shadow:0 1px 3px rgba(0,0,0,.28),inset 0 1px 0 color-mix(in srgb,var(--ix-tx) 14%,transparent)}
 #ix-page .ix-navpick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 #ix-page .ix-navpick button{border:1px solid var(--ix-line2);background:var(--ix-bg);border-radius:12px;padding:10px;color:var(--ix-tx);font:inherit;font-size:13.5px;cursor:pointer;text-align:center}
 #ix-page .ix-navpick button[aria-pressed="true"]{border-color:var(--ix-accent);box-shadow:0 0 0 2px var(--ix-soft2)}
@@ -68,7 +64,7 @@
 #ix-page .ix-tg>select.ix-sel{flex:0 0 140px;width:140px;min-width:0;max-width:45%}
 #ix-page .ix-tg:has(>select.ix-sel)>span{flex:1 1 auto;min-width:0}
 #ix-page .ix-tg small{display:block;color:var(--ix-mu2);font-size:12.5px;margin-top:2px}
-#ix-page .ix-part{border:1px solid var(--ix-box-line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+#ix-page .ix-part{border:1px solid var(--ix-box-line);padding:10px 12px;margin-bottom:8px}
 #ix-page .ix-part>label{display:flex;align-items:center;gap:10px;margin:0;color:var(--ix-tx);font-size:14.5px;cursor:pointer}
 #ix-page .ix-part>label small{color:var(--ix-mu2);margin-left:auto;font-size:12.5px;text-align:right}
 /* (1.62.2) a plain box is 17 px; the switches (.ix-sw, and the older .ix-tg label with its checkbox) keep their own size: the :not() made this rule as strong as the .ix-tg one and later, so the .ix-tg switches shrank to a ring and a ball */
@@ -79,7 +75,7 @@
 #ix-page .ix-ver{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--ix-line);font-size:14px}
 #ix-page .ix-tag{font-size:12px;color:var(--ix-accent-tx);border:1px solid var(--ix-dim);border-radius:6px;padding:1px 8px;min-width:52px;text-align:center}
 #ix-page .ix-ver .ix-btn{height:32px;font-size:13px;margin-left:auto}
-#ix-page .ix-status{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--ix-s2);font-size:13.5px;margin:6px 0}
+#ix-page .ix-status{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;background:var(--ix-s2);font-size:13.5px;margin:6px 0}
 #ix-page .ix-status b{color:var(--ix-tx)}
 #ix-page .ix-qr{background:#fff;padding:10px;border-radius:10px;width:max-content;margin:8px 0}
 #ix-page .ix-qr img{display:block;width:180px;height:180px;image-rendering:pixelated}
@@ -121,16 +117,15 @@
 #ix-page .ix-pgb[data-k=show]{color:var(--ix-accent-tx);border-color:color-mix(in srgb,var(--ix-accent) 40%,transparent);background:var(--ix-soft)}
 @media (max-width:560px){#ix-page .ix-pgb{padding:0 10px}#ix-page .ix-pgb[data-k=hide] span{display:none}}
 /* ---------- Settings > Reminders ---------- */
-#ix-page .ix-steps{margin:0 0 14px;padding-left:22px;color:var(--ix-mu);font-size:14px;line-height:1.55}
+#ix-page .ix-steps{padding-left:22px;color:var(--ix-mu);font-size:14px;line-height:1.55}
 #ix-page .ix-steps li{margin:3px 0}
 #ix-page .ix-steps b,#ix-page .ix-steps code{color:var(--ix-tx)}
 #ix-page .ix-fl2{display:block;margin:12px 0;font-size:13px;color:var(--ix-mu)}
 #ix-page .ix-fl2 .ix-row{margin-top:6px}
 #ix-page .ix-status small{color:var(--ix-mu2)}
 /* ---------- Settings: section header,unsaved changes,grouped nav ---------- */
-#ix-page .ix-ph{margin:-2px 0 6px}
-#ix-page .ix-ph h2{margin:0;font-size:20px;color:var(--ix-tx)}
-#ix-page .ix-ph p{margin:4px 0 0;color:var(--ix-mu);font-size:13.5px}
+#ix-page .ix-ph h2{color:var(--ix-tx)}
+#ix-page .ix-ph p{margin:4px 0 0}
 #ix-page .ix-ph+#ix-pc>h3:first-child,#ix-page .ix-ph+#ix-pc>p:first-child+h3{margin-top:14px}
 #ix-page .ix-snav hr{border:0;border-top:1px solid var(--ix-line);margin:6px 4px;flex:none}
 #ix-page .ix-snav button span{white-space:nowrap}
@@ -163,12 +158,12 @@
 #ix-page .ix-crx{width:30px!important;height:30px!important;border:0;background:none;cursor:pointer;font-size:15px}
 #ix-page .ix-crx:hover{color:var(--ix-accent-tx)!important;background:var(--ix-soft)}
 #ix-page .ix-crx[hidden]{display:grid!important;visibility:hidden}
-#ix-page .ix-bkhero{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border:1px solid var(--ix-box-line);border-left:4px solid var(--ix-good);border-radius:18px;background:var(--ix-box-bg);padding:16px 18px;margin-bottom:12px}
+#ix-page .ix-bkhero{display:flex;align-items:center;flex-wrap:wrap;border:1px solid var(--ix-box-line);border-left:4px solid var(--ix-good);border-radius:18px;background:var(--ix-box-bg)}
 #ix-page .ix-bkhero.due{border-left-color:var(--ix-bad)}
-#ix-page .ix-bkhero-i{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:#f97316;color:#fff}
+#ix-page .ix-bkhero-i{flex:none;display:grid;place-items:center;background:#f97316;color:#fff}
 #ix-page .ix-bkhero-i svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #ix-page .ix-bkhero-t{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0}
-#ix-page .ix-bkhero-t b{font-size:17px;color:var(--ix-tx)}
+#ix-page .ix-bkhero-t b{color:var(--ix-tx)}
 #ix-page .ix-bkhero-t span{font-size:13.5px;color:var(--ix-mu)}
 #ix-page .ix-bkhero-t em{font-style:normal;color:var(--ix-bad);font-weight:700}
 #ix-page .ix-bkhero-t small{font-size:12.5px;color:var(--ix-mu2)}
@@ -202,7 +197,7 @@
 #ix-page details.ix-apc button{margin-top:8px}
 #ix-page .ix-ul{margin:8px 0;padding-left:20px;color:var(--ix-mu);line-height:1.55}
 #ix-page .ix-ul li{margin:4px 0}
-#ix-page .ix-codes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin:12px 0 6px}
+#ix-page .ix-codes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
 #ix-page .ix-codes code{padding:8px;border:1px dashed var(--ix-line2);border-radius:8px;text-align:center;font-size:14px;letter-spacing:.06em;color:var(--ix-tx)}
 #ix-page .ix-encask{padding:12px 14px;border:1px solid var(--ix-line);border-radius:12px;margin-top:10px}
 /* ---------- Health ---------- */
@@ -210,7 +205,7 @@
 #ix-page .ix-hcards.six{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:560px){#ix-page .ix-hcards.six{grid-template-columns:repeat(2,minmax(0,1fr))}}   /* (1.61.6) Health's six cards: 3 + 3, never 5 + 1 alone */
 @media (max-width:400px){#ix-page .ix-hcards.six{grid-template-columns:minmax(0,1fr)}}   /* (1.86.20) one per line on the narrowest phones */
-#ix-page .ix-hc{position:relative;border:1px solid var(--ix-box-line);border-radius:18px;background:var(--ix-box-bg);padding:10px 14px;display:flex;gap:12px;align-items:center;min-width:0}
+#ix-page .ix-hc{position:relative;border:1px solid var(--ix-box-line);padding:10px 14px;display:flex;gap:12px;align-items:center;min-width:0}
 #ix-page .ix-hc-i{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;box-shadow:0 8px 18px -10px rgba(0,0,0,.7)}
 #ix-page .ix-hc-i svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #ix-page .ix-hc-t{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
@@ -233,10 +228,10 @@
 #ix-page .ix-log{margin:8px 0 14px}
 #ix-page .ix-log pre{margin:6px 0 0;max-height:260px;overflow:auto;padding:10px;border-radius:10px;background:#000;color:#e8e8e8;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-all}
 #ix-page .ix-exts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 6px}
-#ix-page .ix-exts span{font-size:12.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--ix-line)}
+#ix-page .ix-exts span{font-size:12.5px;padding:3px 9px;border:1px solid var(--ix-line)}
 #ix-page .ix-exts .on{color:var(--ix-good)}
 #ix-page .ix-exts .off{color:var(--ix-bad)}
-@media (max-width:700px){#ix-page .ix-hrow{grid-template-columns:1fr auto;}#ix-page .ix-hrow .ix-hbar{grid-column:1/-1;order:3}}
+@media (max-width:700px){#ix-page .ix-hrow{grid-template-columns:1fr auto}#ix-page .ix-hrow .ix-hbar{grid-column:1/-1;order:3}}
 /* Settings > Security: what the one password protects,each row opens its part below */
 #ix-page .ix-sov{border:1px solid var(--ix-line);border-radius:14px;overflow:hidden;margin:4px 0 16px}
 #ix-page .ix-sov button{display:flex;width:100%;align-items:center;gap:12px;padding:11px 14px;background:none;border:0;border-bottom:1px solid var(--ix-line);color:var(--ix-tx);font:inherit;font-size:14px;text-align:left;cursor:pointer}
@@ -261,17 +256,15 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-tss-cards [data-s="box"]{font-weight:700;color:var(--ix-accent-tx)}
 /* ---------- Settings: sub-tabs and smooth changes ---------- */
 /* (1.74.2) the tabs along the top of a section: a track with a lifted pill for the open tab and a dot in the accent colour */
-#ix-page .ix-subt{position:relative;display:flex;gap:2px;margin:14px 0 6px;padding:4px;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none;border-radius:14px;background:var(--ix-s2);box-shadow:inset 0 0 0 1px var(--ix-line)}
+#ix-page .ix-subt{position:relative;display:flex;margin:14px 0 6px;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none;box-shadow:inset 0 0 0 1px var(--ix-line)}
 #ix-page .ix-subt::-webkit-scrollbar{display:none}
-#ix-page .ix-subt button{position:relative;z-index:1;flex:none;border:0;background:none;color:var(--ix-mu);font:inherit;font-size:14px;font-weight:600;padding:8px 16px;cursor:pointer;border-radius:10px;white-space:nowrap;transition:background .18s,color .18s,box-shadow .18s}
+#ix-page .ix-subt button{position:relative;z-index:1;flex:none;border:0;background:none;color:var(--ix-mu);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
 #ix-page .ix-subt button:hover{color:var(--ix-tx)}
-#ix-page .ix-subt button[aria-selected="true"]{color:var(--ix-tx);background:var(--ix-s3);box-shadow:0 1px 3px rgba(0,0,0,.35),inset 0 0 0 1px color-mix(in srgb,var(--ix-accent) 45%,transparent)}
-#ix-page .ix-subt button[aria-selected="true"]::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--ix-accent);vertical-align:1px}
+#ix-page .ix-subt button[aria-selected="true"]::before{content:"";width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--ix-accent);vertical-align:1px}
 #ix-page .ix-subt .ix-subi{display:none}
 #ix-page .ix-subi{position:absolute;left:0;bottom:-1px;height:2px;width:0;border-radius:2px;background:var(--ix-accent);transition:transform .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1)}
 #ix-page .ix-anim{animation:ix-pane .26s cubic-bezier(.2,.8,.2,1)}
 #ix-page .ix-box{animation:ix-box-in .24s cubic-bezier(.2,.8,.2,1)}
-#ix-page .ix-snav button{transition:background-color .2s ease,color .2s ease}
 @supports (interpolate-size:allow-keywords){#ix-page details.ix-acc::details-content{height:0;overflow:clip;transition:height .28s cubic-bezier(.2,.8,.2,1),content-visibility .28s allow-discrete}#ix-page details.ix-acc[open]::details-content{height:auto}}
 @media (prefers-reduced-motion:reduce){#ix-page .ix-anim,#ix-page .ix-box{animation:none}#ix-page .ix-subi{transition:none}}
 #ix-page #ix-pc>.ix-row:first-child{margin-bottom:12px}
@@ -282,7 +275,7 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-snav{position:sticky;top:24px;width:auto;flex:none;padding:0;border:0;display:flex;flex-direction:column;gap:2px;overflow:visible}
 #ix-page .ix-snh{font-size:13px;color:var(--ix-mu);padding:0 12px 8px}
 #ix-page .ix-sgl{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ix-mu);padding:18px 12px 6px}
-#ix-page .ix-snav button{height:42px;padding:0 12px;border-radius:12px;gap:12px;color:var(--ix-mu);font-size:14.5px;font-weight:600;transition:background-color .15s,color .15s}
+#ix-page .ix-snav button{height:42px;padding:0 12px;border-radius:12px;color:var(--ix-mu);font-size:14.5px;font-weight:600;transition:background-color .15s,color .15s}
 #ix-page .ix-snav button:hover{background:var(--ix-s2);color:var(--ix-tx)}
 #ix-page .ix-snav button[aria-current="page"]{background:var(--ix-soft);color:var(--ix-accent-tx)}
 #ix-page .ix-sp{margin-left:auto;font-style:normal;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--ix-s2);color:var(--ix-mu);white-space:nowrap}
@@ -311,11 +304,11 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-tabbed>.ix-tpane.ix-on{display:block}
 #ix-page .ix-tabbed>details.ix-acc{border:0;background:none;border-radius:0}
 #ix-page .ix-tabbed>details.ix-acc>summary{display:none}
-#ix-page .ix-tabbed>details.ix-acc.ix-on::before{content:attr(data-cap);display:block;margin:14px 0 2px;color:var(--ix-mu);font-size:14.5px}
+#ix-page .ix-tabbed>details.ix-acc.ix-on::before{content:attr(data-cap);margin:14px 0 2px;color:var(--ix-mu);font-size:14.5px}
 #ix-page .ix-tabbed>details.ix-acc .ix-accb{padding:6px 0 4px}
 #ix-page .ix-tabbed>details.ix-acc.ix-on[data-cap=""]::before{display:none}
 /* updates and files */
-#ix-page .ix-steps{display:flex;flex-wrap:wrap;gap:10px 28px;list-style:none;margin:16px 0 18px;padding:0}
+#ix-page .ix-steps{flex-wrap:wrap;list-style:none;padding:0}
 #ix-page .ix-steps li{display:flex;align-items:center;gap:10px;color:var(--ix-mu2);font-weight:600}
 #ix-page .ix-steps li span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--ix-line2);font-size:13px;font-weight:700}
 #ix-page .ix-steps li.now{color:var(--ix-tx)}
@@ -385,9 +378,9 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-bkp .ix-tabs{margin:8px 0 0 30px}
 /* ---- 1.33.0: a more modern Settings look: tab headers,hero cards,status tiles,check rows,device rows,the Changelog ---- */
 #ix-page [hidden]{display:none!important}
-#ix-page .ix-tile-i svg,#ix-page .ix-hero-i svg,#ix-page .ix-dev-i svg,#ix-page .ix-empty-i svg,:is(#ix-page,#ix-dlg) .ix-psearch+svg,#ix-page .ix-cl-search svg,#ix-page .ix-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#ix-page .ix-tile-i svg,#ix-page .ix-hero-i svg,#ix-page .ix-dev-i svg,:is(#ix-page,#ix-dlg) .ix-psearch+svg,#ix-page .ix-cl-search svg,#ix-page .ix-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #ix-page .ix-btn svg{width:16px;height:16px}
-#ix-page .ix-sect{margin:22px 0 10px;font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--ix-mu2);max-width:var(--ix-cw)}
+#ix-page .ix-sect{margin:22px 0 10px;font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;max-width:var(--ix-cw)}
 #ix-page .ix-hero{display:flex;gap:22px;align-items:center;padding:22px 26px;border-radius:22px;border:1px solid var(--ix-box-line);background:var(--ix-box-bg);margin:0 0 16px;max-width:var(--ix-cw);box-shadow:0 1px 0 color-mix(in srgb,var(--ix-accent) 14%,transparent) inset}
 #ix-page .ix-hero-i{flex:none;width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:var(--ix-soft);color:var(--ix-accent-tx)}
 #ix-page .ix-hero-i.good{background:color-mix(in srgb,var(--ix-ok) 15%,transparent);color:var(--ix-ok)}
@@ -403,16 +396,16 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-ring b{font-size:28px;font-weight:800;color:var(--ix-tx)}
 #ix-page .ix-ring small{font-size:11.5px;color:var(--ix-mu);font-weight:700}
 #ix-page .ix-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:0 0 6px;max-width:var(--ix-cw)}
-#ix-page .ix-tile{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:14px 16px;border-radius:16px;border:1px solid var(--ix-box-line);background:var(--ix-box-bg);color:var(--ix-tx);font:inherit;cursor:pointer;min-width:0;transition:border-color .15s,background-color .15s,transform .15s}
-#ix-page .ix-tile:hover{border-color:var(--ix-accent);background:var(--ix-soft);transform:translateY(-1px)}
-#ix-page .ix-tile-i{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--ix-s2);color:var(--ix-mu)}
+#ix-page .ix-tile{display:flex;text-align:left;border:1px solid var(--ix-box-line);background:var(--ix-box-bg);color:var(--ix-tx);font:inherit;cursor:pointer;min-width:0}
+#ix-page .ix-tile:hover{border-color:var(--ix-accent);background:var(--ix-soft)}
+#ix-page .ix-tile-i{flex:none;display:grid;place-items:center;background:var(--ix-s2);color:var(--ix-mu)}
 #ix-page .ix-tile-i svg{width:20px;height:20px}
 #ix-page .ix-tile.good .ix-tile-i{background:color-mix(in srgb,var(--ix-ok) 15%,transparent);color:var(--ix-ok)}
 #ix-page .ix-tile.warn .ix-tile-i{background:var(--ix-soft2);color:var(--ix-accent-tx)}
 #ix-page .ix-tile-b{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
 #ix-page .ix-tile-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#ix-page .ix-tile-h b{font-size:14.5px;font-weight:700}
-#ix-page .ix-tile small{color:var(--ix-mu);font-size:12.5px;line-height:1.45}
+#ix-page .ix-tile-h b{font-weight:700}
+#ix-page .ix-tile small{color:var(--ix-mu);line-height:1.45}
 #ix-page .ix-checks{border:1px solid var(--ix-box-line);border-radius:16px;overflow:hidden;background:var(--ix-box-bg);max-width:var(--ix-cw)}
 #ix-page .ix-chkrow{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-bottom:1px solid var(--ix-line);font-size:14px}
 #ix-page .ix-chkrow:last-child{border-bottom:0}
@@ -446,7 +439,6 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-empty{text-align:center;padding:34px 20px;border:1px dashed var(--ix-line2);border-radius:20px;color:var(--ix-mu);max-width:var(--ix-cw)}
 #ix-page .ix-empty b{display:block;color:var(--ix-tx);font-size:16px;margin:8px 0 4px}
 #ix-page .ix-empty p{margin:0 auto;max-width:44ch}
-#ix-page .ix-empty-i{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--ix-s2);color:var(--ix-mu)}
 #ix-page .ix-tabbed>details.ix-acc.ix-on::before{display:none!important}
 /* the tab header inside the tab replaces the one-line caption */
 /* Presets: search,the surprise button and the live count */
@@ -455,10 +447,10 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 :is(#ix-page,#ix-dlg) .ix-pcount{font-size:12.5px;color:var(--ix-mu);margin:8px 0 10px;min-height:16px}
 :is(#ix-page,#ix-dlg) .ix-pnone{margin:14px 0}
 /* Changelog */
-#ix-page .ix-cl-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 6px;max-width:var(--ix-cw)}
+#ix-page .ix-cl-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 18px;max-width:var(--ix-cw)}
 #ix-page .ix-cl-search{position:relative;flex:1;min-width:220px}
 #ix-page .ix-cl-search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--ix-mu2);pointer-events:none}
-#ix-page .ix-cl-search input{padding-left:40px!important;border-radius:999px!important;height:42px!important}
+#ix-page .ix-cl-search input{padding-left:40px!important;border-radius:12px!important;height:42px!important;border:1px solid var(--ix-line2)!important;background:var(--ix-s1)!important}
 #ix-page .ix-cl{border:1px solid var(--ix-box-line);border-radius:16px;background:var(--ix-box-bg);margin:0 0 10px;max-width:var(--ix-cw);overflow:hidden}
 #ix-page .ix-cl>summary{list-style:none;display:flex;gap:10px;align-items:center;padding:14px 46px 14px 18px;cursor:pointer;position:relative;flex-wrap:wrap}
 #ix-page .ix-cl>summary::-webkit-details-marker{display:none}
@@ -498,7 +490,7 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-sres button small{font-size:11.5px;color:var(--ix-mu2);font-weight:600}
 #ix-page .ix-sres button:hover,#ix-page .ix-sres button.on{background:var(--ix-soft)}
 #ix-page .ix-sres p{margin:6px 8px;font-size:12.5px;color:var(--ix-mu)}
-#ix-page .ix-newbody{max-height:340px;overflow:auto;padding:2px 14px 6px;border:1px solid var(--ix-line);border-radius:14px;background:var(--ix-bg)}
+#ix-page .ix-newbody{overflow:auto;padding:2px 14px 6px;border:1px solid var(--ix-line);border-radius:14px;background:var(--ix-bg)}
 #ix-page .ix-mpbox .ix-dev{padding:10px 0 10px 54px;border:0;border-radius:0;background:none}
 #ix-page .ix-mpbox .ix-dev-i{width:22px;height:22px;border-radius:50%}
 #ix-page label.ix-btn{cursor:pointer}
@@ -508,7 +500,7 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-exts span{border-radius:999px}
 
 /* ---- 1.36.0: jump chips and the setup banner on the Overview, and the Guided Setup steps ---- */
-#ix-page .ix-steps{display:flex;flex-direction:column;gap:10px;max-width:var(--ix-cw);margin:0 0 16px}
+#ix-page .ix-steps{display:flex;flex-direction:column;gap:10px;max-width:var(--ix-cw)}
 /* Settings > Overview > Start Here > Install on Your Phone: the three sets of steps */
 #ix-page .ix-steps{margin:0 0 12px}
 #ix-page .ix-steps h4{margin:10px 0 2px;font-size:13.5px;color:var(--ix-tx)}
@@ -519,9 +511,8 @@ html[data-ix-bar][data-ix-nav="top"] #ix-page .ix-snav{top:calc(var(--ix-top-now
 html.ix-hide[data-ix-bar][data-ix-nav="top"] #ix-page .ix-snav{transform:translateY(var(--ix-hide-dy))}   /* (1.71.0) slides up with the bar */
 html[data-ix-bar][data-ix-nav="dock"] #ix-page .ix-sf{bottom:calc(var(--ix-dock) + 30px)}
 /* ---------- the second row of tabs, the accent picker, the Install card's "How?" ---------- */
-#ix-page .ix-subseg{display:flex;width:max-content;max-width:100%;margin:12px 0 0;border-radius:999px;padding:3px;background:var(--ix-s2);border:0;gap:2px;overflow-x:auto;flex-wrap:nowrap}
-#ix-page .ix-subseg button{border-radius:999px;padding:7px 14px;font-size:13.5px;white-space:nowrap}
-#ix-page .ix-subseg button[aria-selected="true"]{background:var(--ix-accent);color:var(--ix-ink);font-weight:700}
+#ix-page .ix-subseg{display:flex;width:max-content;max-width:100%;margin:12px 0 0;background:var(--ix-s2);border:0;gap:2px;overflow-x:auto;flex-wrap:nowrap}
+#ix-page .ix-subseg button{font-size:13.5px;white-space:nowrap}
 #ix-page .ix-how{margin:4px 0 10px}
 #ix-page .ix-how>summary{display:inline-flex;align-items:center;height:38px;padding:0 14px;border:1px solid var(--ix-line2);border-radius:10px;background:var(--ix-s2);cursor:pointer;color:var(--ix-tx);font-weight:600;font-size:14px;list-style:none}
 #ix-page .ix-how>summary:hover{border-color:var(--ix-accent)}
@@ -576,7 +567,6 @@ html[data-ix-bar][data-ix-nav="dock"] #ix-page .ix-sf{bottom:calc(var(--ix-dock)
 :is(#ix-page,#ix-dlg) .ix-pfilt{display:flex;flex-wrap:nowrap;gap:6px;margin:4px 0 12px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 :is(#ix-page,#ix-dlg) .ix-pfilt::-webkit-scrollbar{display:none}
 :is(#ix-page,#ix-dlg) .ix-pfilt button{flex:none}
-  background:color-mix(in srgb,var(--ix-s1) 92%,var(--ix-tx));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ix-tx) 10%,transparent)}
 @media (max-width:620px){:is(#ix-page,#ix-dlg) .ix-presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){:is(#ix-page,#ix-dlg) .ix-pv{transition:none}}
 
@@ -640,13 +630,13 @@ html[data-theme="light"] #ix-page .ix-snav .ix-sp.warn{color:#8a3a06}html[data-t
 
 /* ---------- (1.66.1) the colour tiles of the Settings menu on every Settings page: the card, hero and tile icons are solid tiles in the
    section's colour (--sc, set by pane()) with a white icon; a card that is fine is green, one in trouble red */
-#ix-page :is(.ix-hero-i,.ix-tile-i,.ix-dev-i,.ix-empty-i,.ix-ico,.ix-secb .ix-rc-i){--tc:var(--sc,var(--ix-accent));color:#fff;
+#ix-page :is(.ix-hero-i,.ix-tile-i,.ix-dev-i,.ix-ico,.ix-secb .ix-rc-i){--tc:var(--sc,var(--ix-accent));color:#fff;
   background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 80%,#fff),var(--tc) 55%,color-mix(in srgb,var(--tc) 88%,#000));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.18),0 6px 16px -8px color-mix(in srgb,var(--tc) 80%,transparent)}
-#ix-page :is(.ix-hero-i,.ix-tile-i,.ix-dev-i,.ix-empty-i,.ix-ico,.ix-secb .ix-rc-i) svg{stroke:#fff;filter:drop-shadow(0 1px 0 rgba(0,0,0,.18))}
+#ix-page :is(.ix-hero-i,.ix-tile-i,.ix-dev-i,.ix-ico,.ix-secb .ix-rc-i) svg{stroke:#fff;filter:drop-shadow(0 1px 0 rgba(0,0,0,.18))}
 #ix-page .ix-tile.good .ix-tile-i{--tc:#22c55e}
 #ix-page .ix-tile.warn .ix-tile-i{--tc:#f5a524}
-#ix-page .ix-tile:not(.good):not(.warn) .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-empty-i{--tc:#71717a}
+#ix-page .ix-tile:not(.good):not(.warn) .ix-tile-i,#ix-page .ix-dev-i{--tc:#71717a}
 /* the older state rules name the card too, so they are stronger: give them the tile look again */
 #ix-page .ix-tile.good .ix-tile-i,#ix-page .ix-tile.warn .ix-tile-i{color:#fff;
   background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 80%,#fff),var(--tc) 55%,color-mix(in srgb,var(--tc) 88%,#000))}
@@ -740,10 +730,10 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-subseg button[aria-selected="true"]{background:var(--ix-tx);color:var(--ix-bg);font-weight:600}
 
 /* (1.76.0) What's New: the version you have on top, filter chips, then the versions grouped by series (1.75, 1.74…), one line each */
-#ix-page .ix-clchips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px;max-width:var(--ix-cw)}
+#ix-page .ix-clchips{display:flex;gap:8px;flex-wrap:wrap}
 #ix-page .ix-fchip{height:34px;padding:0 15px;border-radius:999px;border:1px solid var(--ix-line);background:var(--ix-s1);color:var(--ix-mu);font:600 13px var(--ix-font);cursor:pointer}
 #ix-page .ix-fchip:hover{color:var(--ix-tx)}
-#ix-page .ix-fchip.on{background:var(--ix-tx);color:var(--ix-bg);border-color:var(--ix-tx)}
+#ix-page .ix-fchip.on{background:var(--ix-accent);color:var(--ix-ink);border-color:var(--ix-accent);font-weight:700}
 #ix-page .ix-cg{border:1px solid var(--ix-box-line);border-radius:18px;background:var(--ix-box-bg);margin:0 0 10px;max-width:var(--ix-cw);overflow:hidden}
 #ix-page .ix-cg>summary{list-style:none;display:flex;gap:12px;align-items:baseline;padding:14px 46px 14px 20px;cursor:pointer;position:relative}
 #ix-page .ix-cg>summary::-webkit-details-marker{display:none}
@@ -753,13 +743,12 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-cg-n{font-size:12.5px;color:var(--ix-mu2)}
 #ix-page .ix-cg-b{padding:0 20px 8px}
 #ix-page .ix-cg .ix-cl{border:0;border-top:1px solid var(--ix-line);border-radius:0;background:none;margin:0;max-width:none;overflow:visible}
-#ix-page .ix-cg .ix-cl>summary{padding:11px 30px 11px 0;gap:4px 10px;align-items:baseline}
 #ix-page .ix-cg .ix-cl>summary::after{right:4px}
 #ix-page .ix-cg .ix-cl>summary:hover{background:none}
 #ix-page .ix-cg .ix-cl-v{min-width:56px}
 #ix-page .ix-cl-tag{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:7px;background:color-mix(in srgb,var(--ix-accent) 16%,transparent);color:var(--ix-accent-tx)}
 #ix-page .ix-cg .ix-cl-d{flex:1 1 220px}
-#ix-page .ix-cg .ix-cl-b{margin:0 0 10px;padding:4px 18px 14px;border:1px solid var(--ix-line);border-radius:14px;background:var(--ix-bg)}
+#ix-page .ix-cg .ix-cl-b{padding:4px 18px 14px;border:1px solid var(--ix-line);border-radius:14px;background:var(--ix-bg)}
 
 /* (1.75.0) the small boxes (Security tiles, Overview cards): a soft top light, a lift and an accent edge on hover, an even rhythm */
 #ix-page .ix-tile{border-radius:18px;background:linear-gradient(180deg,color-mix(in srgb,var(--ix-tx) 4%,var(--ix-s1)),var(--ix-s1));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ix-tx) 7%,transparent);transition:border-color .18s,transform .18s,box-shadow .18s,background .18s}
@@ -814,9 +803,6 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-fd{max-width:520px}
 #ix-page .ix-fdgrid .ix-fd{max-width:none}
 /* (1.77.2) shared parts: the status dot, the row card and the timeline */
-#ix-page .ix-sd{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--ix-mu);white-space:nowrap;--sd:var(--ix-mu2)}
-#ix-page .ix-sd::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sd);box-shadow:0 0 0 4px color-mix(in srgb,var(--sd) 22%,transparent)}
-#ix-page .ix-sd-building{--sd:#f59e0b}#ix-page .ix-sd-ready{--sd:#2dd4bf}#ix-page .ix-sd-error{--sd:#f87171}#ix-page .ix-sd-queued{--sd:#9ca3af}#ix-page .ix-sd-live{--sd:#38bdf8}
 #ix-page .ix-rcl{display:grid;gap:0;max-width:var(--ix-cw);margin:0 0 16px;border:1px solid var(--ix-box-line);border-radius:18px;background:var(--ix-box-bg);overflow:hidden}
 #ix-page .ix-rcl :is(.ix-rc){border:0;border-radius:0;background:none;box-shadow:none;margin:0;max-width:none}
 #ix-page .ix-rcl.ix-rcl>*+*{border-top:1px solid var(--ix-line)}
@@ -834,14 +820,13 @@ html[data-ix-gsolid] #ix-page .ix-gpv :is(.ix-gpvb,.ix-gpvw,.ix-gpvd){background
 #ix-page .ix-cl-l{display:flex;flex-direction:column;gap:3px;text-align:right}
 #ix-page .ix-cl-m{position:relative;display:flex;flex-direction:column;gap:7px;border-left:1px solid var(--ix-line2);padding:0 0 4px 24px}
 #ix-page .ix-cl-m::before{content:"";position:absolute;left:-6px;top:6px;width:11px;height:11px;border-radius:50%;border:2px solid var(--ix-accent);background:var(--ix-s1)}
-#ix-page .ix-cl.cur .ix-cl-m::before{background:var(--ix-accent)}
 #ix-page .ix-cl-m .ix-cl-d{flex:none}
 #ix-page .ix-cl-tags{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #ix-page .ix-cg .ix-cl-b{margin:0 0 10px 106px}
 /* (1.77.2) Logs */
 #ix-page .ix-lgbar{margin:0 0 6px;max-width:var(--ix-cw);justify-content:space-between}
 #ix-page .ix-lg{max-width:var(--ix-cw)}
-#ix-page .ix-lgr{display:flex;gap:14px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--ix-line)}
+#ix-page .ix-lgr{gap:14px;padding:12px 4px;border-bottom:1px solid var(--ix-line)}
 #ix-page .ix-lgt b{display:block;font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
 #ix-page .ix-lgt small{color:var(--ix-mu);font-size:12.5px}
 
@@ -978,11 +963,7 @@ html body #ix-page .ix-autob :is(.ix-rc){padding:var(--ix-row-py) var(--ix-row-p
 #ix-page .ix-ghb svg{width:17px;height:17px;fill:currentColor;stroke:none;flex:none}
 #ix-page .ix-secb .ix-rc-x:has(>.ix-err:only-child:empty),#ix-page .ix-upm:empty{display:none}
 #ix-page .ix-upprob{margin:0 0 12px;max-width:var(--ix-cw)}
-#ix-page .ix-secb .ix-upv .ix-rc-i{--sc:#14b8a6}
-#ix-page .ix-secb .ix-upnew .ix-rc-i{--sc:#f59e0b}
 #ix-page .ix-secb .ix-upzip .ix-rc-i{--sc:#f97316}
-#ix-page .ix-secb .ix-upback .ix-rc-i{--sc:#a855f7}
-#ix-page .ix-secb .ix-clcur .ix-rc-i{--sc:#22c55e}
 /* (1.86.3) Appearance and Health in the same pattern */
 #ix-page .ix-secb .ix-rc.good .ix-rc-i{--sc:#22c55e}
 
@@ -1000,12 +981,8 @@ html body #ix-page .ix-autob :is(.ix-rc){padding:var(--ix-row-py) var(--ix-row-p
 #ix-page .ix-hc-t{padding-right:12px}
 #ix-page .ix-rc-t b .ix-cl-date{margin-left:8px;font-weight:600}
 #ix-page .ix-clnb{padding:2px 0 0;max-width:none}
-#ix-page .ix-cllb{margin-top:6px}
-#ix-page .ix-cllb .ix-cg{border:0;border-radius:0;background:none;margin:0;max-width:none}
-#ix-page .ix-cllb .ix-cg:not([hidden])~.ix-cg:not([hidden]){border-top:1px solid var(--ix-line)}
 #ix-page .ix-cg>summary .ix-cg-s{flex:1;min-width:0;color:var(--ix-mu);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ix-page .ix-cg[open]>summary .ix-cg-s{visibility:hidden}
-#ix-page .ix-clmore{margin:12px 0 0}
 @media (max-width:600px){#ix-page .ix-cg>summary .ix-cg-s{display:none}
 #ix-page .ix-rc:has(>.ix-rc-a .ix-tgr){grid-template-columns:auto minmax(0,1fr) auto}
 #ix-page .ix-rc-a:has(.ix-tgr){grid-column:auto}}
@@ -1152,3 +1129,60 @@ html body #ix-page .ix-autob :is(.ix-rc){padding:var(--ix-row-py) var(--ix-row-p
 #ix-page .ix-lgok .ix-ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;margin:0 auto 10px}#ix-page .ix-lgok .ix-ic svg{width:22px;height:22px}
 @media (max-width:640px){#ix-page .ix-lgsum{grid-template-columns:1fr 1fr}#ix-page .ix-lgst{padding:10px 12px}#ix-page .ix-acr-t{align-self:flex-start}}
 #ix-page #ix-actclr:has(>input[hidden]),#ix-page #ix-acterr:empty{display:none}
+#ix-page .ix-sectd code{white-space:nowrap}
+/* (1.88.0) Updates: one timeline of versions. A dot and a line on the left; gold for the new version, green for yours */
+#ix-page .ix-rcp{grid-template-columns:minmax(0,1fr) auto}
+#ix-page .ix-tl{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding-left:46px;margin:0 0 16px;max-width:var(--ix-cw)}
+#ix-page .ix-tl::before{content:"";position:absolute;left:16px;top:30px;bottom:30px;width:2px;border-radius:2px;background:var(--ix-line2)}
+#ix-page .ix-tln{position:relative;min-width:0}
+#ix-page .ix-tln[hidden],#ix-page .ix-tln:has(>details[hidden]){display:none}
+#ix-page .ix-tln::before{content:"";position:absolute;z-index:1;left:-37px;top:20px;width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:3px solid var(--ix-line2);background:var(--ix-bg)}
+#ix-page .ix-tln:is(.new,.me)::before{top:23px}
+#ix-page .ix-tln.new::before{border-color:var(--ix-accent);box-shadow:0 0 0 5px color-mix(in srgb,var(--ix-accent) 18%,var(--ix-bg))}
+#ix-page .ix-tln.me::before{border-color:var(--ix-good);background:var(--ix-good);box-shadow:0 0 0 5px color-mix(in srgb,var(--ix-good) 20%,var(--ix-bg))}
+/* the line runs from gold (new) to green (yours), then fades out under yours */
+#ix-page .ix-tln:is(.new,.me)::after{content:"";position:absolute;left:-30px;top:38px;bottom:-37px;width:2px;background:linear-gradient(var(--ix-accent),var(--ix-good))}
+#ix-page .ix-tln.me::after{bottom:0;background:linear-gradient(var(--ix-good),var(--ix-line2) 70%)}
+#ix-page .ix-tln.ix-clmore::before{display:none}
+#ix-page .ix-tln>*{margin:0}
+#ix-page .ix-tln.new>.ix-autob{border-color:color-mix(in srgb,var(--ix-accent) 50%,transparent)}
+#ix-page .ix-tln.me>.ix-autob{border-color:color-mix(in srgb,var(--ix-good) 45%,transparent)}
+#ix-page .ix-tln:is(.new,.me) .ix-rc-t>b{font-size:17px}
+#ix-page .ix-tln .ix-pill{display:inline-block;font-weight:700;padding:3px 11px;box-shadow:none;background:color-mix(in srgb,var(--ix-accent) 13%,transparent)}
+#ix-page .ix-tln .ix-pill.good{background:color-mix(in srgb,var(--ix-good) 14%,transparent)}
+#ix-page .ix-tln .ix-rc-t>b .ix-pill{margin-left:8px;vertical-align:2px}
+#ix-page .ix-upwhen{font-size:13px;color:var(--ix-mu);margin-right:4px}
+#ix-page .ix-clnb>:first-child{margin-top:4px}
+#ix-page .ix-clnb.clip{max-height:330px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+#ix-page .ix-clall{margin-top:10px}
+#ix-page #ix-clcount:empty{display:none}
+/* one older version: its number and one line; the saved one looks the same and carries Go Back */
+#ix-page .ix-tln>.ix-cl>summary{flex-wrap:nowrap;align-items:baseline;gap:12px;padding:15px 46px 15px 18px}
+#ix-page .ix-tln>.ix-cl .ix-cl-l{flex-direction:row;align-items:baseline;gap:9px;flex:none}
+#ix-page .ix-tln>.ix-cl .ix-cl-m{flex:1;min-width:0;border:0;padding:0}
+#ix-page .ix-tln>.ix-cl .ix-cl-m::before,#ix-page .ix-tln>.ix-cl:not([open]) .ix-cl-tags{display:none}
+#ix-page .ix-tln>.ix-cl:not([open]) .ix-cl-d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ix-page .ix-tln.saved .ix-rc{padding:9px 14px 9px 18px}
+#ix-page .ix-tln.saved .ix-rc-t>b{display:flex;align-items:baseline;gap:12px}
+#ix-page .ix-tln.saved .ix-rc-t .ix-cl-d{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ix-page .ix-upar{width:34px;height:34px;padding:0;border:0;border-radius:10px;background:none;color:var(--ix-mu);cursor:pointer}
+#ix-page .ix-upar::after{content:"";display:block;width:8px;height:8px;margin:-4px auto 0;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);transition:transform .15s}
+#ix-page .ix-upar[aria-expanded=true]::after{margin-top:4px;transform:rotate(-135deg)}
+#ix-page .ix-tln .ix-clin{margin:0;border:0;border-radius:0;background:none}
+#ix-page .ix-tln .ix-clin>summary{display:none}
+#ix-page .ix-secb .ix-updaily .ix-rc-i{--sc:#64748b}
+@media (max-width:600px){
+  #ix-page .ix-tl{padding-left:28px}
+  #ix-page .ix-tl::before{left:7px}
+  #ix-page .ix-tln::before{left:-28px}
+  #ix-page .ix-tln:is(.new,.me)::after{left:-21px}
+  #ix-page .ix-rcp{grid-template-columns:minmax(0,1fr)}
+  #ix-page .ix-rcp>.ix-rc-a{gap:8px;margin:6px 0 0}
+  #ix-page .ix-rcp>.ix-rc-a>.ix-btn{flex:1 0 auto;justify-content:center}
+  #ix-page .ix-upwhen{flex:1 0 100%}
+  #ix-page .ix-tln.new .ix-rc-a>.pri{order:-1}
+  #ix-page .ix-tln.saved .ix-rc{grid-template-columns:auto minmax(0,1fr)}
+  #ix-page .ix-tln.saved .ix-rc-a{grid-column:auto;margin:0;justify-content:flex-end;flex-wrap:nowrap}
+  #ix-page .ix-tln.saved .ix-rc-a>.ix-btn{flex:none}
+  #ix-page .ix-tln.saved .ix-rc-t .ix-cl-d,#ix-page .ix-tln>.ix-cl:not([open]) .ix-cl-m{display:none}
+}
