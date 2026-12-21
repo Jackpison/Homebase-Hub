@@ -308,6 +308,8 @@ try:
         ok = at('#features', "document.querySelectorAll('#ix-pc .ix-fcard').length === 8")
         opn = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-fcard a.ix-btn')].map(a => a.getAttribute('href').replace(/^.*web\\//, ''))")
         check('S14f every page card on Features has an Open link to its page (1.77.3; cards since 1.87.0)', ok and opn == ['home/', 'links/', 'info/', 'cards/', 'tasks/', 'files/', 'tools/'], opn)
+        stale = pg.evaluate("[document.querySelector('#ix-pc').textContent.includes('Suggested for You'), document.querySelectorAll('#ix-pc .ix-fcard .ix-cl-tag').length]")
+        check('S14g (1.87.3) Features no longer describes Files\' Suggested for You (gone since 1.79.1), and no page card says New', stale == [False, 0], stale)
         pg.click('#ix-pc [data-ftm="files"]'); pg.wait_for_selector('#ix-fm-files .ix-frel [data-rel]')
         rel = pg.evaluate("[...document.querySelectorAll('#ix-fm-files .ix-frel [data-rel]')].map(b => b.dataset.rel)")
         pg.click('#ix-fm-files .ix-frel [data-rel="security/encryption"]')

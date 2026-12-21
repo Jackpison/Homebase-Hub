@@ -168,10 +168,7 @@ const addTo=(map,t,v)=>{if(v){const c=curOf(t);map[c]=(map[c]||0)+v}};
 
 /* ---------- loading and saving ---------- */
 function privateScreen(){
-  document.body.innerHTML='<div id="ix-private"><div class="ix-ico"><svg viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg></div>'+
-    '<h1>Tasks</h1><p>This page is private. Log in to see your tasks.</p><button type="button">Log In</button></div>';
-  /** @type {HTMLElement} */ (document.querySelector("#ix-private button")).onclick=()=>window.HUB?HUB.login("Log in to see your tasks.").then(()=>location.reload(),()=>{}):location.reload();
-  if(window.HUB&&HUB.ready)HUB.ready();
+  HUB.privateScreen(document.title||"Tasks","Log in to see your tasks.");
 }
 function take(j){T=Array.isArray(j.tasks)?j.tasks:[];LOG=Array.isArray(j.log)?j.log:[];SET={...SET_DEF,...(j.settings||{})};REV=j.rev|0;for(const k in NF)delete NF[k];loaded=true}
 // Tasks Settings > When the Page Opens: applied once per page load, on top of what this browser remembers

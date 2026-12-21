@@ -117,7 +117,7 @@ def plan(files, fast, all_browser):
         p.append(('PHPStan', ['php', '-d', 'memory_limit=1G', ph, 'analyse', '-c', 'tests/repo/phpstan.neon', '--no-progress']))
     if py and shutil.which('ruff'):
         p.append(('ruff', ['ruff', 'check']))
-    repo = ['root_test', 'dead_code_test', 'fixed_waits_test', 'helpers_test', 'release_test']
+    repo = ['root_test', 'dead_code_test', 'structure_test', 'fixed_waits_test', 'helpers_test', 'release_test']
     if any(f.startswith('.github/') for f in files) or any(f.startswith('scripts/ci') or f.startswith('tests/lib/run_parallel') for f in files):
         repo += ['workflows_test', 'ci_status_test', 'ci_changes_test', 'parallel_test']
     if any(f.startswith('tools-src/') or f.startswith('src/web/tools/') for f in files):

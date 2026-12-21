@@ -104,7 +104,7 @@ body:not(.editing) .addbox{display:none}
 .prev{min-height:120px}
 .tools button{display:inline-grid;place-items:center;background:transparent;border:1px solid transparent;color:var(--fg);border-radius:8px;font:inherit;font-size:14px;height:30px;min-width:30px;padding:0 7px;cursor:pointer}
 .tools button:hover{border-color:var(--fg)}
-.tabs{position:relative;display:flex;gap:8px;overflow-x:auto;margin:-6px -4px 10px;padding:6px 4px 8px;scrollbar-width:none}
+.tabs{position:relative;display:flex;overflow-x:auto;margin:-6px -4px 10px;padding:6px 4px 8px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:none;background:transparent;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
 .tab:hover{color:var(--fg)}
@@ -113,9 +113,8 @@ body:not(.editing) .box [data-r="edit"],body:not(.editing) .box [data-r="cfg"],b
 .tabi .tab{transition:transform .16s ease,box-shadow .16s ease}
 .tab .lk{display:inline-grid;place-items:center;vertical-align:-2px;margin-left:-4px}
 .tab .lk svg{display:block;width:16px;height:16px}
-.tabi .pen{position:absolute;right:6px;top:50%;width:26px;height:26px;margin-top:-13px;border:0;border-radius:50%;padding:0;background:transparent;
+.tabi .pen{position:absolute;top:50%;width:26px;height:26px;margin-top:-13px;border:0;border-radius:50%;padding:0;background:transparent;
   color:var(--mute);display:none;place-items:center;cursor:pointer}
-.tabi.on .pen{color:var(--tf)}
 .tabi .pen:hover,.tabi .pen:focus-visible{background:color-mix(in srgb,currentColor 18%,transparent)}
 .tabi .pen svg{width:13px;height:13px}
 body.editing .tabi .pen{display:grid}
@@ -144,7 +143,7 @@ body.editing .wrap{padding-bottom:110px}
 #bxdlg .bxhcctl button:disabled{opacity:.4;cursor:default}
 #vlist{display:flex;flex-direction:column;gap:6px;max-height:min(50vh,420px);overflow-y:auto;margin-top:12px}
 
-.tab.add{padding:9px 15px;font-size:18px;line-height:1}
+.tab.add{line-height:1}
 .f select{background:var(--field);color:var(--fg);border:1px solid var(--border);border-radius:10px;padding:10px;font:inherit;font-size:15px}
 .f .chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--fg);cursor:pointer}
 .f .chk input{width:18px;height:18px;margin:0;accent-color:#1f9d55}
@@ -154,7 +153,7 @@ body.editing .wrap{padding-bottom:110px}
 .kgrid input::-webkit-color-swatch-wrapper{padding:0}.kgrid input::-webkit-color-swatch{border:0;border-radius:7px}.kgrid input::-moz-color-swatch{border:0;border-radius:7px}
 #kdlg .act{flex-wrap:wrap}#kdlg .act .left{margin-right:auto}
 .tab:not(.add){border-color:color-mix(in srgb,var(--tc) 45%,var(--line))}
-.tab[aria-selected="true"]{background:var(--tc);color:var(--tf);border-color:var(--tc)}
+.tab[aria-selected="true"]{border-color:var(--tc)}
 /* tabs drawn like the Links tabs: a document icon in the tab's colour,plain upper-case name */
 .tabs{gap:6px 24px;align-items:center;margin-bottom:14px}
 .tab:not(.add){display:flex;align-items:center;gap:9px;background:none;border:0;border-radius:0;padding:4px 0;font-size:var(--ix-s-tab,20px);letter-spacing:.02em;text-transform:uppercase;color:color-mix(in srgb,var(--fg) 70%,var(--bg));transition:color .15s}
