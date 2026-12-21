@@ -20,16 +20,14 @@
   --ix-font:"Trebuchet MS","Lucida Grande","Lucida Sans Unicode",Tahoma,system-ui,sans-serif;
   --ix-field:#1c1c1c;   /* search box: a little lighter than the page surfaces */
   --ix-safe-top:env(safe-area-inset-top,0px);   /* an iPhone's status bar and notch, when the site runs as an app (1.59.1) */
-  --ix-top:calc(60px + var(--ix-safe-top)); --ix-side:80px; --ix-dock:58px;
-}
+  --ix-top:calc(60px + var(--ix-safe-top)); --ix-side:80px; --ix-dock:58px}
 html[data-theme="light"]{
   --ix-accent-tx:color-mix(in srgb,var(--ix-accent) 45%,#000);
   --ix-field:#ffffff;
   --ix-bg:#f6f5f1; --ix-s1:#ffffff; --ix-s2:#f1efe9; --ix-s3:#e8e5dd; --ix-line:#e2dfd6; --ix-line2:#d3cfc4;
   --ix-tx:#141414; --ix-mu:#5f5b54; --ix-mu2:#6f6b64; --ix-ok:#1f7a4d; --ix-err:#b3261e;
   --ix-good:#166534; --ix-bad:#b91c1c;
-  --ix-dim:color-mix(in srgb,var(--ix-accent) 70%,#000);
-}
+  --ix-dim:color-mix(in srgb,var(--ix-accent) 70%,#000)}
 /* ---------- room for the bar ---------- */
 /* --ix-top-now stays the bar's full height. (1.71.0) Hiding the bar used to change it on the whole page, and every element was
    styled again each time (up to 36 ms on a slow phone, a skipped frame or two). What follows the bar now has its own ix-hide rule
@@ -57,12 +55,11 @@ html[data-ix-nav="dock"]:not(.ix-vt) #ix-bar .ix-pill{view-transition-name:ix-ba
 .ix-brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:.4px;white-space:nowrap}
 .ix-logo{width:28px;height:28px;object-fit:contain;border-radius:7px;display:block}
 .ix-links{display:flex;gap:4px}
-#ix-bar .ix-links a{display:flex;align-items:center;gap:8px;height:36px;padding:0 13px;border-radius:999px;font-weight:700;color:var(--ix-bartx,var(--ix-mu))!important;white-space:nowrap;transition:color .18s,background-color .18s,transform .18s}
+#ix-bar .ix-links a{display:flex;align-items:center;height:36px;border-radius:999px;font-weight:700;white-space:nowrap;transition:color .18s,background-color .18s,transform .18s}
 #ix-bar .ix-links a:hover,#ix-bar .ix-links a:focus-visible{color:var(--ix-accent-tx)!important;background:var(--ix-soft)}
 #ix-bar .ix-links a:active{transform:scale(.96)}
 .ix-links a[aria-current="page"]{color:var(--ix-accent-tx)!important;background:var(--ix-soft)}
 /* the current page's pill glides to its new place when you change page (Chrome, Edge, Safari) */
-#ix-bar .ix-links a[aria-current="page"]{view-transition-name:ix-cur}
 html.ix-vt #ix-bar .ix-links a{view-transition-name:none}
 ::view-transition-group(ix-cur){animation-duration:.32s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 ::view-transition-old(ix-cur),::view-transition-new(ix-cur){animation-duration:.32s}
@@ -75,15 +72,25 @@ html.ix-vt #ix-bar .ix-links a{view-transition-name:none}
 .ix-fab,.ix-menu{display:none}
 .ix-sbtn{display:none}
 :is(#ix-bar,#ix-spot) .ix-search{position:relative;display:flex;align-items:center;flex:1 1 260px;max-width:460px;min-width:0;margin:0 auto}
-:is(#ix-bar,#ix-spot) .ix-search>svg{position:absolute;left:13px;width:16px;height:16px;color:var(--ix-mu2);pointer-events:none}
-:is(#ix-bar,#ix-spot) .ix-search input{width:100%;height:38px;border-radius:999px;border:1px solid var(--ix-line2);background:var(--ix-field);color:var(--ix-tx);padding:0 46px 0 38px!important;margin:0;box-shadow:none;font:inherit;font-size:15px;transition:border-color .15s,box-shadow .15s}
-:is(#ix-bar,#ix-spot) .ix-search input::placeholder{color:var(--ix-mu2)}
+/* (1.87.2) The search box in the bar and in the search window (#ix-spot), in one place; it was five layers over each other (1.65 to 1.87.1) */
+:is(#ix-bar,#ix-spot) .ix-search>svg{position:absolute;left:13px;width:16px;height:16px;color:var(--ix-tx);opacity:.55;pointer-events:none}
+:is(#ix-bar,#ix-spot) .ix-search:focus-within>svg{color:var(--ix-accent);opacity:1}
+:is(#ix-bar,#ix-spot) .ix-search input{width:100%;height:38px;margin:0;padding:0 46px 0 38px!important;border:1px solid color-mix(in srgb,var(--ix-tx) 12%,transparent)!important;border-radius:1000px!important;background:color-mix(in srgb,var(--ix-tx) 6%,var(--ix-field,transparent))!important;box-shadow:none!important;color:var(--ix-tx);font:inherit;font-size:15px;transition:background .2s,box-shadow .2s,transform .2s}
+:is(#ix-bar,#ix-spot) .ix-search input::placeholder{font-size:15px;font-weight:500;letter-spacing:0;text-transform:none;color:color-mix(in srgb,var(--ix-tx) 55%,transparent)}
 :is(#ix-bar,#ix-spot) .ix-search input::-webkit-search-cancel-button{display:none}
-:is(#ix-bar,#ix-spot) .ix-search input:focus{outline:none;border-color:var(--ix-accent);box-shadow:0 0 0 3px var(--ix-soft)}
-:is(#ix-bar,#ix-spot) .ix-search kbd{position:absolute;right:46px;font:12px/1 var(--ix-font);color:var(--ix-mu2);border:1px solid var(--ix-line2);border-radius:5px;padding:3px 6px;pointer-events:none}
-:is(#ix-bar,#ix-spot) .ix-search input:focus+kbd,:is(#ix-bar,#ix-spot) .ix-search input:not(:placeholder-shown)+kbd{display:none}
-#ix-bar .ix-fbtn,#ix-spot .ix-fbtn{position:absolute;right:5px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:0;background:none;color:var(--ix-mu2);cursor:pointer;transition:color .15s,background-color .15s}
-#ix-bar .ix-fbtn:hover,#ix-spot .ix-fbtn:hover{color:var(--ix-tx);background:var(--ix-s3)}
+:is(#ix-bar,#ix-spot) .ix-search input:hover{background:color-mix(in srgb,var(--ix-tx) 9%,var(--ix-field,transparent))!important;border-color:color-mix(in srgb,var(--ix-tx) 22%,transparent)!important}
+:is(#ix-bar,#ix-spot) .ix-search input:focus{outline:none;background:var(--ix-field,transparent)!important;border-color:var(--ix-accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ix-accent) 22%,transparent)!important}
+:is(#ix-bar,#ix-spot) .ix-search kbd{position:absolute;right:46px;display:flex;gap:3px;padding:0;border:0;background:none;box-shadow:none;opacity:1;pointer-events:none}
+:is(#ix-bar,#ix-spot) .ix-search kbd span{min-width:20px;height:20px;padding:0 5px;display:grid;place-items:center;border-radius:5px;font:600 11px/1 var(--ix-font,system-ui);color:color-mix(in srgb,var(--ix-tx) 70%,transparent);background:color-mix(in srgb,var(--ix-tx) 8%,transparent);border:1px solid color-mix(in srgb,var(--ix-tx) 14%,transparent);border-bottom-width:2px}
+:is(#ix-bar,#ix-spot) .ix-search:focus-within kbd{display:none}
+#ix-bar .ix-search{flex:0 1 315px;max-width:315px}
+#ix-bar .ix-search>svg{left:15px;width:17px;height:17px}
+#ix-bar .ix-search input{height:42px;padding:0 52px 0 42px!important}
+#ix-bar .ix-search kbd{right:50px}
+@media (prefers-reduced-motion:no-preference){:is(#ix-bar,#ix-spot) .ix-search{transition:flex-basis .25s ease,max-width .25s ease}#ix-bar .ix-search:focus-within{flex-basis:520px;max-width:600px}}
+#ix-bar .ix-fbtn,#ix-spot .ix-fbtn{position:absolute;right:6px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:0;background:none;color:var(--ix-mu2);cursor:pointer;transition:color .15s,background-color .15s}
+#ix-bar .ix-fbtn::after,#ix-spot .ix-fbtn::after{content:"";position:absolute;left:-5px;top:8px;bottom:8px;width:1px;background:color-mix(in srgb,var(--ix-tx) 14%,transparent)}
+#ix-bar .ix-fbtn:hover,#ix-spot .ix-fbtn:hover{color:var(--ix-accent);background:color-mix(in srgb,var(--ix-tx) 8%,transparent)}
 #ix-bar .ix-fbtn svg,#ix-spot .ix-fbtn svg{width:16px;height:16px}
 #ix-bar :focus-visible,#ix-sres :focus-visible,#ix-dlg :focus-visible,#ix-pop :focus-visible,#ix-drawer :focus-visible,#ix-sheet :focus-visible{outline:2px solid var(--ix-accent);outline-offset:2px}
 /* ---------- Top Bar: slides away while you scroll down ---------- */
@@ -234,7 +241,7 @@ html[data-ix-app="home"][data-ix-nav="dock"] .ix-pill{background:color-mix(in sr
 .ix-chips .ix-more svg{width:14px;height:14px}
 .ix-fx{display:flex;flex-direction:column;gap:10px;margin-top:10px;padding:10px;border-radius:10px;background:var(--ix-s2)}
 .ix-fl{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--ix-mu)}
-.ix-fl select{max-width:60%;height:32px;border-radius:8px;border:1px solid var(--ix-line2);background:var(--ix-bg);color:var(--ix-tx);font:inherit;font-size:13px;padding:0 8px}
+.ix-fl select{max-width:60%;color:var(--ix-tx);font:inherit}
 .ix-reset{align-self:flex-start;border:0;background:none;color:var(--ix-accent-tx);font:inherit;font-size:13px;cursor:pointer;padding:0}
 .ix-none{padding:18px 12px;text-align:center;color:var(--ix-mu);font-size:13.5px}
 /* smooth page changes and theme changes: the old page eases out,the new one eases in; the bar itself never moves */
@@ -270,7 +277,7 @@ html.ix-swiping,html.ix-swiping body{overflow-x:hidden}
 #ix-dlg{position:fixed;inset:0;z-index:2147483002;display:none;place-items:center;background:rgba(0,0,0,.65);padding:16px;font:15px/1.45 var(--ix-font);color:var(--ix-tx);-webkit-font-smoothing:antialiased}
 #ix-dlg.open{display:grid}
 #ix-dlg *{box-sizing:border-box}
-#ix-dlg .ix-box{animation:ix-pop .16s ease-out;width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--ix-s1);border:1px solid var(--ix-line2);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.7);padding:26px}
+#ix-dlg .ix-box{width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--ix-s1);border:1px solid var(--ix-line2);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.7);padding:26px}
 #ix-dlg .ix-box.wide{width:min(940px,100%);padding:0;display:flex;flex-direction:column;height:min(680px,calc(100dvh - 32px))}
 #ix-dlg h2{margin:0 0 6px;font-size:21px}
 #ix-dlg h3{margin:20px 0 8px;font-size:14px;color:var(--ix-accent-tx)}
@@ -419,24 +426,21 @@ html[data-ix-app="settings"] body{margin:0;background:var(--ix-bg);color:var(--i
    Home's look. Icons Only shows each name on hover; Icons and Text (the page's Settings > Edit Bar) writes it beside the icon.
    Phones always show icons. A page's old bar (data-hub-ebar) is hidden. */
 html[data-ix-ebar] [data-hub-ebar]{display:none!important}
-#ix-ebar{position:fixed;z-index:2147483000;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:2px;
-  padding:6px;border-radius:999px;background:rgba(14,16,22,.82);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  box-shadow:0 10px 30px rgba(0,0,0,.35);width:max-content;max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none;font:500 13.5px var(--ix-font,system-ui,sans-serif);
+#ix-ebar{position:fixed;z-index:2147483000;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;border-radius:999px;border:1px solid rgba(255,255,255,.12);width:max-content;max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none;font:500 13.5px var(--ix-font,system-ui,sans-serif);
   animation:ix-ebar .35s cubic-bezier(.2,.9,.3,1.2)}
 #ix-ebar[hidden]{display:none}
 #ix-ebar::-webkit-scrollbar{display:none}
 @keyframes ix-ebar{from{opacity:0;transform:translate(-50%,14px)}}
-#ix-ebar .ix-eb{position:relative;flex:none;height:44px;min-width:44px;border:0;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;
-  background:none;color:rgba(242,242,242,.85);font:inherit;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+#ix-ebar .ix-eb{position:relative;flex:none;border:0;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;
+  background:none;font:inherit;white-space:nowrap;cursor:pointer}
 #ix-ebar svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #ix-ebar .ix-eb:hover{color:#fff;background:rgba(255,255,255,.12)}
-#ix-ebar .ix-eb:active{transform:scale(.94)}
 #ix-ebar .ix-eb:focus-visible{outline:2px solid var(--ix-accent,#ffc21a);outline-offset:1px}
 #ix-ebar .ix-ebl{display:none}
 #ix-ebar.ix-ebar-text .ix-eb:not(.ix-ebdone){padding:0 14px 0 12px}
 #ix-ebar.ix-ebar-text .ix-ebl{display:inline}
 #ix-ebar .ix-ebsep{flex:none;width:1px;height:24px;margin:0 6px;background:rgba(255,255,255,.18)}
-#ix-ebar .ix-ebdone{width:44px;background:#F6F5F1;color:#0E1018}
+#ix-ebar .ix-ebdone{width:44px}
 #ix-ebar .ix-ebdone:hover{background:#fff;color:#0E1018}
 /* the name on hover (icons only): drawn above the bar */
 /* (1.65.0) the tooltip: dark glass with a thin accent line, easing in after a moment (see tipShow in shell.js) */
@@ -468,14 +472,14 @@ body.boxedit #ix-ebar{display:none}
 @media (prefers-reduced-motion:reduce){#ix-ebar{animation:none}}
 /* (1.65.1) the edit bar in the look of Uiverse.io by firemonste_8052, "lucky-catfish-97" (https://uiverse.io/firemonste_8052/lucky-catfish-97, MIT):
    a dark pill of round buttons; hover lifts a button, colours its icon by what it does and pops its name up above in a light bubble */
-#ix-ebar{gap:6px;padding:8px 10px;background:rgba(6,6,8,.9);border-color:rgba(255,255,255,.1);box-shadow:0 14px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
-#ix-ebar .ix-eb{height:46px;min-width:46px;color:rgba(255,255,255,.9);transition:transform .25s cubic-bezier(.3,1.4,.5,1),background .2s,color .2s,box-shadow .25s}
+#ix-ebar{gap:6px;padding:8px 10px}
+#ix-ebar .ix-eb{height:46px;min-width:46px;transition:transform .25s cubic-bezier(.3,1.4,.5,1),background .2s,color .2s,box-shadow .25s}
 #ix-ebar .ix-eb[data-c="accent"]{--eb:var(--ix-accent,#ffc21a)}#ix-ebar .ix-eb[data-c="red"]{--eb:#ff5c61}#ix-ebar .ix-eb[data-c="green"]{--eb:#3fd17a}
 #ix-ebar .ix-eb[data-c="blue"]{--eb:#4ea8ff}#ix-ebar .ix-eb[data-c="violet"]{--eb:#b693ff}
-@media (hover:hover){#ix-ebar .ix-eb:not(.ix-ebdone):hover{color:var(--eb,#fff);background:rgba(255,255,255,.08);transform:translateY(-3px) scale(1.06);box-shadow:0 8px 18px rgba(0,0,0,.4)}
+@media (hover:hover){#ix-ebar .ix-eb:not(.ix-ebdone):hover{color:var(--eb,#fff);transform:translateY(-3px) scale(1.06);box-shadow:0 8px 18px rgba(0,0,0,.4)}
   #ix-ebar .ix-ebdone:hover{transform:translateY(-3px) scale(1.06);box-shadow:0 8px 18px rgba(0,0,0,.4),0 0 0 3px rgba(63,209,122,.35)}}
 #ix-ebar .ix-eb:not(.ix-ebdone):focus-visible{color:var(--eb,#fff)}
-#ix-ebar .ix-ebdone{color:#0E1018}#ix-ebar .ix-ebdone svg{stroke-width:2.4}   /* (1.65.2) the tick stays dark on its light circle (the 1.65.1 rule above made it white) */
+#ix-ebar .ix-ebdone svg{stroke-width:2.4}   /* (1.65.2) the tick stays dark on its light circle (the 1.65.1 rule above made it white) */
 #ix-ebar .ix-eb:active{transform:scale(.94)}
 #ix-ebtip.eb{background:#fff;color:#000;font-weight:800;border:0;border-radius:7px;padding:7px 11px;box-shadow:0 8px 22px rgba(0,0,0,.35);animation:ix-ebup .3s cubic-bezier(.3,1.3,.5,1) .1s both}
 #ix-ebtip.eb::after{border:0;width:8px;height:8px;margin-left:-4px;bottom:-4px;border-radius:1px}
@@ -562,7 +566,7 @@ dialog.ix-sdlg>form{display:flex;flex-direction:column;min-height:0;flex:1;paddi
 .ix-sdlg .ix-sx:hover{opacity:1;background:color-mix(in srgb,currentColor 10%,transparent)}
 .ix-sdlg .ix-sx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .ix-sdlg .ix-sb{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 8px;overscroll-behavior:contain}
-.ix-sdlg .ix-sb>h3,.ix-sdlg .ix-sb>h4,.ix-sdlg .ix-sub>h3,.ix-sdlg .ix-sub>h4,.ix-sdlg .sh3,dialog.sheet .sb h3{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:20px 0 8px;color:color-mix(in srgb,currentColor 78%,transparent)}
+.ix-sdlg .ix-sb>h3,.ix-sdlg .ix-sb>h4,.ix-sdlg .ix-sub>h3,.ix-sdlg .ix-sub>h4,.ix-sdlg .sh3,dialog.sheet .sb h3{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:20px 0 8px}
 .ix-sdlg .ix-sb>h3:first-child,.ix-sdlg .ix-sb>h4:first-child,.ix-sdlg .ix-sub>h4:first-child{margin-top:8px}
 .ix-sdlg .ix-sb input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]),.ix-sdlg .ix-sb select:not(.ix-sgc-h){width:100%;font:inherit;font-size:15px;color:inherit;border-radius:10px;padding:10px 12px;background:color-mix(in srgb,currentColor 5%,transparent);border:1px solid color-mix(in srgb,currentColor 14%,transparent)}
 .ix-sdlg .ix-sb input:focus,.ix-sdlg .ix-sb select:focus{outline:none;border-color:color-mix(in srgb,currentColor 55%,transparent);box-shadow:none}
@@ -1002,20 +1006,18 @@ input[type=range]:active::-moz-range-thumb{transform:scale(1.14)}
 #ix-toast{position:fixed;right:16px;bottom:16px;z-index:2147483003;display:none;flex-direction:column;gap:10px;width:min(380px,calc(100vw - 32px));pointer-events:none;font:14px var(--ix-font)}
 #ix-toast.on{display:flex}
 html[data-ix-nav="dock"] #ix-toast,html[data-ix-nav="dock"] #ix-bell{bottom:calc(var(--ix-dock) + 34px + env(safe-area-inset-bottom,0px))}
-.ix-nc{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--ix-line2);border-radius:16px;background:var(--ix-s1);color:var(--ix-tx);box-shadow:0 12px 32px -8px rgba(0,0,0,.55);pointer-events:auto;opacity:0;transform:scale(0);transform-origin:top center;transition:opacity .2s ease,transform .45s cubic-bezier(.34,1.45,.5,1)}
+.ix-nc{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--ix-line2);color:var(--ix-tx);pointer-events:auto;opacity:0;transform:scale(0);transform-origin:top center;transition:opacity .2s ease,transform .45s cubic-bezier(.34,1.45,.5,1)}
 .ix-nc.in{opacity:1;transform:none}
 /* a toast never blocks what is under it (a dialog's Save button sits in the same corner); only its own buttons take a click */
 #ix-toast .ix-nc{pointer-events:none}
 #ix-toast .ix-nc button{pointer-events:auto}
-#ix-nlist .ix-nc{opacity:1;transform:none;box-shadow:none;background:var(--ix-s2)}
-.ix-nc.bad{border-color:color-mix(in srgb,var(--ix-err) 45%,var(--ix-line2))}
+#ix-nlist .ix-nc{opacity:1;transform:none}
 /* (1.87.1) message tiles are solid like every other icon tile (.ix-ic), in the colour of what happened, and follow the Icons setting */
 .ix-ntl{--tc:#22c55e;flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center}
 .ix-ntl.bad{--tc:#ef4444}.ix-ntl.act{--tc:#818cf8}.ix-ntl.del{--tc:#f97316}.ix-ntl.box{--tc:#3b82f6}.ix-ntl.send{--tc:#0ea5e9}.ix-ntl.copy{--tc:#a78bfa}.ix-ntl.lock{--tc:#f59e0b}.ix-ntl.sync{--tc:#14b8a6}.ix-ntl.plus{--tc:#22c55e}
 .ix-ntl svg{width:19px;height:19px;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .ix-nb{flex:1;min-width:0}
 .ix-nm{font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.ix-nb small{display:block;margin-top:2px;color:var(--ix-mu);font-size:12.5px}
 .ix-nx{flex:none;width:26px;height:26px;border:0;border-radius:8px;background:none;color:var(--ix-mu);font-size:18px;line-height:1;cursor:pointer}
 .ix-nx:hover{background:var(--ix-s3);color:var(--ix-tx)}
 .ix-nc .ix-tact{flex:none;border:0;border-radius:9px;background:var(--ix-s3);color:var(--ix-accent,#ffc21a);font:700 13px var(--ix-font);padding:7px 12px;cursor:pointer}
@@ -1024,16 +1026,16 @@ html[data-ix-nav="dock"] #ix-toast,html[data-ix-nav="dock"] #ix-bell{bottom:calc
 #ix-bell.ix-quiet{width:38px;height:38px;opacity:.6;box-shadow:none}
 #ix-bell.ix-quiet:hover,#ix-bell.ix-quiet:focus-visible{opacity:1}
 #ix-bell svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#ix-bell b{position:absolute;top:5px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--ix-accent);box-shadow:0 0 0 2px var(--ix-s1);animation:ix-dotin .3s cubic-bezier(.3,1.5,.5,1)}
+#ix-bell b{position:absolute;top:5px;right:6px;border-radius:50%;background:var(--ix-accent);animation:ix-dotin .3s cubic-bezier(.3,1.5,.5,1)}
 @keyframes ix-dotin{from{transform:scale(0)}to{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){#ix-bell b{animation:none}}
-#ix-nlist{position:fixed;right:16px;bottom:16px;z-index:2147483004;width:min(400px,calc(100vw - 32px));max-height:min(520px,calc(100vh - 32px));display:flex;flex-direction:column;border:1px solid var(--ix-line2);border-radius:18px;background:var(--ix-s1);color:var(--ix-tx);box-shadow:0 18px 48px -10px rgba(0,0,0,.65);font:14px var(--ix-font)}
+#ix-nlist{position:fixed;right:16px;bottom:16px;z-index:2147483004;width:min(400px,calc(100vw - 32px));max-height:min(520px,calc(100vh - 32px));display:flex;flex-direction:column;border:1px solid var(--ix-line2);color:var(--ix-tx);font:14px var(--ix-font)}
 html[data-ix-nav="dock"] #ix-nlist{bottom:calc(var(--ix-dock) + 34px + env(safe-area-inset-bottom,0px))}
-.ix-nlh{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--ix-line)}
-.ix-nlh span{flex:1;color:var(--ix-mu);font-size:12.5px}
-.ix-nlh button{border:0;background:none;color:var(--ix-mu);font:600 13px var(--ix-font);cursor:pointer;border-radius:8px;padding:5px 8px}
-.ix-nlh .ix-nlx{font-size:20px;line-height:1}
-.ix-nlb{overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.ix-nlh{display:flex;align-items:center}
+.ix-nlh span{font-size:12.5px}
+.ix-nlh button{border:0;background:none;color:var(--ix-mu);font:600 13px var(--ix-font);cursor:pointer}
+.ix-nlh .ix-nlx{line-height:1}
+.ix-nlb{overflow:auto;display:flex;flex-direction:column}
 @media (prefers-reduced-motion:reduce){.ix-nc{transition:none}}
 
 /* (1.75.0) The edit bar (the pill at the bottom while you edit) follows the same settings as the rest of the look: the bar's colors, and with Bar Glass on the
@@ -1050,11 +1052,11 @@ html[data-ix-glass]:not([data-ix-gsolid]) #ix-ebar{background:color-mix(in srgb,
 
 /* (1.77.2) one search look everywhere, adapted from Uiverse.io by sabbircoder07, "gentle-yak-43" (https://uiverse.io/sabbircoder07/gentle-yak-43): a soft pill,
    a small spaced-out capital placeholder, and a field that grows a little and brightens when you click into it. The bar, Spotlight, Settings and the lists use it. */
-:is(#ix-bar,#ix-spot) .ix-search input,#ix-page .ix-ssearch input,#ix-page .ix-cl-search input,.ix-psearch{border-radius:1000px!important;border-color:transparent!important;background:color-mix(in srgb,var(--ix-tx) 7%,var(--ix-field,transparent))!important;transition:background .2s,box-shadow .2s,transform .2s}
-:is(#ix-bar,#ix-spot) .ix-search input::placeholder,#ix-page .ix-ssearch input::placeholder,#ix-page .ix-cl-search input::placeholder,.ix-psearch input::placeholder{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--ix-mu2)}
-:is(#ix-bar,#ix-spot) .ix-search input:focus,#ix-page .ix-ssearch input:focus,#ix-page .ix-cl-search input:focus,.ix-psearch:focus-within{background:color-mix(in srgb,var(--ix-tx) 11%,var(--ix-field,transparent))!important;box-shadow:0 0 0 3px var(--ix-soft),0 8px 22px -12px rgba(0,0,0,.6)}
+#ix-page .ix-ssearch input,#ix-page .ix-cl-search input,.ix-psearch{border-radius:1000px!important;border-color:transparent!important;background:color-mix(in srgb,var(--ix-tx) 7%,var(--ix-field,transparent))!important;transition:background .2s,box-shadow .2s,transform .2s}
+#ix-page .ix-ssearch input::placeholder,#ix-page .ix-cl-search input::placeholder,.ix-psearch input::placeholder{font-size:14px;font-weight:500;text-transform:none;letter-spacing:0;color:color-mix(in srgb,var(--ix-tx) 55%,transparent)}
+#ix-page .ix-ssearch input:focus,#ix-page .ix-cl-search input:focus,.ix-psearch:focus-within{background:color-mix(in srgb,var(--ix-tx) 11%,var(--ix-field,transparent))!important;box-shadow:0 0 0 3px var(--ix-soft),0 8px 22px -12px rgba(0,0,0,.6)}
 #ix-page .ix-ssearch input{padding-left:16px}
-@media (prefers-reduced-motion:no-preference){:is(#ix-bar,#ix-spot) .ix-search{transition:flex-basis .25s ease,max-width .25s ease}:is(#ix-bar) .ix-search:focus-within{max-width:560px}#ix-page .ix-ssearch input:focus{transform:scale(1.015)}}
+@media (prefers-reduced-motion:no-preference){#ix-page .ix-ssearch input:focus{transform:scale(1.015)}}
 
 /* (1.78.1) the feel of Settings on every page: Cards and Files rise in like Info, Tasks and Links already do; every fold (details) eases open and
    shut instead of jumping; cards, rows and tiles ease their colour and shadow when you point at them; the focus ring eases in. Nothing moves
@@ -1092,13 +1094,11 @@ html.ix-hide[data-ix-flat][data-ix-nav="top"] #ix-bar{transform:translateY(calc(
 /* (1.79.11) on a phone Home's clock starts below the bar, also under an iPhone's status bar */
 @media (max-width:640px){html[data-ix-app="home"][data-ix-bar][data-ix-nav="top"] body.has-widgets .stage,html[data-ix-app="home"][data-ix-bar][data-ix-nav="top"] .stage{padding-top:max(clamp(56px,12vh,110px),calc(var(--ix-top) + 14px))}}
 /* (1.79.12) Alerts: the bell lives in the bar next to the theme button; the list has boxed Logs and Shortcuts buttons and, with a top bar, opens under it */
-#ix-bar #ix-bell.ix-bb{position:relative;right:auto;bottom:auto;z-index:auto;width:32px;height:32px;border:0;border-radius:10px;background:none;box-shadow:none;opacity:1;color:inherit;display:grid;place-items:center;flex:none;cursor:pointer}
+#ix-bar #ix-bell.ix-bb{position:relative;right:auto;bottom:auto;z-index:auto;border:0;background:none;box-shadow:none;opacity:1;color:inherit;display:grid;place-items:center;flex:none;cursor:pointer}
 #ix-bar #ix-bell.ix-bb[hidden]{display:none}
 #ix-bar #ix-bell.ix-bb.ix-quiet{opacity:.85}
-#ix-bar #ix-bell.ix-bb b{top:3px;right:3px}
 #ix-bar #ix-bell.ix-bb:hover{background:color-mix(in srgb,currentColor 12%,transparent);opacity:1}
-#ix-bar #ix-bell.ix-bb b{top:-3px;right:-3px}
-.ix-nlh .ix-nlq{border:1px solid var(--ix-line2);color:var(--ix-tx)}
+.ix-nlh .ix-nlq{color:var(--ix-tx)}
 @media (hover:none),(pointer:coarse){.ix-nlh [data-keys]{display:none}}
 html[data-ix-nav="top"] #ix-nlist.ix-under{top:calc(var(--ix-top-now,60px) + 6px);bottom:auto;right:16px}
 
@@ -1177,7 +1177,6 @@ html[data-theme="light"] #ix-ftip .ftl{color:#8a5a00}
 #ix-ftip b{display:block;font-size:15px;margin-bottom:4px}
 #ix-ftip p{margin:0 0 12px;color:rgba(242,242,242,.78)}
 html[data-theme="light"] #ix-ftip p{color:#5a554d}
-#ix-ftip .ix-btn{color:inherit}
 #ix-ftip .ix-ftip-a{display:flex;gap:8px;flex-wrap:wrap}
 @keyframes ix-ftipin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#ix-ftip{animation:none}}
@@ -1185,28 +1184,6 @@ html[data-theme="light"] #ix-ftip p{color:#5a554d}
 #ix-ftip .ix-btn.pri{background:var(--ix-accent);border-color:transparent;color:var(--ix-ink,#000)}
 #ix-ftip .ix-btn:hover{filter:brightness(1.1)}
 
-/* (1.82.10) The search box is a compact pill that is easy to see in Light and Dark: a clear border, a readable "Search" and the Ctrl K key. It grows when you click into it. */
-:is(#ix-bar,#ix-spot) .ix-search input{border:1.5px solid var(--ix-line2)!important;background:var(--ix-field)!important;color:var(--ix-tx)}
-:is(#ix-bar,#ix-spot) .ix-search input::placeholder{font-size:14px;font-weight:700;text-transform:none;letter-spacing:.01em;color:color-mix(in srgb,var(--ix-tx) 78%,transparent)}
-:is(#ix-bar,#ix-spot) .ix-search>svg{color:var(--ix-tx);opacity:.85}
-:is(#ix-bar,#ix-spot) .ix-search input:hover{border-color:color-mix(in srgb,var(--ix-tx) 40%,var(--ix-line2))!important}
-:is(#ix-bar,#ix-spot) .ix-search input:focus{border-color:var(--ix-accent)!important;background:var(--ix-field)!important}
-:is(#ix-bar,#ix-spot) .ix-search kbd{font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ix-tx);opacity:.8;background:color-mix(in srgb,var(--ix-tx) 9%,transparent);border:1px solid color-mix(in srgb,var(--ix-tx) 22%,transparent);border-radius:6px;padding:4px 7px}
-#ix-bar .ix-search{flex:0 1 315px;max-width:315px}
-#ix-bar .ix-search input{height:46px;font-size:16px;padding-left:44px!important}
-#ix-bar .ix-search>svg{left:16px;width:19px;height:19px}
-#ix-bar .ix-search input::placeholder{font-size:16px}
-#ix-bar .ix-search kbd{font-size:12.5px;padding:5px 9px;right:50px}
-@media (prefers-reduced-motion:no-preference){#ix-bar .ix-search:focus-within{flex-basis:520px;max-width:600px}}
-/* (1.83.1) The search box stands out without any yellow: in dark a lighter slate field with a light edge, in light a white field; focus brightens the edge, no glow */
-html:not([data-theme="light"]) :is(#ix-bar,#ix-spot) .ix-search input{background:linear-gradient(180deg,#1b1b20,#222228)!important;border-color:rgba(255,255,255,.13)!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.05),0 1px 0 rgba(255,255,255,.05)}
-html:not([data-theme="light"]) :is(#ix-bar,#ix-spot) .ix-search input::placeholder{color:rgba(255,255,255,.62)}
-html:not([data-theme="light"]) :is(#ix-bar,#ix-spot) .ix-search input:hover{border-color:rgba(255,255,255,.28)!important;background:linear-gradient(180deg,#1f1f25,#26262d)!important}
-html:not([data-theme="light"]) :is(#ix-bar,#ix-spot) .ix-search>svg{color:#fff;opacity:.6}
-html:not([data-theme="light"]) :is(#ix-bar,#ix-spot) .ix-search kbd{color:rgba(255,255,255,.7);opacity:1;background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);box-shadow:0 1px 0 rgba(0,0,0,.5)}
-:is(#ix-bar,#ix-spot) .ix-search input:focus{border-color:color-mix(in srgb,var(--ix-tx) 70%,transparent)!important;box-shadow:0 6px 18px -10px rgba(0,0,0,.55)!important}
-html:not([data-theme="light"]) :is(#ix-bar,#ix-spot) .ix-search input:focus{background:linear-gradient(180deg,#25252b,#2c2c33)!important;border-color:rgba(255,255,255,.5)!important;box-shadow:0 0 0 3px rgba(255,255,255,.08),inset 0 1px 3px rgba(0,0,0,.35)!important}
-html:not([data-theme="light"]) :is(#ix-bar,#ix-spot) .ix-search:focus-within>svg{opacity:.95}
 /* (1.83.1) The "Only in Tab" list (search filters): a roomier field, a neutral focus edge, and a menu that follows Light and Dark (the browser draws the list itself, so the colors are set on the choices) */
 .ix-fl select{height:38px;border-radius:10px;font-size:14px;padding:0 10px;border:1.5px solid color-mix(in srgb,var(--ix-tx) 28%,transparent);background:var(--ix-s1);cursor:pointer;color-scheme:light}
 html:not([data-theme="light"]) .ix-fl select{color-scheme:dark;background:#2d2d33}
@@ -1237,11 +1214,10 @@ html:not([data-theme="light"]) .ix-fl select option,html:not([data-theme="light"
 .ix-nlg{padding:10px 10px 4px;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--ix-mu2,var(--ix-mu))}
 #ix-nlist .ix-nc{position:relative;padding:10px;border:0;border-radius:14px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;transition:background-color .15s}
 #ix-nlist .ix-nc:hover{background:var(--ix-s2)}
-#ix-nlist .ix-nc.new{background:color-mix(in srgb,var(--ix-accent,#ffc21a) 9%,transparent)}
-#ix-nlist .ix-nc.new::after{content:"";position:absolute;top:50%;right:12px;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--ix-accent,#ffc21a)}
+#ix-nlist .ix-nc.new::after{content:"";position:absolute;top:50%;right:12px;border-radius:50%;background:var(--ix-accent,#ffc21a)}
 #ix-nlist .ix-nc.new .ix-nb{padding-right:20px}
 #ix-nlist .ix-ntl{width:34px;height:34px;border-radius:10px}
-.ix-nle{display:grid;justify-items:center;gap:6px;padding:34px 24px 38px;text-align:center;color:var(--ix-mu)}
+.ix-nle{display:grid;justify-items:center;gap:6px;text-align:center;color:var(--ix-mu)}
 .ix-nle svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.55;margin-bottom:4px}
 .ix-nle b{color:var(--ix-tx);font-size:15px}
 .ix-nle span{font-size:13px;line-height:1.45;max-width:250px}
@@ -1319,7 +1295,6 @@ html[data-ix-foc] :is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,
 /* (1.86.22) a text box, list or note field gets one line on its own edge, whatever the Focus Ring: Double's gap read as two lines there, and Classic drew none */
 html:not([data-ix-foc="1"]):not([data-ix-foc="3"]) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),textarea,select):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) *):focus-visible{outline:2px solid var(--ix-accent,currentColor)!important;outline-offset:-1px!important;box-shadow:none!important}
 html[data-ix-foc="1"] :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),textarea,select):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) *):focus-visible{outline:1px solid var(--ix-accent,currentColor)!important;outline-offset:-1px!important;box-shadow:none!important}
-html[data-ix-foc="3"] :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),textarea,select):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) *):focus-visible{outline:none!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ix-accent,#ffd45c) 55%,transparent)!important}
 /* Switches (data-ix-sw): 1 Small, 2 Square, 3 Outline, 4 Big. The ball is a pill the width of the inside, pushed half way out (see .ix-sw above), so each size sets its own push. */
 html[data-ix-sw="1"] :is(input.ix-sw,#ix-page .ix-tg input[type=checkbox],input.switch){width:40px;height:20px;border-radius:10px}
 html[data-ix-sw="1"] :is(input.ix-sw,#ix-page .ix-tg input[type=checkbox],input.switch)::after{border-radius:10px;transform:translateX(-17px)}
@@ -1433,8 +1408,6 @@ html:is([data-ix-ico="1"],[data-ix-ico="2"],[data-ix-ico="4"]) :is(.ix-rt,.ix-pt
   background:color-mix(in srgb,var(--k) 17%,transparent)!important;box-shadow:none!important;color:color-mix(in srgb,var(--k) 78%,var(--ix-tx,currentColor))!important}
 html:is([data-ix-ico="1"],[data-ix-ico="2"],[data-ix-ico="4"]) :is(.ix-rt,.ix-pt,.ix-tt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-hero-i,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-empty-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,#ix-page .ix-bkhero-i,.srow>.ico) svg{
   stroke:color-mix(in srgb,var(--k) 78%,var(--ix-tx,currentColor))!important;filter:none!important}
-html[data-ix-ico="2"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-hero-i,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-empty-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,#ix-page .ix-bkhero-i,.srow>.ico){
-  background:transparent!important;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--k) 65%,transparent)!important}
 html[data-ix-ico="4"] :is(.ix-rt,.ix-pt,.ix-tt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-hero-i,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-empty-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,#ix-page .ix-bkhero-i,.srow>.ico){
   background:none!important;box-shadow:none!important}
 html[data-ix-ico="3"] :is(.ix-rt,.ix-pt,.ix-tt,.ix-ic,.ix-sti,.ix-pgt){--c:var(--ix-accent)!important}
@@ -1450,11 +1423,9 @@ html[data-ix-icw="1"] :is(.ix-rt,.ix-pt,.ix-tt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .
 html[data-ix-icw="2"] :is(.ix-rt,.ix-pt,.ix-tt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-hero-i,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-empty-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,#ix-page .ix-bkhero-i,#ix-ebar .ix-eb,#ix-pop) svg{stroke-width:2.7!important}
 /* (1.84.14) Tile 5 iPhone: a rounded square (unless a Shape is picked), bright and glossy, a white icon. Tile 6 Android: a round pastel
    tile with a darker icon in the same colour, like Android's themed icons; darker tiles in dark mode. */
-html[data-ix-ico="5"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-hero-i,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-empty-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,#ix-page .ix-bkhero-i,.srow>.ico){background:linear-gradient(180deg,color-mix(in srgb,var(--k) 72%,#fff) 0%,var(--k) 52%,color-mix(in srgb,var(--k) 82%,#000) 100%)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(0,0,0,.15),0 2px 6px -1px rgba(0,0,0,.35)!important}
 html[data-ix-ico="5"]:not([data-ix-ics]) :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-hero-i,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-empty-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,#ix-page .ix-bkhero-i,.srow>.ico){border-radius:27%!important}
 html[data-ix-ico="5"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-hero-i,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-empty-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,#ix-page .ix-bkhero-i,.srow>.ico) svg{stroke:#fff!important;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))!important}
-html[data-ix-ico="6"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-hero-i,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-empty-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,#ix-page .ix-bkhero-i,.srow>.ico){background:color-mix(in srgb,var(--k) 30%,#f3f1f8)!important;box-shadow:none!important}
+html[data-ix-ico="6"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-hero-i,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-empty-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,#ix-page .ix-bkhero-i,.srow>.ico){background:color-mix(in srgb,var(--k) 30%,#f3f1f8)!important}
 html[data-ix-ico="6"]:not([data-ix-ics]) :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-hero-i,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-empty-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,#ix-page .ix-bkhero-i,.srow>.ico){border-radius:50%!important}
 html[data-ix-ico="6"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-hero-i,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-empty-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,#ix-page .ix-bkhero-i,.srow>.ico) svg{stroke:color-mix(in srgb,var(--k) 45%,#111)!important;filter:none!important}
 html[data-ix-ico="6"][data-theme="dark"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-hero-i,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-empty-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,#ix-page .ix-bkhero-i,.srow>.ico){background:color-mix(in srgb,var(--k) 38%,#1c1b22)!important}
@@ -1474,22 +1445,6 @@ html[data-ix-foc="4"] :is(:focus-visible:not(input,textarea,select),.ix-eg-foc,:
 html[data-ix-foc="3"] :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),textarea,select):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) *):focus-visible{outline:2px solid color-mix(in srgb,var(--ix-accent,#ffd45c) 70%,transparent)!important;outline-offset:-1px!important;box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--ix-accent,#ffd45c) 22%,transparent)!important}
 /* (1.86.22) the same, for each Focus Ring choice (their own rules put a gap there) */
 html[data-ix-foc="1"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch):has(:is(input,textarea):focus-visible)),html[data-ix-foc="2"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch):has(:is(input,textarea):focus-visible)),html[data-ix-foc="3"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch):has(:is(input,textarea):focus-visible)){outline-offset:0!important}
-/* (1.87.1) The bar's search: a calm flat field, two small key caps, and the filter button behind a thin line */
-:is(#ix-bar,#ix-spot) .ix-search input,html:not([data-theme="light"]) :is(#ix-bar,#ix-spot) .ix-search input{background:color-mix(in srgb,var(--ix-tx) 6%,var(--ix-field,transparent))!important;border:1px solid color-mix(in srgb,var(--ix-tx) 12%,transparent)!important;box-shadow:none!important}
-#ix-bar .ix-search input{height:42px;font-size:15px;padding:0 52px 0 42px!important}
-:is(#ix-bar,#ix-spot) .ix-search input:hover,html:not([data-theme="light"]) :is(#ix-bar,#ix-spot) .ix-search input:hover{background:color-mix(in srgb,var(--ix-tx) 9%,var(--ix-field,transparent))!important;border-color:color-mix(in srgb,var(--ix-tx) 22%,transparent)!important}
-:is(#ix-bar,#ix-spot) .ix-search input:focus,html:not([data-theme="light"]) :is(#ix-bar,#ix-spot) .ix-search input:focus{background:var(--ix-field,transparent)!important;border-color:var(--ix-accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ix-accent) 22%,transparent)!important}
-:is(#ix-bar,#ix-spot) .ix-search input::placeholder,html:not([data-theme="light"]) :is(#ix-bar,#ix-spot) .ix-search input::placeholder,#ix-bar .ix-search input::placeholder{font-size:15px;font-weight:500;letter-spacing:0;text-transform:none;color:color-mix(in srgb,var(--ix-tx) 55%,transparent)}
-#ix-bar .ix-search>svg,html:not([data-theme="light"]) #ix-bar .ix-search>svg{left:15px;width:17px;height:17px;color:var(--ix-tx);opacity:.55}
-:is(#ix-bar,#ix-spot) .ix-search:focus-within>svg{color:var(--ix-accent);opacity:1}
-:is(#ix-bar,#ix-spot) .ix-search kbd,html:not([data-theme="light"]) :is(#ix-bar,#ix-spot) .ix-search kbd,#ix-bar .ix-search kbd{display:flex;gap:3px;right:50px;padding:0;border:0;background:none;box-shadow:none;opacity:1}
-:is(#ix-bar,#ix-spot) .ix-search kbd span{min-width:20px;height:20px;padding:0 5px;display:grid;place-items:center;border-radius:5px;font:600 11px/1 var(--ix-font,system-ui);color:color-mix(in srgb,var(--ix-tx) 70%,transparent);background:color-mix(in srgb,var(--ix-tx) 8%,transparent);border:1px solid color-mix(in srgb,var(--ix-tx) 14%,transparent);border-bottom-width:2px}
-#ix-bar .ix-fbtn,#ix-spot .ix-fbtn{right:6px;width:32px;height:32px}
-#ix-bar .ix-fbtn::after,#ix-spot .ix-fbtn::after{content:"";position:absolute;left:-5px;top:8px;bottom:8px;width:1px;background:color-mix(in srgb,var(--ix-tx) 14%,transparent)}
-#ix-bar .ix-fbtn:hover,#ix-spot .ix-fbtn:hover{color:var(--ix-accent);background:color-mix(in srgb,var(--ix-tx) 8%,transparent)}
-html :is(#ix-bar,#ix-spot) .ix-search:focus-within kbd,html:not([data-theme="light"]) :is(#ix-bar,#ix-spot) .ix-search:focus-within kbd{display:none}
-html:not([data-theme="light"]) :is(#ix-bar,#ix-spot) .ix-search:focus-within>svg{color:var(--ix-accent);opacity:1}
-#ix-page .ix-ssearch input::placeholder,#ix-page .ix-cl-search input::placeholder,.ix-psearch input::placeholder{font-size:14px;font-weight:500;text-transform:none;letter-spacing:0;color:color-mix(in srgb,var(--ix-tx) 55%,transparent)}
 /* (1.87.1) Icon tiles, polished. Settings rows keep their own colour in every Tile (they turned grey before); Soft is a clear tint with a thin
    ring; Outline has a faint fill; One Color covers the Settings rows too; iPhone has a real gloss; tiles lift a little when you point at them. */
 html[data-ix-ico="1"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-hero-i,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-empty-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,#ix-page .ix-bkhero-i,.srow>.ico){background:color-mix(in srgb,var(--k) 22%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 30%,transparent)!important}
