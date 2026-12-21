@@ -8,9 +8,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Tasks</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M8.5 15.5l2.2 2.2 4.8-4.8'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.85.0">
-<script src="../hub/core/assets/shell.js?v=1.85.0" data-app="tasks"></script>
-<link rel="stylesheet" href="assets/tasks.css?v=1.85.0">
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.86.22">
+<script src="../hub/core/assets/shell.js?v=1.86.22" data-app="tasks"></script>
+<link rel="stylesheet" href="assets/tasks.css?v=1.86.22">
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
 <link rel="manifest" href="../hub/core/api.php?action=manifest">
 <meta name="theme-color" content="#1a1a1a">
@@ -166,50 +166,7 @@
   </form>
 </dialog>
 
-<dialog id="sdlg" class="ix-sdlg ix-pset" aria-labelledby="sdlgt">
-  <form method="dialog" id="sform">
-    <div class="dh"><h2 id="sdlgt">Tasks Settings</h2><button type="button" class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="db">
-      <h3 class="sh3 first">General</h3>
-      <div class="ix-srow"><label for="s-title">Page Title<small>Shown in the browser tab.</small></label><input id="s-title" maxlength="60" placeholder="Tasks" autocomplete="off"></div>
-      <div class="ix-srow"><label for="sTour">Tasks Tour<small>A short look at the list, the views, Add and filters.</small></label><button type="button" class="btn" id="sTour" data-hub-tour>Take the Tour</button></div>
-      <div class="ix-srow"><label for="s-cur">Default Currency<small>For tasks without their own.</small></label><select id="s-cur"></select></div>
-      <div class="ix-srow"><label for="s-soon">Due Soon<small>A task's own Remind Me comes first.</small></label><select id="s-soon">
-        <option value="0">Only on the Day</option><option value="1">1 Day Before</option><option value="3">3 Days Before</option><option value="7">1 Week Before</option>
-        <option value="14">2 Weeks Before</option><option value="30">1 Month Before</option></select></div>
-      <h3 class="sh3">Privacy</h3>
-      <div class="ix-srow"><span>Hide From Visitors<small>Visitors must log in to see Tasks. This cannot be turned off.</small></span><span class="ix-always" id="s-onlyme">Always On</span></div>
-      <h3 class="sh3">Look</h3>
-      <div class="ix-srow"><label for="s-stats">Show Amounts<small>Totals and the spending card in the side panel.</small></label><input type="checkbox" class="ix-sw" id="s-stats"></div>
-      <div class="ix-srow"><label for="s-week">Week Starts On<small>For the calendar and This Week.</small></label><select id="s-week" data-ix-seg><option value="sun">Sunday</option><option value="mon">Monday</option></select></div>
-      <div class="ix-srow"><label for="s-dates">Dates<small>How a date is written.</small></label><select id="s-dates" data-ix-seg><option value="in">16 Oct 2026</option><option value="us">Oct 16, 2026</option></select></div>
-      <div class="ix-srow"><label for="s-editbar">Edit Bar<small>Icons Only shows each name on hover.</small></label><select id="s-editbar" data-ix-editbar><option value="icons">Icons Only</option><option value="text">Icons and Text</option></select></div>
-      <h3 class="sh3">When the Page Opens</h3>
-      <div class="ix-srow"><label for="s-start">Open On<small>Where I Left Off keeps what this browser used last.</small></label><select id="s-start"><option value="">Where I Left Off</option><option value="list">Tasks</option><option value="cal">Calendar</option><option value="an">Analytics</option><option value="done">Completed</option></select></div>
-      <div class="ix-srow"><label for="s-range">Show<small>Which tasks the list starts with.</small></label><select id="s-range"><option value="">Where I Left Off</option><option value="all">Tasks</option><option value="week">This Week</option><option value="month">This Month</option><option value="year">This Year</option></select></div>
-      <div class="ix-srow"><label for="s-sort">Sort By<small>The order of the list.</small></label><select id="s-sort"><option value="">Where I Left Off</option><option value="due">Due Date</option><option value="due-">Latest First</option><option value="price-">Price, High to Low</option><option value="price">Price, Low to High</option><option value="name">Name, A to Z</option><option value="cat">Category</option></select></div>
-      <div class="ix-srow"><label for="s-cal">Week Strip<small>The row of days above the list.</small></label><select id="s-cal" data-ix-seg><option value="">Where I Left Off</option><option value="on">Shown</option><option value="off">Hidden</option></select></div>
-      <h3 class="sh3">Calendar Link</h3>
-      <div class="ix-srow"><label for="s-calon">Calendar Link<small>A secret link for Google, Apple or Outlook.</small></label><input type="checkbox" class="ix-sw" id="s-calon"></div>
-      <div id="s-calbox" hidden>
-        <label class="fl">Your Link<input id="s-calurl" readonly aria-label="Calendar link" autocomplete="off" spellcheck="false"></label>
-        <div class="df2"><a class="btn" id="s-calgoogle" target="_blank" rel="noopener noreferrer">Add to Google Calendar</a><a class="btn" id="s-calapple">Add to Apple or Outlook</a></div>
-        <div class="df2"><button type="button" class="btn" id="s-calcopy">Copy Link</button><button type="button" class="btn" id="s-calnew">Make a New Link</button></div>
-        <p class="hint">Anyone with the link sees your task names. A new link ends the old one.</p>
-      </div>
-      <h3 class="sh3">Calendars You Follow</h3>
-      <p class="hint">Show another calendar's events here, read-only: Google (its secret address in iCal format), Apple (a public calendar link), Outlook, a school or team calendar. Fetched now and every 6 hours.</p>
-      <div id="s-subs" class="subs"></div>
-      <div class="subadd">
-        <input id="s-suburl" type="url" maxlength="2000" placeholder="https:// or webcal:// address" aria-label="Calendar Address" autocomplete="off" spellcheck="false">
-        <input id="s-subname" maxlength="40" placeholder="Name, like Family" aria-label="Calendar Name" autocomplete="off">
-        <input type="color" id="s-subcol" value="#4cc9f0" aria-label="Colour of Its Events">
-        <button type="button" class="btn" id="s-subadd">Follow</button>
-      </div>
-    </div>
-    <div class="df"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn pri" data-ix-save>Save Settings</button></div>
-  </form>
-</dialog>
+<dialog id="sdlg" class="ix-sdlg ix-pset"></dialog>
 
 <dialog id="ydlg" class="ix-sdlg" aria-labelledby="ydlgt">
   <div class="dh"><h2 id="ydlgt">Year in Review</h2><button type="button" class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -217,6 +174,6 @@
   <div class="df"><button type="button" class="btn" data-close>Close</button><button type="button" class="btn pri" id="ygo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download PDF</button></div>
 </dialog>
 <datalist id="cats"></datalist>
-<script src="assets/tasks.js?v=1.85.0"></script>
+<script src="assets/tasks.js?v=1.86.22"></script>
 </body>
 </html>

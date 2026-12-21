@@ -80,10 +80,10 @@ async function saveColors(){
     const r=await api({action:"save_colors",colors});
     if(r.status===403){dropAuth();setStatus(savedMsg());guard(saveColors);return}
     if(r.status===429){$("kmsg").textContent="Too many wrong password tries. Wait a few minutes, then try again.";return}
-    if(!r.ok)throw 0;
+    if(!r.ok)throw await failErr(r);
     const j=await r.json();PAGE.colors=normColors(j.page.colors);keepLocal();
     kSaved=true;applyColors(PAGE.colors);kdlg.close();setStatus(savedMsg());
-  }catch(e){$("kmsg").textContent="Couldn't reach the server, so the colors weren't saved."}
+  }catch(e){$("kmsg").textContent=whyOr(e,"Couldn't reach the server, so the colors weren't saved.","The colors weren't saved.")}
   finally{$("ksave").disabled=false}
 }
 $("kform").addEventListener("submit",e=>{e.preventDefault();saveColors()});

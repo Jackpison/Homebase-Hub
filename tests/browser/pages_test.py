@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import ROOT, SEED, page_errors
-from helpers import browser_name, launch, browser_login, CSP_REPORTER, TRACK_REQUESTS, settle, until
+from helpers import browser_name, launch, browser_login, CSP_REPORTER, TRACK_REQUESTS, settle, until, wait_js
 
 
 def host_of(body):
@@ -26,6 +26,15 @@ def check(name, ok, extra=''):
     res.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + ('' if ok or not extra else '  -> ' + str(extra)[:300]))
 
 cj = http.cookiejar.CookieJar(); op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+def grab(pp, host, h):
+    """(1.86.17) a resize handle shows only on hover once the page allows moving: hover its card, wait until the handle itself is
+    what a click at its middle would hit (a busy computer is slow to get there), then give its box"""
+    pp.locator(host).hover()
+    wait_js(pp, "(() => { const e = document.querySelector('%s'); if (!e) return false; const r = e.getBoundingClientRect(); if (!r.width) return false;"
+                " const x = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!x && (x === e || e.contains(x)) && getComputedStyle(e).opacity > 0.5; })()" % h, 8000)
+    return pp.locator(h).bounding_box()
+
+
 def call(a, b=None):
     rq = urllib.request.Request(B + '/web/hub/core/api.php?action=' + a, data=json.dumps(b).encode() if b is not None else None, headers={'User-Agent': UA, 'Content-Type': 'application/json'}, method='POST' if b is not None else 'GET')
     return json.loads(op.open(rq).read())
@@ -194,7 +203,12 @@ try:
         until(lambda: 'Pay the gardener' in rows(), 10000); settle(hp)
         tasks = lambda: hp.evaluate("fetch('../tasks/api.php', {credentials: 'same-origin'}).then(r => r.json()).then(j => j.tasks.map(t => [t.name, t.status]))")
         check('P21 Quick Add in Today adds the task (read like Telegram\'s /add) and it shows in the list', ['Pay the gardener', 'active'] in tasks() and hp.evaluate("document.getElementById('wQa').value") == '', rows())
-        hp.click('#wBody .wrow:has-text("Pay the gardener") input'); until(lambda: 'Pay the gardener' not in rows(), 10000); settle(hp)
+        # (1.86.17) the Today list can be redrawn by a save reply just as WebKit clicks: wait for a still row, and try the click again if it was swapped
+        for _ in range(3):
+            settle(hp); wait_js(hp, "(() => { const r = [...document.querySelectorAll('#wBody .wrow')].find(x => /Pay the gardener/.test(x.textContent)); const i = r && r.querySelector('input'); if (!i) return false; const b = i.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!e && (e === i || r.contains(e)); })()", 8000, fresh=False)
+            try: hp.click('#wBody .wrow:has-text("Pay the gardener") input', timeout=4000); break
+            except Exception: pass
+        until(lambda: 'Pay the gardener' not in rows(), 10000); settle(hp)
         check('P22 ticking it in Today marks it done in Tasks', ['Pay the gardener', 'done'] in tasks(), tasks())
         hp.click('#wDock [data-w=calendar]'); hp.wait_for_selector('#wBody .wcal', timeout=5000)
         cal = hp.evaluate("(() => { const tz = (window.HUB && HUB.state && HUB.state().tz) || 'Asia/Kolkata', p = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date()).split('-').map(Number), n = new Date(p[0], p[1], 0).getDate();   /* the widget counts in the site's time zone, which is already in the next month for hours of the last day */ return [document.querySelectorAll('#wBody .wcal-d').length === n, document.querySelectorAll('#wBody .wcal-d.now').length] })()")
@@ -232,6 +246,19 @@ try:
         # (1.84.3) the list is in four groups, a widget's own settings show only while it is on, the open fold is remembered, and Show Grid and Handles draws the grid
         wg = hp.evaluate("[[...document.querySelectorAll('#wList .wl-gh')].map(h => h.textContent), [...document.querySelectorAll('#wDetails [data-wf]')].filter(r => !r.hidden).map(r => r.dataset.wf)]")
         hp.uncheck('#wList [data-wl=countdown]'); off1 = hp.evaluate("document.querySelector('#wDetails [data-wf=countdown]').hidden && getComputedStyle(document.querySelector('#wDetails [data-wf=countdown]')).display === 'none'"); hp.check('#wList [data-wl=countdown]')
+        wb = hp.evaluate("[document.querySelectorAll('#widgetsSheet .wfolds > details.wfold').length, document.querySelectorAll('#widgetsSheet details.wfold').length]")
+        check('P25c (1.86.4) Widgets: Widget Details, Layout and Card Look are one box under More Choices', wb == [3, 3], wb)
+        # (1.86.17) every row of the Widgets window has its own icon: no grey placeholder, no padlock on the clock rows; the widget list rows have one too, with the switch on the right, and clicking the name still switches the widget
+        GREY, LOCK = 'M4 7h10M18 7h2', 'M5 11h14v10H5z'
+        wt = hp.evaluate("[...document.querySelectorAll('#widgetsSheet .g-row, #bgSheet .g-row')].map(r => { const p = r.querySelector(':scope > .ix-rt path'); return [r.textContent.trim().slice(0, 24), p ? p.getAttribute('d').slice(0, 14) : 'NONE']; })")
+        bad = [t for t in wt if t[1] in ('NONE', GREY) or ('lock' in t[0].lower() and t[1] == LOCK)]
+        wr = hp.evaluate("(() => { const r = document.querySelector('#wList .wl-row'); return [...r.children].map(e => e.classList[0] || e.tagName.toLowerCase()); })()")
+        was = hp.evaluate("document.querySelector('#wList [data-wl=pad]').checked")
+        lab = hp.locator('#wList label[for=wl-pad]')
+        if lab.count(): lab.click(); now = hp.evaluate("document.querySelector('#wList [data-wl=pad]').checked"); lab.click()
+        else: now = was
+        check('P25e (1.86.17) Widgets and Background: every row has its own icon (no grey placeholder, no padlock on Show the Clock, Clock Position or World Clock); a widget row is icon, name, arrows, switch; its name switches it',
+              len(wt) > 30 and not bad and wr == ['ix-rt', 'g-label', 'wl-mv', 'switch'] and now != was, (len(wt), bad, wr, was, now))
         hp.click('#widgetsSheet .wfold:nth-of-type(2) > summary'); f1 = hp.evaluate("localStorage.getItem('hl-wfold')"); hp.click('#widgetsSheet .wfold:nth-of-type(2) > summary'); f2 = hp.evaluate("localStorage.getItem('hl-wfold')")
         hp.check('#wGrid'); g1 = hp.evaluate("(() => { const b = document.body, e = b.classList.contains('editing'); b.classList.remove('editing'); const r = b.classList.contains('wshowh') && getComputedStyle(b, '::before').backgroundImage.includes('gradient'); if (e) b.classList.add('editing'); return r; })()");  hp.uncheck('#wGrid'); g2 = hp.evaluate("!document.body.classList.contains('wshowh') && getComputedStyle(document.body, '::before').content === 'none'")
         check('P25b (1.84.3) Widgets: the list is in Time, Your Stuff, Tools and Site; a widget\'s own settings hide while it is off; the fold you leave open is remembered; Show Grid and Handles draws the grid',
@@ -348,13 +375,13 @@ try:
         # (1.82.1) resize: a free card and the clock grow and shrink by their handle (within limits) and by Alt and Plus or Minus; the sizes are saved; the bell sits in the top-right buttons
         pc, pp = place_cfg({'pos': {'clock': {'x': 12, 'y': 6}, 'cards': {'today': {'x': 2, 'y': 3}}}, 'clockScale': 1})
         w0 = pp.locator('#wFree .wfc').bounding_box()['width']
-        pp.locator('#wFree .wfc').hover(); hb = pp.locator('#wFree .wrs').bounding_box(); pp.mouse.move(hb['x'] + 8, hb['y'] + 8); pp.mouse.down(); pp.mouse.move(hb['x'] + 150, hb['y'] + 60, steps=5); pp.mouse.up()
+        hb = grab(pp, '#wFree .wfc', '#wFree .wrs'); pp.mouse.move(hb['x'] + 8, hb['y'] + 8); pp.mouse.down(); pp.mouse.move(hb['x'] + 150, hb['y'] + 60, steps=5); pp.mouse.up()
         card_big = until(lambda: pp.evaluate("document.querySelector('#wFree .wfc').getBoundingClientRect().width") > w0 + 40, 8000)
         saved_pos = lambda: (pp.evaluate('0'), subprocess.run(['php', '-r', "require '%s/web/home/lib.php'; echo json_encode(load_site()['widgets']['pos']);" % D], capture_output=True, text=True).stdout)[1]   # (the evaluate lets the page's own requests through)
         card_saved_s = until(lambda: '"s":1.' in saved_pos() or '"s":2' in saved_pos(), 8000)
         pp.locator('#wFree .wcard').focus(); [pp.keyboard.press('Alt+-') for _ in range(22)]
         card_min = until(lambda: pp.evaluate("getComputedStyle(document.querySelector('#wFree .wfc')).getPropertyValue('--ws')") in ('0.7', '0.7000000000000001'), 20000)
-        pp.locator('#clock').hover(); cr = pp.locator('#clock .crs').bounding_box(); pp.mouse.move(cr['x'] + 8, cr['y'] + 8); pp.mouse.down(); pp.mouse.move(cr['x'] + 160, cr['y'] + 90, steps=5); pp.mouse.up()
+        cr = grab(pp, '#clock', '#clock .crs'); pp.mouse.move(cr['x'] + 8, cr['y'] + 8); pp.mouse.down(); pp.mouse.move(cr['x'] + 160, cr['y'] + 90, steps=5); pp.mouse.up()
         clock_s = until(lambda: float(json.loads(saved_pos())['clockScale']) > 1.2, 8000)
         bell = pp.evaluate("(() => { const b = document.getElementById('ix-bell'); return !!b && !!b.closest('.corner') && b.nextElementSibling === document.getElementById('editBtn') && b.previousElementSibling === document.getElementById('nextBg') && !!b.querySelector('svg') && !b.querySelector('img'); })()")
         # (1.82.5) the bell is first made floating (shell.js runs before the corner is in the page) and must move into the corner when the page has loaded, with no new alert
@@ -384,12 +411,13 @@ try:
         check('P41d (1.82.3) a card dropped on another goes to the nearest free cell, the move offers Undo and Undo puts it back, and M starts Move mode (arrows move, Enter puts it down)',
               moved and no_overlap and undo_btn and undone and kb_moved and kb_off, (moved, no_overlap, undo_btn, undone, kb_moved, kb_off))
         # (1.82.4) a card dropped in free space lands exactly on the cell the dashed box showed (the card in your hand is not an obstacle)
-        pc, pp = place_cfg({'pos': {'clock': {'x': 12, 'y': 3}, 'cards': {'today': {'x': 2, 'y': 3}, 'calendar': {'x': 12, 'y': 10}}}, 'clockScale': 1})
+        # (1.86.17) the clock sits low and to the right here: WebKit's wider font made a clock at (12, 3) reach the target cell, and the card was rightly moved off it
+        pc, pp = place_cfg({'pos': {'clock': {'x': 18, 'y': 13}, 'cards': {'today': {'x': 2, 'y': 3}, 'calendar': {'x': 12, 'y': 10}}}, 'clockScale': 1})
         cb = pp.locator('#wFree .wcard[data-w=calendar]').bounding_box()
         pp.mouse.move(cb['x'] + 30, cb['y'] + 20); pp.mouse.down(); pp.mouse.move(8 * 60 + 30, 6 * 50 + 20, steps=8); pp.mouse.up()
         dropped = until(lambda: json.loads(saved_pos())['cards']['calendar'] == {'x': 8, 'y': 6}, 8000)
-        pc.close()
-        check('P41f (1.82.4) a card dropped in free space lands on the cell it was dropped on, not somewhere above it', dropped, dropped)
+        landed = json.loads(saved_pos())['cards'].get('calendar'); pc.close()
+        check('P41f (1.82.4) a card dropped in free space lands on the cell it was dropped on, not somewhere above it', dropped, (landed, cb))
         # (1.83.3) Back to the Row: the button on a free card, Undo, a drop on the row band (with the place in the row), and Backspace in Move mode
         pc, pp = place_cfg({'pos': {'clock': {'x': 12, 'y': 3}, 'cards': {'today': {'x': 2, 'y': 3}, 'calendar': {'x': 12, 'y': 10}}}, 'clockScale': 1})
         def order():
@@ -540,7 +568,7 @@ try:
         other = ep.evaluate("document.getElementById('ix-ebar').className"); ep.click('#ix-ebar [data-ix-done]')
         emenu('cards'); ep.click('#ix-pop button'); until(lambda: ebar() is not None, 5000)
         ep.click('#ix-ebar [data-tip="Import and Export"]'); until(lambda: ep.evaluate("!!document.querySelector('#ix-io[open]')"), 3000)
-        exp = ep.evaluate("[...document.querySelectorAll('#ix-io [data-io=x]')].map(b => b.closest('.ix-srow').querySelector('span:not(.ix-rt)').firstChild.textContent)")
+        exp = ep.evaluate("[...document.querySelectorAll('#ix-io [data-io=x]')].map(b => b.closest('.ix-rcw').querySelector('.ix-rc-t>b').textContent)")
         ioparts = ep.evaluate("[...document.querySelectorAll('#ix-io .ix-sb h4')].map(h => h.textContent)")
         with ep.expect_download(timeout=15000) as dl:
             ep.click('#ix-io [data-io=x][data-i="1"]')
@@ -602,17 +630,17 @@ try:
             hp2.click('#ix-bar [data-ix=account]'); until(lambda: hp2.evaluate("!!document.querySelector('#ix-pop')"), 3000); hp2.click('#ix-pop button:nth-child(2)')
             until(lambda: hp2.evaluate("document.getElementById('%s').open" % dlg), 8000); settle(hp2)
             return hp2.evaluate("""(() => { const d = document.getElementById('%s');
-              return [[...d.querySelectorAll('h3, h4')].map(h => h.textContent.trim()), [...d.querySelectorAll('.ix-srow')].map(r => [[...r.children].find(c => !c.classList.contains('ix-rt')).firstChild.textContent.trim(), r.lastElementChild.tagName, r.lastElementChild.textContent.trim().slice(0, 12), r.getBoundingClientRect().width > 0 ? Math.round(r.lastElementChild.getBoundingClientRect().width) : 0]),
+              return [[...d.querySelectorAll('h3, h4')].map(h => h.textContent.trim()), [...d.querySelectorAll('.ix-srow,.ix-rcw')].map(r => [[...r.children].find(c => !c.classList.contains('ix-rt')).firstChild.textContent.trim(), (r.querySelector(':scope>.ix-rc-a') || r).lastElementChild.tagName, (r.querySelector(':scope>.ix-rc-a') || r).lastElementChild.textContent.trim().slice(0, 12), r.getBoundingClientRect().width > 0 ? Math.round((r.querySelector(':scope>.ix-rc-a') || r).lastElementChild.getBoundingClientRect().width) : 0]),
               !!d.querySelector('.ix-sx,.dh [data-close]'), [...d.querySelectorAll('.ix-sf button, .df button')].map(b => b.textContent.trim()), (d.querySelector('.ix-sb,.db') || {}).scrollHeight > 0 && getComputedStyle(d.querySelector('.ix-sb,.db')).overflowY] })()""" % dlg)
         ls_, is_ = sdlg('links', 'setDlg'), sdlg('info', 'setdlg')
-        ts_ = sdlg('tasks', 'sdlg'); tl = hp2.evaluate("[...document.querySelectorAll('#sdlg .sh3')].map(h => h.textContent.trim()); ")
-        lookhas = hp2.evaluate("(() => { const h = [...document.querySelectorAll('#sdlg .sh3')].find(x => x.textContent.trim() === 'Look'); let n = h.nextElementSibling; return !!n.querySelector('#s-editbar') && !!n.querySelector('#s-week') })()")
+        ts_ = sdlg('tasks', 'sdlg'); tl = hp2.evaluate("[...document.querySelectorAll('#sdlg .ix-sb>h3')].map(h => h.textContent.trim()); ")
+        lookhas = hp2.evaluate("(() => { const h = [...document.querySelectorAll('#sdlg .ix-sb>h3')].find(x => x.textContent.trim() === 'Look'); let n = h.nextElementSibling; return !!n.querySelector('#s-editbar') && !!n.querySelector('#s-week') })()")
         hctx.close()
         rows_ok = lambda r: ['Text Sizes', 'Edit Bar'] == [x[0] for x in r[1] if x[0] in ('Text Sizes', 'Edit Bar')] and [x[1] for x in r[1] if x[0] == 'Text Sizes'] == ['BUTTON'] and [x[1] for x in r[1] if x[0] == 'Edit Bar'] == ['DIV'] and [x[2] for x in r[1] if x[0] == 'Text Sizes'][0] == 'Change' and [x[3] for x in r[1] if x[0] == 'Text Sizes'][0] < 200
         frame_ok = lambda r: r[2] is True and r[3][-2:] == ['Cancel', 'Save Settings'] and r[4] in ('auto', 'scroll')
         check('P58 Links and Info Settings: a Look section with Text Sizes (a small Change button) and Edit Bar as a row of buttons; each has Hide From Visitors; Tasks Settings: General, Privacy and Look first (1.84.14), then When the Page Opens and the calendars, with Edit Bar in Look; every Settings window has a close X, a scrolling body and Cancel / Save Settings',
               rows_ok(ls_) and rows_ok(is_) and 'Look' in ls_[0] and 'Look' in is_[0] and any(x[0] == 'Hide From Visitors' for x in ls_[1]) and any(x[0] == 'Hide From Visitors' for x in is_[1])
-              and tl == ['General', 'Privacy', 'Look', 'When the Page Opens', 'Calendar Link', 'Calendars You Follow'] and lookhas and frame_ok(ls_) and frame_ok(is_) and frame_ok(ts_), (ls_, is_, ts_, tl, lookhas))
+              and tl == ['General', 'Privacy', 'Look', 'When the Page Opens', 'Calendars'] and lookhas and frame_ok(ls_) and frame_ok(is_) and frame_ok(ts_), (ls_, is_, ts_, tl, lookhas))
         # P60-P62 (1.53.8): the login window; Cards Settings like Links and Info; the Banks window and its own icon
         lctx2 = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); lctx2.route('**/*', handle)
         lp2 = lctx2.new_page(); lp2.goto(B + '/web/links/', wait_until='domcontentloaded'); until(lambda: lp2.evaluate("!!(window.HUB && HUB.state().admin === false)"), 15000)
@@ -632,7 +660,7 @@ try:
         icons = cp.evaluate("[...document.querySelectorAll('#ix-ebar .ix-eb')].map(b => [b.getAttribute('aria-label'), b.querySelector('path').getAttribute('d')])")
         idict = dict(icons)
         cp.click('#ix-ebar [data-tip="Cards Settings"]'); until(lambda: cp.evaluate("document.getElementById('tdlg').open"), 5000)
-        cs = cp.evaluate("[[...document.querySelectorAll('#tdlg h3')].map(h => h.textContent), [...document.querySelectorAll('#tdlg .ix-srow')].map(r => [[...r.children].find(c => !c.classList.contains('ix-rt')).firstChild.textContent.trim(), r.lastElementChild.tagName])]")
+        cs = cp.evaluate("[[...document.querySelectorAll('#tdlg h3')].map(h => h.textContent), [...document.querySelectorAll('#tdlg .ix-srow,#tdlg .ix-rcw')].map(r => [[...r.children].find(c => !c.classList.contains('ix-rt')).firstChild.textContent.trim(), (r.querySelector(':scope>.ix-rc-a') || r).lastElementChild.tagName])]")
         cp.evaluate("document.getElementById('tdlg').close()")
         banks_of = lambda: cp.evaluate("[...new Set([...document.querySelectorAll('#list .row.item')].map(r => r.textContent))].join('|')")
         cp.click('#ix-ebar [data-tip="Banks"]'); until(lambda: cp.evaluate("document.getElementById('bdlg').open"), 5000)
@@ -648,13 +676,13 @@ try:
         cp.click('#ix-ebar [data-tip="Banks"]'); until(lambda: cp.evaluate("document.getElementById('bdlg').open"), 5000)
         cp.fill('#blist .brow:first-child [data-bf=name]', old); cp.fill('#blist .brow:first-child [data-bf=url]', ''); cp.click('#bsave'); until(lambda: not cp.evaluate("document.getElementById('bdlg').open"), 5000)
         cp.click('#ix-ebar [data-tip="Holders"]'); until(lambda: cp.evaluate("document.getElementById('hdlg').open"), 5000); cp.focus('#hlist input')
-        ring = cp.evaluate("(() => { const s = getComputedStyle(document.querySelector('#hlist input')); return [s.outlineStyle, s.borderColor] })()"); cp.click('#hcancel')
+        ring = cp.evaluate("(() => { const s = getComputedStyle(document.querySelector('#hlist input')); return [s.outlineStyle, s.borderColor, parseFloat(s.outlineOffset) || 0] })()"); cp.click('#hcancel')
         cctx.close()
         check('P61 Cards Settings looks like Links and Info: General (Page Title), Privacy (Hide From Visitors, Always On since 1.84.14), then Look with Column Order, Text Sizes and Edit Bar (buttons)',
               cs == [['General', 'Privacy', 'Look'], [['Page Title', 'INPUT'], ['Cards Tour', 'BUTTON'], ['Hide From Visitors', 'SPAN'], ['Column Order', 'BUTTON'], ['Text Sizes', 'BUTTON'], ['Edit Bar', 'DIV']]], cs)
-        check('P62 Cards: Banks has its own icon (not Add Card\'s) and one window like Holders: every bank with its cards, a rename moves the cards, a link is kept, a wrong link is refused, Cancel changes nothing; a holder\'s name box gets a clean border, not a cut-off outline',
+        check('P62 Cards: Banks has its own icon (not Add Card\'s) and one window like Holders: every bank with its cards, a rename moves the cards, a link is kept, a wrong link is refused, Cancel changes nothing; a holder\'s name box gets one line on its own edge, never a ring cut off by the list',
               idict.get('Banks') and idict.get('Banks') != idict.get('Add Card') and brows and all(x[1].endswith('card') or x[1].endswith('cards') for x in brows) and kept
-              and badlink[0] and 'https://' in badlink[1] and 'Lakeside Bank' in renamed and old not in renamed and link and ring[0] == 'none' and not cerr, (icons, brows, kept, badlink, link, ring, cerr))
+              and badlink[0] and 'https://' in badlink[1] and 'Lakeside Bank' in renamed and old not in renamed and link and (ring[0] == 'none' or ring[2] <= 0) and not cerr, (icons, brows, kept, badlink, link, ring, cerr))
         # P63-P65 (1.59, 1.59.1): swipe gestures on a phone. Real fingers cannot be driven here, so the test sends the same touch events
         # a finger sends (Chromium; Firefox and WebKit have no Touch constructor on the desktop, so they skip these three).
         if BROWSER == 'chromium':
@@ -716,6 +744,21 @@ try:
             top_pad = gp.evaluate("getComputedStyle(document.documentElement).paddingTop")
             gp.evaluate("document.documentElement.setAttribute('data-ix-nav', 'side')"); side_pad = gp.evaluate("getComputedStyle(document.documentElement).paddingTop")
             check('P63f (1.84.6) with the top bar, Info and Cards do not add the status-bar room twice (html padding 0); with another bar position it stays', top_pad == '0px' and side_pad == '59px', (top_pad, side_pad))
+            # (1.86.17) Info: a box shows a short time ("Today, 8:41 PM") with the full date as its hint, and in edit mode the Add Box tile comes after every box (it came right after the first)
+            gp.evaluate("document.documentElement.removeAttribute('data-ix-nav')"); gp.reload(wait_until='domcontentloaded'); ready(); wait_js(gp, "document.querySelectorAll('.tabpanel:not([hidden]) .box, .panel:not([hidden]) .box').length > 1 || document.querySelectorAll('.box').length > 1", 15000)
+            mt = gp.evaluate("[...document.querySelectorAll('.box .nh .meta')].filter(m => m.textContent).map(m => [m.textContent, m.title]).slice(0, 3)")
+            gp.evaluate("document.querySelector('[data-hub=toggle]').click()"); wait_js(gp, "document.body.classList.contains('editing') && !!document.querySelector('.addbox') && [...document.querySelectorAll('.addbox')].some(x => x.offsetParent)", 10000)
+            ab = gp.evaluate("(() => { const a = [...document.querySelectorAll('.addbox')].find(x => x.offsetParent), p = a.parentElement, at = a.getBoundingClientRect().top; const bs = [...p.querySelectorAll(':scope > .box')], o = +getComputedStyle(a).order; return bs.length > 1 && bs.every(b => +getComputedStyle(b).order < o && b.getBoundingClientRect().top < at) || [o, at, bs.map(b => getComputedStyle(b).order + '@' + Math.round(b.getBoundingClientRect().top))]; })()")
+            gp.evaluate("document.querySelector('[data-hub=toggle]').click()")
+            check('P63g (1.86.17) Info: a box shows a short time with the full date as its hint; editing, Add Box comes after every box',
+                  mt and all(not t.startswith('Updated') and len(t) <= 22 and h.startswith('Updated ') for t, h in mt) and ab is True, (mt, ab))
+            # (1.86.17) Files on a phone: New and the places share one row, the storage line and Storage the next, search with List, Grid and Sort the next; Cards' search box has its search icon
+            gp.goto(B + '/web/files/', wait_until='domcontentloaded'); ready(); wait_js(gp, "!!(window.__files && __files.state().started)", 20000)
+            fr = gp.evaluate("(() => { const t = s => Math.round(document.querySelector(s).getBoundingClientRect().top), h = s => Math.round(document.querySelector(s).getBoundingClientRect().height); return [t('#newb') + h('#newb') / 2 - t('#tabs') - h('#tabs') / 2, t('#usage') + h('#usage') / 2 - t('#stbtn') - h('#stbtn') / 2, t('.top .search') - t('#sort'), document.documentElement.scrollWidth <= innerWidth]; })()")
+            gp.goto(B + '/web/cards/', wait_until='domcontentloaded'); ready(); gp.wait_for_selector('#fq', timeout=10000)
+            cq = gp.evaluate("getComputedStyle(document.getElementById('fq')).backgroundImage.includes('svg')")
+            check('P63h (1.86.17) Files on a phone: three short rows at the top (New and the places, storage and Storage, search with view and sort), nothing wider than the screen; Cards search has its icon',
+                  all(abs(x) <= 6 for x in fr[:3]) and fr[3] and cq, (fr, cq))
             gp.goto(B + '/web/home/', wait_until='domcontentloaded'); ready(); gp.wait_for_selector('#nextBg', timeout=10000); settle(gp)
             # (1.71.0) on a phone the next background waits 3 seconds after the page is ready
             BGS = "new Set(performance.getEntriesByType('resource').filter(r => /\\/(starter|photos)\\/[^?]+\\.(jpe?g|webp|png|avif)/i.test(r.name)).map(r => r.name.split('?')[0])).size"
@@ -877,6 +920,32 @@ try:
         check('P91 (1.84.4) Links, Info, Cards, Tasks and Files Settings each have Take the Tour: the window closes, a four-step tour lights up the page and it closes at the end; Tools has the tour in Ctrl+K',
               all(v[0] == 4 and v[1] and v[2] and v[3] for v in tours.values()) and len(tours) == 5 and bool(tools_tour), (tours, tools_tour))
         tc.close()
+        # ---- (1.86.20) the narrowest phones (320 px): no page scrolls sideways, and in each Settings window (and Links' Colors)
+        # a row's words keep a readable width (its buttons go under them) and no footer button is cut off
+        nc = b.new_context(user_agent=UA, viewport={'width': 320, 'height': 640}, has_touch=True, is_mobile=True); nc.add_cookies(cookies); nc.route('**/*', handle)
+        nc.add_init_script("try{localStorage.setItem('ix-seen-ver','%s');localStorage.setItem('ix-tips',JSON.stringify({off:1}))}catch(e){}" % ver)
+        np_ = nc.new_page(); narrow = {}
+        NARROW = """(() => { const W = document.documentElement.clientWidth, d = [...document.querySelectorAll('dialog')].find(x => x.open);
+          const bad = [];
+          if (document.scrollingElement.scrollWidth > W + 1) bad.push('page scrolls sideways');
+          if (d) { const r = d.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1) bad.push('window wider than the screen');
+            const sb = d.querySelector('.ix-sb'); if (sb && sb.scrollWidth > sb.clientWidth + 1) bad.push('window scrolls sideways');
+            for (const t of d.querySelectorAll('.ix-rc-t')) { const q = t.getBoundingClientRect(); if (q.width && q.width < 120 && t.textContent.trim().length > 12) bad.push('narrow ' + Math.round(q.width) + ' ' + t.textContent.trim().slice(0, 20)); }
+            for (const x of d.querySelectorAll(':is(.ix-sf,.df,.act,.actions) :is(button,.btn)')) { const q = x.getBoundingClientRect(); if (q.width && (x.scrollWidth > x.clientWidth + 2 || q.left < r.left - 1 || q.right > r.right + 1)) bad.push('cut ' + x.textContent.trim()); } }
+          return bad; })()"""
+        for name, ready, opener in (('links', '.cat', "document.getElementById('settingsBtn').click()"), ('links-colors', '.cat', "document.getElementById('colorsBtn').click()"),
+                                    ('info', '#panels', "document.querySelector('[data-e=settings]').click()"), ('cards', '#list .row.item', "document.querySelector('[data-a=title]').click()"),
+                                    ('tasks', '#list', "document.getElementById('psets').click()"), ('files', '#list', "document.getElementById('psets').click()")):
+            np_.goto(B + '/web/%s/' % name.split('-')[0], wait_until='domcontentloaded'); until(lambda: np_.evaluate("!!document.querySelector('%s')" % ready), 15000)
+            page = np_.evaluate(NARROW)
+            np_.evaluate(opener); until(lambda: np_.evaluate("[...document.querySelectorAll('dialog')].some(d => d.open)"), 8000); settle(np_)
+            narrow[name] = page + np_.evaluate(NARROW)
+        for t in ('general', 'security', 'health', 'updates'):
+            np_.goto(B + '/web/settings/#' + t, wait_until='domcontentloaded'); until(lambda: np_.evaluate("!!document.querySelector('#ix-page .ix-rcw')"), 15000)
+            narrow['settings-' + t] = np_.evaluate(NARROW)
+        check('P92 (1.86.20) at 320 px no page scrolls sideways; in every page Settings window and Links Colors no row is squeezed beside its buttons and no footer button is cut',
+              len(narrow) == 10 and not any(narrow.values()), narrow)
+        nc.close()
         b.close()
 finally:
     php.terminate(); shutil.rmtree(D, ignore_errors=True)

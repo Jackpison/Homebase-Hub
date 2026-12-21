@@ -65,9 +65,9 @@ async function convertTab(t,encrypt,say){
       const r=await api({action:"save",tab:t.id,box:b.id,title,notes,rev:b.rev});
       if(r.status===409){say("This tab was changed on another device. Close this dialog and try again.");return false}
       if(r.status===403){dropAuth();say("Log in again, then try again.");return false}
-      if(!r.ok)throw 0;
+      if(!r.ok)throw await failErr(r);
       intake(b,(await r.json()).box,encrypt);
-    }catch(err){say("Couldn't reach the server. The tab wasn't changed.");return false}
+    }catch(err){say(whyOr(err,"Couldn't reach the server. The tab wasn't changed.","The tab wasn't changed."));return false}
   }
   return true;
 }

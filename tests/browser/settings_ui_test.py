@@ -87,7 +87,7 @@ try:
         code, html = visitor(s.base + '/web/home/')
         check('U11 Home starts public: a visitor sees the page', code == 200 and 'window.PUB' in html and 'This Page Is Private' not in html)
         pg.evaluate("document.querySelector('[data-open=settingsSheet]').click()"); pg.wait_for_selector('#settingsSheet[open]')
-        check('U12 Home Settings has an Hide From Visitors switch, and calls the title "Page Title"', pg.evaluate("document.getElementById('sPrivate').classList.contains('switch')") and 'Page Title' in pg.inner_text('#settingsSheet'))
+        check('U12 Home Settings has an Hide From Visitors switch, and calls the title "Page Title" (1.86.7: the shared switch of every Settings window)', pg.evaluate("document.getElementById('sPrivate').classList.contains('ix-sw')") and 'Page Title' in pg.inner_text('#settingsSheet'))
         pg.check('#sPrivate'); pg.click('#saveSettings'); until(lambda: not pg.evaluate("document.getElementById('settingsSheet').open"), 10000)
         until(lambda: 'This Page Is Private' in visitor(s.base + '/web/home/')[1], 10000)   # (1.64.5) the window closes first and the server catches up
         code, html = visitor(s.base + '/web/home/')
@@ -101,6 +101,49 @@ try:
         check('U16 turning it off opens the page to visitors again', 'window.PUB' in visitor(s.base + '/web/home/')[1])
         pg.goto(s.base + '/web/cards/'); pg.wait_for_selector('#tdlg', state='attached'); pg.evaluate("document.getElementById('tdlg').showModal()")
         c = pg.evaluate("(() => { const e = document.getElementById('tonlyme'); return [e.className, e.textContent, !!e.closest('#tdlg.ix-pset')]; })()")
+        # (1.86.5) Cards Settings is drawn from one shared description: the page holds an empty dialog, the shared builder fills it
+        src = pg.evaluate("fetch(location.pathname).then(r => r.text()).then(t => /<dialog id=\"tdlg\"[^>]*><\\/dialog>/.test(t))")
+        cw = pg.evaluate("[[...document.querySelectorAll('#tdlg h2,#tdlg h3')].map(h => h.textContent), document.querySelectorAll('#tdlg .ix-grp').length, ['ttl','sTour','tonlyme','tcols','tsizes','teditbar','tcancel','tsave'].every(i => document.getElementById(i) && document.getElementById(i).closest('#tdlg')), document.querySelectorAll('#tdlg .ix-rt').length, document.querySelector('label[for=ttl]') !== null]")
+        check('U17c (1.86.5) Cards Settings comes from the shared builder: empty in the page, then General, Privacy and Look, every field in place', src and cw[0][1:] == ['General', 'Privacy', 'Look'] and cw[1] == 3 and cw[2] and cw[3] == 6 and cw[4], (src, cw))
+        pg.fill('#ttl', 'My Cards Spec'); pg.click('#tsave')
+        until(lambda: not pg.evaluate("document.getElementById('tdlg').open"), 5000)
+        wait_js(pg, "document.getElementById('sync').textContent.indexOf('Saved to your server') === 0", 8000)
+        pg.reload(); wait_js(pg, "document.title.indexOf('My Cards Spec') === 0", 8000)
+        check('U17d (1.86.5) ...and its Save still saves the page title', pg.evaluate("document.title").startswith('My Cards Spec'), pg.evaluate("document.title"))
+        # (1.86.6) every page's Settings window comes from the one builder: the page itself holds only an empty dialog (Files draws its own window from the builder's parts)
+        empty = {}
+        for app, did in (('links', 'setDlg'), ('info', 'setdlg'), ('cards', 'tdlg'), ('tasks', 'sdlg')):
+            empty[app] = pg.evaluate("([a, d]) => fetch('/web/' + a + '/').then(r => r.text()).then(t => new RegExp('<dialog id=\"' + d + '\"[^>]*></dialog>').test(t))", [app, did])
+        empty['home'] = pg.evaluate("fetch('/').then(r => r.text()).then(t => /<dialog class=\"sheet ix-sdlg ix-pset\" id=\"settingsSheet\"><\\/dialog>/.test(t))")
+        check('U17g (1.86.6) Links, Info, Cards and Tasks hold only an empty Settings dialog; the shared builder draws all four (1.86.7: Home too)', all(empty.values()), empty)
+        # (1.86.14) the row draws its own <b> round the whole title: only a <b> holding the injected P would be one a page made
+        bad = pg.evaluate("""(() => { const n = HUB.settingsParts([{ name: '<b>P</b>', rows: [{ title: '<img src=x onerror=window.__xss=1>', desc: '"><script>window.__xss=2</script>', id: 'q" onclick="window.__xss=3', sw: 1 },
+            { title: 'L', id: 'z', opts: [['"><img src=x onerror=window.__xss=4>', '<i>t</i>']] }] }]), box = document.createElement('div'); n.forEach(x => box.appendChild(x)); document.body.appendChild(box);
+            const r = [box.querySelectorAll('img,script,i').length + [...box.querySelectorAll('b')].filter(x => x.textContent === 'P').length, box.querySelector('h3').textContent, box.querySelector('input').id, box.querySelector('option').value]; box.remove(); return r; })()""")
+        check('U17h (1.86.6) the shared builder writes every word and name as text: nothing a page passes in can become a tag or run', bad == [0, '<b>P</b>', 'q" onclick="window.__xss=3', '"><img src=x onerror=window.__xss=4>'] and not pg.evaluate("window.__xss"), bad)
+        # (1.86.14) one row: the windows' rows and the Settings page's come from the same function, so they have the same parts
+        win = pg.evaluate("""(() => { const box = document.createElement('div'); HUB.settingsParts([{ name: 'P', rows: [{ title: 'T', desc: 'D', id: 'q1', sw: 1 }] }]).forEach(x => box.appendChild(x));
+            const r = box.querySelector('.ix-rc'); return r ? [r.className, [...r.children].map(c => c.className.split(' ')[0]), r.querySelector('.ix-rc-t b').textContent, r.querySelector('label.ix-rc-t').htmlFor] : null; })()""")
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'web', 'hub', 'core', 'assets', 'admin', '80-building-blocks-and-save.js')).read()
+        check('U17k (1.86.14) a window row is the Settings page row in its compact size (one function draws both; Settings has no row builder of its own)',
+              win == ['ix-rc ix-rcw', ['ix-rc-i', 'ix-rc-t', 'ix-rc-a'], 'T', 'q1'] and 'function rowCard' not in src, win)
+        # (1.86.15) a row a page writes by hand in a window becomes the same row; its words stay text, its ids and the focused control are kept
+        hand = pg.evaluate("""(() => { const d = document.createElement('dialog'), r = document.createElement('div'); r.className = 'ix-srow';
+            r.innerHTML = '<span id="hs"></span><button id="hb">Go</button>'; r.firstChild.textContent = '<img src=x onerror=window.__xss=5>';
+            const sm = document.createElement('small'); sm.id = 'hsm'; sm.textContent = 'line'; r.firstChild.appendChild(sm);
+            d.appendChild(r); document.body.appendChild(d); d.show(); document.getElementById('hb').focus(); return new Promise(ok => setTimeout(() => {
+            const o = [r.className, d.querySelectorAll('img').length, (r.querySelector('.ix-rc-t>b') || {}).textContent, !!r.querySelector('.ix-rc-t>#hsm'), !!r.querySelector('.ix-rc-a>#hb'), document.activeElement && document.activeElement.id]; d.remove(); ok(o); }, 50)); })()""")
+        check('U17l (1.86.15) a row a page writes by hand in a window becomes the one row: words stay text, its line and button are kept and keep focus',
+              hand == ['ix-rc ix-rcw', 0, '<img src=x onerror=window.__xss=5>', True, True, 'hb'] and not pg.evaluate("window.__xss"), hand)
+        left = {}
+        dup = {}
+        for app in ('home', 'links', 'info', 'cards', 'tasks', 'files'):
+            pg.goto(s.base + ('/' if app == 'home' else '/web/' + app + '/')); wait_js(pg, "document.readyState === 'complete' && !!window.HUB", 10000)
+            if app == 'files': pg.evaluate("document.querySelector('[data-hub-main]').click()"); wait_js(pg, "!!document.querySelector('dialog[open] #dttl')", 8000)
+            dup[app] = pg.evaluate("(() => { const c = {}; document.querySelectorAll('[id]').forEach(e => c[e.id] = (c[e.id] || 0) + 1); return Object.keys(c).filter(k => c[k] > 1); })()")
+            left[app] = pg.evaluate("[...document.querySelectorAll('dialog .ix-srow')].map(r => (r.closest('dialog').id || '?') + ': ' + r.textContent.trim().slice(0, 30))")
+        check('U17m (1.86.15) no window on any page keeps a hand-written row: every one is the one row', not any(left.values()), left)
+        check('U17i (1.86.6) every page with its Settings window drawn has no two elements with the same id (the shared rows use the page\'s own names)', not any(dup.values()), dup)
         pg.goto(s.base + '/web/tasks/'); pg.wait_for_selector('#sdlg', state='attached'); pg.evaluate("document.getElementById('sdlg').showModal()")
         t = pg.evaluate("(() => { const e = document.getElementById('s-onlyme'); return [e.className, e.textContent, !!e.closest('#sdlg.ix-pset')]; })()")
         check('U17 (1.84.14) Cards and Tasks show Hide From Visitors as Always On, a label, not a greyed switch (they are only ever for you)', c == ['ix-always', 'Always On', True] and t == ['ix-always', 'Always On', True], (c, t))
@@ -113,7 +156,7 @@ try:
             until(lambda: pg.evaluate("document.activeElement && document.activeElement.tagName === 'INPUT'"), 3000)
             win[name] = pg.evaluate("""(() => { const d = document.querySelector('dialog.ix-pset[open]'), b = d.querySelector(':is(.ix-sf,.df) [data-ix-save]'), t = d.querySelector('#ix-ebtip');
               const heads = [...d.querySelectorAll('h3,h4')].filter(h => !h.closest('.ix-sh,.dh,.sh')).map(h => h.textContent.trim().toLowerCase()).slice(0, 3);
-              return [d.offsetWidth, b.offsetHeight, getComputedStyle(b).fontSize, heads.join('|'), !(t && t.offsetParent), document.activeElement.closest('.ix-srow').textContent.includes('Page Title')]; })()""")
+              return [d.offsetWidth, b.offsetHeight, getComputedStyle(b).fontSize, heads.join('|'), !(t && t.offsetParent), document.activeElement.closest('.ix-srow,.ix-rcw').textContent.includes('Page Title')]; })()""")
             pg.keyboard.press('Escape')
         same = len({tuple(v[:3]) for v in win.values()}) == 1
         # (1.85.0) a hint still follows the focus when you move it with Tab, so keyboard users keep them
@@ -125,6 +168,70 @@ try:
             if pg.evaluate("(() => { const t = document.querySelector('#ix-ebtip'); return !!(t && t.offsetParent && t.textContent.trim()); })()"):
                 tabbed = True; break
         check('U17t a hint shows when you move through a Settings window with Tab', tabbed)
+        # (1.86.19) one box colour: a window box and a Settings page box both read --ix-box-bg and --ix-box-line, so changing them once changes both
+        PROBE = "(sel) => { const e = document.querySelector(sel); if (!e) return null; const c = getComputedStyle(e); return [c.backgroundColor, c.borderTopColor]; }"
+        pg.evaluate("document.querySelector('dialog.ix-pset[open]').style.cssText += ';--ix-box-bg:rgb(1, 2, 3);--ix-box-line:rgb(4, 5, 6)'")
+        win_box = pg.evaluate(PROBE, 'dialog.ix-pset[open] .ix-grp')
+        pg.keyboard.press('Escape')
+        pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('#ix-page .ix-secb .ix-rc')", 20000)
+        pg.evaluate("document.documentElement.style.cssText += ';--ix-box-bg:rgb(1, 2, 3);--ix-box-line:rgb(4, 5, 6)'")
+        page_box = [pg.evaluate(PROBE, '#ix-page ' + c) for c in ('.ix-autob', '.ix-checks, .ix-cl, .ix-tabg, .ix-autob')]
+        check('U17u one box colour: a window box and a Settings page box both follow --ix-box-bg and --ix-box-line', win_box == ['rgb(1, 2, 3)', 'rgb(4, 5, 6)'] and all(v == ['rgb(1, 2, 3)', 'rgb(4, 5, 6)'] for v in page_box), [win_box, page_box])
+        # (1.86.19) keyboard only: the forms that open in place close with Escape and give the focus back; a choice keeps the focus when it redraws
+        pg.evaluate("document.documentElement.style.cssText = ''")
+        pg.focus('#ix-cpo'); pg.keyboard.press('Enter'); wait_js(pg, "document.activeElement && document.activeElement.id === 'ix-cur'", 5000)
+        pg.keyboard.press('Escape')
+        k1 = pg.evaluate("(() => { const b = document.getElementById('ix-cpo'), x = b.closest('.ix-rc').querySelector('.ix-rc-x'); return [document.activeElement === b, x.hidden, b.getAttribute('aria-expanded')]; })()")
+        check('U17ka Escape closes Change Password and puts the focus back on its button', k1 == [True, True, 'false'], k1)
+        show = pg.evaluate("(() => { const b = [...document.querySelectorAll('#ix-page [data-xo]')].find(b => /Locked Out/.test(b.getAttribute('aria-label') || '')); return b ? b.getAttribute('aria-label') : null; })()")
+        check('U17kb a button that only says Show also says its row, for screen readers ("Show: Locked Out?")', show == 'Show: Locked Out?', show)
+        pg.focus('#ix-page [data-seg=ss] [data-v=off]'); pg.keyboard.press('ArrowRight')
+        k2a = pg.evaluate("document.activeElement.dataset.v")
+        pg.keyboard.press('Enter'); wait_js(pg, "!!document.getElementById('ix-ssx')", 5000)
+        k2b = pg.evaluate("[document.activeElement.isConnected, document.activeElement.dataset.v]")
+        pg.focus('#ix-ssx'); pg.keyboard.press('Escape'); wait_js(pg, "!document.getElementById('ix-ssx')", 5000)
+        k2c = pg.evaluate("document.activeElement.closest && !!document.activeElement.closest('[data-seg=ss]') && document.activeElement.getAttribute('aria-pressed')")
+        check('U17kc Second Step: Right moves to the next choice, Enter keeps the focus on it as the part redraws, Escape cancels and goes back to the choice', k2a == 'app' and k2b == [True, 'app'] and k2c == 'true', [k2a, k2b, k2c])
+        pg.focus('#ix-q'); wait_js(pg, "!document.getElementById('ix-sres').hidden", 5000)
+        pg.evaluate("document.querySelector('#ix-sres button, #ix-sres select, #ix-sres a').focus()"); pg.keyboard.press('Escape')
+        k3 = pg.evaluate("[document.getElementById('ix-sres').hidden, document.activeElement.id]")
+        check('U17kd Escape inside the open search panel closes it and puts you back in the search box', k3 == [True, 'ix-q'], k3)
+        dup = pg.evaluate("(() => { const n = {}; document.querySelectorAll('[id]').forEach(e => { n[e.id] = (n[e.id] || 0) + 1; }); return Object.keys(n).filter(k => n[k] > 1); })()")
+        check('U17ke no two elements on the Settings page share an id (the Settings search and the site search both used ix-sres)', not dup, dup)
+        # (1.86.19, issue #28) a logo upload the host refuses says why in one short line: a firewall (403) or a size limit (413) sends a page, not a message
+        PNG = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'+'1f15c4890000000d49444154789c6360f80f0000010101'+'00189dd1f10000000049454e44ae426082')
+        said = {}
+        for st in (406, 413):
+            pg.goto(s.base + '/web/settings/#general'); wait_js(pg, "!!document.getElementById('ix-lf2')", 20000)
+            pg.route('**/api.php?action=logo', (lambda code: lambda r: r.fulfill(status=code, content_type='text/html', body='<html><body><h1>Not Acceptable</h1>' + 'x' * 400 + '</body></html>'))(st))
+            pg.evaluate("(() => { const t = document.getElementById('ix-toast'); if (t) t.remove(); })()")
+            pg.set_input_files('#ix-lf2', {'name': 'logo.png', 'mimeType': 'image/png', 'buffer': PNG})
+            until(lambda: pg.evaluate("!!document.querySelector('#ix-toast') && /logo was not changed/.test(document.querySelector('#ix-toast').textContent)"), 8000)
+            said[st] = pg.evaluate("(document.querySelector('#ix-toast') || {}).textContent || ''")
+            pg.unroute('**/api.php?action=logo')
+        check('U17kf a refused logo upload says why in one short line (406: the host blocked it; 413: larger than the host accepts)',
+              'Your host blocked it' in said.get(406, '') and 'larger than this host accepts' in said.get(413, '') and all(len(v) < 260 and 'Not Acceptable' not in v for v in said.values()), said)
+        # (1.86.20) every page's save says the same plain reason when a host answers with its own page instead of the site (one helper in the shell)
+        HOSTPAGE = '<html><body><h1>Server Error</h1>' + 'x' * 300 + '</body></html>'
+        def refused(url, code, run, read, timeout=10000, prep=None):
+            pg.goto(s.base + url); wait_js(pg, "!!window.HUB && !!HUB.failWhy", 20000); pg.wait_for_load_state('networkidle')
+            if prep: prep()
+            pg.route('**/api.php*', lambda r: r.fulfill(status=code, content_type='text/html', body=HOSTPAGE) if r.request.method == 'POST' else r.continue_())
+            pg.evaluate(run); until(lambda: len(pg.evaluate(read) or '') > 0, timeout); out = pg.evaluate(read) or ''
+            pg.unroute('**/api.php*'); return out
+        pages = {
+            'tasks': refused('/web/tasks/', 500, "save()", "/Health/.test(document.getElementById('status').textContent) ? document.getElementById('status').textContent : ''"),
+            'cards': refused('/web/cards/', 406, "persist()", "/host blocked/.test(document.getElementById('sync').textContent) ? document.getElementById('sync').textContent : ''"),
+            'info': refused('/web/info/', 413, "saveColors()", "document.getElementById('kmsg').textContent"),
+            'home': refused('/web/home/', 500, "document.querySelector('[data-open=settingsSheet]').click(); document.getElementById('saveSettings').click()",
+                            "[...document.querySelectorAll('.ix-nm')].map(t => t.textContent).find(t => /Health/.test(t)) || ''",
+                            prep=lambda: (wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && !!document.getElementById('editBtn')", 20000), pg.evaluate("document.getElementById('editBtn').click()"), pg.wait_for_selector('#ix-ebar:not([hidden])', timeout=15000))),
+        }
+        check('U17kg Tasks, Cards, Info and Home say the same plain reason when a host answers a save with its own page (500, 406, 413, 500), not "Couldn\'t reach the server" or the page itself',
+              'Settings > Health' in pages['tasks'] and 'host blocked' in pages['cards'] and 'larger than this host accepts' in pages['info'] and 'Settings > Health' in pages['home']
+              and all("reach" not in v and 'Server Error' not in v and len(v) < 220 for v in pages.values()), pages)
+        pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.querySelector('[data-hub-main]') && !!window.HUB", 20000); pg.mouse.move(2, 2)
+        pg.evaluate("document.querySelector('[data-hub-main]').click()"); wait_js(pg, "!!document.querySelector('dialog.ix-pset[open] .ix-grp')", 15000)
         pg.keyboard.press('Escape')
         check('U17w one Settings window on every page: the same width and buttons, General, Privacy, Look first, the Page Title ready to type in, and no hint over it', same and all(v[3] == 'general|privacy|look' and v[4] and v[5] for v in win.values()), win)
         pg.goto(s.base + '/web/tasks/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && typeof loaded !== 'undefined' && loaded", 20000); pg.evaluate("document.getElementById('psets').click()"); wait_js(pg, "document.getElementById('sdlg').open", 10000)
@@ -151,7 +258,7 @@ try:
         check('U17e Make a New Link ends the old link at once', link2 != link and visitor(link)[0] == 404 and visitor(link2)[0] == 200)
         pg.uncheck('#s-calon'); until(lambda: visitor(link2)[0] == 404 and pg.is_hidden('#s-calbox'), 10000)
         check('U17f turning it off ends the link and hides it', visitor(link2)[0] == 404 and pg.is_hidden('#s-calbox'))
-        pg.click('#sdlg .dh [data-close]')
+        pg.click('#sdlg .ix-sx')
 
         # ---- the save note ----
         pg.goto(s.base + '/web/tasks/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin())", 20000)
@@ -183,7 +290,7 @@ try:
         pg.uncheck('[data-grp=site]')
         check('U23 turning Site off clears Settings and Telegram', not pg.evaluate("[...document.querySelectorAll('[data-part=settings],[data-part=telegram]')].some(c => c.checked)") and pg.evaluate("document.querySelector('[data-part=links]').checked"))
         pg.check('[data-grp=site]')
-        hero = pg.evaluate("(() => { const h = document.querySelector('.ix-bkhero'); return [!!h, !!h && !!h.querySelector('#ix-exp'), !!document.querySelector('.ix-bkstat'), !!document.querySelector('#ix-remind .ix-ec.ix-row1 #ix-every')]; })()")
+        hero = pg.evaluate("(() => { const h = document.querySelector('.ix-bkhero'); return [!!h, !!h && !!h.querySelector('#ix-exp'), !!document.querySelector('.ix-bkstat'), !!document.querySelector('#ix-remind .ix-rc .ix-rc-a #ix-every')]; })()")
         check('U21b Back Up opens with one slim backup row (Download Backup inside) and the reminder, Telegram and Cloud as one list of places, no three-box strip (1.79.9)', hero == [True, True, False, True] and pg.evaluate("!!document.querySelector('.ix-autob #ix-tgbk') && !!document.querySelector('.ix-autob #ix-remind') && document.querySelectorAll('.ix-autob > div').length >= 2"), hero)
         with pg.expect_download() as dl: pg.click('#ix-exp')
         fb = os.path.join(TMP, 'backup.json'); dl.value.save_as(fb); bk = json.load(open(fb))
@@ -229,6 +336,39 @@ try:
         pg.goto(s.base + '/web/tasks/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin())", 20000); pg.wait_for_timeout(600)
         pg.keyboard.press('n'); pg.wait_for_selector('#edlg[open], dialog[open]', timeout=5000)
         check('U37 the page\'s own keys still work (Tasks: N opens a new task)', pg.evaluate("!!document.querySelector('dialog[open]')"))
+        # ---- (1.86.20) the pages by keyboard alone: Tab, Enter, type, Enter, Escape, and where you are after each ----
+        import re as _re
+        FOC = "(() => { const e = document.activeElement; return !e || e === document.body ? 'BODY' : (e.getAttribute('aria-label') || e.textContent || e.value || '').trim().replace(/\\s+/g, ' ').slice(0, 60); })()"
+        def tab_to(rx, n=150):
+            for _ in range(n):
+                pg.keyboard.press('Tab'); f = pg.evaluate(FOC)
+                if _re.search(rx, f): return f
+            return None
+        def gear_edit():
+            pg.mouse.move(1, 1); tab_to(r'^Edit and Settings'); pg.keyboard.press('Enter'); until(lambda: not _re.match(r'^Edit and Settings', pg.evaluate(FOC) or ''), 5000); pg.keyboard.press('Enter')
+            until(lambda: pg.evaluate("!!document.querySelector('#ix-ebar:not([hidden])') && !!document.activeElement.closest('#ix-ebar')"), 8000); return pg.evaluate(FOC)
+        pg.goto(s.base + '/web/info/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.box').length > 0", 20000); pg.wait_for_load_state('networkidle')
+        on_bar = gear_edit()
+        bell = tab_to(r'^Alerts'); pg.keyboard.press('Enter'); pg.wait_for_selector('#ix-nlist'); pg.keyboard.press('Escape'); until(lambda: pg.evaluate("!document.getElementById('ix-nlist')"), 5000)
+        k_bell = [bell is not None, pg.evaluate("!document.getElementById('ix-nlist')"), pg.evaluate("document.activeElement.id")]
+        tab_to(r'^Search the Whole Site'); opened = pg.evaluate("!document.getElementById('ix-sres').hidden")
+        tab_to(r'^Edit and Settings'); closed = pg.evaluate("document.getElementById('ix-sres').hidden")
+        box = tab_to(r'^Edit (?!This|tab|and)'); pg.keyboard.press('Enter'); wait_js(pg, "document.activeElement.tagName === 'TEXTAREA'", 5000)
+        pg.keyboard.press('Escape'); until(lambda: pg.evaluate("[...document.querySelectorAll('.box .form')].every(f => f.hidden)"), 5000); esc_closed = [pg.evaluate("[...document.querySelectorAll('.box .form')].every(f => f.hidden)"), pg.evaluate(FOC)]
+        pg.keyboard.press('Enter'); wait_js(pg, "document.activeElement.tagName === 'TEXTAREA'", 5000); pg.keyboard.press('End'); pg.keyboard.type(' kb')
+        pg.keyboard.press('Escape'); until(lambda: pg.evaluate("/Press Save/.test([...document.querySelectorAll('.box .msg')].map(m => m.textContent).join(' '))"), 5000); kept = [pg.evaluate("[...document.querySelectorAll('.box .form')].some(f => !f.hidden)"), pg.evaluate("[...document.querySelectorAll('.box .msg')].map(m => m.textContent).join(' ')")]
+        tab_to(r'^Save$', 20); pg.keyboard.press('Enter'); until(lambda: pg.evaluate(FOC) == box, 8000)
+        check('U38 by keyboard: Edit This Page from the gear lands on the edit bar; Escape closes the alerts back onto the bell; Tab out of the search closes its panel',
+              on_bar not in ('BODY', None) and 'Import and Export' in on_bar and k_bell == [True, True, 'ix-bell'] and opened and closed, (on_bar, k_bell, opened, closed))
+        check('U39 Info by keyboard: the box buttons name their box; Escape closes an unchanged editor back onto its Edit button; with changes it asks to Save or Cancel; after Save you are on Edit again',
+              box and box.startswith('Edit ') and len(box) > 5 and esc_closed == [True, box] and kept[0] and 'Press Save' in kept[1] and pg.evaluate(FOC) == box, (box, esc_closed, kept, pg.evaluate(FOC)))
+        s.php("""$f = hub_dir('links') . '/bookmarks.php'; $d = hub_jread($f) ?: ['settings' => new stdClass, 'tabs' => []]; $d['tabs'][0]['categories'][] = ['id' => 'kbcat', 'title' => 'Keyboard', 'col' => 0, 'links' => []]; hub_write_guarded($f, $d);""")
+        pg.goto(s.base + '/web/links/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.tab').length", 20000); pg.wait_for_load_state('networkidle')
+        gear_edit(); add = tab_to(r'^Add link$'); pg.keyboard.press('Enter'); wait_js(pg, "document.activeElement.id === 'lUrl'", 5000)
+        pg.keyboard.type('https://example.org/kb'); pg.keyboard.press('Enter'); until(lambda: pg.evaluate("!document.getElementById('linkDlg').open"), 5000); until(lambda: pg.evaluate(FOC) == 'Add link', 8000)
+        k_link = [add, pg.evaluate(FOC), pg.evaluate("[...document.querySelectorAll('.links li a')].some(a => a.href === 'https://example.org/kb')")]
+        s.php("""$f = hub_dir('links') . '/bookmarks.php'; $d = hub_jread($f); foreach ($d['tabs'] as &$t) $t['categories'] = array_values(array_filter($t['categories'], fn($c) => $c['id'] !== 'kbcat')); hub_write_guarded($f, $d);""")
+        check('U40 Links by keyboard: Add link, type the address, Enter: the link is added and you are back on Add link (it fell to the page before)', k_link == ['Add link', 'Add link', True], k_link)
         check('U29 no page error', not errs, errs)
         b.close()
 finally:

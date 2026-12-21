@@ -25,11 +25,11 @@ AUDIT = """(id => {
   if (!foot) bad.push('no footer');
   if (body) {
     for (const h of body.querySelectorAll('h3,h4,.sh3')) if (vis(h) && !h.closest('.ix-sh') && getComputedStyle(h).textTransform !== 'uppercase') bad.push('heading not in capitals: ' + h.textContent.trim().slice(0, 24));
-    const inCard = e => e.closest('.ix-grp,.ix-card,.ix-srow,.ix-sgc,.cmodes,.ix-sb-skip,.hubt-ctl,.sample,details,.split,.prog');
+    const inCard = e => e.closest('.ix-grp,.ix-card,.ix-srow,.ix-rcw,.ix-sgc,.cmodes,.ix-sb-skip,.hubt-ctl,.sample,details,.split,.prog');
     for (const c of body.querySelectorAll('input:not([type=hidden]),select,textarea')) {
       if (!vis(c) || c.type === 'file') continue;
       if (!inCard(c)) bad.push('a loose ' + c.tagName.toLowerCase() + (c.id ? '#' + c.id : ''));
-      if (c.type === 'radio' && !c.closest('.ix-srow,.ix-sgc,[role=radiogroup]')) bad.push('a radio outside a row: ' + c.name);
+      if (c.type === 'radio' && !c.closest('.ix-srow,.ix-rcw,.ix-sgc,[role=radiogroup]')) bad.push('a radio outside a row: ' + c.name);
       if (c.classList.contains('ix-sw')) { const w = c.offsetWidth, h = c.offsetHeight; if (w !== 52 || h !== 26) bad.push('switch ' + w + 'x' + h + ' ' + c.id); }   // the switch's own size: the hover tilt (1.65.0) changes only the drawn box
       else if (['text', 'search', 'password', 'url', 'number', 'email', 'date', 'time', ''].includes(c.type) && !c.closest('.swatch') && getComputedStyle(c.closest('.ix-uf') || c).borderRadius !== (c.closest('.ix-uf') ? '12px' : '10px')) bad.push('field radius ' + getComputedStyle(c).borderRadius + ' ' + (c.id || c.name || c.type));   // (1.69.1) a link field: its frame is 12 px round
     }
@@ -37,8 +37,8 @@ AUDIT = """(id => {
     if (body.scrollWidth > body.clientWidth + 1) bad.push('wider than the window (' + body.scrollWidth + ' > ' + body.clientWidth + ')');
   }
   for (const h of d.querySelectorAll('h3,h4,.sh3')) if (vis(h) && !h.closest('.ix-sh,.sh') && /^page$/i.test(h.textContent.trim())) bad.push('a heading called "Page" (it is "General")');
-  for (const r of d.querySelectorAll('.ix-srow,.g-row')) {
-    const c = r.querySelector(':scope>.ix-sgc'); if (!c || !vis(c)) continue;
+  for (const r of d.querySelectorAll('.ix-srow,.ix-rcw,.g-row')) {
+    const c = r.querySelector(':scope>.ix-sgc,:scope>.ix-rc-a>.ix-sgc'); if (!c || !vis(c)) continue;
     const l = r.querySelector(':scope>label,:scope>.g-label,:scope>span:not(.ix-rt)'), lr = l && l.getBoundingClientRect(), cr = c.getBoundingClientRect();
     if (lr && lr.width < 120 && cr.top < lr.bottom - 4) bad.push('a squeezed row: ' + l.textContent.trim().slice(0, 20) + ' (' + Math.round(lr.width) + ' px wide)');
   }
@@ -127,11 +127,11 @@ try:
         goto(pg, s.base, 'files', "!!window.__files && __files.state().started"); menu(pg, 'Files Settings'); audit('Files Settings', pg, 'dlg')
         pg.goto(s.base + '/'); wait_js(pg, "!!document.getElementById('settingsSheet')", 20000)
         pg.evaluate("document.getElementById('settingsSheet').showModal()")
-        wait_js(pg, "[...document.querySelectorAll('#settingsSheet .switch')].every(c => { const r = c.getBoundingClientRect(); return Math.round(r.width) === 52; })", 5000)   # after the opening animation, not a fixed pause
-        d = pg.evaluate("[document.getElementById('settingsSheet').open, [...document.querySelectorAll('#settingsSheet .group')].length, [...document.querySelectorAll('#settingsSheet .switch')].every(c => c.offsetWidth === 52 && c.offsetHeight === 26)]")
-        check('W Home Settings: open, in groups, with 52 x 26 switches', d[0] and d[1] >= 3 and d[2], d)
+        wait_js(pg, "[...document.querySelectorAll('#settingsSheet .ix-sw')].every(c => { const r = c.getBoundingClientRect(); return Math.round(r.width) === 52; })", 5000)   # after the opening animation, not a fixed pause
+        d = pg.evaluate("[document.getElementById('settingsSheet').open, [...document.querySelectorAll('#settingsSheet .ix-grp')].length, [...document.querySelectorAll('#settingsSheet .ix-sw')].every(c => c.offsetWidth === 52 && c.offsetHeight === 26)]")
+        check('W Home Settings: open, in groups, with 52 x 26 switches (1.86.7: the shared window, the same as every page)', d[0] and d[1] >= 3 and d[2], d)
         if SHEET:
-            pg.evaluate("(() => { const d = document.getElementById('settingsSheet'); d.style.maxHeight = 'none'; d.style.height = 'auto'; const b = d.querySelector('.sb'); b.style.maxHeight = 'none'; b.style.overflow = 'visible'; })()")
+            pg.evaluate("(() => { const d = document.getElementById('settingsSheet'); d.style.maxHeight = 'none'; d.style.height = 'auto'; const b = d.querySelector('.ix-sb'); b.style.maxHeight = 'none'; b.style.overflow = 'visible'; })()")
             pg.query_selector('#settingsSheet').screenshot(path=os.path.join(SHEET, 'Home_Settings.png'))
         if SHEET:
             pg.evaluate(TALL); pg.query_selector('#settingsSheet').screenshot(path=os.path.join(SHEET, 'Home_Settings.png'))

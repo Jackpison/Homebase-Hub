@@ -1,6 +1,15 @@
 /* ======================================================================
    SETTINGS SHEET
    ====================================================================== */
+// (1.86.7) Home Settings is drawn by the shared builder, like every other page's Settings. Home keeps its own tour (70-tour.js), so its button is the page's own.
+HUB.settingsWindow('settingsSheet', { title: 'Home Settings', foot: { cancel: 'settingsCancel', save: 'saveSettings', btn: 'btn', pri: 'primary' }, parts: [
+  { name: 'General', rows: [{ std: 'title', id: 'sTitle', ph: 'Home', max: 80 },
+    { std: 'tour', id: 'sTour', page: 'Home', desc: 'A short look at the clock, the bar, the widgets and Settings.', ctl: '<button type="button" class="btn" id="sTour">Take the Tour</button>' }] },
+  { name: 'Privacy', rows: [{ std: 'hide', id: 'sPrivate' }] },
+  { name: 'Look', rows: [{ title: 'Show the Bar on the Home Page', desc: 'Off keeps Home clean. A corner button opens the menu.', id: 'sHomeBar', sw: 1 },
+    { title: 'Glass', rt: 'glass', desc: 'The widgets use the same glass as the bar.', ctl: '<a class="btn" href="../settings/#glass">Change</a>' },
+    { std: 'editbar', id: 'sEditBar' }] }] });
+$('#settingsCancel').addEventListener('click', () => closeSheet('settingsSheet'));
 let settingsDraft = null;
 function openSheetFor(id){
   if (id === 'settingsSheet') return openSettings();
@@ -51,9 +60,9 @@ function drawWidgetList(){
   const near = (i, by) => { const g = wGroupOf(l[i].id); for (let j = i + by; j >= 0 && j < l.length; j += by) if (wGroupOf(l[j].id) === g) return j; return -1; };
   $('#wList').innerHTML = names.map(n => {
     const rows = l.map((w, i) => [w, i]).filter(([w]) => wGroupOf(w.id) === n); if (!rows.length) return '';
-    return `<h4 class="wl-gh">${esc(n)}</h4>` + rows.map(([w, i]) => `<div class="g-row wl-row">
-      <label class="wl-on"><input type="checkbox" class="switch" data-wl="${w.id}"${w.on ? ' checked' : ''}><span>${esc(W_META[w.id].name)}</span></label>
-      <span class="wl-mv"><button type="button" class="btn small" data-wmove="${i}" data-by="-1" aria-label="Move ${esc(W_META[w.id].name)} Up"${near(i, -1) < 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn small" data-wmove="${i}" data-by="1" aria-label="Move ${esc(W_META[w.id].name)} Down"${near(i, 1) < 0 ? ' disabled' : ''}>↓</button></span>
+    return `<h4 class="wl-gh">${esc(n)}</h4>` + rows.map(([w, i]) => `<div class="g-row wl-row" data-rt="${esc(W_META[w.id].name)}">
+      <label class="g-label" for="wl-${esc(w.id)}">${esc(W_META[w.id].name)}</label>
+      <span class="wl-mv"><button type="button" class="btn small" data-wmove="${i}" data-by="-1" aria-label="Move ${esc(W_META[w.id].name)} Up"${near(i, -1) < 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn small" data-wmove="${i}" data-by="1" aria-label="Move ${esc(W_META[w.id].name)} Down"${near(i, 1) < 0 ? ' disabled' : ''}>↓</button></span><input type="checkbox" class="switch" id="wl-${esc(w.id)}" data-wl="${esc(w.id)}"${w.on ? ' checked' : ''}>
     </div>`).join('');
   }).join('');
   wDetailsSync();

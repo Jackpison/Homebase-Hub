@@ -76,21 +76,30 @@
   function applyOff() { var off = S.off || [], b = PAGE && PAGE.querySelector('[data-sec=telegram]'); if (b) b.hidden = off.indexOf('telegram') >= 0; }
   function offCard() {
     var off = S.off || [];
-    return ecCard('', ICON.gear, 'Turn Off What You Do Not Use', 'Off is for real, not only hidden: the page stops answering and what it runs in the background stops. Your data stays, and turning it on again brings everything back.',
-      '<div class="ix-offl">' + OFFS.map(function (o) {
+    return rowCard({ ic: ICON.gear, title: 'Turn Off What You Do Not Use', desc: 'Off is for real, not only hidden: the page stops answering and what it runs in the background stops. Your data stays, and turning it on again brings everything back.',
+      body: '<div class="ix-offl">' + OFFS.map(function (o) {
         return '<label class="ix-tg"><span>' + o[1] + '<small>' + o[2] + '</small></span><input type="checkbox" data-off="' + o[0] + '"' + (off.indexOf(o[0]) < 0 ? ' checked' : '') + ' aria-label="' + o[1] + ' is on"></label>';
-      }).join('') + '</div><p class="ix-err" id="ix-offe"></p>');
+      }).join('') + '</div><p class="ix-err" id="ix-offe"></p>' });
   }
+  /* (1.86.17) one save at a time: two switches flipped quickly sent two saves that could land in either order, so the older list
+     won and a page came back on. Each save now waits for the one before, sends the switches as they are when it goes out,
+     and only the last reply redraws the page (an earlier one would flip back a switch that was changed after it). */
+  var offQ = Promise.resolve(), offN = 0;
   function bindOff(p) {
     p.querySelectorAll('[data-off]').forEach(function (c) {
       c.onchange = function () {
-        var off = [].slice.call(p.querySelectorAll('[data-off]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.dataset.off; }), er = p.querySelector('#ix-offe');
+        var er = p.querySelector('#ix-offe'), my = ++offN;
         er.textContent = '';
-        api('features_off', { off: off }).then(function (j) {
+        offQ = offQ.then(function () {
+          var off = [].slice.call(p.querySelectorAll('[data-off]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.dataset.off; });
+          return api('features_off', { off: off });
+        }).then(function (j) {
           if (!j.ok) { c.checked = !c.checked; er.textContent = j.error || 'Could not save.'; return; }
+          if (my !== offN) return;
           S.off = j.state.off || []; remember(S); applyOff(); redraw();
           toast((c.checked ? '' : 'Turned off: ') + (OFFS.filter(function (o) { return o[0] === c.dataset.off; })[0] || [0, ''])[1] + (c.checked ? ' is on again.' : '.'));
         }, function () { c.checked = !c.checked; er.textContent = "Can't reach the server. Nothing was changed."; });
+        offQ = offQ.then(null, function () {});
       };
     });
   }
@@ -104,7 +113,8 @@
     bindOff(p);
     // (1.82.1) the first-use tips: bring them all back, or turn them off
     p.insertAdjacentHTML('beforeend', '<div class="ix-sect">Help and Tips</div>');
-    var tp = document.createElement('div'); tp.className = 'ix-rcl';
+    var hw = document.createElement('div'); hw.className = 'ix-rcl'; p.appendChild(hw);   // (1.86.2) Help and Tips is one box of rows
+    var tp = document.createElement('div');
     var tipRow = function () {
       var off = K.tips.isOff();
       tp.innerHTML = rowCard({ ic: ICON.bell, title: 'First-Use Tips', desc: off ? 'Tips are off. Turn them on and they show again, one at a time, as you visit each page.' : 'A short note next to a feature the first time you see it, one per visit. Open a page below and press Show Tips to see its notes again.',
@@ -113,9 +123,9 @@
       a.onclick = function () { K.tips.reset(); toast(off ? 'Tips are on.' : 'The tips will show again, one at a time.'); tipRow(); };
       if (o) o.onclick = function () { K.tips.setOff(true); toast('Tips are off.'); tipRow(); };
     };
-    tipRow(); p.appendChild(tp);
+    tipRow(); hw.appendChild(tp);
     // (1.82.5) hover hints: a short sentence with a pointer when you point at a setting or a button; on or off, and how fast
-    var hp = document.createElement('div'); hp.className = 'ix-rcl';
+    var hp = document.createElement('div');
     var hintRow = function () {
       var on = K.hints.isOn(), d = K.hints.delay();
       hp.innerHTML = rowCard({ ic: ICON.info, title: 'Hover Hints', desc: on ? 'A short sentence appears when you point at a setting or a button and wait a moment. Computers only.' : 'Hints are off. Turn them on to see a short sentence when you point at a setting or a button.',
@@ -125,9 +135,9 @@
       var sel = hp.querySelector('#ix-hintdelay');
       if (sel) { sel.value = d; sel.onchange = function () { K.hints.setDelay(sel.value); toast('Hints appear ' + sel.value.toLowerCase() + '.'); }; }
     };
-    hintRow(); p.appendChild(hp);
+    hintRow(); hw.appendChild(hp);
     // (1.77.2) Install on Your Phone, Keyboard Shortcuts and Offline Reading moved here from Start Here: they are help about the site, not setup
-    var hb = document.createElement('div'); hb.className = 'ix-help'; p.appendChild(hb); helpCards(hb);
+    var hb = document.createElement('div'); hb.className = 'ix-help'; hw.appendChild(hb); helpCards(hb);
     // (1.77.2) the notes that used to be a tab of What's New (how updating works and a few things worth knowing), as the same row cards
     var nb = document.createElement('div'); p.appendChild(nb);
     clLoad().then(function (cl) {
@@ -145,8 +155,8 @@
       '<div class="ix-fhl">' + f.hl.map(function (h, i) { return '<div class="ix-fhl-c" style="--fc:' + f.c + '"><span class="ix-fhl-n">' + (i + 1) + '</span><div><b>' + esc(h[0]) + (h[2] ? ' <span class="ix-cl-tag">New</span>' : '') + '</b><p>' + esc(h[1]) + '</p></div></div>'; }).join('') + '</div>';
     var tb = p.querySelector('[data-tips]'); if (tb) tb.onclick = function () { K.tips.reset(f.id); location.href = K.ROOT + f.url; };   // (1.82.1) the page's tips show again when it opens
     if (f.rel.length) {
-      var rb = document.createElement('div'); rb.className = 'ix-frel';
-      rb.innerHTML = '<h3>Related Settings</h3><p>Where ' + esc(f.name) + ' keeps its settings.</p><div class="ix-row">' + f.rel.map(function (r) { return '<button type="button" class="ix-btn" data-rel="' + r[1] + '">' + esc(r[0]) + '</button>'; }).join('') + '</div>';
+      var rb = document.createElement('div'); rb.className = 'ix-frel ix-autob ix-secb';   // (1.86.12) one row, like the rest of Settings
+      rb.innerHTML = rowCard({ ic: ICON.gear, title: 'Related Settings', desc: 'Where ' + esc(f.name) + ' keeps its settings.', act: f.rel.map(function (r) { return '<button type="button" class="ix-btn" data-rel="' + r[1] + '">' + esc(r[0]) + '</button>'; }).join('') });
       p.appendChild(rb);
       rb.querySelectorAll('[data-rel]').forEach(function (b) { b.onclick = function () { go(b.dataset.rel); }; });
     }

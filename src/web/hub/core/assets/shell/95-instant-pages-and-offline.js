@@ -76,7 +76,7 @@
 
   window.HUB = {
     app: APP, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, undo: function (msg, run, ms) { toast(msg, false, false, { label: 'Undo', run: run, ms: ms }); }, theme: themeNow, setTheme: setTheme,
-    isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, fetch: hubFetch, esc: esc, isHex: isHex,
+    isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, fetch: hubFetch, esc: esc, isHex: isHex, failWhy: failWhy,   // (1.86.20) one reason for a failed upload or save, on every page
     bufB64u: bufB64u, b64uBuf: b64uBuf, bookmarksHtml: bookmarksHtml,   // (1.61.0) for the passkey screens of Settings
     api: api,   // (1.60) the core API with the security token, for pages without their own (Tools' presets)
     stepper: stepper,   // (1.69.0) a flow of a few steps (Links import, Files share, the Home tour)
@@ -94,10 +94,11 @@
     /* (1.65.1) A page that needs the login (Settings when logged out): a card with the site's logo, a line and the Log In button, on a
        faint dot grid. One copy for every such page, styled by shell.css, so it never falls back to the browser's own grey button. */
     gate: function (host, title, text) {   // built from elements (textContent), so nothing is read as HTML
+      if (S.setup) { title = 'Set Up Your Site'; text = 'This site has no password yet. Set one to start editing.'; }   // (1.86.19) a new site has nothing to log in with
       var el = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
       var wrap = el('div', 'ix-gate'), card = el('div', 'ix-gcard'), img = el('img', 'ix-llogo'), btn = el('button', 'ix-btn pri ix-wide');
       img.alt = ''; img.src = S.logo ? ROOT + S.logo : CORE + 'assets/brand/logo-192.png';
-      btn.type = 'button'; btn.id = 'ix-glg'; var NS = 'http://www.w3.org/2000/svg', ic = document.createElementNS(NS, 'svg'), pa = document.createElementNS(NS, 'path'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true'); pa.setAttribute('d', ICON.key); ic.appendChild(pa); btn.appendChild(ic); btn.appendChild(document.createTextNode(' Log In'));
+      btn.type = 'button'; btn.id = 'ix-glg'; var NS = 'http://www.w3.org/2000/svg', ic = document.createElementNS(NS, 'svg'), pa = document.createElementNS(NS, 'path'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true'); pa.setAttribute('d', ICON.key); ic.appendChild(pa); btn.appendChild(ic); btn.appendChild(document.createTextNode(S.setup ? ' Set Up Your Site' : ' Log In'));
       btn.onclick = function () { login().then(function () { location.reload(); }, function () {}); };
       card.append(img, el('h1', '', title), el('p', '', text), btn); wrap.appendChild(card);
       host.replaceChildren(wrap);
@@ -105,7 +106,7 @@
     showKeys: function () { showKeys(); },   // (1.65.1) Settings > General opens the list too
     mountSettings: function (host, hash) { return adminJs().then(function (m) { m.mount(host, hash); }); },   // the Settings page hands its element to the admin part
     tz: function () { return S.tz || 'Asia/Kolkata'; },   // the site's time zone (Settings > General)
-    settingsWindow: function (d) { d.classList.add('ix-sdlg'); sdlgBuild(d); },
+    settingsWindow: function (d, spec) { if (spec) return settingsWindow(d, spec); d.classList.add('ix-sdlg'); sdlgBuild(d); },   // (1.86.5) with spec: drawn from plain data (40-settings-windows.js)
     /* (1.65.0) Numbers roll up to their value when a page opens (about 0.6 s): the first number in each element, in its own format (Indian or
        Western digit groups, decimals, a currency sign or a unit around it). Reduce motion, or a number that is not shown: no animation. */
     countUp: function (els) {
@@ -126,6 +127,7 @@
         })(t0);
       });
     },
+    settingsParts: function (parts) { var t = document.createElement('template'); t.innerHTML = settingsParts(parts); return [].slice.call(t.content.childNodes); },   // (1.86.6) the same parts and rows for a page that draws its own window (Files)
     settingsRows: function (body, heads) { sdlgDecorate(body, heads || 'h3,h4'); }   // (1.61.6) cards and tiles for a body a page draws itself (Files Settings)   // (1.61.6) a Settings window made later by a page (Import and Export, Files Settings) gets the same look
   };
 })();

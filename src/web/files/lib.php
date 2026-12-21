@@ -107,10 +107,10 @@ function fl_modify(callable $fn): array {
         $d = fl_load();
         $res = $fn($d);
         if (is_array($res)) return ['ok' => false, 'error' => (string)($res[0] ?? 'Not possible.'), 'code' => (int)($res[1] ?? 400), 'data' => fl_load()];
-        if (!fl_save($d)) return ['ok' => false, 'error' => 'Could not save (check the folder permissions).', 'code' => 500, 'data' => fl_load()];
+        if (!fl_save($d)) return ['ok' => false, 'error' => hub_cant_write(fl_dir()), 'code' => 500, 'data' => fl_load()];
         return ['ok' => true, 'error' => '', 'code' => 200, 'data' => $d];
     }, null);
-    return $r ?? ['ok' => false, 'error' => 'Could not save (check the folder permissions).', 'data' => fl_load(), 'code' => 500];   // null: the lock could not be taken
+    return $r ?? ['ok' => false, 'error' => hub_cant_write(fl_dir()), 'data' => fl_load(), 'code' => 500];   // null: the lock could not be taken
 }
 
 /* ---------- sizes ---------- */

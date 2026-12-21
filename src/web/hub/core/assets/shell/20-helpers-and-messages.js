@@ -42,6 +42,20 @@
   function sameSite(u) { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } }
   /* only web addresses become links; anything like javascript: turns into a harmless "#" */
   function safeHref(u) { u = String(u || '').trim(); if (/^(https?:|mailto:|\/|\.\/|#)/i.test(u)) return u; return /^[a-z][a-z0-9+.-]*:/i.test(u) ? '#' : (u ? 'https://' + u : '#'); }
+  /* (1.86.20) One short reason when an upload or save fails, for every page (it began as the logo's in 1.86.19, issue #28).
+     The server's own message comes first; a page that a host's firewall or limit sends back has none, so its status says why.
+     A page handles its own logged-out answer (401, and 403 where it means that) before asking here. */
+  function failWhy(status, error, what) {
+    var st = +status || 0, tail = what ? ' ' + what : '';
+    if (error) return String(error);
+    return (st === 413 ? 'It is larger than this host accepts.' :
+      st === 403 || st === 406 ? 'Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.' :
+      st === 429 ? 'Too many tries at once. Wait a minute, then try again.' :
+      st === 503 ? 'The site could not take it just now.' :
+      st >= 500 ? 'The server had an error. Settings > Health lists it.' :
+      st >= 200 && st < 300 ? "The server's answer was not understood. Check that PHP is on." :
+      st ? 'The server answered ' + st + '.' : "Can't reach the server.") + tail;
+  }
   function api(action, body, method, wait) {   // wait: {timeout: ms} for the few jobs that take a while (hubFetch gives up after 30 s otherwise)
     var o = { method: method || (body ? 'POST' : 'GET'), headers: {}, credentials: 'same-origin', cache: 'no-store' };
     if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
@@ -168,12 +182,14 @@
     [].forEach.call(l.querySelectorAll('.ix-nm'), function (m, i) { m.textContent = noteHist[noteHist.length - 1 - i].m; });
     var bell = document.getElementById('ix-bell'); if (bell && bell.classList.contains('ix-bb') && NAV() === 'top') l.classList.add('ix-under');   // under the bar, at the right
     document.body.appendChild(l);
-    l.querySelector('.ix-nlx').onclick = function () { l.remove(); };
+    /* (1.86.20) closed by Escape or ×, the list puts you back on the bell (the focus fell to the page before) */
+    var shut = function () { var had = l.contains(document.activeElement); l.remove(); var bl = document.getElementById('ix-bell'); if (had && bl) bl.focus(); };
+    l.querySelector('.ix-nlx').onclick = shut;
     l.querySelector('[data-keys]').onclick = function () { l.remove(); showKeys(); };
     l.querySelector('[data-logs]').onclick = function () { l.remove(); settings('logs'); };   // (1.79.9) the full list is in Settings > Logs
     var c = l.querySelector('[data-clear]'); if (c) c.onclick = function () { noteHist = []; noteSeen = 0; noteNew = 0; noteSave(); l.remove(); };
     l.querySelector('.ix-nlx').focus();
-    l.addEventListener('keydown', function (e) { if (e.key === 'Escape') { l.remove(); } });
+    l.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); shut(); } });
     /* (1.79.9) a press anywhere outside the list (the bell itself toggles it) puts it back to the bell */
     var away = function (e) {
       if (l.isConnected && (l.contains(e.target) || (e.target.closest && e.target.closest('#ix-bell')))) return;
@@ -231,7 +247,7 @@
     arm(bad ? 7000 : act ? (act.ms || 8000) : 4500);
   }
   function remember(st) {
-    var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'glass', 'glassFx', 'ui', 'barHide', 'barRound', 'editBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'tz'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
+    var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'glass', 'glassFx', 'ui', 'barHide', 'barRound', 'editBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'backupFrom', 'tz'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
     keep.adm = !!st.admin;   // only a hint so the bar draws the right icons straight away; the server decides what is allowed
     ls.set('hub-state', JSON.stringify(keep));
   }

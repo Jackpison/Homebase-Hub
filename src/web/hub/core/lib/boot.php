@@ -26,7 +26,7 @@ if (PHP_SAPI !== 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && @realpath($_SERV
  */
 
 if (defined('HUB')) return;
-define('HUB', '1.85.0');
+define('HUB', '1.86.22');
 const HUB_MIN_PHP = '8.3';   // the oldest PHP this version supports and is tested on; an update zip carries it as "minPhp" in its file list
 
 /** When each PHP branch stops getting security fixes (https://www.php.net/supported-versions, checked 2026-10-23). Branches not listed are newer than this table. Add a row each November. */
@@ -119,6 +119,13 @@ function hub_data_root(): string {
     if ($root === null) { http_response_code(500); exit('Hub: no writable data folder.'); }
     if (strpos($root, HUB_PUBLIC) === 0) hub_lock_folder($root);
     return $root;
+}
+/* (1.86.20) The one message when PHP can't write a folder: it names the folder, from the site's own folder so the owner finds it in the
+   hosting file manager, and what to set. Before, most said only "check the folder permissions". Shown to the logged-in owner only. */
+function hub_cant_write(string $dir): string {
+    $d = str_replace('\\', '/', $dir); $pub = str_replace('\\', '/', HUB_PUBLIC) . '/';
+    if (strpos($d, $pub) === 0) $d = substr($d, strlen($pub));
+    return 'Could not save: PHP cannot write to ' . $d . '. In your hosting file manager, give that folder write permission (755, or 775) and make sure it belongs to your account.';
 }
 /** Data folder for one part of the site, e.g. hub_dir('links'). */
 function hub_dir(string $app): string {

@@ -285,7 +285,7 @@ function nt_run(bool $force = false): array {
     $s = hub_settings();
     if ($d['backup'] && (int)$s['backupEvery'] > 0 && ($force || ($hourReached && ($d['sent']['backup'] ?? '') !== $today))) {
         $last = (int)($s['backupLast'] ?? 0); $days = $last ? (int)floor((time() - $last) / 86400) : -1;
-        if ($days < 0 || $days >= (int)$s['backupEvery']) {
+        if (hub_backup_due($s, time())) {
             $msg = '💾 <b>Backup Reminder</b>' . "\n\n" . ($days < 0 ? 'There is no full backup of ' . nt_h($s['siteName']) . ' yet.' : 'The last full backup of ' . nt_h($s['siteName']) . ' was <b>' . $days . ($days === 1 ? ' day' : ' days') . ' ago</b> (' . nt_h(date('j M Y', (int)$s['backupLast'])) . ').') .
                    "\nOpen the site, click the red Backup icon and choose Back Up. Keep the file off the server." . ($d['url'] !== '' ? "\n\n" . '👉 <a href="' . nt_h($d['url']) . '">Open the site</a>' : '');
             if ($try($msg)) $d['sent']['backup'] = $today;

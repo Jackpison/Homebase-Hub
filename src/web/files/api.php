@@ -118,7 +118,7 @@ if ($action === 'put_chunk') {
     $raw = (string)file_get_contents('php://input', false, null, 0, FL_PIECE_MAX + 1);
     if (strlen($raw) > FL_PIECE_MAX) hub_json(413, ['ok' => false, 'error' => 'That piece is too big.']);
     if (strlen($raw) < 28) hub_json(400, ['ok' => false, 'error' => 'That piece is too small to be real.']);
-    if (!hub_write(fl_blob_path($id, $n), $raw)) hub_json(500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']);
+    if (!hub_write(fl_blob_path($id, $n), $raw)) hub_json(500, ['ok' => false, 'error' => hub_cant_write(fl_blob_dir())]);
     hub_json(200, ['ok' => true]);
 }
 

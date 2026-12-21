@@ -62,7 +62,7 @@ const MAX_THEME_ITEMS = 60;
 
 function ensure_dir(string $dir): void
 {
-    if (!is_dir($dir)) mkdir($dir, 0755, true);
+    if (!is_dir($dir)) @mkdir($dir, 0755, true);   // (1.86.20) quiet: a folder PHP cannot make is reported by the save that follows, by name
 }
 /** Home's data files, through the core's one way of storing data (1.59): guarded JSON, written whole or not at all. */
 function read_json(string $file): ?array { return hub_jread($file); }
@@ -406,7 +406,7 @@ function pad_write(string $text): array
 {
     $text = function_exists('mb_substr') ? mb_substr($text, 0, PAD_MAX) : substr($text, 0, PAD_MAX);
     $p = ['text' => str_replace("\r\n", "\n", $text), 'saved' => time()];
-    if (!hub_jput(pad_file(), json_encode($p, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE))) throw new RuntimeException('Could not save the Scratch Pad (check the folder permissions).');
+    if (!hub_jput(pad_file(), json_encode($p, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE))) throw new RuntimeException(hub_cant_write(dirname(pad_file())));
     return $p;
 }
 

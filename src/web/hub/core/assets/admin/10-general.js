@@ -22,16 +22,17 @@
   }
   /* (1.70.0) Overview > Start Here: under Guided Setup, Install on Your Phone and Keyboard Shortcuts (they were in General; they are help, not settings) */
   function helpCards(p) {
-    p.innerHTML = '<h3 id="ix-install">Install on Your Phone</h3><p>Opens like an app, with its own icon.</p>' +
+    // (1.86.12) rows, like the rest of Settings (the ids stay: links point at them)
+    p.innerHTML = rowCard({ id: 'ix-install', ic: ICON.down, title: 'Install on Your Phone', desc: 'Opens like an app, with its own icon.', body:
       '<details class="ix-how"><summary>How to Install</summary><div class="ix-steps"><h4>iPhone or iPad</h4><p>In Safari, tap Share, then Add to Home Screen.</p>' +
       '<h4>Android</h4><p>In Chrome, open the menu (the three dots), then Install App or Add to Home Screen.</p>' +
       '<h4>Computer</h4><p>In Chrome or Edge, click the install icon at the right end of the address bar, or open the menu and choose Install.</p></div></details>' +
-      '<button type="button" class="ix-btn pri" id="ix-inst" hidden>' + svg(ICON.down) + 'Install</button>' +
-      '<h3 id="ix-keyh" class="ix-kbonly">Keyboard Shortcuts</h3><p class="ix-kbonly">Search, go to a page and edit from the keyboard. Press <kbd>?</kbd> on any page to see them all.</p>' +
-      '<button type="button" class="ix-btn ix-kbonly" id="ix-keysb">' + svg(ICON.keyboard) + 'View Shortcuts</button>' +
+      '<button type="button" class="ix-btn pri" id="ix-inst" hidden>' + svg(ICON.down) + 'Install</button>' }) +
+      rowCard({ id: 'ix-keyh', cls: 'ix-kbonly', ic: ICON.keyboard, title: 'Keyboard Shortcuts', desc: 'Search, go to a page and edit from the keyboard. Press <kbd>?</kbd> on any page to see them all.',
+        act: '<button type="button" class="ix-btn" id="ix-keysb">' + svg(ICON.keyboard) + 'View Shortcuts</button>' }) +
       // (1.72.0) Offline Reading: one switch for this device (the copy stays in this browser only)
-      '<h3 id="ix-offh">Offline Reading</h3><p>Open Home, Links, Info, Cards and Tasks without a connection, read-only. Only on this device; Log Out deletes the copy, and locked tabs stay locked.</p>' +
-      '<label class="ix-tg"><span>On This Device<small id="ix-offst">' + (OFFL().can() ? 'Off' : 'Needs a secure (https) connection.') + '</small></span><input type="checkbox" id="ix-offsw"' + (OFFL().on() ? ' checked' : '') + (OFFL().can() ? '' : ' disabled') + '></label>';
+      rowCard({ id: 'ix-offh', ic: ICON.box, title: 'Offline Reading', desc: 'Open Home, Links, Info, Cards and Tasks without a connection, read-only. Only on this device; Log Out deletes the copy, and locked tabs stay locked.', body:
+      '<label class="ix-tg"><span>On This Device<small id="ix-offst">' + (OFFL().can() ? 'Off' : 'Needs a secure (https) connection.') + '</small></span><input type="checkbox" id="ix-offsw"' + (OFFL().on() ? ' checked' : '') + (OFFL().can() ? '' : ' disabled') + '></label>' });
     p.querySelector('#ix-keysb').onclick = function () { window.HUB.showKeys(); };
     var offSt = function () {
       var st = p.querySelector('#ix-offst'); if (!st || !OFFL().can()) return;
@@ -52,7 +53,6 @@
       window.__hubInstall = null; ib.hidden = true; ev.prompt();
       Promise.resolve(ev.userChoice).then(function (r) { if (r && r.outcome === 'accepted') toast('Installed.'); }, function () {});
     };
-    cardify(p);
   }
   /* (1.80.8) Site at a Glance: read from the overview and the activity list that are already kept (no slow checks) */
   function glance(box) {
@@ -65,7 +65,7 @@
       var next = ov.protect.next, left = ov.protect.total - ov.protect.on;
       var cards = hCard('Last Backup', ov.backup.last ? esc(ago(ov.backup.last)) : 'Never', ov.backup.enc ? 'Encrypted' : 'Not encrypted', !ov.backup.last || due ? 'warn' : 'good', 'backup') +
         hCard('Last Login', login ? esc(ago(login.t)) : 'None Yet', login ? esc(login.who || '') + (login.ip ? ' · ' + esc(login.ip) : '') : 'Logins appear after you log in again', login ? 'good' : '', 'logsign') +
-        hCard('Security', ov.protect.on + ' of ' + ov.protect.total, left ? esc(next ? next.title + ' is off' : left + ' to turn on') : 'Everything is on', left ? 'warn' : 'good', 'security') +
+        hCard('Security', ov.protect.on + ' of ' + ov.protect.total, next ? esc(next.title + ' is off') : left ? left + ' to turn on' : 'Everything is on', left || next ? 'warn' : 'good', 'security') +   // (1.86.0) the Security card names HTTPS while it is off, though it is not counted
         hCard('Version', esc(ov.version), ov.update.newer ? esc(ov.update.newer) + ' is available' : 'Up to date', ov.update.newer ? 'warn' : 'good', 'updates');
       var need = ov.alerts.slice(0, 4).map(function (a) { return '<div class="ix-fix"><span class="ix-fixm ' + (a.level === 'warn' ? 'warn' : 'info') + '" aria-hidden="true">!</span><div class="ix-fixt"><span>' + esc(a.text) + '</span></div><button type="button" class="ix-btn" data-gl="' + esc(a.go) + '">Open</button></div>'; }).join('');
       var recent = ac && ac.ok ? ac.events.slice(0, 3).map(actRow).join('') : '';
@@ -76,15 +76,16 @@
     }, function () { if (box.isConnected) box.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
   }
   function pGeneral(p) {
-    p.innerHTML = '<h3>Overview</h3><p>Backup, login, security and what needs you.</p><div id="ix-gl">' + spinRow('Looking…') + '</div>' +
-      '<h3>Site Name</h3><p>Shown in the bar, Telegram messages and backup names.</p><input type="text" id="ix-name" maxlength="30" value="' + esc(draft.siteName) + '" aria-label="Site Name">' +
-      '<h3>Site Logo</h3><p>Shown in the bar and the browser tab. PNG, JPG, WebP or GIF.</p>' +
-      '<div class="ix-row"><span class="ix-logoprev" id="ix-lp">' + (S.logo ? '<img src="' + esc(ROOT + S.logo) + '" alt="">' : '<span>' + esc((S.siteName || 'M').charAt(0).toUpperCase()) + '</span>') + '</span>' +
-      '<button type="button" class="ix-btn" id="ix-lu">' + svg(ICON.image) + 'Change Logo</button><button type="button" class="ix-btn" id="ix-lx"' + (S.logo ? '' : ' hidden') + '>Remove</button>' +
-      '<input type="file" id="ix-lf2" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div>' +
-      '<h3>Time Zone</h3><p>Today, due times, backups and Telegram all follow it.</p>' +
-      '<select id="ix-tz" class="ix-sel" aria-label="Time Zone">' + tzOptions(draft.tz || 'Asia/Kolkata') + '</select>' +
-      '';   // (1.80.6) no Site Address card: the address is the one in the browser, and the version is in the footer
+    // (1.86.9) General is built from rowCard, the same rows as Security, Updates and Health (it was headings the frame turned into cards)
+    p.innerHTML = '<div class="ix-autob ix-secb">' + rowCard({ cls: 'ix-glrow', ic: ICON.pulse, title: 'Overview', desc: 'Backup, login, security and what needs you.', body: '<div id="ix-gl">' + spinRow('Looking…') + '</div>' }) + '</div>' +
+      '<div class="ix-sect">Your Site</div><div class="ix-autob ix-secb">' +
+      rowCard({ ic: ICON.edit, title: 'Site Name', desc: 'Shown in the bar, Telegram messages and backup names.', act: '<input type="text" id="ix-name" maxlength="30" value="' + esc(draft.siteName) + '" aria-label="Site Name">' }) +
+      rowCard({ ic: ICON.image, title: 'Site Logo', desc: 'Shown in the bar and the browser tab. PNG, JPG, WebP or GIF.', act:
+        '<span class="ix-logoprev" id="ix-lp">' + (S.logo ? '<img src="' + esc(ROOT + S.logo) + '" alt="">' : '<span>' + esc((S.siteName || 'M').charAt(0).toUpperCase()) + '</span>') + '</span>' +
+        '<button type="button" class="ix-btn" id="ix-lu">' + svg(ICON.image) + 'Change Logo</button><button type="button" class="ix-btn" id="ix-lx"' + (S.logo ? '' : ' hidden') + '>Remove</button>' +
+        '<input type="file" id="ix-lf2" accept="image/png,image/jpeg,image/webp,image/gif" hidden>' }) +
+      rowCard({ ic: ICON.clock, title: 'Time Zone', desc: 'Today, due times, backups and Telegram all follow it.', act: '<select id="ix-tz" class="ix-sel" aria-label="Time Zone">' + tzOptions(draft.tz || 'Asia/Kolkata') + '</select>' }) +
+      '</div>';   // (1.80.6) no Site Address card: the address is the one in the browser, and the version is in the footer
     glance(p.querySelector('#ix-gl'));
     var tzSel = p.querySelector('#ix-tz'), tzFilled = false, tzRows = null, tzAt = 0;
     // the long list is added after the page is drawn, 60 zones at a time while the page is idle; touching the list adds the rest at once
@@ -107,7 +108,7 @@
       var f = e.target.files[0]; if (!f) return;
       smallImage(f, 192, function (data) {
         api('logo', { data: data }).then(function (j) {
-          if (!j.ok) { toast(j.error || ('Could not save the logo. The server answered ' + (j._status || 'nothing') + (j._status === 413 ? ' (the image is too big for this host).' : '. Ask your host to check that web/hub/media can be written to.')), true); return; }
+          if (!j.ok) { toast(saveFail(j, 'The logo was not changed.'), true); return; }
           S.logo = draft.logo = j.state.logo; remember(S); redraw(); applyFavicon(); subPane('general'); toast('Logo updated.');
         }, function () { toast("Can't reach the server. The logo was not changed.", true); });
       });

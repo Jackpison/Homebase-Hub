@@ -83,13 +83,18 @@ let started = false;
 let lpHit = 0;
 let cur = "", anchor = "", kindF = "", sizeF = "", dateF = "", everywhere = true;
 
+/** (1.86.20) why a request failed: the shell's one message for every page (the server's own words first)
+ * @param {number} status @param {string} [error] @param {string} [what] @returns {string} */
+const failMsg = (status, error, what) => window.HUB && HUB.failWhy ? HUB.failWhy(status, error, what) : (error || (status ? "The server answered " + status + "." : "Can't reach the server.")) + (what && !error ? " " + what : "");
 const post = async (action, body) => {
   for (let tries = 0; tries < 2; tries++) {
     let r;
     try { r = await HF("api.php?action=" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }); }
     catch (e) { return { ok: false, error: "Can't reach the server. Nothing was changed." }; }
-    const j = await r.json().catch(() => ({ ok: false, error: "The server's answer was not understood." }));
+    let odd = false;
+    const j = await r.json().catch(() => { odd = true; return { ok: false }; });
     if ((r.status === 401 || r.status === 403) && window.HUB && tries === 0) { try { await HUB.login("You were logged out. Log in to continue."); await HUB.ready(); continue; } catch (e) { return { ok: false, error: "You are logged out." }; } }
+    if ((odd || !r.ok) && !j.error) { j.ok = false; j.error = failMsg(r.status, ""); }   // (1.86.20) a host's limit or firewall answered instead: say which
     j._s = r.status; return j;
   }
   return { ok: false, error: "You are logged out." };
@@ -347,7 +352,34 @@ const folderIcon = () => {
 const icoBody = (i, size) => i.t === "d" ? folderIcon() : !FC ? svg(icoName(i)) : FC.make(nameOf(i), size);
 const icoName = i => i.t === "d" ? "folder" : ({ image: "image", video: "video", audio: "audio", pdf: "pdf", text: "text", zip: "zip" }[kindOf(nameOf(i))] || "file");
 
+/* (1.86.20) The keyboard keeps its place: a redraw, a closed menu or a closed window put the focus back on the same control of the same row
+   (or, when it is gone or renamed, the row's name). Before, it fell to the top of the page. */
+/** @type {{id: string, cls: string, name: string, at: number}|null} */
+let keyAt = null;
+const placeOf = () => {
+  const a = /** @type {HTMLElement|null} */ (document.activeElement), l = $("list");
+  if (!a || a === document.body || !l || !l.contains(a)) return null;
+  const r = /** @type {HTMLElement|null} */ (a.closest(".row"));
+  return { id: r ? r.dataset.id || "" : "", cls: String(a.className || ""), name: a.getAttribute("aria-label") || "", at: r ? [...r.querySelectorAll("button, input")].indexOf(a) : -1 };
+};
+/** @param {{id: string, cls: string, name: string, at: number}|null} k */
+const placeBack = k => {
+  if (!k || (document.activeElement && document.activeElement !== document.body)) return;
+  const r = k.id ? $("list").querySelector('.row[data-id="' + CSS.escape(k.id) + '"]') : null;
+  if (!r) return;
+  const all = [...r.querySelectorAll("button, input")];
+  const same = all[k.at] && String(all[k.at].className) === k.cls ? all[k.at] : null;   // the same place in the row (its name may have changed: Rename)
+  const el = /** @type {HTMLElement|undefined} */ (all.find(e => e.getAttribute("aria-label") === k.name) || same || all.find(e => String(e.className) === k.cls) || r.querySelector(".nm"));
+  if (el) el.focus({ preventScroll: true });
+};
+document.addEventListener("focusin", () => { const k = placeOf(); if (k) keyAt = k; });
+document.addEventListener("close", e => { if (/** @type {HTMLElement} */ (e.target).tagName === "DIALOG") setTimeout(() => placeBack(keyAt), 0); }, true);
 function render() {
+  const k = placeOf() || (document.activeElement === document.body ? keyAt : null);
+  drawList();
+  placeBack(k);
+}
+function drawList() {
   fbCache = new Map();
   $("tn").textContent = trashed().length ? " " + trashed().length : "";
   for (const b of $("tabs").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.t === tab));
@@ -604,7 +636,7 @@ function details(now) {
     h("dl", {}, h("dt", { text: "Type" }), h("dd", { text: isD ? "Folder" : (KIND[kindOf(name)] || (/\.([A-Za-z0-9]{1,8})$/.exec(name) || [, "File"])[1].toUpperCase() + " file") }),
       h("dt", { text: "Size" }), h("dd", { text: fmt(bytesOf(i)) }),
       h("dt", { text: "Modified" }), h("dd", { text: when(dateOf(i)) }), h("dt", { text: "Location" }), h("dd", { text: "My Files" + (where ? " / " + where : "") })),
-    !isD && D.settings.shares ? h("div", { class: "shb" }, h("b", { text: "Share link" }), h("small", { text: shares ? shares + " active. Anyone with a link opens this file." : "None yet. Anyone with a link can open this file." }), h("button", { type: "button", class: "btn", onclick: () => shareBox(i) }, shares ? "Manage Links" : "Make a Link")) : null].filter(Boolean));
+    !isD && D.settings.shares ? h("div", { class: "shb" }, h("b", { text: "Share Link" }), h("small", { text: shares ? shares + " active. Anyone with a link opens this file." : "None yet. Anyone with a link can open this file." }), h("button", { type: "button", class: "btn", onclick: () => shareBox(i) }, shares ? "Manage Links" : "Make a Link")) : null].filter(Boolean));
 }
 function toggleAll() { const vis = shown(); if (sel.size === vis.length) sel.clear(); else for (const x of vis) sel.add(x.id); row.sync(); }
 /** The Select All button above the list (small screens use it too). */
@@ -632,7 +664,7 @@ function newMenu() {
 
 /* ---------- the little menu ---------- */
 let pm = null;
-function closeMenu() { if (pm) { pm.remove(); pm = null; } }
+function closeMenu() { if (pm) { const had = pm.contains(document.activeElement); pm.remove(); pm = null; if (had) setTimeout(() => placeBack(keyAt), 0); } }   // (1.86.20) back to the row's More button
 function menu(anchor, i, at) {
   closeMenu();
   /** @type {any[][]} */
@@ -1056,7 +1088,7 @@ async function sendPieces(file, fk, id, n, p, have, getSent, setSent, keep) {
       const body = await lockPiece(fk, plain, i, n);
       let r = null;
       for (let t = 0; t < 3 && !(r && r.ok); t++) { r = await HF("api.php?action=put_chunk&id=" + id + "&n=" + i, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body }).catch(() => null); if (r && !r.ok && r.status !== 502 && r.status !== 504) break; }
-      if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; throw new Error(j.error || "A piece did not arrive."); }
+      if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; throw new Error(failMsg(r ? r.status : 0, j.error, "The upload stopped.")); }
       sent += plain.byteLength; setSent(sent); p.add(sent, file.size || 1, true);
       if (p.stopped) throw new Error("Stopped");   // (1.66.0) × on its card: the half file is thrown away below
     }
@@ -1194,29 +1226,20 @@ function limitControl(bytes) {
   return { el, note, value: () => cur };
 }
 async function settingsBox() {
-  const s = D.settings, lc = limitControl(s.limit || 0);
-  const sh = h("input", { type: "checkbox", id: "dsh", class: "ix-sw", checked: !!s.shares });
-  const only = h("div", { class: "ix-srow" }, h("span", {}, "Hide From Visitors", h("small", { text: "Visitors must log in to see Files. This cannot be turned off." })), h("span", { class: "ix-always", id: "donly", text: "Always On" }));
-  const ttl = h("input", { id: "dttl", maxlength: "60", placeholder: "Files", autocomplete: "off", value: s.title || "" });
-  const st = window.HUB && HUB.state ? HUB.state() : {}, eb = h("select", { id: "deb", "data-ix-editbar": "" }, [["icons", "Icons Only"], ["text", "Icons and Text"]].map(([v, t]) => h("option", { value: v, text: t, selected: (st.editBar && st.editBar.files === "text" ? "text" : "icons") === v })));
-  const td = h("select", { id: "dtd", "aria-label": "Keep Trash" }, [7, 14, 30, 60, 90].map(d => h("option", { value: d, selected: d === s.trashDays, text: d + " days" })));
-  const row = (id, name, help, ctl) => h("div", { class: "ix-srow" }, h("label", { for: id }, name, h("small", { text: help })), ctl);
-  await openDialog("Files Settings", [
-    h("h3", { text: "General" }),
-    row("dttl", "Page Title", "Shown in the browser tab.", ttl),
-    row("dtour", "Files Tour", "A short look at folders, upload, sharing and Trash.", h("button", { type: "button", class: "btn", id: "dtour", "data-hub-tour": true, text: "Take the Tour" })),
-    h("h3", { text: "Privacy" }),
-    only,
-    h("h3", { text: "Look" }),
-    row("deb", "Edit Bar", "Icons Only shows each name on hover.", eb),
-    h("h3", { text: "Storage" }),
-    row("dlimv", "Storage Limit", "Type a size. Leave it empty for no limit.", lc.el),   // (1.79.10) the number and GB/TB sit at the right of the name, like every other row
-    h("div", { class: "limx" }, lc.note),
-    h("h3", { text: "Sharing" }),
-    row("dsh", "Share Links", "Off ends every link.", sh),
-    h("h3", { text: "Trash" }),
-    row("dtd", "Keep in Trash", "Then it is deleted for good.", td)
-  ], [cancelBtn, { text: "Save Settings", pri: true, run: async () => {
+  // (1.86.6) the parts and rows come from the shared builder (HUB.settingsParts), the same words as every page's Settings; this wires up the fields
+  const s = D.settings, lc = limitControl(s.limit || 0), st = window.HUB && HUB.state ? HUB.state() : {};
+  const body = HUB.settingsParts([
+    { name: "General", rows: [{ std: "title", id: "dttl", ph: "Files" }, { std: "tour", id: "dtour", page: "Files", desc: "A short look at folders, upload, sharing and Trash." }] },
+    { name: "Privacy", rows: [{ std: "always", id: "donly", page: "Files" }] },
+    { name: "Look", rows: [{ std: "editbar", id: "deb" }] },
+    { name: "Storage", rows: [{ title: "Storage Limit", desc: "Type a size. Leave it empty for no limit.", label: "dlimv", ctl: '<span id="dlimslot"></span>' }, '<div class="limx" id="dlimx"></div>'] },
+    { name: "Sharing", rows: [{ title: "Share Links", desc: "Off ends every link.", id: "dsh", sw: 1 }] },
+    { name: "Trash", rows: [{ title: "Keep in Trash", desc: "Then it is deleted for good.", id: "dtd", opts: [7, 14, 30, 60, 90].map(d => [String(d), d + " days"]) }] }]);
+  const pick = sel => /** @type {any} */ (body.map(n => n.querySelector ? (n.matches(sel) ? n : n.querySelector(sel)) : null).find(Boolean));
+  const ttl = pick("#dttl"), sh = pick("#dsh"), td = pick("#dtd"), eb = pick("#deb");
+  ttl.value = s.title || ""; sh.checked = !!s.shares; td.value = [7, 14, 30, 60, 90].includes(s.trashDays) ? String(s.trashDays) : "7"; eb.value = st.editBar && st.editBar.files === "text" ? "text" : "icons";
+  pick("#dlimslot").replaceWith(lc.el); pick("#dlimx").append(lc.note);
+  await openDialog("Files Settings", body, [cancelBtn, { text: "Save Settings", pri: true, run: async () => {
     const j = await post("settings", { settings: { limit: lc.value(), shares: sh.checked, trashDays: +td.value, title: ttl.value.trim().slice(0, 60) } });
     if (!j.ok) { derr(j.error); return false; }
     await refresh(); toast("Saved.");

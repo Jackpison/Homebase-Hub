@@ -3,7 +3,8 @@
    while you drag. A widget with a place of its own is saved like any Widgets setting; the others keep the usual layout (Widgets > Layout).
    Alt + arrow keys move the focused card or clock handle by one cell. Under 900 px wide the usual layout is always used. */
 const GRID_COLS = 24, GRID_ROWS = 16;
-const freeOk = () => innerWidth >= 900;
+/* (1.86.17) a media query, not innerWidth: reading innerWidth while the page is still being built made the browser lay it out twice on load */
+const FREE_MQ = matchMedia('(min-width:900px)'), freeOk = () => FREE_MQ.matches;
 let mv = /** @type {any} */ (null), justDragged = false, kb = false;   // kb: Move mode from the keyboard
 function say(/** @type {string} */ msg){
   let l = document.getElementById('wLive');

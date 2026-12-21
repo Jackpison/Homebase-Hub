@@ -88,7 +88,7 @@ try:
         check('E11 another browser profile (nothing remembered) is locked until the passphrase is typed', r == 'ERR locked', r)
 
         # ---- recovery key ----
-        pg.goto(base + '/web/settings/#security/encryption'); wait_js(pg, "!!document.querySelector('#ix-rmk')", 20000)
+        pg.goto(base + '/web/settings/#security/encryption'); wait_js(pg, "!!document.querySelector('#ix-rmk')", 20000); pg.evaluate("(k => { const b = document.querySelector('[data-xo=' + k + ']'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); })('rec')");
         pg.fill('#ix-rpp', PP1); pg.fill('#ix-rpw', PW); pg.click('#ix-rmk')
         code = until(lambda: pg.evaluate("(document.querySelector('#ix-rcode') || {}).value || ''"), 30000)
         check('E12 the recovery key is shown once (four letters and digits at a time)', re.fullmatch(r'([A-Z2-9]{4}-){4}[A-Z2-9]{4}', code or ''), code)
@@ -102,13 +102,13 @@ try:
         c2.close()
 
         # ---- change the passphrase ----
-        pg.goto(base + '/web/settings/#security/encryption'); wait_js(pg, "!!document.querySelector('#ix-cgo')", 20000)
+        pg.goto(base + '/web/settings/#security/encryption'); wait_js(pg, "!!document.querySelector('#ix-cgo')", 20000); pg.evaluate("(k => { const b = document.querySelector('[data-xo=' + k + ']'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); })('chg')");   # (1.86.0) in Manage Encryption
         pg.fill('#ix-ccur', PP1); pg.fill('#ix-cpw', PW); pg.fill('#ix-cn1', PP2); pg.fill('#ix-cn2', PP2); pg.click('#ix-cgo')
         until(lambda: s.get('sv_get')['vault']['wrap'] != v['wrap'], 30000)
         v2 = s.get('sv_get')['vault']
         check('E16 changing the passphrase re-wraps the key: new wrap, same key id, recovery wrap kept', v2['wrap'] != v['wrap'] and v2['kid'] == kid1 and 'rec' in v2, v2)
         # (1.79.0) Data Protection (on) has a "This Device" card: Forget Keys on This Device clears the kept keys and says so
-        pg.goto(base + '/web/settings/#security/data-protection'); wait_js(pg, "!!document.querySelector('#ix-forget')", 20000)
+        pg.goto(base + '/web/settings/#security/data-protection'); wait_js(pg, "!!document.querySelector('#ix-forget')", 20000); 
         pg.click('#ix-forget')
         said = until(lambda: 'ask for your passphrase again' in pg.evaluate("document.getElementById('ix-toast').textContent"), 6000)
         check('E24 Security > Data Protection has a This Device card; Forget Keys on This Device clears the kept keys and says it will ask again (1.79.0)', said, said)
@@ -133,7 +133,7 @@ try:
               PP1 not in blob and PP2 not in blob and code not in blob and code.replace('-', '') not in blob and 'first secret' not in blob)
 
         # ---- removing the passphrase ----
-        pg.goto(base + '/web/settings/#security/encryption'); wait_js(pg, "!!document.querySelector('#ix-erm')", 20000)
+        pg.goto(base + '/web/settings/#security/encryption'); wait_js(pg, "!!document.querySelector('#ix-erm')", 20000); pg.evaluate("(k => { const b = document.querySelector('[data-xo=' + k + ']'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); })('rm')");
         pg.fill('#ix-ecur', PP2); pg.fill('#ix-epw', PW); hold(pg, '#ix-erm')
         until(lambda: s.get('sv_get').get('pp') is False, 30000)
         sv = s.get('sv_get')

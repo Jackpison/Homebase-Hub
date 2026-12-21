@@ -97,27 +97,32 @@
         var k = e.ver.split('.').slice(0, 2).join('.'); if (!(k in gi)) { gi[k] = groups.length; groups.push({ k: k, rows: [] }); }
         groups[gi[k]].rows.push(i);
       });
-      var curKey = now ? now.ver.split('.').slice(0, 2).join('.') : '';
-      var row = function (e, i) {
+            var row = function (e, i) {
         return '<details class="ix-cl' + (e.ver === cur ? ' cur' : '') + '" data-i="' + i + '"><summary><span class="ix-cl-l"><span class="ix-cl-v">' + esc(e.ver) + '</span>' +
           (e.date ? '<span class="ix-cl-date">' + esc(clDay(e.date)) + '</span>' : '') + '</span><span class="ix-cl-m"><span class="ix-cl-d">' + mdInline(e.summary || e.label || '') + '</span><span class="ix-cl-tags">' +
           (e.ver === cur ? '<span class="ix-sd ix-sd-live">Installed</span>' : '') +
           clTags(e).slice(0, 3).map(function (t) { return '<span class="ix-cl-tag">' + esc(t) + '</span>'; }).join('') + '</span></span></summary><div class="ix-cl-b ix-md"></div></details>';
       };
-      p.innerHTML = (now ? '<div class="ix-hero ix-clhero"><span class="ix-hero-i good">' + svg(ICON.sparkle) + '</span><div class="ix-hero-t"><div class="ix-hero-h">You Have Version ' + esc(cur) + '</div>' +
-          '<p>' + mdInline(now.summary || now.label || 'Read what is in this version.') + '</p></div><button type="button" class="ix-btn pri" id="ix-clnow">Read the Notes</button></div>' : '') +
+      /* (1.86.2) two parts, like Security: This Version (its notes open, no button to press) and All Versions (search, kinds, then one box of
+         series; the newest 8 series show, the rest wait behind Show Older Versions until you search) */
+      var SHOWN = 8, older = Math.max(0, groups.length - SHOWN);
+      p.innerHTML = (now ? '<div class="ix-sect" id="ix-cl-now">This Version<span class="ix-secp ix-pill good">Installed</span></div>' +
+          '<div class="ix-autob ix-secb ix-clnow">' + rowCard({ cls: 'ix-clcur', ic: ICON.sparkle, title: 'Version ' + esc(now.ver) + (now.date ? ' <span class="ix-cl-date">' + esc(clDay(now.date)) + ' ' + now.date.slice(0, 4) + '</span>' : ''),
+            desc: mdInline(now.summary || now.label || ''), body: '<div class="ix-md ix-clnb">' + mdBlocks(now.body) + '</div>' }) + '</div>' : '') +
+        '<div class="ix-sect" id="ix-cl-all">All Versions<span class="ix-secp ix-pill">' + shown.length + ' Versions</span></div>' +
         '<div class="ix-cl-bar"><div class="ix-cl-search">' + svg(ICON.search) + '<input type="search" id="ix-clq" placeholder="Search the Changelog" aria-label="Search the Changelog" autocomplete="off" spellcheck="false"></div>' +
-          '<button type="button" class="ix-btn" id="ix-clall">Expand All</button><button type="button" class="ix-btn" id="ix-clnone">Collapse All</button></div>' +
+          '<button type="button" class="ix-btn" id="ix-clnone">Collapse All</button></div>' +
         '<div class="ix-clchips" role="group" aria-label="Filter by kind"><button type="button" class="ix-fchip on" data-t="">All</button>' +
           CLTAGS.map(function (t) { return '<button type="button" class="ix-fchip" data-t="' + t + '">' + t + '</button>'; }).join('') + '</div>' +
         '<div class="ix-pcount" id="ix-clcount" aria-live="polite"></div>' +
-        '<div id="ix-cll">' + groups.map(function (g) {
+        '<div id="ix-cll" class="ix-autob ix-cllb">' + groups.map(function (g, gn) {
           var first = shown[g.rows[0]];
-          return '<details class="ix-cg" data-k="' + g.k + '"' + (g.k === curKey ? ' open' : '') + '><summary><span class="ix-cg-v">' + esc(g.k) + '</span><span class="ix-cg-n">' + g.rows.length + (g.rows.length === 1 ? ' version' : ' versions') +
-            (first.date ? ' · ' + esc(clDay(first.date)) + ' ' + first.date.slice(0, 4) : '') + '</span></summary><div class="ix-cg-b">' + g.rows.map(function (i) { return row(shown[i], i); }).join('') + '</div></details>';
+          return '<details class="ix-cg" data-k="' + g.k + '"' + (gn >= SHOWN ? ' data-old hidden' : '') + '><summary><span class="ix-cg-v">' + esc(g.k) + '</span><span class="ix-cg-n">' + g.rows.length + (g.rows.length === 1 ? ' version' : ' versions') +
+            (first.date ? ' · ' + esc(clDay(first.date)) + ' ' + first.date.slice(0, 4) : '') + '</span><span class="ix-cg-s">' + mdInline(first.summary || first.label || '') + '</span></summary><div class="ix-cg-b">' + g.rows.map(function (i) { return row(shown[i], i); }).join('') + '</div></details>';
         }).join('') + '</div>' +
+        (older ? '<div class="ix-row ix-clmore"><button type="button" class="ix-btn" id="ix-clold">Show ' + older + ' Older Series</button></div>' : '') +
         '<p class="ix-note ix-pnone" id="ix-clnone2" hidden>Nothing in the changelog matches that. Try a shorter word.</p>';
-      var rows = [].slice.call(p.querySelectorAll('details.ix-cl')), grps = [].slice.call(p.querySelectorAll('details.ix-cg')), kind = '';
+      var rows = [].slice.call(p.querySelectorAll('details.ix-cl')), grps = [].slice.call(p.querySelectorAll('details.ix-cg')), kind = '', showOld = false;
       var fill = function (d) { var b = d.querySelector('.ix-cl-b'); if (!b.dataset.done) { b.innerHTML = mdBlocks(shown[+d.dataset.i].body); b.dataset.done = '1'; } };
       rows.forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) fill(d); }); });
       var q = p.querySelector('#ix-clq');
@@ -128,20 +133,22 @@
           d.hidden = !hit; if (hit) n++;
           if (t && hit && n <= 6) { d.open = true; fill(d); }
         });
-        grps.forEach(function (g) { var any = [].some.call(g.querySelectorAll('details.ix-cl'), function (d) { return !d.hidden; }); g.hidden = !any; if (narrowed && any) g.open = true; });
+        grps.forEach(function (g) { var any = [].some.call(g.querySelectorAll('details.ix-cl'), function (d) { return !d.hidden; }); g.hidden = !any || (!narrowed && !showOld && g.hasAttribute('data-old')); if (narrowed && any) g.open = true; });
+        var mb = p.querySelector('#ix-clold'); if (mb) mb.parentNode.hidden = narrowed || showOld;
         p.querySelector('#ix-clcount').textContent = narrowed ? n + ' of ' + rows.length + ' versions match' : '';
         p.querySelector('#ix-clnone2').hidden = n > 0;
       };
       q.oninput = filter;
       [].forEach.call(p.querySelectorAll('.ix-fchip'), function (c) { c.onclick = function () { kind = c.dataset.t; [].forEach.call(p.querySelectorAll('.ix-fchip'), function (x) { x.classList.toggle('on', x === c); }); filter(); }; });
-      p.querySelector('#ix-clall').onclick = function () { grps.forEach(function (g) { if (!g.hidden) g.open = true; }); rows.forEach(function (d) { if (!d.hidden) { d.open = true; fill(d); } }); };
+      var ob = p.querySelector('#ix-clold'); if (ob) ob.onclick = function () { showOld = true; filter(); };
       p.querySelector('#ix-clnone').onclick = function () { rows.forEach(function (d) { d.open = false; }); grps.forEach(function (g) { g.open = false; }); };
       var reveal = function (want) {
         var hit = rows.filter(function (d) { return shown[+d.dataset.i].ver === want; })[0] || rows.filter(function (d) { return shown[+d.dataset.i].ver.indexOf(want) === 0; })[0];
-        if (!hit) return; hit.closest('details.ix-cg').open = true; hit.open = true; fill(hit);
+        if (!hit) return; showOld = true; filter(); hit.closest('details.ix-cg').open = true; hit.open = true; fill(hit);
         setTimeout(function () { hit.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
       };
-      var nb = p.querySelector('#ix-clnow'); if (nb) nb.onclick = function () { reveal(now.ver); };
+      var want = TABSEL.changelog; delete TABSEL.changelog;   // (1.86.2) #changelog/1.80.2 opens that version (older series included)
+      if (/^\d+\.\d+/.test(want || '') && (!now || want !== now.ver)) reveal(want);
     }).catch(clFail(p));
   }
 

@@ -81,8 +81,8 @@ async function siteJSON(url, body, opts = {}){
   let r;
   try { r = await (window.HUB ? HUB.fetch(url, o) : fetch(url, o)); }
   catch { throw new Error('Couldn\'t reach your server. Check your connection and try again.'); }
-  let j; try { j = await r.json(); } catch { j = { error:`The server sent an unexpected reply (${r.status}).` }; }
-  if (!r.ok || j.error) throw Object.assign(new Error(j.error || 'Request failed'), { status:r.status });
+  let j, odd = false; try { j = await r.json(); } catch { j = {}; odd = true; }
+  if (!r.ok || j.error || odd) throw Object.assign(new Error(why(r.status, j.error)), { status:r.status });
   return j;
 }
 /* (1.79.12) Show Widgets is a choice of this device. Without one, a phone shows none and a computer follows the site's setting. */

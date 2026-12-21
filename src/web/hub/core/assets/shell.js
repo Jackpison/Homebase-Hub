@@ -31,7 +31,7 @@
   window.fetch._ixHost = true;
 })();
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.85.0" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.86.22" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
@@ -355,6 +355,20 @@
   function sameSite(u) { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } }
   /* only web addresses become links; anything like javascript: turns into a harmless "#" */
   function safeHref(u) { u = String(u || '').trim(); if (/^(https?:|mailto:|\/|\.\/|#)/i.test(u)) return u; return /^[a-z][a-z0-9+.-]*:/i.test(u) ? '#' : (u ? 'https://' + u : '#'); }
+  /* (1.86.20) One short reason when an upload or save fails, for every page (it began as the logo's in 1.86.19, issue #28).
+     The server's own message comes first; a page that a host's firewall or limit sends back has none, so its status says why.
+     A page handles its own logged-out answer (401, and 403 where it means that) before asking here. */
+  function failWhy(status, error, what) {
+    var st = +status || 0, tail = what ? ' ' + what : '';
+    if (error) return String(error);
+    return (st === 413 ? 'It is larger than this host accepts.' :
+      st === 403 || st === 406 ? 'Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.' :
+      st === 429 ? 'Too many tries at once. Wait a minute, then try again.' :
+      st === 503 ? 'The site could not take it just now.' :
+      st >= 500 ? 'The server had an error. Settings > Health lists it.' :
+      st >= 200 && st < 300 ? "The server's answer was not understood. Check that PHP is on." :
+      st ? 'The server answered ' + st + '.' : "Can't reach the server.") + tail;
+  }
   function api(action, body, method, wait) {   // wait: {timeout: ms} for the few jobs that take a while (hubFetch gives up after 30 s otherwise)
     var o = { method: method || (body ? 'POST' : 'GET'), headers: {}, credentials: 'same-origin', cache: 'no-store' };
     if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
@@ -481,12 +495,14 @@
     [].forEach.call(l.querySelectorAll('.ix-nm'), function (m, i) { m.textContent = noteHist[noteHist.length - 1 - i].m; });
     var bell = document.getElementById('ix-bell'); if (bell && bell.classList.contains('ix-bb') && NAV() === 'top') l.classList.add('ix-under');   // under the bar, at the right
     document.body.appendChild(l);
-    l.querySelector('.ix-nlx').onclick = function () { l.remove(); };
+    /* (1.86.20) closed by Escape or ×, the list puts you back on the bell (the focus fell to the page before) */
+    var shut = function () { var had = l.contains(document.activeElement); l.remove(); var bl = document.getElementById('ix-bell'); if (had && bl) bl.focus(); };
+    l.querySelector('.ix-nlx').onclick = shut;
     l.querySelector('[data-keys]').onclick = function () { l.remove(); showKeys(); };
     l.querySelector('[data-logs]').onclick = function () { l.remove(); settings('logs'); };   // (1.79.9) the full list is in Settings > Logs
     var c = l.querySelector('[data-clear]'); if (c) c.onclick = function () { noteHist = []; noteSeen = 0; noteNew = 0; noteSave(); l.remove(); };
     l.querySelector('.ix-nlx').focus();
-    l.addEventListener('keydown', function (e) { if (e.key === 'Escape') { l.remove(); } });
+    l.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); shut(); } });
     /* (1.79.9) a press anywhere outside the list (the bell itself toggles it) puts it back to the bell */
     var away = function (e) {
       if (l.isConnected && (l.contains(e.target) || (e.target.closest && e.target.closest('#ix-bell')))) return;
@@ -544,7 +560,7 @@
     arm(bad ? 7000 : act ? (act.ms || 8000) : 4500);
   }
   function remember(st) {
-    var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'glass', 'glassFx', 'ui', 'barHide', 'barRound', 'editBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'tz'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
+    var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'glass', 'glassFx', 'ui', 'barHide', 'barRound', 'editBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'backupFrom', 'tz'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
     keep.adm = !!st.admin;   // only a hint so the bar draws the right icons straight away; the server decides what is allowed
     ls.set('hub-state', JSON.stringify(keep));
   }
@@ -600,6 +616,10 @@
     if (!S.admin) { login().then(function () { afterLogin(thenLabel); }, function () {}); return; }
     if (!editing()) { if (t) t.click(); else document.body.classList.add('editing'); }
     if (thenLabel) setTimeout(function () { runItem(thenLabel); }, 450);
+    else setTimeout(function () {   // (1.86.20) chosen from the gear menu, the focus fell to the page: it goes to the edit bar, where the page's actions are
+      var a = document.activeElement; if (a && a !== document.body) return;
+      var f = document.querySelector('#ix-ebar:not([hidden]) .ix-eb'); if (f) f.focus();
+    }, 350);
   }
   function runItem(label) { hubItems().some(function (it) { if (it.label === label) { it.el.click(); return true; } }); }
   /* (1.79.1) The gear menu: Edit This Page (or Done Editing), the page's own settings (data-hub-main), then Site Settings. Everything else is on the edit bar (3b). */
@@ -791,7 +811,8 @@
   // (1.67.1) only what was just added is looked at: before, every change anywhere on the page searched the whole page again
   function segAdded(list) {
     list.forEach(function (m) { if (m.target.nodeType === 1 && m.target.matches(SEG_SEL)) segBuild(m.target);   // options filled in later
-      [].forEach.call(m.addedNodes, function (n) { if (n.nodeType !== 1) return; if (n.matches(SEG_SEL)) segBuild(n); else if (n.firstElementChild) segAll(n); }); });
+      [].forEach.call(m.addedNodes, function (n) { if (n.nodeType !== 1) return; if (n.matches(SEG_SEL)) segBuild(n); else if (n.firstElementChild) segAll(n);
+        if (n.matches('.ix-srow')) rowUpgrade(n); else if (n.firstElementChild) [].forEach.call(n.querySelectorAll('.ix-srow'), rowUpgrade); }); });   // (1.86.14) a window row added later becomes the one row too
   }
   whenBody(function () { segAll(); new MutationObserver(segAdded).observe(document.body, { childList: true, subtree: true }); });
 
@@ -841,18 +862,48 @@
     [/^\s*week strip/i, 'M3 8h18v8H3zM9 8v8M15 8v8', '255,107,129'],
     [/^\s*dates?\s*$/i, 'M4 7h16M4 12h10M4 17h7', '179,146,240'],
     [/^\s*due soon/i, 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4', '255,138,92'],
+    /* (1.86.4) Info's Box Settings */
+    [/^\s*(width|height)\b/i, 'M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6', '91,141,255'],
+    [/^\s*pin to/i, 'M12 17v5M9 3h6l-1 6 3 3H7l3-3z', '255,138,92'],
+    [/^\s*place\s*$/i, 'M7 7l-4 5 4 5M17 7l4 5-4 5M3 12h18', '76,201,240'],
     [/^\s*show amounts/i, 'M5 20V10M12 20V4M19 20v-7', '76,201,240'],
     [/^\s*page style/i, 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5', '179,146,240'],
     [/site address/i, 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', '76,201,240'],
     [/most used/i, 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', '255,194,26'],
     /* (1.64.3) Encrypt first: "Encrypt All Private Tabs" has the word private and took the green lock of Hide From Visitors; now it keeps its own purple shield */
     /* (1.84.14) the rows of Import and Export: the same four tiles on every page */
+    /* (1.86.15) Links' Import: the file you pick */
+    [/^\s*bookmarks file/i, 'M6 3h12v18l-6-4-6 4z', '91,141,255'],
     [/^\s*import\b|^\s*upload files/i, 'M12 19V5M6 11l6-6 6 6M5 21h14', '34,197,94'],
     [/^\s*(export|pdf|excel|spreadsheet|calendar file|text)\b/i, 'M12 4v11M7 10l5 5 5-5M5 20h14', '59,130,246'],
     [/^\s*back up\b/i, 'M4 7h16v13H4zM4 7l2-3h12l2 3M10 12h4', '20,184,166'],
     [/^\s*earlier versions/i, 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2', '168,85,247'],
     [/encrypt|passphrase|recovery/i, 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM9.5 12.5h5v3.5h-5zM10.5 12.5v-1a1.5 1.5 0 0 1 3 0v1', '179,146,240'],
-    [/only me|private|lock|password/i, 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', '80,200,140'],
+    /* (1.86.17) Home's Widgets and Background windows: every row its own icon (before, about fifteen had the grey sliders and the clock rows a padlock) */
+    [/^\s*slow zoom/i, 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4M11 8v6M8 11h6', '76,201,240'],
+    [/^\s*darken/i, 'M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z', '179,146,240'],
+    [/^\s*change background/i, 'M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4', '91,141,255'],
+    [/^\s*animated designs/i, 'M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z', '255,107,129'],
+    [/^\s*sources\s*$/i, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', '62,207,142'],
+    [/^\s*video source|^\s*how often videos/i, 'M4 6h12v12H4zM16 10l5-3v10l-5-3', '255,107,129'],
+    [/^\s*uploads\s*$|^\s*how often uploads/i, 'M12 16V4M7 9l5-5 5 5M4 20h16', '255,138,92'],
+    [/^\s*photo source/i, 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01', '255,138,92'],
+    [/^\s*cards position/i, 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', '91,141,255'],
+    [/^\s*reset layout/i, 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5', '255,138,92'],
+    [/^\s*save this layout/i, 'M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7', '62,207,142'],
+    [/^\s*focus timer/i, 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9', '255,138,92'],
+    [/^\s*habit streaks/i, 'M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-3-2 2-3 4-3 7a6 6 0 0 0 6 6z', '255,107,129'],
+    [/^\s*year progress/i, 'M12 3a9 9 0 1 0 9 9h-9z', '179,146,240'],
+    [/^\s*today\s*$/i, 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2', '62,207,142'],
+    [/^\s*quote of the day/i, 'M5 7h5v6c0 2-1 4-4 4M14 7h5v6c0 2-1 4-4 4', '179,146,240'],
+    [/^\s*scratch pad/i, 'M13 21h8M16.4 3.6a2.1 2.1 0 0 1 3 3L7.4 18.6 3 20l1.4-4.4z', '255,194,26'],
+    [/^\s*upcoming bills/i, 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3', '62,207,142'],
+    [/^\s*recent tools/i, 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z', '255,138,92'],
+    [/^\s*search\s*$/i, 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4', '91,141,255'],
+    [/^\s*converter/i, 'M4 8h15l-4-4M20 16H5l4 4', '76,201,240'],
+    [/^\s*recent files/i, 'M6 3h8l4 4v14H6zM14 3v4h4', '91,141,255'],
+    [/^\s*server status/i, 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01', '62,207,142'],
+    [/only me|private|\block\b|password/i, 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', '80,200,140'],
     /* (1.80.1) Home Settings and Widgets: each row has an icon that fits it */
     [/hide from visitors/i, 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', '80,200,140'],
     [/home tour|tour\b/i, 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z', '255,194,26'],
@@ -883,11 +934,28 @@
     [/tint|opacity|blur|glass/i, 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z', '179,146,240'],
     [/widget|clock|show/i, 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', '76,201,240']
   ];
+  function rtHit(text) { return RT.filter(function (r) { return r[0].test(text); })[0] || [0, 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4', '170,170,170']; }
   function rowTile(text) {
-    var hit = RT.filter(function (r) { return r[0].test(text); })[0] || [0, 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4', '170,170,170'];
-    var t = document.createElement('span'); t.className = 'ix-rt'; t.setAttribute('aria-hidden', 'true');
+    var hit = rtHit(text), t = document.createElement('span'); t.className = 'ix-rt'; t.setAttribute('aria-hidden', 'true');
     t.style.setProperty('--c', 'rgb(' + hit[2] + ')');   // (1.66.1) a solid colour tile with a white icon, like the Settings menu
     t.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + hit[1] + '"/></svg>'; return t;
+  }
+  /* ---------- (1.86.14) the one settings row ----------
+     Every row on the Settings page and in every page's settings window comes from here: an icon tile, a title and a line under it
+     (desc), what you can do on the right (act) and what opens under it (body). A window row (win) is the compact size of the same
+     row: its title is the label of its control and its tile picks an icon from the words (rt, else the title). title, desc, act and
+     body are markup: a caller puts plain text through esc() first. */
+  function hubRow(o) {
+    var tile, tt = '<b>' + o.title + '</b>' + (o.desc ? '<small>' + o.desc + '</small>' : ''), tag = o.label ? 'label' : 'span';
+    if (o.win) {
+      var hit = rtHit(o.rt || o.text || ''); tile = '<span class="ix-rc-i ix-rt" aria-hidden="true" style="--c:rgb(' + hit[2] + ')"><svg viewBox="0 0 24 24"><path d="' + hit[1] + '"/></svg></span>';
+      tt = '<' + tag + ' class="ix-rc-t"' + (o.label ? ' for="' + o.label + '"' : '') + '>' + tt + '</' + tag + '>';
+    } else {
+      tile = '<span class="ix-rc-i"' + (o.color ? ' style="background:' + o.color + ';color:#fff"' : '') + '>' + svg(o.ic) + '</span>';
+      tt = '<div class="ix-rc-t">' + tt + '</div>';
+    }
+    return '<div class="ix-rc' + (o.win ? ' ix-rcw' : '') + (o.cls ? ' ' + o.cls : '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + (o.rt ? ' data-rt="' + esc(o.rt) + '"' : '') + '>' + tile + tt +
+      (o.act ? '<div class="ix-rc-a">' + o.act + '</div>' : '') + (o.body ? '<div class="ix-rc-x"' + (o.hide ? ' hidden' : '') + '>' + o.body + '</div>' : '') + '</div>';
   }
   function sdlgDecorate(body, headSel) {
     if (!body || body._ixG) return; body._ixG = true;
@@ -901,12 +969,73 @@
       if (!grp) { grp = document.createElement('div'); grp.className = 'ix-grp'; body.insertBefore(grp, k); }
       grp.appendChild(k);
     });
-    [].forEach.call(body.querySelectorAll('.ix-srow,.g-row:not(.stack)'), function (r) {
+    [].forEach.call(body.querySelectorAll('.ix-srow'), rowUpgrade);   // (1.86.14) a row a page wrote by hand becomes the one row
+    [].forEach.call(body.querySelectorAll('.g-row:not(.stack)'), function (r) {
       var lab = r.querySelector('label,.g-label,span'); if (!lab || r.querySelector('.ix-rt') || r.classList.contains('ix-nt')) return;   // ix-nt: a row without a tile (a colour row has its own swatch)
       r.insertBefore(rowTile(r.getAttribute('data-rt') || (lab.firstChild && lab.firstChild.textContent || lab.textContent || '')), r.firstChild);
     });
     [].forEach.call(body.querySelectorAll(':scope>.ix-sub'), function (sub) { sdlgDecorate(sub, headSel); });
     [].forEach.call(body.querySelectorAll('.ix-grp'), function (g) { if (!g.children.length) g.remove(); });
+  }
+  /* (1.86.14) A row a page writes by hand in a window (class ix-srow: its words first, a <span> or <label> with a <small> line, then its
+     controls) is turned into the one row, in place: the same element (its id, classes and data stay, so a page that holds it still
+     has it), its words as the row's title, the same <small> (its id stays) and the same controls (moved, so their handlers stay).
+     The Settings page's own ix-srow (its steps and fields) is not a window row and is left alone. */
+  function rowUpgrade(el) {
+    if (el._ixRow || !el.closest('dialog') || el.closest('#ix-page')) return;
+    var kids = [].slice.call(el.children).filter(function (k) { return !k.classList.contains('ix-rt'); }), txt = kids[0];
+    if (!txt || !/^(SPAN|LABEL)$/.test(txt.tagName)) return;
+    el._ixRow = true;
+    var had = document.activeElement && el.contains(document.activeElement) ? document.activeElement : null;   // moving a control takes its focus away
+    var small = txt.querySelector('small'), title = [].filter.call(txt.childNodes, function (n) { return n.nodeType === 3; }).map(function (n) { return n.textContent; }).join('').trim();
+    var forId = txt.tagName === 'LABEL' && el.tagName !== 'LABEL' ? txt.htmlFor : '';
+    var t = document.createElement('template');
+    t.innerHTML = hubRow({ win: true, rt: el.getAttribute('data-rt') || title, text: title, label: forId ? esc(forId) : '', title: esc(title), act: ' ' });
+    var nr = t.content.firstChild, tile = nr.querySelector('.ix-rc-i'), rt = nr.querySelector('.ix-rc-t'), ra = nr.querySelector('.ix-rc-a');
+    if (small) rt.appendChild(small);
+    ra.textContent = ''; kids.slice(1).forEach(function (k) { ra.appendChild(k); });
+    el.textContent = '';
+    if (!el.classList.contains('ix-nt')) el.appendChild(tile);   // ix-nt: a row without a tile (a colour row has its own swatch)
+    el.appendChild(rt); el.appendChild(ra);
+    el.classList.remove('ix-srow'); el.classList.add('ix-rc', 'ix-rcw');
+    if (had) had.focus({ preventScroll: true });
+  }
+  /* ---------- (1.86.5) one way to describe a page's settings window ----------
+     A page gives its parts and rows as plain data; this draws the same markup every window uses (a heading per part, a row per
+     setting, Cancel and Save Settings), and the frame above boxes it and gives each row its tile. The rows every page has are
+     written once here: Page Title, the page's Tour, Hide From Visitors (a switch, or Always On), Text Sizes and Edit Bar.
+     Each page keeps its own ids and its own saving. */
+  /* (1.86.5) One description, one window: a page passes plain data, these draw the rows every page shares once. */
+  function stdRow(r) {
+    var i = esc(r.id), sw = '<input type="checkbox" class="ix-sw" id="' + i + '">';
+    return ({
+      title: ['Page Title', 'Shown in the browser tab.', '<input id="' + i + '" maxlength="' + (r.max || 60) + '" autocomplete="off"' + (r.ph ? ' placeholder="' + esc(r.ph) + '"' : '') + '>', 1],
+      tour: [r.page + ' Tour', '', '<button type="button" class="btn" id="' + i + '" data-hub-tour>Take the Tour</button>', 1],
+      hide: ['Hide From Visitors', 'Visitors must log in first. They see nothing of this page.', sw, 1],
+      always: ['Hide From Visitors', 'Visitors must log in to see ' + r.page + '. This cannot be turned off.', '<span class="ix-always" id="' + i + '">Always On</span>'],
+      sizes: ['Text Sizes', '', '<button type="button" id="' + i + '" data-hub-action="sizes">Change</button>'],
+      editbar: ['Edit Bar', 'Icons Only shows each name on hover.', '<select id="' + i + '" data-ix-editbar><option value="icons">Icons Only</option><option value="text">Icons and Text</option></select>', 1]
+    })[r.std];
+  }
+  // A row: {std} for a shared one, or {title, desc, id} with a control: sw (a switch), opts ([[value, text]...], a list; seg: drawn as buttons) or ctl (the page's own markup).
+  function settingsRow(r) {
+    var d = r.std ? stdRow(r) : [], i = esc(r.id || ''), t = r.title || d[0], ds = r.desc || d[1];
+    var ctl = r.ctl || (r.sw ? '<input type="checkbox" class="ix-sw" id="' + i + '">' : r.opts ? '<select id="' + i + '"' + (r.seg ? ' data-ix-seg' : '') + '>' + r.opts.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('') + '</select>' : d[2] || '');
+    var lab = r.label || (d[3] || r.sw || r.opts ? r.id : '');
+    return hubRow({ win: true, rt: r.rt, text: t, id: r.rowId ? esc(r.rowId) : '', label: lab ? esc(lab) : '', title: esc(t), desc: ds ? esc(ds) : '', act: ctl });
+  }
+  function settingsParts(parts) {   // the parts of a window: each a heading and its rows (a string row is the page's own markup)
+    return parts.map(function (p) { return '<h3>' + esc(p.name) + '</h3>' + p.rows.map(function (r) { return typeof r === 'string' ? r : settingsRow(r); }).join(''); }).join('');
+  }
+  // spec: {title, parts: [{name, rows}], after: markup under the parts, foot: {cancel, save, saveText, btn: the page's button class, pri: its main-button class}, form: {id, method}}.
+  // In a form, Save submits it; with method "dialog", Cancel closes the window as the browser's own cancel does.
+  function settingsWindow(d, spec) {
+    if (typeof d === 'string') d = document.getElementById(d);
+    var f = spec.foot || {}, fm = spec.form, dlgForm = fm && fm.method === 'dialog';
+    var html = '<h2>' + esc(spec.title) + '</h2>' + settingsParts(spec.parts) + (spec.after || '') + '<div class="act"><button ' + (dlgForm ? 'value="cancel" formnovalidate' : 'type="button"') + (f.btn ? ' class="' + esc(f.btn) + '"' : '') + ' id="' + esc(f.cancel) + '">Cancel</button><button type="' + (fm ? 'submit' : 'button') + '" class="' + esc((f.btn ? f.btn + ' ' : '') + (f.pri || 'pri')) + '" id="' + esc(f.save) + '" data-ix-save>' + esc(f.saveText || 'Save Settings') + '</button></div>';
+    d.innerHTML = fm ? '<form' + (fm.id ? ' id="' + esc(fm.id) + '"' : '') + (dlgForm ? ' method="dialog"' : '') + '>' + html + '</form>' : html;
+    d._ixS = false; sdlgBuild(d);
+    return d;
   }
   function sdlgAll() { [].forEach.call(document.querySelectorAll('dialog.ix-sdlg'), sdlgBuild); [].forEach.call(document.querySelectorAll('dialog.sheet .sb'), function (b) { sdlgDecorateSheet(b); }); }
   function sdlgDecorateSheet(b) {   // Home's own sheets (1.64.3): the same tiles on every row (a row with a field or slider under it too), the same Save Settings dimming, and the focus off the X
@@ -1123,10 +1252,12 @@
   function cornerButton() {
     var c = APP === 'home' && document.querySelector('.corner'), b = c && c.querySelector('[data-ix="corner"]');
     if (!c || H.hasAttribute('data-ix-bar')) { if (b) b.remove(); return; }
-    if (b) return;
-    b = document.createElement('button'); b.type = 'button'; b.className = 'chip round'; b.setAttribute('data-ix', 'corner');
-    b.setAttribute('aria-label', 'Menu'); b.title = 'Menu'; b.innerHTML = svg(ICON.gear);
-    c.appendChild(b);
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-ix', 'corner'); c.appendChild(b); }
+    /* (1.86.19) a site with no password yet says so on the gear, so a new owner sees where to start; afterwards it is the plain gear */
+    var set = !!S.setup; if (b.dataset.setup === String(set)) return;
+    b.dataset.setup = String(set); b.className = set ? 'chip ix-setup' : 'chip round';
+    b.setAttribute('aria-label', set ? 'Set Up Your Site' : 'Menu'); b.title = set ? 'Set Up Your Site' : 'Menu';
+    b.innerHTML = svg(ICON.gear) + (set ? '<span>Set Up Your Site</span>' : '');
   }
   function cornerMenu(b) {
     if (S.admin === undefined) return whenKnown(function () { if (S.admin !== undefined) cornerMenu(b); });
@@ -1143,7 +1274,7 @@
   /* The Backup icon is green, and red while a backup is due (Backup > Remind me every). Clicking it turns it green again
      for a day; exporting a full backup starts the countdown over. */
   function backupDue() {
-    var every = +S.backupEvery || 0, last = +S.backupLast || 0;
+    var every = +S.backupEvery || 0, last = Math.max(+S.backupFrom || 0, +S.backupLast || 0);   // (1.86.19) backupFrom: the last backup, or the day the site was made
     if (!S.admin && !S.adm || every <= 0) return false;
     if (last && (Date.now() / 1000 - last) / 86400 < every) return false;
     var ack = +(ls.get('hub-bk-ack') || 0);
@@ -1154,7 +1285,6 @@
   function backupReminder() {
     if (!S.admin || !backupDue() || APP === 'settings') return;   // same rule as the red icon; (1.61.6) not on Settings, whose menu already says when Backup is due
     var days = Math.floor((Date.now() / 1000 - (S.backupLast || 0)) / 86400);
-    if (S.backupLast && days < S.backupEvery) return;
     try { if (sessionStorage.getItem('hub-bk-told')) return; sessionStorage.setItem('hub-bk-told', '1'); } catch (e) {}
     toast(S.backupLast ? 'Backup reminder: your last backup was ' + days + ' days ago. Use the Backup icon.' : 'Backup reminder: no backup yet. Use the Backup icon.');
   }
@@ -1486,7 +1616,7 @@
     Object.keys(HINTS).forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
-      var row = el.closest('.ix-srow, .g-row') || el;
+      var row = el.closest('.ix-srow, .ix-rcw, .g-row') || el;
       if (row.hasAttribute('data-hint') || (row.hasAttribute('data-tip') && row === el)) return;
       row.setAttribute('data-hint', HINTS[id]);
       if (HINT_STATE.indexOf(id) >= 0) row.setAttribute('data-hint-state', '1');
@@ -1745,7 +1875,8 @@
       if (!panel.hidden && forceOpen) { forceOpen = false; if (!input.value.trim()) panel.hidden = true; return; }
       forceOpen = true; input.focus(); show();
     };
-    input.addEventListener('focus', function () { loadSearchData(); if (input.value.trim()) show(); else { forceOpen = true; show(); } });   // (1.72.0) empty: the recent searches; (1.83.0) and the Quick Actions
+    var quiet = false;   // (1.86.19) set while Escape hands the focus back, so the box does not open the panel again
+    input.addEventListener('focus', function () { if (quiet) return; loadSearchData(); if (input.value.trim()) show(); else { forceOpen = true; show(); } });   // (1.72.0) empty: the recent searches; (1.83.0) and the Quick Actions
     input.addEventListener('input', function () { clearTimeout(t); t = setTimeout(show, 60); });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown') { e.preventDefault(); mark(idx + 1); }
@@ -1754,6 +1885,13 @@
       else if (e.key === 'Escape') { if (input.value) { input.value = ''; show(); } else { forceOpen = false; panel.hidden = true; input.blur(); onPick && onPick(true); } }
     });
     panel.addEventListener('mousedown', function (e) { if (!e.target.closest('select,input,label')) e.preventDefault(); });
+    /* (1.86.19) Escape inside the open panel (its filters, its Any Tab list) closes it and puts you back in the search box */
+    panel.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || panel.hidden) return; e.preventDefault(); e.stopPropagation(); forceOpen = false; panel.hidden = true; quiet = true; input.focus(); quiet = false; });
+    /* (1.86.20) Tab out of the search (to the page, the bar) closes the panel: it stayed open over the page, and its items came up again at the end of the page */
+    document.addEventListener('focusin', function (e) {
+      if (panel.hidden || e.target === input || panel.contains(e.target) || (e.target.closest && e.target.closest('#ix-sbox'))) return;
+      forceOpen = false; panel.hidden = true;
+    });
     panel.addEventListener('change', function (e) { var f = e.target.getAttribute && e.target.getAttribute('data-sf'); if (!f) return; if (f === 'tab') { SF.tab = e.target.value; saveSF(); show(); } });
     panel.addEventListener('click', function (e) {
       var s = e.target.closest('[data-sf]');
@@ -1990,7 +2128,7 @@
   function setupForm() {
     var nm = S.siteName && S.siteName !== 'My Site' ? S.siteName : guessName(S.host || '');
     openDlg('<div class="ix-ico">' + svg(ICON.key) + '</div><h2>Welcome!</h2><div id="ix-setst"></div>' +
-      '<p class="ix-note">One password unlocks editing on every page. You can open this box any time from the key icon.</p>');
+      '<p class="ix-note">One password unlocks editing on every page. Later closes this box. It opens again from the key in the bar, or the gear on Home.</p>');
     var val = function (id) { var e = document.getElementById(id); return e ? e.value : ''; }, wantLock = false;
     stepper($('#ix-setst'), { kind: 'numbers', linear: true, complete: 'Create My Site', skip: function () { closeDlg(); }, skipText: 'Later',
       steps: [
@@ -2176,7 +2314,7 @@
 
 
   /* what shell-admin.js may use (it holds this same S object, so it always sees the current state) */
-  window.__ixShell = { S: S, esc: esc, toast: toast, noteLog: noteLogGet, noteLogSync: noteLogSync, noteLogClear: noteLogClear, noteTile: noteTile, noteKind: noteKind, noteLabel: function (k) { return NOTE_LABEL[k] || 'Done'; }, legacyCopy: legacyCopy, api: api, ICON: ICON, dollar: $, svg: svg, drawBar: drawBar, redraw: function () { lastBar = ''; drawBar(); },
+  window.__ixShell = { S: S, esc: esc, toast: toast, failWhy: failWhy, noteLog: noteLogGet, noteLogSync: noteLogSync, noteLogClear: noteLogClear, noteTile: noteTile, noteKind: noteKind, noteLabel: function (k) { return NOTE_LABEL[k] || 'Done'; }, legacyCopy: legacyCopy, api: api, ICON: ICON, dollar: $, svg: svg, row: hubRow, drawBar: drawBar, redraw: function () { lastBar = ''; drawBar(); },
     remember: remember, applySizes: applySizes, APP: APP, openDlg: openDlg, closeDlg: closeDlg, login: login, ROOT: ROOT, applyFont: applyFont,
     applyColors: applyColors, applyAttrs: applyAttrs, PG_APPS: PG_APPS, CORE: CORE, ASSETS: ASSETS, COLOR_DEFAULT: COLOR_DEFAULT, setTheme: setTheme, pageList: pageList,
     applyFavicon: applyFavicon, SIZE_SPEC: SIZE_SPEC, PAGE_DEF: PAGE_DEF, FONTS: FONTS, UI_TOP: UI_TOP, COLOR_KEYS: COLOR_KEYS, when: when, previewWith: previewWith,
@@ -2684,7 +2822,7 @@
 
   window.HUB = {
     app: APP, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, undo: function (msg, run, ms) { toast(msg, false, false, { label: 'Undo', run: run, ms: ms }); }, theme: themeNow, setTheme: setTheme,
-    isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, fetch: hubFetch, esc: esc, isHex: isHex,
+    isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, fetch: hubFetch, esc: esc, isHex: isHex, failWhy: failWhy,   // (1.86.20) one reason for a failed upload or save, on every page
     bufB64u: bufB64u, b64uBuf: b64uBuf, bookmarksHtml: bookmarksHtml,   // (1.61.0) for the passkey screens of Settings
     api: api,   // (1.60) the core API with the security token, for pages without their own (Tools' presets)
     stepper: stepper,   // (1.69.0) a flow of a few steps (Links import, Files share, the Home tour)
@@ -2702,10 +2840,11 @@
     /* (1.65.1) A page that needs the login (Settings when logged out): a card with the site's logo, a line and the Log In button, on a
        faint dot grid. One copy for every such page, styled by shell.css, so it never falls back to the browser's own grey button. */
     gate: function (host, title, text) {   // built from elements (textContent), so nothing is read as HTML
+      if (S.setup) { title = 'Set Up Your Site'; text = 'This site has no password yet. Set one to start editing.'; }   // (1.86.19) a new site has nothing to log in with
       var el = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
       var wrap = el('div', 'ix-gate'), card = el('div', 'ix-gcard'), img = el('img', 'ix-llogo'), btn = el('button', 'ix-btn pri ix-wide');
       img.alt = ''; img.src = S.logo ? ROOT + S.logo : CORE + 'assets/brand/logo-192.png';
-      btn.type = 'button'; btn.id = 'ix-glg'; var NS = 'http://www.w3.org/2000/svg', ic = document.createElementNS(NS, 'svg'), pa = document.createElementNS(NS, 'path'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true'); pa.setAttribute('d', ICON.key); ic.appendChild(pa); btn.appendChild(ic); btn.appendChild(document.createTextNode(' Log In'));
+      btn.type = 'button'; btn.id = 'ix-glg'; var NS = 'http://www.w3.org/2000/svg', ic = document.createElementNS(NS, 'svg'), pa = document.createElementNS(NS, 'path'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true'); pa.setAttribute('d', ICON.key); ic.appendChild(pa); btn.appendChild(ic); btn.appendChild(document.createTextNode(S.setup ? ' Set Up Your Site' : ' Log In'));
       btn.onclick = function () { login().then(function () { location.reload(); }, function () {}); };
       card.append(img, el('h1', '', title), el('p', '', text), btn); wrap.appendChild(card);
       host.replaceChildren(wrap);
@@ -2713,7 +2852,7 @@
     showKeys: function () { showKeys(); },   // (1.65.1) Settings > General opens the list too
     mountSettings: function (host, hash) { return adminJs().then(function (m) { m.mount(host, hash); }); },   // the Settings page hands its element to the admin part
     tz: function () { return S.tz || 'Asia/Kolkata'; },   // the site's time zone (Settings > General)
-    settingsWindow: function (d) { d.classList.add('ix-sdlg'); sdlgBuild(d); },
+    settingsWindow: function (d, spec) { if (spec) return settingsWindow(d, spec); d.classList.add('ix-sdlg'); sdlgBuild(d); },   // (1.86.5) with spec: drawn from plain data (40-settings-windows.js)
     /* (1.65.0) Numbers roll up to their value when a page opens (about 0.6 s): the first number in each element, in its own format (Indian or
        Western digit groups, decimals, a currency sign or a unit around it). Reduce motion, or a number that is not shown: no animation. */
     countUp: function (els) {
@@ -2734,6 +2873,7 @@
         })(t0);
       });
     },
+    settingsParts: function (parts) { var t = document.createElement('template'); t.innerHTML = settingsParts(parts); return [].slice.call(t.content.childNodes); },   // (1.86.6) the same parts and rows for a page that draws its own window (Files)
     settingsRows: function (body, heads) { sdlgDecorate(body, heads || 'h3,h4'); }   // (1.61.6) cards and tiles for a body a page draws itself (Files Settings)   // (1.61.6) a Settings window made later by a page (Import and Export, Files Settings) gets the same look
   };
 })();

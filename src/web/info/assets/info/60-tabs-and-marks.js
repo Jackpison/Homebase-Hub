@@ -95,12 +95,12 @@ async function saveTabsList(list,say,done){
     if(r.status===429){say("Too many wrong password tries. Wait a few minutes, then try again.");return}
     if(r.status===409){const j=await r.json();mergeTabs(j.data);say("The tabs were changed on another device. The latest tabs are shown now, so please make your change again.");return}
     if(r.status===422){say("This tab can't be put back any more.");return}
-    if(!r.ok)throw 0;
+    if(!r.ok)throw await failErr(r);
     const j=await r.json();
     // Text of removed tabs is gone, so their unsaved drafts go too.
     const keep=new Set(j.data.tabs.map(t=>t.id));
     TABS.filter(t=>!keep.has(t.id)).forEach(t=>t.boxes.forEach(b=>dSet(b,null)));
     mergeTabs(j.data);showNew();setStatus(savedMsg());tabSaid(before,list);if(done)done();
-  }catch(e){say("Couldn't reach the server, so the tabs weren't changed.");renderTabs()}
+  }catch(e){say(whyOr(e,"Couldn't reach the server, so the tabs weren't changed.","The tabs weren't changed."));renderTabs()}
 }
 

@@ -5,7 +5,7 @@ swipe in Tasks (touch), the count-up numbers in Cards, and the Presets screen wi
 1.65.1: the logged-out Settings card, the login window, search results at full width, Keyboard Shortcuts in search and in Settings > General,
 the What's New light, Erase Everything, the hover glow and the edit bar. 1.67.0: the bar's colour tiles, line, search border and tray.
     python3 tests/browser/polish_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8979)"""
-import json, os, re, subprocess, sys
+import json, os, re, subprocess, sys, time
 from urllib.parse import urlparse
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import SEED, Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_set_passphrase, page_errors
@@ -85,10 +85,13 @@ try:
         pg.keyboard.press('Escape')
 
         # ---- count-up (Cards) ----
-        cp = ctx.new_page(); cp.add_init_script("window.__seen = []; new MutationObserver(m => { const b = document.querySelector('#stats .stat b'); if (b) window.__seen.push(b.textContent); }).observe(document, {subtree: true, childList: true, characterData: true})")
-        cp.goto(s.base + '/web/cards/'); wait_js(cp, "document.querySelectorAll('#stats .stat').length === 4", 20000); cp.wait_for_timeout(1200)
+        cp = ctx.new_page(); cp.add_init_script("window.__seen = []; new MutationObserver(m => { const b = document.querySelector('#stats .stat b'); if (b) { if (!window.__t0) window.__t0 = performance.now(); window.__seen.push(b.textContent); } }).observe(document, {subtree: true, childList: true, characterData: true})")
+        # (1.86.17) wait for the roll (600 ms) to end instead of a fixed pause: on a busy computer it was still rolling, or drew few frames
+        cp.goto(s.base + '/web/cards/'); wait_js(cp, "document.querySelectorAll('#stats .stat').length === 4", 20000)
+        wait_js(cp, "window.__t0 && performance.now() - window.__t0 > 800 && window.__seen[window.__seen.length - 1] === document.querySelector('#stats .stat b').textContent", 15000)
         seen = cp.evaluate("window.__seen"); final = cp.evaluate("[...document.querySelectorAll('#stats .stat b')].map(b => b.textContent)")
-        check('P10 Cards: the box numbers roll up when the page opens and end on the real values', len(set(seen)) > 2 and final[0] == seen[-1] and final[2].startswith('₹'), (seen[:6], final))
+        num = lambda t: float(re.sub(r'[^0-9.]', '', t) or 0)
+        check('P10 Cards: the box numbers roll up when the page opens and end on the real values', len(set(seen)) >= 2 and num(seen[0]) < num(final[0]) and final[0] == seen[-1] and final[2].startswith('₹'), (seen[:6], final))
         cp.close()
 
         # ---- swipe in Tasks (touch) ----
@@ -170,13 +173,13 @@ try:
         pg.click('.ix-snav [data-sec=health]'); pg.wait_for_timeout(700)
         hc = pg.evaluate("(() => { const nav = document.querySelector('.ix-snav'), on = nav.querySelector('[aria-current=page]'), hl = nav.querySelector('.ix-shl'); return [on.dataset.sec, Math.round(hl.getBoundingClientRect().top) === Math.round(on.getBoundingClientRect().top), getComputedStyle(nav).getPropertyValue('--hc').trim()]; })()")
         check('P32 choosing another section moves the highlight there and takes its colour', hc == ['health', True, '#f43f5e'], hc)
-        pg.click('.ix-snav [data-sec=security]'); wait_js(pg, "!!document.querySelector('#ix-pane .ix-tile-i')", 15000)
-        lay = pg.evaluate("(() => { const n = document.querySelector('.ix-snav'), t = document.querySelector('#ix-pane .ix-ph h2'); return [getComputedStyle(n).position, Math.abs(n.getBoundingClientRect().top - t.getBoundingClientRect().top) < 12, getComputedStyle(document.querySelector('.ix-snh')).display, getComputedStyle(document.querySelector('#ix-pane .ix-ec-i, #ix-pane .ix-th-i, #ix-pane .ix-tile-i, #ix-pane .ix-hero-i')).backgroundImage.includes('gradient')]; })()")
+        pg.click('.ix-snav [data-sec=security]'); wait_js(pg, "!!document.querySelector('#ix-pane .ix-rc-i')", 15000)
+        lay = pg.evaluate("(() => { const n = document.querySelector('.ix-snav'), t = document.querySelector('#ix-pane .ix-ph h2'); return [getComputedStyle(n).position, Math.abs(n.getBoundingClientRect().top - t.getBoundingClientRect().top) < 12, getComputedStyle(document.querySelector('.ix-snh')).display, getComputedStyle(document.querySelector('#ix-pane .ix-ec-i, #ix-pane .ix-secb .ix-rc-i, #ix-pane .ix-th-i, #ix-pane .ix-tile-i, #ix-pane .ix-hero-i')).backgroundImage.includes('gradient')]; })()")
         check('P37 the menu stays in place while scrolling and starts level with the page title, without a small "Settings" label; the page tiles are solid colour (1.66.1)', lay == ['sticky', True, 'none', True], lay)
 
         # ---- (1.66.0) Telegram Setup, Updates (a step bar that is not clickable) ----
         pg.goto(s.base + '/web/settings/#telegram/setup'); wait_js(pg, "!!document.querySelector('#nt-tok')", 20000)
-        t0 = pg.evaluate("[[...document.querySelectorAll('[data-tg=bot] .ix-srow-t')].map(e => e.firstChild.textContent), document.querySelectorAll('.ix-sbar, .ix-sbnav').length, document.querySelectorAll('[data-tg=bot] .ix-ec .ix-srow .ix-pill').length, document.querySelectorAll('[data-tg=bot] .ix-ec').length]")
+        t0 = pg.evaluate("[[...document.querySelectorAll('[data-tg=bot] .ix-srow-t')].map(e => e.firstChild.textContent), document.querySelectorAll('.ix-sbar, .ix-sbnav').length, document.querySelectorAll('[data-tg=bot] .ix-rc .ix-srow .ix-pill').length, document.querySelectorAll('[data-tg=bot] .ix-rc:has(.ix-srow)').length]")
         check('P34 Telegram Setup is one box with two numbered rows, Create Your Bot and Connect and Test, each with its state, no step bar and no Back / Next (1.78.1)', t0 == [['Create Your Bot', 'Connect and Test'], 0, 2, 1], t0)
         pg.goto(s.base + '/web/settings/#updates'); wait_js(pg, "!!document.querySelector('.ix-sbar.locked')", 20000)
         u0 = pg.evaluate("[document.querySelectorAll('.ix-sbar.locked .ix-sbi').length, document.querySelectorAll('.ix-sbar.locked button').length, document.querySelector('.ix-sbar.locked .ix-sbi.now b').textContent]")
@@ -411,19 +414,19 @@ try:
         # ---- (1.82.5) hover hints: a sentence in the tooltip bubble with a pointer, drawn inside an open dialog; Features turns them off ----
         tpg.evaluate("localStorage.removeItem('ix-hints')"); tpg.reload(); wait_js(tpg, "document.querySelectorAll('.cat').length > 0", 20000)
         tpg.evaluate("document.getElementById('settingsBtn').click()"); tpg.wait_for_selector('#setDlg[open]')
-        until(lambda: tpg.evaluate("!!document.querySelector('.ix-srow[data-hint]')"), 4000)
+        until(lambda: tpg.evaluate("!!document.querySelector(':is(.ix-srow,.ix-rcw)[data-hint]')"), 4000)
         for _try in range(3):   # the dialog moves focus to its first field as it opens, which clears a hint: point again if so
-            tpg.mouse.move(5, 5); tpg.hover('.ix-srow:has(#sVisits) label')
+            tpg.mouse.move(5, 5); tpg.hover(':is(.ix-srow,.ix-rcw):has(#sVisits) label')
             hint = until(lambda: tpg.evaluate("(() => { const t = document.getElementById('ix-ebtip'); return t && t.className.includes('hint') && t.closest('dialog') ? [t.textContent, getComputedStyle(t, '::after').content, t.getBoundingClientRect().width <= 281] : null; })()"), 1500)
             if hint: break
         card_h = tpg.evaluate("(() => { const t = document.getElementById('ix-ebtip'); return t ? [!!t.querySelector('b.hh'), (t.querySelector('.hf') || {}).textContent || '', t.querySelector('.hp') ? t.querySelector('.hp').textContent : ''] : null; })()")
         warn_h = None
         for _try in range(3):
-            tpg.mouse.move(5, 5); tpg.hover('.ix-srow:has(#sWebIcons) label')
+            tpg.mouse.move(5, 5); tpg.hover(':is(.ix-srow,.ix-rcw):has(#sWebIcons) label')
             warn_h = until(lambda: tpg.evaluate("(() => { const t = document.getElementById('ix-ebtip'); return t && t.classList.contains('k-warn') ? [(t.querySelector('.hl') || {}).textContent, (t.querySelector('.hf') || {}).textContent || ''] : null; })()"), 1500)
             if warn_h: break
-        dbg_h = tpg.evaluate("(() => { const t = document.getElementById('ix-ebtip'); const r = document.querySelector('.ix-srow:has(#sVisits)'); return [t ? [t.className, t.parentNode.tagName] : null, r ? r.hasAttribute('data-hint') : 'no row', document.querySelectorAll('[data-hint]').length]; })()")
-        tpg.evaluate("localStorage.setItem('ix-hints', JSON.stringify({off: 1}))"); tpg.mouse.move(5, 5); tpg.hover('.ix-srow:has(#sHost) label')
+        dbg_h = tpg.evaluate("(() => { const t = document.getElementById('ix-ebtip'); const r = document.querySelector(':is(.ix-srow,.ix-rcw):has(#sVisits)'); return [t ? [t.className, t.parentNode.tagName] : null, r ? r.hasAttribute('data-hint') : 'no row', document.querySelectorAll('[data-hint]').length]; })()")
+        tpg.evaluate("localStorage.setItem('ix-hints', JSON.stringify({off: 1}))"); tpg.mouse.move(5, 5); tpg.hover(':is(.ix-srow,.ix-rcw):has(#sHost) label')
         until(lambda: tpg.evaluate('performance.now()') > 0, 500, 100)
         gone_h = until(lambda: tpg.evaluate("!document.getElementById('ix-ebtip')"), 2000)
         tc.close()
@@ -471,7 +474,8 @@ try:
         with mp.context.expect_page(timeout=20000) as np2:
             mp.keyboard.press('Enter')
         until(lambda: np2.value.url not in ('', 'about:blank'), 10000)   # WebKit reports an empty address until the new tab has started loading
-        srch = np2.value.url; np2.value.close()
+        # (1.86.14) on a busy WebKit the address can stay empty longer still: then the new tab's own request to the search engine is the proof
+        srch = np2.value.url if np2.value.url not in ('', 'about:blank') else next((u for u in asked if 'q=homebase' in u), ''); np2.value.close()
         # Most Used Links: the links with visits, never an invented one
         mp.click('#wDock [data-w=most]'); mp.wait_for_selector('#wBody .wlist, #wBody .wmsg', timeout=8000)
         mu = mp.evaluate("document.querySelector('#wBody').textContent.trim().length > 0")
@@ -558,7 +562,7 @@ try:
         check('P71a (1.80.5) a new message puts a dot on the bell at once, and closing the message does not take the dot away', pg.evaluate("!!document.querySelector('#ix-bell b') && !document.querySelector('#ix-bell').classList.contains('ix-quiet')"))
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.getElementById('colorsBtn')", 20000)
         pg.evaluate("document.getElementById('colorsBtn').click()"); wait_js(pg, "document.getElementById('colorDlg').open", 5000)
-        rows = pg.evaluate("[...document.querySelectorAll('#darkColors4 .ix-srow')].map(r => [Math.round(r.getBoundingClientRect().height), getComputedStyle(r).display])")
+        rows = pg.evaluate("[...document.querySelectorAll('#darkColors4 .ix-rcw')].map(r => [Math.round(r.getBoundingClientRect().height), getComputedStyle(r).display])")
         check('P71c (1.80.6) the Colors window lists its category colours in tidy rows (the alert tile style no longer reaches them)', len(rows) == 4 and all(r[0] < 70 and r[1] == 'flex' for r in rows), rows)
         pg.mouse.move(2, 2); pg.hover('#colorDlg .actions .btn:not(.primary):not(.left)')
         sw = until(lambda: pg.evaluate("(() => { const b = document.querySelector('#colorDlg .actions .btn:not(.primary):not(.left)'), m = /matrix\\(1, 0, 0, 1, (-?[0-9.]+), 0\\)/.exec(getComputedStyle(b, '::before').transform); return !!m && +m[1] > -2 && getComputedStyle(b, '::after').content === 'none'; })()"), 8000)
@@ -715,7 +719,7 @@ try:
         c2 = sp.evaluate("[window.__ex.join(','), document.getElementById('tkcp').classList.contains('done'), document.activeElement && document.activeElement.id, (document.getElementById('ix-toast') || {}).textContent || '']")
         check('P75 no clipboard API (plain http): the older copy command copies and says COPIED; when that fails too the key is selected and a note says how to copy (1.72.0)',
               c1 == ['copy', True, 'COPIED'] and c2[0] == 'copy' and not c2[1] and c2[2] == 'tkey' and 'Ctrl+C' in c2[3], (c1, c2))
-        sp.goto(s.base + '/web/settings/#security/two-step-login'); wait_js(sp, "!!document.getElementById('ix-on')", 20000); sp.click('#ix-on')
+        sp.goto(s.base + '/web/settings/#security/two-step-login'); wait_js(sp, "!!document.querySelector('[data-seg=ss] [data-v=app]')", 20000); sp.click('[data-seg=ss] [data-v=app]'); sp.click('#ix-on')   # (1.86.0) from the Second Step choice
         wait_js(sp, "!!document.querySelector('#ix-qr') && !!document.querySelector('.ix-uf-key textarea')", 15000)
         ts = sp.evaluate("(() => { const t = document.querySelector('.ix-uf-key textarea'), c = t.closest('.ix-uf').querySelector('.ix-uf-cp'); return [t.readOnly, /^[A-Z2-7]{16,}$/.test(c.dataset.copy || ''), t.value.replace(/ /g, '') === c.dataset.copy, t.scrollWidth <= t.clientWidth + 1, t.scrollHeight <= t.clientHeight + 2]; })()")
         check('P76 Two-Step Login on a 320 px phone: the key field shows the whole key (spaced) and Copy gives it without spaces (1.72.0)', ts == [True, True, True, True, True], ts)
@@ -723,6 +727,12 @@ try:
         ns = Site(ZIP, 8974, setup=False)
         try:
             np_ = b.new_context(viewport={'width': 1280, 'height': 860}).new_page(); page_errors(np_, errs)
+            # (1.86.19) before the password exists: Home's gear says Set Up Your Site, and Settings offers that instead of a Log In with nothing to log in with
+            np_.goto(ns.base + '/'); wait_js(np_, "!!document.querySelector('[data-ix=corner][data-setup=true]')", 20000)
+            f1 = np_.evaluate("(() => { const b = document.querySelector('[data-ix=corner]'); return [b.textContent.trim(), b.getAttribute('aria-label')]; })()")
+            np_.goto(ns.base + '/web/settings/'); wait_js(np_, "!!document.getElementById('ix-glg')", 20000)
+            f2 = np_.evaluate("[document.querySelector('.ix-gcard h1').textContent, document.getElementById('ix-glg').textContent.trim()]")
+            check('P69a a site with no password yet: Home\'s gear and the Settings page both say Set Up Your Site (1.86.19)', f1 == ['Set Up Your Site', 'Set Up Your Site'] and f2 == ['Set Up Your Site', 'Set Up Your Site'], (f1, f2))
             np_.goto(ns.base + '/web/links/'); wait_js(np_, "!!(window.HUB && HUB.login)", 20000)
             np_.evaluate("() => { HUB.login(); }"); wait_js(np_, "!!document.querySelector('#ix-setst .ix-st-next')", 20000)   # a new site: Log In opens the setup
             code = re.search(r'([A-Z0-9]{4}(?:-[A-Z0-9]{4})+|[A-Z0-9]{8,})', open(ns.dir + '/site-data/core/SETUP-CODE.php').read().split('?>')[-1]).group(1)
@@ -735,6 +745,9 @@ try:
             until(lambda: ns.get('state').get('setup') is False, 15000); np_.wait_for_load_state(); np_.wait_for_timeout(1500)
             landed = 'security/data-protection' if until(lambda: '/web/settings/' in np_.url and np_.evaluate("!!document.querySelector('#ix-encst')"), 20000) else np_.url   # (1.79.0) the box "Lock my private data next" is ticked: Settings opens at the passphrase steps
             due = np_.evaluate("localStorage.getItem('hl-tour-due')")
+            made = ns.php("$s = hub_settings(); echo json_encode([$s['siteMade'], $s['backupLast']]);"); bk = np_.evaluate("(() => { const b = document.querySelector('#ix-bar [data-ix=backup]'); return b ? b.classList.contains('due') : null; })()")
+            made = json.loads(made or '[0, -1]')
+            check('P69b a site made a moment ago is not told a backup is due: it counts from the day the site was made (1.86.19)', made[1] == 0 and abs(made[0] - time.time()) < 120 and bk is False, (made, bk))
             np_.goto(ns.base + '/web/home/'); wait_js(np_, "!!document.querySelector('#hlTour .ix-st-dots')", 15000)
             t1 = np_.evaluate("[document.querySelectorAll('#hlTour .ix-st-dots button').length, !!document.querySelector('.hl-spot')]")
             np_.click('#hlTour .ix-st-skip'); np_.wait_for_timeout(300)

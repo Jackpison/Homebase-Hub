@@ -8,13 +8,19 @@
   * the Settings menu and its groups, every address opening the right section and tab, Appearance with all 143 presets,
     a chosen font surviving a later save, the Security and Telegram cards, and the site search without field checkboxes
     python3 tests/browser/settings_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8970)"""
-import os, sys, glob, re, json
+import os, sys, glob, re, json, time, base64, hmac, hashlib, struct
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import PW, hold, Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, page_errors
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
 BROWSER = browser_name(); ZIP = sys.argv[1]; check = Checks()
+
+def totp(secret, step):
+    key = base64.b32decode(secret + '=' * (-len(secret) % 8), casefold=True)
+    h = hmac.new(key, struct.pack('>Q', step), hashlib.sha1).digest(); o = h[19] & 15
+    return '%06d' % ((struct.unpack('>I', h[o:o + 4])[0] & 0x7FFFFFFF) % 1000000)
+
 try:
     s = Site(ZIP, 8970)
     r = s.post('notify_save', {'token': '123456789:AAEabcdefghijklmnopqrstuvwxyz0123456', 'chat': '424242'})
@@ -39,8 +45,8 @@ try:
         pg = ctx.new_page(); errs = []; page_errors(pg, errs)
         why = browser_login(pg, s.base); check('S3 logged in', not why, why)
 
-        pg.goto(s.base + '/web/settings/#updates'); wait_js(pg, "!!document.querySelector('.ix-card a[href^=\"https://github.com/\"]')", 20000)
-        a = pg.locator('.ix-card a[href^="https://github.com/"]').first
+        pg.goto(s.base + '/web/settings/#updates'); wait_js(pg, "!!document.querySelector('[data-body=gh] a[href^=\"https://github.com/\"]')", 20000)
+        a = pg.locator('[data-body=gh] a[href^="https://github.com/"]').first
         check('S4 Settings > Updates > Update From GitHub links to the project on GitHub (in a new tab, safely)', a.get_attribute('href') == 'https://github.com/Jackpison/Homebase-Hub' and a.get_attribute('target') == '_blank' and 'noopener' in a.get_attribute('rel'), a.get_attribute('href'))
 
         h2x = "(document.querySelector('#ix-pane .ix-ph h2') || {}).textContent"
@@ -64,20 +70,29 @@ try:
         pg.goto(s.base + '/web/settings/#telegram'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-tabbar [role=tab]').length >= 4", 20000)
         ttabs = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-tabbar [role=tab]')].map(e => e.textContent)")
         today = pg.evaluate("(() => { const b = document.getElementById('nt-today'); return b ? b.closest('.ix-tpane').dataset.tab : ''; })()")
-        trow = pg.evaluate("(() => { const c = id => { const e = document.getElementById(id); return e ? e.closest('.ix-ec') : null; }; const h = c('nt-hour'), t = c('nt-today'); return [!!h && h.classList.contains('ix-row1') && !!h.querySelector('#nt-now'), !!t && t.classList.contains('ix-row1')]; })()")
+        trow = pg.evaluate("(() => { const c = id => { const e = document.getElementById(id); return e ? e.closest('.ix-rc-a') : null; }; const h = c('nt-hour'), t = c('nt-today'); return [!!h && !!h.querySelector('#nt-now'), !!t]; })()")   # (1.86.12) rows: the controls sit on the right of the row
         check('S7c (1.79.8) Telegram: Delivery Time (hour and Send Now) and Send Today\'s Tasks are slim rows', trow == [True, True], trow)
         pg.click('#ix-pc .ix-tile[data-go="bk"]'); wait_js(pg, "!!document.querySelector('#ix-tgbk')", 10000)
         check("S7b Telegram's tabs are Status, Setup, Messages and Instant Replies; Send Today's Tasks is in Messages; the Backups card opens Backup & Restore",
               ttabs == ['Status', 'Setup', 'Messages', 'Instant Replies'] and today == 'messages' and pg.evaluate(h2x) == 'Backup & Restore', (ttabs, today, pg.evaluate(h2x)))
-        # Security > Overview: each card keeps its icon inside the card (the phone sheet's tiles once shared the class name and squashed them)
-        pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-tile').length >= 6", 15000)
-        until(lambda: pg.evaluate("""[...document.querySelectorAll('#ix-pc .ix-tile')].filter(t => t.getBoundingClientRect().width > 0).every(t => {
-            const r = t.getBoundingClientRect(), i = t.querySelector('.ix-tile-i').getBoundingClientRect();
-            return i.top >= r.top - 1 && i.bottom <= r.bottom + 1 && r.height >= 90; })"""), 3000)   # the cards settle (fonts, icons); the check below then names any that do not
-        bad = pg.evaluate("""[...document.querySelectorAll('#ix-pc .ix-tile')].filter(t => t.getBoundingClientRect().width > 0).map(t => {
-            const r = t.getBoundingClientRect(), i = t.querySelector('.ix-tile-i').getBoundingClientRect();
-            return i.top >= r.top - 1 && i.bottom <= r.bottom + 1 && r.height >= 90 ? '' : t.textContent.slice(0, 30); }).filter(Boolean)""")
-        check('S19 Security > Overview: every card holds its icon and text (nothing spills out)', not bad, bad)
+        # (1.86.0) Security > Second Step: one choice; the app is set up from it and turned off again with the website password
+        pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('[data-seg=ss] [aria-pressed=true]')", 20000)
+        ss0 = pg.evaluate("document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v")
+        pg.click('[data-seg=ss] [data-v=tg]'); wait_js(pg, "!!document.querySelector('#ix-ssp #ix-ssf')", 5000)   # the bot is set up (S0): one press with the password
+        tg_msg = pg.inner_text('#ix-ssp'); pg.click('#ix-ssx'); wait_js(pg, "document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v === 'off'", 5000)
+        pg.click('[data-seg=ss] [data-v=app]'); pg.click('#ix-on'); wait_js(pg, "!!document.querySelector('#ix-2fa .ix-uf-key .ix-uf-cp')", 10000)
+        sec = pg.evaluate("document.querySelector('#ix-2fa .ix-uf-key .ix-uf-cp').dataset.copy")
+        pg.fill('#ix-tc', totp(sec, int(time.time()) // 30)); pg.click('#ix-en'); wait_js(pg, "!!document.querySelector('#ix-2fa .ix-codes')", 10000)
+        pg.click('#ix-ssdone'); wait_js(pg, "document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v === 'app'", 10000)
+        wait_js(pg, "document.querySelector('[data-sp=login]').textContent.includes('Authenticator') && !!document.querySelector('#ix-ssp #ix-rc')", 8000)   # the panel redraws after the status: wait for both (a slow runner read it in between)
+        on = [pg.evaluate("document.querySelector('[data-sp=login]').textContent"), s.get('state').get('twoStep'), pg.evaluate("!!document.querySelector('#ix-ssp #ix-rc')")]
+        pg.click('[data-seg=ss] [data-v=off]'); pg.fill('#ix-ssw', 'not the password'); pg.click('#ix-ssf button.danger'); until(lambda: pg.evaluate("!!document.querySelector('#ix-toast.on')"), 5000)
+        kept = s.get('state').get('twoStep')
+        wait_js(pg, "document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v === 'app' && !!document.querySelector('#ix-ssp #ix-rc')", 5000); pg.click('[data-seg=ss] [data-v=off]'); pg.fill('#ix-ssw', PW); pg.click('#ix-ssf button.danger')
+        until(lambda: not s.get('state').get('twoStep'), 10000)
+        off = [s.get('state').get('twoStep'), until(lambda: pg.evaluate("document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v === 'off'"), 5000)]
+        check('S19 (1.86.0) Second Step: Telegram Tap asks only for the website password to turn the tap on; Authenticator App is set up from the choice (scan, code, recovery codes) and shows as on; a wrong password keeps it; Off with the password turns it off',
+              ss0 == 'off' and 'turns on the Telegram tap' in tg_msg and on == ['Second Step: Authenticator App', True, True] and kept is True and off == [False, True], (ss0, tg_msg, on, kept, off))
         pg.goto(s.base + '/web/settings/#telegram/overview'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-tile').length >= 4", 15000)
         until(lambda: pg.evaluate("""[...document.querySelectorAll('#ix-pc .ix-tile')].filter(t => t.getBoundingClientRect().width > 0).every(t => {
             const r = t.getBoundingClientRect(), i = t.querySelector('.ix-tile-i').getBoundingClientRect();
@@ -106,24 +121,23 @@ try:
                   ('#telegram/backups', 'Backup & Restore', 'Back Up')]
         bad = [h for h, t, u in places if not at(h, h2 + " === %s && %s === %s" % (json.dumps(t), sel, json.dumps(u)))]
         check('S10 every address opens its section and tab (#system, from 1.48, opens Updates; #pages and #nav open Appearance > Look (1.78.0), #domains Health, #setup General; 1.70.0: #files opens Server Check, #changelog Changelog, #telegram/backups Backup & Restore)', not bad, bad)
-        sp = [(h, u) for h, u in (('#security/login-approval', 'Sign-In'), ('#security/telegram-login-approval', 'Sign-In'), ('#security/passkeys', 'Sign-In'), ('#security/encryption', 'Data Protection'))]
-        bad_s = [h for h, u in sp if not at(h, h2 + " === 'Security' && " + sel + " === " + json.dumps(u))]
-        at('#security', h2 + " === 'Security'")
-        st_tabs = pg.evaluate(tabs); in_signin = pg.evaluate("[...document.querySelectorAll('#ix-pane details.ix-acc[data-tab=sign-in] > summary > span')].map(e => e.textContent).join('|')")
-        check('S10h (1.79.7) Telegram Login Approval is part of Sign-In, not a tab of its own: Security has Overview, Sign-In, Data Protection and Devices, and the old and new addresses open Sign-In', not bad_s and st_tabs == 'Overview|Sign-In|Data Protection|Devices' and 'Telegram Login Approval' in in_signin, (bad_s, st_tabs, in_signin))
+        # (1.86.0) no tabs: the old addresses open Security and scroll to the part that holds them now
+        sp = [(h, part) for h, part in (('#security/login-approval', 'login'), ('#security/telegram-login-approval', 'login'), ('#security/passkeys', 'login'), ('#security/encryption', 'data'), ('#security/data-protection', 'data'), ('#security/trusted-browsers', 'dev'))]
+        bad_s = [h for h, part in sp if not (at(h, h2 + " === 'Security' && !!document.querySelector('#ix-sp-%s')" % part) and until(lambda: pg.evaluate("document.getElementById('ix-sp-%s').getBoundingClientRect().top < innerHeight" % part), 8000))]
+        check('S10h (1.86.0) Security has no tabs, and the old addresses (Sign-In, Telegram Login Approval, Passkeys, Encryption, Trusted Browsers) open it at the part that holds them', not bad_s and not pg.evaluate("!!document.querySelector('#ix-pc .ix-tabbar')"), bad_s)
         odd = [h for h in ('#constructor', '#__proto__', '#hasOwnProperty', '#toString/x') if not at(h, h2 + " === 'General'")]
         check('S10d an address that is a built-in JavaScript name (#constructor, #__proto__ ...) opens General, not a broken page (2026-11)', not odd, odd)
         ok = at('#changelog', tabs + " === \"Update|Changelog\"")
         check("S10b Updates has two tabs, Update and Changelog (1.77.1: Versions and Version Map are one list; the Notes moved to Features)", ok and pg.evaluate("document.querySelectorAll('#ix-pane .ix-subseg').length") == 0, pg.evaluate(sub))
         ok = at('#general', "!!document.querySelector('#ix-name')")
-        gen = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent), document.querySelectorAll('#ix-pane .ix-subt').length]")
+        gen = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-rc-t b')].map(e => e.textContent), document.querySelectorAll('#ix-pane .ix-subt').length]")
         check('S10c General holds Overview (1.80.9, first), Site Name, Site Logo and Time Zone, and no tabs (the Site Address card was removed in 1.80.6): Start Here was removed in 1.78.0', ok and gen == [['Overview', 'Site Name', 'Site Logo', 'Time Zone'], 0] and at('#setup', h2 + " === 'General'"), gen)
         wait_js(pg, "document.querySelectorAll('#ix-gl .ix-hcards > *').length === 4", 8000)   # the tiles fill in after the pane opens
         gl_line = pg.evaluate("(() => { const b = document.querySelector('#ix-gl'); return b ? [getComputedStyle(b.parentElement).borderTopWidth, document.querySelectorAll('#ix-gl .ix-hcards > *').length] : null; })()")
-        lines = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec.ix-auto .ix-ec-b')].map(b => getComputedStyle(b).borderTopWidth)")
+        lines = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-rc-x, #ix-pc .ix-ec.ix-auto .ix-ec-b')].map(b => getComputedStyle(b).borderTopWidth)")   # (1.86.9) General is rows now
         check('S10l (1.84.7, 1.84.8) General > Overview shows its four status tiles, and no Settings card has a line between its title and its content', gl_line is not None and gl_line[0] == '0px' and gl_line[1] == 4 and lines and all(x == '0px' for x in lines), (gl_line, lines))
-        rows = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec')].map(c => [c.querySelector('.ix-ec-t').textContent, c.classList.contains('ix-row1')])")
-        check('S10i (1.79.7) a card with one control is a slim row (Site Name, Site Logo, Time Zone); Overview is a full card', rows == [['Overview', False], ['Site Name', True], ['Site Logo', True], ['Time Zone', True]], rows)
+        rows = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-rc')].map(c => [c.querySelector('.ix-rc-t b').textContent, !!c.querySelector(':scope > .ix-rc-a') && !c.querySelector(':scope > .ix-rc-x')])")
+        check('S10i (1.79.7) a card with one control is a slim row (Site Name, Site Logo, Time Zone); Overview is a full card (1.86.9: rowCard rows, the field at the right)', rows == [['Overview', False], ['Site Name', True], ['Site Logo', True], ['Time Zone', True]], rows)
         tzw = pg.evaluate("(() => { const s = document.querySelector('#ix-tz'); return [s.scrollWidth, s.clientWidth, getComputedStyle(s).fontSize]; })()")
         check('S10j (1.80.6) the Time Zone drop-down shows "India Standard Time, IST (UTC+5:30)" whole, not cut off', tzw[0] <= tzw[1] + 1 and tzw[2] == '14px', tzw)
         tzn = until(lambda: pg.evaluate("document.querySelectorAll('#ix-tz option').length > 300 && [...document.querySelectorAll('#ix-tz option')].some(o => o.value === 'Europe/London')"), 15000)   # the list fills in steps: wait for the last zone too
@@ -133,7 +147,7 @@ try:
         gl = pg.evaluate("[[...document.querySelectorAll('#ix-gl .ix-hc small')].map(e => e.textContent), !!document.querySelector('#ix-gl .ix-sect')]")
         check('S10m (1.80.8) General has the Overview: Last Backup, Last Login, Security and Version, then Needs You', gl[0] == ['Last Backup', 'Last Login', 'Security', 'Version'] and gl[1], gl)
         ok = at('#health', "document.querySelectorAll('#ix-pc .ix-hc').length >= 6")
-        hf = pg.evaluate("[!!document.querySelector('#ix-pc .ix-sect'), (document.querySelector('#ix-pc .ix-sect') || {}).textContent, document.querySelectorAll('#ix-pc .ix-fix').length]")
+        hf = pg.evaluate("[!!document.querySelector('#ix-pc .ix-sect'), (document.querySelector('#ix-pc .ix-sect') || {}).textContent, document.querySelectorAll('#ix-pc .ix-hfix').length]")
         check('S10n (1.80.8) Health starts with Needs a Look: a line for each warning (or one that says all is fine), each with what its button will do', ok and hf[0] and hf[1].startswith('Needs a Look') and hf[2] >= 1, hf)
         os.makedirs(os.path.join(s.dir, 'web', 'links'), exist_ok=True)
         open(os.path.join(s.dir, 'web', 'links', 'error_log'), 'w').write('\n'.join(['[16-Nov-2026 10:0%d:00 UTC] PHP Warning:  Undefined variable $x in /a.php on line 5' % (i % 10) for i in range(12)] + ['[16-Nov-2026 10:30:00 UTC] PHP Notice:  once in /b.php on line 9']) + '\n')
@@ -184,7 +198,7 @@ try:
         gone = until(lambda: pg.evaluate("document.querySelectorAll('#ix-pc .ix-chkrow').length === 1 && document.querySelector('#ix-pc .ix-chkrow b').textContent.startsWith('Activity Cleared')"), 12000)
         check('S10f Logs > Activity > Clear asks for the website password, a wrong one clears nothing, the right one leaves one "Activity Cleared" line (1.79.0)', wrong and gone, (wrong, gone))
         ok = at('#nav', tabs + " === 'Look|Colors|Presets|Glass' && !!document.querySelector('#ix-pc #ix-tabl .ix-pgr') && !!document.querySelector('#ix-pc .ix-navpick')")
-        cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent)")
+        cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-rc-t b')].map(e => e.textContent)")   # (1.86.10) rows, like the rest of Settings
         check('S11 Appearance > Look holds the everyday choices (Theme, Font, Text Sizes), then the bar (Navigation Style with the two bar switches, the Tabs list), then the finer details (Buttons and Controls, Shape Spacing and Motion, Live Preview) (1.84.12)', ok and cards == ['Theme', 'Font', 'Text Sizes', 'Navigation Style', 'Tabs', 'Buttons and Controls', 'Icons', 'Shape, Spacing and Motion', 'Live Preview'] and pg.evaluate("!!document.querySelector('#ix-hb') && !!document.querySelector('#ix-bh')"), (pg.evaluate(tabs), cards))
         def setui(k, v): pg.select_option('#ix-pc select[data-ui=%s]' % k, v)   # (1.84.8) the Look choices are lists
         # (1.83.3) Buttons, Effects and Sliders: five choices each; a choice shows on the page at once, the first choice is the built-in look
@@ -244,7 +258,7 @@ try:
         check('S11w (1.84.15) every Look choice (all twelve) shows Save Settings when changed; a saved Line Bold and Tile iPhone reach Links and are kept after a reload',
               len(keys) == 12 and nosave == [] and onlinks == ['2', '5'] and kept == ['2', '5'], (keys, nosave, onlinks, kept))
         ok = at('#look', "!!document.querySelector('#ix-font')")
-        cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent)")
+        cards = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-rc-t b')].map(e => e.textContent)")   # (1.86.10) rows, like the rest of Settings
         check('S13 Look shows the bar too; the accent and the glass switch are on their own tabs',
               ok and cards == ['Theme', 'Font', 'Text Sizes', 'Navigation Style', 'Tabs', 'Buttons and Controls', 'Icons', 'Shape, Spacing and Motion', 'Live Preview'] and pg.evaluate("!!document.querySelector('#ix-pc .ix-navpick') && !document.querySelector('#ix-glass, #ix-pc .ix-apk, #ix-look')"), cards)
         pg.click('#ix-pc [data-ts="cards"]'); wait_js(pg, "!!document.querySelector('#ix-dlg.open #ix-tzs')", 5000)
@@ -268,7 +282,7 @@ try:
         rel = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-frel [data-rel]')].map(b => b.dataset.rel)")
         pg.click('#ix-pc .ix-frel [data-rel="security/encryption"]')
         wait_js(pg, h2 + " === 'Security'", 8000)
-        check('S14g a feature page lists its related settings and a button opens them (Files: Encryption in Security)', rel == ['security/encryption', 'backup/overview'] and pg.evaluate(h2) == 'Security' and pg.evaluate(sel) == 'Data Protection', (rel, pg.evaluate(h2), pg.evaluate(sel)))
+        check('S14g a feature page lists its related settings and a button opens them (Files: Encryption in Security)', rel == ['security/encryption', 'backup/overview'] and pg.evaluate(h2) == 'Security' and until(lambda: pg.evaluate("document.getElementById('ix-sp-data').getBoundingClientRect().top < innerHeight"), 8000), (rel, pg.evaluate(h2)))   # (1.86.0) at Lock Private Data
         ok = at('#check', "!!document.querySelector('#ix-pc .ix-scbox .ix-checks') && !!document.querySelector('#ix-pc #ix-fnb') && !!document.querySelector('#ix-pc .ix-fls .ix-chgs, #ix-pc .ix-fls .ix-status')")
         check('S14d Health > Server Check ends with Files That Do Not Belong', ok)
         # (1.79.0) Health > Cleanup: earlier versions beyond the newest three can be cleaned with a held button; the page's own data stays
@@ -289,6 +303,19 @@ try:
         s.php("hub_settings_update(function ($x) { $x['off'] = []; return $x; });")
         pg.goto(s.base + '/web/cards/'); back = until(lambda: pg.evaluate("!document.querySelector('#ix-offp') && !!document.querySelector('#list')"), 10000)
         check('S14f Settings > Features switches turn Cards and Telegram off for real, and on again brings them back (1.79.0)', ok and saved and menu_hidden and notice and api_off == 403 and back, (ok, saved, menu_hidden, notice, api_off, back))
+        # (1.86.17) two switches flipped quickly: the first save is held back (a slow server), so without one save at a time the second
+        # reached the server first and the older list won (Telegram came back on); now both stay off, on the server and on screen
+        ok = at('#features', "document.querySelectorAll('[data-off]').length === 5")
+        pg.evaluate("""(() => { const f = window.fetch; let n = 0; window.__offDone = 0; window.fetch = function (u, o) { const off = String(u).includes('features_off');
+            const go = () => f.call(this, u, o).then(r => { if (off) window.__offDone++; return r; });
+            return off && n++ === 0 ? new Promise(r => setTimeout(r, 1500)).then(go) : go(); }; })()""")
+        pg.evaluate("document.querySelector('[data-off=cards]').click()"); pg.evaluate("document.querySelector('[data-off=telegram]').click()")
+        done = until(lambda: pg.evaluate("window.__offDone >= 2"), 15000)
+        both = s.php("echo json_encode(hub_settings()['off']);").strip()
+        screen = until(lambda: pg.evaluate("[document.querySelector('[data-off=cards]').checked, document.querySelector('[data-off=telegram]').checked, document.querySelector('[data-sec=telegram]').hidden]") == [False, False, True], 5000)
+        s.php("hub_settings_update(function ($x) { $x['off'] = []; return $x; });")
+        check('S14h (1.86.17) two Features switches flipped quickly while the server is slow both stay off (one save at a time; the older list never wins)',
+              ok and done and both == '["telegram","cards"]' and screen, (ok, done, both, screen))
         at('#look', "!!document.querySelector('#ix-font')")
         pg.click('#ix-pane .ix-subt [data-grp="themes"]')
         wait_js(pg, "document.querySelectorAll('#ix-pc .ix-preset').length > 0", 10000)

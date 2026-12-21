@@ -12,7 +12,7 @@ portraitMQ.addEventListener?.('change', () => document.querySelectorAll('#bg > i
 /* ---------- animated designs (1.74.0) ----------
    A design is drawn live in the browser (designs/<id>.js, with its small .css, loaded only when it is on screen). Computers only for the heavy
    ones; Reduce Motion keeps to the designs that can stand still; a phone gets a lower pixel ratio. */
-const isPhone = () => matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
+const isPhone = () => matchMedia('(pointer: coarse), (max-width: 699px), (max-height: 699px)').matches;   // (1.86.17) one media query: no layout read while loading
 const designOk = i => i.type !== 'design' || !((i.design.desktop && isPhone()) || (i.design.gpu === 'webgpu' && !(/** @type {any} */ (navigator).gpu)) || (REDUCED && !i.design.still));
 const DESIGNS = {
   files: {},   // id -> the promise of its files

@@ -9,9 +9,9 @@
 <link id="fav" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='2'/%3E%3Cpath d='M2 10h20'/%3E%3C/svg%3E">
 <link id="touch" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='2'/%3E%3Cpath d='M2 10h20'/%3E%3C/svg%3E">
 <title>Cards</title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.85.0">
-<script src="../hub/core/assets/shell.js?v=1.85.0" data-app="cards"></script>
-<link rel="stylesheet" href="assets/cards.css?v=1.85.0">
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.86.22">
+<script src="../hub/core/assets/shell.js?v=1.86.22" data-app="cards"></script>
+<link rel="stylesheet" href="assets/cards.css?v=1.86.22">
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
 <link rel="manifest" href="../hub/core/api.php?action=manifest">
 <meta name="theme-color" content="#1a1a1a">
@@ -140,20 +140,7 @@
   <div class="act"><button type="button" id="oreset" class="left">Default Order</button><button type="button" id="ocancel">Cancel</button><button type="button" class="pri" id="osave">Save Order</button></div>
 </dialog>
 
-<dialog id="tdlg" class="ix-sdlg ix-pset">
-  <h2>Cards Settings</h2>
-  <h3>General</h3>
-  <div class="ix-srow"><label for="ttl">Page Title<small>Shown in the browser tab.</small></label><input id="ttl" maxlength="60"></div>
-  <div class="ix-srow"><label for="sTour">Cards Tour<small>A short look at your cards, filters, holders and Lock.</small></label><button type="button" class="btn" id="sTour" data-hub-tour>Take the Tour</button></div>
-  <h3>Privacy</h3>
-  <div class="ix-srow"><span>Hide From Visitors<small>Visitors must log in to see Cards. This cannot be turned off.</small></span><span class="ix-always" id="tonlyme">Always On</span></div>
-  <h3>Look</h3>
-  <div class="ix-srow"><span>Column Order<small>Which columns the Excel and PDF exports have, and in what order.</small></span><button type="button" id="tcols">Change</button></div>
-  <div class="ix-srow"><span>Text Sizes<small>Make the card titles, boxes and text bigger or smaller.</small></span><button type="button" id="tsizes" data-hub-action="sizes">Change</button></div>
-  <div class="ix-srow"><label for="teditbar">Edit Bar<small>Icons Only shows each name on hover.</small></label>
-    <select id="teditbar" data-ix-editbar><option value="icons">Icons Only</option><option value="text">Icons and Text</option></select></div>
-  <div class="act"><button type="button" id="tcancel">Cancel</button><button type="button" class="pri" id="tsave" data-ix-save>Save Settings</button></div>
-</dialog>
+<dialog id="tdlg" class="ix-sdlg ix-pset"></dialog>
 
 <dialog id="bdlg" class="ix-sdlg">
   <form method="dialog" id="bform">
@@ -165,6 +152,6 @@
   </form>
 </dialog>
 
-<script src="assets/cards.js?v=1.85.0"></script>
+<script src="assets/cards.js?v=1.86.22"></script>
 </body>
 </html>

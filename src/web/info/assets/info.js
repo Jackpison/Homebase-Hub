@@ -30,8 +30,16 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const HF=HUB.fetch;   // the site's fetch: longer timeout and a quiet retry on slow hosts
 const api=body=>HF("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+// (1.86.20) a save the server refused says why (the shell's one message for every page); "Couldn't reach" is only for no answer at all
+const failErr=async r=>{const j=await r.json().catch(()=>({}));return{why:window.HUB&&HUB.failWhy?HUB.failWhy(r.status,j.error):"The server answered "+r.status+"."}};
+const whyOr=(e,msg,tail)=>e&&e.why?e.why+" "+tail:msg;
 let whenFmt=null;   // (1.82.7) one formatter for every box: toLocaleString made a new one each time
 const when=t=>{if(!t)return"";if(!whenFmt)whenFmt=new Intl.DateTimeFormat(undefined,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});return whenFmt.format(new Date(t*1000))};
+/* (1.86.17) the short time on a box: "Today, 8:41 PM", "Yesterday, 9:02 AM", "Dec 18" or "Dec 18, 2025"; the full date is its hint */
+const whenF={};const wf=(k,o)=>whenF[k]||(whenF[k]=new Intl.DateTimeFormat(undefined,o));
+const whenShort=t=>{if(!t)return"";const d=new Date(t*1000),n=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),ago=Math.round((day(n)-day(d))/864e5);
+  if(ago===0||ago===1)return(ago?"Yesterday, ":"Today, ")+wf("t",{hour:"numeric",minute:"2-digit"}).format(d);
+  return d.getFullYear()===n.getFullYear()?wf("dm",{day:"numeric",month:"short"}).format(d):wf("dmy",{day:"numeric",month:"short",year:"numeric"}).format(d)};
 const savedMsg=()=>"Saved to your server"+(locked&&authed?". You're logged in.":".");
 const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,"0")).join("");
 
@@ -194,6 +202,10 @@ function buildBox(b){
   b.el.tin.addEventListener("input",()=>saveDraftSoon(b));
   n.addEventListener("keydown",e=>{
     if(!b.editing)return;
+    // (1.86.20) Escape closes an editor with nothing changed; with changes it says how to keep or drop them (typing is never thrown away by one key)
+    if(e.key==="Escape"&&!e.isComposing){e.preventDefault();e.stopPropagation();
+      if(b.el.ta.value===b.notes&&b.el.tin.value.trim()===b.title)closeEditor(b);
+      else b.el.msg.textContent="Press Save to keep your changes, or Cancel to drop them.";return}
     if(e.key==="Enter"&&e.target===b.el.ta&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing){if(continueList(b))e.preventDefault();return}
     if(!(e.ctrlKey||e.metaKey))return;
     const k=e.key.toLowerCase(),inTa=e.target===b.el.ta;
@@ -272,6 +284,7 @@ function syncDom(){
 // Renders the open tab's boxes right away and the other tabs' boxes when the browser is idle.
 let idleJob=0;
 function renderSoon(){
+  {const fi=$("firstimp");if(fi)fi.hidden=!(authed&&TABS.length>0&&TABS.every(t=>!t.enc&&t.boxes.every(b=>!b.bad&&!b.notes.trim())))}   // (1.86.21) a new site's Info: where notes from another app come in
   const now=TABS.find(t=>t.id===active);if(now)now.boxes.forEach(renderBox);
   const rest=TABS.filter(t=>t!==now).flatMap(t=>t.boxes);
   /** @type {any} */
@@ -288,6 +301,8 @@ $("panels").addEventListener("click",e=>{
   const cc=/** @type {any} */ (e.target).closest(".cbc");
   if(cc){copyText(cc.previousElementSibling.textContent).then(ok=>{cc.textContent=ok?"Copied":"Copy failed";cc.classList.toggle("ok",ok);
     setTimeout(()=>{cc.textContent="Copy";cc.classList.remove("ok")},1500)});return}
+  const an=/** @type {any} */ (e.target).closest("[data-addnote]");
+  if(an){const b=findBox(an.closest(".box").dataset.key);if(b&&!busy.has(b.key)){if(!EDIT)setEdit(true);guard(()=>openEditor(b))}return}
   const ab=/** @type {any} */ (e.target).closest("[data-addbox]");if(ab){addBox(TABS.find(t=>t.id===ab.closest(".boxes").dataset.tab));return}
   const btn=/** @type {any} */ (e.target).closest("[data-r]");if(!btn)return;
   const b=findBox(btn.closest(".box").dataset.key);if(!b)return;
@@ -501,19 +516,20 @@ async function tick(b,ln){
     const r=await api({action:"save",tab:b.tabId,box:b.id,title:enc?(b.ct||await seal(b.title)):b.title,notes:enc?await seal(notes):notes,rev:b.rev});
     if(r.status===409){const j=await r.json();intake(b,j.box,enc);setStatus("This box was changed elsewhere, so the newer version is shown. Check the item off again if needed.")}
     else if(r.status===403){b.notes=prev;dropAuth();setStatus("Log in to check off items.")}
-    else if(!r.ok)throw 0;
+    else if(!r.ok)throw await failErr(r);
     else{const j=await r.json();intake(b,j.box,enc);setStatus(savedMsg())}
-  }catch(e){b.notes=prev;setStatus("Couldn't reach the server, so the change wasn't saved.")}
+  }catch(e){b.notes=prev;setStatus(whyOr(e,"Couldn't reach the server, so the change wasn't saved.","The change wasn't saved."))}
   finally{busy.delete(b.key);keepLocal();renderBox(b)}
 }
 function renderBox(b){
   const e=b.el;if(!e)return;
   e.title.textContent=b.title;
+  {const n=b.title||"Untitled";e.copy.setAttribute("aria-label","Copy "+n);e.edit.setAttribute("aria-label","Edit "+n);e.cfg.setAttribute("aria-label","Box Settings: "+n)}   // (1.86.20) a screen reader hears which box, not "Edit" six times
   e.info.innerHTML=b.bad?'<span class="bad">This box couldn\'t be decrypted. Lock and unlock again, or check the passphrase.</span>'
-    :b.notes.trim()?rich(b.notes):'<span class="empty">Nothing here yet.</span>';
+    :b.notes.trim()?rich(b.notes):'<span class="empty">Nothing here yet.</span>'+(authed?'<button type="button" class="addnote" data-addnote>Add Notes</button>':'');   // (1.86.21) an empty box says how to fill it
   e.info.classList.toggle("can-tick",canTick());
   if(HL&&b.notes.trim())markText(e.info,HL);
-  e.meta.textContent=busy.has(b.key)?"Saving…":b.saved?"Updated "+when(b.saved):"";
+  e.meta.textContent=busy.has(b.key)?"Saving…":whenShort(b.saved);e.meta.title=b.saved?"Updated "+when(b.saved):"";
   drawChips(b);
   const tb=TABS.find(x=>x.id===b.tabId);if(tb){renderOutline(tb);applyOrder(tb)}
 }
@@ -551,13 +567,14 @@ async function fetchData(){
 }
 // Takes server data in: replaces the page if nothing is being edited, otherwise merges it in around open editors.
 function takeData(j){
-  server=true;locked=!!j.locked;authed=!!j.auth;
+  const was=authed;server=true;locked=!!j.locked;authed=!!j.auth;
   const ih=(j.page&&j.page.iconHash)||"";
   if(sig(j)!==sig({tabs:plainTabs(),rev:REV,page:PAGE,timer:TIMER,closed:CLOSED})){
     if(openEdits()&&!j.closed&&!CLOSED){mergeTabs(j);PAGE=normPage(j.page);TIMER=normTimer(j.timer);renderPage();applyColors(PAGE.colors);}
     else applyData(j);
   }
   PAGE.iconHash=ih;keepLocal();renderAuth();
+  if(was!==authed)renderSoon();   // (1.86.21) logged in or out with the same data: the boxes still redraw (Add Notes shows only to you)
   autoUnlock();
 }
 // (1.72.0) the site search finds boxes in locked tabs too, while they are unlocked on this page (read from memory, never stored)
@@ -631,7 +648,8 @@ function openEditor(b,text,title){
 }
 // The floating editing bar steps aside while a box is open, so it never covers Cancel and save.
 const syncBoxEdit=()=>document.body.classList.toggle("boxedit",TABS.some(t=>t.boxes.some(x=>x.editing)));
-function hideEditor(b){const e=b.el;b.editing=false;setTimeout(syncBoxEdit,0);e.form.hidden=true;e.info.hidden=false;e.copy.hidden=false;e.edit.hidden=false;e.cfg.hidden=false}
+function hideEditor(b){const e=b.el,had=e.form.contains(document.activeElement)||document.activeElement===document.body;b.editing=false;setTimeout(syncBoxEdit,0);e.form.hidden=true;e.info.hidden=false;e.copy.hidden=false;e.edit.hidden=false;e.cfg.hidden=false;
+  if(had&&e.edit.isConnected)e.edit.focus({preventScroll:true})}   // (1.86.20) after Save or Cancel you are back on the box's Edit button, not at the top of the page
 function closeEditor(b){clearTimeout(b.dt);hideEditor(b);dSet(b,null)}
 window.addEventListener("beforeunload",ev=>{
   if(busy.size||TABS.some(t=>t.boxes.some(b=>b.editing&&(b.el.ta.value!==b.notes||b.el.tin.value.trim()!==b.title)))){ev.preventDefault();ev.returnValue=""}
@@ -656,13 +674,13 @@ async function save(b,force){
     if(r.status===429){back("Too many wrong password tries. Wait a few minutes, then save again.");setStatus(savedMsg());return}
     if(r.status===409){const j=await r.json();back("");b.theirs=await openTheirs(b,j.box);e.conflict.hidden=false;setStatus("Not saved yet. Choose which version to keep.");return}
     if(r.status===404){back("This tab was removed on another device, so this text can't be saved here. Copy it before you leave the page.");setStatus("Not saved");return}
-    if(!r.ok)throw 0;
+    if(!r.ok)throw await failErr(r);
     const j=await r.json();
     busy.delete(b.key);
     intake(b,j.box,tabOfBox(b).enc);
     dSet(b,null);keepLocal();renderBox(b);setStatus(savedMsg());HUB.toast("Box saved: "+(b.title||"Untitled"));   // (1.80.6) Info names what it did, like the other pages
   }catch(err){
-    back("Couldn't reach the server. Your text is kept in this browser; try Save again.");
+    back(whyOr(err,"Couldn't reach the server. Your text is kept in this browser; try Save again.","Your text is kept in this browser; try Save again."));
     setStatus("Not saved to the server.");
   }finally{busy.delete(b.key)}
 }
@@ -790,13 +808,13 @@ async function saveTabsList(list,say,done){
     if(r.status===429){say("Too many wrong password tries. Wait a few minutes, then try again.");return}
     if(r.status===409){const j=await r.json();mergeTabs(j.data);say("The tabs were changed on another device. The latest tabs are shown now, so please make your change again.");return}
     if(r.status===422){say("This tab can't be put back any more.");return}
-    if(!r.ok)throw 0;
+    if(!r.ok)throw await failErr(r);
     const j=await r.json();
     // Text of removed tabs is gone, so their unsaved drafts go too.
     const keep=new Set(j.data.tabs.map(t=>t.id));
     TABS.filter(t=>!keep.has(t.id)).forEach(t=>t.boxes.forEach(b=>dSet(b,null)));
     mergeTabs(j.data);showNew();setStatus(savedMsg());tabSaid(before,list);if(done)done();
-  }catch(e){say("Couldn't reach the server, so the tabs weren't changed.");renderTabs()}
+  }catch(e){say(whyOr(e,"Couldn't reach the server, so the tabs weren't changed.","The tabs weren't changed."));renderTabs()}
 }
 
 /* ---------- Boxes: add, resize, move and delete ---------- */
@@ -815,11 +833,11 @@ async function saveBoxList(t,list,say,done){
     if(r.status===403){dropAuth();setStatus(savedMsg());renderTabs();guard(()=>saveBoxList(t,list,say,done));return}
     if(r.status===409){const j=await r.json();if(j.data)mergeTabs(j.data);say("This tab was changed on another device. The latest version is shown now, so please make your change again.");return}
     if(r.status===422){say("This box can't be put back here any more.");return}
-    if(!r.ok)throw 0;
+    if(!r.ok)throw await failErr(r);
     const j=await r.json(),keep=new Set(j.data.tabs.flatMap(x=>x.boxes.map(b=>x.id+"-"+b.id)));
     t.boxes.forEach(b=>{if(!keep.has(b.key))dSet(b,null)});   // the text of a removed box is gone, so its unsaved draft goes too
     mergeTabs(j.data);setStatus(savedMsg());boxSaid(t,before,list);if(done)done(before);
-  }catch(e){say("Couldn't reach the server, so nothing was changed.")}
+  }catch(e){say(whyOr(e,"Couldn't reach the server, so nothing was changed.","Nothing was changed."))}
 }
 function addBox(t){
   if(!t||t.boxes.length>=MAXBOX)return;
@@ -975,9 +993,9 @@ async function convertTab(t,encrypt,say){
       const r=await api({action:"save",tab:t.id,box:b.id,title,notes,rev:b.rev});
       if(r.status===409){say("This tab was changed on another device. Close this dialog and try again.");return false}
       if(r.status===403){dropAuth();say("Log in again, then try again.");return false}
-      if(!r.ok)throw 0;
+      if(!r.ok)throw await failErr(r);
       intake(b,(await r.json()).box,encrypt);
-    }catch(err){say("Couldn't reach the server. The tab wasn't changed.");return false}
+    }catch(err){say(whyOr(err,"Couldn't reach the server. The tab wasn't changed.","The tab wasn't changed."));return false}
   }
   return true;
 }
@@ -1099,10 +1117,10 @@ async function saveColors(){
     const r=await api({action:"save_colors",colors});
     if(r.status===403){dropAuth();setStatus(savedMsg());guard(saveColors);return}
     if(r.status===429){$("kmsg").textContent="Too many wrong password tries. Wait a few minutes, then try again.";return}
-    if(!r.ok)throw 0;
+    if(!r.ok)throw await failErr(r);
     const j=await r.json();PAGE.colors=normColors(j.page.colors);keepLocal();
     kSaved=true;applyColors(PAGE.colors);kdlg.close();setStatus(savedMsg());
-  }catch(e){$("kmsg").textContent="Couldn't reach the server, so the colors weren't saved."}
+  }catch(e){$("kmsg").textContent=whyOr(e,"Couldn't reach the server, so the colors weren't saved.","The colors weren't saved.")}
   finally{$("ksave").disabled=false}
 }
 $("kform").addEventListener("submit",e=>{e.preventDefault();saveColors()});
@@ -1198,7 +1216,11 @@ function renderPage(){
   $("favIcon").href=DEFAULT_ICON;$("touchIcon").href=DEFAULT_ICON;   // the shell puts the site logo here when one is set
 }
 
-/* Settings: site title, icon, privacy and password */
+/* Settings: site title, icon, privacy and password. (1.86.6) The window is drawn by the shared builder from this description. */
+HUB.settingsWindow("setdlg",{title:"Info Settings",form:{id:"setform"},foot:{cancel:"setcancel",save:"setsave"},after:'<p id="setmsg"></p>',parts:[
+  {name:"General",rows:[{std:"title",id:"gin",ph:"Information"},{std:"tour",id:"sTour",page:"Info",desc:"A short look at boxes, search, pins and Edit."}]},
+  {name:"Privacy",rows:[{std:"hide",id:"spriv"},'<p class="hint" id="sprivnote"></p>']},
+  {name:"Look",rows:[{std:"sizes",id:"setsizes",desc:"Make the tabs, box titles and text bigger or smaller."},{std:"editbar",id:"seditbar"}]}]});
 const setdlg=$("setdlg");
 function openSettings(){
   $("gin").value=PAGE.title;
@@ -1228,9 +1250,9 @@ async function saveSettings(){
     if(r.status===403){dropAuth();back("");setStatus(savedMsg());guard(saveSettings);return}
     if(r.status===429){back("Too many wrong password tries. Wait a few minutes, then try again.");setStatus("Not saved");return}
     if(r.status===400){back("That icon couldn't be saved. Try a different image.");setStatus("Not saved");return}
-    if(!r.ok)throw 0;
+    if(!r.ok)throw await failErr(r);
     const j=await r.json();PAGE=normPage(j.page);PAGE.iconHash="";keepLocal();renderPage();setStatus(savedMsg());said();
-  }catch(e){back("Couldn't reach the server, so nothing was changed.");setStatus("Not saved to the server.")}
+  }catch(e){back(whyOr(e,"Couldn't reach the server, so nothing was changed.","Nothing was changed."));setStatus("Not saved to the server.")}
   finally{$("setsave").disabled=false}
 }
 $("setform").addEventListener("submit",e=>{e.preventDefault();saveSettings()});

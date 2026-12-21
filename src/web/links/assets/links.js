@@ -389,7 +389,7 @@ async function api(action, body) {
   };
   const r = await HF(`${API}?action=${action}&t=${Date.now()}`, { credentials: 'same-origin', ...opt });
   let j = {}; try { j = await r.json(); } catch {}
-  if (!r.ok) { const e = /** @type {any} */ (new Error(j.error || `Request failed (${r.status})`)); e.status = r.status; e.data = j; throw e; }
+  if (!r.ok) { const e = /** @type {any} */ (new Error(window.HUB && HUB.failWhy ? HUB.failWhy(r.status, j.error) : j.error || `Request failed (${r.status})`)); e.status = r.status; e.data = j; throw e; }
   return j;
 }
 function pickTab() {
@@ -644,7 +644,7 @@ function openImport() {
   if (!S.auth) return toast('Log in to import bookmarks.', true);
   importer ||= new Promise((ok, no) => {
     const s = document.createElement('script');
-    s.src = 'assets/links-import.js?v=1.85.0';
+    s.src = 'assets/links-import.js?v=1.86.22';
     s.onload = () => window.LinksImport ? ok(window.LinksImport) : no(new Error('The importer did not start.'));
     s.onerror = () => no(new Error('Could not load the importer. Check your connection and try again.'));
     document.head.append(s);
@@ -870,7 +870,32 @@ function mostUsed() {
   return h('div', { class: 'most' }, h('span', { class: 'ml' }, 'Most Used'), top.map(l => h('a', { href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: l.url, 'data-u': l.url },
     linkIcon(l, false), h('span', { class: 't' }, l.title), visitBadge(l.url))));
 }
+/* (1.86.20) A redraw replaces the buttons, so the one you were on (Add link, after its window closed) was gone and the focus fell to the page.
+   It is found again in the new drawing: the same category, the same kind of control, the same name. */
+function focusKey() {
+  const a = /** @type {HTMLElement|null} */ (document.activeElement), g = $('#grid');
+  if (!a || a === document.body || !g || !g.contains(a)) return null;
+  const sec = /** @type {HTMLElement|null} */ (a.closest('section.cat'));
+  return { cat: sec ? sec.dataset.id : '', tag: a.tagName, name: (a.getAttribute('aria-label') || a.textContent || '').trim() };
+}
+function focusBack(k) {
+  if (!k || (document.activeElement && document.activeElement !== document.body)) return;
+  const root = k.cat ? document.querySelector(`#grid section.cat[data-id="${CSS.escape(k.cat)}"]`) : $('#grid');
+  if (!root) return;
+  const same = [...root.querySelectorAll(k.tag)].find(e => (e.getAttribute('aria-label') || e.textContent || '').trim() === k.name);
+  const el = /** @type {HTMLElement|null} */ (same || root.querySelector('.cat-add .btn'));
+  if (el) el.focus({ preventScroll: true });
+}
+// (1.86.20) Every Links window puts you back where you opened it from when it closes (by Enter, Save or Escape), even after a redraw
+let gridKey = null;
+document.addEventListener('focusin', e => { const g = $('#grid'); if (g && g.contains(/** @type {Node} */ (e.target))) gridKey = focusKey(); });
+document.addEventListener('close', e => { if (/** @type {HTMLElement} */ (e.target).tagName === 'DIALOG') setTimeout(() => focusBack(gridKey), 0); }, true);
 function render() {
+  const keep = focusKey();
+  draw();
+  focusBack(keep);
+}
+function draw() {
   if (drag && drag.started && !drag.allowRender) return; // redraw after the drop instead
   hideTip();
   renderTabs();
@@ -917,7 +942,7 @@ function render() {
     }
   }
   if (later.length) fillLater(later, job, multi);
-  if (n === COLS) cols.forEach((col, i) => col.append(h('button', { class: 'col-add', type: 'button', onclick: () => addCategory(i) }, 'Add category')));
+  if (n === COLS) cols.forEach((col, i) => col.append(h('button', { class: 'col-add', type: 'button', 'aria-label': 'Add category to column ' + (i + 1), onclick: () => addCategory(i) }, 'Add category')));   // (1.86.20) which column, for a screen reader
   else cols[0].append(h('button', { class: 'col-add', type: 'button', onclick: () => addCategory(null) }, 'Add category'));
   board.append(...cols);
 
@@ -925,7 +950,9 @@ function render() {
   if (!q && !cur.categories.length) grid.append(h('div', { class: 'nores first' },
     h('b', {}, S.editing ? 'This tab has no categories yet' : 'This tab is empty'),
     h('span', {}, S.editing ? 'Add one to any column below.' : 'Add a category, then your first links.'),
-    S.auth && !S.editing ? h('button', { class: 'btn primary', type: 'button', onclick: () => { const t = /** @type {HTMLElement} */ (document.querySelector('[data-hub=toggle]')); if (t) t.click(); } }, 'Add Your First Links') : null));
+    S.auth && !S.editing ? h('div', { class: 'firstbtns' },
+      h('button', { class: 'btn primary', type: 'button', onclick: () => { const t = /** @type {HTMLElement} */ (document.querySelector('[data-hub=toggle]')); if (t) t.click(); } }, 'Add Your First Links'),
+      h('button', { class: 'btn', type: 'button', onclick: () => { const t = document.getElementById('importBmBtn'); if (t) t.click(); } }, 'Import From Your Browser')) : null));   // (1.86.21) or bring the browser's bookmarks in
   const most = !q && !cur.encrypted ? mostUsed() : null; if (most) grid.append(most);
   grid.append(board);
 }
@@ -1243,6 +1270,20 @@ $('#linkSave').onclick = e => {
 };
 
 /* ---------- settings + colors (each dialog edits a draft, previews live, reverts on cancel) ---------- */
+// (1.86.6) Links Settings is drawn by the shared builder from this description
+HUB.settingsWindow('setDlg', { title: 'Links Settings', form: { method: 'dialog' }, foot: { cancel: 'setCancel', save: 'setSave', btn: 'btn', pri: 'primary' }, parts: [
+  { name: 'General', rows: [{ std: 'title', id: 'sTitle', ph: 'Bookmarks' }, { std: 'tour', id: 'sTour', page: 'Links', desc: 'A short look at tabs, search, Edit and Settings.' }] },
+  { name: 'Privacy', rows: [{ std: 'hide', id: 'sPrivate' }, { title: 'Icons from Google', desc: 'Asks Google for missing icons. Google sees which sites you use.', id: 'sWebIcons', sw: 1 }] },
+  { name: 'Look', rows: [
+    { title: 'Show Visit Counts', desc: 'Shows how often each link was opened. Only you see it.', id: 'sVisits', sw: 1 },
+    { title: 'Page Style', desc: 'Classic is the old look. Refined adds heading bars and count pills. Panels puts each category in its own card.', id: 'sStyle', opts: [['classic', 'Classic'], ['refined', 'Refined'], ['panels', 'Panels']] },
+    { title: 'Show Site Address On Hover', desc: 'Shows the address beside a link when you point at it.', id: 'sHost', sw: 1 },
+    { title: 'Show Most Used', desc: 'Shows the links you open most above the page, once two different links have been opened. It works even when the numbers are hidden.', id: 'sMost', sw: 1 },
+    { title: 'Text Sizes', desc: 'Make the tabs, headings and links bigger or smaller.', ctl: '<button type="button" id="sTextBtn">Change</button>' },
+    { std: 'editbar', id: 'sEditBar' }] }],
+  after: '<div class="split" data-hub="hide"><button class="btn" type="button" id="versionsBtn">Restore Earlier Version</button></div>'
+    + '<div class="split" style="display:none"><button class="btn" type="button" id="exportBtn">Export Backup</button><button class="btn" type="button" id="importBtn">Import Backup</button>'
+    + '<input type="file" id="importFile" accept=".json,application/json" hidden></div><p class="err" id="setErr" style="margin-top:14px"></p>' });
 let draft = null, draftSaved = false;
 const openDraft = () => { draft = JSON.parse(JSON.stringify(S.data.settings || {})); draftSaved = false; };
 // (1.64.9) Saving Settings, Colors or Text Sizes redraws every link only when a setting changes what is drawn (icons from Google, visit counts,
@@ -1378,7 +1419,7 @@ $('#exportBtn').onclick = async e => {
   const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Preparing…';
   try {
     const r = await fetch(`${API}?action=backup&t=${Date.now()}`, { credentials: 'same-origin' });
-    if (!r.ok) { let j = {}; try { j = await r.json(); } catch {} throw new Error(j.error || `Backup failed (${r.status})`); }
+    if (!r.ok) { let j = {}; try { j = await r.json(); } catch {} throw new Error(window.HUB && HUB.failWhy ? HUB.failWhy(r.status, j.error, 'Backup failed.') : j.error || `Backup failed (${r.status})`); }
     const blob = await r.blob();
     const a = h('a', { href: URL.createObjectURL(blob), download: `bookmarks-backup-${new Date().toISOString().slice(0, 10)}.json` });
     document.body.append(a); a.click(); a.remove();

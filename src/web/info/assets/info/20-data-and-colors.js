@@ -57,6 +57,10 @@ function buildBox(b){
   b.el.tin.addEventListener("input",()=>saveDraftSoon(b));
   n.addEventListener("keydown",e=>{
     if(!b.editing)return;
+    // (1.86.20) Escape closes an editor with nothing changed; with changes it says how to keep or drop them (typing is never thrown away by one key)
+    if(e.key==="Escape"&&!e.isComposing){e.preventDefault();e.stopPropagation();
+      if(b.el.ta.value===b.notes&&b.el.tin.value.trim()===b.title)closeEditor(b);
+      else b.el.msg.textContent="Press Save to keep your changes, or Cancel to drop them.";return}
     if(e.key==="Enter"&&e.target===b.el.ta&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing){if(continueList(b))e.preventDefault();return}
     if(!(e.ctrlKey||e.metaKey))return;
     const k=e.key.toLowerCase(),inTa=e.target===b.el.ta;
@@ -135,6 +139,7 @@ function syncDom(){
 // Renders the open tab's boxes right away and the other tabs' boxes when the browser is idle.
 let idleJob=0;
 function renderSoon(){
+  {const fi=$("firstimp");if(fi)fi.hidden=!(authed&&TABS.length>0&&TABS.every(t=>!t.enc&&t.boxes.every(b=>!b.bad&&!b.notes.trim())))}   // (1.86.21) a new site's Info: where notes from another app come in
   const now=TABS.find(t=>t.id===active);if(now)now.boxes.forEach(renderBox);
   const rest=TABS.filter(t=>t!==now).flatMap(t=>t.boxes);
   /** @type {any} */
@@ -151,6 +156,8 @@ $("panels").addEventListener("click",e=>{
   const cc=/** @type {any} */ (e.target).closest(".cbc");
   if(cc){copyText(cc.previousElementSibling.textContent).then(ok=>{cc.textContent=ok?"Copied":"Copy failed";cc.classList.toggle("ok",ok);
     setTimeout(()=>{cc.textContent="Copy";cc.classList.remove("ok")},1500)});return}
+  const an=/** @type {any} */ (e.target).closest("[data-addnote]");
+  if(an){const b=findBox(an.closest(".box").dataset.key);if(b&&!busy.has(b.key)){if(!EDIT)setEdit(true);guard(()=>openEditor(b))}return}
   const ab=/** @type {any} */ (e.target).closest("[data-addbox]");if(ab){addBox(TABS.find(t=>t.id===ab.closest(".boxes").dataset.tab));return}
   const btn=/** @type {any} */ (e.target).closest("[data-r]");if(!btn)return;
   const b=findBox(btn.closest(".box").dataset.key);if(!b)return;

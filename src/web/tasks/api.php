@@ -65,7 +65,7 @@ if (($b['action'] ?? '') === 'quick_add') {
 }
 if (($b['action'] ?? '') === 'cal_set') {
     $c = tasks_cal_set(array_key_exists('on', $b) ? !empty($b['on']) : null, !empty($b['renew']));
-    if ($c === null) hub_json(500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']);
+    if ($c === null) hub_json(500, ['ok' => false, 'error' => hub_cant_write(hub_dir('tasks'))]);
     hub_json(200, cal_view($c));
 }
 // (1.72.0) calendars you follow
@@ -86,7 +86,7 @@ if (in_array($b['action'] ?? '', ['sub_add', 'sub_del', 'sub_refresh'], true)) {
     } else {
         foreach ($list as $i => $c) if (empty($b['id']) || $c['id'] === (string)$b['id']) $list[$i] = tasks_sub_fetch($c, $tz);
     }
-    if (!tasks_subs_save($list)) hub_json(500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']);
+    if (!tasks_subs_save($list)) hub_json(500, ['ok' => false, 'error' => hub_cant_write(hub_dir('tasks'))]);
     hub_json(200, subs_out());
 }
 if (($b['action'] ?? '') === 'done') {
@@ -95,13 +95,13 @@ if (($b['action'] ?? '') === 'done') {
     $ok = tasks_modify(function (&$data) use ($id, $due, &$res) { $res = tasks_complete($data, $id, $due, 'paid'); return $res !== '' && $res !== 'already'; });
     if ($res === '') hub_json(404, ['ok' => false, 'error' => 'That task no longer exists.']);
     if ($res === 'already') hub_json(409, ['ok' => false, 'error' => 'That task was already handled.']);
-    if (!$ok) hub_json(500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']);
+    if (!$ok) hub_json(500, ['ok' => false, 'error' => hub_cant_write(hub_dir('tasks'))]);
     hub_json(200, ['ok' => true, 'result' => $res]);
 }
 if (($b['action'] ?? '') !== 'save' || !is_array($b['tasks'] ?? null)) hub_json(400, ['ok' => false, 'error' => 'Unknown action.']);
 
 $lk = @fopen(hub_dir('tasks') . '/tasks.lock', 'c');
-if (!$lk) hub_json(500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']);
+if (!$lk) hub_json(500, ['ok' => false, 'error' => hub_cant_write(hub_dir('tasks'))]);
 flock($lk, LOCK_EX);
 $src = hub_jpath(tasks_file());
 if (is_file($src) && hub_jread(tasks_file()) === null) {   // never save an empty list over a file that couldn't be read
@@ -116,5 +116,5 @@ $fewer = count($new['tasks']) < count($cur['tasks']);
 tasks_snapshot($fewer);   // deleting something always keeps an earlier version first
 $ok = hub_jput(tasks_file(), json_encode($new, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
 flock($lk, LOCK_UN); fclose($lk);
-if (!$ok) hub_json(500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']);
+if (!$ok) hub_json(500, ['ok' => false, 'error' => hub_cant_write(hub_dir('tasks'))]);
 hub_json(200, ['ok' => true, 'rev' => $new['rev'], 'tasks' => $new['tasks'], 'log' => $new['log']]);

@@ -10,9 +10,12 @@ $apis = ['cards', 'info', 'links', 'tasks'];
 t('the pages answer through the core\'s one JSON helper (hub_json), with no out() copy of their own',
   !array_filter($apis, function ($a) use ($read) { return strpos($read("$a/api.php"), 'function out(') !== false; })
   && strpos($read('home/api.php'), 'function out(array $d, int $code = 200): never { hub_json($code, $d); }') !== false);
-t('one settings-row style (.ix-srow in shell.css), no page copy of it',
-  strpos($read('hub/core/assets/shell.css'), '.ix-srow{') !== false
+t('one settings-row style (.ix-srow in shell.css, with the compact row ix-rcw since 1.86.14), no page copy of it',
+  strpos($read('hub/core/assets/shell.css'), '.ix-srow,.ix-rcw{') !== false
   && !array_filter(['links/assets/links.css', 'info/assets/info.css', 'cards/assets/cards.css'], function ($f) use ($read) { return strpos($read($f), '.srow{') !== false; }));
+t('one settings row (1.86.14): the shell draws it (hubRow) and Settings takes it (rowCard = K.row), with no row builder of its own',
+  substr_count($read('hub/core/assets/shell.js'), 'function hubRow(') === 1 && strpos($read('hub/core/assets/shell-admin.js'), 'var rowCard = K.row;') !== false
+  && strpos($read('hub/core/assets/shell-admin.js'), 'function rowCard') === false);
 t('one message box: Home and Links use the shared one (no #toast of their own)',
   strpos($read('home/index.php'), 'id="toast"') === false && strpos($read('links/index.html'), 'id="toast"') === false
   && strpos($read('home/assets/app.js'), 'HUB.toast(msg, err)') !== false && strpos($read('links/assets/links.js'), 'HUB.toast(msg, bad, sticky)') !== false);

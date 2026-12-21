@@ -6,14 +6,14 @@
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Bookmarks</title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.85.0">
-<link rel="stylesheet" href="../hub/core/assets/tabs.css?v=1.85.0">
-<script src="assets/links-early.js?v=1.85.0"></script>
-<script src="../hub/core/assets/shell.js?v=1.85.0" data-app="links"></script>
-<script src="../hub/core/assets/tabs.js?v=1.85.0"></script>
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.86.22">
+<link rel="stylesheet" href="../hub/core/assets/tabs.css?v=1.86.22">
+<script src="assets/links-early.js?v=1.86.22"></script>
+<script src="../hub/core/assets/shell.js?v=1.86.22" data-app="links"></script>
+<script src="../hub/core/assets/tabs.js?v=1.86.22"></script>
 <link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🔖%3C/text%3E%3C/svg%3E">
-<script src="assets/links-boot.js?v=1.85.0"></script>
-<link rel="stylesheet" href="assets/links.css?v=1.85.0">
+<script src="assets/links-boot.js?v=1.86.22"></script>
+<link rel="stylesheet" href="assets/links.css?v=1.86.22">
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
 <link rel="manifest" href="../hub/core/api.php?action=manifest">
 <meta name="theme-color" content="#1a1a1a">
@@ -79,39 +79,7 @@
   <div class="actions"><button class="btn primary" id="nameSave">Save</button><button class="btn" value="cancel" formnovalidate>Cancel</button></div>
 </form></dialog>
 
-<dialog id="setDlg" class="ix-sdlg ix-pset"><form method="dialog">
-  <h3>Links Settings</h3>
-  <h4>General</h4>
-  <div class="ix-srow"><label for="sTitle">Page Title<small>Shown in the browser tab.</small></label><input id="sTitle" maxlength="60" placeholder="Bookmarks"></div>
-  <div class="ix-srow"><label for="sTour">Links Tour<small>A short look at tabs, search, Edit and Settings.</small></label><button type="button" class="btn" id="sTour" data-hub-tour>Take the Tour</button></div>
-
-  <h4>Privacy</h4>
-  <div class="ix-srow"><label for="sPrivate">Hide From Visitors<small>Visitors must log in first. They see nothing of this page.</small></label><input type="checkbox" class="ix-sw" id="sPrivate"></div>
-  <div class="ix-srow"><label for="sWebIcons">Icons from Google<small>Asks Google for missing icons. Google sees which sites you use.</small></label><input type="checkbox" class="ix-sw" id="sWebIcons"></div>
-
-
-  <h4>Look</h4>
-  <div class="ix-srow"><label for="sVisits">Show Visit Counts<small>Shows how often each link was opened. Only you see it.</small></label><input type="checkbox" class="ix-sw" id="sVisits"></div>
-  <div class="ix-srow"><label for="sStyle">Page Style<small>Classic is the old look. Refined adds heading bars and count pills. Panels puts each category in its own card.</small></label>
-    <select id="sStyle"><option value="classic">Classic</option><option value="refined">Refined</option><option value="panels">Panels</option></select></div>
-  <div class="ix-srow"><label for="sHost">Show Site Address On Hover<small>Shows the address beside a link when you point at it.</small></label><input type="checkbox" class="ix-sw" id="sHost"></div>
-  <div class="ix-srow"><label for="sMost">Show Most Used<small>Shows the links you open most above the page, once two different links have been opened. It works even when the numbers are hidden.</small></label><input type="checkbox" class="ix-sw" id="sMost"></div>
-  <div class="ix-srow"><span>Text Sizes<small>Make the tabs, headings and links bigger or smaller.</small></span><button type="button" id="sTextBtn">Change</button></div>
-  <div class="ix-srow"><label for="sEditBar">Edit Bar<small>Icons Only shows each name on hover.</small></label>
-    <select id="sEditBar" data-ix-editbar><option value="icons">Icons Only</option><option value="text">Icons and Text</option></select></div>
-
-  <div class="split" data-hub="hide">
-    <button class="btn" type="button" id="versionsBtn">Restore Earlier Version</button>
-  </div>
-  <div class="split" style="display:none">
-    <button class="btn" type="button" id="exportBtn">Export Backup</button>
-    <button class="btn" type="button" id="importBtn">Import Backup</button>
-    <input type="file" id="importFile" accept=".json,application/json" hidden>
-  </div>
-
-  <p class="err" id="setErr" style="margin-top:14px"></p>
-  <div class="actions"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" id="setSave" data-ix-save>Save Settings</button></div>
-</form></dialog>
+<dialog id="setDlg" class="ix-sdlg ix-pset"></dialog>
 
 <dialog id="colorDlg" class="ix-sdlg"><form method="dialog">
   <h3>Colors</h3>
@@ -173,6 +141,6 @@
 </form></dialog>
 
 
-<script src="assets/links.js?v=1.85.0"></script>
+<script src="assets/links.js?v=1.86.22"></script>
 </body>
 </html>

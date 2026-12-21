@@ -14,11 +14,11 @@ async function saveBoxList(t,list,say,done){
     if(r.status===403){dropAuth();setStatus(savedMsg());renderTabs();guard(()=>saveBoxList(t,list,say,done));return}
     if(r.status===409){const j=await r.json();if(j.data)mergeTabs(j.data);say("This tab was changed on another device. The latest version is shown now, so please make your change again.");return}
     if(r.status===422){say("This box can't be put back here any more.");return}
-    if(!r.ok)throw 0;
+    if(!r.ok)throw await failErr(r);
     const j=await r.json(),keep=new Set(j.data.tabs.flatMap(x=>x.boxes.map(b=>x.id+"-"+b.id)));
     t.boxes.forEach(b=>{if(!keep.has(b.key))dSet(b,null)});   // the text of a removed box is gone, so its unsaved draft goes too
     mergeTabs(j.data);setStatus(savedMsg());boxSaid(t,before,list);if(done)done(before);
-  }catch(e){say("Couldn't reach the server, so nothing was changed.")}
+  }catch(e){say(whyOr(e,"Couldn't reach the server, so nothing was changed.","Nothing was changed."))}
 }
 function addBox(t){
   if(!t||t.boxes.length>=MAXBOX)return;

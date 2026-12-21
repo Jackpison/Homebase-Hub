@@ -192,7 +192,7 @@ function health_report(): array {
         'limits' => ['memory' => ini_get('memory_limit'), 'upload' => ini_get('upload_max_filesize'), 'post' => ini_get('post_max_size'), 'time' => (int)ini_get('max_execution_time')],
         'ext' => $ext, 'free' => $free === false ? null : (float)$free,
         'sizes' => $sizes, 'total' => $total, 'versions' => $vers,
-        'backup' => ['last' => (int)$s['backupLast'], 'every' => (int)$s['backupEvery'], 'telegram' => (int)$n['bkLast'], 'tgEvery' => (int)$n['bkEvery'], 'encrypted' => (bool)$k],
+        'backup' => ['last' => (int)$s['backupLast'], 'from' => hub_backup_from($s), 'every' => (int)$s['backupEvery'], 'telegram' => (int)$n['bkLast'], 'tgEvery' => (int)$n['bkEvery'], 'encrypted' => (bool)$k],
         'cron' => (int)@file_get_contents(hub_dir('core') . '/cron-last.txt'), 'reminders' => (int)$n['lastRun'],
         'bot' => ['ready' => $n['token'] !== '' && $n['chat'] !== '', 'on' => (bool)$n['on'], 'hook' => (bool)$n['hook'], 'error' => (string)$n['lastError']],
         'speed' => health_speed(), 'logs' => health_logs(), 'leftovers' => health_leftovers(), 'update' => health_check_update(null),

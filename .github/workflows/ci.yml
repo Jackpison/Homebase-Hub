@@ -279,7 +279,8 @@ jobs:
             "settings look|tests/browser/settings_look_test.py build/site-update-*.zip --browser chromium" \
             "windows|tests/browser/windows_test.py build/site-update-*.zip --browser chromium" \
             "polish|tests/browser/polish_test.py build/site-update-*.zip --browser chromium" \
-            "tasks more|tests/browser/tasks_more_test.py build/site-update-*.zip --browser chromium" || rc=1
+            "tasks more|tests/browser/tasks_more_test.py build/site-update-*.zip --browser chromium" \
+            "updates|tests/browser/updates_test.py build/site-update-*.zip --browser chromium" || rc=1
           python3 tests/lib/run_parallel.py --retry 1 -j 1 "slow phone|tests/browser/speed_test.py build/site-update-*.zip" || rc=1   # alone: it measures time
           exit $rc
 

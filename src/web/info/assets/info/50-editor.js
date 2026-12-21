@@ -23,7 +23,8 @@ function openEditor(b,text,title){
 }
 // The floating editing bar steps aside while a box is open, so it never covers Cancel and save.
 const syncBoxEdit=()=>document.body.classList.toggle("boxedit",TABS.some(t=>t.boxes.some(x=>x.editing)));
-function hideEditor(b){const e=b.el;b.editing=false;setTimeout(syncBoxEdit,0);e.form.hidden=true;e.info.hidden=false;e.copy.hidden=false;e.edit.hidden=false;e.cfg.hidden=false}
+function hideEditor(b){const e=b.el,had=e.form.contains(document.activeElement)||document.activeElement===document.body;b.editing=false;setTimeout(syncBoxEdit,0);e.form.hidden=true;e.info.hidden=false;e.copy.hidden=false;e.edit.hidden=false;e.cfg.hidden=false;
+  if(had&&e.edit.isConnected)e.edit.focus({preventScroll:true})}   // (1.86.20) after Save or Cancel you are back on the box's Edit button, not at the top of the page
 function closeEditor(b){clearTimeout(b.dt);hideEditor(b);dSet(b,null)}
 window.addEventListener("beforeunload",ev=>{
   if(busy.size||TABS.some(t=>t.boxes.some(b=>b.editing&&(b.el.ta.value!==b.notes||b.el.tin.value.trim()!==b.title)))){ev.preventDefault();ev.returnValue=""}
@@ -48,13 +49,13 @@ async function save(b,force){
     if(r.status===429){back("Too many wrong password tries. Wait a few minutes, then save again.");setStatus(savedMsg());return}
     if(r.status===409){const j=await r.json();back("");b.theirs=await openTheirs(b,j.box);e.conflict.hidden=false;setStatus("Not saved yet. Choose which version to keep.");return}
     if(r.status===404){back("This tab was removed on another device, so this text can't be saved here. Copy it before you leave the page.");setStatus("Not saved");return}
-    if(!r.ok)throw 0;
+    if(!r.ok)throw await failErr(r);
     const j=await r.json();
     busy.delete(b.key);
     intake(b,j.box,tabOfBox(b).enc);
     dSet(b,null);keepLocal();renderBox(b);setStatus(savedMsg());HUB.toast("Box saved: "+(b.title||"Untitled"));   // (1.80.6) Info names what it did, like the other pages
   }catch(err){
-    back("Couldn't reach the server. Your text is kept in this browser; try Save again.");
+    back(whyOr(err,"Couldn't reach the server. Your text is kept in this browser; try Save again.","Your text is kept in this browser; try Save again."));
     setStatus("Not saved to the server.");
   }finally{busy.delete(b.key)}
 }

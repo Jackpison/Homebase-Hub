@@ -197,7 +197,7 @@ switch ($action) {
         ensure_dir(UPLOAD_DIR);
         $name = bin2hex(random_bytes(8)) . '.' . BG_TYPES[$mime];
         if (!move_uploaded_file($f['tmp_name'], UPLOAD_DIR . '/' . $name)) {
-            out(['error' => 'Couldn\'t save the file. Set the uploads folder permissions to 755.'], 500);
+            out(['error' => hub_cant_write(UPLOAD_DIR)], 500);
         }
         chmod(UPLOAD_DIR . '/' . $name, 0644);
         out(['ok' => true, 'uploads' => list_uploads(), 'file' => 'uploads/' . $name]);
@@ -218,8 +218,8 @@ switch ($action) {
         $next = is_file($meta) ? (int) file_get_contents($meta) : 0;
         if ($index === $next - 1) out(['ok' => true, 'next' => $next]);   // the same piece sent again (a retry): already have it
         if ($index !== $next) out(['error' => 'Upload pieces arrived out of order. Try again.'], 409);
-        $in = fopen($f['tmp_name'], 'rb'); $outF = fopen($part, $index === 0 ? 'wb' : 'ab');
-        if (!$in || !$outF) out(['error' => 'Couldn\'t save the file. Check the site-data folder permissions.'], 500);
+        $in = @fopen($f['tmp_name'], 'rb'); $outF = @fopen($part, $index === 0 ? 'wb' : 'ab');
+        if (!$in || !$outF) out(['error' => hub_cant_write($tmpDir)], 500);
         stream_copy_to_stream($in, $outF); fclose($in); fclose($outF);
         clearstatcache(true, $part);
         if (filesize($part) > $size) { @unlink($part); @unlink($meta); out(['error' => 'The upload was larger than announced.'], 400); }
@@ -232,7 +232,7 @@ switch ($action) {
         if (!isset(BG_TYPES[$mime])) { @unlink($part); out(['error' => 'Use JPG, PNG, WebP, GIF, AVIF, MP4 or WebM.'], 415); }
         ensure_dir(UPLOAD_DIR);
         $name = bin2hex(random_bytes(8)) . '.' . BG_TYPES[$mime];
-        if (!@rename($part, UPLOAD_DIR . '/' . $name)) { @unlink($part); out(['error' => 'Couldn\'t save the file. Set the uploads folder permissions to 755.'], 500); }
+        if (!@rename($part, UPLOAD_DIR . '/' . $name)) { @unlink($part); out(['error' => hub_cant_write(UPLOAD_DIR)], 500); }
         @chmod(UPLOAD_DIR . '/' . $name, 0644);
         out(['ok' => true, 'uploads' => list_uploads(), 'file' => 'uploads/' . $name]);
 

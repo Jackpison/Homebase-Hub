@@ -286,3 +286,6 @@ body.editing .row>a.main::after{display:none}
 .most a .vc{margin:0;flex:none;font-size:.7em;font-weight:600;line-height:1;padding:3px 6px;border-radius:999px;color:var(--muted);background:color-mix(in srgb,var(--muted) 16%,transparent)}
 body.editing .most,body.searching .most{display:none}
 @media (max-width:700px){.most{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.most::-webkit-scrollbar{display:none}.most a,.most .ml{flex:none}}
+
+/* (1.86.21) an empty tab: Add Your First Links and Import From Your Browser side by side, stacked on a narrow phone */
+.nores.first .firstbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}

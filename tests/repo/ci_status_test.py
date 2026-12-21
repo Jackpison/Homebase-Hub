@@ -20,5 +20,7 @@ check('C6 no check runs at all (CI never ran): wait, then the time limit refuses
 check('C7 only other checks, no ci-ok yet: wait', decide([run('deploy (website, guides, latest.json)'), run('build (every supported PHP)')])[0] == 'wait')
 check('C8 skipped jobs count as passed (docs-only pushes)', decide(GREEN + [run('tests (browser)', conclusion='skipped')])[0] == 'ok')
 check('C9 the release job itself and the website deploy are not counted', decide(GREEN + [run('build and publish the release', 'in_progress', None), run('deploy (website, guides, latest.json)', conclusion='failure')])[0] == 'ok')
+check('C10 (1.86.16) a job GitHub still calls in_progress but that has its result counts as finished', decide(GREEN + [run('changes', 'in_progress', 'success')])[0] == 'ok')
+check('C11 (1.86.16) and one like that which failed counts as failed', decide(GREEN + [run('changes', 'in_progress', 'failure')]) == ('fail', 'CI failed on this commit: changes'))
 print('\n%d/%d passed' % (sum(res), len(res)))
 sys.exit(0 if all(res) else 1)

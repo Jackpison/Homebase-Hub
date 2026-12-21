@@ -17,6 +17,29 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.22 | One focus line on every box and button, Double without a gap; page Settings windows narrower |
+| 1.86.21 | Empty pages show the next step |
+| 1.86.20 | Clear reasons when an upload or save fails; the keyboard keeps its place; the narrowest phones fit |
+| 1.86.19 | A new site says Set Up Your Site and is not told to back up on day one; Escape closes forms; clearer logo upload errors; one box colour |
+| 1.86.18 | Info boxes show a short time and fit their text; Add Box comes after every box; Cards search icon; a tidier Files top on phones |
+| 1.86.17 | Home's Widgets and Background rows get their own icons; Home and Tools load faster on phones; Features switches no longer lose a quick second change |
+| 1.86.16 | Publishes 1.86.15, whose release stopped on a GitHub fault |
+| 1.86.15 | The rows pages wrote by hand in their windows are now the shared settings row too |
+| 1.86.14 | The Settings page and every page's settings window draw their rows with one shared function |
+| 1.86.13 | The last Settings cards (Security's app setup, Server Check's file lists) use the same rows |
+| 1.86.12 | Telegram, Backup & Restore and Features use the same rows as the rest of Settings |
+| 1.86.11 | 1.86.10 again, with a code-scanning finding on Look fixed |
+| 1.86.10 | Appearance › Look, Colors and Glass use the same rows as Security; the next tabs of the row merge |
+| 1.86.9 | Settings › General uses the same rows as Security; the first tab of the row merge |
+| 1.86.8 | Settings and every window share one row spacing; Density now changes Security, Updates and Health too |
+| 1.86.7 | Home Settings comes from the same shared builder as every page |
+| 1.86.6 | Every page's Settings window comes from the one shared builder |
+| 1.86.5 | One shared settings window; Cards Settings is the first page drawn from it |
+| 1.86.4 | Info's Box Settings, Tasks' calendars and Home's widget lists in the same parts and rows |
+| 1.86.3 | Appearance and Health in the same parts and boxes as Security |
+| 1.86.2 | Updates, Changelog, General, Logs, Features, Telegram and Backup look like Security: parts, each one box of rows |
+| 1.86.1 | Security finished: each part one box of rows, its status beside the heading, each device once |
+| 1.86.0 | Security in three parts: Login, Lock Private Data and Devices; one Second Step choice |
 | 1.85.0 | The Icons choices in Appearance > Look are saved; one list of Look choices for Settings and every page |
 | 1.84.14 | One settings window and one Import and Export window on every page, a calmer Backup & Restore, and a choice of icon looks, iPhone and Android among them |
 | 1.84.13 | Tabs in two groups, In the Bar and Hidden; one focus ring on framed fields |
@@ -210,6 +233,312 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.22
+
+### Focus Ring
+
+- The focus ring now sits on the edge of a button or box, so it reads as one line instead of two. Before, it sat a few pixels away from the border with every choice.
+- **Double** is one solid band with a lighter outer edge. Before, it had a dark gap that looked like two separate lines.
+- Text boxes get one line on their own edge with every choice. With Classic they had no ring at all.
+
+### Windows
+
+- Each page's Settings window and the Import and Export window are 600 px wide instead of 720 px, so short rows no longer stretch across the screen. Phones are unchanged.
+
+---
+
+## 1.86.21
+
+### A New Site
+
+- An empty Links tab offers **Import From Your Browser** next to Add Your First Links. It opens the bookmarks import.
+- Each empty Info box has an **Add Notes** button that opens its editor. While every box is empty, a line under them leads to **Import From Another App** for Google Keep or Notion notes.
+- Add Your First Card is in the accent colour, like the first button on the other empty pages. It was grey.
+- Visitors see none of these.
+
+---
+
+## 1.86.20
+
+### When Something Fails
+
+- A save or upload that fails says why in one short line on every page: a firewall, a size limit, too many tries, a busy site or a server error. Before, only the logo upload did.
+- When PHP cannot write to a folder, the message names that folder and how to fix it in your hosting file manager.
+- When PHP cannot read the login file, the site says so instead of asking you to set it up again as if it were new. Nothing is changed.
+
+### Keyboard
+
+- After you save or close something, you land back where you were: Info's Edit and Box Settings, a link or category on Links, and Rename or More on Files.
+- Escape closes an Info box you have not changed. With changes, it says to press Save or Cancel.
+- Escape closes the notification list, and leaving the site search with Tab closes it.
+- Edit This Page puts you on the edit bar.
+
+### Small Phones
+
+- On screens up to 400 px wide, a settings row puts its buttons and lists under its words, so the words keep the width. Settings windows use nearly the whole screen.
+- The Links Colors buttons no longer run off the window, Health's At a Glance shows one tile per line, and the Files search and the Tasks sort list each get their own line.
+
+---
+
+## 1.86.19
+
+### A New Site
+
+- Before a password is set, Home's gear says **Set Up Your Site**, and the Settings page offers the same button instead of a Log In with nothing to log in with.
+- A site made a moment ago is no longer told that a backup is due. The reminder now counts from the day the site was made, until the first backup. Sites made before this version work as before.
+- The welcome box says where it opens again: the key in the bar, or the gear on Home.
+- On a phone, Home's reload button no longer gets squeezed next to the gear.
+
+### Keyboard
+
+- A form that opens under its row (Change Password, Locked Out?, Add a Passkey, Choose a Zip and the others) closes with Escape and puts you back on its button.
+- Second Step: Left and Right move between the choices, and picking one with Enter keeps your place instead of jumping to the top of the page. Escape cancels a change.
+- Escape inside the open site search closes it.
+- A button that only says Show or Change also says which row it is for, for screen readers.
+
+### Fixes
+
+- A logo upload the host refuses now says why in one short line: a firewall, a size limit, a busy site or a server error. Before, it blamed the folder permissions.
+- The Settings search and the site search no longer share one id on the Settings page.
+
+### Look
+
+- Every box, on the Settings page and in the page windows, takes its colour from one place. Nothing looks different.
+
+### Website
+
+- Every picture on the website and in the PDF guides is retaken from this version. Two old Settings pictures are gone, and a check now fails if a picture is left over or missing.
+
+---
+
+## 1.86.18
+
+### Info
+
+- **A short time on each box:** "Today, 8:41 PM", "Yesterday, 9:02 AM" or "Dec 18" instead of "Updated Dec 20, 2026, 08:41 PM". It no longer takes a line of its own; point at it to see the full date.
+- **Boxes fit their text:** a box no longer keeps a tall empty space under a few lines. Box Settings › Height still makes a box short, tall or extra tall.
+- **Fix:** while editing, the Add Box tile came right after the first box and split the page. It now comes after every box.
+
+### Cards
+
+- **The search box has its search icon** and the same background as the other pages' search boxes, instead of plain black.
+
+### Files on a Phone
+
+- **Three short rows at the top instead of five:** New with My Files, Recent and the others beside it (they scroll sideways); the space used as one thin line with Storage beside it; and search with List, Grid and Sort on one line.
+- **Share Link** is written in Title Case in the details panel, like the rest of the app.
+
+---
+
+## 1.86.17
+
+### Home's Widgets and Background Windows
+
+- **Every row has its own icon:** about fifteen rows had a grey placeholder, and Show the Clock, Clock Position and World Clock had a padlock. Each widget in the list has its own icon too.
+- **The widget list looks like the other rows:** icon, name, the move arrows, then the switch on the right. Clicking a widget's name still switches it on or off.
+- **No box inside a box:** the rows in Widget Details, Layout and Card Look are part of their fold, not a second box inside it.
+- **Uploads:** How Often Uploads Appear and How Often Videos Appear are rows like Darken, and a slider's value (Darken 25%) sits next to its name.
+
+### Faster on Phones
+
+- **Home:** the page no longer reads the window width while it is being built, which made the browser lay it out twice. On a slow phone the longest pause while loading went from about 155 ms to about 120 ms.
+- **Tools:** sections below the screen are laid out only when you scroll to them. The longest pause while loading went from about 100 ms to about 55 ms.
+
+### Fixes
+
+- **Settings > Features:** switching two features off quickly could lose one of them. Each switch now waits for the one before it.
+
+### Tests
+
+- **Settings > Updates has its own browser test:** a new version found, its Release Notes button, downloading and checking it, the password before installing, Go Back, and uploading your own zip.
+- **Steadier checks:** the Home clock, Cards count-up and WebKit checks that failed now and then wait for what really happens instead of a fixed pause.
+
+---
+
+## 1.86.16
+
+### Release Fix
+
+- **Nothing changes on your site:** this version carries the 1.86.15 changes.
+- **Why it exists:** GitHub kept showing one finished test job as still running, so the 1.86.15 release waited for it and stopped. The release check now counts a job that has a result as finished. A job that failed still stops a release.
+
+---
+
+## 1.86.15
+
+### The Last Window Rows Use the Shared Row
+
+- **Every window row is the same row now:** Links' Tabs, Colors, Text Sizes, Fetch Icons and Import windows, Info's Box Settings and Export, and the Import and Export window on every page wrote their rows themselves. They now use the shared settings row, so a change to how rows look reaches them too.
+- **Nothing else moves:** these windows look the same as before, apart from the next two points.
+- **Bookmarks File** (Links › Import) has its own icon, like the rows around it.
+- **On a phone,** its Choose File button sits under the words, so they are no longer squeezed into a narrow column.
+
+---
+
+## 1.86.14
+
+### One Row for Every Settings Screen
+
+- **Behind the scenes:** the rows on the Settings page and in every page's settings window (Home, Links, Info, Cards, Tasks and Files) now come from one shared function. A change to how a row is built now reaches all of them at once.
+- **Nothing looks different:** each window and each Settings tab was compared before and after, pixel for pixel.
+
+---
+
+## 1.86.13
+
+### Every Settings Tab Uses the Same Rows
+
+- **Security:** the Authenticator App steps (Scan the Code, Type the 6-Digit Code, The App Is On) and Recovery Codes are now the same rows as the rest of Settings.
+- **Health > Server Check:** Extra Files, Changed by Hand and Missing are now rows with an icon in one box. Select All and None sit on the right of Extra Files.
+- **On a phone:** an extra file's name and reason now get the whole line, with its tag and size under them. Before, they were squeezed into a narrow column.
+- **Behind the scenes:** the old card code is gone, so every Settings tab is built from one row. A change to how rows look now reaches every tab.
+
+---
+
+## 1.86.12
+
+### Telegram, Backup & Restore and Features, Same Rows
+
+- Settings › Telegram, Backup & Restore and Features are now built with the same rows as General, Appearance and Security. Their titles, icons and spacing match the rest of Settings, and a change to how a row looks reaches every tab.
+- Backup & Restore › Export is shorter: each page's Download CSV and Download JSON sit on the right of its row.
+- Automatic Backups: the Telegram and Cloud rows have their coloured icons back.
+- Features: Install on Your Phone, Keyboard Shortcuts and Offline Reading line up with the rows around them, and each feature's Related Settings is a row.
+
+---
+
+## 1.86.11
+
+### Look, Tidier Code
+
+- The same as 1.86.10 for you. Settings › Appearance › Look now builds its page in one step, which clears a warning from the code scanner. Nothing on the screen changes.
+
+---
+
+## 1.86.10
+
+### Look, Colors and Glass, Same Rows as Security
+
+- Settings › Appearance › Look, Colors and Glass are now built with the same rows as General, Security, Updates and Health. A change to how a row looks reaches them all at once. They look almost the same as before.
+- On a phone, a choice like Theme (Follow Device, Dark, Light) now fills the width of its row again, and so does Second Step on Security.
+- Spacing (Look › Shape, Spacing and Motion) changes the switches inside these rows too.
+
+---
+
+## 1.86.9
+
+### General, Same Rows as Security
+
+- Settings › General is now built with the same rows as Security, Updates and Health, so a change to how a row looks reaches them all at once. It looks almost the same as before.
+- This is the first tab of the merge; the other Settings tabs follow one at a time.
+
+---
+
+## 1.86.8
+
+### One Spacing for Every Row
+
+- The Settings page and every page's Settings window now take the space around their rows and the corners of their boxes from one place. Change it there and both follow.
+- Fixed: Spacing (Settings › Appearance › Look) did not change the rows on Security, Updates and Health. They now get closer together or further apart like every other row.
+- Rows on Security, Updates and Health now have the same space as the rows on General and Appearance, and every box has the same corners.
+- General › Overview keeps its tiles in one column on a phone.
+
+---
+
+## 1.86.7
+
+### Home Settings, Same Window
+
+- Home Settings now comes from the same shared code as the Settings of Links, Info, Cards, Tasks and Files. It has the same frame, rows, switches and spacing as theirs, in Home's own colours.
+- A change to a row every page has (Page Title, Hide From Visitors, Edit Bar) now shows on Home too.
+- Home's Widgets and Background windows are larger editors and stay as they are.
+
+---
+
+## 1.86.6
+
+### One Settings Window for Every Page, Finished
+
+- Links, Info, Tasks and Files Settings now come from the same shared code as Cards. A change to a row every page has (Page Title, the Tour, Hide From Visitors, Text Sizes, Edit Bar) now shows on every page at once, instead of one page at a time.
+- Links, Info, Cards and Files look exactly as before. Tasks Settings now has the same header, spacing and buttons as the other pages.
+- Each page still saves its own settings: a change on one page's window never touches another page.
+- The shared code writes every name and word as plain text, so nothing put into a setting can turn into page code.
+
+---
+
+## 1.86.5
+
+### One Settings Window for Every Page
+
+- The settings windows on the pages are starting to come from one shared piece of code. A page now describes its window in plain words (its parts and rows), and the rows every page has are written once: Page Title, the Tour, Hide From Visitors, Text Sizes and Edit Bar.
+- Cards Settings is the first window drawn this way. It looks and works the same as before.
+- The other pages follow one at a time.
+
+---
+
+## 1.86.4
+
+### Page Windows, Same Pattern
+
+- Info › Box Settings is three parts of rows, each with its icon: Size (Width, Height), Look (Headline Color, Pin to the Top) and Reminder and Place. The choices for Width and Height sit on one line under their row, and on a phone nothing runs past the window.
+- Tasks Settings: Calendar Link and Calendars You Follow are one part, Calendars, in one box.
+- Home › Widgets: Widget Details, Layout and Saved Layouts and Card Look are one box under More Choices.
+
+---
+
+## 1.86.3
+
+### Appearance and Health, Same Pattern
+
+- Appearance › Look is three parts, each one box: Theme and Text, The Bar, and Details.
+- Colors is two parts: Every Page and One Page. Glass is three: Your Glass, Details and More Places.
+- Presets is three parts: Surprise Me, Presets and My Presets. Use the Preset's Accent Color is a row with its switch. My Presets is always open, with Save the Look You Have Now, your saved looks and Share Presets in one box.
+- Health › Overview is three parts: Needs a Look, At a Glance and Details. The five lists (Updates, Disk Use, Speed, Backups, PHP Errors) are one box, each with its icon.
+- Server Check has At a Glance with Run Again in its heading. Connections and Folders, PHP Extensions and Files That Do Not Belong each say how they stand (18 Passed, All Loaded, All in Place).
+- Cleanup says Tidy or how much can go, next to its heading.
+- On a phone, the Health boxes no longer cut off their numbers, and the status dot no longer covers a box's name.
+
+---
+
+## 1.86.2
+
+### Settings, One Pattern
+
+- Updates is three parts, each one box: Version, Update From a Zip and Go Back. Each heading says where you stand (Up to Date, Version 1.87.0 Is Out, Nothing Saved Yet).
+- The project's page is a View on GitHub button with the GitHub logo. When a new version is out, it is a Release Notes button that opens that release.
+- Choose a Zip opens the upload under its row, and Go Back opens its password field the same way.
+- Changelog: This Version shows the notes of the version you have, already open. All Versions is one box of series with a line from the newest one, and the newest 8 series show. Show Older Series, a search or a link to an old version brings back the rest.
+- General, Logs, Features, Telegram and Backup & Restore: the cards in each part are one box of rows with a line between them, as in Security. General has a Your Site part for the name, logo and time zone; Telegram's Setup and Keep It on Schedule share one box; Help and Tips in Features is one box.
+- The big headings repeated under a tab (Notifications under Notifications, Messages under Messages) are now small part headings with their one line of text. This is the same in Backup & Restore and Health > Cleanup.
+
+---
+
+## 1.86.1
+
+### Security, Finished
+
+- Each part of Settings > Security (Login, Lock Private Data, Devices) is now one box of rows in the same style. What is on shows as a small label at the end of each heading, so the loose chips row on top is gone.
+- Buttons open their form right under their row and change to Cancel: Change Password, Locked Out?, Passkeys, Set a Passphrase, Recovery Key, Change Passphrase and Remove Encryption.
+- Second Step: the choice spans the whole row. Picking another one says what changes ("From Off to Both"), marks the one that is on now, and its setup has a Cancel button.
+- Lock Private Data is one box: once it is set, the Recovery Key, Change Passphrase, This Device and Remove Encryption rows sit in it. Nothing is hidden behind Manage Encryption any more.
+- Devices: a trusted browser that is logged in now shows once, with a Trusted badge, instead of a second time in its own list. A trusted browser that is not logged in says so. Recent Activity and Stop Trusting All are the last row.
+
+---
+
+## 1.86.0
+
+### Security, Simpler
+
+- Settings > Security is three parts on one page, with no tabs: Login, Lock Private Data and Devices.
+- Two chips on top say where you stand: Second Step and Private Data. The count is now out of 2, not 6. HTTPS shows as a warning while it is off.
+- Login is one box: your password (Change Password opens the form), the Second Step and Passkeys.
+- Second Step is one choice: Off, Authenticator App, Telegram Tap or Both. It replaces the separate Two-Step Login and Telegram Login Approval parts. Picking one shows what it takes: the app is set up right there; the rest needs only your website password.
+- Lock Private Data is one card. A missing recovery key shows right under it; Change Passphrase, This Device and Remove Encryption wait in Manage Encryption.
+- Devices is one list: your logins, and the trusted browsers with a Trusted badge and Stop Trusting. Recent Activity is behind Show Activity.
+- Locked Out? under Login says what to do without your phone, without Telegram, or without any way in.
+- Nothing about how you log in changed: what you had turned on stays on, and old links like Security > Encryption open the right part.
 
 ---
 

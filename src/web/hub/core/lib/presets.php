@@ -109,7 +109,7 @@ function pr_change(array $b): array {
         $d['kid'] = is_string($b['kid'] ?? null) ? $b['kid'] : ($d['kid'] ?? '');
         $d['kinds'][$kind] = $list;
         if (strlen((string)json_encode(pr_clean($d))) > PR_MAX_ALL) return [413, ['ok' => false, 'error' => 'All presets together are too large. Delete some first.']];
-        return pr_save($d) ? [200, ['ok' => true] + pr_view(pr_load())] : [500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']];
+        return pr_save($d) ? [200, ['ok' => true] + pr_view(pr_load())] : [500, ['ok' => false, 'error' => hub_cant_write(hub_dir('tools'))]];
     }
     if ($op === 'add' && hub_pp_on()) return [409, ['ok' => false, 'error' => 'Presets are saved locked while an encryption passphrase is set. Reload the page and try again.']];
     if ($op === 'rename' && ($i0 = array_search((string)($b['id'] ?? ''), array_column($list, 'id'), true)) !== false && isset($list[$i0]['enc'])) return [409, ['ok' => false, 'error' => 'A locked preset is renamed in the browser. Reload the page and try again.']];
@@ -132,7 +132,7 @@ function pr_change(array $b): array {
     if (!$list) unset($d['kinds'][$kind]);
     $before = $d;
     if (strlen((string)json_encode(pr_clean($d))) > PR_MAX_ALL) return [413, ['ok' => false, 'error' => 'All presets together are too large. Delete some first.']];
-    if (!pr_save($before)) return [500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']];
+    if (!pr_save($before)) return [500, ['ok' => false, 'error' => hub_cant_write(hub_dir('tools'))]];
     return [200, ['ok' => true] + pr_view(pr_load())];
 }
 
@@ -156,5 +156,5 @@ function pr_convert(array $d, string $op, array $items, string $kid): array {
     }
     if ($op === 'lock_all' && preg_match('/^[a-f0-9]{16}$/', $kid)) $d['kid'] = $kid;
     if (strlen((string)json_encode(pr_clean($d))) > PR_MAX_ALL) return [413, ['ok' => false, 'error' => 'All presets together are too large. Delete some first.']];
-    return pr_save($d) ? [200, ['ok' => true] + pr_view(pr_load())] : [500, ['ok' => false, 'error' => 'Could not save (check the folder permissions).']];
+    return pr_save($d) ? [200, ['ok' => true] + pr_view(pr_load())] : [500, ['ok' => false, 'error' => hub_cant_write(hub_dir('tools'))]];
 }

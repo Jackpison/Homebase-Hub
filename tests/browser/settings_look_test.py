@@ -29,10 +29,10 @@ CARDS = """(sel => [...document.querySelectorAll(sel + ' .ix-grp')].filter(g => 
   const kids = [...g.children].filter(k => k.offsetParent && getComputedStyle(k).display !== 'none' && k.getBoundingClientRect().height > 1
     && !!(k.textContent.trim() || k.querySelector('input,select,button,img,svg')));   // an empty line still takes room: it is an empty strip, not a part
   const last = kids[kids.length - 1];
-  const bad = [...g.children].filter(k => k.classList.contains('ix-srow') && k.offsetParent && parseFloat(getComputedStyle(k).borderTopWidth) > 0
+  const bad = [...g.children].filter(k => k.matches('.ix-srow,.ix-rcw') && k.offsetParent && parseFloat(getComputedStyle(k).borderTopWidth) > 0
     && !kids.slice(0, kids.indexOf(k)).length).length + (last && parseFloat(getComputedStyle(last).borderBottomWidth) > 0 ? 1 : 0);
   const gap = last ? g.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom : 0;
-  return [kids.length, bad, Math.round(gap), !!(last && last.classList.contains('ix-srow'))]; }))"""
+  return [kids.length, bad, Math.round(gap), !!(last && last.matches('.ix-srow,.ix-rcw'))]; }))"""
 
 
 def open_menu(pg, base, path, label):
@@ -66,7 +66,7 @@ try:
         open_menu(pg, s.base, '/web/info/', 'Info Settings')
         cards = pg.evaluate(CARDS, '#setdlg')
         check('L4 Info: no empty strip at the bottom of a card (the Look card used to have one)', cards and all(c[2] <= (4 if c[3] else 16) for c in cards) and all(c[1] == 0 for c in cards), cards)
-        hint = pg.evaluate("(() => { const g = document.getElementById('gin').closest('.ix-srow'); return !!(g && /browser tab/.test(g.textContent) && g.closest('.ix-grp')); })()")
+        hint = pg.evaluate("(() => { const g = document.getElementById('gin').closest('.ix-srow,.ix-rcw'); return !!(g && /browser tab/.test(g.textContent) && g.closest('.ix-grp')); })()")
         check('L5 Info: "Shown in the browser tab" is the hint of the Page Title row, inside its card (1.64.3: a row like the others)', hint)
         pg.click('#setdlg .ix-sx')
 
@@ -81,21 +81,21 @@ try:
 
         open_menu(pg, s.base, '/web/files/', 'Files Settings')
         fs = pg.evaluate("""(() => { const d = document.querySelector('dialog[open]'), t = d.querySelector('#dtd');
-            const row = x => x.closest('.ix-srow'), same = x => { const a = x.getBoundingClientRect(), l = row(x).querySelector('label').getBoundingClientRect(); return a.left > l.right - 2 && Math.abs(a.top + a.height / 2 - (l.top + l.height / 2)) < 30; };
+            const row = x => x.closest('.ix-srow,.ix-rcw'), same = x => { const a = x.getBoundingClientRect(), l = row(x).querySelector('label').getBoundingClientRect(); return a.left > l.right - 2 && Math.abs(a.top + a.height / 2 - (l.top + l.height / 2)) < 30; };
             return [d.querySelectorAll('.ix-grp').length, d.querySelectorAll('.ix-rt').length >= 4, same(t)]; })()""")
         check('L7 Files Settings: six cards with tiles (General with the title and the tour, Privacy and Look since 1.84.14); the Trash choice sits small at the right of its row (1.79.9: the storage limit is a typed number)', fs == [6, True, True], fs)
         pg.keyboard.press('Escape')
 
         pg.goto(s.base + '/web/tasks/'); pg.wait_for_selector('#sdlg', state='attached'); pg.evaluate("document.getElementById('sdlg').showModal()")
         tk = pg.evaluate("""(() => { const d = document.getElementById('sdlg'), sels = [...d.querySelectorAll('select')];
-            return [sels.length, sels.filter(x => x.closest('.ix-srow')).length, d.querySelectorAll('.c2').length, d.querySelectorAll('.ix-grp').length >= 4]; })()""")
+            return [sels.length, sels.filter(x => x.closest('.ix-srow,.ix-rcw')).length, d.querySelectorAll('.c2').length, d.querySelectorAll('.ix-grp').length >= 4]; })()""")
         check('L8 Tasks Settings: every choice is a row with its control on the right (no two-column fields left)', tk[0] >= 8 and tk[0] == tk[1] and tk[2] == 0 and tk[3], tk)
 
         pg.goto(s.base + '/'); wait_js(pg, "!!document.getElementById('settingsSheet')", 20000)
         pg.evaluate("document.getElementById('settingsSheet').showModal()"); pg.wait_for_timeout(300)
         hm = pg.evaluate("""(() => { const r = id => document.getElementById(id), seg = r('sEditBar').nextElementSibling, link = document.querySelector('#settingsSheet a[href$="settings/#glass"]');
-            const right = (ctl) => { const row = ctl.closest('.g-row'), l = row.querySelector('.g-label').getBoundingClientRect(), c = ctl.getBoundingClientRect(); return (c.left >= l.right - 2 && Math.abs((c.top + c.bottom) / 2 - (l.top + l.bottom) / 2) < 30) || c.top >= l.bottom - 2; };   // beside the label, or (1.64.3) under it at full width when they do not fit side by side
-            const only = r('sPrivate').closest('.g-row'), lab = only.querySelector('.g-label').getBoundingClientRect(), tile = only.querySelector('.ix-rt').getBoundingClientRect();
+            const right = (ctl) => { const row = ctl.closest('.ix-srow,.ix-rcw'), l = row.querySelector('label,span').getBoundingClientRect(), c = ctl.getBoundingClientRect(); return (c.left >= l.right - 2 && Math.abs((c.top + c.bottom) / 2 - (l.top + l.bottom) / 2) < 30) || c.top >= l.bottom - 2; };   // beside the label, or (1.64.3) under it at full width when they do not fit side by side
+            const only = r('sPrivate').closest('.ix-srow,.ix-rcw'), lab = only.querySelector('label').getBoundingClientRect(), tile = only.querySelector('.ix-rt').getBoundingClientRect();
             return [right(seg), !!link && /settings\/#glass$/.test(link.getAttribute('href')) && !r('pTint') && !r('pOpacity') && !r('pBlur'), Math.round(lab.left - tile.right) <= 24]; })()""")
         check('L9 Home Settings: Edit Bar sits at the right of its label or under it; Glass is only a link to Settings > Appearance > Glass (1.68.4; a Change button in Look since 1.84.14); Hide From Visitors starts next to its tile', hm == [True, True, True], hm)
 
@@ -147,15 +147,57 @@ try:
             pg.evaluate("document.documentElement.setAttribute('data-ix-foc', '4')"); pg.focus(inp)
             fr.append(pg.evaluate("(s => { const i = document.querySelector(s[0]), a = getComputedStyle(i), z = getComputedStyle(i.closest(s[1])); return [a.outlineStyle, a.boxShadow, z.outlineStyle]; })", [inp, wrap]))
         check('L14d Focus Ring Double: Tools search, a Tools field with a unit (Loan EMI), Tasks Quick Add and Files search have one ring, on the frame', all(x == ['none', 'none', 'solid'] for x in fr), fr)
+        # (1.86.22) a plain text box gets one line on its own edge for every Focus Ring (Double drew two, Classic none); Double has no dark gap on a button
+        pg.goto(s.base + '/web/cards/'); wait_js(pg, "!!document.querySelector('[data-a=title]')", 20000)
+        pg.evaluate("document.querySelector('[data-a=title]').click()"); wait_js(pg, "!!document.querySelector('dialog[open] #ttl')", 8000)
+        one = {}
+        for f in ('0', '2', '4'):
+            pg.evaluate("document.documentElement.setAttribute('data-ix-foc', '%s')" % f); pg.click('dialog[open] #ttl')
+            one[f] = pg.evaluate("(() => { const a = getComputedStyle(document.activeElement); return [a.outlineStyle, a.outlineOffset, a.boxShadow]; })()")
+        pg.keyboard.press('Tab')
+        gap = pg.evaluate("(() => { const a = getComputedStyle(document.activeElement), t = document.createElement('i'); t.style.color = 'var(--ix-accent)'; document.body.append(t); const c = getComputedStyle(t).color; t.remove(); return [document.activeElement.tagName, a.boxShadow.includes(c)]; })()")
+        pg.keyboard.press('Escape')
+        check('L14e a text box has one Focus Ring line on its edge with Classic, Bold and Double; Double on a button is one band in the accent colour, with no dark gap',
+              all(v == ['solid', '-1px', 'none'] for v in one.values()) and gap[1] is True, (one, gap))
         pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('#ix-sf')", 20000)
         check('L15 a tab that saves at once (Security) has no Save bar', until(lambda: pg.evaluate("document.getElementById('ix-sf').hidden"), 4000))
-        tiles = pg.evaluate("(() => { const t = [...document.querySelectorAll('#ix-stiles .ix-tile b')].map(b => b.textContent); return t; })()") if until(lambda: pg.evaluate("document.querySelectorAll('#ix-stiles .ix-tile').length > 4"), 15000) else []
-        check('L16 Security Overview: a Passkeys card, and the password card says just "Password"', 'Passkeys' in tiles and 'Password' in tiles and 'Website Password' not in tiles, tiles)
-        grp = pg.evaluate("[...document.querySelectorAll('#ix-stiles .ix-sect')].map(x => x.textContent)")
-        check('L16b (1.79.7) Security Overview: a slim header, then the tiles in groups (Needs Attention, In Place, Manage) with Password in place and Devices under Manage', 'Manage' in grp and 'In Place' in grp and pg.evaluate("!!document.querySelector('#ix-sov.ix-slim') && !!document.querySelector('#ix-stiles [data-grp=in] [data-go=pw]') && !!document.querySelector('#ix-stiles [data-grp=manage] [data-go=dev]')"), grp)
-        pg.goto(s.base + '/web/settings/#security/devices'); wait_js(pg, "!!document.querySelector('#ix-devsum .ix-ec') && !!document.querySelector('#ix-devl .ix-sect')", 20000)
-        dv = pg.evaluate("(() => ({ sects: [...document.querySelectorAll('#ix-pc .ix-sect')].filter(x => x.offsetParent).map(x => x.firstChild.textContent.trim()), sum: document.querySelector('#ix-devsum .ix-ec-t').textContent, row: document.querySelector('#ix-devsum .ix-ec').classList.contains('ix-row1'), hold: document.getElementById('ix-lo').hasAttribute('data-hold'), here: !!document.querySelector('#ix-devsum [data-ix=logout]'), tabs: [...document.querySelectorAll('#ix-pc .ix-tabbar [role=tab]')].map(e => e.textContent).join('|') }))()")
-        check('L16c (1.79.8) Security > Devices: a summary row (held Log Out Other Devices, Log Out Here), then This Device, Other Logins, Recent Activity and Trusted Browsers; still four Security tabs', dv['sects'][:2] == ['This Device', 'Other Logins'] and 'Recent Activity' in dv['sects'] and dv['sects'][-1] == 'Trusted Browsers' and 'Login' in dv['sum'] and dv['row'] and dv['hold'] and dv['here'] and dv['tabs'] == 'Overview|Sign-In|Data Protection|Devices', dv)
+        # (1.86.0, 1.86.1) Security in three parts, no tabs: each part one box of rows, its status a pill at the end of its heading
+        wait_js(pg, "!!document.querySelector('[data-seg=ss]') && !!document.querySelector('[data-body=dev] .ix-dev') && !!document.querySelector('[data-body=enc] .ix-rc')", 20000)
+        sc = pg.evaluate("""(() => ({ parts: [...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), tabs: !!document.querySelector('#ix-pc .ix-tabbar'),
+          pills: [...document.querySelectorAll('#ix-pc > .ix-sect > .ix-secp')].map(b => b.textContent), head: document.getElementById('ix-phs').textContent,
+          login: [...document.querySelectorAll('#ix-sp-login + .ix-secb .ix-rc-t > b')].map(b => b.firstChild.textContent.trim()), boxes: document.querySelectorAll('#ix-pc > .ix-secb').length,
+          loose: [...document.querySelectorAll('#ix-pc > *')].filter(x => !x.matches('.ix-sect, .ix-secb, #ix-sov')).length, closed: document.querySelector('#ix-cp').closest('.ix-rc-x').hidden,
+          choices: [...document.querySelectorAll('[data-seg=ss] button')].map(b => b.textContent), oldTiles: !!document.querySelector('#ix-stiles, .ix-ring, .ix-secst, #ix-encm') }))()""")
+        check('L16 (1.86.1) Security is three parts with no tabs (Login, Lock Private Data, Devices), each one box with its status at the end of the heading, and the count is out of 2',
+              sc['parts'] == ['Login', 'Lock Private Data', 'Devices'] and not sc['tabs'] and len(sc['pills']) == 3 and all(sc['pills']) and sc['boxes'] == 3 and sc['loose'] == 0 and 'of 2' in sc['head'] and not sc['oldTiles'], sc)
+        check('L16b (1.86.1) Login is one box: Website Password (Change Password opens in place), Second Step (Off, Authenticator App, Telegram Tap, Both), Passkeys and Locked Out?',
+              sc['login'] == ['Website Password', 'Second Step', 'Passkeys', 'Locked Out?'] and sc['closed'] and sc['choices'] == ['Off', 'Authenticator App', 'Telegram Tap', 'Both'], sc)
+        pg.click('[data-xo=pw]'); po = pg.evaluate("[!document.querySelector('#ix-cp').closest('.ix-rc-x').hidden, document.querySelector('[data-xo=pw]').textContent, document.activeElement.id]")
+        pg.click('[data-xo=pw]'); po.append(pg.evaluate("document.querySelector('#ix-cp').closest('.ix-rc-x').hidden"))
+        check('L16m (1.86.1) Change Password opens its form under the row (focus in it, the button says Cancel) and closes again', po == [True, 'Cancel', 'ix-cur', True], po)
+        pg.click('[data-seg=ss] [data-v=both]'); ft = pg.evaluate("[document.querySelector('.ix-ssto') && document.querySelector('.ix-ssto').textContent, !!document.querySelector('[data-seg=ss] button.ix-now')]")
+        pg.click('#ix-ssx'); ft.append(pg.evaluate("!document.querySelector('.ix-ssto')"))
+        check('L16n (1.86.1) picking another Second Step says what changes (From Off to Both) and marks the one on now; Cancel goes back', ft[0] and 'From' in ft[0] and 'Both' in ft[0] and ft[1] and ft[2], ft)
+        # Devices (other logins from earlier checks are left out of rows): a trusted browser that is logged in is one row with a Trusted badge, not a second entry; one that is not logged in has its own row
+        me = pg.evaluate("document.querySelector('[data-body=dev] .ix-dev b').firstChild.textContent.trim()")
+        def fake_trust(route):
+            r = route.fetch(); j = r.json()
+            if j.get('ok'):
+                j['trusted'] = [{'i': 0, 'name': me, 'ip': '127.0.0.1', 'added': 1, 'last': 1, 'until': 4102444800, 'me': False},
+                                {'i': 1, 'name': 'Safari on iPhone', 'ip': '10.9.8.7', 'added': 1, 'last': 1, 'until': 4102444800, 'me': False}]
+            route.fulfill(response=r, json=j)
+        pg.route(lambda u: u.endswith('action=approval'), fake_trust)
+        pg.goto('about:blank'); pg.goto(s.base + '/web/settings/#security/devices'); wait_js(pg, "!!document.querySelector('[data-body=dev] .ix-dev') && !!document.getElementById('ix-lo')", 20000)
+        dv = pg.evaluate("""(() => { const d = document.querySelector('[data-body=dev]'), rows = [...d.querySelectorAll('.ix-dev')];
+          return { sum: d.querySelector('.ix-rc-t > b').textContent, hold: document.getElementById('ix-lo').hasAttribute('data-hold'), here: !!d.querySelector('[data-ix=logout]'),
+            rows: rows.map(r => [r.querySelector('b').firstChild.textContent.trim(), !!r.querySelector('.ix-pill.good'), [...r.querySelectorAll('.ix-pill')].some(p => p.textContent === 'Trusted'), !!r.querySelector('[data-untrust]')]).filter(r => r[1] || r[2]),
+            away: rows[rows.length - 1].textContent.includes('Not logged in now'), all: !!d.querySelector('[data-untrust="-1"]'), act: document.getElementById('ix-act').closest('.ix-rc-x').hidden,
+            frames: rows.filter(r => getComputedStyle(r).borderTopLeftRadius !== '0px').length }; })()""")
+        dv['near'] = until(lambda: pg.evaluate("document.getElementById('ix-sp-dev').getBoundingClientRect().top") < 900, 5000)   # the page scrolls smoothly
+        pg.unroute(lambda u: u.endswith('action=approval'))
+        check('L16c (1.86.1) Devices is one box: the summary row (held Log Out Other Devices, Log Out Here), this device once with its Trusted badge, a trusted phone not logged in on its own row, Stop Trusting All, Recent Activity closed; #security/devices scrolls to it',
+              '2 Trusted' in dv['sum'] and dv['hold'] and dv['here'] and dv['rows'] == [[me, True, True, True], ['Safari on iPhone', False, True, True]] and dv['away'] and dv['all'] and dv['act'] and dv['frames'] == 0 and dv['near'], dv)
+        pg.evaluate('scrollTo(0, 0)')   # the bar hides while you scroll down (the click below waits for it)
         red = pg.evaluate("(() => { const b = document.querySelector('#ix-page .ix-snav .ix-scard .ix-out'); if (!b) return null; const c = getComputedStyle(b).color, e = document.createElement('i'); e.style.color = getComputedStyle(document.getElementById('ix-page')).getPropertyValue('--ix-err'); document.body.append(e); const r = getComputedStyle(e).color; e.remove(); return [c, r]; })()")
         check('L16d (1.79.9) the Log Out icon in the Settings menu is red', red is not None and red[0] == red[1], red)
         pg.evaluate("HUB.toast('Log check')"); pcol = pg.evaluate("document.querySelector('#ix-toast .ix-nc').style.getPropertyValue('--pc')"); check('L16f (1.79.9) a message wears the colour of the page it came from', pcol.startswith('#'), pcol); pg.click('#ix-toast .ix-nx'); pg.wait_for_selector('#ix-bell:not([hidden])', timeout=9000); pg.click('#ix-bell'); pg.wait_for_selector('#ix-nlist [data-logs]'); pg.click('#ix-nlist [data-logs]')
@@ -193,38 +235,102 @@ try:
             pg.goto(s.base + '/web/settings/#' + sec); wait_js(pg, "!!document.querySelector('#ix-pc') && document.querySelector('#ix-pc').children.length > 0", 20000); pg.wait_for_timeout(500)
             widths[sec] = pg.evaluate("Math.max(...[...document.querySelectorAll('#ix-pc > *')].filter(e => !e.classList.contains('ix-tabbar') && e.offsetParent).map(e => Math.round(e.getBoundingClientRect().width)))")
         check('L19 every section stops at the same width (the content width, 1160 px at most)', len(set(widths.values())) == 1 and all(w <= 1161 for w in widths.values()), widths)
-        pg.goto(s.base + '/web/settings/#look'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-ec.ix-row1')", 20000)
-        lr = pg.evaluate("Object.fromEntries([...document.querySelectorAll('#ix-pc .ix-ec')].map(c => [c.querySelector('.ix-ec-t').textContent, c.classList.contains('ix-row1')]))")
-        check('L1r (1.79.7) Look: Theme, Font and Text Sizes are slim rows; Navigation Style (a picker and switches) stays a card', lr.get('Theme') and lr.get('Font') and lr.get('Text Sizes') and lr.get('Navigation Style') is False, lr)
+        pg.goto(s.base + '/web/settings/#look'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-rc .ix-rc-a')", 20000)
+        lr = pg.evaluate("Object.fromEntries([...document.querySelectorAll('#ix-pc .ix-rc')].map(c => [c.querySelector('.ix-rc-t b').textContent, !!c.querySelector(':scope > .ix-rc-a') && !c.querySelector(':scope > .ix-rc-x')]))")
+        check('L1r (1.79.7; rows since 1.86.10) Look: Theme, Font and Text Sizes are slim rows with their control on the right; Navigation Style (a picker and switches) has its body under it', lr.get('Theme') and lr.get('Font') and lr.get('Text Sizes') and lr.get('Navigation Style') is False, lr)
         pg.goto(s.base + '/web/settings/#colors'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-seg')", 20000)
         gap = pg.evaluate("(() => { const s = document.querySelector('#ix-pc .ix-row .ix-seg'), b = [...document.querySelectorAll('#ix-pc .ix-row button')].find(x => /^Reset/.test(x.textContent)); return Math.round(b.getBoundingClientRect().left - s.getBoundingClientRect().right); })()")
         check('L20 Colors: Reset sits next to the Dark/Light choice', 0 <= gap <= 30, gap)
         # (1.84.12) Colors looks like the other panes: each group is a card with its own icon; no loose notes under the cards; the same on Look
-        wait_js(pg, "document.querySelectorAll('#ix-pc .ix-ec .ix-ec-t').length >= 5", 5000)
-        cc = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-ec-t')].map(e => e.textContent), new Set([...document.querySelectorAll('#ix-pc .ix-ec-i svg path')].map(p => p.getAttribute('d'))).size, document.querySelectorAll('#ix-pc > .ix-note').length, !!document.querySelector('#ix-pc .ix-ec #ix-pgc .ix-cr')]")
+        wait_js(pg, "document.querySelectorAll('#ix-pc .ix-rc .ix-rc-t b').length >= 5", 5000)
+        cc = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-rc-t b')].map(e => e.textContent), new Set([...document.querySelectorAll('#ix-pc .ix-rc-i svg path:first-child')].map(p => p.getAttribute('d'))).size, document.querySelectorAll('#ix-pc > .ix-note').length, !!document.querySelector('#ix-pc .ix-rc #ix-pgc .ix-cr')]")
         check('L20c Colors: Accent Color, Menu Bar, Page, Text and Different Colors per Page are cards, each with its own icon, and nothing is left as a loose note', cc[0] == ['Accent Color', 'Menu Bar', 'Page', 'Text', 'Different Colors per Page'] and cc[1] == 5 and cc[2] == 0 and cc[3], cc)
 
         # ---- 1.76.0: What's New in series, Features, the storage limit ----
         pg.goto(s.base + '/web/settings/#changelog'); wait_js(pg, "!!document.querySelector('#ix-cll details.ix-cg')", 20000)
-        cg = pg.evaluate("(() => [document.querySelectorAll('#ix-cll details.ix-cg').length, document.querySelectorAll('#ix-cll details.ix-cg[open]').length, document.querySelectorAll('.ix-fchip').length, !!document.querySelector('.ix-clhero')])()")
-        check('L27 What\'s New: versions grouped by series (only the one you have is open), filter chips and the version you have on top', cg[0] > 1 and cg[1] == 1 and cg[2] == 6 and cg[3], cg)
+        cg = pg.evaluate("""(() => { const g = [...document.querySelectorAll('#ix-cll details.ix-cg')], vis = g.filter(x => !x.hidden);
+          return [g.length, vis.length, document.querySelectorAll('#ix-cll details.ix-cg[open]').length, document.querySelectorAll('.ix-fchip').length,
+            [...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), (document.querySelector('.ix-clnow .ix-clnb') || {}).textContent || '',
+            !!document.getElementById('ix-clold'), !!document.querySelector('.ix-clhero, #ix-clnow, #ix-clall')]; })()""")
+        check('L27 (1.86.2) Changelog: This Version shows its notes open; All Versions is one box of series, all closed, the newest 8 shown and Show Older Series for the rest; filter chips',
+              cg[0] > 8 and cg[1] == 8 and cg[2] == 0 and cg[3] == 6 and cg[4] == ['This Version', 'All Versions'] and len(cg[5]) > 40 and cg[6] and not cg[7], cg)
+        pg.fill('#ix-clq', '1.70'); wait_js(pg, "document.getElementById('ix-clcount').textContent.length > 0", 5000)
+        old = pg.evaluate("[!document.querySelector('#ix-cll details.ix-cg[data-k=\"1.70\"]').hidden, document.getElementById('ix-clold').parentNode.hidden]")
+        pg.fill('#ix-clq', ''); pg.evaluate("document.getElementById('ix-clq').dispatchEvent(new Event('input'))")
+        old.append(pg.evaluate("document.querySelector('#ix-cll details.ix-cg[data-k=\"1.70\"]').hidden"))
+        pg.click('#ix-clold'); old.append(pg.evaluate("[...document.querySelectorAll('#ix-cll details.ix-cg')].every(x => !x.hidden)"))
+        check('L27c a search reaches the older series too; clearing it hides them again, and Show Older Series shows them all', old == [True, True, True, True], old)
+        pg.goto(s.base + '/web/settings/#changelog/1.70.0'); wait_js(pg, "!!document.querySelector('#ix-cll details.ix-cl[open]')", 20000)
+        dl = pg.evaluate("[...document.querySelectorAll('#ix-cll details.ix-cl[open] .ix-cl-v')].map(x => x.textContent)")
+        check('L27d #changelog/1.70.0 opens that version, though its series is an older one', dl == ['1.70.0'], dl)
+        pg.goto(s.base + '/web/settings/#updates'); wait_js(pg, "!!document.querySelector('[data-body=zip] [data-xo=zip]')", 20000)
+        up = pg.evaluate("""(() => [[...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), document.querySelectorAll('#ix-pc > .ix-secb').length,
+          document.querySelector('#ix-udz').closest('.ix-rc-x').hidden, !!document.querySelector('[data-body=gh] #ix-ghc'), !!document.querySelector('[data-body=gh] .ix-tgr #ix-gha'), !!document.querySelector('.ix-card')])()""")
+        pg.click('[data-xo=zip]'); up.append(pg.evaluate("[document.querySelector('#ix-udz').offsetParent !== null, document.querySelector('[data-xo=zip]').textContent]"))
+        check('L27e (1.86.2) Updates is three parts (Version, Update From a Zip, Go Back), each one box; Choose a Zip opens the drop area in place and says Cancel',
+              up == [['Version', 'Update From a Zip', 'Go Back'], 3, True, True, True, False, [True, 'Cancel']], up)
+        pg.goto(s.base + '/web/settings/#changelog'); wait_js(pg, "!!document.querySelector('#ix-cll details.ix-cg')", 20000)
         pg.click('.ix-fchip[data-t=Fixes]'); wait_js(pg, "document.getElementById('ix-clcount').textContent.length > 0", 5000)
         fx = pg.evaluate("(() => [...document.querySelectorAll('#ix-cll details.ix-cl')].filter(d => !d.hidden).length)()")
         check('L27b the Fixes chip hides the versions that fixed nothing', 0 < fx < pg.evaluate("document.querySelectorAll('#ix-cll details.ix-cl').length"), fx)
         pg.goto(s.base + '/web/settings/#features'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-rc [data-ft]').length === 7", 20000)
         check('L28 Features: a row card for each of the seven pages (and the Good to Know notes below), and a tab for each', pg.evaluate("document.querySelectorAll('#ix-pane .ix-subt [role=tab]').length") == 8)
         wait_js(pg, "[...document.querySelectorAll('#ix-pc .ix-sect')].some(x => x.textContent === 'Read More')", 10000)
-        fs = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-sect')].map(x => x.textContent), (() => { const h = document.querySelector('#ix-pc .ix-help .ix-ec .ix-ec-i'), r = document.querySelector('#ix-pc .ix-rc .ix-rc-i:not([style])'); return h && r ? [getComputedStyle(h).width, getComputedStyle(h).backgroundColor] + '' === [getComputedStyle(r).width, getComputedStyle(r).backgroundColor] + '' : false; })()]")
+        fs = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-sect')].map(x => x.textContent), (() => { const h = document.querySelector('#ix-pc .ix-help .ix-rc .ix-rc-i'), r = (document.getElementById('ix-tipall') || document.body).closest('.ix-rc').querySelector('.ix-rc-i'); return h && r ? [getComputedStyle(h).width, getComputedStyle(h).backgroundColor] + '' === [getComputedStyle(r).width, getComputedStyle(r).backgroundColor] + '' : false; })()]")
         check('L28b (1.84.12) Features has three plain parts, Pages, Help and Tips, Read More; Install, Keyboard Shortcuts and Offline Reading have the same plain icon tile as the rows around them', fs[0] == ['Pages', 'Help and Tips', 'Read More'] and fs[1], fs)
+        # (1.86.3) Appearance and Health in the Security pattern: part headings, one box of rows under each, nothing loose between them
+        parts = "(() => [[...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), document.querySelectorAll('#ix-pc > .ix-autob').length, document.querySelectorAll('#ix-pc > .ix-ec, #ix-pc > h3').length])()"
+        got = {}
+        for h, ready in (('look', "!!document.querySelector('#ix-pc > .ix-autob #ix-tabl')"), ('colors', "document.querySelectorAll('#ix-pc > .ix-autob').length === 2"), ('glass', "document.querySelectorAll('#ix-pc > .ix-autob').length === 3")):
+            pg.goto(s.base + '/web/settings/#' + h); wait_js(pg, ready, 20000); got[h] = pg.evaluate(parts)
+        check('L30 (1.86.3) Look, Colors and Glass are parts of one box each (Theme and Text, The Bar, Details; Every Page, One Page; Your Glass, Details, More Places)',
+              got == {'look': [['Theme and Text', 'The Bar', 'Details'], 3, 0], 'colors': [['Every Page', 'One Page'], 2, 0], 'glass': [['Your Glass', 'Details', 'More Places'], 3, 0]}, got)
+        pg.goto(s.base + '/web/settings/#themes'); wait_js(pg, "!!document.querySelector('#ix-mypre .ix-secp')", 20000)
+        th = pg.evaluate("[[...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), !!document.querySelector('.ix-secb #ix-pacc'), document.querySelector('#ix-mypre .ix-secp').textContent, !!document.querySelector('details#ix-mypre, details#ix-presets')]")
+        pg.fill('#ix-mpn', 'Test Look'); pg.click('#ix-mps')
+        th.append(until(lambda: pg.evaluate("(document.querySelector('#ix-mypre .ix-secp') || {}).textContent === '1 Saved' && document.querySelectorAll('.ix-mpbox .ix-dev').length === 1"), 8000))
+        hold(pg, '.ix-mpbox [data-mpd="0"]')
+        th.append(until(lambda: pg.evaluate("(document.querySelector('#ix-mypre .ix-secp') || {}).textContent === 'None Yet' && !document.querySelector('.ix-mpbox .ix-dev')"), 8000))
+        check('L30b Presets is three parts (Surprise Me, Presets, My Presets); the accent switch is a row; My Presets saves a look as a row and deletes it again',
+              th == [['Surprise Me', 'Presets', 'My Presets'], True, 'None Yet', False, True, True], th)
+        pg.goto(s.base + '/web/settings/#health'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-accbox > details.ix-acc').length === 5", 20000)
+        he = pg.evaluate("[[...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), document.querySelectorAll('#ix-pc .ix-accbox summary .ix-acci').length, document.querySelectorAll('#ix-pc > .ix-secb .ix-hfix').length, document.querySelectorAll('#ix-pc > details').length]")
+        check('L30c Health > Overview is three parts (Needs a Look, At a Glance, Details); the five lists are one box, each with its icon', he == [['Needs a Look', 'At a Glance', 'Details'], 5, 1, 0], he)
+        # (1.86.8) one spacing for every row: Security's rows (ix-rc), Appearance's (ix-ec) and the page windows' (ix-srow) all follow Density from --ix-row-py
+        pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob .ix-rc')", 20000)
+        RP = "(() => { const g = e => parseFloat(getComputedStyle(document.querySelector(e)).paddingTop); return g('#ix-pc .ix-autob .ix-rc'); })()"
+        den = []
+        for d in ('0', '1', '2'):
+            pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate(RP))
+        pg.goto(s.base + '/web/settings/#telegram'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob .ix-rc')", 20000)
+        for d in ('0', '1', '2'):
+            pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#ix-pc .ix-autob .ix-rc')).paddingTop)"))
+        pg.evaluate("document.documentElement.removeAttribute('data-ix-den')")
+        check('L30e Density changes every row in a box the same way, Security\'s rows too (before 1.86.8 they kept their own space)', den == [16, 8, 23, 16, 8, 23], den)
+        pg.goto(s.base + '/web/settings/#check'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-checks') && (document.getElementById('ix-fnbp') || {}).textContent > ''", 25000)
+        ck = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-sect')].map(x => x.firstChild.textContent.trim()), document.getElementById('ix-fnbp').textContent, !!document.querySelector('.ix-sect #ix-rc2'), !!document.querySelector('#ix-pc h3')]")
+        pg.click('#ix-rc2'); ck.append(until(lambda: pg.evaluate("!!document.querySelector('.ix-sect #ix-rc2') && !!document.querySelector('#ix-pc .ix-checks')"), 15000))
+        check('L30d Server Check: At a Glance (with Run Again in its heading), Connections and Folders, PHP Extensions and Files That Do Not Belong, which says All in Place',
+              ck == [['At a Glance', 'Connections and Folders', 'PHP Extensions', 'Files That Do Not Belong'], 'All in Place', True, False, True], ck)
+        ex = os.path.join(s.dir, 'web', 'zz-left-behind.txt'); open(ex, 'w').write('x')   # (1.86.13) one extra file, so the list shows
+        try:
+            pg.reload(); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob #ix-fdel')", 25000)   # still on #check: a goto to the same address would not load the page again
+            fr = pg.evaluate("""(() => { const r = document.getElementById('ix-fdel').closest('.ix-rc');
+                return [r.querySelector('.ix-rc-t b').textContent, !!r.querySelector('.ix-rc-i svg'), !!r.querySelector('.ix-rc-a #ix-fall'), [...r.querySelectorAll('.ix-rc-x .ix-fr code')].map(c => c.textContent),
+                        !!r.closest('.ix-autob.ix-secb'), document.querySelectorAll('#ix-pc section.ix-card, #ix-pc .ix-card').length]; })()""")
+            check('L30p Server Check lists extra files in the same row as every Settings tab (icon, Select All on the right, the list under it)',
+                  fr == ['Extra Files', True, True, ['web/zz-left-behind.txt'], True, 0], fr)
+        finally:
+            os.remove(ex)
         pg.goto(s.base + '/web/settings/#ft-files'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-fhl-c').length >= 5", 20000)
         check('L29 Features > Files shows what Files offers (highlights and an Open Files button) and holds no settings', pg.evaluate("[document.querySelectorAll('#ix-pc input,#ix-pc select').length, /Open Files/.test(document.querySelector('#ix-pc .ix-fhero a').textContent)]") == [0, True])
 
         # ---- 1.77.0: Cloud Backup (the card in Backup & Restore) ----
         pg.goto(s.base + '/web/settings/#backup'); wait_js(pg, "!!document.getElementById('ix-cloud')", 20000)
-        fold = pg.evaluate("[document.querySelector('#ix-cloud .ix-ec-b').offsetParent === null, document.getElementById('ix-clexp').textContent, document.querySelector('#ix-cloud .ix-ec-d').textContent.length > 10]")
+        fold = pg.evaluate("[document.querySelector('#ix-cloud .ix-rc-x').offsetParent === null, document.getElementById('ix-clexp').textContent, document.querySelector('#ix-cloud .ix-rc-t small').textContent.length > 10]")
         check('L30i Cloud Backup starts folded: the card shows one line and a Set Up button (1.84.14), and the fields are out of sight', fold == [True, 'Set Up', True], fold)
         pg.click('#ix-clexp')
-        opened = pg.evaluate("[document.querySelector('#ix-cloud .ix-ec-b').offsetParent !== null, document.getElementById('ix-clexp').textContent, document.getElementById('ix-clexp').getAttribute('aria-expanded'), document.getElementById('ix-clform').hidden]")
+        opened = pg.evaluate("[document.querySelector('#ix-cloud .ix-rc-x').offsetParent !== null, document.getElementById('ix-clexp').textContent, document.getElementById('ix-clexp').getAttribute('aria-expanded'), document.getElementById('ix-clform').hidden]")
         check('L30j Set Up opens it (the button says Close) and, with nothing saved yet, the form is shown', opened == [True, 'Close', 'true', False], opened)
         cb = pg.evaluate("(() => [...['ix-clurl', 'ix-cluser', 'ix-clpass', 'ix-cldir', 'ix-clevery', 'ix-clkeep', 'ix-clon', 'ix-clsave', 'ix-cltest', 'ix-clnow'].map(i => !!document.getElementById(i)), document.getElementById('ix-clpass').type, document.getElementById('ix-clpass').value])()")
         check('L30 Cloud Backup: the card has its fields, a password box that is empty, and the three buttons', cb == [True] * 10 + ['password', ''], cb)
@@ -247,7 +353,7 @@ try:
         wait_js(pg, "document.getElementById('ix-clsk') && document.getElementById('ix-clsk').placeholder === 'Saved'", 15000)
         sv = pg.evaluate("[document.getElementById('ix-cltype').value, document.getElementById('ix-clbucket').value, document.getElementById('ix-clregion').value, document.getElementById('ix-clak').value, document.getElementById('ix-clsk').value, document.body.innerHTML.indexOf('SECRETKEY1') < 0]")
         check('L30f saving S3 keeps the kind, bucket, region and access key, shows only "Saved" for the secret key and never puts it in the page', sv == ['s3', 'my-backups', 'eu-central-1', 'AKID', '', True], sv)
-        short = pg.evaluate("[!!document.querySelector('#ix-cloud .ix-clsum'), document.getElementById('ix-clform').hidden, document.getElementById('ix-clexp').textContent, document.querySelector('#ix-cloud .ix-ec-d').textContent, document.querySelector('#ix-cloud .ix-clsum').textContent.indexOf('my-backups') >= 0, !document.querySelector('#ix-cloud .ix-clsum').textContent.includes('SECRETKEY1')]")
+        short = pg.evaluate("[!!document.querySelector('#ix-cloud .ix-clsum'), document.getElementById('ix-clform').hidden, document.getElementById('ix-clexp').textContent, document.querySelector('#ix-cloud .ix-rc-t small').textContent, document.querySelector('#ix-cloud .ix-clsum').textContent.indexOf('my-backups') >= 0, !document.querySelector('#ix-cloud .ix-clsum').textContent.includes('SECRETKEY1')]")
         check('L30k once saved, the card stays open as left, shows a short list (kind, address, bucket, folder, copy, schedule) and the form is closed behind Edit', short[:3] == [True, True, 'Close'] and 'S3 bucket my-backups' in short[3] and short[4] and short[5], short)
         pg.click('#ix-cledit')
         check('L30l Edit opens the form again (the button says Close)', pg.evaluate("[document.getElementById('ix-clform').hidden, document.getElementById('ix-cledit').textContent]") == [False, 'Close'])
@@ -372,13 +478,13 @@ try:
         # ---- 1.64.0: one look for every window, calmer tone, Visit Counts in Look ----
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.cat').length > 0", 20000)
         pg.evaluate("document.getElementById('settingsBtn').click()"); pg.wait_for_selector('#setDlg[open]')
-        vis = pg.evaluate("""(() => { const d = document.getElementById('setDlg'), row = document.getElementById('sVisits').closest('.ix-srow'), grp = row.closest('.ix-grp');
+        vis = pg.evaluate("""(() => { const d = document.getElementById('setDlg'), row = document.getElementById('sVisits').closest('.ix-srow,.ix-rcw'), grp = row.closest('.ix-grp');
             const head = grp && grp.previousElementSibling; return [!!grp, head ? head.textContent.trim() : '', [...d.querySelectorAll('.ix-sb>h3,.ix-sb>h4')].map(h => h.textContent.trim())]; })()""")
         check('L40 Links Settings: Show Visit Counts sits in the Look card, and there is no Visits section any more', vis[0] and vis[1].lower() == 'look' and 'Visits' not in vis[2], vis)
         pg.keyboard.press('Escape')
 
         pg.evaluate("document.getElementById('iconsBtn').click()"); pg.wait_for_selector('#iconDlg[open]'); pg.wait_for_timeout(300)
-        fi = pg.evaluate("""(() => { const d = document.getElementById('iconDlg'), rows = [...d.querySelectorAll('input[name=iconMode]')].map(r => r.closest('.ix-srow')), g = rows[0] && rows[0].closest('.ix-grp');
+        fi = pg.evaluate("""(() => { const d = document.getElementById('iconDlg'), rows = [...d.querySelectorAll('input[name=iconMode]')].map(r => r.closest('.ix-srow,.ix-rcw')), g = rows[0] && rows[0].closest('.ix-grp');
             const r0 = rows[0].getBoundingClientRect(), rad = d.querySelector('input[name=iconMode]').getBoundingClientRect(), lab = rows[0].querySelector('span:not(.ix-rt)').getBoundingClientRect();
             return [rows.length, !!g && rows.every(r => r.closest('.ix-grp') === g), rows.every(r => !!r.querySelector('.ix-rt')), rad.left > lab.right - 2 && Math.abs((rad.top + rad.bottom) / 2 - (r0.top + r0.bottom) / 2) < 30, !!document.activeElement.closest('.ix-sx')]; })()""")
         check('L41 Fetch Icons: the two choices are rows in one card, each with its tile and the radio at the right; the close X does not hold the focus', fi == [2, True, True, True, False], fi)
@@ -387,7 +493,7 @@ try:
         pg.keyboard.press('Escape'); until(lambda: not pg.evaluate("document.getElementById('iconDlg').open"), 4000)
 
         pg.evaluate("document.getElementById('colorsBtn').click()"); pg.wait_for_selector('#colorDlg[open]'); pg.wait_for_timeout(300)
-        co = pg.evaluate("""(() => { const d = document.getElementById('colorDlg'), rows = [...d.querySelectorAll('.cpanel:not([hidden]) .ix-srow')];
+        co = pg.evaluate("""(() => { const d = document.getElementById('colorDlg'), rows = [...d.querySelectorAll('.cpanel:not([hidden]) .ix-rcw')];
             const hex = rows.map(r => r.querySelector('input[type=text]')).filter(Boolean), bodyTop = d.querySelector('.ix-sb').getBoundingClientRect().top, seg = d.querySelector('.cmodes').getBoundingClientRect().top;
             const heads = [...d.querySelectorAll('.cpanel:not([hidden])>h4')].map(h => getComputedStyle(h).textTransform);
             return [rows.length, rows.every(r => r.closest('.ix-grp')), hex.every(i => i.scrollWidth <= i.clientWidth + 1), seg >= bodyTop, heads, rows.some(r => r.querySelector('.ix-rt'))]; })()""")
@@ -395,7 +501,7 @@ try:
         pg.keyboard.press('Escape'); until(lambda: not pg.evaluate("document.getElementById('colorDlg').open"), 4000)
 
         pg.evaluate("document.getElementById('textBtn').click()"); pg.wait_for_selector('#textDlg[open]'); pg.wait_for_timeout(300)
-        ts = pg.evaluate("""(() => { const d = document.getElementById('textDlg'), rows = [...d.querySelectorAll('#xSizes .ix-srow')], r = d.querySelector('#xSizes input[type=range]');
+        ts = pg.evaluate("""(() => { const d = document.getElementById('textDlg'), rows = [...d.querySelectorAll('#xSizes .ix-rcw')], r = d.querySelector('#xSizes input[type=range]');
             r.value = String(+r.value + 2); r.dispatchEvent(new Event('input', { bubbles: true })); return [rows.length, rows.every(x => !!x.querySelector('.ix-rt')), !!d.querySelector('#xSizes').closest('.ix-sb'), d.querySelector('#xSizes output').textContent]; })()""")
         check('L44 Text Sizes: three slider rows with tiles in one card, and moving a slider shows its size', ts[0] == 3 and ts[1] and ts[2] and ts[3].endswith('px'), ts)
         pg.keyboard.press('Escape'); until(lambda: not pg.evaluate("document.getElementById('textDlg').open"), 4000)

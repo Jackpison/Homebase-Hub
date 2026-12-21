@@ -71,8 +71,8 @@ if (!empty($site['private']) && !hub_admin()) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title><?= $h($site['title']) ?></title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.85.0">
-<script src="../hub/core/assets/shell.js?v=1.85.0" data-app="home"></script>
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.86.22">
+<script src="../hub/core/assets/shell.js?v=1.86.22" data-app="home"></script>
 <link rel="icon" href="<?= $h($favicon) ?>" type="<?= $iconType ?>" sizes="any">
 <link rel="manifest" href="../hub/core/api.php?action=manifest">
 <link rel="stylesheet" href="<?= $v('assets/app.css') ?>">
@@ -94,8 +94,8 @@ if (!empty($site['private']) && !hub_admin()) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title><?= $h($site['title']) ?></title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.85.0">
-<script src="../hub/core/assets/shell.js?v=1.85.0" data-app="home"></script>
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.86.22">
+<script src="../hub/core/assets/shell.js?v=1.86.22" data-app="home"></script>
 <link rel="icon" id="favicon" href="<?= $h($favicon) ?>" type="<?= $iconType ?>" sizes="any">
 <?php if ($logoOk): ?><link rel="apple-touch-icon" href="<?= $h($favicon) ?>"><?php else: ?><link rel="apple-touch-icon" href="../hub/core/assets/brand/apple-touch-icon.png"><?php endif; ?>
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
@@ -163,44 +163,7 @@ if (!empty($site['private']) && !hub_admin()) {
 
 
 
-<dialog class="sheet ix-pset" id="settingsSheet">
-  <div class="sheet-in">
-    <header class="sh"><h2>Home Settings</h2><button type="button" class="x" data-close aria-label="Close">✕</button></header>
-    <div class="sb">
-      <section>
-        <h3>General</h3>
-        <div class="group">
-          <label class="g-row"><span class="g-label">Page Title<small>Shown in the browser tab.</small></span>
-            <input type="text" id="sTitle" maxlength="80" placeholder="Home"></label>
-          <div class="g-row"><span class="g-label">Home Tour<small>A short look at the clock, the bar, the widgets and Settings.</small></span>
-            <button type="button" class="btn" id="sTour">Take the Tour</button></div>
-        </div>
-      </section>
-      <section>
-        <h3>Privacy</h3>
-        <div class="group">
-          <label class="g-row"><span class="g-label">Hide From Visitors<small>Visitors must log in first. They see nothing of this page.</small></span>
-            <input type="checkbox" class="switch" id="sPrivate"></label>
-        </div>
-      </section>
-      <section>
-        <h3>Look</h3>
-        <div class="group">
-          <label class="g-row"><span class="g-label">Show the Bar on the Home Page<small>Off keeps Home clean. A corner button opens the menu.</small></span>
-            <input type="checkbox" class="switch" id="sHomeBar"></label>
-          <div class="g-row" data-rt="glass"><span class="g-label">Glass<small>The widgets use the same glass as the bar.</small></span>
-            <a class="btn" href="../settings/#glass">Change</a></div>
-          <label class="g-row"><span class="g-label">Edit Bar<small>Icons Only shows each name on hover.</small></span>
-            <select id="sEditBar" data-ix-editbar><option value="icons">Icons Only</option><option value="text">Icons and Text</option></select></label>
-        </div>
-      </section>
-    </div>
-    <footer class="sf"><span></span><div class="sf-r">
-      <button type="button" class="btn" data-close>Cancel</button>
-      <button type="button" class="btn primary" id="saveSettings" data-ix-save>Save Settings</button>
-    </div></footer>
-  </div>
-</dialog>
+<dialog class="sheet ix-sdlg ix-pset" id="settingsSheet"></dialog>
 
 <dialog class="sheet" id="widgetsSheet">
   <div class="sheet-in">
@@ -222,6 +185,8 @@ if (!empty($site['private']) && !hub_admin()) {
         <h3>Widgets, in This Order</h3>
         <div class="field">
           <div class="group" id="wList"></div></div>
+        <h3>More Choices</h3>
+        <div class="wfolds">
         <details class="wfold" id="wDetails"><summary>Widget Details<small>Countdown, Pinned Note, World Clock and Weather</small></summary>
         <div class="group">
           <div class="g-row stack" data-wf="countdown"><span class="g-label">Countdown<small>The days left until a date you choose, counting down live to the time you add.</small></span>
@@ -268,6 +233,7 @@ if (!empty($site['private']) && !hub_admin()) {
             <select id="wCardSel" aria-label="Widget"></select><span class="ix-sw wpick" data-for="wCardAcc"><span class="ix-apk" role="group" aria-label="Color for This Card"></span><label class="ix-swc" title="Your Own Color"><input type="color" id="wCardAcc" aria-label="Your Own Color" value="#ffd45c"></label><input type="text" class="ix-hex" data-hex="wCardAcc" maxlength="7" value="#ffd45c" aria-label="Color for This Card Hex" spellcheck="false"><button type="button" class="btn" id="wCardAccReset">Default</button></span></div>
         </div>
         </details>
+        </div>
         <datalist id="tzList"></datalist>
       </section>
     </div>
@@ -359,11 +325,12 @@ if (!empty($site['private']) && !hub_admin()) {
         </div>
         <div class="prog" id="prog"><i></i></div>
         <div class="thumbs" id="thumbs"></div>
-        <label class="field"><span>How Often Uploads Appear <b id="chanceVal"></b></span>
-          <input type="range" id="bgChance" min="0" max="100" step="5"></label>
-        <label class="field"><span>How Often Videos Appear <b id="videoVal"></b></span>
-          <input type="range" id="bgVideo" min="0" max="100" step="5">
-          <small class="hint">Applies when Pixabay videos are on. Videos are skipped for visitors with data saver turned on.</small></label>
+        <div class="group">
+          <label class="g-row stack"><span class="g-label">How Often Uploads Appear <b id="chanceVal"></b><small>How many of the backgrounds come from your uploads.</small></span>
+            <input type="range" id="bgChance" min="0" max="100" step="5"></label>
+          <label class="g-row stack"><span class="g-label">How Often Videos Appear <b id="videoVal"></b><small>Applies when Pixabay videos are on. Videos are skipped for visitors with data saver turned on.</small></span>
+            <input type="range" id="bgVideo" min="0" max="100" step="5"></label>
+        </div>
       </section>
       </div>
     </div>

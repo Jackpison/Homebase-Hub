@@ -198,7 +198,7 @@ with sync_playwright() as p:
     fx = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tests', 'fixtures')
     fb = lambda n: open(os.path.join(fx, n), 'rb').read()
     pg = ctx(1440, 900, 'dark').new_page()
-    # (1.78.2) the passphrase is a three-step Stepper in Security > Data Protection: Passphrase -> Confirm It's You (sets it) -> Recovery Key
+    # (1.78.2) the passphrase is a three-step Stepper in Security > Lock Private Data (1.86.0): Passphrase -> Confirm It's You (sets it) -> Recovery Key
     pg.goto(B + '/web/settings/#security/data-protection'); pg.wait_for_selector('#ix-en1', timeout=20000)
     pg.fill('#ix-en1', PASS); pg.fill('#ix-en2', PASS); pg.check('#ix-eack'); pg.click('#ix-encst .ix-st-next')
     pg.wait_for_selector('#ix-epw', state='visible', timeout=10000); pg.fill('#ix-epw', PW); pg.click('#ix-encst .ix-st-next')
@@ -250,4 +250,8 @@ if '--webp' in sys.argv:
             Image.open(os.path.join(OUT, f)).convert('RGB').save(os.path.join(IMG, f[:-4] + '.webp'), 'WEBP', quality=82, method=6)
     for name, (src, hgt) in CROPS.items():
         im = Image.open(os.path.join(OUT, src + '.png')).convert('RGB'); im.crop((0, 0, im.width, min(hgt, im.height))).save(os.path.join(IMG, name + '.webp'), 'WEBP', quality=82, method=6)
+    made = {f[:-4] for f in os.listdir(OUT) if f.endswith('.png') and f != 'qr-in.png'} | set(CROPS)
+    stale = sorted(f for f in os.listdir(IMG) if f.endswith('.webp') and f[:-5] not in made)
+    if stale:   # (1.86.19) a picture this script no longer makes would stay old for ever: say so, and fail
+        print('website/img has pictures this script did not make (remove them, or make them here):', ', '.join(stale)); sys.exit(1)
     print('website/img updated')
