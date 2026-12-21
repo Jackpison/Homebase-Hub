@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.86.21 | Empty pages show the next step |
 | 1.86.20 | Clear reasons when an upload or save fails; the keyboard keeps its place; the narrowest phones fit |
 | 1.86.19 | A new site says Set Up Your Site and is not told to back up on day one; Escape closes forms; clearer logo upload errors; one box colour |
 | 1.86.18 | Info boxes show a short time and fit their text; Add Box comes after every box; Cards search icon; a tidier Files top on phones |
@@ -231,6 +232,17 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.86.21
+
+### A New Site
+
+- An empty Links tab offers **Import From Your Browser** next to Add Your First Links. It opens the bookmarks import.
+- Each empty Info box has an **Add Notes** button that opens its editor. While every box is empty, a line under them leads to **Import From Another App** for Google Keep or Notion notes.
+- Add Your First Card is in the accent colour, like the first button on the other empty pages. It was grey.
+- Visitors see none of these.
 
 ---
 
