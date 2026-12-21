@@ -148,7 +148,7 @@ $('#exportBtn').onclick = async e => {
   const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Preparing…';
   try {
     const r = await fetch(`${API}?action=backup&t=${Date.now()}`, { credentials: 'same-origin' });
-    if (!r.ok) { let j = {}; try { j = await r.json(); } catch {} throw new Error(j.error || `Backup failed (${r.status})`); }
+    if (!r.ok) { let j = {}; try { j = await r.json(); } catch {} throw new Error(window.HUB && HUB.failWhy ? HUB.failWhy(r.status, j.error, 'Backup failed.') : j.error || `Backup failed (${r.status})`); }
     const blob = await r.blob();
     const a = h('a', { href: URL.createObjectURL(blob), download: `bookmarks-backup-${new Date().toISOString().slice(0, 10)}.json` });
     document.body.append(a); a.click(); a.remove();

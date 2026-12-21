@@ -34,6 +34,8 @@ function apply(s){
 }
 const HF=HUB.fetch;   // the site's fetch: longer timeout and a quiet retry on slow hosts
 const api=body=>HF("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+// (1.86.20) a save the server refused says why (the shell's one message for every page)
+const failErr=async r=>{const j=await r.json().catch(()=>({}));return{why:window.HUB&&HUB.failWhy?HUB.failWhy(r.status,j.error):"The server answered "+r.status+"."}};
 const savedMsg=()=>"Saved to your server";
 /* 1.61.0: when encryption is on, the cards are locked in this browser with the site key (HubSite, shell.js) before they are sent, and no plain copy
    is kept in this browser. ENC says whether Cards is locked; the server then holds only {enc, kid, title}. */
@@ -52,9 +54,9 @@ function persist(){
       try{
         const r=await sendLocked();
         if(r.status===403){setStatus("You were logged out. Log in again to save your change.");if(window.HUB)HUB.login("You were logged out. Log in to save your change.").then(()=>persist(),()=>{});return}
-        if(!r.ok)throw 0;
+        if(!r.ok)throw await failErr(r);
         setStatus("Saved to your server, locked");
-      }catch(e){setStatus(e&&e.code==="cancel"?"Not saved: unlock Cards to save your change.":"Server save failed. Your change is not saved yet.")}
+      }catch(e){setStatus(e&&e.code==="cancel"?"Not saved: unlock Cards to save your change.":e&&e.why?"Not saved. "+e.why:"Server save failed. Your change is not saved yet.")}
     },300);
     return;
   }
@@ -65,9 +67,9 @@ function persist(){
     try{
       const r=await api({...snap(),pw});
       if(r.status===403){setStatus("You were logged out. Log in again; this change is kept on this device.");if(window.HUB)HUB.login("You were logged out. Log in to save your change.").then(()=>persist(),()=>{});return}
-      if(!r.ok)throw 0;
+      if(!r.ok)throw await failErr(r);
       setStatus(savedMsg());
-    }catch(e){setStatus("Server save failed. Kept in this browser.")}
+    }catch(e){setStatus(e&&e.why?e.why+" Kept in this browser.":"Server save failed. Kept in this browser.")}
   },300);
 }
 // Visitors (and logged-out browsers) see only this. The server sends no card data until you log in.

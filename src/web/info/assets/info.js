@@ -30,6 +30,9 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const HF=HUB.fetch;   // the site's fetch: longer timeout and a quiet retry on slow hosts
 const api=body=>HF("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+// (1.86.20) a save the server refused says why (the shell's one message for every page); "Couldn't reach" is only for no answer at all
+const failErr=async r=>{const j=await r.json().catch(()=>({}));return{why:window.HUB&&HUB.failWhy?HUB.failWhy(r.status,j.error):"The server answered "+r.status+"."}};
+const whyOr=(e,msg,tail)=>e&&e.why?e.why+" "+tail:msg;
 let whenFmt=null;   // (1.82.7) one formatter for every box: toLocaleString made a new one each time
 const when=t=>{if(!t)return"";if(!whenFmt)whenFmt=new Intl.DateTimeFormat(undefined,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});return whenFmt.format(new Date(t*1000))};
 /* (1.86.17) the short time on a box: "Today, 8:41 PM", "Yesterday, 9:02 AM", "Dec 18" or "Dec 18, 2025"; the full date is its hint */
@@ -506,9 +509,9 @@ async function tick(b,ln){
     const r=await api({action:"save",tab:b.tabId,box:b.id,title:enc?(b.ct||await seal(b.title)):b.title,notes:enc?await seal(notes):notes,rev:b.rev});
     if(r.status===409){const j=await r.json();intake(b,j.box,enc);setStatus("This box was changed elsewhere, so the newer version is shown. Check the item off again if needed.")}
     else if(r.status===403){b.notes=prev;dropAuth();setStatus("Log in to check off items.")}
-    else if(!r.ok)throw 0;
+    else if(!r.ok)throw await failErr(r);
     else{const j=await r.json();intake(b,j.box,enc);setStatus(savedMsg())}
-  }catch(e){b.notes=prev;setStatus("Couldn't reach the server, so the change wasn't saved.")}
+  }catch(e){b.notes=prev;setStatus(whyOr(e,"Couldn't reach the server, so the change wasn't saved.","The change wasn't saved."))}
   finally{busy.delete(b.key);keepLocal();renderBox(b)}
 }
 function renderBox(b){
@@ -661,13 +664,13 @@ async function save(b,force){
     if(r.status===429){back("Too many wrong password tries. Wait a few minutes, then save again.");setStatus(savedMsg());return}
     if(r.status===409){const j=await r.json();back("");b.theirs=await openTheirs(b,j.box);e.conflict.hidden=false;setStatus("Not saved yet. Choose which version to keep.");return}
     if(r.status===404){back("This tab was removed on another device, so this text can't be saved here. Copy it before you leave the page.");setStatus("Not saved");return}
-    if(!r.ok)throw 0;
+    if(!r.ok)throw await failErr(r);
     const j=await r.json();
     busy.delete(b.key);
     intake(b,j.box,tabOfBox(b).enc);
     dSet(b,null);keepLocal();renderBox(b);setStatus(savedMsg());HUB.toast("Box saved: "+(b.title||"Untitled"));   // (1.80.6) Info names what it did, like the other pages
   }catch(err){
-    back("Couldn't reach the server. Your text is kept in this browser; try Save again.");
+    back(whyOr(err,"Couldn't reach the server. Your text is kept in this browser; try Save again.","Your text is kept in this browser; try Save again."));
     setStatus("Not saved to the server.");
   }finally{busy.delete(b.key)}
 }
@@ -795,13 +798,13 @@ async function saveTabsList(list,say,done){
     if(r.status===429){say("Too many wrong password tries. Wait a few minutes, then try again.");return}
     if(r.status===409){const j=await r.json();mergeTabs(j.data);say("The tabs were changed on another device. The latest tabs are shown now, so please make your change again.");return}
     if(r.status===422){say("This tab can't be put back any more.");return}
-    if(!r.ok)throw 0;
+    if(!r.ok)throw await failErr(r);
     const j=await r.json();
     // Text of removed tabs is gone, so their unsaved drafts go too.
     const keep=new Set(j.data.tabs.map(t=>t.id));
     TABS.filter(t=>!keep.has(t.id)).forEach(t=>t.boxes.forEach(b=>dSet(b,null)));
     mergeTabs(j.data);showNew();setStatus(savedMsg());tabSaid(before,list);if(done)done();
-  }catch(e){say("Couldn't reach the server, so the tabs weren't changed.");renderTabs()}
+  }catch(e){say(whyOr(e,"Couldn't reach the server, so the tabs weren't changed.","The tabs weren't changed."));renderTabs()}
 }
 
 /* ---------- Boxes: add, resize, move and delete ---------- */
@@ -820,11 +823,11 @@ async function saveBoxList(t,list,say,done){
     if(r.status===403){dropAuth();setStatus(savedMsg());renderTabs();guard(()=>saveBoxList(t,list,say,done));return}
     if(r.status===409){const j=await r.json();if(j.data)mergeTabs(j.data);say("This tab was changed on another device. The latest version is shown now, so please make your change again.");return}
     if(r.status===422){say("This box can't be put back here any more.");return}
-    if(!r.ok)throw 0;
+    if(!r.ok)throw await failErr(r);
     const j=await r.json(),keep=new Set(j.data.tabs.flatMap(x=>x.boxes.map(b=>x.id+"-"+b.id)));
     t.boxes.forEach(b=>{if(!keep.has(b.key))dSet(b,null)});   // the text of a removed box is gone, so its unsaved draft goes too
     mergeTabs(j.data);setStatus(savedMsg());boxSaid(t,before,list);if(done)done(before);
-  }catch(e){say("Couldn't reach the server, so nothing was changed.")}
+  }catch(e){say(whyOr(e,"Couldn't reach the server, so nothing was changed.","Nothing was changed."))}
 }
 function addBox(t){
   if(!t||t.boxes.length>=MAXBOX)return;
@@ -980,9 +983,9 @@ async function convertTab(t,encrypt,say){
       const r=await api({action:"save",tab:t.id,box:b.id,title,notes,rev:b.rev});
       if(r.status===409){say("This tab was changed on another device. Close this dialog and try again.");return false}
       if(r.status===403){dropAuth();say("Log in again, then try again.");return false}
-      if(!r.ok)throw 0;
+      if(!r.ok)throw await failErr(r);
       intake(b,(await r.json()).box,encrypt);
-    }catch(err){say("Couldn't reach the server. The tab wasn't changed.");return false}
+    }catch(err){say(whyOr(err,"Couldn't reach the server. The tab wasn't changed.","The tab wasn't changed."));return false}
   }
   return true;
 }
@@ -1104,10 +1107,10 @@ async function saveColors(){
     const r=await api({action:"save_colors",colors});
     if(r.status===403){dropAuth();setStatus(savedMsg());guard(saveColors);return}
     if(r.status===429){$("kmsg").textContent="Too many wrong password tries. Wait a few minutes, then try again.";return}
-    if(!r.ok)throw 0;
+    if(!r.ok)throw await failErr(r);
     const j=await r.json();PAGE.colors=normColors(j.page.colors);keepLocal();
     kSaved=true;applyColors(PAGE.colors);kdlg.close();setStatus(savedMsg());
-  }catch(e){$("kmsg").textContent="Couldn't reach the server, so the colors weren't saved."}
+  }catch(e){$("kmsg").textContent=whyOr(e,"Couldn't reach the server, so the colors weren't saved.","The colors weren't saved.")}
   finally{$("ksave").disabled=false}
 }
 $("kform").addEventListener("submit",e=>{e.preventDefault();saveColors()});
@@ -1237,9 +1240,9 @@ async function saveSettings(){
     if(r.status===403){dropAuth();back("");setStatus(savedMsg());guard(saveSettings);return}
     if(r.status===429){back("Too many wrong password tries. Wait a few minutes, then try again.");setStatus("Not saved");return}
     if(r.status===400){back("That icon couldn't be saved. Try a different image.");setStatus("Not saved");return}
-    if(!r.ok)throw 0;
+    if(!r.ok)throw await failErr(r);
     const j=await r.json();PAGE=normPage(j.page);PAGE.iconHash="";keepLocal();renderPage();setStatus(savedMsg());said();
-  }catch(e){back("Couldn't reach the server, so nothing was changed.");setStatus("Not saved to the server.")}
+  }catch(e){back(whyOr(e,"Couldn't reach the server, so nothing was changed.","Nothing was changed."));setStatus("Not saved to the server.")}
   finally{$("setsave").disabled=false}
 }
 $("setform").addEventListener("submit",e=>{e.preventDefault();saveSettings()});

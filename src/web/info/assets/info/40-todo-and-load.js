@@ -13,9 +13,9 @@ async function tick(b,ln){
     const r=await api({action:"save",tab:b.tabId,box:b.id,title:enc?(b.ct||await seal(b.title)):b.title,notes:enc?await seal(notes):notes,rev:b.rev});
     if(r.status===409){const j=await r.json();intake(b,j.box,enc);setStatus("This box was changed elsewhere, so the newer version is shown. Check the item off again if needed.")}
     else if(r.status===403){b.notes=prev;dropAuth();setStatus("Log in to check off items.")}
-    else if(!r.ok)throw 0;
+    else if(!r.ok)throw await failErr(r);
     else{const j=await r.json();intake(b,j.box,enc);setStatus(savedMsg())}
-  }catch(e){b.notes=prev;setStatus("Couldn't reach the server, so the change wasn't saved.")}
+  }catch(e){b.notes=prev;setStatus(whyOr(e,"Couldn't reach the server, so the change wasn't saved.","The change wasn't saved."))}
   finally{busy.delete(b.key);keepLocal();renderBox(b)}
 }
 function renderBox(b){

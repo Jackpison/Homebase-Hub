@@ -320,6 +320,8 @@ function toast(msg, err = false){ if (window.HUB) HUB.toast(msg, err); }   // th
 /* ======================================================================
    API
    ====================================================================== */
+/* (1.86.20) why a request failed: the server's own message, else what its answer means (the shell's, the same on every page) */
+const why = (status, error) => window.HUB && HUB.failWhy ? HUB.failWhy(status, error) : (error || `The server answered ${status}.`);
 async function api(action, body, form = false, keepalive = false){
   /** @type {any} */
   const o = { method: body !== undefined ? 'POST' : 'GET', credentials:'same-origin', headers:{}, keepalive };
@@ -335,10 +337,10 @@ async function api(action, body, form = false, keepalive = false){
   try { r = await (window.HUB ? HUB.fetch('api.php?action=' + action, o) : fetch('api.php?action=' + action, o)); }
   catch { throw new Error('Couldn\'t reach your server. Check your connection and try again.'); }
   finally { clearTimeout(timer); }
-  let j; try { j = await r.json(); } catch { j = { error:`The server sent an unexpected reply (${r.status}). Check that PHP is enabled.` }; }
-  if (!r.ok || j.error){
+  let j, odd = false; try { j = await r.json(); } catch { j = {}; odd = true; }
+  if (!r.ok || j.error || odd){
     if (r.status === 401 && editing){ exitEdit(true); }
-    throw Object.assign(new Error(j.error || 'Request failed'), { status:r.status, data:j });
+    throw Object.assign(new Error(why(r.status, j.error)), { status:r.status, data:j });
   }
   return j;
 }
@@ -1297,8 +1299,8 @@ async function siteJSON(url, body, opts = {}){
   let r;
   try { r = await (window.HUB ? HUB.fetch(url, o) : fetch(url, o)); }
   catch { throw new Error('Couldn\'t reach your server. Check your connection and try again.'); }
-  let j; try { j = await r.json(); } catch { j = { error:`The server sent an unexpected reply (${r.status}).` }; }
-  if (!r.ok || j.error) throw Object.assign(new Error(j.error || 'Request failed'), { status:r.status });
+  let j, odd = false; try { j = await r.json(); } catch { j = {}; odd = true; }
+  if (!r.ok || j.error || odd) throw Object.assign(new Error(why(r.status, j.error)), { status:r.status });
   return j;
 }
 /* (1.79.12) Show Widgets is a choice of this device. Without one, a phone shows none and a computer follows the site's setting. */

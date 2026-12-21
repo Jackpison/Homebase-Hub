@@ -206,7 +206,7 @@
     };
     q('#ix-clsave').onclick = function () {
       var b = this; busy(b, 'Saving…', true);
-      api('cloud_save', body()).then(function (r) { busy(b, '', false); if (r.ok) { toast('Cloud Backup saved.'); pBackup(p); } else msg(r.error || 'Could not save.', true); });
+      api('cloud_save', body()).then(function (r) { busy(b, '', false); if (r.ok) { toast('Cloud Backup saved.'); pBackup(p); } else msg(saveFail(r, 'Could not save.'), true); });
     };
     q('#ix-cltest').onclick = function () {
       var b = this; busy(b, 'Testing…', true); msg('Connecting…');
@@ -215,8 +215,8 @@
     q('#ix-clnow').onclick = function () {
       var b = this; busy(b, 'Backing up…', true); msg('Making the copy and sending it. A big site can take a minute.');
       api('cloud_save', body()).then(function (s) {
-        if (!s.ok) { busy(b, '', false); msg(s.error || 'Could not save.', true); return; }
-        return api('cloud_run', {}, 'POST', { timeout: 600000 }).then(function (r) { busy(b, '', false); if (r.ok) { toast(r.message); pBackup(p); } else msg(r.error || r.message || 'It did not work.', true); });
+        if (!s.ok) { busy(b, '', false); msg(saveFail(s, 'Could not save.'), true); return; }
+        return api('cloud_run', {}, 'POST', { timeout: 600000 }).then(function (r) { busy(b, '', false); if (r.ok) { toast(r.message); pBackup(p); } else msg(r.message && !r.error ? r.message : saveFail(r, 'It did not work.'), true); });
       });
     };
     /* Restore From Cloud (1.79.5): lists the copies in the saved folder or bucket; a pick is fetched (still encrypted) and handed to the Restore steps below,
@@ -227,7 +227,7 @@
       var b = this, out = q('#ix-cllist'); busy(b, 'Looking…', true); msg('Looking in the cloud for copies…'); out.innerHTML = '';
       api('cloud_list', null, 'GET', { timeout: 60000 }).then(function (r) {
         busy(b, '', false);
-        if (!r.ok) { msg(r.error || 'It did not work.', true); return; }
+        if (!r.ok) { msg(saveFail(r, 'It did not work.'), true); return; }
         if (!r.copies.length) { msg('No copies of this kind are in that folder yet.'); return; }
         msg(r.copies.length + (r.copies.length === 1 ? ' copy' : ' copies') + ' found, newest first. Pick the one to restore.');
         out.innerHTML = r.copies.map(function (k) {
@@ -237,7 +237,7 @@
           u.onclick = function () {
             var n = u.dataset.cn; busy(u, 'Fetching…', true);
             fetch(CORE + 'api.php?action=cloud_fetch&name=' + encodeURIComponent(n), { credentials: 'same-origin', cache: 'no-store', headers: S.csrf ? { 'X-Hub-CSRF': S.csrf } : {} }).then(function (res) {
-              if (!res.ok) return res.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.error || 'The copy could not be fetched.'); });
+              if (!res.ok) return res.json().catch(function () { return {}; }).then(function (j) { j._status = res.status; throw new Error(saveFail(j, 'The copy could not be fetched.')); });
               return res.blob();
             }).then(function (blob) {
               busy(u, '', false);
@@ -359,7 +359,7 @@
               if (!confirm('Erase all data and settings now? This cannot be undone except by importing a backup file.')) return false;
               er.textContent = 'Erasing…';
               return api('reset_all', { confirm: 'ERASE', password: p.querySelector('#ix-rsp').value }).then(function (j) {
-                if (!j.ok) { er.textContent = j.error || 'Nothing was erased.'; return false; }
+                if (!j.ok) { er.textContent = saveFail(j, 'Nothing was erased.'); return false; }
                 try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}   // this browser's copies too (theme, cached pages, kept keys)
                 window.HubVault.devDropAll();
                 er.textContent = '';
@@ -402,7 +402,7 @@
         var btn = this; btn.disabled = true;
         if (enc.set) extra += '&enc=1';   // (1.61.0) a backup is always locked once there is a passphrase
         fetch(CORE + 'api.php?action=backup&parts=' + q.join(',') + extra, { credentials: 'same-origin', headers: { 'X-Hub-CSRF': S.csrf } }).then(function (r) {
-          if (!r.ok) return r.json().then(function (j) { throw new Error(j.error || 'Backup failed.'); });
+          if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; throw new Error(saveFail(j, 'Backup failed.')); });
           var name = (/filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '') || [])[1] || 'backup.json';
           return r.blob().then(function (blob) {
             var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
@@ -511,7 +511,7 @@
         box.querySelector('#ix-re').textContent = '';
         if (!Object.keys(pick).length) { box.querySelector('#ix-re').textContent = 'Pick at least one part.'; return false; }
         return api('restore', { backup: j, pick: pick, mode: mode }).then(function (k) {
-          if (!k.ok) { box.querySelector('#ix-re').textContent = k.error || 'Restore failed.'; return false; }
+          if (!k.ok) { box.querySelector('#ix-re').textContent = saveFail(k, 'Restore failed.'); return false; }
           toast('Restored: ' + k.restored.join(', ') + '. Reloading…'); setTimeout(function () { location.reload(); }, 1100); return true;
         }, function () { box.querySelector('#ix-re').textContent = 'The file may be too large for this server.'; return false; });
       };

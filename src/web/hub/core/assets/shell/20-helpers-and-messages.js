@@ -42,6 +42,20 @@
   function sameSite(u) { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } }
   /* only web addresses become links; anything like javascript: turns into a harmless "#" */
   function safeHref(u) { u = String(u || '').trim(); if (/^(https?:|mailto:|\/|\.\/|#)/i.test(u)) return u; return /^[a-z][a-z0-9+.-]*:/i.test(u) ? '#' : (u ? 'https://' + u : '#'); }
+  /* (1.86.20) One short reason when an upload or save fails, for every page (it began as the logo's in 1.86.19, issue #28).
+     The server's own message comes first; a page that a host's firewall or limit sends back has none, so its status says why.
+     A page handles its own logged-out answer (401, and 403 where it means that) before asking here. */
+  function failWhy(status, error, what) {
+    var st = +status || 0, tail = what ? ' ' + what : '';
+    if (error) return String(error);
+    return (st === 413 ? 'It is larger than this host accepts.' :
+      st === 403 || st === 406 ? 'Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.' :
+      st === 429 ? 'Too many tries at once. Wait a minute, then try again.' :
+      st === 503 ? 'The site could not take it just now.' :
+      st >= 500 ? 'The server had an error. Settings > Health lists it.' :
+      st >= 200 && st < 300 ? "The server's answer was not understood. Check that PHP is on." :
+      st ? 'The server answered ' + st + '.' : "Can't reach the server.") + tail;
+  }
   function api(action, body, method, wait) {   // wait: {timeout: ms} for the few jobs that take a while (hubFetch gives up after 30 s otherwise)
     var o = { method: method || (body ? 'POST' : 'GET'), headers: {}, credentials: 'same-origin', cache: 'no-store' };
     if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }

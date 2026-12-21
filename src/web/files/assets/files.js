@@ -83,13 +83,18 @@ let started = false;
 let lpHit = 0;
 let cur = "", anchor = "", kindF = "", sizeF = "", dateF = "", everywhere = true;
 
+/** (1.86.20) why a request failed: the shell's one message for every page (the server's own words first)
+ * @param {number} status @param {string} [error] @param {string} [what] @returns {string} */
+const failMsg = (status, error, what) => window.HUB && HUB.failWhy ? HUB.failWhy(status, error, what) : (error || (status ? "The server answered " + status + "." : "Can't reach the server.")) + (what && !error ? " " + what : "");
 const post = async (action, body) => {
   for (let tries = 0; tries < 2; tries++) {
     let r;
     try { r = await HF("api.php?action=" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }); }
     catch (e) { return { ok: false, error: "Can't reach the server. Nothing was changed." }; }
-    const j = await r.json().catch(() => ({ ok: false, error: "The server's answer was not understood." }));
+    let odd = false;
+    const j = await r.json().catch(() => { odd = true; return { ok: false }; });
     if ((r.status === 401 || r.status === 403) && window.HUB && tries === 0) { try { await HUB.login("You were logged out. Log in to continue."); await HUB.ready(); continue; } catch (e) { return { ok: false, error: "You are logged out." }; } }
+    if ((odd || !r.ok) && !j.error) { j.ok = false; j.error = failMsg(r.status, ""); }   // (1.86.20) a host's limit or firewall answered instead: say which
     j._s = r.status; return j;
   }
   return { ok: false, error: "You are logged out." };
@@ -1056,7 +1061,7 @@ async function sendPieces(file, fk, id, n, p, have, getSent, setSent, keep) {
       const body = await lockPiece(fk, plain, i, n);
       let r = null;
       for (let t = 0; t < 3 && !(r && r.ok); t++) { r = await HF("api.php?action=put_chunk&id=" + id + "&n=" + i, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body }).catch(() => null); if (r && !r.ok && r.status !== 502 && r.status !== 504) break; }
-      if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; throw new Error(j.error || "A piece did not arrive."); }
+      if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; throw new Error(failMsg(r ? r.status : 0, j.error, "The upload stopped.")); }
       sent += plain.byteLength; setSent(sent); p.add(sent, file.size || 1, true);
       if (p.stopped) throw new Error("Stopped");   // (1.66.0) × on its card: the half file is thrown away below
     }

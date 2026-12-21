@@ -59,7 +59,7 @@ async function push(){
     const j=await r.json().catch(()=>({}));
     if(r.status===401){setStatus("You were logged out. Your change is not saved yet.");if(window.HUB)HUB.login("Log in to save your change.").then(()=>push(),()=>{});return}
     if(r.status===409&&j.data){take(j.data);render();toast("Tasks were changed in another window. Showing the latest version; make your change again.");setStatus("Saved on the server.");return}
-    if(!r.ok||!j.ok)throw new Error(j.error||"Save failed.");
+    if(!r.ok||!j.ok)throw new Error(r.ok?j.error||"Save failed.":(window.HUB&&HUB.failWhy?HUB.failWhy(r.status,j.error):j.error||"Save failed.")+" Your change is kept on this page.");   // (1.86.20) the shell's one reason
     REV=j.rev;
     if(ver!==sent){again=true;return}   // changed meanwhile: send the newer list (finally below)
     if(Array.isArray(j.tasks)){T=j.tasks;if(Array.isArray(j.log))LOG=j.log;render()}

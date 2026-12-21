@@ -74,6 +74,16 @@ try:
         fails['on'] = False; toasts_gone(pg); pg.click('#ups .uc.bad .re'); ok = wait_names(pg, ['retry.txt'], 20000)
         pg.unroute('**/api.php?action=put_chunk*')
         check('B8b a failed upload shows a red card with its reason and a try-again button; pressing it uploads the file', bad is not None and bad[0] == 'retry.txt' and 'did not arrive' in bad[1] and bad[2] == 'Try retry.txt again' and ok, (bad, ok))
+        # ---- (1.86.20) a host refuses the upload with its own page (a size limit): the card says why in one line, and nothing is left half-saved ----
+        before = (len(srv_items()[0]), len(os.listdir(s.dir + '/site-data/files/blobs')))
+        pg.route('**/api.php?action=put_chunk*', lambda route: route.fulfill(status=413, body='<html><body><h1>413 Request Entity Too Large</h1>nginx</body></html>', headers={'Content-Type': 'text/html'}))
+        toasts_gone(pg); upload(pg, 'toolarge.bin', b'x' * 2000)
+        until(lambda: pg.evaluate("[...document.querySelectorAll('#ups .uc.bad')].some(c => c.querySelector('b').textContent === 'toolarge.bin')"), 20000)
+        said = pg.evaluate("(() => { const c = [...document.querySelectorAll('#ups .uc.bad')].find(c => c.querySelector('b').textContent === 'toolarge.bin'); return c ? c.querySelector('small').textContent : null; })()")
+        pg.unroute('**/api.php?action=put_chunk*')
+        left = until(lambda: (len(srv_items()[0]), len(os.listdir(s.dir + '/site-data/files/blobs'))) == before, 10000)
+        check('B8c a host that refuses the upload (413 page) gets one plain reason on its card ("larger than this host accepts"), and the server keeps nothing of it',
+              said is not None and 'larger than this host accepts' in said and 'Entity' not in said and len(said) < 200 and left and 'toolarge.bin' not in names(pg), (said, before, left))
         with pg.expect_download(timeout=60000) as d:
             menu(pg, 'big.bin', 'Download')
         out = os.path.join(tempfile.mkdtemp(), 'big.bin'); d.value.save_as(out)

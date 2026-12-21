@@ -389,7 +389,7 @@ async function api(action, body) {
   };
   const r = await HF(`${API}?action=${action}&t=${Date.now()}`, { credentials: 'same-origin', ...opt });
   let j = {}; try { j = await r.json(); } catch {}
-  if (!r.ok) { const e = /** @type {any} */ (new Error(j.error || `Request failed (${r.status})`)); e.status = r.status; e.data = j; throw e; }
+  if (!r.ok) { const e = /** @type {any} */ (new Error(window.HUB && HUB.failWhy ? HUB.failWhy(r.status, j.error) : j.error || `Request failed (${r.status})`)); e.status = r.status; e.data = j; throw e; }
   return j;
 }
 function pickTab() {
@@ -1392,7 +1392,7 @@ $('#exportBtn').onclick = async e => {
   const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Preparing…';
   try {
     const r = await fetch(`${API}?action=backup&t=${Date.now()}`, { credentials: 'same-origin' });
-    if (!r.ok) { let j = {}; try { j = await r.json(); } catch {} throw new Error(j.error || `Backup failed (${r.status})`); }
+    if (!r.ok) { let j = {}; try { j = await r.json(); } catch {} throw new Error(window.HUB && HUB.failWhy ? HUB.failWhy(r.status, j.error, 'Backup failed.') : j.error || `Backup failed (${r.status})`); }
     const blob = await r.blob();
     const a = h('a', { href: URL.createObjectURL(blob), download: `bookmarks-backup-${new Date().toISOString().slice(0, 10)}.json` });
     document.body.append(a); a.click(); a.remove();

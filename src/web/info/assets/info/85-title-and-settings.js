@@ -41,9 +41,9 @@ async function saveSettings(){
     if(r.status===403){dropAuth();back("");setStatus(savedMsg());guard(saveSettings);return}
     if(r.status===429){back("Too many wrong password tries. Wait a few minutes, then try again.");setStatus("Not saved");return}
     if(r.status===400){back("That icon couldn't be saved. Try a different image.");setStatus("Not saved");return}
-    if(!r.ok)throw 0;
+    if(!r.ok)throw await failErr(r);
     const j=await r.json();PAGE=normPage(j.page);PAGE.iconHash="";keepLocal();renderPage();setStatus(savedMsg());said();
-  }catch(e){back("Couldn't reach the server, so nothing was changed.");setStatus("Not saved to the server.")}
+  }catch(e){back(whyOr(e,"Couldn't reach the server, so nothing was changed.","Nothing was changed."));setStatus("Not saved to the server.")}
   finally{$("setsave").disabled=false}
 }
 $("setform").addEventListener("submit",e=>{e.preventDefault();saveSettings()});

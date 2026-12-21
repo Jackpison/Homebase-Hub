@@ -386,17 +386,8 @@
   }
   function preview() { K.previewWith(draft); }
   /* Shrinks a picked image to a small PNG so the logo stays light. */
-  /* (1.86.19) One short reason when an upload or save fails, by what the server answered (issue #28: "fails with a long error message").
-     The server's own message comes first; a page a host's firewall or limit sends back instead has no message, so the status says why. */
-  function saveFail(j, what) {
-    if (j && j.error) return j.error;
-    var st = j && j._status;
-    return st === 413 ? 'The image is larger than this host accepts. ' + what :
-      st === 403 || st === 406 ? 'Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it. ' + what :
-      st === 503 ? 'The site could not take it just now. ' + what :   // also what the shell hands back when the host's firewall answered (it says so itself)
-      st >= 500 ? 'The server had an error. Settings > Health lists it. ' + what :
-      st ? 'The server answered ' + st + '. ' + what : "Can't reach the server. " + what;
-  }
+  /* (1.86.19) One short reason when an upload or save fails; since 1.86.20 the shell's, which every page uses (issue #28). */
+  function saveFail(j, what) { return K.failWhy(j && j._status, j && j.error, what); }
   function smallImage(file, px, cb) {
     var r = new FileReader();
     r.onload = function () {

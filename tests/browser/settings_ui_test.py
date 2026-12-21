@@ -211,6 +211,25 @@ try:
             pg.unroute('**/api.php?action=logo')
         check('U17kf a refused logo upload says why in one short line (406: the host blocked it; 413: larger than the host accepts)',
               'Your host blocked it' in said.get(406, '') and 'larger than this host accepts' in said.get(413, '') and all(len(v) < 260 and 'Not Acceptable' not in v for v in said.values()), said)
+        # (1.86.20) every page's save says the same plain reason when a host answers with its own page instead of the site (one helper in the shell)
+        HOSTPAGE = '<html><body><h1>Server Error</h1>' + 'x' * 300 + '</body></html>'
+        def refused(url, code, run, read, timeout=10000, prep=None):
+            pg.goto(s.base + url); wait_js(pg, "!!window.HUB && !!HUB.failWhy", 20000); pg.wait_for_load_state('networkidle')
+            if prep: prep()
+            pg.route('**/api.php*', lambda r: r.fulfill(status=code, content_type='text/html', body=HOSTPAGE) if r.request.method == 'POST' else r.continue_())
+            pg.evaluate(run); until(lambda: len(pg.evaluate(read) or '') > 0, timeout); out = pg.evaluate(read) or ''
+            pg.unroute('**/api.php*'); return out
+        pages = {
+            'tasks': refused('/web/tasks/', 500, "save()", "/Health/.test(document.getElementById('status').textContent) ? document.getElementById('status').textContent : ''"),
+            'cards': refused('/web/cards/', 406, "persist()", "/host blocked/.test(document.getElementById('sync').textContent) ? document.getElementById('sync').textContent : ''"),
+            'info': refused('/web/info/', 413, "saveColors()", "document.getElementById('kmsg').textContent"),
+            'home': refused('/web/home/', 500, "document.querySelector('[data-open=settingsSheet]').click(); document.getElementById('saveSettings').click()",
+                            "[...document.querySelectorAll('.ix-nm')].map(t => t.textContent).find(t => /Health/.test(t)) || ''",
+                            prep=lambda: (wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && !!document.getElementById('editBtn')", 20000), pg.evaluate("document.getElementById('editBtn').click()"), pg.wait_for_selector('#ix-ebar:not([hidden])', timeout=15000))),
+        }
+        check('U17kg Tasks, Cards, Info and Home say the same plain reason when a host answers a save with its own page (500, 406, 413, 500), not "Couldn\'t reach the server" or the page itself',
+              'Settings > Health' in pages['tasks'] and 'host blocked' in pages['cards'] and 'larger than this host accepts' in pages['info'] and 'Settings > Health' in pages['home']
+              and all("reach" not in v and 'Server Error' not in v and len(v) < 220 for v in pages.values()), pages)
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.querySelector('[data-hub-main]') && !!window.HUB", 20000); pg.mouse.move(2, 2)
         pg.evaluate("document.querySelector('[data-hub-main]').click()"); wait_js(pg, "!!document.querySelector('dialog.ix-pset[open] .ix-grp')", 15000)
         pg.keyboard.press('Escape')
