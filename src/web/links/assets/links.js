@@ -870,7 +870,32 @@ function mostUsed() {
   return h('div', { class: 'most' }, h('span', { class: 'ml' }, 'Most Used'), top.map(l => h('a', { href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: l.url, 'data-u': l.url },
     linkIcon(l, false), h('span', { class: 't' }, l.title), visitBadge(l.url))));
 }
+/* (1.86.20) A redraw replaces the buttons, so the one you were on (Add link, after its window closed) was gone and the focus fell to the page.
+   It is found again in the new drawing: the same category, the same kind of control, the same name. */
+function focusKey() {
+  const a = /** @type {HTMLElement|null} */ (document.activeElement), g = $('#grid');
+  if (!a || a === document.body || !g || !g.contains(a)) return null;
+  const sec = /** @type {HTMLElement|null} */ (a.closest('section.cat'));
+  return { cat: sec ? sec.dataset.id : '', tag: a.tagName, name: (a.getAttribute('aria-label') || a.textContent || '').trim() };
+}
+function focusBack(k) {
+  if (!k || (document.activeElement && document.activeElement !== document.body)) return;
+  const root = k.cat ? document.querySelector(`#grid section.cat[data-id="${CSS.escape(k.cat)}"]`) : $('#grid');
+  if (!root) return;
+  const same = [...root.querySelectorAll(k.tag)].find(e => (e.getAttribute('aria-label') || e.textContent || '').trim() === k.name);
+  const el = /** @type {HTMLElement|null} */ (same || root.querySelector('.cat-add .btn'));
+  if (el) el.focus({ preventScroll: true });
+}
+// (1.86.20) Every Links window puts you back where you opened it from when it closes (by Enter, Save or Escape), even after a redraw
+let gridKey = null;
+document.addEventListener('focusin', e => { const g = $('#grid'); if (g && g.contains(/** @type {Node} */ (e.target))) gridKey = focusKey(); });
+document.addEventListener('close', e => { if (/** @type {HTMLElement} */ (e.target).tagName === 'DIALOG') setTimeout(() => focusBack(gridKey), 0); }, true);
 function render() {
+  const keep = focusKey();
+  draw();
+  focusBack(keep);
+}
+function draw() {
   if (drag && drag.started && !drag.allowRender) return; // redraw after the drop instead
   hideTip();
   renderTabs();
@@ -917,7 +942,7 @@ function render() {
     }
   }
   if (later.length) fillLater(later, job, multi);
-  if (n === COLS) cols.forEach((col, i) => col.append(h('button', { class: 'col-add', type: 'button', onclick: () => addCategory(i) }, 'Add category')));
+  if (n === COLS) cols.forEach((col, i) => col.append(h('button', { class: 'col-add', type: 'button', 'aria-label': 'Add category to column ' + (i + 1), onclick: () => addCategory(i) }, 'Add category')));   // (1.86.20) which column, for a screen reader
   else cols[0].append(h('button', { class: 'col-add', type: 'button', onclick: () => addCategory(null) }, 'Add category'));
   board.append(...cols);
 

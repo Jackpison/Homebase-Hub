@@ -43,6 +43,10 @@
     if (!S.admin) { login().then(function () { afterLogin(thenLabel); }, function () {}); return; }
     if (!editing()) { if (t) t.click(); else document.body.classList.add('editing'); }
     if (thenLabel) setTimeout(function () { runItem(thenLabel); }, 450);
+    else setTimeout(function () {   // (1.86.20) chosen from the gear menu, the focus fell to the page: it goes to the edit bar, where the page's actions are
+      var a = document.activeElement; if (a && a !== document.body) return;
+      var f = document.querySelector('#ix-ebar:not([hidden]) .ix-eb'); if (f) f.focus();
+    }, 350);
   }
   function runItem(label) { hubItems().some(function (it) { if (it.label === label) { it.el.click(); return true; } }); }
   /* (1.79.1) The gear menu: Edit This Page (or Done Editing), the page's own settings (data-hub-main), then Site Settings. Everything else is on the edit bar (3b). */

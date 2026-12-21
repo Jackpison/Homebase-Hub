@@ -182,12 +182,14 @@
     [].forEach.call(l.querySelectorAll('.ix-nm'), function (m, i) { m.textContent = noteHist[noteHist.length - 1 - i].m; });
     var bell = document.getElementById('ix-bell'); if (bell && bell.classList.contains('ix-bb') && NAV() === 'top') l.classList.add('ix-under');   // under the bar, at the right
     document.body.appendChild(l);
-    l.querySelector('.ix-nlx').onclick = function () { l.remove(); };
+    /* (1.86.20) closed by Escape or ×, the list puts you back on the bell (the focus fell to the page before) */
+    var shut = function () { var had = l.contains(document.activeElement); l.remove(); var bl = document.getElementById('ix-bell'); if (had && bl) bl.focus(); };
+    l.querySelector('.ix-nlx').onclick = shut;
     l.querySelector('[data-keys]').onclick = function () { l.remove(); showKeys(); };
     l.querySelector('[data-logs]').onclick = function () { l.remove(); settings('logs'); };   // (1.79.9) the full list is in Settings > Logs
     var c = l.querySelector('[data-clear]'); if (c) c.onclick = function () { noteHist = []; noteSeen = 0; noteNew = 0; noteSave(); l.remove(); };
     l.querySelector('.ix-nlx').focus();
-    l.addEventListener('keydown', function (e) { if (e.key === 'Escape') { l.remove(); } });
+    l.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); shut(); } });
     /* (1.79.9) a press anywhere outside the list (the bell itself toggles it) puts it back to the bell */
     var away = function (e) {
       if (l.isConnected && (l.contains(e.target) || (e.target.closest && e.target.closest('#ix-bell')))) return;

@@ -495,12 +495,14 @@
     [].forEach.call(l.querySelectorAll('.ix-nm'), function (m, i) { m.textContent = noteHist[noteHist.length - 1 - i].m; });
     var bell = document.getElementById('ix-bell'); if (bell && bell.classList.contains('ix-bb') && NAV() === 'top') l.classList.add('ix-under');   // under the bar, at the right
     document.body.appendChild(l);
-    l.querySelector('.ix-nlx').onclick = function () { l.remove(); };
+    /* (1.86.20) closed by Escape or ×, the list puts you back on the bell (the focus fell to the page before) */
+    var shut = function () { var had = l.contains(document.activeElement); l.remove(); var bl = document.getElementById('ix-bell'); if (had && bl) bl.focus(); };
+    l.querySelector('.ix-nlx').onclick = shut;
     l.querySelector('[data-keys]').onclick = function () { l.remove(); showKeys(); };
     l.querySelector('[data-logs]').onclick = function () { l.remove(); settings('logs'); };   // (1.79.9) the full list is in Settings > Logs
     var c = l.querySelector('[data-clear]'); if (c) c.onclick = function () { noteHist = []; noteSeen = 0; noteNew = 0; noteSave(); l.remove(); };
     l.querySelector('.ix-nlx').focus();
-    l.addEventListener('keydown', function (e) { if (e.key === 'Escape') { l.remove(); } });
+    l.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); shut(); } });
     /* (1.79.9) a press anywhere outside the list (the bell itself toggles it) puts it back to the bell */
     var away = function (e) {
       if (l.isConnected && (l.contains(e.target) || (e.target.closest && e.target.closest('#ix-bell')))) return;
@@ -614,6 +616,10 @@
     if (!S.admin) { login().then(function () { afterLogin(thenLabel); }, function () {}); return; }
     if (!editing()) { if (t) t.click(); else document.body.classList.add('editing'); }
     if (thenLabel) setTimeout(function () { runItem(thenLabel); }, 450);
+    else setTimeout(function () {   // (1.86.20) chosen from the gear menu, the focus fell to the page: it goes to the edit bar, where the page's actions are
+      var a = document.activeElement; if (a && a !== document.body) return;
+      var f = document.querySelector('#ix-ebar:not([hidden]) .ix-eb'); if (f) f.focus();
+    }, 350);
   }
   function runItem(label) { hubItems().some(function (it) { if (it.label === label) { it.el.click(); return true; } }); }
   /* (1.79.1) The gear menu: Edit This Page (or Done Editing), the page's own settings (data-hub-main), then Site Settings. Everything else is on the edit bar (3b). */
@@ -1881,6 +1887,11 @@
     panel.addEventListener('mousedown', function (e) { if (!e.target.closest('select,input,label')) e.preventDefault(); });
     /* (1.86.19) Escape inside the open panel (its filters, its Any Tab list) closes it and puts you back in the search box */
     panel.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || panel.hidden) return; e.preventDefault(); e.stopPropagation(); forceOpen = false; panel.hidden = true; quiet = true; input.focus(); quiet = false; });
+    /* (1.86.20) Tab out of the search (to the page, the bar) closes the panel: it stayed open over the page, and its items came up again at the end of the page */
+    document.addEventListener('focusin', function (e) {
+      if (panel.hidden || e.target === input || panel.contains(e.target) || (e.target.closest && e.target.closest('#ix-sbox'))) return;
+      forceOpen = false; panel.hidden = true;
+    });
     panel.addEventListener('change', function (e) { var f = e.target.getAttribute && e.target.getAttribute('data-sf'); if (!f) return; if (f === 'tab') { SF.tab = e.target.value; saveSF(); show(); } });
     panel.addEventListener('click', function (e) {
       var s = e.target.closest('[data-sf]');

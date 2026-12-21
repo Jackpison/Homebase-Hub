@@ -352,7 +352,34 @@ const folderIcon = () => {
 const icoBody = (i, size) => i.t === "d" ? folderIcon() : !FC ? svg(icoName(i)) : FC.make(nameOf(i), size);
 const icoName = i => i.t === "d" ? "folder" : ({ image: "image", video: "video", audio: "audio", pdf: "pdf", text: "text", zip: "zip" }[kindOf(nameOf(i))] || "file");
 
+/* (1.86.20) The keyboard keeps its place: a redraw, a closed menu or a closed window put the focus back on the same control of the same row
+   (or, when it is gone or renamed, the row's name). Before, it fell to the top of the page. */
+/** @type {{id: string, cls: string, name: string, at: number}|null} */
+let keyAt = null;
+const placeOf = () => {
+  const a = /** @type {HTMLElement|null} */ (document.activeElement), l = $("list");
+  if (!a || a === document.body || !l || !l.contains(a)) return null;
+  const r = /** @type {HTMLElement|null} */ (a.closest(".row"));
+  return { id: r ? r.dataset.id || "" : "", cls: String(a.className || ""), name: a.getAttribute("aria-label") || "", at: r ? [...r.querySelectorAll("button, input")].indexOf(a) : -1 };
+};
+/** @param {{id: string, cls: string, name: string, at: number}|null} k */
+const placeBack = k => {
+  if (!k || (document.activeElement && document.activeElement !== document.body)) return;
+  const r = k.id ? $("list").querySelector('.row[data-id="' + CSS.escape(k.id) + '"]') : null;
+  if (!r) return;
+  const all = [...r.querySelectorAll("button, input")];
+  const same = all[k.at] && String(all[k.at].className) === k.cls ? all[k.at] : null;   // the same place in the row (its name may have changed: Rename)
+  const el = /** @type {HTMLElement|undefined} */ (all.find(e => e.getAttribute("aria-label") === k.name) || same || all.find(e => String(e.className) === k.cls) || r.querySelector(".nm"));
+  if (el) el.focus({ preventScroll: true });
+};
+document.addEventListener("focusin", () => { const k = placeOf(); if (k) keyAt = k; });
+document.addEventListener("close", e => { if (/** @type {HTMLElement} */ (e.target).tagName === "DIALOG") setTimeout(() => placeBack(keyAt), 0); }, true);
 function render() {
+  const k = placeOf() || (document.activeElement === document.body ? keyAt : null);
+  drawList();
+  placeBack(k);
+}
+function drawList() {
   fbCache = new Map();
   $("tn").textContent = trashed().length ? " " + trashed().length : "";
   for (const b of $("tabs").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.t === tab));
@@ -637,7 +664,7 @@ function newMenu() {
 
 /* ---------- the little menu ---------- */
 let pm = null;
-function closeMenu() { if (pm) { pm.remove(); pm = null; } }
+function closeMenu() { if (pm) { const had = pm.contains(document.activeElement); pm.remove(); pm = null; if (had) setTimeout(() => placeBack(keyAt), 0); } }   // (1.86.20) back to the row's More button
 function menu(anchor, i, at) {
   closeMenu();
   /** @type {any[][]} */

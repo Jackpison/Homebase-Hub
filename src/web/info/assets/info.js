@@ -202,6 +202,10 @@ function buildBox(b){
   b.el.tin.addEventListener("input",()=>saveDraftSoon(b));
   n.addEventListener("keydown",e=>{
     if(!b.editing)return;
+    // (1.86.20) Escape closes an editor with nothing changed; with changes it says how to keep or drop them (typing is never thrown away by one key)
+    if(e.key==="Escape"&&!e.isComposing){e.preventDefault();e.stopPropagation();
+      if(b.el.ta.value===b.notes&&b.el.tin.value.trim()===b.title)closeEditor(b);
+      else b.el.msg.textContent="Press Save to keep your changes, or Cancel to drop them.";return}
     if(e.key==="Enter"&&e.target===b.el.ta&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing){if(continueList(b))e.preventDefault();return}
     if(!(e.ctrlKey||e.metaKey))return;
     const k=e.key.toLowerCase(),inTa=e.target===b.el.ta;
@@ -517,6 +521,7 @@ async function tick(b,ln){
 function renderBox(b){
   const e=b.el;if(!e)return;
   e.title.textContent=b.title;
+  {const n=b.title||"Untitled";e.copy.setAttribute("aria-label","Copy "+n);e.edit.setAttribute("aria-label","Edit "+n);e.cfg.setAttribute("aria-label","Box Settings: "+n)}   // (1.86.20) a screen reader hears which box, not "Edit" six times
   e.info.innerHTML=b.bad?'<span class="bad">This box couldn\'t be decrypted. Lock and unlock again, or check the passphrase.</span>'
     :b.notes.trim()?rich(b.notes):'<span class="empty">Nothing here yet.</span>';
   e.info.classList.toggle("can-tick",canTick());
@@ -639,7 +644,8 @@ function openEditor(b,text,title){
 }
 // The floating editing bar steps aside while a box is open, so it never covers Cancel and save.
 const syncBoxEdit=()=>document.body.classList.toggle("boxedit",TABS.some(t=>t.boxes.some(x=>x.editing)));
-function hideEditor(b){const e=b.el;b.editing=false;setTimeout(syncBoxEdit,0);e.form.hidden=true;e.info.hidden=false;e.copy.hidden=false;e.edit.hidden=false;e.cfg.hidden=false}
+function hideEditor(b){const e=b.el,had=e.form.contains(document.activeElement)||document.activeElement===document.body;b.editing=false;setTimeout(syncBoxEdit,0);e.form.hidden=true;e.info.hidden=false;e.copy.hidden=false;e.edit.hidden=false;e.cfg.hidden=false;
+  if(had&&e.edit.isConnected)e.edit.focus({preventScroll:true})}   // (1.86.20) after Save or Cancel you are back on the box's Edit button, not at the top of the page
 function closeEditor(b){clearTimeout(b.dt);hideEditor(b);dSet(b,null)}
 window.addEventListener("beforeunload",ev=>{
   if(busy.size||TABS.some(t=>t.boxes.some(b=>b.editing&&(b.el.ta.value!==b.notes||b.el.tin.value.trim()!==b.title)))){ev.preventDefault();ev.returnValue=""}

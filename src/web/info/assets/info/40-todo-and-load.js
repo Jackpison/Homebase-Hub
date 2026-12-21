@@ -21,6 +21,7 @@ async function tick(b,ln){
 function renderBox(b){
   const e=b.el;if(!e)return;
   e.title.textContent=b.title;
+  {const n=b.title||"Untitled";e.copy.setAttribute("aria-label","Copy "+n);e.edit.setAttribute("aria-label","Edit "+n);e.cfg.setAttribute("aria-label","Box Settings: "+n)}   // (1.86.20) a screen reader hears which box, not "Edit" six times
   e.info.innerHTML=b.bad?'<span class="bad">This box couldn\'t be decrypted. Lock and unlock again, or check the passphrase.</span>'
     :b.notes.trim()?rich(b.notes):'<span class="empty">Nothing here yet.</span>';
   e.info.classList.toggle("can-tick",canTick());

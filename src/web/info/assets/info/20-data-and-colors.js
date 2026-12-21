@@ -57,6 +57,10 @@ function buildBox(b){
   b.el.tin.addEventListener("input",()=>saveDraftSoon(b));
   n.addEventListener("keydown",e=>{
     if(!b.editing)return;
+    // (1.86.20) Escape closes an editor with nothing changed; with changes it says how to keep or drop them (typing is never thrown away by one key)
+    if(e.key==="Escape"&&!e.isComposing){e.preventDefault();e.stopPropagation();
+      if(b.el.ta.value===b.notes&&b.el.tin.value.trim()===b.title)closeEditor(b);
+      else b.el.msg.textContent="Press Save to keep your changes, or Cancel to drop them.";return}
     if(e.key==="Enter"&&e.target===b.el.ta&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing){if(continueList(b))e.preventDefault();return}
     if(!(e.ctrlKey||e.metaKey))return;
     const k=e.key.toLowerCase(),inTa=e.target===b.el.ta;

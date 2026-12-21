@@ -106,6 +106,16 @@ try:
 
         # ---- rename, move ----
         menu(pg, 'hello.txt', 'Rename'); pg.fill('#dname', 'greeting.txt'); pg.click('#dform .act .pri'); wait_names(pg, ['greeting.txt'])
+        # (1.86.20) by keyboard: the row's Rename button, a new name, Enter: you are back on that row's Rename button (the focus fell to the page before)
+        if pg.is_visible('.uph .ubtn'): pg.click('.uph .ubtn')
+        row(pg, 'greeting.txt').locator('button[aria-label="Rename greeting.txt"]').focus(); pg.keyboard.press('Enter'); wait_js(pg, "document.activeElement && document.activeElement.id === 'dname'", 8000)
+        pg.keyboard.press('Control+A'); pg.keyboard.type('greeting2.txt'); pg.keyboard.press('Enter'); wait_names(pg, ['greeting2.txt'])
+        until(lambda: pg.evaluate("document.activeElement.getAttribute('aria-label')") == 'Rename greeting2.txt', 5000)
+        kf = pg.evaluate("document.activeElement.getAttribute('aria-label')")
+        row(pg, 'greeting2.txt').locator('.more').focus(); pg.keyboard.press('Enter'); pg.wait_for_selector('.pm'); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+        km = pg.evaluate("document.activeElement.getAttribute('aria-label')")
+        check('B12k by keyboard: Rename then Enter puts you back on the row\'s Rename button; Escape in the row menu puts you back on More', kf == 'Rename greeting2.txt' and km == 'More for greeting2.txt', (kf, km))
+        menu(pg, 'greeting2.txt', 'Rename'); pg.fill('#dname', 'greeting.txt'); pg.click('#dform .act .pri'); wait_names(pg, ['greeting.txt'])
         check('B15 rename works and the old name is gone', 'hello.txt' not in names(pg))
         menu(pg, 'greeting.txt', 'Move'); pg.locator('.pick button', has_text='Docs').click(); pg.click('#dform .act .pri'); until(lambda: 'greeting.txt' not in names(pg), 10000)
         check('B16 Move puts it in the folder picked', 'greeting.txt' not in names(pg) and any(i['t'] == 'f' and i['p'] == docs for i in srv_items()[0]) and len([i for i in srv_items()[0] if i['p'] == docs]) == 2)
