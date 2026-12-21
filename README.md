@@ -108,7 +108,7 @@ Every picture is the running app. Dark is the default and light is one click awa
 <td valign="top"><img src="website/img/files.webp" alt="Files page with a list of files and a details panel" width="100%"><br><sub><b>Files.</b> Private storage on your server, locked in your browser before it is sent.</sub></td>
 </tr>
 <tr>
-<td valign="top"><img src="website/img/s-overview.webp" alt="Settings overview" width="100%"><br><sub><b>Settings.</b> Where things stand, and what to look at next.</sub></td>
+<td valign="top"><img src="website/img/s-general.webp" alt="Settings, General" width="100%"><br><sub><b>Settings.</b> Your site at a glance, with its name, logo and time zone.</sub></td>
 <td valign="top"><img src="website/img/files-settings.webp" alt="Files Settings window" width="100%"><br><sub><b>Files Settings.</b> Privacy, the size limit, share links and Trash.</sub></td>
 </tr>
 </table>

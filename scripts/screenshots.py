@@ -250,4 +250,8 @@ if '--webp' in sys.argv:
             Image.open(os.path.join(OUT, f)).convert('RGB').save(os.path.join(IMG, f[:-4] + '.webp'), 'WEBP', quality=82, method=6)
     for name, (src, hgt) in CROPS.items():
         im = Image.open(os.path.join(OUT, src + '.png')).convert('RGB'); im.crop((0, 0, im.width, min(hgt, im.height))).save(os.path.join(IMG, name + '.webp'), 'WEBP', quality=82, method=6)
+    made = {f[:-4] for f in os.listdir(OUT) if f.endswith('.png') and f != 'qr-in.png'} | set(CROPS)
+    stale = sorted(f for f in os.listdir(IMG) if f.endswith('.webp') and f[:-5] not in made)
+    if stale:   # (1.86.19) a picture this script no longer makes would stay old for ever: say so, and fail
+        print('website/img has pictures this script did not make (remove them, or make them here):', ', '.join(stale)); sys.exit(1)
     print('website/img updated')
