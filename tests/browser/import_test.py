@@ -84,6 +84,9 @@ try:
         pv, er = choose('chrome.html')
         check('I5 Chrome: the preview counts 6 links in 4 categories from 4 folders and names the skipped address', 'Found 6 links in 4 categories (from 4 folders)' in pv and '1 address that is not a web link' in pv and not er, (pv, er))
         check('I6 the preview shows which folder becomes which category', 'Bookmarks bar / Work / Projects → Work / Projects' in pv and 'Other bookmarks' in pv, pv)
+        pg.keyboard.press('Shift')   # the keyboard was used last, so the browser shows focus
+        ring = pg.evaluate("(() => { const r = document.documentElement, was = r.getAttribute('data-ix-foc'), p = document.querySelector('#impDlg .ix-st-pane:not([hidden])'), back = document.activeElement; p.focus(); const seen = p.matches(':focus-visible'); const o = ['', '1', '2', '3', '4'].map(k => { if (k) r.setAttribute('data-ix-foc', k); else r.removeAttribute('data-ix-foc'); const c = getComputedStyle(p); return c.outlineStyle + ' ' + c.boxShadow; }); if (was === null) r.removeAttribute('data-ix-foc'); else r.setAttribute('data-ix-foc', was); if (back) back.focus(); return [seen, o]; })()")
+        check('I6b (1.89.4) the step that gets the focus for screen readers draws no ring, with every Focus Ring choice (it was cut off to a yellow line above and below)', ring == [True, ['none none'] * 5], ring)
         check('I7 the default target is a new tab named "Imported" and the date', pg.is_checked('#impToNew') and pg.input_value('#impName').startswith('Imported '))
         pg.fill('#impName', 'From Chrome')
         done, er = go()

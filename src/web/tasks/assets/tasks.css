@@ -430,7 +430,7 @@ dialog::backdrop{background:var(--ix-win-dim)}
 .pair>input,#dlg .pair>input{flex:0 0 96px;width:96px;min-width:0}.pair>select,#dlg .pair>select{flex:1 1 auto;width:auto;min-width:0}   /* (1.72.0) Every [n] [unit]: the unit was pushed out of the window */
 .pair input{width:90px;flex:none}
 .hint{font-size:12.5px;color:var(--mute);margin:-6px 0 12px;font-weight:400}
-.sh3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+.sh3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:18px 0 10px}
 .chk{display:flex;align-items:center;gap:9px;font-size:14px;margin:4px 0 12px;cursor:pointer}.chk input{width:17px;height:17px;accent-color:var(--acc,var(--accent));margin:0}
 .err{color:var(--late);font-size:13px;min-height:1em}
 /* the task card */
@@ -536,7 +536,6 @@ html[data-ix-bar][data-ix-nav="dock"] .snack{bottom:calc(var(--ix-dock,76px) + 2
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* Tasks Settings (1.53.6): three sections, fields a shade lighter than the window, a short help line under a field */
-#sdlg .sh3.first{margin-top:6px;padding-top:0;border-top:0}
 #sdlg .fl>select,#dlg .fl>input,#dlg .fl>select,#dlg .fl>textarea,#dlg .pair input,#dlg .pair select{background:color-mix(in srgb,var(--fg) 5%,var(--panel));border-color:color-mix(in srgb,var(--fg) 12%,var(--panel))}
 #dlg .fl>input:focus,#dlg .fl>select:focus,#dlg .fl>textarea:focus{outline:none;border-color:var(--acc,var(--accent))}
 #sdlg .fl>select:focus{outline:none;border-color:var(--acc,var(--accent))}

@@ -36,7 +36,9 @@ function rememberOpen(/** @type {any} */ a) {
 document.addEventListener('click', e => { const tg = /** @type {Element} */ (e.target), a = tg.closest && tg.closest('.links a[data-u], .most a[data-u]'); if (a) { countVisit(a); rememberOpen(a); } });
 document.addEventListener('auxclick', e => { if (e.button !== 1) return; const tg = /** @type {Element} */ (e.target), a = tg.closest && tg.closest('.links a[data-u], .most a[data-u]'); if (a) countVisit(a); });   // the middle button opens a new tab
 
-// (1.81.0) Most Used: up to six links you opened most (never from an encrypted tab), above the page. Counted on the server even when Show Visit Counts hides the numbers; Links Settings > Show Most Used turns it off.
+/* (1.89.4) how many links Most Used shows: 5 to 10 (Links Settings > How Many to Show), 6 unless chosen */
+const mostCount = s => Math.min(10, Math.max(5, Math.round(Number(s && s.mostN)) || 6));
+// (1.81.0) Most Used: the links you opened most (never from an encrypted tab), above the page. Counted on the server even when Show Visit Counts hides the numbers; Links Settings > Show Most Used turns it off.
 function mostUsed() {
   if (!S.auth || S.q || S.editing || (S.data.settings || {}).showMost === false) return null;   // (1.82.3) it does not depend on Show Visit Counts: with the numbers hidden the strip still shows, without them
   const vis = S.visits || {}, seen = new Set(), all = [];
@@ -44,7 +46,7 @@ function mostUsed() {
     if (l.divider || !l.url || seen.has(l.url) || !(vis[l.url] | 0)) continue;
     seen.add(l.url); all.push(l);
   }
-  const top = all.sort((a, b) => (vis[b.url] | 0) - (vis[a.url] | 0)).slice(0, 6);
+  const top = all.sort((a, b) => (vis[b.url] | 0) - (vis[a.url] | 0)).slice(0, mostCount(S.data.settings));
   if (top.length < 2) return null;
   return h('div', { class: 'most' }, h('span', { class: 'ml' }, 'Most Used'), top.map(l => h('a', { href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: l.url, 'data-u': l.url },
     linkIcon(l, false), h('span', { class: 't' }, l.title), visitBadge(l.url))));

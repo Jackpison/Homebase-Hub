@@ -350,8 +350,8 @@ function openCard(c){
   editing=c;
   $("owner").innerHTML=P.map(p=>`<option>${esc(p)}</option>`).join("");
   const d=c||{bank:"",name:"",network:"",variant:"",kind:"Credit",type:"LTF",limit:null,fee:0,expiry:"",remark:"",owner:active!=="All"?active:P[0]};
-  $("dt").textContent=c?`Edit ${c.bank} ${c.name}`:"Add card";
-  $("saveBtn").textContent=c?"Save changes":"Add card";
+  $("dt").textContent=c?`Edit ${c.bank} ${c.name}`:"Add Card";
+  $("saveBtn").textContent=c?"Save Changes":"Add Card";
   $("bank").value=d.bank;$("name").value=d.name;$("network").value=d.network;$("variant").value=d.variant;
   $("kind").value=d.kind||"Credit";$("expiry").value=d.expiry||"";$("expiry").setCustomValidity("");$("type").value=d.type;$("limit").value=d.limit??"";$("fee").value=d.fee??"";
   $("owner").value=d.owner;$("remark").value=d.remark||"";$("url").value=d.url||"";
@@ -364,7 +364,7 @@ const cardsOf=n=>D.filter(c=>c.owner===n).length;
 function drawHolders(){
   $("hlist").innerHTML=HD.length?HD.map((h,i)=>{const n=h.was===null?0:cardsOf(h.was);
     return `<div class="hrow"><input data-hi="${i}" value="${esc(h.name)}" maxlength="60" aria-label="Holder name"><span class="hn">${n===1?"1 card":n+" cards"}</span>`+
-      `<button type="button" class="hdel" data-hd="${i}"${n?` disabled title="Move or delete this holder's cards first"`:""} aria-label="Delete ${esc(h.name)}">Delete</button></div>`}).join("")
+      `<button type="button" class="hdel btn" data-hd="${i}"${n?` disabled title="Move or delete this holder's cards first"`:""} aria-label="Delete ${esc(h.name)}">Delete</button></div>`}).join("")
     :`<p class="hnone">No holders yet. Add the first one below.</p>`;
 }
 function openHolders(){
@@ -570,7 +570,7 @@ $("bform").addEventListener("submit",e=>{
 /* reorder columns */
 const odlg=$("odlg");let wo=[];
 function drawOrder(){
-  $("olist").innerHTML=wo.map((k,i)=>`<div class="orow"><span>${i+1}. ${defOf(k).l}</span><span><button type="button" data-m="${i}:-1" aria-label="Move up"${i===0?" disabled":""}>▲</button><button type="button" data-m="${i}:1" aria-label="Move Down"${i===wo.length-1?" disabled":""}>▼</button></span></div>`).join("");
+  $("olist").innerHTML=wo.map((k,i)=>`<div class="orow"><span>${i+1}. ${defOf(k).l}</span><span><button type="button" data-m="${i}:-1" aria-label="Move Up"${i===0?" disabled":""}>▲</button><button type="button" data-m="${i}:1" aria-label="Move Down"${i===wo.length-1?" disabled":""}>▼</button></span></div>`).join("");
 }
 function openOrder(){wo=colOrder();drawOrder();odlg.showModal()}
 $("olist").addEventListener("click",e=>{

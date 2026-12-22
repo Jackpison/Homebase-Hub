@@ -542,17 +542,17 @@ html[data-theme="light"] #ix-dlg:has(.ix-login){background:radial-gradient(circl
 /* ---------- (1.61.0) one Settings window for every page ----------
    Title and a close X on top, a body that scrolls, and a footer that stays in view. Add class "ix-sdlg" to the page's Settings
    dialog; shell.js builds the three parts (a dialog that already has them is left as it is). Colours follow the page. */
-/* (1.83.3) Settings windows are half as wide again (540 to 810 px, 480 to 720 px on Home): more room for rows and cards; a phone still gets the full width */
-dialog.ix-sdlg[open]{display:flex;flex-direction:column;width:min(810px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;overflow:hidden}
+/* (1.89.4) every window is 600 px wide, on every page (Links Colors, Import and Add Link were 810, Export 520, Box Settings 480); a phone gets the full width */
+dialog.ix-sdlg[open]{display:flex;flex-direction:column;width:min(600px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;overflow:hidden}
 /* (1.87.3) a window with one or two fields (Unlock, Name, Import Backup, Fetch Icons...) is as narrow as the unlock window of Cards and Files,
    with no line above its buttons; ix-dico is the lock tile in front of an unlock window's title */
 dialog.ix-small[open]{width:min(460px,calc(100% - 24px))}
 dialog.ix-small>form>:is(.act,.actions){border-top:0;padding-top:4px}
 .ix-dico{flex:none;display:inline-grid;place-items:center;width:38px;height:38px;margin-right:12px;border-radius:11px;vertical-align:middle;background:var(--ix-soft);color:var(--ix-accent-tx)}
+.ix-sdlg :is(h2,h3):has(>.ix-dico){display:flex;align-items:center}
 .ix-dico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* (1.84.14) a page's own Settings window (Home, Links, Info, Cards, Tasks, Files): one width and one button size on every page. The page's
    own rules (Info and Cards were 520 px, Links 810) and its Text Sizes (they made Cancel and Save bigger on Info and Cards) no longer change it. */
-dialog.ix-pset[open]{width:min(600px,calc(100% - 24px))!important}   /* (1.86.22) 600, not 720: short rows no longer stretch across the screen */
 /* (1.84.14) the Import and Export window: a page's own dialog look wins (:where), Home has none, so it takes the bar's */
 :where(dialog#ix-io){border:1px solid var(--ix-line2);border-radius:var(--ix-win-radius);box-shadow:var(--ix-win-shadow);background:var(--ix-s1);color:var(--ix-tx);font-family:var(--ix-font)}
 :where(dialog#ix-io)::backdrop{background:var(--ix-win-dim)}
@@ -578,11 +578,16 @@ dialog.ix-sdlg>form{display:flex;flex-direction:column;min-height:0;flex:1;paddi
 .ix-sdlg .ix-sb .ix-srow>select,.ix-sdlg .ix-sb .ix-rcw>select,.ix-sdlg .ix-sb .ix-rcw>:where(.ix-rc-a)>select{width:auto;flex:none;font-size:14px;padding:9px 10px}
 .ix-sdlg .ix-sb .ix-srow>input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]),.ix-sdlg .ix-sb .ix-rcw>input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]),.ix-sdlg .ix-sb .ix-rcw>:where(.ix-rc-a)>input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]){width:44%;flex:none;min-width:0}
 @media (max-width:480px){.ix-sdlg .ix-sb .ix-srow>input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]),.ix-sdlg .ix-sb .ix-rcw>input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]),.ix-sdlg .ix-sb .ix-rcw>:where(.ix-rc-a)>input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]){width:100%}}
-.ix-sdlg .ix-sb :not(.ix-srow,.ix-rcw)>label:not(.ix-srow,.ix-rcw):not(.check):not(.chk):not(.swatch){display:block;font-size:13px;margin:0 0 12px}
+.ix-sdlg .ix-sb :not(.ix-srow,.ix-rcw,.field,.f)>label:not(.ix-srow,.ix-rcw):not(.check):not(.chk):not(.swatch){display:block;font-size:13px;margin:0 0 12px}
 .ix-sdlg .ix-sb label>input:not([type=checkbox]),.ix-sdlg .ix-sb label>select{margin-top:5px}
+.ix-sdlg .ix-sb>p:not(.hint,.err){font-size:14px;line-height:1.45;margin:0 0 12px}   /* (1.89.4) the line under a title: one size in every window */
 .ix-sdlg .ix-sb .hint,.ix-sdlg .ix-sb p.hint{font-size:13px;color:color-mix(in srgb,currentColor 80%,transparent);margin:-6px 0 12px}
 .ix-sdlg .ix-sf,.ix-sdlg>form>.act,.ix-sdlg>form>.actions,.ix-sdlg .df{flex:none;display:flex;justify-content:flex-end;gap:10px;margin:0;padding:12px 20px 16px;border-top:1px solid color-mix(in srgb,currentColor 12%,transparent)}
 .ix-sdlg .ix-sf .left{margin-right:auto}
+.ix-sdlg .ix-sb>:is(.err,[id$=Err],[id$=msg]):empty{display:none}   /* (1.89.4) a message line takes room only when it says something */
+/* (1.89.4) windows and what scrolls inside them have a thin scroll bar in the window's own colour (Windows draws a wide one with arrows, white on Home) */
+:where(dialog,#ix-dlg){scrollbar-color:color-mix(in srgb,currentColor 34%,transparent) transparent}
+:where(dialog,dialog *,#ix-dlg,#ix-dlg *){scrollbar-width:thin}
 .ix-sdlg .ix-sb .ix-srow>input.ix-sw,.ix-sdlg .ix-sb .ix-rcw>input.ix-sw,.ix-sdlg .ix-sb .ix-rcw>:where(.ix-rc-a)>input.ix-sw{margin:0}
 
 /* ---------- (1.61.0) buttons instead of a dropdown, and switches ----------
@@ -600,7 +605,7 @@ dialog.ix-sdlg>form{display:flex;flex-direction:column;min-height:0;flex:1;paddi
 /* (1.77.2) The on/off switch everywhere (windows, the Settings page, Home's sheets): adapted from Uiverse.io by Galahhad (a recessed track and a pill that
    slides; pressing it squeezes the pill to the middle). It turns the theme's accent color when on. Still a real checkbox (keyboard, screen readers, forms), still 52 x 26. */
 input.ix-sw,#ix-page .ix-tg input[type=checkbox],input.switch{appearance:none;-webkit-appearance:none;flex:none;position:relative;box-sizing:border-box;width:52px;height:26px;margin:0;padding:0;border:3px solid transparent;border-radius:13px;cursor:pointer;overflow:hidden;
-  background-color:var(--ix-s3,#9a9a9a);box-shadow:inset 0 0 8px rgba(0,0,0,.35);transition:background-color .3s}
+  background-color:color-mix(in srgb,var(--ix-tx,#fff) 20%,var(--ix-s3,#9a9a9a));box-shadow:inset 0 0 8px rgba(0,0,0,.35);transition:background-color .3s}
 input.ix-sw::after,#ix-page .ix-tg input[type=checkbox]::after,input.switch::after{content:"";position:absolute;inset:0;border-radius:13px;background:#fff;transform:translateX(-23px);box-shadow:0 0 8px 2px rgba(0,0,0,.3);transition:transform .3s}
 input.ix-sw:checked,#ix-page .ix-tg input[type=checkbox]:checked,input.switch:checked{background-color:var(--ix-accent,#2196f3)}
 input.ix-sw:checked::after,#ix-page .ix-tg input[type=checkbox]:checked::after,input.switch:checked::after{transform:translateX(23px)}
@@ -644,7 +649,7 @@ html[data-ix-den="2"]{--ix-row-py:23px}
 .ix-grp>:not([hidden])~.ix-srow:not([hidden]),.ix-grp>:not([hidden])~.ix-rcw:not([hidden]){border-top:1px solid color-mix(in srgb,currentColor 10%,transparent)}
 .ix-grp>.hint{margin:-6px 0 12px;font-size:12.5px}.ix-grp>.hint:empty{display:none}
 .ix-grp:not(:has(>:not([hidden],.hint:empty))){display:none}
-.ix-grp>label,.ix-grp>.field,.ix-grp>.f,.ix-grp>.c2{padding-top:12px}
+.ix-grp>label,.ix-grp>.field,.ix-grp>.f,.ix-grp>.c2,.ix-grp>:has(>.ix-st){padding-top:12px}
 .ix-grp>:last-child{margin-bottom:12px}
 .ix-grp>.ix-srow:last-child,.ix-grp>.ix-rcw:last-child{margin-bottom:0}
 /* (1.86.4) a row whose choices sit on their own line under it (Info's Box Settings: Width, Height, Headline Color) */
@@ -652,7 +657,7 @@ html[data-ix-den="2"]{--ix-row-py:23px}
 .ix-srow.ix-sstk>.ix-sctl,.ix-rcw.ix-sstk>.ix-sctl,.ix-rcw.ix-sstk>:where(.ix-rc-a)>.ix-sctl{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:8px;padding-left:50px;margin:0}
 /* (1.86.15) a row whose button would squeeze its words on a phone puts the button under them */
 /* 1.86.20: on the narrowest phones a row's buttons go under its words, so the words keep the width */
-@media (max-width:400px){.ix-rcw:has(>.ix-rc-a>:not(input,textarea,[hidden])){flex-wrap:wrap}.ix-rcw:has(>.ix-rc-a>:not(input,textarea,[hidden]))>.ix-rc-t{flex:1 1 calc(100% - 60px)}.ix-rcw:has(>.ix-rc-i)>.ix-rc-a>:not(input,textarea,[hidden]):first-child{margin-left:50px;max-width:calc(100% - 50px)}.ix-rcw:has(>.ix-rc-i)>.ix-rc-a>.ix-sgc:first-child{width:calc(100% - 50px)}.ix-rcw .ix-sgc{flex-wrap:wrap}.ix-sdlg .ix-sf,.ix-sdlg>form>.act,.ix-sdlg>form>.actions,.ix-sdlg .df{flex-wrap:wrap;padding-left:14px;padding-right:14px}.ix-sdlg .ix-sf .left,.ix-sdlg>form>.actions .left{flex:1 0 100%;margin-right:0}.ix-sdlg :is(.ix-sf,.df,.act,.actions)>:is(button,.btn){flex-shrink:0}dialog.ix-sdlg>form>:is(.actions,.act){flex-wrap:wrap}dialog.ix-sdlg[open]{width:calc(100% - 12px)!important;max-width:calc(100% - 12px)!important}.ix-sdlg .ix-sb{padding-left:12px;padding-right:12px}.ix-sdlg .ix-grp{padding-left:12px;padding-right:12px}.ix-sdlg .ix-rcw{gap:12px}}
+@media (max-width:400px){.ix-rcw:not(.ix-nt):has(>.ix-rc-a>:not(input,textarea,[hidden])){flex-wrap:wrap;justify-content:flex-start}.ix-rcw:not(.ix-nt):has(>.ix-rc-a>:not(input,textarea,[hidden]))>.ix-rc-t{flex:1 1 calc(100% - 60px)}.ix-rcw:has(>.ix-rc-i)>.ix-rc-a>:not(input,textarea,[hidden]):first-child{margin-left:50px;max-width:calc(100% - 50px)}.ix-rcw:has(>.ix-rc-i)>.ix-rc-a>:is(.ix-sgc,.range):first-child{width:calc(100% - 50px)}.ix-rcw .ix-sgc{flex-wrap:wrap}.ix-sdlg .ix-sf,.ix-sdlg>form>.act,.ix-sdlg>form>.actions,.ix-sdlg .df{flex-wrap:wrap;padding-left:12px;padding-right:12px}.ix-sdlg .ix-sh,.ix-sdlg .dh{padding-left:14px;padding-right:12px}.ix-sdlg .ix-sf .left,.ix-sdlg>form>.actions .left{flex:1 0 100%;margin-right:0}.ix-sdlg :is(.ix-sf,.df,.act,.actions)>:is(button,.btn){flex-shrink:0}dialog.ix-sdlg>form>:is(.actions,.act){flex-wrap:wrap}dialog.ix-sdlg[open]{width:calc(100% - 12px)!important;max-width:calc(100% - 12px)!important}.ix-sdlg .ix-sb{padding-left:12px;padding-right:12px}.ix-sdlg .ix-grp{padding-left:12px;padding-right:12px}.ix-sdlg .ix-rcw{gap:12px}}
 @media (max-width:480px){.ix-rcw.ix-swrap{flex-wrap:wrap}.ix-rcw.ix-swrap>.ix-rc-t{flex:1 1 calc(100% - 60px)}.ix-rcw.ix-swrap>:where(.ix-rc-a)>*{margin-left:50px}}
 @media (max-width:480px){.ix-srow.ix-sstk>.ix-sctl,.ix-rcw.ix-sstk>.ix-sctl,.ix-rcw.ix-sstk>:where(.ix-rc-a)>.ix-sctl{padding-left:0}}
 .ix-rt{--c:#71717a;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;color:#fff;
@@ -680,7 +685,7 @@ html .btn:not(.ib):not(.sm),html .ix-sdlg .ix-sf button{min-height:38px;height:a
 .ix-sdlg .ix-sf{flex-direction:row}
 .ix-sdlg .ix-sf .primary,.ix-sdlg .ix-sf .pri,.ix-sdlg .ix-sf [data-ix-save]{order:9}
 .ix-sdlg .ix-sf .left,.ix-sdlg .ix-sf .danger{order:-1;margin-right:auto}
-.ix-sdlg:focus{outline:0}
+:is(.ix-sdlg,.sheet):focus{outline:0}
 
 /* ---------- (1.64.0) the window pieces every page uses, drawn here once from the shell colours ----------
    A choice row (radio at the right), a colour row (swatch and code), a slider row, the Dark / Light choice, a list of versions,
@@ -699,7 +704,7 @@ label.ix-srow,label.ix-rcw{cursor:pointer}
 .ix-sdlg .ix-sb label.swatch{display:flex;align-items:center;gap:6px;flex:none;width:136px;margin:0;padding:3px 8px 3px 3px;border-radius:10px;background:color-mix(in srgb,currentColor 5%,transparent);border:1px solid color-mix(in srgb,currentColor 14%,transparent)}
 .ix-sdlg .ix-sb label.swatch>input[type=color]{width:30px;height:30px;margin:0;padding:0;border:0;background:none;cursor:pointer;flex:none}
 .ix-sdlg .ix-sb label.swatch>input[type=text]{width:100%!important;min-width:0;margin:0!important;padding:4px 0!important;border:0!important;background:none!important;border-radius:0!important;font-size:14px!important;font-variant-numeric:tabular-nums}
-.ix-sdlg .ix-sb label.swatch>input[type=text]:focus{box-shadow:none}
+.ix-sdlg .ix-sb label.swatch:focus-within{border-color:var(--ix-accent,currentColor)}   /* (1.89.4) the frame shows the focus, not the code inside it */
 .ix-srow>.crst,.ix-rcw>.crst,.ix-rcw>:where(.ix-rc-a)>.crst{flex:none;border:0;background:none;color:inherit;opacity:.6;font-size:16px;cursor:pointer;width:28px;height:28px;border-radius:8px;padding:0}
 .ix-srow>.crst:hover,.ix-rcw>.crst:hover,.ix-rcw>:where(.ix-rc-a)>.crst:hover{opacity:1;background:color-mix(in srgb,currentColor 10%,transparent)}
 .ix-sdlg .cmodes{display:inline-flex;gap:2px;padding:3px;border-radius:12px;margin:8px 0 12px;background:color-mix(in srgb,currentColor 7%,transparent);border:1px solid color-mix(in srgb,currentColor 12%,transparent)}
@@ -738,9 +743,10 @@ label.ix-srow,label.ix-rcw{cursor:pointer}
 .ix-sdlg .ix-sb details.ix-opt>summary:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:8px}
 .ix-ot{flex:1;min-width:0}
 .ix-ot small{display:block;margin-top:2px;font-size:13px;font-weight:400;opacity:.68}
+.ix-sdlg .ix-sb .ix-grp>details.ix-opt{padding:12px 0;margin:0}
 .ix-ob{padding:12px 0 2px}
 .ix-ob .hint{display:block;margin-top:6px}
-.ix-sdlg .ix-sb details.ix-opt+details.ix-opt{margin-top:12px;padding-top:12px;border-top:1px solid color-mix(in srgb,currentColor 9%,transparent)}
+.ix-sdlg .ix-sb details.ix-opt+details.ix-opt{border-top:1px solid color-mix(in srgb,currentColor 9%,transparent)}
 
 /* ---------- (1.65.0) Hold to Delete: a red fill runs across the button (or fills an icon button's circle) while it is held ---------- */
 [data-hold]{position:relative;isolation:isolate;overflow:hidden;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -894,7 +900,7 @@ html[data-theme="light"]:not([data-ix-gsolid])[data-ix-gwin] dialog.ix-sdlg{
 .ix-st-frame{padding:8px;border-radius:24px;background:color-mix(in srgb,var(--ix-gtc,var(--ix-s1)) max(var(--ix-gt,20%),55%),transparent);
   backdrop-filter:blur(max(var(--ix-gb,3px),18px)) saturate(var(--ix-gs,1));-webkit-backdrop-filter:blur(max(var(--ix-gb,3px),18px)) saturate(var(--ix-gs,1));
   box-shadow:inset 0 0 0 1px rgba(255,255,255,calc(var(--ix-grim,.35) * .3)),inset 0 1px 0 rgba(255,255,255,var(--ix-grim,.35)),0 22px 44px -20px rgba(0,0,0,.7)}
-.ix-st-frame .ix-st-view{padding:0 12px}.ix-st-frame .ix-st-foot{padding:16px 12px 12px}
+.ix-st-frame .ix-st-view{margin:0;padding:0 12px}.ix-st-frame .ix-st-foot{padding:16px 12px 12px}
 .ix-st-track{position:relative;display:flex;gap:4px;padding:4px;border-radius:16px;background:color-mix(in srgb,var(--ix-tx) 7%,transparent)}
 .ix-st-glider{position:absolute;top:0;left:0;border-radius:12px;pointer-events:none;background:linear-gradient(180deg,color-mix(in srgb,var(--ix-s1) 80%,var(--ix-tx)),var(--ix-s1));
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ix-tx) 8%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 12%,transparent),0 4px 10px -4px rgba(0,0,0,.45);
@@ -917,8 +923,8 @@ html[data-theme="light"] .ix-st-glider{background:linear-gradient(180deg,#fff,#f
 .ix-st-dots button:disabled{cursor:default}
 .ix-st-dots i{width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--ix-tx) 22%,transparent);transition:background-color .25s,transform .45s cubic-bezier(.34,1.4,.64,1)}
 .ix-st-dots [data-s="done"] i{background:var(--ix-mu)}.ix-st-dots [data-s="active"] i{background:var(--ix-accent);transform:scale(1.35)}
-.ix-st-view{position:relative;overflow:hidden;padding-top:18px}
-.ix-st-pane{outline:none}
+.ix-st-view{position:relative;overflow:hidden;margin:0 -5px;padding:18px 5px 3px}   /* (1.89.4) room for the focus ring of what is inside: it was cut off at the sides */
+.ix-st-pane:not(#\#){outline:none!important;box-shadow:none!important}   /* (1.89.4) the step gets the focus only so a screen reader reads it; a Focus Ring here was cut off to two lines */
 .ix-st-pane>:first-child{margin-top:0}
 .ix-st-err:empty{display:none}
 .ix-st-foot{display:flex;align-items:center;gap:10px;padding-top:16px}
@@ -1249,11 +1255,11 @@ html[data-theme="light"] .ix-nc .ix-tact{color:#8a5a00;background:color-mix(in s
 
 /* ---------- (1.83.3) Appearance > Look: Buttons, Effects and Sliders. Each has five choices; 0 (no attribute) is the built-in look. ---------- */
 /* Buttons (data-ix-btn): 1 Square, 2 Pill, 3 Outline, 4 Solid */
-html[data-ix-btn="1"] :is(#ix-dlg,body) :is(.ix-btn,.btn,.fbtn,.ix-preset,.ix-tact,.ix-seg button){border-radius:4px}
-html[data-ix-btn="2"] :is(#ix-dlg,body) :is(.ix-btn,.btn,.fbtn,.ix-preset,.ix-tact,.ix-seg button){border-radius:999px}
-html[data-ix-btn="3"] :is(#ix-dlg,body) :is(.ix-btn,.btn,.fbtn,.ix-preset):not(.ix-quiet){background:transparent;border:1.5px solid color-mix(in srgb,var(--ix-tx) 38%,transparent)}
-html[data-ix-btn="3"] :is(#ix-dlg,body) :is(.ix-btn.pri,.btn.pri,.ix-btn.primary,.btn.primary){background:transparent;border-color:var(--ix-accent);color:var(--ix-accent-tx,var(--ix-accent))}
-html[data-ix-btn="4"] :is(#ix-dlg,body) :is(.ix-btn,.btn,.fbtn,.ix-preset):not(.pri):not(.primary):not(.danger):not(.ix-quiet){background:color-mix(in srgb,var(--ix-accent) 18%,var(--ix-s2,transparent));border-color:color-mix(in srgb,var(--ix-accent) 45%,transparent)}
+html[data-ix-btn="1"] :is(#ix-dlg,body) :is(.ix-btn,.btn,.fbtn,:is(.act,.df,.ix-sf)>button,.ix-rc-a>button:not([class]),.ix-preset,.ix-tact,.ix-seg button){border-radius:4px}
+html[data-ix-btn="2"] :is(#ix-dlg,body) :is(.ix-btn,.btn,.fbtn,:is(.act,.df,.ix-sf)>button,.ix-rc-a>button:not([class]),.ix-preset,.ix-tact,.ix-seg button){border-radius:999px}
+html[data-ix-btn="3"] :is(#ix-dlg,body) :is(.ix-btn,.btn,.fbtn,:is(.act,.df,.ix-sf)>button,.ix-rc-a>button:not([class]),.ix-preset):not(.ix-quiet){background:transparent;border:1.5px solid color-mix(in srgb,var(--ix-tx) 38%,transparent)}
+html[data-ix-btn="3"] :is(#ix-dlg,body) :is(.ix-btn.pri,.btn.pri,.ix-btn.primary,.btn.primary,.act>.pri){background:transparent;border-color:var(--ix-accent);color:var(--ix-accent-tx,var(--ix-accent))}
+html[data-ix-btn="4"] :is(#ix-dlg,body) :is(.ix-btn,.btn,.fbtn,:is(.act,.df,.ix-sf)>button,.ix-rc-a>button:not([class]),.ix-preset):not(.pri):not(.primary):not(.danger):not(.ix-quiet){background:color-mix(in srgb,var(--ix-accent) 18%,var(--ix-s2,transparent));border-color:color-mix(in srgb,var(--ix-accent) 45%,transparent)}
 /* Effects (data-ix-fx): 1 Off, 2 Subtle, 3 Rich, 4 Glow: how strong the hover glow is, and whether a button lifts a little */
 html[data-ix-fx="1"]{--ix-fxa:0%;--ix-fxb:0%;--ix-fxr:0px}
 html[data-ix-fx="2"]{--ix-fxa:24%;--ix-fxb:12%;--ix-fxr:8px}
@@ -1291,14 +1297,14 @@ html[data-ix-rng="4"] input[type=range]::-moz-range-thumb{background:var(--rc);b
 /* Focus Ring (data-ix-foc): 1 Thin, 2 Bold, 3 Glow, 4 Double. Shows only for the keyboard, as before. */
 /* (1.84.13) a field inside its own frame (Tools search, Tasks Quick Add, Files search, the framed fields of Settings) has the ring on the frame, not a second one
    inside it: the field was drawn as a box in a box. */
-html[data-ix-foc="1"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch):has(:is(input,textarea):focus-visible)){outline:1px solid var(--ix-accent,currentColor)!important;outline-offset:2px!important}
-html[data-ix-foc="2"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch):has(:is(input,textarea):focus-visible)){outline:4px solid var(--ix-accent,currentColor)!important;outline-offset:2px!important}
-html[data-ix-foc="3"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch):has(:is(input,textarea):focus-visible)){outline:none!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ix-accent,#ffc21a) 65%,transparent),0 0 14px color-mix(in srgb,var(--ix-accent,#ffc21a) 55%,transparent)!important}
-html[data-ix-foc="4"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch):has(:is(input,textarea):focus-visible)){outline:2px solid color-mix(in srgb,var(--ix-accent,#ffd45c) 40%,transparent)!important;outline-offset:2px!important;box-shadow:0 0 0 2px var(--ix-accent,currentColor)!important}
-html[data-ix-foc] :is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,textarea):focus-visible{outline:none!important;box-shadow:none!important}
+html[data-ix-foc="1"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch):has(:is(input,textarea):focus-visible)){outline:1px solid var(--ix-accent,currentColor)!important;outline-offset:2px!important}
+html[data-ix-foc="2"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch):has(:is(input,textarea):focus-visible)){outline:4px solid var(--ix-accent,currentColor)!important;outline-offset:2px!important}
+html[data-ix-foc="3"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch):has(:is(input,textarea):focus-visible)){outline:none!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ix-accent,#ffc21a) 65%,transparent),0 0 14px color-mix(in srgb,var(--ix-accent,#ffc21a) 55%,transparent)!important}
+html[data-ix-foc="4"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch):has(:is(input,textarea):focus-visible)){outline:2px solid color-mix(in srgb,var(--ix-accent,#ffd45c) 40%,transparent)!important;outline-offset:2px!important;box-shadow:0 0 0 2px var(--ix-accent,currentColor)!important}
+html[data-ix-foc] :is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) :is(input,textarea):focus-visible{outline:none!important;box-shadow:none!important}
 /* (1.86.22) a text box, list or note field gets one line on its own edge, whatever the Focus Ring: Double's gap read as two lines there, and Classic drew none */
-html:not([data-ix-foc="1"]):not([data-ix-foc="3"]) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),textarea,select):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) *):focus-visible{outline:2px solid var(--ix-accent,currentColor)!important;outline-offset:-1px!important;box-shadow:none!important}
-html[data-ix-foc="1"] :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),textarea,select):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) *):focus-visible{outline:1px solid var(--ix-accent,currentColor)!important;outline-offset:-1px!important;box-shadow:none!important}
+html:not([data-ix-foc="1"]):not([data-ix-foc="3"]) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),textarea,select):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) *):focus-visible{outline:2px solid var(--ix-accent,currentColor)!important;outline-offset:-1px!important;box-shadow:none!important}
+html[data-ix-foc="1"] :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),textarea,select):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) *):focus-visible{outline:1px solid var(--ix-accent,currentColor)!important;outline-offset:-1px!important;box-shadow:none!important}
 /* Switches (data-ix-sw): 1 Small, 2 Square, 3 Outline, 4 Big. The ball is a pill the width of the inside, pushed half way out (see .ix-sw above), so each size sets its own push. */
 html[data-ix-sw="1"] :is(input.ix-sw,#ix-page .ix-tg input[type=checkbox],input.switch){width:40px;height:20px;border-radius:10px}
 html[data-ix-sw="1"] :is(input.ix-sw,#ix-page .ix-tg input[type=checkbox],input.switch)::after{border-radius:10px;transform:translateX(-17px)}
@@ -1312,12 +1318,16 @@ html[data-ix-sw="4"] :is(input.ix-sw,#ix-page .ix-tg input[type=checkbox],input.
 html[data-ix-sw="4"] :is(input.ix-sw,#ix-page .ix-tg input[type=checkbox],input.switch)::after{border-radius:16px;transform:translateX(-28px)}
 html[data-ix-sw="4"] :is(input.ix-sw,#ix-page .ix-tg input[type=checkbox],input.switch):checked::after{transform:translateX(28px)}
 /* Fields (data-ix-fld), in Settings, windows and sheets: 1 Outline, 2 Filled, 3 Underline, 4 Pill */
-html[data-ix-fld="1"] :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]){background:transparent!important;border:1.5px solid color-mix(in srgb,var(--ix-tx,#fff) 42%,transparent)!important;box-shadow:none!important}
-html[data-ix-fld="2"] :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]){background:color-mix(in srgb,var(--ix-tx,#fff) 10%,transparent)!important;border:1px solid transparent!important;box-shadow:none!important}
-html[data-ix-fld="3"] :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]){background:transparent!important;border:0!important;border-bottom:2px solid color-mix(in srgb,var(--ix-tx,#fff) 38%,transparent)!important;border-radius:0!important;box-shadow:none!important}
-html[data-ix-fld="4"] :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) :is(input,select):not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]){border-radius:999px!important;padding-inline:16px!important}
-html[data-ix-fld="4"] :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) textarea{border-radius:18px!important}
-html[data-ix-fld] :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) :is(input,textarea,select):focus{border-color:var(--ix-accent,currentColor)!important}
+html[data-ix-fld="1"] :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) *){background:transparent!important;border:1.5px solid color-mix(in srgb,var(--ix-tx,#fff) 42%,transparent)!important;box-shadow:none!important}
+html[data-ix-fld="2"] :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) *){background:color-mix(in srgb,var(--ix-tx,#fff) 10%,transparent)!important;border:1px solid transparent!important;box-shadow:none!important}
+html[data-ix-fld="3"] :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) *){background:transparent!important;border:0!important;border-bottom:2px solid color-mix(in srgb,var(--ix-tx,#fff) 38%,transparent)!important;border-radius:0!important;box-shadow:none!important}
+html[data-ix-fld="4"] :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) :is(input,select):not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) *){border-radius:999px!important;padding-inline:16px!important}
+html[data-ix-fld="1"] .ix-uf:not(#\#):not(:focus-within){background:transparent;border-color:color-mix(in srgb,var(--ix-tx,#fff) 42%,transparent)}
+html[data-ix-fld="4"] :is(.ix-uf:not(#\#),.ix-sdlg .ix-sb label.swatch){border-radius:999px}
+html[data-ix-fld="4"] .ix-uf:not(#\#) .ix-uf-px{border-radius:999px 0 0 999px}
+html[data-ix-fld="4"] .ix-uf:not(#\#) > :last-child:is(.ix-uf-cp,.ix-uf-open){border-radius:0 999px 999px 0}
+html[data-ix-fld="4"] :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) textarea:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) *){border-radius:18px!important}
+html[data-ix-fld] :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) :is(input,textarea,select):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) *):focus{border-color:var(--ix-accent,currentColor)!important}
 /* Corners (data-ix-cor): 1 Sharp, 2 Rounder, 3 Roundest: windows, sheets, Settings cards, alerts, widgets and fields */
 html[data-ix-cor="1"]{--ix-cr:3px;--ix-crs:2px}
 html[data-ix-cor="2"]{--ix-cr:26px;--ix-crs:14px}
@@ -1325,7 +1335,7 @@ html[data-ix-cor="3"]{--ix-cr:34px;--ix-crs:22px}
 html[data-ix-cor]{--ix-win-radius:var(--ix-cr)}
 html[data-ix-cor] :is(#ix-dlg,.ix-sdlg,.sheet,#ix-nlist,.ix-nc,.wcard,.ix-apvs,.ix-apvc,.ix-eg-box,.ix-eg-rows){border-radius:var(--ix-cr)}
 html[data-ix-cor] :is(#ix-nlist .ix-nc,.ix-apvc,.ix-eg-box,.ix-eg-rows){border-radius:calc(var(--ix-cr) * .6)}
-html[data-ix-cor]:not([data-ix-fld="3"]):not([data-ix-fld="4"]) :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]){border-radius:var(--ix-crs)}
+html[data-ix-cor]:not([data-ix-fld="3"]):not([data-ix-fld="4"]) :is(#ix-page,#ix-dlg,.ix-sdlg,dialog,.sheet) :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) *){border-radius:var(--ix-crs)}
 /* Spacing (data-ix-den): 1 Compact, 2 Roomy: the rows and cards of Settings and the rows of windows */
 html[data-ix-den="1"] #ix-page .ix-tg{padding-block:7px}
 html[data-ix-den="1"] #ix-page :is(.ix-rc-x)>.ix-tg{padding-block:8px}
@@ -1443,11 +1453,11 @@ html[data-ix-ico="6"][data-theme="dark"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="
 
 /* (1.86.22) the focus ring sits right on the edge, with no gap: a gap between a button's own border and the ring read as two lines.
    Double keeps its outer band (a solid line on the edge and a lighter one just outside it). A field's glow is drawn inside it, since a box around it can clip anything outside. */
-html :is(:focus-visible:not(input,textarea,select),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch):has(:is(input,textarea):focus-visible)){outline-offset:0!important}
-html[data-ix-foc="4"] :is(:focus-visible:not(input,textarea,select),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch):has(:is(input,textarea):focus-visible)){outline-offset:2px!important}
-html[data-ix-foc="3"] :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),textarea,select):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) *):focus-visible{outline:2px solid color-mix(in srgb,var(--ix-accent,#ffd45c) 70%,transparent)!important;outline-offset:-1px!important;box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--ix-accent,#ffd45c) 22%,transparent)!important}
+html :is(:focus-visible:not(input,textarea,select),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch):has(:is(input,textarea):focus-visible)){outline-offset:0!important}
+html[data-ix-foc="4"] :is(:focus-visible:not(input,textarea,select),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch):has(:is(input,textarea):focus-visible)){outline-offset:2px!important}
+html[data-ix-foc="3"] :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),textarea,select):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) *):focus-visible{outline:2px solid color-mix(in srgb,var(--ix-accent,#ffd45c) 70%,transparent)!important;outline-offset:-1px!important;box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--ix-accent,#ffd45c) 22%,transparent)!important}
 /* (1.86.22) the same, for each Focus Ring choice (their own rules put a gap there) */
-html[data-ix-foc="1"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch):has(:is(input,textarea):focus-visible)),html[data-ix-foc="2"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch):has(:is(input,textarea):focus-visible)),html[data-ix-foc="3"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch):has(:is(input,textarea):focus-visible)){outline-offset:0!important}
+html[data-ix-foc="1"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch):has(:is(input,textarea):focus-visible)),html[data-ix-foc="2"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch):has(:is(input,textarea):focus-visible)),html[data-ix-foc="3"] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch):has(:is(input,textarea):focus-visible)){outline-offset:0!important}
 /* (1.87.1) Icon tiles, polished. Settings rows keep their own colour in every Tile (they turned grey before); Soft is a clear tint with a thin
    ring; Outline has a faint fill; One Color covers the Settings rows too; iPhone has a real gloss; tiles lift a little when you point at them. */
 html[data-ix-ico="1"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){background:color-mix(in srgb,var(--k) 22%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 30%,transparent)!important}

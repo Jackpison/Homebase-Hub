@@ -688,6 +688,20 @@ try:
         pg.check('#sVisits'); pg.evaluate("[...document.querySelectorAll('#setDlg button')].find(b => /Save/.test(b.textContent)).click()")
         until(lambda: not pg.evaluate("document.getElementById('setDlg').open"), 4000)
         check('P82b (1.82.3) Most Used still shows when Show Visit Counts is off, with no numbers on the page', bool(mu2) and mu2[0] >= 2 and mu2[1] is False and mu2[2] == 0, mu2)
+        # (1.89.4) How Many to Show: 6 unless chosen, 5 to 10
+        many = pg.evaluate("""(async () => { const u = [...new Set([...document.querySelectorAll('.row>a.main[data-u]')].map(a => a.dataset.u))].slice(0, 12);
+          for (const x of u) await fetch('/web/links/api.php?action=visit', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'bookmarks' }, body: JSON.stringify({ url: x }) }); return u.length; })()""")
+        pg.reload(); wait_js(pg, "document.querySelectorAll('.row').length > 0 && !!document.querySelector('.most')", 20000)
+        cnt = [pg.evaluate("document.querySelectorAll('.most a').length")]
+        for n in ('10', '5'):
+            pg.evaluate("document.getElementById('settingsBtn').click()"); pg.wait_for_selector('#setDlg[open]')
+            pg.select_option('#sMostN', n); pg.evaluate("[...document.querySelectorAll('#setDlg button')].find(b => /Save/.test(b.textContent)).click()")
+            until(lambda: not pg.evaluate("document.getElementById('setDlg').open"), 4000); cnt.append(pg.evaluate("document.querySelectorAll('.most a').length"))
+        pg.reload(); wait_js(pg, "!!document.querySelector('.most')", 20000)
+        pg.evaluate("document.getElementById('settingsBtn').click()"); pg.wait_for_selector('#setDlg[open]'); cnt += [pg.input_value('#sMostN'), pg.evaluate("document.querySelectorAll('.most a').length")]
+        pg.uncheck('#sMost'); hid = pg.evaluate("document.getElementById('sMostN').offsetParent === null"); pg.check('#sMost'); pg.keyboard.press('Escape')
+        until(lambda: not pg.evaluate("document.getElementById('setDlg').open"), 4000)
+        check('P83b (1.89.4) Most Used shows 6 links, or the 5 to 10 chosen in Links Settings (kept after a reload); the number is hidden while Show Most Used is off', cnt == [min(many, 6), min(many, 10), 5, '5', 5] and many > 6 and hid, [many, cnt, hid])
         pg.evaluate("document.getElementById('settingsBtn').click()"); pg.wait_for_selector('#setDlg[open]')
         pg.uncheck('#sMost'); pg.evaluate("[...document.querySelectorAll('#setDlg button')].find(b => /Save/.test(b.textContent)).click()")
         until(lambda: not pg.evaluate("document.getElementById('setDlg').open"), 4000)

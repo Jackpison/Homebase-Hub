@@ -265,7 +265,7 @@ body.is-locked .search{display:none}
 /* (1.81.0) Page Style: Refined (the usual look) adds heading bars, count pills and a hover address, and (1.89.3) puts each category in a box like Tasks and
    Cards; Classic turns them off and keeps plain lists; Panels has a color line and a soft light */
 :root[data-theme="light"]{--raise:#fff}
-:root:not(.lk-classic):not(.lk-panels) .board{gap:0 20px}
+:root:not(.lk-classic) .board{gap:0 20px}
 :root:not(.lk-classic):not(.lk-panels) .col{gap:18px}
 :root:not(.lk-classic):not(.lk-panels) .cat{background:var(--raise);border:1px solid var(--line);border-radius:18px;padding:0 0 8px}
 :root:not(.lk-classic):not(.lk-panels) .cat-head{padding:9px 10px 9px 16px;min-height:52px}
@@ -287,6 +287,7 @@ body.editing .row>a.main::after{display:none}
 .lk-panels .cat::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(300px circle at var(--mx,50%) var(--my,0%),color-mix(in srgb,var(--cat,var(--accent)) 22%,transparent),transparent 65%)}
 .lk-panels .cat.lit::after{opacity:1}
 .lk-panels .col{gap:18px}
+.lk-panels .cat-head{padding:0 0 8px 4px}   /* (1.89.4) room for a long name beside + and … */
 @media (prefers-reduced-motion:reduce){:root:not(.lk-nohost) .row>a.main::after,.lk-panels .cat::after{transition:none}}
 
 /* (1.81.0) Most Used: the links opened most, above the page (Links Settings > Show Most Used) */

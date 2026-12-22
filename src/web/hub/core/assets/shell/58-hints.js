@@ -31,6 +31,7 @@
     sStyle: 'How the categories look: in boxes, as plain lists, or in panels with a color line.',
     sHost: 'Shows the address next to a link when you point at it, so you can tell similar links apart.',
     sMost: 'A strip of your most opened links above the page. It does not need the counts to be shown.',
+    sMostN: 'Six is usual. Fewer show until you have opened that many different links.',
     sTextBtn: 'Adds a button in the edit bar for the text sizes.',
     versionsBtn: 'Earlier saved copies of this page. Pick one to go back.',
     exportBtn: 'Downloads your links as a file you can keep or open in another browser.',

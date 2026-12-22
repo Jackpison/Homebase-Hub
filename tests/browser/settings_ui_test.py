@@ -387,6 +387,18 @@ try:
         check('U43 (1.89.3) deleting a category from its menu needs a hold (a click does nothing), and Undo brings it back', still and gone and pg.evaluate("!!%s" % CAT) and len(rows()) == 2, (still, gone))
         line = pg.evaluate("(() => { const t = document.querySelector('.tab.active'), r = t.getBoundingClientRect(), b = document.getElementById('tabs').getBoundingClientRect(), a = getComputedStyle(t, '::after'); return [a.height, r.bottom - parseFloat(a.bottom) <= b.bottom + .5]; })()")
         check('U44 (1.89.3) the line under the open tab on Links is not cut off by the tab row', line == ['3px', True], line)
+        size = pg.viewport_size; pg.set_viewport_size({'width': 1280, 'height': 800})
+        fits = pg.evaluate("(() => { const r = document.documentElement, was = r.className, h = %s.querySelector('h2'), t = h.textContent; h.textContent = 'Social Media'; const o = ['', 'lk-panels', 'lk-classic'].map(k => { r.classList.remove('lk-panels', 'lk-classic'); if (k) r.classList.add(k); return h.scrollWidth <= h.clientWidth; }); r.className = was; h.textContent = t; return o; })()" % CAT); pg.set_viewport_size(size)
+        check('U47 (1.89.4) while editing on a 1280 px screen, "Social Media" fits beside + and … in every Page Style (Panels cut it to "SOCIAL …")', fits == [True, True, True], fits)
+        pg.set_viewport_size({'width': 1536, 'height': 729})
+        WIN = "(() => { const d = document.querySelector('dialog[open]'), b = d.querySelector('.ix-sb'); return [d.id, d.offsetWidth, b.scrollTop]; })()"
+        INNER = "(() => { const r = document.documentElement, o = []; for (const f of ['1', '2', '3', '4']) { r.setAttribute('data-ix-fld', f); for (const i of document.querySelectorAll('dialog[open] :is(.swatch,.ix-uf) input:not([type=color])')) { const c = getComputedStyle(i); if (parseFloat(c.borderTopWidth) || parseFloat(c.borderBottomWidth)) o.push(f + ' ' + (i.id || i.dataset.k)); } } r.removeAttribute('data-ix-fld'); return o; })()"
+        wins, boxed = [], []
+        for opener in ('#colorsBtn', '#textBtn', '#importBmBtn', '.addl'):
+            pg.evaluate("document.querySelector('%s').click()" % opener); pg.wait_for_selector('dialog[open] .ix-sb'); wins.append(pg.evaluate(WIN)); boxed += pg.evaluate(INNER)
+            pg.keyboard.press('Escape'); until(lambda: not pg.evaluate("!!document.querySelector('dialog[open]')"), 5000)
+        check('U48 (1.89.4) Colors, Text Sizes, Import and Add Link are as wide as the Settings windows (600 px) and open at their top', len(wins) == 4 and all(w[1] == 600 and w[2] == 0 for w in wins), wins)
+        check('U49 (1.89.4) a field inside its own frame (a color code, the address of a link) has no second box, with every Fields choice', boxed == [], boxed)
         tc = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True); tp = tc.new_page(); browser_login(tp, s.base); tp.goto(s.base + '/web/links/'); wait_js(tp, "!!(window.HUB && HUB.isAdmin()) && %s" % CAT, 20000)
         tp.evaluate("document.querySelector('[data-hub=toggle]').click()"); wait_js(tp, "document.body.classList.contains('editing') && !!%s.querySelector('.row .more')" % CAT, 10000)
         shown = tp.evaluate("[...%s.querySelector('.row').querySelectorAll('.ib')].filter(x => x.offsetParent).map(x => x.className)" % CAT); tp.evaluate("%s.scrollIntoView({ block: 'center', behavior: 'instant' })" % CAT); tp.tap('section.cat[data-id=kbcat] .row .more'); tp.wait_for_selector('#ix-pop')
@@ -396,6 +408,10 @@ try:
         s.php("""$f = hub_dir('links') . '/bookmarks.php'; $d = hub_jread($f); foreach ($d['tabs'] as &$t) $t['categories'] = array_values(array_filter($t['categories'], fn($c) => $c['id'] !== 'kbcat')); hub_write_guarded($f, $d);""")
         check('U40 Links by keyboard: Add Link, type the address, Enter: the link is added and you are back on Add Link (it fell to the page before)', k_link == ['Add Link to Keyboard', 'Add Link to Keyboard', True], k_link)
         pg.goto(s.base + '/web/info/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.box .meta:not([hidden])').length > 0", 20000)
+        was = pg.viewport_size; pg.set_viewport_size({'width': 1536, 'height': 600}); pg.evaluate("document.querySelector('[data-hub=toggle]').click()"); wait_js(pg, "!!document.querySelector('.box [data-r=cfg]') && document.querySelector('.box [data-r=cfg]').offsetParent !== null", 10000)
+        pg.evaluate("document.querySelector('.box [data-r=cfg]').click()"); pg.wait_for_selector('#bxdlg[open]'); bw = pg.evaluate("(() => { const d = document.querySelector('#bxdlg'), b = d.querySelector('.ix-sb'); return [d.offsetWidth, b.scrollTop, b.scrollHeight > b.clientHeight]; })()")
+        pg.keyboard.press('Escape'); until(lambda: not pg.evaluate("document.querySelector('#bxdlg').open"), 5000); pg.evaluate("document.querySelector('[data-hub=toggle]').click()"); pg.set_viewport_size(was)
+        check('U50 (1.89.4) Box Settings on Info is 600 px wide and opens at its top (it opened scrolled to the end)', bw == [600, 0, True], bw)
         pg.evaluate("window.__cp = null; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: t => { window.__cp = t; return Promise.resolve(); } } })")
         BOX = "[...document.querySelectorAll('.box')].find(b => b.offsetParent && b.querySelector('.info').innerText.trim() && !b.querySelector('.meta').hidden)"
         pg.evaluate("%s.querySelector('[data-r=copy]').click()" % BOX); until(lambda: pg.evaluate("window.__cp") is not None, 5000)

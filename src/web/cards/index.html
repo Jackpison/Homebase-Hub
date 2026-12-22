@@ -98,7 +98,7 @@
       <label>Annual Charges (₹, 0 = Free)<input id="fee" inputmode="numeric"></label>
       <label>Expiry (MM/YYYY)<input id="expiry" inputmode="numeric" maxlength="7" placeholder="03/2033"></label>
       <label class="w">Card link (optional, leave blank for the default)<input id="url" inputmode="url" placeholder="https://…"></label>
-      <button type="button" class="w" id="attach">Attach a File From Files</button>
+      <button type="button" class="btn" id="attach">Attach a File From Files</button>
       <label class="w">Remark<input id="remark" placeholder="Optional Note"></label>
     </div>
     <datalist id="nets"><option>Visa</option><option>RuPay</option><option>Mastercard</option><option>Amex</option><option>Diners Club</option></datalist>
@@ -111,7 +111,7 @@
     <h2>Holders</h2>
     <p>The people the cards belong to. Rename one here; a holder with no cards can be deleted.</p>
     <div class="hlist" id="hlist"></div>
-    <div class="hadd"><input id="hname" maxlength="60" placeholder="New holder's name" aria-label="New holder's name"><button type="button" id="hadd">Add Holder</button></div>
+    <div class="hadd"><input id="hname" maxlength="60" placeholder="New holder's name" aria-label="New holder's name"><button type="button" class="btn" id="hadd">Add Holder</button></div>
     <p id="hmsg" role="status"></p>
     <div class="act"><button type="button" id="hcancel">Cancel</button><button type="submit" class="pri" id="hok">Save</button></div>
   </form>

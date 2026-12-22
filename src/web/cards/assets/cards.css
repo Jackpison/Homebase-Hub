@@ -111,10 +111,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .sh{background:none;border:0;color:inherit;font:inherit;font-weight:700;padding:0;text-align:left;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
 .sh:hover,.sh[data-on="1"]{color:var(--fg)}
 .act .left{margin-right:auto}
-.orow{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+.orow{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
+.orow+.orow{border-top:1px solid color-mix(in srgb,currentColor 10%,transparent)}   /* (1.89.4) lines, not a box around each row inside the box */
 .orow button{background:none;border:1px solid var(--border2);color:var(--fg);border-radius:8px;width:34px;height:30px;cursor:pointer;margin-left:6px}
 .orow button:disabled{opacity:.3;cursor:default}
-#odlg{max-height:90vh;overflow:auto}
 /* Wallet: each card like a real one, in its bank's colour */
 .list.wallet{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;border:0;border-radius:0;background:none;overflow:visible}
 .wcard{display:flex;flex-direction:column;aspect-ratio:1.62;min-width:0;padding:16px 18px;border:0;border-radius:16px;color:#fff;font:inherit;text-align:left;cursor:pointer;
@@ -167,7 +167,7 @@ dialog::backdrop{background:var(--ix-win-dim)}
 dialog h2{margin:0 0 14px;font-size:20px}
 dialog p{color:var(--mute);margin:0 0 6px}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.f label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
+.f label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
 .f label.w{grid-column:1/-1}
 .f input,.f select{background:var(--bg);color:var(--fg);border:1px solid var(--border2);border-radius:10px;padding:10px;font:inherit;font-size:15px;width:100%}
 .act{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
@@ -195,21 +195,19 @@ dialog p{color:var(--mute);margin:0 0 6px}
 .hrow{display:flex;align-items:center;gap:10px}
 .hrow input,.hadd input{flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--border2);border-radius:10px;padding:10px;font:inherit;font-size:15px}
 .hn{flex:none;min-width:58px;text-align:right;font-size:12.5px;color:var(--mute);white-space:nowrap}
-.hdel,.hadd button{flex:none;font:inherit;font-weight:700;font-size:14px;border-radius:10px;padding:9px 14px;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--fg)}
+.hdel,.hadd button,#attach{flex:none;font:inherit;font-weight:700;font-size:14px;border-radius:10px;padding:9px 14px;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--fg)}
 .hdel{color:var(--c-exp);border-color:#6b3030}
 .hdel:disabled{opacity:.35;cursor:not-allowed}
+#attach{justify-self:start;grid-column:1/-1}
 .hadd{display:flex;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .hnone{margin:4px 0 0!important}
 #hmsg{min-height:1em;margin-top:10px;color:var(--c-exp)}
 /* Cards Settings (1.53.8): the same as Links and Info Settings. Sections, then a name and a line of help on the left, its button or choice on the right */
-#tdlg{width:min(520px,calc(100% - 28px))}
 #tdlg h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:20px 0 8px}
 #tdlg h2+h3{margin-top:4px}
-#tdlg .f label{font-size:13px}
 #tdlg .f input{background:color-mix(in srgb,var(--fg) 5%,var(--panel));border-color:color-mix(in srgb,var(--fg) 14%,var(--panel))}
 #tdlg .f input:focus{outline:none;border-color:color-mix(in srgb,var(--fg) 55%,var(--panel))}
 /* Banks (1.53.8): a name and a link per bank, like Holders */
-#bdlg{width:min(600px,calc(100% - 28px))}
 .blist{display:block}
 .brow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 0}
 .brow+.brow{border-top:1px solid color-mix(in srgb,currentColor 10%,transparent)}

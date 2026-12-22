@@ -809,7 +809,10 @@ try:
             overs = gp.evaluate("document.documentElement.style.overscrollBehaviorY")
             # (1.84.7) on a touch screen the clock's grip and resize handle are out of sight until Show Grid and Handles is on
             GR = "(() => { const g = document.querySelector('.clock .pgrip'), r = document.querySelector('.clock .crs'); if (!g || !r) return null; const a = getComputedStyle(g), b = getComputedStyle(r); return [a.opacity, a.pointerEvents, b.opacity, b.pointerEvents]; })()"
-            grip_hidden = gp.evaluate(GR); gp.evaluate("document.body.classList.add('wshowh')"); until(lambda: (gp.evaluate(GR) or ['0'])[0] != '0', 3000); grip_shown = gp.evaluate(GR); gp.evaluate("document.body.classList.remove('wshowh')")
+            grip_hidden = gp.evaluate(GR)
+            # (1.89.4) through the real switch: Home sets the class again from the saved choice each time it draws its cards, so a class added by hand could vanish
+            SHOW = "on => { const c = document.getElementById('wGrid'); c.checked = on; c.dispatchEvent(new Event('change')); }"
+            gp.evaluate(SHOW, True); until(lambda: (lambda g: bool(g) and float(g[0]) > .5 and g[1] == 'auto' and g[3] == 'auto')(gp.evaluate(GR)), 5000); grip_shown = gp.evaluate(GR); gp.evaluate(SHOW, False)
             check('P65b (1.84.7) on a phone the clock\'s drag grip and resize handle are hidden and cannot be touched; Show Grid and Handles brings them back', grip_hidden == ['0', 'none', '0', 'none'] and grip_shown is not None and float(grip_shown[0]) > .5 and grip_shown[1] == 'auto' and grip_shown[3] == 'auto', (grip_hidden, grip_shown))
             gctx.close()
             dctx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); dctx.add_cookies(cookies); dctx.route('**/*', handle); dp = dctx.new_page()

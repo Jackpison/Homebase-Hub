@@ -142,7 +142,6 @@ body.editing .wrap{padding-bottom:110px}
 .closed{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:60px 20px;background:var(--box);border:1px solid var(--line);border-radius:14px}
 .closed svg{width:40px;height:40px;color:var(--mute)}
 .closed h2{margin:6px 0 0;font-size:20px}.closed p{margin:0 0 10px;color:var(--mute)}
-#setdlg,#bkdlg{width:min(520px,calc(100% - 28px))}
 #setdlg h3,#bkdlg h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:20px 0 8px}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
 .act.start{justify-content:flex-start;flex-wrap:wrap;margin-top:10px}
@@ -202,7 +201,7 @@ dialog::backdrop{background:var(--ix-win-dim)}
 dialog h2{margin:0 0 14px;font-size:20px}
 dialog p{color:var(--mute);margin:0 0 6px}
 .f{display:grid;grid-template-columns:1fr;gap:12px}
-.f label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
+.f label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
 .f input{background:var(--field);color:var(--fg);border:1px solid var(--border);border-radius:10px;padding:10px;font:inherit;font-size:15px;width:100%}
 #setmsg,#kmsg,#ulmsg{color:var(--err);min-height:1.3em}
 #printArea{display:none}
@@ -264,7 +263,6 @@ dialog p{color:var(--mute);margin:0 0 6px}
 /* The layout picker in Edit Tab */
 
 /* The Box Settings dialog */
-#bxdlg{width:min(480px,calc(100% - 28px))}
 .opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .opt{font:inherit;font-size:13px;font-weight:700;background:var(--field);color:var(--fg);border:1px solid var(--border);border-radius:10px;padding:8px 12px;cursor:pointer}
 .opt:hover{border-color:var(--fg)}
@@ -282,6 +280,7 @@ body.editing .tabi:not(.on) .tab:not(.add){padding-right:0}
 .tab.add:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}
 /* (1.79.3) a box's own headline color, in its Box Settings window */
 #bxdlg .bxhcctl{display:flex;align-items:center;gap:8px}
+#bxdlg .bxhcctl input[type=color]::-webkit-color-swatch-wrapper{padding:0}#bxdlg .bxhcctl input[type=color]::-webkit-color-swatch{border:0;border-radius:7px}
 #bxdlg .bxhcctl input[type=color]{width:46px;height:38px;padding:3px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer}
 #bxdlg #bxhcdef:disabled{display:none}
 #bxdlg .bxsw{display:flex;gap:9px;flex-wrap:wrap}

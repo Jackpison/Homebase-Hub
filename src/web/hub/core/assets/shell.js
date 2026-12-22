@@ -823,8 +823,9 @@
   function sdlgFocus(d, body, x) {
     new MutationObserver(function () {
       if (!d.open || (x && document.activeElement !== x)) return;
-      var f = matchMedia('(pointer:fine)').matches && body.querySelector('input:not([type=hidden]):not([disabled]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select:not([disabled]),textarea:not([disabled])');
-      if (f && f.offsetParent) f.focus(); else { d.setAttribute('tabindex', '-1'); d.focus({ preventScroll: true }); }
+      var f = matchMedia('(pointer:fine)').matches && body.querySelector('input:not(.swatch *):not([type=hidden]):not([disabled]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=date]):not([type=time]),select:not([disabled]),textarea:not([disabled])');
+      if (f && f.offsetParent && f.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom) f.focus();   // (1.89.4) only a field in view: Box Settings opened scrolled to its end
+       else { d.setAttribute('tabindex', '-1'); d.focus({ preventScroll: true }); }
     }).observe(d, { attributes: true, attributeFilter: ['open'] });
   }
   function sdlgBuild(d) {
@@ -869,13 +870,14 @@
     [/^\s*show amounts/i, 'M5 20V10M12 20V4M19 20v-7', '76,201,240'],
     [/^\s*page style/i, 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5', '179,146,240'],
     [/site address/i, 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', '76,201,240'],
+    [/^\s*how many to show/i, 'M9 4 7 20M17 4l-2 16M4 9h16M4 15h16', '255,138,92'],   // (1.89.4) Links' Most Used
     [/most used/i, 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', '255,194,26'],
     /* (1.64.3) Encrypt first: "Encrypt All Private Tabs" has the word private and took the green lock of Hide From Visitors; now it keeps its own purple shield */
     /* (1.84.14) the rows of Import and Export: the same four tiles on every page */
     /* (1.86.15) Links' Import: the file you pick */
     [/^\s*bookmarks file/i, 'M6 3h12v18l-6-4-6 4z', '91,141,255'],
     [/^\s*import\b|^\s*upload files/i, 'M12 19V5M6 11l6-6 6 6M5 21h14', '34,197,94'],
-    [/^\s*(export|pdf|excel|spreadsheet|calendar file|text)\b/i, 'M12 4v11M7 10l5 5 5-5M5 20h14', '59,130,246'],
+    [/^\s*(export|pdf|excel|spreadsheet|calendar file|text(?! size))\b/i, 'M12 4v11M7 10l5 5 5-5M5 20h14', '59,130,246'],
     [/^\s*back up\b/i, 'M4 7h16v13H4zM4 7l2-3h12l2 3M10 12h4', '20,184,166'],
     [/^\s*earlier versions/i, 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2', '168,85,247'],
     [/encrypt|passphrase|recovery/i, 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM9.5 12.5h5v3.5h-5zM10.5 12.5v-1a1.5 1.5 0 0 1 3 0v1', '179,146,240'],
@@ -1548,6 +1550,7 @@
     sStyle: 'How the categories look: in boxes, as plain lists, or in panels with a color line.',
     sHost: 'Shows the address next to a link when you point at it, so you can tell similar links apart.',
     sMost: 'A strip of your most opened links above the page. It does not need the counts to be shown.',
+    sMostN: 'Six is usual. Fewer show until you have opened that many different links.',
     sTextBtn: 'Adds a button in the edit bar for the text sizes.',
     versionsBtn: 'Earlier saved copies of this page. Pick one to go back.',
     exportBtn: 'Downloads your links as a file you can keep or open in another browser.',
