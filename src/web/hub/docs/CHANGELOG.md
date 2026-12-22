@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.0 | Telegram and Backup & Restore are one page each, and the bot lists its commands in your chat |
 | 1.88.0 | Updates and Changelog as one timeline; a new Files page with Quick Access; drop a file in Tools to see what fits; a clearer Settings menu |
 | 1.87.2 | Look choices back to lists, a lighter shared style sheet, safer message tiles |
 | 1.87.1 | Icon looks as a picker, with Glass and Neon; General and Logs rebuilt; a calmer search box; Settings in Files |
@@ -237,6 +238,31 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.89.0
+
+### Telegram
+
+- Settings > Telegram is one page instead of four tabs. Messages are grouped by when they arrive: Every Day (the hour is on the heading), Straight Away, and You Can Also Ask.
+- Problems show at the top, and only when there are any. Setup folds away once your bot works.
+- **Instant Replies** shows the eight commands in two groups, See What Is Coming and Get Things Done, each with what it does. Press one to copy it.
+- Type `/` in your chat and Telegram now lists the commands for you. Your site sends the list once, for your own chat only.
+
+### Backup & Restore
+
+- One page instead of five tabs. The top says whether your site is backed up and how many days are left, with **Back Up Now**.
+- **Where Copies Go**: your device, Telegram and the cloud, side by side.
+- **Go Back in Time**: the earlier versions of every page and your last full backup on one timeline, newest first.
+- **Bring In and Take Out**: one place for any file. Drop a backup or an export from another app; it is recognised, and you see what is inside before anything changes.
+- Old links to the tabs still open the right part.
+
+### Fixed
+
+- Telegram Setup said every 10 minutes for a command that runs every 5.
+- Features said the bot can search Links. It cannot.
+- On a phone, a switch stays at the end of its row in every section, and the Cloud Backup fields no longer run past the edge.
 
 ---
 
