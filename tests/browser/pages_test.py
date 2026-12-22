@@ -177,7 +177,7 @@ try:
         none = pg.evaluate("[document.getElementById('oldnote').hidden, document.body.innerText.includes('Information'), document.getElementById('sync').offsetHeight]")
         pg.evaluate("NOTES = 'my old words'; persist()"); wait_js(pg, "document.getElementById('sync').textContent.indexOf('Saved') === 0", 10000)
         pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#list .row.item', timeout=15000); wait_js(pg, "!document.getElementById('oldnote').hidden", 5000)
-        pg.click('#ondel'); pg.wait_for_timeout(300); kept = pg.evaluate("[!document.getElementById('oldnote').hidden, NOTES]")
+        pg.click('#ondel'); settle(pg); kept = pg.evaluate("[!document.getElementById('oldnote').hidden, NOTES]")
         hold(pg, '#ondel'); wait_js(pg, "document.getElementById('oldnote').hidden", 5000); wait_js(pg, "!!document.querySelector('#ix-toast.on .ix-tact')", 5000); gone = pg.evaluate("NOTES")
         pg.evaluate("document.querySelector('#ix-toast .ix-tact').click()"); wait_js(pg, "!document.getElementById('oldnote').hidden", 5000); back = pg.evaluate("NOTES")
         pg.evaluate("NOTES = ''; document.getElementById('oldnote').hidden = true; persist()"); wait_js(pg, "document.getElementById('sync').textContent.indexOf('Saved') === 0", 10000)
@@ -187,7 +187,7 @@ try:
         pctx.route('**/*', handle); pp = pctx.new_page(); pp.goto(B + '/web/cards/', wait_until='domcontentloaded'); pp.wait_for_selector('#list .row.item', timeout=15000)
         ph = pp.evaluate("({sw: document.documentElement.scrollWidth - innerWidth, head: getComputedStyle(document.querySelector('#list .row.head')).display, tall: Math.max(...[...document.querySelectorAll('#list .row.item')].map(r => r.getBoundingClientRect().height))})")
         check('P15 Cards on a phone: nothing scrolls sideways, no column headings, and each card takes two short lines', ph['sw'] <= 1 and ph['head'] == 'none' and ph['tall'] < 80, ph)
-        pp.click('#fmore'); pp.wait_for_timeout(200); fs = pp.evaluate("[document.getElementById('sortSel').offsetHeight > 0, document.documentElement.scrollWidth <= innerWidth]")
+        pp.click('#fmore'); wait_js(pp, "!document.getElementById('fx').hidden", 5000); fs = pp.evaluate("[document.getElementById('sortSel').offsetHeight > 0, document.documentElement.scrollWidth <= innerWidth]")
         pp.click('#fview [data-v=wallet]'); pp.wait_for_selector('.wcard', timeout=5000); fs.append(pp.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         check('P15d (1.89.2) Cards on a phone: Sort is inside Filters, and neither Filters nor Wallet is wider than the screen', fs == [True, True, True], fs)
         # (1.89.2) Tasks: a list's number is the number of tasks it opens with; one add box, whose words go into the full form; search and add are buttons on a phone

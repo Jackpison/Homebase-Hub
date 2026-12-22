@@ -141,7 +141,6 @@ body.editing .wrap{padding-bottom:110px}
 .act.start{justify-content:flex-start;flex-wrap:wrap;margin-top:10px}
 #bxdlg .bxhcctl button{font:inherit;font-size:13px;font-weight:700;border-radius:10px;padding:8px 12px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--fg)}
 #bxdlg .bxhcctl button:disabled{opacity:.4;cursor:default}
-#vlist{display:flex;flex-direction:column;gap:6px;max-height:min(50vh,420px);overflow-y:auto;margin-top:12px}
 
 .tab.add{line-height:1}
 .f select{background:var(--field);color:var(--fg);border:1px solid var(--border);border-radius:10px;padding:10px;font:inherit;font-size:15px}
