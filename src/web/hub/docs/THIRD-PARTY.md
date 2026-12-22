@@ -15,11 +15,11 @@ Every bundled component is compatible with GPL-3.0, with one exception the owner
 | Tesseract.js 7.0.0 and tesseract.js-core 7.0.0, with `eng.traineddata` | Tools `vendor/tesseract/` | Apache-2.0 | npm packages; tesseract-ocr/tessdata states its data is Apache-2.0 |
 | ONNX Runtime Web 1.31.1 (`ort-wasm-simd-threaded.wasm`) | Tools | MIT | npm package `onnxruntime-web` |
 | U-2-Net `u2netp.onnx` | Tools `vendor/` | Apache-2.0 | Upstream xuebinqin/U-2-Net is Apache-2.0 and its author said the weights follow the repo licence |
-| libheif-js 1.23.5 (libheif, WebAssembly) | Tools (`t-libheif-bundle-*.js`) | **LGPL-3.0** | npm package; libheif is LGPL. Combining with GPL-3.0 is allowed |
+| libheif-js 1.23.7 (libheif, WebAssembly) | Tools (`t-libheif-bundle-*.js`) | **LGPL-3.0** | npm package; libheif is LGPL. Combining with GPL-3.0 is allowed |
 | @jsquash/avif 2.1.1 (libavif encoder, `avif_enc.wasm`) | Tools | Apache-2.0 (the package); BSD-2-Clause (libavif) | npm package |
 | **React Bits** by David Haz: GlassSurface (`hub/core/assets/glass.js`, 1.68.0) and the 16 Animated Designs for Home (`web/home/designs/`, 1.74.0): Iridescence, Flux Lines, Galaxy, Crystal Ball, Pattern Waves, Gradient Waves, Topography, Light Tunnel, Lightfall, Lightning, Hyperspeed, Ballpit, Orb, Letter Glitch, Balatro, Aero Shards | Home, Settings | **MIT + Commons Clause** (not GPL). The files keep their banner; the full text is at the top of `glass.js` | reactbits.dev (the free, not the Pro, components); the owner confirmed the site allows publishing them. They run without React (`designs-src/_runtime.js`) |
 | ogl 1.0.11, three 0.187.0, vgpu 0.6.0 | bundled into Crystal Ball and Pattern Waves (ogl), Hyperspeed (three), Aero Shards (vgpu) | Unlicense (ogl); MIT (three, vgpu) | npm packages |
-| exifr 7.1.3, utif2 4.1.0, fflate 0.8.3, qrcode-generator 2.0.4, @noble/hashes 2.4.0 | Tools | MIT | npm packages |
+| exifr 7.1.3, utif2 4.1.0, fflate 0.8.4, qrcode-generator 2.0.4, @noble/hashes 2.5.1 | Tools | MIT | npm packages |
 
 The Animated Designs are built from `src/web/home/designs-src/` by `scripts/build-designs.py` (versions pinned in `package-lock.json`); Tools is built from its source in `tools-src/` (pinned in `tools-src/package-lock.json`); the bundled files keep their licence comments.
 
@@ -38,7 +38,7 @@ Last checked 23 October 2026 with `npm audit` against the exact versions in the 
 | pdf.js (Tools) | 6.4.299 | Replaces 3.11.174, which had GHSA-wgrm-67xf-hhpq. Versions 5.6.83 to 6.2.107 have GHSA-hq66-cqwq-w95j, so the check requires 6.2.108 or newer. The PDF tools open files with scripting turned off. |
 | SheetJS | removed | Its last npm version (0.18.5) had GHSA-4r6h-8v6p-xvw6 and GHSA-5pgg-2g8v-p4x9 and gets no fixes there. Cards now writes Excel files with its own small writer, and the check fails if SheetJS comes back. |
 | ONNX Runtime Web (Tools) | 1.31.1 | No advisory. Replaces 1.17.3, which could not be updated while Tools had no source. |
-| libheif-js (Tools) | 1.23.5 | No advisory. The newest release. |
+| libheif-js (Tools) | 1.23.7 | No advisory. The newest release. |
 | jsPDF, @cantoo/pdf-lib, Tesseract.js, qpdf, JsBarcode | 4.2.1, 2.11.1, 7.0.0, 0.3.0, 3.12.3 | No advisory. `npm audit` on `tools-src/package-lock.json` finds nothing. React, JSZip, Sortable and framer-motion are no longer used. |
 
 ## Uiverse elements (1.65.0 to 1.69.1)

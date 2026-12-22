@@ -38,5 +38,12 @@ pins = re.findall(r"os\.path\.join\(ROOT, '([^']+)', '([^']+)', '[^']+'\), r'", 
 check('M12 the release commit of the monthly update takes along every folder release.py changes (src, CHANGELOG.md, deploy/umbrel)', len(pins) == 2 and {'src', 'CHANGELOG.md'} | {'/'.join(x) for x in pins} <= set(add), (add, pins))
 check('M11 the workflow runs it: plan, apply, rebuild Tools, version, notes, check', all(x in wf for x in ['scripts/maintain.py plan', 'scripts/maintain.py apply', 'scripts/build-tools.py --install', 'scripts/release.py "$NEXT"', 'scripts/maintain.py notes', 'scripts/release.py --check']))
 shutil.rmtree(T)
+old = '| libheif-js 1.23.5 (libheif) | utif2 4.1.0, fflate 0.8.3, @noble/hashes 2.4.0 |\n| libheif-js (Tools) | 1.23.5 | fine |\n| other-fflate 0.8.3 |'
+new = m.licences(old, {'updates': [['fflate', '0.8.3', '0.8.4'], ['libheif-js', '1.23.5', '1.23.7'], ['@noble/hashes', '2.4.0', '2.5.1']]})
+check('M13 (1.89.5) the licence list gets the new version numbers too, and only those', new == '| libheif-js 1.23.7 (libheif) | utif2 4.1.0, fflate 0.8.4, @noble/hashes 2.5.1 |\n| libheif-js (Tools) | 1.23.7 | fine |\n| other-fflate 0.8.3 |', new)
+uses = json.load(open(os.path.join(ROOT, 'tools-src', 'package.json'), encoding='utf-8'))['dependencies']
+third = open(os.path.join(ROOT, 'src', 'web', 'hub', 'docs', 'THIRD-PARTY.md'), encoding='utf-8').read()
+stale = [(n, v, x) for n, v in uses.items() for x in re.findall(r'(?<![\w/@-])%s (?:\(Tools\) \| )?(\d+\.\d+\.\d+)' % re.escape(n), third) if x != v]
+check('M14 every Tools library in the licence list has the version Tools really uses', not stale, stale)
 print('\n%d/%d passed' % (sum(res), len(res)))
 sys.exit(0 if all(res) else 1)

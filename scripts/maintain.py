@@ -7,7 +7,8 @@ The workflow .github/workflows/maintenance.yml runs it; a person can run the sam
                                             break anything); a new major version is only listed, for a person to decide.
                                             Writes build/maintenance.json and prints a summary. Changes nothing else.
   python3 scripts/maintain.py apply         writes the planned versions into tools-src/package.json and its lock file
-                                            (npm install --package-lock-only --ignore-scripts: no package script runs).
+                                            (npm install --package-lock-only --ignore-scripts: no package script runs),
+                                            and into the licence list (web/hub/docs/THIRD-PARTY.md).
   python3 scripts/maintain.py next          prints the next patch version (1.59.0 -> 1.59.1).
   python3 scripts/maintain.py notes         fills the TODO markers that scripts/release.py X.Y.Z left in the changelog
                                             with the list of updated libraries, and copies it to the root CHANGELOG.md.
@@ -21,6 +22,7 @@ ROOT = os.environ.get('HUB_REPO_ROOT') or os.path.dirname(os.path.dirname(os.pat
 PKG = os.path.join(ROOT, 'tools-src', 'package.json')
 PLAN = os.path.join(ROOT, 'build', 'maintenance.json')
 BOOT = os.path.join(ROOT, 'src', 'web', 'hub', 'core', 'lib', 'boot.php')
+THIRD = os.path.join(ROOT, 'src', 'web', 'hub', 'docs', 'THIRD-PARTY.md')
 LOG = os.path.join(ROOT, 'src', 'web', 'hub', 'docs', 'CHANGELOG.md')
 ROOT_LOG = os.path.join(ROOT, 'CHANGELOG.md')
 STABLE = re.compile(r'^(\d+)\.(\d+)\.(\d+)$')   # no -beta, -rc, -dev: only finished versions
@@ -67,6 +69,13 @@ def map_line(plan):
     return 'Maintenance: %d Tools librar%s updated' % (n, 'y' if n == 1 else 'ies')
 
 
+def licences(text, plan):
+    """THIRD-PARTY.md with the new version numbers: "name 1.2.3" in the lists, "| name (Tools) | 1.2.3 |" in the table of known problems."""
+    for name, old, new in plan.get('updates') or []:
+        text = re.sub(r'((?<![\w/@-])%s (?:\(Tools\) \| )?)%s(?![\d.]*\d)' % (re.escape(name), re.escape(old)), lambda m, v=new: m.group(1) + v, text)
+    return text
+
+
 def deps():
     return json.load(open(PKG, encoding='utf-8')).get('dependencies', {})
 
@@ -97,6 +106,7 @@ def cmd_apply():
     pkg = json.load(open(PKG, encoding='utf-8'))
     for name, _, new in plan['updates']: pkg['dependencies'][name] = new
     open(PKG, 'w', encoding='utf-8').write(json.dumps(pkg, indent=2) + '\n')
+    s = open(THIRD, encoding='utf-8').read(); open(THIRD, 'w', encoding='utf-8', newline='').write(licences(s, plan))
     subprocess.run(['npm', 'install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund'], cwd=os.path.dirname(PKG), check=True)
 
 
