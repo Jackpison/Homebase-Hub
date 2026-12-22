@@ -1659,7 +1659,7 @@
   var SF = { scope: 'all', tab: '' };   // where to look; names, web addresses and note text are always searched
   try { var sf0 = JSON.parse(ls.get('hub-sfilter') || '{}') || {}; ['scope', 'tab'].forEach(function (k) { if (k in sf0) SF[k] = sf0[k]; }); } catch (e) {}
   var saveSF = function () { ls.set('hub-sfilter', JSON.stringify(SF)); };
-  var SF_DEFAULT = function () { return SF.scope === 'all' && !SF.tab; };
+  if (SF.tab && SF.tab.split(':')[0] !== SF.scope) SF.tab = '';   // (1.89.4) one tab goes with Links or Info, not with Everything
 
   function plainNote(t) {
     return String(t || '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#*_`>~|]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -1732,7 +1732,7 @@
       for (var k = 0; k < w.length; k++) if (w[k].length >= 3 && (near(w[k], q) || (w[k].length > q.length && near(w[k].slice(0, q.length), q)))) return 4;
       return 9;
     };
-    var links = [], info = [], seen = {}, tabFilter = SF.tab ? SF.tab.split(':') : null;
+    var links = [], info = [], seen = {}, tabFilter = SF.tab && SF.tab.split(':')[0] === scope ? SF.tab.split(':') : null;
     if (scope === 'all' || scope === 'links') SX.links.forEach(function (l, i) {
       if (tabFilter && !(tabFilter[0] === 'links' && tabFilter[1] === l.tab)) return;
       var r = Math.min(rank(l.title), rank(l.url) + 1, rank(l.where) + 2);
@@ -1775,19 +1775,24 @@
   function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } }
   var infoHref = function (x, q) { return ROOT + 'web/info/#hub-info=' + encodeURIComponent(x.tab) + '&q=' + encodeURIComponent(q); };
 
-  function filtersHtml() {
-    var chip = function (v, l) { return '<button type="button" data-sf="scope" data-v="' + v + '" aria-pressed="' + (SF.scope === v) + '">' + l + '</button>'; };
-    var tabs = '';
-    if (SF.scope !== 'tools' && SF.scope !== 'tasks') {
-      var opts = '<option value="">Any Tab</option>';
-      if (SF.scope !== 'info' && SX.linkTabs.length) opts += '<optgroup label="Links">' + SX.linkTabs.map(function (t) { return '<option value="links:' + esc(t.id) + '"' + (SF.tab === 'links:' + t.id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</optgroup>';
-      if (SF.scope !== 'links' && SX.infoTabs.length) opts += '<optgroup label="Info">' + SX.infoTabs.map(function (t) { return '<option value="info:' + esc(t.id) + '"' + (SF.tab === 'info:' + t.id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</optgroup>';
-      tabs = '<label class="ix-fl">Only in Tab<select data-sf="tab">' + opts + '</select></label>';
-    }
-    // where to look, and (Links and Info) one tab only; names, web addresses and note text are always searched
-    return '<div class="ix-fs"><div class="ix-chips" role="group" aria-label="Search in">' + chip('all', 'Everything') + chip('links', 'Links') + chip('info', 'Info') + (S.admin ? chip('tasks', 'Tasks') : '') + chip('tools', 'Tools') +
-      (SF_DEFAULT() ? '' : '<button type="button" class="ix-reset ix-more" data-sf="reset">Reset</button>') + '</div>' +
-      (tabs ? '<div class="ix-fx">' + tabs + '</div>' : '') + '</div>';
+  /* (1.89.4) a colour tile in front of every row: the page it comes from, or what the action does. It is the site's own .ix-rt tile, so Settings > Appearance > Icons changes it too. */
+  function resTile(color, paths) { return '<span class="ix-rt" style="--c:' + color + '" aria-hidden="true"><svg viewBox="0 0 24 24">' + paths + '</svg></span>'; }
+  function pageRes(id, color) { return resTile(/^#[0-9a-f]{3,8}$/i.test(color || '') ? color : pageColor(id), PAGE_TILE[id][1]); }
+  var one = function (d) { return '<path d="' + d + '"/>'; };
+  var ACT_TILE = { theme: ['#f5a524', ICON.moon], edit: ['#3b82f6', ICON.edit], settings: ['#71717a', ICON.gear], backup: ['#22c55e', ICON.box], keys: ['#6366f1', ICON.keyboard],
+    hints: ['#ec4899', 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.6.5.8 1.1.8 1.9h6c0-.8.2-1.4.8-1.9A6 6 0 0 0 12 3z'], tour: ['#14b8a6', ICON.bookmark],
+    tips: ['#0ea5e9', 'M4 12a8 8 0 1 0 2.6-5.9M4 4.5v4h4'], logout: ['#ef4444', ICON.out] };
+  function actTile(a) {
+    if (a.page) return PAGE_TILE[a.page[0]] ? pageRes(a.page[0]) : resTile('#71717a', one(a.page[3]));
+    var t = ACT_TILE[a.k]; return resTile(t[0], one(a.k === 'theme' && themeNow() !== 'light' ? ICON.sun : t[1]));
+  }
+  /* where to look (one press), and for Links and Info one tab only; names, web addresses and note text are always searched */
+  function filtersHtml(scope) {
+    var btn = function (f, v, l, on) { return '<button type="button" data-sf="' + f + '" data-v="' + esc(v) + '" aria-pressed="' + on + '">' + esc(l) + '</button>'; };
+    var names = [['all', 'Everything'], ['links', 'Links'], ['info', 'Info'], S.admin ? ['tasks', 'Tasks'] : null, ['tools', 'Tools']].filter(Boolean);
+    var tabs = scope === 'links' ? SX.linkTabs : scope === 'info' ? SX.infoTabs : [], cur = SF.tab.split(':')[0] === scope ? SF.tab : '';
+    return '<div class="ix-fs" role="group" aria-label="Search in">' + names.map(function (n) { return btn('scope', n[0], n[1], scope === n[0]); }).join('') + '</div>' +
+      (tabs.length > 1 ? '<div class="ix-ftabs" role="group" aria-label="Only in Tab">' + btn('tab', '', 'All Tabs', !cur) + tabs.map(function (t) { return btn('tab', scope + ':' + t.id, t.name, cur === scope + ':' + t.id); }).join('') + '</div>' : '');
   }
   /* (1.82.10) Quick Actions: Ctrl+K (and the search box) also finds what you can DO, not only what you saved: go to a page, switch Light and Dark, open Edit,
      Settings or Backup, the keyboard shortcuts, turn hints and tips on or off, log out. Each is a row; a row with an address just goes there. */
@@ -1801,19 +1806,19 @@
     if (adm) out.push({ k: 'hints', t: (hintsApi.isOn() ? 'Turn Hover Hints Off' : 'Turn Hover Hints On'), s: 'Help', w: 'hints hover help tooltips explain' });
     if (adm && PAGE_TOURS[APP]) out.push({ k: 'tour', t: 'Take the ' + PAGE_TOURS[APP].name + ' Tour', s: 'Help', w: 'tour help guide welcome learn how' });
     if (adm) out.push({ k: 'tips', t: 'Show All Tips Again', s: 'Help', w: 'tips first use tour help welcome' });
-    pages().forEach(function (p) { if (p[0] !== APP) out.push({ k: 'go', t: 'Go to ' + p[1], s: 'Page', w: p[1].toLowerCase() + ' open page', href: p[2] }); });
+    pages().forEach(function (p) { if (p[0] !== APP) out.push({ k: 'go', t: 'Go to ' + p[1], s: 'Page', w: p[1].toLowerCase() + ' open page', href: p[2], page: p }); });
     if (adm) out.push({ k: 'logout', t: 'Log Out', s: 'Account', w: 'logout log out sign out leave' });
     return out;
   }
-  function actionsHtml(q, first, max) {
+  function actionsHtml(q, first, max) {   // nothing typed: two columns of buttons; typed: rows like the other results
     var ql = String(q || '').trim().toLowerCase(), words = ql ? ql.split(/\s+/) : [], list = actionList().filter(function (a) {
       var hay = a.t.toLowerCase() + ' ' + a.w; return words.every(function (w) { return hay.indexOf(w) >= 0; });
     });
     if (ql) list.sort(function (a, b) { return (a.t.toLowerCase().indexOf(ql) === 0 ? 0 : 1) - (b.t.toLowerCase().indexOf(ql) === 0 ? 0 : 1); });
     list = list.slice(0, max || 5); if (!list.length) return { html: '', n: 0 };
-    return { n: list.length, html: '<div class="ix-rh">Quick Actions</div>' + list.map(function (a, i) {
-      return '<a class="ix-r ix-act" role="option" id="ix-r' + (first + i) + '" href="' + esc(a.href || '#') + '" data-act="' + a.k + '"><i class="ix-d"></i><span class="ix-rx"><b>' + esc(a.t) + '</b><span>' + esc(a.s) + '</span></span></a>';
-    }).join('') };
+    return { n: list.length, html: '<div class="ix-rh">Quick Actions</div>' + (ql ? '' : '<div class="ix-qg">') + list.map(function (a, i) {
+      return '<a class="ix-r ix-act" role="option" id="ix-r' + (first + i) + '" href="' + esc(a.href || '#') + '" data-act="' + a.k + '">' + actTile(a) + '<span class="ix-rx"><b>' + esc(a.t) + '</b>' + (ql ? '<span>' + esc(a.s) + '</span>' : '') + '</span></a>';
+    }).join('') + (ql ? '' : '</div>') };
   }
   function runAction(k) {
     var click = function (sel) { var b = document.querySelector(sel); if (b) b.click(); };
@@ -1827,43 +1832,43 @@
   }
   function resultsHtml(p) {
     var r = searchResults(p), n = 0, h = '', q = p.q, ql = q.toLowerCase();
-    var row = function (href, ext, lead, title, sub) {
-      return '<a class="ix-r" role="option" id="ix-r' + (n++) + '" href="' + esc(href) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + lead + '<span class="ix-rx"><b>' + title + '</b><span>' + sub + '</span></span></a>';
+    var row = function (href, ext, lead, title, sub, end) {
+      return '<a class="ix-r" role="option" id="ix-r' + (n++) + '" href="' + esc(href) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + lead + '<span class="ix-rx"><b>' + title + '</b><span>' + sub + '</span></span>' + (end ? '<span class="ix-rp">' + end + '</span>' : '') + '</a>';
     };
     // (1.65.1) "?", "keys", "shortcuts", "keyboard" or "hotkeys": the list of keyboard shortcuts comes first
-    if (/^\s*\?\s*$|^keys?$|keyboard|shortcut|hotkey/i.test(q)) h += '<div class="ix-rh">Help</div>' + row('#ix-keys', false, '<i class="ix-d"></i>', 'Keyboard Shortcuts', 'Search, go to a page, edit: press ? on any page');
+    if (/^\s*\?\s*$|^keys?$|keyboard|shortcut|hotkey/i.test(q)) h += '<div class="ix-rh">Help</div>' + row('#ix-keys', false, actTile({ k: 'keys' }), 'Keyboard Shortcuts', 'Search, go to a page, edit: press ? on any page');
     if (p.scope === 'all') { var ac = actionsHtml(q, n, 4); h += ac.html; n += ac.n; }
     var head = function (name, k) { var c = r.count[k]; return '<div class="ix-rh">' + name + (c ? ' <span class="ix-rc">' + c + '</span>' : '') + '</div>'; };
     if (r.links.length) h += head('Links', 'links') + r.links.map(function (l) {
       var ic = /^icons\//.test(l.icon) ? ROOT + 'web/hub/media/links/' + l.icon : /^https?:/.test(l.icon) ? l.icon : '';
-      return row(safeHref(l.url), true, ic ? '<img src="' + esc(ic) + '" alt="" loading="lazy">' : '<i class="ix-d"></i>', snip(l.title, ql), esc(host(l.url)) + ' · ' + esc(l.where));
+      return row(safeHref(l.url), true, ic ? '<img src="' + esc(ic) + '" alt="" loading="lazy">' : pageRes('links'), snip(l.title, ql), esc(host(l.url)) + ' · ' + esc(l.where));
     }).join('');
     if (r.info.length) h += head('Info', 'info') + r.info.map(function (x) {
       var sub = x.text ? esc(x.text) + (x.body && x.body.toLowerCase().indexOf(ql) >= 0 ? ' — ' + snip(x.body, ql) : '') : (x.body ? snip(x.body, ql) : 'Tab');
-      return row(infoHref(x, q), false, '<i class="ix-d" style="' + (/^#[0-9a-f]{3,8}$/i.test(x.color || '') ? 'background:' + x.color : '') + '"></i>', snip(x.title, ql), sub);
+      return row(infoHref(x, q), false, pageRes('info', x.color), snip(x.title, ql), sub);
     }).join('');
     if (r.tasks.length) h += head('Tasks', 'tasks') + r.tasks.map(function (t) {
       var d = ''; try { d = new Date(t.due + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) {}
       var pr = ''; if (t.price != null) { try { pr = new Intl.NumberFormat(t.cur === 'INR' ? 'en-IN' : undefined, t.cur ? { style: 'currency', currency: t.cur, maximumFractionDigits: 2, minimumFractionDigits: 0 } : {}).format(t.price); } catch (e) { pr = String(t.price); } }
-      var sub = [t.status === 'done' ? 'Done' : t.status === 'paused' ? 'Paused' : 'Due ' + d, t.cat, pr].filter(Boolean).map(esc).join(' · ');
-      return row(ROOT + 'web/tasks/#task=' + encodeURIComponent(t.id), false, '<i class="ix-d"></i>', snip(t.name, ql), sub + (t.notes && t.notes.toLowerCase().indexOf(ql) >= 0 ? ' — ' + snip(t.notes, ql) : ''));
+      var sub = [t.status === 'done' ? 'Done' : t.status === 'paused' ? 'Paused' : 'Due ' + d, t.cat].filter(Boolean).map(esc).join(' · ');
+      return row(ROOT + 'web/tasks/#task=' + encodeURIComponent(t.id), false, pageRes('tasks'), snip(t.name, ql), sub + (t.notes && t.notes.toLowerCase().indexOf(ql) >= 0 ? ' — ' + snip(t.notes, ql) : ''), esc(pr));
     }).join('');
     if (r.here.length) h += head('Unlocked on This Page', 'here') + r.here.map(function (x) {
-      return row(x.href || '#', false, '<i class="ix-d"></i>', snip(x.title, ql), esc(x.where || '') + (x.text && x.text.toLowerCase().indexOf(ql) >= 0 ? ' — ' + snip(x.text, ql) : ''));
+      return row(x.href || '#', false, resTile('#22c55e', one(ICON.lock)), snip(x.title, ql), esc(x.where || '') + (x.text && x.text.toLowerCase().indexOf(ql) >= 0 ? ' — ' + snip(x.text, ql) : ''));
     }).join('');
     if (r.cards.length) h += head('Cards', 'cards') + r.cards.map(function (c) {
-      return row(ROOT + 'web/cards/#q=' + encodeURIComponent(c.name || c.bank), false, '<i class="ix-d"></i>', snip([c.bank, c.name].filter(Boolean).join(' '), ql), esc([c.net, c.owner].filter(Boolean).join(' · ')));
+      return row(ROOT + 'web/cards/#q=' + encodeURIComponent(c.name || c.bank), false, pageRes('cards'), snip([c.bank, c.name].filter(Boolean).join(' '), ql), esc([c.net, c.owner].filter(Boolean).join(' · ')));
     }).join('');
     if (r.files.length) h += head('Files', 'files') + r.files.map(function (f) {
-      return row(ROOT + 'web/files/#q=' + encodeURIComponent(f.n), false, '<i class="ix-d"></i>', snip(f.n, ql), esc(f.d ? 'In ' + f.d : 'Files'));
+      return row(ROOT + 'web/files/#q=' + encodeURIComponent(f.n), false, pageRes('files'), snip(f.n, ql), esc(f.d ? 'In ' + f.d : 'Files'));
     }).join('');
-    if (r.pad.length) h += head('Scratch Pad', 'pad') + r.pad.map(function (line) { return row(ROOT + 'web/home/#pad', false, '<i class="ix-d"></i>', snip(line, ql), 'Home'); }).join('');
+    if (r.pad.length) h += head('Scratch Pad', 'pad') + r.pad.map(function (line) { return row(ROOT + 'web/home/#pad', false, resTile(pageColor('home'), one(ICON.edit)), snip(line, ql), 'Home'); }).join('');
     if (r.settings.length) h += head('Settings', 'settings') + r.settings.map(function (x) {
-      return row(ROOT + 'web/settings/#' + x[1], false, '<i class="ix-d"></i>', snip(x[0], ql), esc(x[3] || 'Settings'));
+      return row(ROOT + 'web/settings/#' + x[1], false, actTile({ k: 'settings' }), snip(x[0], ql), esc(x[3] || 'Settings'));
     }).join('');
     // the search words are escaped (esc) before they go into the markup
-    if (p.scope === 'all' || p.scope === 'tools') h += '<div class="ix-rh">Tools</div>' + row(ROOT + 'web/tools/#/search/' + encodeURIComponent(q), false, '<i class="ix-d"></i>', 'Search Tools for “' + esc(q) + '”', 'Image, PDF and Utility Tools');   // nosemgrep: javascript.browser.security.raw-html-concat.raw-html-concat
-    if (!n) h += '<div class="ix-none">No matches. Try “Everything” or fewer options.</div>';   // nosemgrep: javascript.browser.security.raw-html-concat.raw-html-concat
+    if (p.scope === 'all' || p.scope === 'tools') h += '<div class="ix-rh">Tools</div>' + row(ROOT + 'web/tools/#/search/' + encodeURIComponent(q), false, pageRes('tools'), 'Search Tools for “' + esc(q) + '”', 'Image, PDF and Utility Tools');   // nosemgrep: javascript.browser.security.raw-html-concat.raw-html-concat
+    if (!n) h += '<div class="ix-none">No matches in ' + (p.scope === 'links' ? 'Links' : p.scope === 'info' ? 'Info' : 'Tasks') + '. <button type="button" class="ix-rclr" data-sf="scope" data-v="all">Search Everything</button></div>';
     return h;
   }
 
@@ -1872,6 +1877,16 @@
     var idx = -1, t = 0, token = 0, forceOpen = false;
     function items() { return panel.querySelectorAll('.ix-r'); }
     function mark(i) { var it = items(); if (!it.length) { input.removeAttribute('aria-activedescendant'); return; } idx = (i + it.length) % it.length; it.forEach(function (e, k) { e.setAttribute('aria-selected', String(k === idx)); }); it[idx].scrollIntoView({ block: 'nearest' }); input.setAttribute('aria-activedescendant', it[idx].id); }
+    // (1.89.4) Up and Down go to the row above or below as you see it: the Quick Actions stand two beside each other
+    function step(d) {
+      var it = items(), from = it[idx], best = -1, least = Infinity; if (!from) return mark(d > 0 ? 0 : -1);
+      var a = from.getBoundingClientRect();
+      it.forEach(function (e, k) {
+        var b = e.getBoundingClientRect(), gap = d > 0 ? b.top - a.bottom : a.top - b.bottom; if (e === from || gap < -4) return;
+        var far = Math.max(0, gap) * 1000 + Math.abs(b.left - a.left); if (far < least) { least = far; best = k; }
+      });
+      mark(best < 0 ? (d > 0 ? 0 : -1) : best);
+    }
     // (1.72.0) the box says what it controls; a screen reader hears how many results there are
     input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-controls', panel.id || ''); input.setAttribute('aria-expanded', 'false');
     new MutationObserver(function () { input.setAttribute('aria-expanded', String(!panel.hidden)); if (panel.hidden) input.removeAttribute('aria-activedescendant'); }).observe(panel, { attributes: true, attributeFilter: ['hidden'] });
@@ -1880,13 +1895,14 @@
       if (!p.q && !forceOpen) { panel.hidden = true; panel.innerHTML = ''; return; }
       loadSearchData().then(function () {
         if (my !== token) return;
-        var rec = p.q ? [] : recentList(), acts = p.q ? { html: '', n: 0 } : actionsHtml('', 0, 6);
-        panel.innerHTML = filtersHtml() + (p.q ? resultsHtml(p) : acts.html + (rec.length ? '<div class="ix-rh">Recent Searches <button type="button" class="ix-reset ix-rclr" data-recent-clear>Clear</button></div>' +
-            rec.map(function (x, i) { return '<a class="ix-r ix-rec" role="option" id="ix-r' + (acts.n + i) + '" href="#" data-recent="' + esc(x) + '"><i class="ix-d"></i><span class="ix-rx"><b>' + esc(x) + '</b></span></a>'; }).join('')
-          : '<div class="ix-none">Type to search links, notes, tasks, cards, files, settings and tools.</div>')) +
-          (p.q || !matchMedia('(hover:hover) and (pointer:fine)').matches ? '' : '<a class="ix-khint" href="#ix-keys"><kbd>?</kbd> Keyboard Shortcuts</a>');   // (1.65.1) so the list can be found
+        var rec = p.q ? [] : recentList(), acts = p.q ? null : actionsHtml('', rec.length, 6);
+        var recs = rec.length ? '<div class="ix-rh">Recent <button type="button" class="ix-rclr" data-recent-clear>Clear</button></div><div class="ix-recs">' + rec.map(function (x, i) {
+          return '<a class="ix-r ix-rec" role="option" id="ix-r' + i + '" href="#" data-recent="' + esc(x) + '">' + svg('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2') + '<b>' + esc(x) + '</b></a>'; }).join('') + '</div>' : '';
+        panel.innerHTML = filtersHtml(p.scope) + '<div class="ix-pb">' + (p.q ? resultsHtml(p) : recs + acts.html + (rec.length ? '' : '<div class="ix-none">Type to search links, notes, tasks, cards, files, settings and tools.</div>')) + '</div>' +
+          '<div class="ix-pf"><span><kbd>↑</kbd><kbd>↓</kbd>Move</span><span><kbd>↵</kbd>Open</span><span><kbd>Esc</kbd>Close</span><a class="ix-khint" href="#ix-keys"><kbd>?</kbd>Keyboard Shortcuts</a></div>';   // (1.65.1) so the list can be found
+        var on = panel.querySelector('.ix-ftabs [aria-pressed="true"]');
         panel.hidden = false; idx = -1; if (p.q) { mark(0); var nr = panel.querySelectorAll('a.ix-r').length; announce(nr ? nr + (nr === 1 ? ' result' : ' results') : 'No results'); }
-        if (panel.id === 'ix-sres') placePanel(input, panel);
+        placePanel(input, panel); if (on) on.parentNode.scrollLeft = on.offsetLeft - 60;   // the chosen tab stays in view
       });
     }
     panel._toggle = function () {   // the options button: open the filters even before anything is typed
@@ -1895,28 +1911,32 @@
     };
     var quiet = false;   // (1.86.19) set while Escape hands the focus back, so the box does not open the panel again
     input.addEventListener('focus', function () { if (quiet) return; loadSearchData(); if (input.value.trim()) show(); else { forceOpen = true; show(); } });   // (1.72.0) empty: the recent searches; (1.83.0) and the Quick Actions
+    var follow = function () { if (!panel.hidden) placePanel(input, panel); };   // (1.89.4) the box in the bar grows when you press it: the panel stays right under it
+    if (window.ResizeObserver) new ResizeObserver(follow).observe(input);
+    if (window.visualViewport) visualViewport.addEventListener('resize', follow);
     input.addEventListener('input', function () { clearTimeout(t); t = setTimeout(show, 60); });
     input.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown') { e.preventDefault(); mark(idx + 1); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); mark(idx - 1); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); step(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
+      else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !input.value && idx >= 0) { e.preventDefault(); mark(idx + (e.key === 'ArrowRight' ? 1 : -1)); }
       else if (e.key === 'Enter') { var it = items()[idx]; if (it) { e.preventDefault(); it.click(); } }
       else if (e.key === 'Escape') { if (input.value) { input.value = ''; show(); } else { forceOpen = false; panel.hidden = true; input.blur(); onPick && onPick(true); } }
     });
-    panel.addEventListener('mousedown', function (e) { if (!e.target.closest('select,input,label')) e.preventDefault(); });
-    /* (1.86.19) Escape inside the open panel (its filters, its Any Tab list) closes it and puts you back in the search box */
+    panel.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    /* (1.86.19) Escape inside the open panel (its filters) closes it and puts you back in the search box */
     panel.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || panel.hidden) return; e.preventDefault(); e.stopPropagation(); forceOpen = false; panel.hidden = true; quiet = true; input.focus(); quiet = false; });
     /* (1.86.20) Tab out of the search (to the page, the bar) closes the panel: it stayed open over the page, and its items came up again at the end of the page */
     document.addEventListener('focusin', function (e) {
       if (panel.hidden || e.target === input || panel.contains(e.target) || (e.target.closest && e.target.closest('#ix-sbox'))) return;
       forceOpen = false; panel.hidden = true;
     });
-    panel.addEventListener('change', function (e) { var f = e.target.getAttribute && e.target.getAttribute('data-sf'); if (!f) return; if (f === 'tab') { SF.tab = e.target.value; saveSF(); show(); } });
     panel.addEventListener('click', function (e) {
       var s = e.target.closest('[data-sf]');
       if (s && s.tagName === 'BUTTON') {
         var f = s.getAttribute('data-sf');
-        if (f === 'scope') { SF.scope = s.getAttribute('data-v'); if (SF.tab && SF.scope !== 'all' && SF.tab.split(':')[0] !== SF.scope) SF.tab = ''; }
-        else if (f === 'reset') SF = { scope: 'all', tab: '' };
+        input.value = parseQuery(input.value).q;   // a press wins over a typed "links:"
+        if (f === 'scope') { SF.scope = s.getAttribute('data-v'); SF.tab = ''; }
+        else { SF.tab = s.getAttribute('data-v'); SF.scope = SF.tab ? SF.tab.split(':')[0] : SF.scope; }
         saveSF(); forceOpen = true; show(); input.focus(); return;
       }
       if (e.target.closest('[data-recent-clear]')) { e.preventDefault(); ls.set(RECENT_KEY, null); forceOpen = true; show(); input.focus(); return; }
@@ -1933,10 +1953,14 @@
     });
   }
   function placePanel(input, panel) {
-    var r = input.getBoundingClientRect(), w = Math.min(Math.max(r.width, 420), innerWidth - 16);
-    panel.style.top = (r.bottom + 8) + 'px';
-    panel.style.left = Math.max(8, Math.min(r.left, innerWidth - 8 - w)) + 'px';
-    panel.style.width = w + 'px';
+    var r = input.getBoundingClientRect(), w = Math.min(Math.max(r.width, 420), innerWidth - 16), vv = window.visualViewport;
+    if (panel.id === 'ix-sres') {
+      panel.style.top = (r.bottom + 8) + 'px';
+      panel.style.left = Math.max(8, Math.min(r.left, innerWidth - 8 - w)) + 'px';
+      panel.style.width = w + 'px';
+    }
+    // (1.89.4) never taller than what you can see: on a phone the keyboard covers the lower half, and the last rows were under it
+    panel.style.maxHeight = Math.max(200, Math.min(640, (vv ? vv.height + vv.offsetTop : innerHeight) - r.bottom - 20)) + 'px';
   }
   var sres;
   function bindInlineSearch() {

@@ -407,7 +407,7 @@ try:
         s.post('settings', {'settings': {'font': 'default', 'accent': '#ffc21a'}})
         # the site search: where to look, and one tab; no field checkboxes or "Whole Words Only"
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.querySelector('#ix-q')", 15000)
-        pg.click('#ix-sbox .ix-fbtn'); wait_js(pg, "!!document.querySelector('#ix-sres .ix-chips')", 10000)
+        pg.click('#ix-sbox .ix-fbtn'); wait_js(pg, "!!document.querySelector('#ix-sres .ix-fs')", 10000)
         txt = pg.inner_text('#ix-sres')
         check('S17 the search panel keeps "search in" and has no field checkboxes or Whole Words Only', 'Everything' in txt and 'Whole Words' not in txt and not pg.evaluate("!!document.querySelector('#ix-sres input[type=checkbox]')"), txt[:200])
         check('S8 no page error', not errs, errs)

@@ -21,10 +21,10 @@ if browser_name() != 'chromium':
 # (1.87.0) Files 124 -> 126 KB: each file type and place in Files has its own coloured tile (about 1 KB of styles)
 # (1.86.17) Cards 102 -> 104 KB and Files 122 -> 124 KB: the shared row icons now cover every row of Home's Widgets and Background windows (about 1 KB, in the code every page loads)
 # (1.86.5) Cards 100 -> 102 KB and Files 120 -> 122 KB: both sat exactly on their limit, and the shared settings-window builder adds about 0.6 KB to every page
-# (1.89.4) Links 122 -> 123 and Files 126 -> 127 KB: the shared window fixes and How Many to Show (about half a KB)
+# (1.89.4) Links 122 -> 123 and Files 126 -> 127 KB: the shared window fixes and How Many to Show (about half a KB); Cards 106 -> 108 KB: the new search panel (about 1 KB on every page)
 PAGES = [('Home', '/', None, 3500, 10000, 254),   # loaded includes the background picture over the slow network
          ('Links', '/web/links/', "document.querySelectorAll('#grid a').length > 0 || document.querySelector('.tab')", 3500, 6500, 123),
-         ('Info', '/web/info/', "document.querySelectorAll('.box, .tab').length > 0", 3500, 6500, 130), ('Cards', '/web/cards/', None, 3500, 6500, 106),
+         ('Info', '/web/info/', "document.querySelectorAll('.box, .tab').length > 0", 3500, 6500, 130), ('Cards', '/web/cards/', None, 3500, 6500, 108),
          ('Tasks', '/web/tasks/', None, 3500, 6500, 140), ('Files', '/web/files/', "window.__files && __files.state().started", 3500, 6500, 127),
          ('Settings', '/web/settings/#overview', "document.querySelector('#ix-pc, #ix-page')", 4000, 7500, 300)]
 try:

@@ -4,7 +4,7 @@ what a page has unlocked (its own memory, never stored), a small typo, groups wi
     python3 tests/browser/search_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8988)"""
 import os, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import SEED, Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, page_errors
+from helpers import SEED, Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, page_errors, until
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
@@ -85,6 +85,36 @@ try:
         wait_js(pg, "document.documentElement.getAttribute('data-theme') !== %r" % t0, 5000)
         check('Q12 (1.83.0) Ctrl+K opens the search with Quick Actions (switch mode, edit, settings, shortcuts); the box shows the keys (Ctrl and K as two caps, 1.87.1); typing finds "Go to Info"; Switch to Dark or Light Mode switches it',
               any(x.startswith('Switch to') for x in empty) and 'Open Settings' in empty and kbd in ('CtrlK', '\u2318K') and ['Go to Info', '/web/info/'] in [[a, h.replace(s.base, '')] for a, h in typed], (empty, kbd, typed))
+        # ---- (1.89.4) the rebuilt panel: a tile for every row, two columns of actions, the arrow keys follow what you see, one tab at a time ----
+        PANEL = "document.getElementById('ix-sres')"
+        saved = pg.evaluate("""async () => {
+          const csrf = (await (await fetch('/web/hub/core/api.php?action=state')).json()).csrf, data = (await (await fetch('/web/links/api.php?action=get')).json()).data;
+          data.tabs = [['Daily', 'Example Mail', 'https://mail.example.com/'], ['Work', 'Example Wiki', 'https://wiki.example.org/']].map(([t, l, u], i) => ({ id: 'srch' + i, title: t, categories: [{ id: 'srchc' + i, title: 'Sites', links: [{ id: 'srchl' + i, title: l, url: u }] }] }));
+          return (await (await fetch('/web/links/api.php?action=save', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hub-CSRF': csrf, 'X-Requested-With': 'bookmarks' }, body: JSON.stringify({ data }) })).json()).ok; }""")
+        check('Q13a two small tabs of links are saved for the checks below', saved is True, saved)
+        pg.evaluate("localStorage.setItem('hub-srecent', JSON.stringify(['door code', 'plumber']))"); pg.goto(s.base + '/web/links/')
+        wait_js(pg, "!!document.getElementById('ix-q') && !!(window.HUB && HUB.isAdmin())", 20000); pg.focus('#ix-q'); wait_js(pg, "!!document.querySelector('#ix-sres .ix-qg a')", 8000)
+        SEL = "(() => { const a = document.querySelector('#ix-sres [aria-selected=true]'), q = [...document.querySelectorAll('#ix-sres .ix-qg a')]; return !a ? '' : a.dataset.recent || q.indexOf(a); })()"
+        walk = []
+        for k in ('ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowUp'):
+            pg.keyboard.press(k); walk.append(pg.evaluate(SEL))
+        check('Q13 (1.89.4) with nothing typed, the arrow keys go through the recent searches and the two columns of Quick Actions as you see them', walk == ['door code', 0, 1, 3, 2, 0, 'door code'], walk)
+        lined = until(lambda: pg.evaluate("Math.abs(document.getElementById('ix-q').getBoundingClientRect().left - " + PANEL + ".getBoundingClientRect().left) < 2"), 4000)
+        check('Q14 (1.89.4) the panel sits right under the search box, also after the box has grown', bool(lined), pg.evaluate("[document.getElementById('ix-q').getBoundingClientRect().left, " + PANEL + ".getBoundingClientRect().left]"))
+        tiles = pg.evaluate("[...document.querySelectorAll('#ix-sres .ix-qg a')].every(a => a.querySelector('.ix-rt svg path'))")
+        pg.fill('#ix-q', 'mail'); wait_js(pg, "!!document.querySelector('#ix-sres .ix-rx mark')", 8000)
+        check('Q15 (1.89.4) every action and every result has its own icon tile or picture, no plain dots', tiles and pg.evaluate("[...document.querySelectorAll('#ix-sres a.ix-r')].every(a => a.querySelector(':scope > .ix-rt, :scope > img'))"), pg.inner_text('#ix-sres')[:200])
+        whole = pg.evaluate("[!document.querySelector('#ix-sres .ix-ftabs')]")[0]
+        pg.fill('#ix-q', 'info: mail'); pg.click('#ix-sres [data-sf=scope][data-v=links]'); wait_js(pg, "!!document.querySelector('#ix-sres .ix-ftabs')", 5000)
+        n = pg.evaluate("[document.getElementById('ix-q').value, [...document.querySelectorAll('#ix-sres .ix-ftabs button')].map(b => b.textContent), document.querySelectorAll('#ix-sres a.ix-r').length]")
+        other = pg.evaluate("(() => { const w = [...document.querySelectorAll('#ix-sres a.ix-r .ix-rx > span')].map(x => x.textContent.split(' · ').pop().split(' › ')[0]); const b = [...document.querySelectorAll('#ix-sres .ix-ftabs button')].slice(1).find(x => !w.includes(x.textContent)); b.click(); return b.textContent; })()")
+        wait_js(pg, "!!document.querySelector('#ix-sres .ix-none')", 5000); none = pg.inner_text('#ix-sres .ix-none')
+        pg.click('#ix-sres .ix-none button'); wait_js(pg, "!document.querySelector('#ix-sres .ix-ftabs') && !!document.querySelector('#ix-sres .ix-rx mark')", 5000)
+        kept = pg.evaluate("JSON.parse(localStorage.getItem('hub-sfilter'))")
+        check('Q16 (1.89.4) Links shows its tabs to pick one, a press wins over a typed "info:", a tab without a match says so and Search Everything brings all back',
+              whole and n[0] == 'mail' and n[1][0] == 'All Tabs' and len(n[1]) > 2 and n[2] > 0 and 'No matches in Links' in none and kept == {'scope': 'all', 'tab': ''}, (whole, n, other, none, kept))
+        pg.set_viewport_size({'width': 1280, 'height': 430}); fits = until(lambda: pg.evaluate("(() => { const p = " + PANEL + ", r = p.getBoundingClientRect(); return !p.hidden && r.bottom <= innerHeight; })()"), 4000)
+        check('Q17 (1.89.4) the panel is never taller than what you can see (on a phone the keyboard covers the rest)', bool(fits), pg.evaluate(PANEL + ".getBoundingClientRect().bottom"))
         check('Q8 no page error', not errs, errs)
         b.close()
 finally:

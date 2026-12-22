@@ -17,7 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
-| 1.89.4 | One width and one style for every window, matching icons on the right of the bar, and a choice of how many links Most Used shows |
+| 1.89.4 | A new search panel, one width and one style for every window, matching icons on the right of the bar, and a choice of how many links Most Used shows |
 | 1.89.3 | Links in boxes with one menu each, and quieter buttons on Info |
 | 1.89.2 | Tasks and Cards rebuilt: clearer lists, one add box, a slim summary and a Wallet view |
 | 1.89.1 | Health is one page that says what to fix, and always agrees with the menu |
@@ -251,6 +251,13 @@ Nothing to migrate by hand unless an entry says so.
 - The icons on the right (theme, alerts, Backup, Settings) are one set: each in its own color with a soft fill, no tiles. Two were plain and two were tiles before. The page tabs keep their tiles.
 - The dots for a new alert and a backup that is due sit on their icon.
 - On a narrower window, Search no longer touches Ctrl.
+
+### Search
+- A new panel: where to look is one row of buttons at the top, recent searches are small buttons you press once, and Quick Actions stand in two columns with their own icons.
+- Every result has its icon: the link's own, or the colored tile of the page it comes from. A task shows its price on the right.
+- Choose Links or Info and its tabs appear as buttons, so you can search in one tab. This replaces the Only in Tab list. If nothing matches, Search Everything is one press away.
+- The arrow keys move the way you see it, also between the two columns. A line at the bottom shows the keys.
+- The panel stays right under the search box while the box grows, and on a phone it ends above the keyboard.
 
 ### Windows, on every page
 - Every window is 600 px wide. Links' Colors, Import and Add Link were much wider, and Info's Box Settings was narrower. Small ones like Unlock stay small, and Home's Widgets and Background are narrower too.

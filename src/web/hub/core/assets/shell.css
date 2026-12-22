@@ -92,7 +92,7 @@ html.ix-vt #ix-bar .ix-links a{view-transition-name:none}
 #ix-bar .ix-fbtn::after,#ix-spot .ix-fbtn::after{content:"";position:absolute;left:-5px;top:8px;bottom:8px;width:1px;background:color-mix(in srgb,var(--ix-tx) 14%,transparent)}
 #ix-bar .ix-fbtn:hover,#ix-spot .ix-fbtn:hover{color:var(--ix-accent);background:color-mix(in srgb,var(--ix-tx) 8%,transparent)}
 #ix-bar .ix-fbtn svg,#ix-spot .ix-fbtn svg{width:16px;height:16px}
-#ix-bar :focus-visible,#ix-sres :focus-visible,#ix-dlg :focus-visible,#ix-pop :focus-visible,#ix-drawer :focus-visible,#ix-sheet :focus-visible{outline:2px solid var(--ix-accent);outline-offset:2px}
+#ix-bar :focus-visible,#ix-sres :focus-visible,#ix-spres :focus-visible,#ix-dlg :focus-visible,#ix-pop :focus-visible,#ix-drawer :focus-visible,#ix-sheet :focus-visible{outline:2px solid var(--ix-accent);outline-offset:2px}
 /* ---------- Top Bar: slides away while you scroll down ---------- */
 html[data-ix-nav="top"] #ix-bar{top:calc(var(--ix-safe-top) + 8px);left:10px;right:10px;height:calc(var(--ix-top) - var(--ix-safe-top) - 8px);border-radius:20px;box-sizing:border-box;display:flex;align-items:center;gap:16px;
   padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));   /* (1.79.11) the bar floats below an iPhone's status bar, not over it */
@@ -210,40 +210,57 @@ html[data-ix-app="home"][data-ix-nav="dock"] .ix-pill{background:color-mix(in sr
 #ix-pop small.warn{color:var(--ix-bad);font-weight:700}
 @keyframes ix-pop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
 /* search results (under the bar's box, and in the full-screen search) */
-.ix-panel{position:fixed;z-index:2147483004;max-height:min(70vh,520px);overflow:auto;padding:6px;border-radius:14px;background:var(--ix-s1);border:1px solid var(--ix-line2);box-shadow:0 18px 50px rgba(0,0,0,.55);font:14.5px var(--ix-font);color:var(--ix-tx);animation:ix-pop .12s ease-out}
-.ix-panel.inline{position:static;max-height:min(60vh,460px);box-shadow:none;animation:none;margin-top:8px}
+.ix-panel{position:fixed;z-index:2147483004;max-height:min(70vh,640px);overflow:hidden;border-radius:18px;background:var(--ix-s1);border:1px solid var(--ix-line2);box-shadow:0 18px 50px rgba(0,0,0,.55);font:14.5px var(--ix-font);color:var(--ix-tx);animation:ix-pop .12s ease-out;display:flex;flex-direction:column}
+.ix-panel.inline{position:static;box-shadow:none;animation:none;margin-top:8px}
 .ix-panel[hidden]{display:none}
-.ix-rh{padding:8px 10px 4px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ix-mu2)}
+/* (1.89.4) where to look and one tab stay at the top, the keys at the bottom; only the rows between them scroll */
+.ix-fs{flex:none;display:flex;gap:2px;margin:12px 12px 10px;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--ix-tx) 6%,transparent);overflow-x:auto;scrollbar-width:none}
+.ix-fs button{flex:1 0 auto;height:32px;padding:0 9px;border:0;border-radius:9px;background:none;color:var(--ix-mu);font:600 13px var(--ix-font);cursor:pointer}
+.ix-fs button:hover{color:var(--ix-tx)}
+.ix-fs button[aria-pressed="true"]{background:var(--ix-accent);color:var(--ix-ink);font-weight:700}
+.ix-ftabs{flex:none;display:flex;gap:6px;padding:0 14px 10px;overflow-x:auto;scrollbar-width:none}
+.ix-ftabs button{flex:none;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:29px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ix-tx) 14%,transparent);background:none;color:var(--ix-mu);font:600 12.5px var(--ix-font);cursor:pointer}
+.ix-ftabs button[aria-pressed="true"]{color:var(--ix-accent-tx);border-color:color-mix(in srgb,var(--ix-accent) 55%,transparent);background:color-mix(in srgb,var(--ix-accent) 12%,transparent)}
+.ix-pb{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 10px 10px;border-top:1px solid color-mix(in srgb,var(--ix-tx) 9%,transparent);scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ix-tx) 24%,transparent) transparent}
+.ix-rh{display:flex;align-items:center;gap:7px;padding:11px 6px 7px;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ix-mu)}
 /* (1.72.0) how many matched in a group, and Clear for the recent searches */
-.ix-rh .ix-rc{display:inline-block;min-width:18px;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--ix-s2);color:var(--ix-mu);font-size:10.5px;letter-spacing:0;text-align:center}
-.ix-rh .ix-rclr{float:right;font-size:11.5px;letter-spacing:0;text-transform:none}
-.ix-r.ix-rec .ix-rx b{font-weight:500}
-.ix-r{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;color:inherit!important;text-decoration:none}
-.ix-r[aria-selected="true"],.ix-r:hover{background:var(--ix-s3)}
-.ix-r img{width:20px;height:20px;border-radius:5px;object-fit:contain;flex:none}
-.ix-d{width:10px;height:10px;border-radius:50%;background:var(--ix-accent);flex:none;margin:0 5px}
-.ix-rx{display:flex;flex-direction:column;min-width:0}   /* (1.65.1) was .ix-rt, which the window tiles also use: the text was squeezed into a 34 px tile */
+.ix-rh .ix-rc{display:inline-block;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--ix-tx) 9%,transparent);font-size:11px;letter-spacing:0}
+.ix-rclr{border:0;background:none;color:var(--ix-accent-tx);font:600 12.5px var(--ix-font);cursor:pointer;padding:2px 0}
+.ix-rh .ix-rclr{margin-left:auto}
+.ix-r{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;color:inherit!important;text-decoration:none}
+.ix-r:hover{background:color-mix(in srgb,var(--ix-tx) 6%,transparent)}
+.ix-r[aria-selected="true"]{background:color-mix(in srgb,var(--ix-accent) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ix-accent) 45%,transparent)}
+.ix-r img{width:30px;height:30px;border-radius:9px;object-fit:contain;flex:none}
+.ix-r>.ix-rt{width:30px;height:30px;border-radius:9px}
+.ix-rx{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.35}   /* (1.65.1) was .ix-rt, which the window tiles also use: the text was squeezed into a 34 px tile */
 .ix-rx b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ix-rx span{font-size:12.5px;color:var(--ix-mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ix-rp{flex:none;font-size:13px;font-weight:600;color:var(--ix-mu)}
 .ix-panel mark{background:var(--ix-soft2);color:inherit;border-radius:3px;padding:0 1px}
+.ix-recs{display:flex;flex-wrap:wrap;gap:7px;padding:0 4px 2px}
+.ix-recs .ix-rec{flex:none;gap:7px;max-width:220px;height:32px;padding:0 13px 0 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ix-tx) 12%,transparent);font-size:13.5px}
+.ix-recs svg{width:14px!important;height:14px!important;opacity:.55}
+.ix-recs b{font-weight:500;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ix-qg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 4px}
+.ix-qg .ix-r{padding:10px 12px;border:1px solid color-mix(in srgb,var(--ix-tx) 10%,transparent);background-color:color-mix(in srgb,var(--ix-tx) 3.5%,transparent)}
+.ix-qg .ix-r:hover{background-color:color-mix(in srgb,var(--ix-tx) 8%,transparent)}
+.ix-qg .ix-r[aria-selected="true"]{background-color:color-mix(in srgb,var(--ix-accent) 13%,transparent)}
+.ix-qg .ix-rx b{white-space:normal;line-height:1.25;font-size:14px}
+.ix-pf{flex:none;display:none;align-items:center;gap:15px;padding:9px 14px;border-top:1px solid color-mix(in srgb,var(--ix-tx) 9%,transparent);font-size:12.5px;color:var(--ix-mu)}
+.ix-pf>*{display:flex;align-items:center;gap:5px}
+.ix-pf kbd{min-width:22px;height:22px;display:grid;place-items:center;padding:0 5px;border-radius:6px;border:1px solid color-mix(in srgb,var(--ix-tx) 16%,transparent);background:color-mix(in srgb,var(--ix-tx) 7%,transparent);color:var(--ix-mu);font:600 11.5px var(--ix-font)}
+.ix-khint{margin-left:auto;color:var(--ix-mu)!important;text-decoration:none}
+.ix-khint:hover{color:var(--ix-tx)!important}
+/* the keys are only for a computer: a phone has none, and its recent searches slide sideways in one line */
+@media (hover:hover) and (pointer:fine){.ix-pf{display:flex}.ix-pb .ix-r:not(.ix-rec)[aria-selected="true"]:not(.ix-qg *)::after{content:"↵";flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:6px;border:1px solid color-mix(in srgb,var(--ix-tx) 16%,transparent);color:var(--ix-mu);font-size:11.5px}}
+@media (max-width:640px){.ix-recs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ix-qg .ix-r{gap:9px;padding:10px}.ix-fs button{padding:0 6px}}
 #ix-spot{position:fixed;inset:0;z-index:2147483003;display:none;font:15px var(--ix-font);color:var(--ix-tx)}
 #ix-spot.open{display:block}
 .ix-spotbox{position:absolute;left:50%;top:max(12px,8vh);transform:translateX(-50%);width:min(560px,calc(100vw - 20px))}
 #ix-spot .ix-spotbox .ix-search{max-width:none;margin:0}
 #ix-spot .ix-spotbox .ix-search input{height:48px;font-size:16px}
-/* search filters inside the results panel */
-.ix-fs{padding:8px 8px 6px;border-bottom:1px solid var(--ix-line);margin-bottom:4px}
 .ix-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.ix-chips button{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--ix-line2);background:none;color:var(--ix-mu);font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:color .15s,background-color .15s,border-color .15s}
-.ix-chips button:hover{color:var(--ix-tx);border-color:var(--ix-mu2)}
-.ix-chips button[aria-pressed="true"]{background:var(--ix-accent);border-color:var(--ix-accent);color:var(--ix-ink);font-weight:700}
-.ix-chips .ix-more{margin-left:auto;border-color:transparent}
-.ix-chips .ix-more svg{width:14px;height:14px}
-.ix-fx{display:flex;flex-direction:column;gap:10px;margin-top:10px;padding:10px;border-radius:10px;background:var(--ix-s2)}
-.ix-fl{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--ix-mu)}
-.ix-fl select{max-width:60%;color:var(--ix-tx);font:inherit}
-.ix-reset{align-self:flex-start;border:0;background:none;color:var(--ix-accent-tx);font:inherit;font-size:13px;cursor:pointer;padding:0}
-.ix-none{padding:18px 12px;text-align:center;color:var(--ix-mu);font-size:13.5px}
+.ix-none{padding:16px 12px 10px;text-align:center;color:var(--ix-mu);font-size:13.5px}
 /* smooth page changes and theme changes: the old page eases out,the new one eases in; the bar itself never moves */
 @view-transition{navigation:auto}
 /* (1.71.0) quicker: 0.1 s out, 0.16 s in (it was 0.16 s and 0.3 s, which made every page change feel slow on a phone) */
@@ -782,9 +799,7 @@ label.ix-srow,label.ix-rcw{cursor:pointer}
 @media (prefers-reduced-motion:reduce){:is(button[aria-pressed="false"],.fbtn,.ix-preset,.sh,.ix-linkbtn){transition:none}}
 
 /* (1.65.1) the keyboard shortcuts can be found: a hint under the empty search, and a row in Settings > General (hidden on touch-only devices) */
-.ix-khint{display:flex;align-items:center;gap:8px;margin:2px 4px 4px;padding:8px 10px;border-radius:9px;color:var(--ix-mu)!important;text-decoration:none;font-size:13px}
-.ix-khint:hover,.ix-khint:focus-visible{background:var(--ix-s3);color:var(--ix-tx)!important}
-.ix-khint kbd,#ix-page .ix-kbonly kbd{font:600 11px/1 ui-monospace,Menlo,Consolas,monospace;padding:3px 6px;border:1px solid var(--ix-line2);border-bottom-width:2px;border-radius:5px;background:var(--ix-s2);color:var(--ix-tx)}
+#ix-page .ix-kbonly kbd{font:600 11px/1 ui-monospace,Menlo,Consolas,monospace;padding:3px 6px;border:1px solid var(--ix-line2);border-bottom-width:2px;border-radius:5px;background:var(--ix-s2);color:var(--ix-tx)}
 @media not ((hover:hover) and (pointer:fine)){#ix-page .ix-kbonly{display:none!important}}
 #ix-q{text-overflow:ellipsis}   /* (1.66.0) the "? Shortcuts" hint fits a narrow bar */
 
@@ -1178,19 +1193,6 @@ html[data-theme="light"] #ix-ftip p{color:#5a554d}
 #ix-ftip .ix-btn{font:600 13px var(--ix-font);padding:8px 14px;border-radius:10px;border:1px solid var(--ix-line2);background:var(--ix-s2,var(--ix-s1));color:var(--ix-tx);cursor:pointer}
 #ix-ftip .ix-btn.pri{background:var(--ix-accent);border-color:transparent;color:var(--ix-ink,#000)}
 #ix-ftip .ix-btn:hover{filter:brightness(1.1)}
-
-/* (1.83.1) The "Only in Tab" list (search filters): a roomier field, a neutral focus edge, and a menu that follows Light and Dark (the browser draws the list itself, so the colors are set on the choices) */
-.ix-fl select{height:38px;border-radius:10px;font-size:14px;padding:0 10px;border:1.5px solid color-mix(in srgb,var(--ix-tx) 28%,transparent);background:var(--ix-s1);cursor:pointer;color-scheme:light}
-html:not([data-theme="light"]) .ix-fl select{color-scheme:dark;background:#2d2d33}
-.ix-fl select:hover{border-color:color-mix(in srgb,var(--ix-tx) 50%,transparent)}
-.ix-fl select:focus,.ix-fl select:focus-visible{outline:none;border-color:color-mix(in srgb,var(--ix-tx) 70%,transparent);box-shadow:none}
-.ix-fl select option,.ix-fl select optgroup{background:var(--ix-s1);color:var(--ix-tx);font-size:14px}
-html:not([data-theme="light"]) .ix-fl select option,html:not([data-theme="light"]) .ix-fl select optgroup{background:#2d2d33;color:#f2f2f2}
-.ix-fl select optgroup{font-weight:700;font-style:normal}
-.ix-fl select option{font-weight:400;padding:6px 10px}
-
-/* (1.83.1) The Only in Tab row: the same soft box in light and dark */
-#ix-sres .ix-fx{background:color-mix(in srgb,var(--ix-tx) 6%,transparent);border:1px solid color-mix(in srgb,var(--ix-tx) 12%,transparent)}
 
 /* Alerts: no coloured edge on a message; a calmer, flatter list (New and Earlier, a dot for each page, a soft tile for each kind) and a glassy card for a message that has just come in */
 .ix-nc{border-radius:16px;border-color:color-mix(in srgb,var(--ix-tx) 11%,transparent);background:color-mix(in srgb,var(--ix-s1) 90%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 14px 34px -12px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.04) inset}
