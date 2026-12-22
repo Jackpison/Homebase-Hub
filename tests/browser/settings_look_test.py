@@ -436,10 +436,10 @@ try:
 
         pg.on('dialog', lambda d: d.accept())
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.cat a').length > 0", 20000)
-        pg.keyboard.press('e'); wait_js(pg, "!!document.querySelector('[aria-label=\"Delete link\"]')", 10000)   # (1.64.11) the edit buttons exist only while editing, as for a person
+        pg.keyboard.press('e'); wait_js(pg, "!!document.querySelector('[aria-label=\"Delete Link\"]')", 10000)   # (1.64.11) the edit buttons exist only while editing, as for a person
         titles = lambda: pg.evaluate("[...document.querySelectorAll('.cat a')].map(a => a.textContent.trim()).filter(Boolean)")
         before = titles()
-        hold(pg, '[aria-label="Delete link"]', hover='.cat .row >> nth=0')
+        hold(pg, '[aria-label="Delete Link"]', hover='.cat .row >> nth=0')
         got = until(lambda: pg.evaluate("(() => { const t = document.getElementById('ix-toast'); return !!(t && t.classList.contains('on') && t.querySelector('.ix-tact')); })()"), 5000)
         gone = len(titles()) == len(before) - 1
         pg.wait_for_timeout(800); pg.click('#ix-toast .ix-tact')

@@ -74,22 +74,29 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .boxes{flex:1;min-height:0}
 /* Boxes sit in a 12-column grid: a box is half the width unless it is set to a third, two thirds or the full width. Notebook cards is the look. */
 .bxs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(14px,1.8vw,26px);align-content:start}
-.box{grid-column:span 6;display:flex;flex-direction:column;min-width:0;background:var(--box);border:1px solid var(--line);border-top:4px solid var(--tc,var(--line));border-radius:18px;padding:14px 16px 16px;box-shadow:0 10px 28px rgba(0,0,0,.22);content-visibility:auto;contain-intrinsic-size:auto 420px}
+.box{grid-column:span 6;display:flex;flex-direction:column;min-width:0;background:var(--box);border:1px solid var(--line);border-radius:18px;padding:0 16px 14px;box-shadow:0 10px 28px rgba(0,0,0,.22);content-visibility:auto;contain-intrinsic-size:auto 420px}
 :root[data-theme="light"] .box{box-shadow:0 6px 20px rgba(0,0,0,.08)}
 .box[data-w="third"]{grid-column:span 4}.box[data-w="half"]{grid-column:span 6}.box[data-w="twothirds"]{grid-column:span 8}.box[data-w="full"]{grid-column:1/-1}
-.box .nh{margin-bottom:6px}.box .nh h2{font-size:calc(var(--ix-s-head,20px) * 1.05)}
 .box[data-h="short"] .info{min-height:36px}.box[data-h="tall"] .info{min-height:340px}.box[data-h="xtall"] .info{min-height:560px}
-.addbox{grid-column:1/-1;font:inherit;font-weight:700;color:var(--mute);background:transparent;border:2px dashed var(--border);border-radius:18px;padding:18px;cursor:pointer}
+.addbox{grid-column:1/-1;font:inherit;font-weight:700;color:var(--mute);background:transparent;border:1px dashed var(--border);border-radius:18px;padding:18px;cursor:pointer}
 .addbox:hover{color:var(--fg);border-color:var(--fg)}
 .addbox{order:100000}   /* (1.86.17) after every box: the boxes are put in order with order 0, 1, 2…, so with no order of its own the tile came right after the first box */
 body:not(.editing) .addbox{display:none}
-.edit.cfg{display:inline-grid;place-items:center;padding:5px 8px}
-.nh{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin-bottom:10px;min-height:32px}
-.nh h2{font-size:var(--ix-s-head,20px);margin:0 4px 0 0;overflow-wrap:anywhere;color:var(--hc,inherit)}
-.edit.ok{color:var(--ok);border-color:var(--ok-line)}
-.nh .meta{color:var(--mute);font-size:12px;margin-left:auto;text-align:right;white-space:nowrap}
-.edit{background:none;border:1px solid var(--border);color:var(--fg);border-radius:8px;font:inherit;font-size:13px;padding:5px 10px;cursor:pointer;flex:none}
-.edit:hover{border-color:var(--fg)}
+/* (1.89.3) a box's heading, like a category's on Links: a small bar in the tab's color, the title, then the time and the icons at the right end */
+.nh{display:flex;align-items:center;gap:4px;margin:0 -16px 8px;padding:8px 10px 8px 16px;border-bottom:1px solid var(--line);min-height:52px}
+.nt{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;flex:1;min-width:0}
+.nh h2{position:relative;padding-left:12px;font-size:calc(var(--ix-s-head,20px) * 1.05);line-height:1.3;margin:0;min-width:0;overflow-wrap:anywhere;color:var(--hc,inherit)}
+.nh h2::before{content:"";position:absolute;left:0;top:.2em;width:4px;height:.95em;border-radius:2px;background:var(--tc,var(--line))}
+.nh .meta{flex:none;color:var(--mute);background:none;border:0;border-radius:8px;padding:6px;font:inherit;font-size:12.5px;white-space:nowrap;cursor:pointer}
+.nh .meta:hover{color:var(--fg)}
+.nb{flex:none;width:34px;height:34px;display:grid;place-items:center;padding:0;border:0;border-radius:9px;background:none;color:var(--mute);cursor:pointer}
+.nb svg{width:18px;height:18px}
+.nb:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 9%,transparent)}
+.nb.pen{color:var(--ix-accent-tx,var(--fg));background:color-mix(in srgb,var(--ix-accent,var(--fg)) 14%,transparent)}
+.nb.pen:hover{background:color-mix(in srgb,var(--ix-accent,var(--fg)) 25%,transparent)}
+.nb .cd,.nb.ok .cp{display:none}
+.nb.ok{color:var(--ok)}.nb.ok .cd{display:inline}
+@media (max-width:640px){.nb{width:38px;height:38px}.nh .meta .hr{display:none}body.editing .nh .meta{display:none}}
 .info{flex:1;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;background:transparent;border:0;border-radius:0;padding:6px 2px 4px;min-height:72px;font-size:var(--ix-s-text,16px)}
 .info a{color:var(--link)}
 .info b{font-weight:700}
@@ -240,11 +247,11 @@ dialog p{color:var(--mute);margin:0 0 6px}
 .outline button.on{color:var(--fg);font-weight:700;border-left-color:var(--tc,var(--fg));background:color-mix(in srgb,var(--tc,var(--fg)) 10%,transparent)}
 .boxes[data-lay="doc"] .box{grid-column:1/-1;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:0 0 30px;margin:0 0 30px}
 .boxes[data-lay="doc"] .box[data-w="third"]{grid-column:span 4}.boxes[data-lay="doc"] .box[data-w="half"]{grid-column:span 6}.boxes[data-lay="doc"] .box[data-w="twothirds"]{grid-column:span 8}.boxes[data-lay="doc"] .box[data-w="full"]{grid-column:1/-1}
-.boxes[data-lay="doc"] .nh{margin-bottom:12px}
-.boxes[data-lay="doc"] .nh h2{letter-spacing:-.015em}
+.boxes[data-lay="doc"] .nh{margin:0 0 8px;padding:0;border:0}
 .boxes[data-lay="doc"] .info{padding:0;min-height:0;line-height:1.75;font-size:1.04em}
 .boxes[data-lay="doc"] .box[data-h="short"] .info{min-height:36px}.boxes[data-lay="doc"] .box[data-h="tall"] .info{min-height:340px}.boxes[data-lay="doc"] .box[data-h="xtall"] .info{min-height:560px}
-.boxes[data-lay="doc"] .nh h2{font-size:calc(var(--ix-s-head,20px) * 1.45)}
+.boxes[data-lay="doc"] .nh h2{letter-spacing:-.015em;padding:0;font-size:calc(var(--ix-s-head,20px) * 1.45)}
+.boxes[data-lay="doc"] .nh h2::before{display:none}
 .boxes.lockd .outline{display:none!important}
 @media (max-width:820px){
   .boxes[data-lay="doc"]{grid-template-columns:minmax(0,1fr)}

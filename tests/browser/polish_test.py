@@ -606,7 +606,7 @@ try:
         check('P71b Telegram > You Can Also Ask: the 8 commands are buttons in two groups, each says what it does, and a click copies it and shows a check (1.89.0)', cm == ['/add Netflix 649 monthly 5 Nov', 1, 8, ['See What Is Coming', 'Get Things Done'], True], cm)
         sp.goto(s.base + '/web/links/'); wait_js(sp, "document.querySelectorAll('.cat').length > 0", 20000); sp.evaluate(CLIP)
         sp.evaluate("document.querySelector('[data-hub=toggle]').click()"); sp.wait_for_selector('body.editing', timeout=10000)
-        sp.evaluate("document.querySelector('.cat .ctrl .ib[aria-label=\\'Edit link\\']').click()"); sp.wait_for_selector('#linkDlg[open]')   # its buttons show on hover
+        sp.evaluate("document.querySelector('.cat .ctrl .ib[aria-label=\\'Edit Link\\']').click()"); sp.wait_for_selector('#linkDlg[open]')   # its buttons show on hover
         lk = [sp.evaluate("[document.querySelector('#linkDlg .ix-uf-px').textContent, document.getElementById('lUrl').value]")]
         sp.fill('#lUrl', 'http://Plain.example.com/a'); lk.append(sp.evaluate("[document.querySelector('#linkDlg .ix-uf-px').textContent, document.getElementById('lUrl').value]"))
         sp.click('#linkDlg .ix-uf-px'); sp.click('#linkDlg .ix-uf-cp'); sp.wait_for_timeout(150)
@@ -616,7 +616,7 @@ try:
         saved = until(lambda: [l.get('url') for t in s.req(s.base + '/web/links/api.php?action=get').get('data', {}).get('tabs', []) for c in t.get('categories', []) for l in c.get('links', []) if l.get('title') == 'Plain'], 10000)
         check('P73 Links > Edit Link: the Address field has https:// in front (a tap gives http://), a typed http:// moves into it, another scheme hides it, Copy gives the whole address, and Save keeps the whole address (1.69.1)',
               lk[0][0] == 'https://' and lk[0][1] and not lk[0][1].startswith('http') and lk[1] == ['http://', 'Plain.example.com/a'] and lk[2] == ['https://', 'https://Plain.example.com/a', 'COPIED'] and lk[3] == 'none' and saved == ['https://Plain.example.com/a'], (lk, saved))
-        sp.evaluate("document.querySelector('.cat .ctrl .ib[aria-label=\\'Edit link\\']').click()"); sp.wait_for_selector('#linkDlg[open]')
+        sp.evaluate("document.querySelector('.cat .ctrl .ib[aria-label=\\'Edit Link\\']').click()"); sp.wait_for_selector('#linkDlg[open]')
         sp.evaluate("document.getElementById('lOptExtra').open = true")
         xs = sp.evaluate("(() => { const t = document.getElementById('lExtra'), c = getComputedStyle(t); return [c.borderRadius, c.paddingLeft, parseFloat(c.minHeight) >= 90, t.getAttribute('placeholder').split('\\n').length, document.querySelector('#lOptExtra .hint').textContent.includes('label | URL')]; })()")
         check('P74 (1.80.9) the Extra Links box looks like the other fields (rounded, padded, taller) and shows two example lines', xs[0] == '12px' and xs[1] == '13px' and xs[2] and xs[3] == 2 and xs[4], xs)

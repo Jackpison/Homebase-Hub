@@ -132,7 +132,7 @@ try:
         check('V22 Links: going back to a tab shows the same drawn categories (nothing drawn again)', sp.evaluate("[...document.querySelectorAll('.cat')].every((c, i) => c === window.__s[i])"))
         sp.keyboard.press('e'); sp.wait_for_selector('#ix-ebar:not([hidden])', timeout=10000); wait_js(sp, "document.body.classList.contains('editing')", 5000)
         sp.evaluate("window.__s = [...document.querySelectorAll('.cat')]")
-        sp.evaluate("document.querySelector('.cat[data-id=a0] li.row .ctrl [aria-label=\"Move Down\"]').click()")   # move the first link down
+        sp.evaluate("document.querySelector('.cat[data-id=a0] li.row a.main').focus()"); sp.keyboard.press('Alt+ArrowDown')   # move the first link down (1.89.3: by keyboard; the arrows are in the … menu)
         wait_js(sp, "document.querySelector('.cat[data-id=a0] li.row .t').textContent === 'A link 0 1'", 5000)
         same = sp.evaluate("[...document.querySelectorAll('.cat')].map((c, i) => c === window.__s[i])")
         check('V23 Links: moving a link redraws only its own category, and the move shows', same[0] is False and all(same[1:]), same)
@@ -140,8 +140,8 @@ try:
         big = [{'id': 'tc', 'title': 'Many', 'categories': [{'id': 'm%d' % c, 'title': 'M %d' % c, 'col': c % 4, 'links': [{'title': 'M link %d %d' % (c, l), 'url': 'https://m%d-%d.example.com' % (c, l)} for l in range(6)]} for c in range(32)]}]
         s.req(s.base + '/web/links/api.php?action=save', json.dumps({'data': {'tabs': big}}).encode(), 'POST', hdr)
         sp.goto(s.base + '/web/links/?big=1#tc'); wait_js(sp, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.cat').length === 32", 30000)
-        check('V24 Links: not editing, no edit buttons are built (they were hidden anyway)', sp.evaluate("document.querySelectorAll('.cat .ctrl, .cat .lgrip, .cat-add').length") == 0)
-        sp.keyboard.press('e'); wait_js(sp, "document.body.classList.contains('editing') && document.querySelectorAll('.cat-add').length === 32", 10000)
+        check('V24 Links: not editing, no edit buttons are built (they were hidden anyway)', sp.evaluate("document.querySelectorAll('.cat .ctrl, .cat .lgrip, .cat .addl').length") == 0)
+        sp.keyboard.press('e'); wait_js(sp, "document.body.classList.contains('editing') && document.querySelectorAll('.addl').length === 32", 10000)
         check('V25 ...and while editing every category has them', sp.evaluate("document.querySelectorAll('.cat-head .ctrl').length === 32 && document.querySelectorAll('.row .ctrl').length === 32 * 6"))
         fp = b.new_context(viewport={'width': 1300, 'height': 800}).new_page(); browser_login(fp, s.base)
         # count the categories at the moment the board first appears (before the next frame)

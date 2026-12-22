@@ -49,7 +49,7 @@ function mostUsed() {
   return h('div', { class: 'most' }, h('span', { class: 'ml' }, 'Most Used'), top.map(l => h('a', { href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: l.url, 'data-u': l.url },
     linkIcon(l, false), h('span', { class: 't' }, l.title), visitBadge(l.url))));
 }
-/* (1.86.20) A redraw replaces the buttons, so the one you were on (Add link, after its window closed) was gone and the focus fell to the page.
+/* (1.86.20) A redraw replaces the buttons, so the one you were on (Add Link, after its window closed) was gone and the focus fell to the page.
    It is found again in the new drawing: the same category, the same kind of control, the same name. */
 function focusKey() {
   const a = /** @type {HTMLElement|null} */ (document.activeElement), g = $('#grid');
@@ -62,7 +62,7 @@ function focusBack(k) {
   const root = k.cat ? document.querySelector(`#grid section.cat[data-id="${CSS.escape(k.cat)}"]`) : $('#grid');
   if (!root) return;
   const same = [...root.querySelectorAll(k.tag)].find(e => (e.getAttribute('aria-label') || e.textContent || '').trim() === k.name);
-  const el = /** @type {HTMLElement|null} */ (same || root.querySelector('.cat-add .btn'));
+  const el = /** @type {HTMLElement|null} */ (same || root.querySelector('.addl'));
   if (el) el.focus({ preventScroll: true });
 }
 // (1.86.20) Every Links window puts you back where you opened it from when it closes (by Enter, Save or Escape), even after a redraw
@@ -121,8 +121,8 @@ function draw() {
     }
   }
   if (later.length) fillLater(later, job, multi);
-  if (n === COLS) cols.forEach((col, i) => col.append(h('button', { class: 'col-add', type: 'button', 'aria-label': 'Add category to column ' + (i + 1), onclick: () => addCategory(i) }, 'Add category')));   // (1.86.20) which column, for a screen reader
-  else cols[0].append(h('button', { class: 'col-add', type: 'button', onclick: () => addCategory(null) }, 'Add category'));
+  if (n === COLS) cols.forEach((col, i) => col.append(h('button', { class: 'col-add', type: 'button', 'aria-label': 'Add Category to column ' + (i + 1), onclick: () => addCategory(i) }, 'Add Category')));   // (1.86.20) which column, for a screen reader
+  else cols[0].append(h('button', { class: 'col-add', type: 'button', onclick: () => addCategory(null) }, 'Add Category'));
   board.append(...cols);
 
   if (q && !shown) grid.append(h('div', { class: 'nores' }, `Nothing matches "${S.q}". Press Esc to clear the search.`));

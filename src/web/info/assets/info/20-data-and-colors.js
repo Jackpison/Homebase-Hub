@@ -165,6 +165,7 @@ $("panels").addEventListener("click",e=>{
   if(r==="cfg"){if(!busy.has(b.key))guard(()=>openBoxDlg(b))}
   else if(r==="edit"){if(!busy.has(b.key))guard(()=>openEditor(b))}
   else if(r==="copy")copyBox(b,btn);
+  else if(r==="when")showWhen(b,!btn.dataset.full);
   else if(r==="cancel")closeEditor(b);
   else if(r==="save")save(b,false);
   else if(r==="mine"){b.el.conflict.hidden=true;save(b,true)}

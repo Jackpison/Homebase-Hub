@@ -86,6 +86,7 @@
     isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, privateScreen: privateScreen, fetch: hubFetch, esc: esc, isHex: isHex, failWhy: failWhy,   // (1.86.20) one reason for a failed upload or save, on every page
     bufB64u: bufB64u, b64uBuf: b64uBuf, bookmarksHtml: bookmarksHtml,   // (1.61.0) for the passkey screens of Settings
     api: api,   // (1.60) the core API with the security token, for pages without their own (Tools' presets)
+    menu: function (anchor, items) { popMenu(anchor, items.map(function (it) { return it.icon && ICON[it.icon] ? Object.assign({}, it, { icon: ICON[it.icon] }) : it; }), { page: true }); },   // (1.89.3) the shared pop-up menu for a page's own button (Links)
     stepper: stepper,   // (1.69.0) a flow of a few steps (Links import, Files share, the Home tour)
     linkField: linkField, linkValue: linkValue, linkSet: linkSet,   // (1.69.1) the link field (Links, Files share, Settings)
     findHook: function (fn) { FIND_HOOK = typeof fn === 'function' ? fn : null; },

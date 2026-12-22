@@ -1369,14 +1369,24 @@
   document.addEventListener('mousemove', function (e) { if (e.clientY < 10 && H.classList.contains('ix-hide')) barHidden(false); }, { passive: true });
 
   /* ---------- 5. small popup menu (Edit) ---------- */
-  var popEl = null, popAnchor = null;
-  function closePop() { if (popEl) { popEl.remove(); popEl = null; } popAnchor = null; }
+  var popEl = null, popAnchor = null, popPage = false, popY = 0;
+  function closePop() { if (popEl) { popEl.remove(); popEl = null; } if (popPage && popAnchor) popAnchor.setAttribute('aria-expanded', 'false'); popAnchor = null; popPage = false; }
+  /* (1.89.3) opts.page: a menu that belongs to a button of the page (HUB.menu). It closes when the page scrolls, and the keyboard is back on its
+     button when it closes. An item with hold: true is held down to confirm, like every delete button. The arrow keys move in every menu. */
+  function popKeys(e) {
+    var all = [].slice.call(popEl.querySelectorAll('button')), i = all.indexOf(document.activeElement), k = e.key;
+    var to = k === 'ArrowDown' ? (i + 1) % all.length : k === 'ArrowUp' ? (i < 1 ? all.length : i) - 1 : k === 'Home' ? 0 : k === 'End' ? all.length - 1 : -1;
+    if (to >= 0) { e.preventDefault(); all[to].focus(); return; }
+    if (k === 'Escape' && popPage) { e.stopPropagation(); popBack(); }
+  }
+  function popBack() { var a = popAnchor; closePop(); if (a && a.isConnected) a.focus({ preventScroll: true }); }
   function popMenu(anchor, items, opts) {
     var again = popAnchor === anchor; closePop(); if (again) return;
-    popAnchor = anchor;
+    popAnchor = anchor; popPage = !!(opts && opts.page); popY = scrollY;
+    if (popPage) anchor.setAttribute('aria-expanded', 'true');
     popEl = document.createElement('div'); popEl.id = 'ix-pop'; popEl.setAttribute('role', 'menu');
     popEl.innerHTML = items.map(function (it, i) {
-      return it.sep ? '<hr>' : '<button type="button" role="menuitem" data-i="' + i + '"' + (it.danger ? ' class="danger"' : it.accent ? ' class="accent"' : '') + '>' +
+      return it.sep ? '<hr>' : '<button type="button" role="menuitem" data-i="' + i + '"' + (it.hold ? ' data-hold' : '') + (it.focus ? ' data-first' : '') + (it.danger ? ' class="danger"' : it.accent ? ' class="accent"' : '') + '>' +
         (it.pageIcon ? '<svg viewBox="0 0 24 24" aria-hidden="true" style="color:' + pageColor(it.pageIcon) + '">' + PAGE_TILE[it.pageIcon][1] + '</svg>' : it.icon ? (it.tint ? svg(it.icon).replace('<svg ', '<svg style="color:' + it.tint + '" ') : svg(it.icon)) : '<span class="ix-gap"></span>') + '<span class="ix-pl">' + esc(it.label) + '</span>' +
         (it.note ? '<small' + (it.warn ? ' class="warn"' : '') + '>' + esc(it.note) + '</small>' : '') + '</button>';
     }).join('');
@@ -1391,11 +1401,13 @@
     popEl.style.left = Math.max(8, Math.min(left, innerWidth - w - 8)) + 'px';
     popEl.onclick = function (e) {
       var b = e.target.closest('button[data-i]'); if (!b) return;
-      var it = items[+b.dataset.i]; closePop();
+      var it = items[+b.dataset.i]; if (popPage) popBack(); else closePop();
       if (it && it.run) { if (!/…$/.test(it.label) && it.label !== 'Back') closePanels(); it.run(); }
     };
-    var f = popEl.querySelector('button'); if (f) f.focus();
+    popEl.onkeydown = popKeys;
+    var f = popEl.querySelector('[data-first]') || popEl.querySelector('button'); if (f) f.focus({ preventScroll: true });
   }
+  window.addEventListener('scroll', function () { if (popPage && Math.abs(scrollY - popY) > 24) closePop(); }, { passive: true });
   document.addEventListener('mousedown', function (e) { if (popEl && !popEl.contains(e.target) && !(popAnchor && popAnchor.contains(e.target))) closePop(); }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePop(); });
   window.addEventListener('resize', closePop);
@@ -1533,7 +1545,7 @@
     /* Links: Settings */
     sWebIcons: 'Off by default. If you turn it on, link icons come from Google, so Google learns which sites you save.',
     sVisits: 'Counts clicks on each link. Visitors are counted too, but only you see the numbers.',
-    sStyle: 'The look of the link rows. Refined is calm, the others are bolder.',
+    sStyle: 'How the categories look: in boxes, as plain lists, or in panels with a color line.',
     sHost: 'Shows the address next to a link when you point at it, so you can tell similar links apart.',
     sMost: 'A strip of your most opened links above the page. It does not need the counts to be shown.',
     sTextBtn: 'Adds a button in the edit bar for the text sizes.',
@@ -1963,7 +1975,7 @@
      They never fire while you type in a field or while a window is open, and never with Ctrl, Alt or Cmd held. */
   var GOKEY = { home: 'h', links: 'l', info: 'i', cards: 'c', tasks: 't', files: 'f', tools: 'o' };
   var PAGEKEYS = {
-    home: [['E', 'Edit this page']], links: [['1 to 9', 'Open that tab'], ['/', 'Search the bookmarks']], tasks: [['N', 'New task'], ['F', 'Search tasks'], ['C', 'Switch between List and Calendar']],
+    home: [['E', 'Edit this page']], links: [['1 to 9', 'Open that tab'], ['/', 'Search the bookmarks'], ['Alt ↑ ↓', 'Move a link while editing']], tasks: [['N', 'New task'], ['F', 'Search tasks'], ['C', 'Switch between List and Calendar']],
     files: [['/', 'Search your files']], cards: [['/', 'Search the cards']]
   };
   var chordT = 0;
@@ -2833,6 +2845,7 @@
     isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, privateScreen: privateScreen, fetch: hubFetch, esc: esc, isHex: isHex, failWhy: failWhy,   // (1.86.20) one reason for a failed upload or save, on every page
     bufB64u: bufB64u, b64uBuf: b64uBuf, bookmarksHtml: bookmarksHtml,   // (1.61.0) for the passkey screens of Settings
     api: api,   // (1.60) the core API with the security token, for pages without their own (Tools' presets)
+    menu: function (anchor, items) { popMenu(anchor, items.map(function (it) { return it.icon && ICON[it.icon] ? Object.assign({}, it, { icon: ICON[it.icon] }) : it; }), { page: true }); },   // (1.89.3) the shared pop-up menu for a page's own button (Links)
     stepper: stepper,   // (1.69.0) a flow of a few steps (Links import, Files share, the Home tour)
     linkField: linkField, linkValue: linkValue, linkSet: linkSet,   // (1.69.1) the link field (Links, Files share, Settings)
     findHook: function (fn) { FIND_HOOK = typeof fn === 'function' ? fn : null; },

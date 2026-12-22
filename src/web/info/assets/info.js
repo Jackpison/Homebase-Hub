@@ -310,6 +310,7 @@ $("panels").addEventListener("click",e=>{
   if(r==="cfg"){if(!busy.has(b.key))guard(()=>openBoxDlg(b))}
   else if(r==="edit"){if(!busy.has(b.key))guard(()=>openEditor(b))}
   else if(r==="copy")copyBox(b,btn);
+  else if(r==="when")showWhen(b,!btn.dataset.full);
   else if(r==="cancel")closeEditor(b);
   else if(r==="save")save(b,false);
   else if(r==="mine"){b.el.conflict.hidden=true;save(b,true)}
@@ -521,6 +522,13 @@ async function tick(b,ln){
   }catch(e){b.notes=prev;setStatus(whyOr(e,"Couldn't reach the server, so the change wasn't saved.","The change wasn't saved."))}
   finally{busy.delete(b.key);keepLocal();renderBox(b)}
 }
+// (1.89.3) the time in a box's heading: "Today" on a phone, with the hour on a computer; a press shows the whole date, another one the short time
+function showWhen(b,full){
+  const m=b.el.meta,saving=busy.has(b.key),short=whenShort(b.saved),day=/^(Today|Yesterday)(, .+)$/.exec(short);
+  m.hidden=!saving&&!b.saved;m.dataset.full=full?"1":"";m.title=b.saved?"Updated "+when(b.saved):"";
+  m.textContent=saving?"Saving…":full?when(b.saved):day?day[1]:short;
+  if(!saving&&!full&&day){const h=document.createElement("span");h.className="hr";h.textContent=day[2];m.append(h)}
+}
 function renderBox(b){
   const e=b.el;if(!e)return;
   e.title.textContent=b.title;
@@ -529,7 +537,7 @@ function renderBox(b){
     :b.notes.trim()?rich(b.notes):'<span class="empty">Nothing here yet.</span>'+(authed?'<button type="button" class="addnote" data-addnote>Add Notes</button>':'');   // (1.86.21) an empty box says how to fill it
   e.info.classList.toggle("can-tick",canTick());
   if(HL&&b.notes.trim())markText(e.info,HL);
-  e.meta.textContent=busy.has(b.key)?"Saving…":whenShort(b.saved);e.meta.title=b.saved?"Updated "+when(b.saved):"";
+  showWhen(b,false);
   drawChips(b);
   const tb=TABS.find(x=>x.id===b.tabId);if(tb){renderOutline(tb);applyOrder(tb)}
 }
@@ -706,9 +714,12 @@ async function copyText(t){
 }
 async function copyBox(b,btn){
   const t=plain(b.notes);
-  const say=(txt,good)=>{btn.textContent=txt;btn.classList.toggle("ok",!!good);clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent="Copy";btn.classList.remove("ok")},1600)};
-  if(!t.trim()){say("Nothing to copy");return}
-  const ok=await copyText(t);say(ok?"Copied":"Copy failed",ok);
+  const tell=m=>{if(window.HUB&&HUB.toast)HUB.toast(m,true)};
+  if(!t.trim()){tell("There is nothing to copy in this box yet.");return}
+  if(!await copyText(t)){tell("Your browser didn't let the page copy. Select the text and copy it yourself.");return}
+  // (1.89.3) the icon turns into a check for a moment, and a screen reader hears "Copied"
+  btn.classList.add("ok");btn.title="Copied";btn.setAttribute("aria-label","Copied");clearTimeout(btn._t);
+  btn._t=setTimeout(()=>{btn.classList.remove("ok");btn.title="Copy";btn.setAttribute("aria-label","Copy "+(b.title||"Untitled"))},1600);
 }
 
 /* tabs */

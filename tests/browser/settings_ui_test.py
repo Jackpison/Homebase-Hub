@@ -6,7 +6,7 @@ show it locked on), the shorter Colors tab, the four Backup tabs (Files off by d
     python3 tests/browser/settings_ui_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8981)"""
 import json, os, subprocess, sys, tempfile, urllib.request
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import SEED, page_errors
+from helpers import SEED, page_errors, hold
 from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, CSP_REPORTER
 from playwright.sync_api import sync_playwright
 
@@ -366,11 +366,42 @@ try:
               box and box.startswith('Edit ') and len(box) > 5 and esc_closed == [True, box] and kept[0] and 'Press Save' in kept[1] and pg.evaluate(FOC) == box, (box, esc_closed, kept, pg.evaluate(FOC)))
         s.php("""$f = hub_dir('links') . '/bookmarks.php'; $d = hub_jread($f) ?: ['settings' => new stdClass, 'tabs' => []]; $d['tabs'][0]['categories'][] = ['id' => 'kbcat', 'title' => 'Keyboard', 'col' => 0, 'links' => []]; hub_write_guarded($f, $d);""")
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.tab').length", 20000); pg.wait_for_load_state('networkidle')
-        gear_edit(); add = tab_to(r'^Add link$'); pg.keyboard.press('Enter'); wait_js(pg, "document.activeElement.id === 'lUrl'", 5000)
-        pg.keyboard.type('https://example.org/kb'); pg.keyboard.press('Enter'); until(lambda: pg.evaluate("!document.getElementById('linkDlg').open"), 5000); until(lambda: pg.evaluate(FOC) == 'Add link', 8000)
+        gear_edit(); add = tab_to(r'^Add Link to Keyboard$'); pg.keyboard.press('Enter'); wait_js(pg, "document.activeElement.id === 'lUrl'", 5000)
+        pg.keyboard.type('https://example.org/kb'); pg.keyboard.press('Enter'); until(lambda: pg.evaluate("!document.getElementById('linkDlg').open"), 5000); until(lambda: pg.evaluate(FOC) == 'Add Link to Keyboard', 8000)
         k_link = [add, pg.evaluate(FOC), pg.evaluate("[...document.querySelectorAll('.links li a')].some(a => a.href === 'https://example.org/kb')")]
+        # ---- (1.89.3) Links: boxes, one + and one … on each category, a link moved with Alt and the arrows, the line under the open tab ----
+        CAT = "document.querySelector('section.cat[data-id=kbcat]')"
+        rows = lambda: pg.evaluate("[...%s.querySelectorAll('.row .t')].map(x => x.textContent)" % CAT)
+        items = lambda: pg.evaluate("[...document.querySelectorAll('#ix-pop button')].map(x => x.innerText.trim())")
+        pg.click('section.cat[data-id=kbcat] .addl'); pg.wait_for_selector('#linkDlg[open]'); pg.fill('#lUrl', 'https://example.org/two'); pg.fill('#lTitle', 'Second'); pg.click('#linkSave'); until(lambda: len(rows()) == 2, 8000)
+        r0 = rows(); pg.evaluate("%s.querySelector('a.main').focus()" % CAT); pg.keyboard.press('Alt+ArrowDown'); until(lambda: rows() == r0[::-1], 5000); moved = [rows() == r0[::-1], pg.evaluate("(document.activeElement.querySelector('.t') || document.activeElement).textContent") == r0[0]]
+        check('U41 (1.89.3) Links while editing: Alt and the down arrow move the link you are on, and you stay on it', r0[1] == 'Second' and moved == [True, True], (r0, rows(), moved))
+        pg.evaluate("%s.querySelector('.cat-head .more').focus()" % CAT); pg.keyboard.press('Enter'); pg.wait_for_selector('#ix-pop'); m1 = items(); pg.keyboard.press('ArrowDown'); f1 = pg.evaluate("document.activeElement.innerText.trim()")
+        pg.keyboard.press('Escape'); back1 = [pg.evaluate("!document.getElementById('ix-pop')"), pg.evaluate(FOC)]
+        look = pg.evaluate("(() => { const c = %s, s = getComputedStyle(c); return [parseFloat(s.borderRadius), s.borderTopWidth, c.querySelectorAll('.cat-head .ib').length, !!document.querySelector('.cat-add'), [...document.querySelectorAll('#ix-pop path')].every(p => /^M/.test(p.getAttribute('d')))]; })()" % CAT)
+        check('U42 (1.89.3) a category is a box with one + and one …; its menu has Rename, Move, Add Divider and Hold to Delete, the arrow keys move in it, and Escape puts you back on the …',
+              m1 == ['Rename', 'Move…', 'Add Divider', 'Hold to Delete'] and f1 == 'Move…' and back1 == [True, 'More for Keyboard'] and look == [18, '1px', 2, False, True], (m1, f1, back1, look))
+        pg.click('section.cat[data-id=kbcat] .cat-head .more'); pg.click('#ix-pop [data-hold]'); still = pg.evaluate("!!%s" % CAT)
+        hold(pg, '#ix-pop [data-hold]'); until(lambda: pg.evaluate("!%s" % CAT), 5000); gone = pg.evaluate("!%s" % CAT)
+        pg.wait_for_selector('#ix-toast.on .ix-tact'); pg.click('#ix-toast .ix-tact'); until(lambda: pg.evaluate("!!%s" % CAT), 5000)
+        check('U43 (1.89.3) deleting a category from its menu needs a hold (a click does nothing), and Undo brings it back', still and gone and pg.evaluate("!!%s" % CAT) and len(rows()) == 2, (still, gone))
+        line = pg.evaluate("(() => { const t = document.querySelector('.tab.active'), r = t.getBoundingClientRect(), b = document.getElementById('tabs').getBoundingClientRect(), a = getComputedStyle(t, '::after'); return [a.height, r.bottom - parseFloat(a.bottom) <= b.bottom + .5]; })()")
+        check('U44 (1.89.3) the line under the open tab on Links is not cut off by the tab row', line == ['3px', True], line)
+        tc = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True); tp = tc.new_page(); browser_login(tp, s.base); tp.goto(s.base + '/web/links/'); wait_js(tp, "!!(window.HUB && HUB.isAdmin()) && %s" % CAT, 20000)
+        tp.evaluate("document.querySelector('[data-hub=toggle]').click()"); wait_js(tp, "document.body.classList.contains('editing') && !!%s.querySelector('.row .more')" % CAT, 10000)
+        shown = tp.evaluate("[...%s.querySelector('.row').querySelectorAll('.ib')].filter(x => x.offsetParent).map(x => x.className)" % CAT); tp.evaluate("%s.scrollIntoView({ block: 'center', behavior: 'instant' })" % CAT); tp.tap('section.cat[data-id=kbcat] .row .more'); tp.wait_for_selector('#ix-pop')
+        tm = tp.evaluate("[...document.querySelectorAll('#ix-pop button')].map(x => x.innerText.trim())"); tp.tap('#ix-pop button:has-text("Move Down")'); until(lambda: tp.evaluate("[...%s.querySelectorAll('.row .t')].map(x => x.textContent)" % CAT) == r0, 5000)
+        after = tp.evaluate("[[...%s.querySelectorAll('.row .t')].map(x => x.textContent), [...document.querySelectorAll('#ix-pop button')].map(x => x.innerText.trim())]" % CAT)
+        check('U45 (1.89.3) on a phone a link has one …, with Edit, the moves and Hold to Delete; after a move the menu is open again on the same link', len(shown) == 1 and 'more' in shown[0] and tm == ['Edit', 'Move Down', 'Hold to Delete'] and after == [r0, ['Move Up']], (shown, tm, after)); tc.close()
         s.php("""$f = hub_dir('links') . '/bookmarks.php'; $d = hub_jread($f); foreach ($d['tabs'] as &$t) $t['categories'] = array_values(array_filter($t['categories'], fn($c) => $c['id'] !== 'kbcat')); hub_write_guarded($f, $d);""")
-        check('U40 Links by keyboard: Add link, type the address, Enter: the link is added and you are back on Add link (it fell to the page before)', k_link == ['Add link', 'Add link', True], k_link)
+        check('U40 Links by keyboard: Add Link, type the address, Enter: the link is added and you are back on Add Link (it fell to the page before)', k_link == ['Add Link to Keyboard', 'Add Link to Keyboard', True], k_link)
+        pg.goto(s.base + '/web/info/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.box .meta:not([hidden])').length > 0", 20000)
+        pg.evaluate("window.__cp = null; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: t => { window.__cp = t; return Promise.resolve(); } } })")
+        BOX = "[...document.querySelectorAll('.box')].find(b => b.offsetParent && b.querySelector('.info').innerText.trim() && !b.querySelector('.meta').hidden)"
+        pg.evaluate("%s.querySelector('[data-r=copy]').click()" % BOX); until(lambda: pg.evaluate("window.__cp") is not None, 5000)
+        ic = pg.evaluate("(() => { const b = %s, c = b.querySelector('[data-r=copy]'), v = x => getComputedStyle(c.querySelector(x)).display !== 'none'; return [c.innerText.trim(), c.classList.contains('ok'), v('.cd'), v('.cp'), c.getAttribute('aria-label'), !!window.__cp]; })()" % BOX)
+        t0 = pg.evaluate("%s.querySelector('.meta').textContent" % BOX); pg.evaluate("%s.querySelector('.meta').click()" % BOX); t1 = pg.evaluate("%s.querySelector('.meta').textContent" % BOX); pg.evaluate("%s.querySelector('.meta').click()" % BOX); t2 = pg.evaluate("%s.querySelector('.meta').textContent" % BOX)
+        check('U46 (1.89.3) Info: Copy is an icon that turns into a check, and a press on the time shows the whole date, another the short time', ic == ['', True, True, False, 'Copied', True] and t0 == t2 and t1 != t0 and len(t1) > 8, (ic, t0, t1, t2))
         check('U29 no page error', not errs, errs)
         b.close()
 finally:
