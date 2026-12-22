@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.5 | Maintenance: 3 Tools libraries updated |
 | 1.89.4 | A new search panel, one width and one style for every window, matching icons on the right of the bar, and a choice of how many links Most Used shows |
 | 1.89.3 | Links in boxes with one menu each, and quieter buttons on Info |
 | 1.89.2 | Tasks and Cards rebuilt: clearer lists, one add box, a slim summary and a Wallet view |
@@ -242,6 +243,17 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.89.5
+
+### Maintenance
+
+- **Tools libraries updated** (each within its own major version, so nothing should change in how Tools work):
+  - @noble/hashes 2.4.0 → 2.5.1
+  - fflate 0.8.3 → 0.8.4
+  - libheif-js 1.23.5 → 1.23.7
 
 ---
 
