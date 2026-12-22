@@ -157,8 +157,12 @@ try:
         # ---- (1.65.3) the Accent Color picker (Appearance > Colors since 1.70.0) ----
         pg.goto(s.base + '/web/settings/#colors'); wait_js(pg, "document.querySelectorAll('.ix-apk [data-c]').length === 10", 20000); pg.wait_for_timeout(400)
         n = pg.evaluate("document.querySelectorAll('.ix-apk [data-c]').length")
-        pg.hover('.ix-apk [data-c="#3b82f6"]'); pg.wait_for_timeout(700)
-        sc = pg.evaluate("[...document.querySelectorAll('.ix-apk [data-c]')].map(b => { const m = getComputedStyle(b).transform; return m === 'none' ? 1 : Math.round(parseFloat(m.split('(')[1]) * 100) / 100; })")
+        SC = "[...document.querySelectorAll('.ix-apk [data-c]')].map(b => { const m = getComputedStyle(b).transform; return m === 'none' ? 1 : Math.round(parseFloat(m.split('(')[1]) * 100) / 100; })"
+        for _ in range(3):   # a busy browser can miss the first move of the mouse: point again
+            pg.hover('.ix-apk [data-c="#3b82f6"]')
+            if until(lambda: pg.evaluate(SC)[4:9] == [1.15, 1.3, 1.5, 1.3, 1.15] and float(pg.evaluate("getComputedStyle(document.querySelector('.ix-apk [data-c=\"#3b82f6\"]'), '::before').opacity")) > .9, 3000): break
+            pg.mouse.move(5, 5)
+        sc = pg.evaluate(SC)
         bub = pg.evaluate("getComputedStyle(document.querySelector('.ix-apk [data-c=\"#3b82f6\"]'), '::before').opacity")
         check('P28 Accent Color: ten squares; the one under the mouse grows 1.5x, its neighbours 1.3x and 1.15x, and its code shows in a bubble', n == 10 and sc[6] == 1.5 and sc[5] == 1.3 and sc[7] == 1.3 and sc[4] == 1.15 and sc[8] == 1.15 and sc[0] == 1 and float(bub) > .9, (n, sc, bub))
         pg.click('.ix-apk [data-c="#3b82f6"]'); pg.mouse.move(5, 5); pg.wait_for_timeout(300)

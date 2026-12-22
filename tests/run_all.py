@@ -3,7 +3,7 @@
   python3 tests/run_all.py ZIP               everything (lint, unit, repo, server, browser, website)
   python3 tests/run_all.py ZIP --quick       lint, unit, repo and server checks only (for small changes)
   options: --prev PREV.zip --old OLD.zip     zips for the update test (default: downloaded with tests/lib/releases.py)
-           --browser firefox|webkit          browser tests in another engine (default chromium)
+           --browser firefox|webkit          browser tests in another engine (default chromium; what needs Chromium is left out)
            --apache                          also the Apache test (needs sudo; installs Apache)
 Build the zip first: python3 scripts/build.py. PHPStan runs when phpstan.phar is in the repo folder (see AGENTS.md); Semgrep runs when
 the semgrep command is installed (SEMGREP=/path/to/semgrep also works), with the same rules and options as CI.
@@ -11,7 +11,8 @@ Exit 0 only when every check passed."""
 import os, re, shlex, shutil, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, 'tests', 'lib'))
+sys.path[:0] = [os.path.join(ROOT, 'tests', 'lib'), os.path.join(ROOT, 'tests')]
+from run_browser import GROUPS   # noqa: E402
 args = sys.argv[1:]
 if not args or args[0].startswith('-'): sys.exit(__doc__)
 ZIP = os.path.abspath(args[0])
@@ -40,12 +41,12 @@ def run(name, cmd, shell=False):
 if not os.path.isfile(ZIP): sys.exit('No zip at %s: build it first (python3 scripts/build.py).' % ZIP)
 b = ['--browser', BROWSER] if BROWSER else []
 
-run('ESLint', ['npx', 'eslint', 'src', 'tools-src'])
-run('TypeScript check', ['sh', '-c', 'npx tsc -p tests/types/tsconfig.json && npx tsc -p tests/types/tsconfig.links.json && npx tsc -p tests/types/tsconfig.home.json && npx tsc -p tests/types/tsconfig.cards.json && npx tsc -p tests/types/tsconfig.tasks.json && npx tsc -p tests/types/tsconfig.info.json'])
+run('ESLint', ['npm', 'run', '--silent', 'lint'])
+run('TypeScript check', ['npm', 'run', '--silent', 'types'])
 run('Unit tests', ['php', 'tests/unit/run.php'])
 run('Version agrees everywhere', [PY, 'scripts/release.py', '--check'])
-for t in ('release_test', 'workflows_test', 'secrets_test', 'dead_code_test', 'structure_test', 'designs_test', 'parallel_test', 'ci_status_test', 'ci_changes_test', 'releases_test', 'maintain_test', 'presets_test', 'overrides_test', 'helpers_test', 'fixed_waits_test', 'tools_list_test', 'tscheck_test', 'root_test', 'speculation_test', 'precheck_test', 'php_matrix', 'build_test'):
-    run('repo/' + t, [PY, 'tests/repo/%s.py' % t])
+run('Checks of the repository (tests/repo)', [PY, 'tests/repo/run.py'])
+run('Every supported PHP installed here', [PY, 'tests/repo/php_matrix.py'])
 run('Library check', [PY, 'tests/repo/check_libraries.py'])
 SG = os.environ.get('SEMGREP') or shutil.which('semgrep')
 if SG:   # the exact command CI runs (code-scanning.yml), so a finding here is a finding there
@@ -68,11 +69,10 @@ run('Hostile input', [PY, 'tests/server/fuzz_test.py', ZIP])
 run('Files (server)', [PY, 'tests/server/files_test.py', ZIP])
 
 if not QUICK:
-    for t in ('import', 'app', 'settings', 'tools', 'pages', 'nav', 'a11y', 'encrypt', 'files', 'lock', 'tabs_lock', 'tabs_kit', 'settings_ui', 'settings_look', 'windows', 'polish', 'passkey', 'share', 'offline', 'search', 'tasks_more', 'importer', 'inert', 'updates', 'designs', 'speed'):
-        if BROWSER and t in ('app', 'settings', 'designs'): continue   # Chromium only
-        run('browser/' + t + (' (%s)' % BROWSER if BROWSER else ''), [PY, 'tests/browser/%s_test.py' % t, ZIP] + ([] if t in ('app',) else b))
     run('Website build', [PY, 'scripts/make-site.py', '--no-guide'])
-    run('browser/website' + (' (%s)' % BROWSER if BROWSER else ''), [PY, 'tests/browser/website_test.py', 'build/site'] + b)
+    for g in GROUPS:   # the one list of browser tests; the tests of a group run side by side
+        if g == 'designs' and BROWSER not in (None, 'chromium'): continue
+        run('browser/' + g + (' (%s)' % BROWSER if BROWSER else ''), [PY, 'tests/run_browser.py', ZIP, g] + b)
 if APACHE:
     run('Apache', 'sudo sh tests/server/apache_setup.sh "%s" >/dev/null && %s tests/server/apache_test.py' % (ZIP, PY), shell=True)
 

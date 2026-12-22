@@ -3,7 +3,7 @@
 prints one table. A failure here would have been a red CI run, so fix everything it lists, run it again, then push once.
     python3 scripts/precheck.py              the checks for what changed since origin/main (plus uncommitted work)
     python3 scripts/precheck.py --fast       no browser tests (lint, types, unit, repo checks, version only)
-    python3 scripts/precheck.py --all-browser  the pages half of the browser tests whatever changed
+    python3 scripts/precheck.py --all-browser  the browser tests CI runs on a push, whatever changed
     python3 scripts/precheck.py --no-bump    do not demand a version bump
     python3 scripts/precheck.py --install-hook  run it automatically before every `git push` (skip once: git push --no-verify)
     python3 scripts/precheck.py --plan       only print what it would run
@@ -13,6 +13,8 @@ Exit 0 only when every check passed. See MAINTAINING.md."""
 import concurrent.futures, fnmatch, hashlib, os, re, shutil, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tests'))
+from run_browser import GROUPS, PUSH   # noqa: E402
 PY = sys.executable
 BOOT = 'src/web/hub/core/lib/boot.php'
 
@@ -24,11 +26,11 @@ BROWSER_MAP = [
     ('src/web/hub/core/assets/admin/*', ['settings_test', 'settings_look_test', 'polish_test']),
     ('src/web/hub/core/assets/shell-settings.css', ['settings_test', 'settings_look_test', 'polish_test']),
     ('src/web/hub/core/assets/shell-admin.js', ['settings_test', 'settings_look_test', 'polish_test']),
-    ('src/web/hub/core/assets/shell*', ['pages_test', 'nav_test', 'app_test']),
-    ('src/web/hub/core/*.php', ['pages_test', 'app_test']),
-    ('src/web/hub/core/lib/*.php', ['pages_test', 'app_test']),
+    ('src/web/hub/core/assets/shell*', ['pages_test', 'home_test', 'nav_test', 'app_test']),
+    ('src/web/hub/core/*.php', ['pages_test', 'home_test', 'app_test']),
+    ('src/web/hub/core/lib/*.php', ['pages_test', 'home_test', 'app_test']),
     ('src/web/home/designs*', ['designs_test']),
-    ('src/web/home/*', ['pages_test']),
+    ('src/web/home/*', ['home_test']),
     ('src/web/links/*', ['pages_test', 'tabs_kit_test']),
     ('src/web/info/*', ['pages_test', 'tabs_kit_test']),
     ('src/web/cards/*', ['pages_test']),
@@ -108,8 +110,8 @@ def plan(files, fast, all_browser):
     p = []
     p.append(('Version agrees everywhere', [PY, 'scripts/release.py', '--check']))
     if js:
-        p.append(('ESLint', ['npx', 'eslint', 'src', 'tools-src']))
-        p.append(('TypeScript check', ['sh', '-c', 'npx tsc -p tests/types/tsconfig.json && npx tsc -p tests/types/tsconfig.links.json && npx tsc -p tests/types/tsconfig.home.json && npx tsc -p tests/types/tsconfig.cards.json && npx tsc -p tests/types/tsconfig.tasks.json && npx tsc -p tests/types/tsconfig.info.json && python3 tests/repo/tscheck_test.py']))
+        p.append(('ESLint', ['npm', 'run', '--silent', 'lint']))
+        p.append(('TypeScript check', ['npm', 'run', '--silent', 'types']))
     if php or src:
         p.append(('PHP unit tests', ['php', 'tests/unit/run.php']))
     ph = os.environ.get('PHPSTAN') or next((x for x in ('phpstan.phar', '/tmp/claude-0/phpstan.phar') if os.path.isfile(x if os.path.isabs(x) else os.path.join(ROOT, x))), None)
@@ -117,19 +119,7 @@ def plan(files, fast, all_browser):
         p.append(('PHPStan', ['php', '-d', 'memory_limit=1G', ph, 'analyse', '-c', 'tests/repo/phpstan.neon', '--no-progress']))
     if py and shutil.which('ruff'):
         p.append(('ruff', ['ruff', 'check']))
-    repo = ['root_test', 'dead_code_test', 'structure_test', 'fixed_waits_test', 'helpers_test', 'release_test']
-    if any(f.startswith('.github/') for f in files) or any(f.startswith('scripts/ci') or f.startswith('tests/lib/run_parallel') for f in files):
-        repo += ['workflows_test', 'ci_status_test', 'ci_changes_test', 'parallel_test']
-    if any(f.startswith('tools-src/') or f.startswith('src/web/tools/') for f in files):
-        repo += ['tools_list_test']
-    if any(f.startswith(('deploy/', 'src/web/.htaccess')) or f.endswith('.htaccess') for f in files):
-        repo += ['deploy_test']
-    if any(f.startswith('src/web/home/designs') for f in files):
-        repo += ['designs_test']
-    if any(f.startswith('scripts/precheck') or f.startswith('tests/repo/precheck') for f in files):
-        repo += ['precheck_test']
-    for t in repo:
-        p.append(('repo/' + t, [PY, 'tests/repo/%s.py' % t]))
+    p.append(('Checks of the repository (tests/repo)', [PY, 'tests/repo/run.py']))
     if any(f.startswith('tools-src/') for f in files):
         p.append(('Tools build is current', [PY, 'scripts/build-tools.py', '--check']))
     br, sv = [], []
@@ -142,7 +132,7 @@ def plan(files, fast, all_browser):
             m = re.match(r'tests/server/(\w+_test)\.py$', f)
             if m and m.group(1) not in sv: sv.append(m.group(1))
         if all_browser and not br:
-            br = ['pages_test', 'nav_test', 'app_test', 'settings_test']
+            br = [t + '_test' for g in PUSH for t in GROUPS[g]]
         if src and not br and not any(f.startswith('tools-src/') for f in files) and any(f.startswith('src/web/') for f in files):
             br = ['pages_test']   # a change to the site with no more specific test still gets the pages check
     return p, br, sv

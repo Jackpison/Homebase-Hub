@@ -1,27 +1,31 @@
 name: CI
+# The tests. What runs depends on how it starts:
+#   a push or a pull request   quick checks, the build on every supported PHP, and the pages and home browser tests (Chromium): under 5 minutes
+#   every Monday, or by hand   all of that, the other browser tests, the update and hostile-zip tests, and every web server (Actions > CI > Run workflow)
+#   only documents changed     quick checks and the build
+# WebKit and Firefox are in browsers.yml, the calendar checks in scheduled.yml.
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '47 3 * * 1'
   workflow_dispatch:
-# A branch with an open pull request used to run twice per push (once as a push, once as the pull request), and an older run kept going after a newer push.
-# Now it runs once, and a newer push cancels the older run on the same branch.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}   # a newer pull request push replaces the old run; a push to main never cancels a run (1.77.4: a docs push had thrown away the release run)
+  group: ci-${{ github.ref }}-${{ github.event_name == 'schedule' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}   # a newer push to a pull request replaces the old run; a run on main is never cancelled (the release needs it)
 permissions:
   contents: read
 jobs:
   changes:
-    # Lists what this push or pull request changed. On a docs-only change (scripts/ci_changes.py says which files count)
-    # the slow jobs below skip themselves; any doubt (a new branch, a manual run, no base) runs everything.
+    # Decides what this run does (scripts/ci_changes.py); any doubt runs everything.
     name: changes
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      code: ${{ steps.c.outputs.code }}
-      servers: ${{ steps.c.outputs.servers }}   # the server and web-server jobs only run when something they test changed (scripts/ci_changes.py)
-      matrix: ${{ steps.c.outputs.matrix }}   # the browser jobs: Chromium; the pages half always, the tools half when it matters (scripts/ci_changes.py)
+      code: ${{ steps.c.outputs.code }}       # false: only documents changed
+      full: ${{ steps.c.outputs.full }}       # true: a Monday run or one started by hand
+      groups: ${{ steps.c.outputs.groups }}   # the groups of browser tests (tests/run_browser.py), one job each
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, fetch-depth: 0 }
@@ -31,30 +35,11 @@ jobs:
           BEFORE: ${{ github.event.before }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: python3 scripts/ci_changes.py >> "$GITHUB_OUTPUT"
-      - name: What this run does (shown on the run's summary page)
-        env:
-          CODE: ${{ steps.c.outputs.code }}
-          SERVERS: ${{ steps.c.outputs.servers }}
-          MATRIX: ${{ steps.c.outputs.matrix }}
-          EVENT: ${{ github.event_name }}
-        run: |
-          {
-            echo "### What this run does"
-            echo
-            echo "- Run started by: \`$EVENT\`"
-            echo "- Quick checks (lint, unit tests, repo checks, build): always"
-            echo "- Everything else (docs-only changes skip it): $CODE"
-            echo "- Server, Apache, nginx, Docker, install scripts (full run only): $SERVERS"
-            echo "- Browser jobs: \`$MATRIX\` (a push runs the pages half; the tools and more halves join a run started by hand)"
-            echo "- The other browsers: weekly and monthly, in Weekly and monthly checks, not here."
-          } >> "$GITHUB_STEP_SUMMARY"
 
   quick:
-    # The fast lane (about 2 minutes): lint, types, unit tests, version and dead-code checks. The slow jobs below wait for it, so a lint or
-    # unit failure shows up at once and no browser minutes are spent on a build that is already broken. scripts/precheck.py runs the same
-    # checks on your own computer before you push.
+    # Lint, types, unit tests and the checks of the repository itself: about a minute, and the first to turn red.
+    # scripts/precheck.py runs the same on your own computer before you push.
     name: quick checks
-    needs: changes
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -64,264 +49,122 @@ jobs:
         with: { php-version: '8.3' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: '24', cache: npm }
-      - name: PHP 8.3 - lint
-        run: find src -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
-      - name: PHP 8.3 - unit tests (Telegram snooze, /add, dates, update names, backup encryption)
-        run: php tests/unit/run.php
-      - name: Version agrees everywhere (scripts/release.py --check) and its own test
-        run: python3 scripts/release.py --check && python3 tests/repo/release_test.py
-      - name: npm packages
+      - name: Packages
         run: npm ci --ignore-scripts
-      - name: ESLint (undefined names, redeclarations, duplicate keys, unreachable code)
-        run: npx eslint src tools-src
-      - name: TypeScript check (the files that start with ts-check - keys, locked data, share links)
-        run: npx tsc -p tests/types/tsconfig.json && npx tsc -p tests/types/tsconfig.links.json && npx tsc -p tests/types/tsconfig.home.json && npx tsc -p tests/types/tsconfig.cards.json && npx tsc -p tests/types/tsconfig.tasks.json && npx tsc -p tests/types/tsconfig.info.json && python3 tests/repo/tscheck_test.py
-      - name: Dead code (a PHP function, constant, JavaScript function or CSS class that nothing uses)
-        run: python3 tests/repo/dead_code_test.py
-      - name: Structure (no style rule always replaced by a later one, no page restyling a shared part, no PHP function defined twice)
-        run: python3 tests/repo/structure_test.py
-      - name: Python lint (ruff, for syntax errors and unused or undefined names in tests and scripts)
+      - name: Every PHP file is valid
+        run: find src -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /dev/null
+      - name: PHP unit tests
+        run: php tests/unit/run.php
+      - name: The version agrees everywhere
+        run: python3 scripts/release.py --check
+      - name: JavaScript lint and types
+        run: npm run --silent lint && npm run --silent types
+      - name: Python lint
         run: python3 -m venv /tmp/rf && /tmp/rf/bin/pip install -q ruff==0.14.0 && /tmp/rf/bin/ruff check
-      - name: The push checker's own test
-        run: python3 tests/repo/precheck_test.py
+      - name: Checks of the repository itself (tests/repo)
+        run: python3 tests/repo/run.py
 
   build:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    # one job: the checks on PHP 8.3, then (last) the lint and unit tests on every supported PHP, worked out each time by tests/repo/php_matrix.py
     name: build (every supported PHP)
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false, fetch-depth: 50 }   # the secret check also reads the last 50 commit messages
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-        with: { php-version: '8.3' }
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: '24', cache: npm }
-      - name: PHPStan (static analysis)
-        run: |
-          curl -fsSL -o phpstan.phar https://github.com/phpstan/phpstan/releases/download/2.1.33/phpstan.phar
-          echo "48caad125554d6b416159db71dd7fd890295ba1a24b3650b49e32752e24fd6a0  phpstan.phar" | sha256sum -c -
-          php -d memory_limit=1G phpstan.phar analyse -c tests/repo/phpstan.neon --no-progress
-      - name: Library safety check
-        run: python3 tests/repo/check_libraries.py
-      - name: Workflow files keep their safety settings (pinned Actions, no kept token, time limits) and no secret is in the repo
-        run: python3 tests/repo/workflows_test.py && python3 tests/repo/secrets_test.py && python3 tests/repo/parallel_test.py && python3 tests/repo/ci_status_test.py && python3 tests/repo/ci_changes_test.py && python3 tests/repo/releases_test.py && python3 tests/repo/maintain_test.py && python3 tests/repo/presets_test.py && python3 tests/repo/tools_list_test.py && python3 tests/repo/root_test.py && python3 tests/repo/speculation_test.py && python3 tests/repo/overrides_test.py && python3 tests/repo/helpers_test.py && python3 tests/repo/fixed_waits_test.py && python3 tests/repo/deploy_test.py && python3 tests/repo/designs_test.py
-      - name: Workflow check (zizmor, strictest setting)
-        run: python3 -m venv /tmp/zz && /tmp/zz/bin/pip install -q zizmor==1.30.1 && /tmp/zz/bin/zizmor --offline --persona=auditor .github/workflows/
-      - name: Workflow check (actionlint, with shellcheck on the shell steps; the download is checked against its SHA-256)
-        run: |
-          curl -fsSL -o actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz
-          echo "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757  actionlint.tar.gz" | sha256sum -c -
-          tar xzf actionlint.tar.gz actionlint
-          ./actionlint -color
-      - name: Build
-        run: npm ci --ignore-scripts && python3 scripts/build.py
-      - name: Tools is exactly what tools-src builds (no stale library in the committed files)
-        run: python3 scripts/build-tools.py --check
-      - name: Check zip name and changelog
-        run: |
-          set -- build/site-update-*.zip
-          echo "$@"
-          unzip -l "$1" | grep -q 'web/hub/docs/CHANGELOG.md'
-          case "$1" in *_*) echo "the zip's name has an underscore"; exit 1 ;; esac
-      - name: Every supported PHP (the range is worked out, so a new PHP is added by itself; the next one is only a warning)
-        run: python3 tests/repo/php_matrix.py --install
-
-  server:
-    needs: [changes, quick]
-    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.servers == 'true'   # a run started by hand only (Monday full-ci, or before a release): never on a push
-    # Updates, hostile zips and the core features: PHP and Python only, no browser to install. Runs beside the browser jobs.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    name: server (updates, hostile zips, core)
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-        with: { php-version: '8.3', extensions: 'curl, zip, mbstring' }
+        with: { php-version: '8.3' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: '24', cache: npm }
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: { python-version: '3.12', cache: pip, cache-dependency-path: tests/requirements.txt }
-      - name: Tools for the tests
+      - name: PHPStan (the download is checked against its SHA-256)
         run: |
-          npm ci --ignore-scripts
-          pip install -r tests/requirements.txt
-      - name: Build the zip
-        run: python3 scripts/build.py
+          curl -fsSL -o phpstan.phar https://github.com/phpstan/phpstan/releases/download/2.1.33/phpstan.phar
+          echo "48caad125554d6b416159db71dd7fd890295ba1a24b3650b49e32752e24fd6a0  phpstan.phar" | sha256sum -c -
+          php -d memory_limit=1G phpstan.phar analyse -c tests/repo/phpstan.neon --no-progress
+      - name: The bundled libraries are the ones we know
+        run: python3 tests/repo/check_libraries.py
+      - name: Workflow files, for security (zizmor, strictest setting)
+        run: python3 -m venv /tmp/zz && /tmp/zz/bin/pip install -q zizmor==1.30.1 && /tmp/zz/bin/zizmor --offline --persona=auditor .github/
+      - name: Workflow files, for mistakes (actionlint; the download is checked against its SHA-256)
+        run: |
+          curl -fsSL -o actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz" | sha256sum -c -
+          tar xzf actionlint.tar.gz actionlint
+          # it does not know GitHub's $/ yet (uses: a step from this repository, at this commit); workflows_test.py checks those lines instead
+          ./actionlint -color -ignore 'specifying action "\$/\.github/actions/setup" in invalid format'
+      - name: Build the zip, and check its name and changelog
+        run: |
+          npm ci --ignore-scripts && python3 scripts/build.py
+          set -- build/site-update-*.zip
+          unzip -l "$1" web/hub/docs/CHANGELOG.md > /dev/null || { echo "the zip has no changelog"; exit 1; }
+          case "$1" in *_*) echo "the zip's name has an underscore"; exit 1 ;; esac
+      - name: Tools is exactly what tools-src builds
+        run: python3 scripts/build-tools.py --check
+      - name: Every supported PHP (worked out each time, so a new PHP joins by itself)
+        run: python3 tests/repo/php_matrix.py --install
+
+  browsers:
+    # One job for each group of tests in tests/run_browser.py, side by side. A failed test runs once more, alone: passing then, it is named as shaky.
+    name: browser (${{ matrix.group }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.changes.outputs.groups) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: $/.github/actions/setup
+        with:
+          browser: chromium
+          website: ${{ matrix.group == 'tools' }}
+      - name: The tests
+        env:
+          GROUP: ${{ matrix.group }}
+        run: python3 tests/run_browser.py build/site-update-*.zip "$GROUP" --retry
+
+  server:
+    name: server (updates, hostile zips, core)
+    needs: [changes, quick]
+    if: needs.changes.outputs.full == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: $/.github/actions/setup
       - name: Get the previous and an older release (checked against their SHA-256)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           PREV=$(python3 tests/lib/releases.py previous)
-          echo "previous release: $PREV"
           python3 tests/lib/releases.py download "$PREV" rel-prev
           python3 tests/lib/releases.py download v1.37.0 rel-old
-      - name: Update tests
-        if: success() || failure()
+      - name: Updates, hostile update zips, core features, hostile input, Files
         run: |
-          set -o pipefail
-          python3 tests/server/update_test.py build/site-update-*.zip rel-prev/site-update-*.zip rel-old/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "updates"
-      - name: Hostile update zips
-        if: success() || failure()
-        run: |
-          set -o pipefail
-          python3 tests/server/update_attack_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "hostile zips"
-      - name: Core features (backup, two-step login, Start Over, lockout, security token)
-        if: success() || failure()
-        run: |
-          set -o pipefail
-          python3 tests/server/core_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "core"
-      - name: Hostile input (odd requests to every action, many writes at once)
-        if: success() || failure()
-        run: |
-          set -o pipefail
-          python3 tests/server/fuzz_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "fuzz"
+          python3 tests/lib/run_parallel.py -j 2 \
+            "updates|tests/server/update_test.py build/site-update-*.zip rel-prev/site-update-*.zip rel-old/site-update-*.zip" \
+            "hostile zips|tests/server/update_attack_test.py build/site-update-*.zip" \
+            "core|tests/server/core_test.py build/site-update-*.zip" \
+            "hostile input|tests/server/fuzz_test.py build/site-update-*.zip" \
+            "files|tests/server/files_test.py build/site-update-*.zip"
 
-      - name: Files, server side (locked names, limit, Trash, share links)
-        if: success() || failure()
-        run: |
-          set -o pipefail
-          python3 tests/server/files_test.py build/site-update-*.zip 2>&1 | python3 tests/lib/annotate.py "files server"
-
-  browsers:
-    needs: [changes]   # side by side with the quick checks, not after them: a push finishes in about 4 minutes (the heavy jobs wait for quick, but they only run by hand)
-    if: needs.changes.outputs.code == 'true'   # skipped on a docs-only change
-    # Every page in a real browser: Chromium, in two halves (pages, tools), side by side. WebKit (every iPhone browser uses it) and Firefox run on the
-    # 1st of the month, in scheduled.yml. A push runs the light set: the pages half only (one job, about 4 minutes). The tools and more halves (Tools, Files, Settings, the designs, the slow-phone test: two jobs side by side) run only on a run started by hand;
-    # scheduled.yml starts that run every Monday, so the whole set is checked weekly.
-    # Inside a half several tests run at the same time (tests/lib/run_parallel.py): each test has its own port and /tmp folder.
-    # Chromium runs three at once (WebKit, in scheduled.yml, two: with three it cancelled requests and missed timings on a busy runner, 1.61.10).
-    # Only the slow-phone test runs alone, because it measures time. A failed batch test runs once more, alone (--retry 1): passing then, it shows as a 'flaky' warning.
-    # Each job installs the browser's Ubuntu packages itself, so a stuck download holds one job, not all: the install tries three times.
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}   # browser: [chromium], part: [pages] or [pages, tools, more] (scripts/ci_changes.py)
-    timeout-minutes: 25
-    name: browser (${{ matrix.browser }}, ${{ matrix.part }})
-    env:
-      BROWSER: ${{ matrix.browser }}   # the scripts read it from here, never pasted into the script text
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-        with: { php-version: '8.3', extensions: 'curl, zip, mbstring' }
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: '24', cache: npm }
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: { python-version: '3.12', cache: pip, cache-dependency-path: tests/requirements.txt }
-      - name: Keep the downloaded browser between runs
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ matrix.browser }}-${{ runner.os }}-${{ hashFiles('tests/requirements.txt') }}
-      - name: npm packages
-        run: npm ci --ignore-scripts
-      - name: Python packages
-        run: pip install -r tests/requirements.txt
-      - name: Build the zip while the browser's Ubuntu packages install (up to 3 tries of 2 minutes; a stuck install used to hold a job for 20)
-        id: build
-        timeout-minutes: 8
-        env:
-          PART: ${{ matrix.part }}
-        run: |
-          # the zip (and for the tools half the website) is built in the background while apt works
-          ( python3 scripts/build.py && if [ "$PART" = tools ]; then python3 scripts/make-site.py --no-guide; fi ) > build.log 2>&1 &
-          BUILD=$!
-          ok=0
-          for i in 1 2 3; do
-            if sudo timeout -k 15 120 "$(command -v python)" -m playwright install-deps "$BROWSER"; then ok=1; break; fi
-            echo "::warning::try $i to install the browser's system packages failed or took over 2 minutes"
-            sudo killall -q apt-get dpkg || true; sleep 5; sudo DEBIAN_FRONTEND=noninteractive dpkg --configure -a || true   # a killed install leaves dpkg half done: finish it, or every retry fails
-          done
-          if wait "$BUILD"; then built=1; else built=0; fi
-          cat build.log
-          [ "$ok" = 1 ] && [ "$built" = 1 ]
-      - name: The browser
-        timeout-minutes: 10
-        run: python -m playwright install "$BROWSER"
-      - name: Pages half in Chromium (several tests at once)
-        if: matrix.browser == 'chromium' && matrix.part == 'pages' && steps.build.outcome == 'success'
-        run: |
-          python3 tests/lib/run_parallel.py --retry 1 -j 3 \
-            "pages|tests/browser/pages_test.py build/site-update-*.zip --browser chromium" \
-            "accessibility|tests/browser/a11y_test.py build/site-update-*.zip --browser chromium" \
-            "nav|tests/browser/nav_test.py build/site-update-*.zip --browser chromium" \
-            "settings ui|tests/browser/settings_ui_test.py build/site-update-*.zip --browser chromium" \
-            "import|tests/browser/import_test.py build/site-update-*.zip --browser chromium" \
-            "app|tests/browser/app_test.py build/site-update-*.zip" \
-            "settings|tests/browser/settings_test.py build/site-update-*.zip" \
-            "search|tests/browser/search_test.py build/site-update-*.zip --browser chromium" \
-            "inert|tests/browser/inert_test.py build/site-update-*.zip --browser chromium"
-      - name: Tools half in Chromium (Tools, website, encryption, sharing, the designs)
-        if: matrix.browser == 'chromium' && matrix.part == 'tools' && steps.build.outcome == 'success'
-        run: |
-          rc=0
-          python3 tests/lib/run_parallel.py --retry 1 -j 3 \
-            "tools|tests/browser/tools_test.py build/site-update-*.zip --browser chromium" \
-            "website|tests/browser/website_test.py build/site --browser chromium" \
-            "encrypt|tests/browser/encrypt_test.py build/site-update-*.zip --browser chromium" \
-            "passkeys|tests/browser/passkey_test.py build/site-update-*.zip" \
-            "share|tests/browser/share_test.py build/site-update-*.zip" \
-            "offline|tests/browser/offline_test.py build/site-update-*.zip --browser chromium" \
-            "import center|tests/browser/importer_test.py build/site-update-*.zip --browser chromium" || rc=1
-          python3 tests/lib/run_parallel.py --retry 1 -j 1 "designs|tests/browser/designs_test.py build/site-update-*.zip --browser chromium" || rc=1   # alone: the designs are drawn by software and need the whole machine
-          exit $rc
-      - name: More pages in Chromium (Files, Settings, tabs, windows, the slow-phone test alone)
-        if: matrix.browser == 'chromium' && matrix.part == 'more' && steps.build.outcome == 'success'
-        run: |
-          rc=0
-          python3 tests/lib/run_parallel.py --retry 1 -j 3 \
-            "files|tests/browser/files_test.py build/site-update-*.zip --browser chromium" \
-            "lock|tests/browser/lock_test.py build/site-update-*.zip --browser chromium" \
-            "tabs lock|tests/browser/tabs_lock_test.py build/site-update-*.zip --browser chromium" \
-            "tabs kit|tests/browser/tabs_kit_test.py build/site-update-*.zip --browser chromium" \
-            "settings look|tests/browser/settings_look_test.py build/site-update-*.zip --browser chromium" \
-            "windows|tests/browser/windows_test.py build/site-update-*.zip --browser chromium" \
-            "polish|tests/browser/polish_test.py build/site-update-*.zip --browser chromium" \
-            "tasks more|tests/browser/tasks_more_test.py build/site-update-*.zip --browser chromium" \
-            "updates|tests/browser/updates_test.py build/site-update-*.zip --browser chromium" || rc=1
-          python3 tests/lib/run_parallel.py --retry 1 -j 1 "slow phone|tests/browser/speed_test.py build/site-update-*.zip" || rc=1   # alone: it measures time
-          exit $rc
-
-  apache:
-    needs: [changes, quick]
-    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.servers == 'true'   # a run started by hand only (Monday full-ci, or before a release): never on a push
-    # The ready-made server setups in deploy/: Apache (the .htaccess files), nginx with PHP-FPM, the Docker image with Caddy,
-    # nginx as YunoHost sets it up, and the install scripts for a VPS and Proxmox.
-    # Installing them takes a few minutes on a fresh runner, so this runs beside the other tests instead of after them.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 50
+  web-servers:
+    # The ready-made setups in deploy/, each installed for real.
     name: web servers (Apache, nginx, Docker, install scripts)
+    needs: [changes, quick]
+    if: needs.changes.outputs.full == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-        with: { php-version: '8.3', extensions: 'curl, zip, mbstring' }
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: '24', cache: npm }
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: { python-version: '3.12', cache: pip, cache-dependency-path: tests/requirements.txt }
-      - name: npm packages
-        run: npm ci --ignore-scripts
-      - name: Python packages
-        run: pip install -r tests/requirements.txt
-      - name: Browser system packages from Ubuntu (up to 3 tries of 2 minutes; a good install takes under a minute, a stuck one used to hold a job for 20)
-        timeout-minutes: 8
-        run: |
-          for i in 1 2 3; do
-            sudo timeout -k 15 120 "$(command -v python)" -m playwright install-deps chromium && exit 0
-            echo "::warning::try $i to install the browser's system packages failed or took over 2 minutes"
-            sudo killall -q apt-get dpkg || true; sleep 5; sudo DEBIAN_FRONTEND=noninteractive dpkg --configure -a || true   # a killed install leaves dpkg half done: finish it, or every retry fails
-          done
-          exit 1
-      - name: The browser
-        timeout-minutes: 10
-        run: python -m playwright install chromium
-      - name: Build the zip
-        run: python3 scripts/build.py
+      - uses: $/.github/actions/setup
+        with:
+          browser: chromium
       - name: On real Apache (the .htaccess files)
         run: |
           sudo sh tests/server/apache_setup.sh build/site-update-*.zip
@@ -331,7 +174,6 @@ jobs:
           sudo sh tests/server/nginx_setup.sh build/site-update-*.zip
           python3 tests/server/apache_test.py http://127.0.0.1:8301
       - name: In Docker (deploy/docker), with Caddy for HTTPS
-        timeout-minutes: 15
         run: |
           cp build/site-update-*.zip deploy/docker/site.zip
           docker build -t homebase-hub:ci deploy/docker
@@ -341,40 +183,19 @@ jobs:
           sudo sh tests/server/yunohost_setup.sh build/site-update-*.zip
           python3 tests/server/apache_test.py http://127.0.0.1:8302
       - name: The install script on fresh Debian 13 and Ubuntu 24.04, and the Proxmox script (deploy/vps, deploy/proxmox)
-        timeout-minutes: 20
         run: python3 tests/server/vps_test.py build/site-update-*.zip
 
   ci-ok:
-    # The one check that sums up CI: it fails when any job failed or was cancelled, and passes when every job passed
-    # or was skipped (a docs-only change). The check to require on main if required checks are ever turned on.
-    # When something failed, the run's summary page names each failed job and step first, so you do not open the logs to find out what.
+    # The one result that sums up the run: red when any job failed or was cancelled, green when each passed or was not needed. The release asks for it.
     name: ci-ok
-    needs: [changes, quick, build, server, browsers, apache]
+    needs: [changes, quick, build, browsers, server, web-servers]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read   # list this run's jobs to name the failed ones
     steps:
-      - env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "Job results: $RESULTS"
-          for r in $RESULTS; do
-            case "$r" in success|skipped) ;; *) echo "A job ended as: $r"; exit 1 ;; esac
-          done
-      - name: Name what failed (the run's summary page)
-        if: failure()
+      - name: Every job passed, or was not needed
         env:
-          GH_TOKEN: ${{ github.token }}
-          RUN: ${{ github.run_id }}
-          REPO: ${{ github.repository }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          {
-            echo "### What failed"
-            echo
-            gh api "repos/$REPO/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | select(.name != "ci-ok") | "- **\(.name)**: " + ([.steps[] | select(.conclusion == "failure") | .name] | join(", ") | if . == "" then .conclusion else . end)' || echo "- (could not list the jobs)"
-            echo
-            echo "A failed browser test is named with its reason under **Failed tests** in that job's own summary."
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$NEEDS" | jq -r 'to_entries[] | "- \(.key): \(.value.result)"' | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null || { echo "::error::A job did not pass: see the list above. Each failed test is named in the summary of its job."; exit 1; }

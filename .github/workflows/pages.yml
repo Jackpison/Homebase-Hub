@@ -1,4 +1,6 @@
-name: Pages
+name: Website
+# Builds the website, the PDF guides and latest.json (which tells every site about a new version) and puts them on GitHub Pages:
+# when the website or the changelog changes on main, and after each release.
 on:
   push:
     branches: [main]
@@ -26,7 +28,8 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: '3.12' }
-      - run: pip install reportlab pillow
+      - name: Packages for the PDF guides (the versions the tests use)
+        run: grep -E '^(reportlab|pillow)==' tests/requirements.txt > /tmp/guide.txt && pip install -q -r /tmp/guide.txt
       - name: Find the newest release
         id: rel
         env:

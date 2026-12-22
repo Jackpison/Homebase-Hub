@@ -69,7 +69,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .chip[aria-pressed="true"]{background:color-mix(in srgb,var(--ix-accent,#ffd45c) 15%,transparent);border-color:color-mix(in srgb,var(--ix-accent,#ffd45c) 55%,var(--line))}
 .fx{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
 .fx[hidden]{display:none}
-.fx label{display:grid;gap:4px;min-width:0;font-size:12px;font-weight:600;color:var(--mute)}
+.fx label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0;font-size:12px;font-weight:600;color:var(--mute)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.32),inset 0 -2px 3px rgba(0,0,0,.16),0 0 0 3px rgba(128,128,128,.14);margin-right:7px;vertical-align:baseline;flex:none}
 .list{display:grid;gap:12px;font-size:var(--ix-s-text,16px)}
 .list:not(.grouped){gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}

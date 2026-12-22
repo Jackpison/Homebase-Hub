@@ -1,0 +1,81 @@
+name: Monthly browser tests
+# CI tests in Chromium. On the 1st of each month the same tests run in WebKit (every iPhone browser uses it) and in Firefox, and all the Animated
+# Designs are drawn (CI draws four). What fails is in one issue per check, labelled "browsers"; it closes by itself when the check passes again.
+# These runs never hold back a push or a release. By hand: Actions > Monthly browser tests > Run workflow.
+on:
+  schedule:
+    - cron: '31 4 1 * *'
+  workflow_dispatch:
+    inputs:
+      check:
+        description: What to run
+        type: choice
+        default: all
+        options: [all, webkit, firefox, designs]
+permissions: {}
+concurrency:
+  group: browsers
+  cancel-in-progress: false
+jobs:
+  tests:
+    name: browser tests (${{ matrix.browser }}, ${{ matrix.group }})
+    if: github.event_name == 'schedule' || inputs.check != 'designs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read   # check out the repo
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: ${{ fromJSON((github.event_name == 'schedule' || inputs.check == 'all') && '["webkit","firefox"]' || format('["{0}"]', inputs.check)) }}
+        group: [pages, home, settings, files, tools]   # the groups in tests/run_browser.py; what needs Chromium is left out there
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: $/.github/actions/setup
+        with:
+          browser: ${{ matrix.browser }}
+          website: ${{ matrix.group == 'tools' }}
+      - name: The tests
+        env:
+          BROWSER: ${{ matrix.browser }}
+          GROUP: ${{ matrix.group }}
+        run: python3 tests/run_browser.py build/site-update-*.zip "$GROUP" --browser "$BROWSER" --retry
+
+  designs:
+    name: Animated Designs (all of them)
+    if: github.event_name == 'schedule' || contains(fromJSON('["all", "designs"]'), inputs.check)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read   # check out the repo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: $/.github/actions/setup
+        with:
+          browser: chromium
+      - name: The designs test, in full
+        run: python3 tests/run_browser.py build/site-update-*.zip designs --full --retry
+
+  report:
+    # Opens, updates or closes the issue of each check (scripts/ci_issue.py). Only this job may write issues.
+    name: report
+    needs: [tests, designs]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read   # check out the script
+      actions: read    # read this run's results and logs
+      issues: write    # open, update or close the issues
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 scripts/ci_issue.py --jobs "browser tests (webkit" --title "WebKit browser tests failed" --label browsers
+      - run: python3 scripts/ci_issue.py --jobs "browser tests (firefox" --title "Firefox browser tests failed" --label browsers
+      - run: python3 scripts/ci_issue.py --jobs "Animated Designs" --title "Animated Designs test failed" --label browsers

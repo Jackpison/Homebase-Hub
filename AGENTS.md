@@ -14,7 +14,7 @@ This file is for anyone changing the code, people and AI tools alike. Read it be
 | `scripts/` | `make-admin.py` (joins the labelled parts in `src/web/hub/core/assets/admin/` into `shell-admin.js`: edit the parts, run it, commit both), `make-parts.py` (the same for the five big page scripts: `shell.js` from `assets/shell/`, Home `app.js` from `assets/app/`, `tasks.js`, `links.js` and `info.js` from the numbered folders next to them: edit the parts, run it, commit both; the parts are never shipped), `build-designs.py` (builds the Home Animated Designs from `src/web/home/designs-src/` into `src/web/home/designs/`; run it after changing a source or the `ogl`/`three`/`vgpu` versions), `build.py` (the zip), `build-tools.py` (Tools from `tools-src/`), `tools-rev.py` (Tools fingerprint), `make-site.py`, `site_pages.py` and `make-guide.py` (website, its data-built pages, and the PDF guide), `make-latest.py`, `release-notes.py`, `screenshots.py` (the website's screenshots from the real app), `maintain.py` (the monthly Tools library update that `.github/workflows/maintenance.yml` runs). |
 | `deploy/` | Ready-made server setups people copy: `docker/` (the image: Dockerfile, entrypoint, compose files, Caddyfile), `nginx/` and `apache/` (VPS), `vps/install.sh` (one script for a fresh Ubuntu or Debian server), `proxmox/` (a container on Proxmox VE that runs that script), and the app-store files `unraid/`, `casaos/`, `umbrel/` (its version is raised by `release.py`) and `yunohost/` (its nginx files are made by `scripts/make-yunohost.py` from the nginx file: run it after changing that). The release workflow publishes the image to `ghcr.io/<owner>/homebase-hub`. nginx ignores `.htaccess`, so a header or closed folder changed in a `.htaccess` must change in `deploy/nginx/homebase-hub.conf` too (`tests/repo/deploy_test.py` checks). |
 | `MAINTAINING.md` | Keeping the project alive without a programmer: what runs by itself, the monthly routine, what to do when something fails. |
-| `tests/` | `types/` the TypeScript check files (`tsconfig.json` and one per page script; run with `npx tsc -p tests/types/tsconfig.json`); `unit/` PHP unit tests; `browser/` tests in a real browser (pages, bar, Settings, Tools, Import, accessibility, the website, installing on a phone); `server/` update, hostile-zip, core and Apache tests; `repo/` checks of the repository (release script, libraries); `fixtures/` files the tests open; `lib/` shared helpers (`helpers.py`, `annotate.py`, `prepend.php`, `seed_demo.php`). See `tests/README.md`. |
+| `tests/` | `types/` the TypeScript check files (`tsconfig.json` and one per page script; run with `npm run types`); `unit/` PHP unit tests; `browser/` tests in a real browser (pages, bar, Settings, Tools, Import, accessibility, the website, installing on a phone); `server/` update, hostile-zip, core and Apache tests; `repo/` checks of the repository (release script, libraries); `fixtures/` files the tests open; `lib/` shared helpers (`helpers.py`, `annotate.py`, `prepend.php`, `seed_demo.php`). See `tests/README.md`. |
 | `website/` | The GitHub Pages site: `style.css`, `theme.js`, `site.js`, `content/` (Install, Guide, Security and Licence, written by hand), `data/tools.json` (the tool list), screenshots, logo. The home page, the six feature pages, Telegram, On your phone, the tool finder and the FAQ are built from `scripts/site_pages.py`. The security policy allows no inline style or script, so colours come from classes and the numbered dots from a generated `hot.css`. |
 
 ## Rules
@@ -39,40 +39,25 @@ This file is for anyone changing the code, people and AI tools alike. Read it be
 
 ```
 npm ci --ignore-scripts
-npx eslint src tools-src
-npx tsc -p tests/types/tsconfig.json && npx tsc -p tests/types/tsconfig.links.json && npx tsc -p tests/types/tsconfig.home.json && npx tsc -p tests/types/tsconfig.cards.json && npx tsc -p tests/types/tsconfig.tasks.json && npx tsc -p tests/types/tsconfig.info.json && python3 tests/repo/tscheck_test.py
+npm run lint && npm run types                                        # ESLint, and the type check of every page script
 php tests/unit/run.php
 python3 scripts/release.py --check
-python3 tests/repo/release_test.py
-python3 tests/repo/workflows_test.py
-python3 tests/repo/ci_status_test.py
-python3 tests/repo/ci_changes_test.py
-python3 tests/repo/releases_test.py
-python3 tests/repo/helpers_test.py && python3 tests/repo/fixed_waits_test.py && python3 tests/repo/deploy_test.py      # one rule for page errors; fixed pauses in browser tests only go down
-pip install zizmor==1.30.1 && zizmor --offline --persona=auditor .github/workflows/
+python3 tests/repo/run.py                                            # every check of the repository itself: secrets, dead code, nothing overwritten, workflows, versions...
+pip install ruff==0.14.0 && ruff check                               # Python lint for tests/ and scripts/ (rules in ruff.toml)
+pip install zizmor==1.30.1 && zizmor --offline --persona=auditor .github/
 curl -fsSL -o phpstan.phar https://github.com/phpstan/phpstan/releases/download/2.1.33/phpstan.phar
 echo "48caad125554d6b416159db71dd7fd890295ba1a24b3650b49e32752e24fd6a0  phpstan.phar" | sha256sum -c -
 php -d memory_limit=1G phpstan.phar analyse -c tests/repo/phpstan.neon --no-progress
 python3 tests/repo/check_libraries.py
-pip install ruff==0.14.0 && ruff check                              # Python lint for tests/ and scripts/ (rules in ruff.toml)
-python3 tests/repo/secrets_test.py                                   # no token or key in any file or in the last 50 commit messages
-python3 tests/repo/dead_code_test.py                                 # no PHP function or constant, JavaScript function or CSS class that nothing uses
-python3 tests/repo/structure_test.py                                 # nothing overwrites anything else (CSS layers, shared parts, PHP names)
 python3 scripts/build.py
 python3 scripts/make-site.py --no-guide
 python3 tests/server/update_test.py build/site-update-X.Y.Z.zip <previous release zip> <an older release zip>
 python3 tests/server/update_attack_test.py build/site-update-X.Y.Z.zip
 python3 tests/server/core_test.py build/site-update-X.Y.Z.zip
 python3 tests/server/fuzz_test.py build/site-update-X.Y.Z.zip
-python3 tests/browser/import_test.py build/site-update-X.Y.Z.zip
-python3 tests/browser/app_test.py build/site-update-X.Y.Z.zip
-python3 tests/browser/tools_test.py build/site-update-X.Y.Z.zip
-python3 tests/browser/pages_test.py build/site-update-X.Y.Z.zip
-python3 tests/browser/nav_test.py build/site-update-X.Y.Z.zip
-python3 tests/browser/a11y_test.py build/site-update-X.Y.Z.zip
-for t in encrypt files lock tabs_lock tabs_kit settings_ui settings_look windows polish passkey share speed offline search tasks_more importer inert updates; do python3 tests/browser/${t}_test.py build/site-update-X.Y.Z.zip; done   # passkey, share, speed and offline run in Chromium only
+python3 tests/run_browser.py build/site-update-X.Y.Z.zip             # every browser test, in groups, several at once (the one list: GROUPS in that file)
+python3 tests/run_browser.py build/site-update-X.Y.Z.zip home tasks_more   # or only the groups and tests you name
 python3 tests/server/files_test.py build/site-update-X.Y.Z.zip
-python3 tests/browser/website_test.py build/site            # after python3 scripts/make-site.py --no-guide
 python3 tests/browser/visual_compare.py build/site-update-X.Y.Z.zip <previous release zip> build/visual   # optional: a report of what changed on screen (CI no longer makes it)
 sudo sh tests/server/apache_setup.sh build/site-update-X.Y.Z.zip && python3 tests/server/apache_test.py
 sudo sh tests/server/nginx_setup.sh build/site-update-X.Y.Z.zip && python3 tests/server/apache_test.py http://127.0.0.1:8301   # the same checks on nginx
@@ -81,7 +66,22 @@ sudo sh tests/server/yunohost_setup.sh build/site-update-X.Y.Z.zip && python3 te
 python3 tests/server/vps_test.py build/site-update-X.Y.Z.zip                                     # install.sh on fresh Debian 13 and Ubuntu 24.04, and the Proxmox script (Docker)
 ```
 
-All of them must pass. `python3 tests/run_all.py build/site-update-X.Y.Z.zip` runs them one after another with one summary table (`--quick`: lint, unit, repo and server checks only, for small changes; `--apache` adds the Apache test). CI is light on purpose (about 5 minutes): on every pull request and every push to `main` it runs the quick checks, the PHP builds and the pages half of the browser tests in Chromium (`tests/lib/run_parallel.py` runs several tests at once). The heavy work runs only when started by hand or on the calendar in `scheduled.yml`: the update and hostile-zip server tests, Apache, nginx, Docker and the install scripts, the tools and more halves of the browser tests (two jobs side by side), and every Monday the whole CI (full-ci, Chromium); on the 1st of the month WebKit, Firefox and the Animated Designs in full; there is no daily run. To cover a risky change before a release, start Actions > CI > Run workflow on `main` and wait for it; test in Chromium only while you work: what the monthly WebKit and Firefox runs find is collected and fixed together, not before each release. The run's summary page lists what ran and why. Locally, run only the tests for the area you touched, side by side, and say which you skipped. On a docs-only change CI skips the slow jobs; `ci-ok` sums up every job.
+All of them must pass. `python3 scripts/precheck.py` picks and runs the ones that cover what you changed (run it before every push); `python3 tests/run_all.py build/site-update-X.Y.Z.zip` runs everything with one summary table (`--quick`: no browser; `--apache` adds the Apache test).
+
+What runs on GitHub (`.github/workflows/`; every test job starts with the shared setup in `.github/actions/setup`):
+
+| Workflow | When | What |
+|---|---|---|
+| **CI** (`ci.yml`) | every push and pull request | quick checks, the build on every supported PHP, and the `pages` and `home` groups of browser tests in Chromium: under 5 minutes |
+| **CI**, in full | every Monday, or by hand | also the other browser groups, the update and hostile-zip tests, Apache, nginx, Docker and the install scripts |
+| **Code scanning** (`code-scanning.yml`) | every push and pull request, weekly | CodeQL and Semgrep |
+| **Release** (`release.yml`) | a tag `vX.Y.Z` | waits for CI and Code scanning on that commit, then the zip, the notes, the website and the Docker image: about 3 minutes |
+| **Website** (`pages.yml`) | a change to the website or the changelog, and each release | the website, the PDF guides and `latest.json` |
+| **Weekly checks** (`scheduled.yml`) | every Monday; 15 November | known security problems and the next PHP; the yearly PHP checklist |
+| **Monthly browser tests** (`browsers.yml`) | the 1st, or by hand | every group in WebKit and Firefox, and all Animated Designs |
+| **Update Tools libraries** (`maintenance.yml`) | the 3rd, or by hand | a pull request with newer libraries for Tools |
+
+Keep it light: the heavy work runs only on the calendar or by hand. A new browser test goes into one group in `tests/run_browser.py` (a check fails until it does), a new check of the repository is any `tests/repo/*_test.py` (picked up by itself). What the calendar runs find is reported by `scripts/ci_issue.py`, one issue per check, which closes itself; those runs never hold back a push or a release. Test in Chromium only while you work: what WebKit and Firefox find is collected and fixed together, not before each release. To cover a risky change before a release, start Actions > CI > Run workflow on `main` and wait for it. Locally, run only the tests for the area you touched, side by side, and say which you skipped.
 
 ## Release checklist
 

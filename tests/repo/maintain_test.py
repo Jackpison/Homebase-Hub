@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """scripts/maintain.py (1.59, the monthly maintenance): which library versions it takes, and the changelog text it writes.
 No network: npm is not asked.   python3 tests/repo/maintain_test.py"""
-import importlib.util, json, os, shutil, sys, tempfile
+import importlib.util, json, os, re, shutil, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 res = []
@@ -32,6 +32,10 @@ check('M9 notes fills both TODO markers that release.py leaves, and copies the c
 rel = open(os.path.join(ROOT, 'scripts', 'release.py'), encoding='utf-8').read()
 check('M10 the markers it fills are the ones scripts/release.py writes', "MARK = 'TODO'" in rel and '%s: one line for this version' in rel and "'## %s\\n\\n### %s\\n\\n- %s: describe the changes in plain words.\\n" in rel)
 wf = open(os.path.join(ROOT, '.github', 'workflows', 'maintenance.yml'), encoding='utf-8').read()
+# (1.89.5) the first automatic 1.89.5 failed CI: the version in deploy/umbrel was raised but not committed
+add = re.findall(r'^\s*git add -A ([^#\n]+)', wf, re.M)[-1].split()
+pins = re.findall(r"os\.path\.join\(ROOT, '([^']+)', '([^']+)', '[^']+'\), r'", open(os.path.join(ROOT, 'scripts', 'release.py'), encoding='utf-8').read())
+check('M12 the release commit of the monthly update takes along every folder release.py changes (src, CHANGELOG.md, deploy/umbrel)', len(pins) == 2 and {'src', 'CHANGELOG.md'} | {'/'.join(x) for x in pins} <= set(add), (add, pins))
 check('M11 the workflow runs it: plan, apply, rebuild Tools, version, notes, check', all(x in wf for x in ['scripts/maintain.py plan', 'scripts/maintain.py apply', 'scripts/build-tools.py --install', 'scripts/release.py "$NEXT"', 'scripts/maintain.py notes', 'scripts/release.py --check']))
 shutil.rmtree(T)
 print('\n%d/%d passed' % (sum(res), len(res)))

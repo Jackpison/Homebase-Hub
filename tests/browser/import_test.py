@@ -72,7 +72,7 @@ try:
         def go():
             if not pg.query_selector('#impGo'): pg.click('#impDlg .ix-st-next'); pg.wait_for_selector('#impGo')   # (1.69.0) Where -> Import
             pg.click('#impGo')
-            wait_js(pg, "!document.querySelector('#impDone').hidden || document.querySelector('#impErr').textContent", 20000)
+            wait_js(pg, "document.querySelector('#impDone p') || document.querySelector('#impErr').textContent", 20000)   # the words themselves, not only their box
             return pg.inner_text('#impDone'), pg.inner_text('#impErr')
 
         def close(): pg.evaluate("document.querySelector('#impDlg').close()")
@@ -86,7 +86,7 @@ try:
         check('I6 the preview shows which folder becomes which category', 'Bookmarks bar / Work / Projects → Work / Projects' in pv and 'Other bookmarks' in pv, pv)
         pg.keyboard.press('Shift')   # the keyboard was used last, so the browser shows focus
         ring = pg.evaluate("(() => { const r = document.documentElement, was = r.getAttribute('data-ix-foc'), p = document.querySelector('#impDlg .ix-st-pane:not([hidden])'), back = document.activeElement; p.focus(); const seen = p.matches(':focus-visible'); const o = ['', '1', '2', '3', '4'].map(k => { if (k) r.setAttribute('data-ix-foc', k); else r.removeAttribute('data-ix-foc'); const c = getComputedStyle(p); return c.outlineStyle + ' ' + c.boxShadow; }); if (was === null) r.removeAttribute('data-ix-foc'); else r.setAttribute('data-ix-foc', was); if (back) back.focus(); return [seen, o]; })()")
-        check('I6b (1.89.4) the step that gets the focus for screen readers draws no ring, with every Focus Ring choice (it was cut off to a yellow line above and below)', ring == [True, ['none none'] * 5], ring)
+        check('I6b (1.89.4) the step that gets the focus for screen readers draws no ring, with every Focus Ring choice (it was cut off to a yellow line above and below)', ring [1] == ['none none'] * 5 and (ring[0] or BROWSER != 'chromium'), ring)   # Firefox and WebKit never show focus here: script put it there
         check('I7 the default target is a new tab named "Imported" and the date', pg.is_checked('#impToNew') and pg.input_value('#impName').startswith('Imported '))
         pg.fill('#impName', 'From Chrome')
         done, er = go()

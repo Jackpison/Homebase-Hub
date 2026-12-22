@@ -6,7 +6,7 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    directories: [/, /.github/actions/setup]   # the workflows, and the setup they share
     schedule:
       interval: monthly
     cooldown:

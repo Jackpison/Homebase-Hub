@@ -55,8 +55,14 @@ code, out, _ = run('-j', '2', 'shaky|' + flaky)
 check('P12 without --retry nothing is tried again (a local run shows every failure)', code == 1 and '::error title=shaky::FAIL e1 too early' in out, (code, out))
 code, out, _ = run('--retry', '2', 'ok|' + slow_b)
 check('P13 more than one retry is refused', code != 0 and 'retry' in out, (code, out))
-ci = open(os.path.join(ROOT, '.github', 'workflows', 'ci.yml')).read()
-calls = [l for l in ci.splitlines() if 'run_parallel.py' in l and not l.strip().startswith('#')]
-check('P14 CI gives every browser batch exactly one retry (--retry 1), never more', calls and all('--retry 1' in l for l in calls) and '--retry 2' not in ci, calls)
+sys.path.insert(0, os.path.join(ROOT, 'tests'))
+import run_browser as rb   # noqa: E402
+seen = []
+rb.run_parallel.main = lambda a: seen.append(a) or 0   # note the calls, run nothing
+rb.main(['x.zip', 'files', 'website', '--retry'])
+check('P14 tests/run_browser.py: a group runs three at once with one retry, the slow-phone test after them and alone; the website test gets the built website',
+      [a[:4] for a in seen] == [['-j', '3', '--retry', '1'], ['-j', '1', '--retry', '1']] and [x.split('|')[0] for x in seen[1][4:]] == ['speed'] and any(x.startswith('website|tests/browser/website_test.py build/site ') for x in seen[0]), seen)
+seen.clear(); rb.main(['x.zip', 'files', '--browser', 'webkit'])
+check('P15 ...in WebKit two at once, without the tests that need Chromium', len(seen) == 1 and seen[0][:2] == ['-j', '2'] and not any(x.split('|')[0] in ('speed', 'share', 'offline', 'passkey') for x in seen[0]) and all(x.endswith('--browser webkit') for x in seen[0][2:]), seen)
 print('\n%d/%d passed' % (sum(res), len(res)))
 sys.exit(0 if all(res) else 1)

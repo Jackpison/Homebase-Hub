@@ -7,6 +7,10 @@ import glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FILES = sorted(glob.glob(os.path.join(ROOT, '.github', 'workflows', '*.yml')))
+SETUP = os.path.join(ROOT, '.github', 'actions', 'setup', 'action.yml')   # the steps every test job starts with
+OWN = '$/.github/actions/setup'                                           # ...as the workflows name it: from this repository, at the commit that runs
+def read(*path): return open(os.path.join(ROOT, *path), encoding='utf-8').read()
+def flow(name): return read('.github', 'workflows', name)
 res = []
 def check(name, ok, extra=''):
     res.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + ('' if ok or not extra else '  -> ' + str(extra)[:400]))
@@ -23,14 +27,14 @@ def jobs(text):
         elif cur: out[cur].append(line)
     return out
 
-check('W0 the workflow folder has exactly the six workflows (the three on a calendar are one since 2026-11: scheduled.yml)', {os.path.basename(f) for f in FILES} == {'ci.yml', 'code-scanning.yml', 'pages.yml', 'release.yml', 'scheduled.yml', 'maintenance.yml'}, [os.path.basename(f) for f in FILES])
+check('W0 the workflow folder has exactly these seven workflows', {os.path.basename(f) for f in FILES} == {'ci.yml', 'code-scanning.yml', 'pages.yml', 'release.yml', 'browsers.yml', 'scheduled.yml', 'maintenance.yml'}, [os.path.basename(f) for f in FILES])
 unpinned, nocred, notime, scripts = [], [], [], []
-for f in FILES:
+for f in FILES + [SETUP]:
     name = os.path.basename(f); lines = open(f, encoding='utf-8').read().split('\n')
     for i, line in enumerate(lines):
         if re.search(r'\bnpm ci\b(?!.*--ignore-scripts)', line): scripts.append('%s:%d' % (name, i + 1))
         m = re.match(r'^\s*(?:-\s*)?uses:\s*([^\s#]+)', line)
-        if not m or m.group(1).startswith('./'): continue
+        if not m or m.group(1) == OWN: continue
         if not re.match(r'^[^@\s]+@[0-9a-f]{40}$', m.group(1)): unpinned.append('%s:%d %s' % (name, i + 1, m.group(1)))
         if m.group(1).startswith('actions/checkout@'):
             # the next lines of the same step, up to the next step
@@ -47,96 +51,100 @@ check('W3 every job has a time limit (timeout-minutes)', not notime, notime)
 check('W4 every npm ci has --ignore-scripts (no package runs its own install script)', not scripts, scripts)
 bt = open(os.path.join(ROOT, 'scripts', 'build-tools.py'), encoding='utf-8').read()
 check('W5 scripts/build-tools.py installs with --ignore-scripts too', "'--ignore-scripts'" in bt and not re.search(r"\['npm', 'ci'(?![^\]]*--ignore-scripts)", bt))
-ci = open(os.path.join(ROOT, '.github', 'workflows', 'ci.yml'), encoding='utf-8').read()
+ci, br, wk, mt, rel, cs, pages = (flow(x) for x in ('ci.yml', 'browsers.yml', 'scheduled.yml', 'maintenance.yml', 'release.yml', 'code-scanning.yml', 'pages.yml'))
+setup, db = read('.github', 'actions', 'setup', 'action.yml'), read('.github', 'dependabot.yml')
+cij, brj, wkj, mtj, rj = (jobs(x) for x in (ci, br, wk, mt, rel))
+def text(j, name): return '\n'.join(j.get(name, []))
+def key(j, name, k):   # one line of a job, such as its if: or runs-on:
+    m = re.search(r'^    %s: (.+?)(\s+#.*)?$' % k, text(j, name), re.M)
+    return m.group(1) if m else ''
+
+# ---- CI ----
 check('W6 CI checks the committed Tools against a fresh build', 'scripts/build-tools.py --check' in ci)
-rel = open(os.path.join(ROOT, '.github', 'workflows', 'release.yml'), encoding='utf-8').read()
-check('W7 the release waits for CI and refuses unless every job passed, before it builds the zip', 'scripts/ci_status.py' in rel and 'checks: read' in rel and rel.index('scripts/ci_status.py') < rel.index('scripts/build.py'))
-cij = jobs(ci)
 others = [j for j in cij if j != 'ci-ok']
-okbody = '\n'.join(cij.get('ci-ok', []))
-m = re.search(r'needs:\s*\[([^\]]*)\]', okbody)
-check('W8 ci-ok needs every other CI job and runs even when one failed (if: always())', m and sorted(x.strip() for x in m.group(1).split(',')) == sorted(others) and 'if: always()' in okbody, (m and m.group(1), others))
-gated = [j for j in others if "if: needs.changes.outputs.code == 'true'" in '\n'.join(cij[j])]
-check('W9 on a docs-only change only the slow jobs skip; changes and build always run', sorted(gated) == ['apache', 'browsers', 'server'], gated)
-check('W10 browsers install in named steps, the Ubuntu packages with a time limit and retries (no --with-deps in one step)', '--with-deps' not in ci and ci.count('playwright install-deps') == 2 and ci.count('for i in 1 2 3') == 2)
-mt = open(os.path.join(ROOT, '.github', 'workflows', 'maintenance.yml'), encoding='utf-8').read()
-trig = mt[mt.index('\non:'):mt.index('\npermissions:')]
-pushes = [l for l in mt.split('\n') if 'git push' in l]
-check('W11 the monthly maintenance runs only on its schedule or by hand, and pushes only a maintenance/ branch (never main)',
-      'schedule:' in trig and 'workflow_dispatch:' in trig and not any(x in trig for x in ('push:', 'pull_request', 'workflow_run', 'issue')) and 'permissions: {}' in mt
-      and len(pushes) == 1 and 'refs/heads/${BRANCH}' in pushes[0] and 'BRANCH="maintenance/' in mt and 'case "$BRANCH" in maintenance/*)' in mt and 'main' not in pushes[0], pushes)
-wk = open(os.path.join(ROOT, '.github', 'workflows', 'scheduled.yml'), encoding='utf-8').read()
-check('W12 the weekly check also tries the next PHP version (development build) and reports a break in its own issue', 'next-php:' in wk and "php-version: 'nightly'" in wk and 'tests/unit/run.php' in wk and '--label php' in wk)
-cs = open(os.path.join(ROOT, '.github', 'workflows', 'code-scanning.yml'), encoding='utf-8').read()
-check('W13 CodeQL and Semgrep run on every push to main and every pull request, and weekly; a Semgrep finding fails the run', all(x in cs for x in ('push:', 'pull_request:', 'schedule:', 'github/codeql-action/analyze@', 'semgrep scan', '--error', 'security-events: write')))
-check('W13b Semgrep is pinned to one version and has time enough for big files (--timeout 60; the default gave up on shell-admin.js)', re.search(r'semgrep==\d+\.\d+\.\d+', cs) is not None and '--timeout 60' in cs)
-check('W14 CI runs the JavaScript type check', 'npx tsc -p tests/types/tsconfig.json' in ci)
-bj = '\n'.join(cij['browsers'])
-ci_code = '\n'.join(l.split('   #')[0] for l in ci.split('\n') if not l.strip().startswith('#'))   # the comments may say Firefox
-check('W15 CI runs the browser tests in Chromium only: the pages half on every push, the tools half when the matrix from ci_changes.py says so (Tools, designs, a release, a manual run); WebKit, Firefox and the visual report job are not in CI (WebKit and Firefox run in scheduled.yml)',
-      'fromJSON(needs.changes.outputs.matrix)' in bj and 'browser: [chromium]' in bj and 'part: [pages] or [pages, tools, more]' in bj and not re.search(r'firefox|webkit', ci_code, re.I) and 'visual' not in cij,
-      [x for x in ('firefox', 'webkit', 'visual') if x in ci_code.lower() or x in cij])
-ff = wk
-check('W16 Firefox runs on the 1st of the month and by hand, runs the page tests and the accessibility check, and reports a failure in its own issue (label browsers)',
-      "cron: '41 5 1 * *'" in ff and 'workflow_dispatch:' in ff and 'BROWSER: firefox' in ff and 'settings_look' in ff and 'a11y_test' in ff and 'website_test' in ff and '--label browsers' in ff
-      and 'issues: write' in ff and 'timeout-minutes:' in ff and 'permissions: {}' in ff and not re.search(r'pull_request|push:', ff))
-check('W17 CI runs the secret check', 'tests/repo/secrets_test.py' in ci)
-check('W18 several browser tests run at once through run_parallel.py, and only the slow-phone test (it measures time) runs alone (-j 1)',
-      bj.count('tests/lib/run_parallel.py --retry 1 -j 3') == 3 and 'tests/lib/run_parallel.py --retry 1 -j 2' in wk and 'run_parallel.py --retry 1 -j 1 "slow phone|' in bj and 'speed_test' not in bj.replace('run_parallel.py --retry 1 -j 1 "slow phone|tests/browser/speed_test.py', '') and 'tests/repo/parallel_test.py' in ci)
-check('W19 CI lints the Python (ruff, pinned, rules in ruff.toml) and the build job reads enough history for the commit-message secret check',
-      'ruff==' in ci and '/tmp/rf/bin/ruff check' in ci and os.path.isfile(os.path.join(ROOT, 'ruff.toml')) and re.search(r'fetch-depth: 50', '\n'.join(cij['build'])))
-bad_names = []
-for f in FILES:
-    for i, line in enumerate(open(f, encoding='utf-8').read().split('\n')):
-        m = re.match(r'^\s*(?:-\s+)?name:\s+(.*)$', line)
-        if m and m.group(1)[:1] not in ('"', "'") and re.search(r':(\s|$)|\s#', m.group(1)): bad_names.append('%s:%d' % (os.path.basename(f), i + 1))
-check('W20 no unquoted step or job name holds a colon and a space (or " #"): YAML reads that as a new key or a comment and CI does not start', not bad_names, bad_names)
-def jobs_of(text):   # {job: {'if': ..., 'runs-on': ...}} read from the job blocks (no YAML library needed)
-    out, cur = {}, None
-    for line in text[text.index('\njobs:\n'):].split('\n')[2:]:
-        m = re.match(r'^  ([\w-]+):\s*$', line)
-        if m: cur = out.setdefault(m.group(1), {}); continue
-        m = re.match(r'^    (if|runs-on):\s*(.+?)(\s+#.*)?$', line)
-        if m and cur is not None: cur[m.group(1)] = m.group(2)
-    return out
-sj = jobs_of(wk); crons = {'check': "'17 6 * * 1'", 'next-php': "'17 6 * * 1'", 'firefox': "'41 5 1 * *'", 'webkit': "'31 4 1 * *'", 'designs': "'23 6 1 * *'", 'full-ci': "'47 3 * * 1'", 'remind': "'0 8 15 11 *'"}
-gates = {j: str(sj.get(j, {}).get('if', '')) for j in crons}
-check('W16b every scheduled job runs only on its own schedule or when chosen by hand (WebKit and Firefox once a month, never on the weekly run); a run by hand starts the security check unless told otherwise',
-      set(sj) == set(crons) and all(('github.event.schedule == ' + c) in gates[j] and "inputs.check" in gates[j] for j, c in crons.items())
-      and 'default: security' in wk and all(("cron: " + c) in wk for c in set(crons.values())), gates)
-check('W16e the weekly full CI (there is no daily run) only starts ci.yml on main (actions: write, nothing else) and runs when chosen by hand too', 'gh workflow run ci.yml --ref main' in wk and 'actions: write' in wk and "inputs.check" in str(sj['full-ci'].get('if', '')) and "'47 3 * * *'" not in wk)
-wb = wk[wk.index('  webkit:\n'):wk.index('  designs:\n')]
-check('W16f WebKit runs on the 1st of the month and by hand, two tests at a time, covers both halves (pages, tools), and reports a failure in its own issue (label browsers)',
-      "BROWSER: webkit" in wb and '-j 2' in wb and all(x in wb for x in ('pages_test', 'tools_test', 'polish_test', 'a11y_test', 'website_test', 'files_test', 'settings_look_test')) and '--label browsers' in wb
-      and 'issues: write' in wb and 'timeout-minutes:' in wb and not re.search(r'pull_request|push:', wb))
-check('W16c the security and next-PHP jobs stay on ubuntu-latest (the canary); the others are pinned', sj['check']['runs-on'] == 'ubuntu-latest' and sj['next-php']['runs-on'] == 'ubuntu-latest'
-      and sj['firefox']['runs-on'] == 'ubuntu-24.04' and sj['webkit']['runs-on'] == 'ubuntu-24.04' and sj['designs']['runs-on'] == 'ubuntu-24.04' and sj['full-ci']['runs-on'] == 'ubuntu-24.04' and sj['remind']['runs-on'] == 'ubuntu-24.04')
-db = open(os.path.join(ROOT, '.github', 'dependabot.yml'), encoding='utf-8').read()
-check('W16d Dependabot: once a month, one group per kind, a version only once it is 7 days old; for Tools only new major versions (the monthly maintenance takes the rest)',
-      db.count('package-ecosystem:') == 6 and all(db.count(x) == 6 for x in ('interval: monthly', 'default-days: 7', 'patterns: ["*"]')) and 'interval: weekly' not in db
-      and 'package-ecosystem: docker\n' in db and 'package-ecosystem: docker-compose' in db
-      and 'version-update:semver-minor' in db[db.index('directory: /tools-src'):])
-loose = []
-for f in FILES:
-    for i, line in enumerate(open(f, encoding='utf-8').read().split('\n')):
-        m = re.match(r'^\s*runs-on:\s*(\S+)', line)
-        if m and m.group(1) != 'ubuntu-24.04' and not (os.path.basename(f) == 'scheduled.yml' and m.group(1) == 'ubuntu-latest') \
-                and not (os.path.basename(f) == 'release.yml' and line.strip() == 'runs-on: ${{ matrix.runner }}'): loose.append('%s:%d %s' % (os.path.basename(f), i + 1, m.group(1)))
-runners = re.findall(r'runner: (\S+) \}', rel)
-check('W21 every job runs on ubuntu-24.04 (the Docker build also on ubuntu-24.04-arm); only the weekly check uses ubuntu-latest, as the canary for the next move of that label',
-      not loose and wk.count('runs-on: ubuntu-latest') >= 2 and rel.count('runs-on: ${{ matrix.runner }}') == 1 and runners == ['ubuntu-24.04', 'ubuntu-24.04-arm'], (loose, runners))
-rj = jobs(rel)
-dk, dt = '\n'.join(rj.get('docker', [])), '\n'.join(rj.get('docker-tags', []))
+check('W8 ci-ok needs every other CI job and runs even when one failed; it is green only when each passed or was not needed',
+      sorted(x.strip() for x in key(cij, 'ci-ok', 'needs').strip('[]').split(',')) == sorted(others) and key(cij, 'ci-ok', 'if') == 'always()'
+      and 'all(.[]; .result == "success" or .result == "skipped")' in text(cij, 'ci-ok'), (key(cij, 'ci-ok', 'needs'), others))
+check('W9 a push runs the quick checks, the build and the browser tests; the update tests and the web servers only on Monday or by hand; only the browser tests skip when documents changed',
+      key(cij, 'quick', 'if') == key(cij, 'build', 'if') == '' and 'needs.changes.outputs.code' in key(cij, 'browsers', 'if')
+      and all("needs.changes.outputs.full == 'true'" in key(cij, j, 'if') for j in ('server', 'web-servers')) and "cron: '47 3 * * 1'" in ci, {j: key(cij, j, 'if') for j in others})
+check('W15 the browser jobs of CI are the groups of tests/run_browser.py, in Chromium, each failed test tried once more (never more)',
+      'fromJSON(needs.changes.outputs.groups)' in text(cij, 'browsers') and 'tests/run_browser.py build/site-update-*.zip "$GROUP" --retry' in ci and 'browser: chromium' in ci
+      and not re.search(r'browser: (firefox|webkit)', ci))
+check('W14 CI runs the JavaScript lint and type check, the Python lint (ruff, pinned) and PHPStan', all(x in ci for x in ('npm run --silent lint', 'npm run --silent types', '/tmp/rf/bin/ruff check', 'phpstan.phar analyse')) and re.search(r'ruff==\d', ci) and os.path.isfile(os.path.join(ROOT, 'ruff.toml')))
+check('W17 CI runs every check of the repository itself (tests/repo/run.py), with enough history for the secret check of the commit messages', 'python3 tests/repo/run.py' in text(cij, 'quick') and 'fetch-depth: 50' in text(cij, 'quick'))
+check('W22 what CI downloads and runs (PHPStan, actionlint) has a fixed version and is checked against its SHA-256 first',
+      all(re.search(r'curl -fsSL -o %s https://github\.com/\S+/releases/download/v?\d[^\n]*\n\s*echo "[0-9a-f]{64}  %s" \| sha256sum -c -' % (f, f), ci) for f in (r'phpstan\.phar', r'actionlint\.tar\.gz')) and './actionlint' in ci)
+check('W26 the workflow files and the shared setup are checked by zizmor at its strictest', '--persona=auditor .github/' in ci)
+check('W27 a run on main is never cancelled, by CI or by Code scanning: the release asks for both results', all("cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in x for x in (ci, cs)))
+
+# ---- the shared setup ----
+uses = [(os.path.basename(f), m.group(1)) for f in FILES for m in re.finditer(r'uses: (\S*\.github/actions/\S+)', open(f, encoding='utf-8').read())]
+given = set(re.findall(r'^          (\w+): ', '\n'.join(re.findall(r'uses: \$/\.github/actions/setup\n        with:\n((?:          .*\n)+)', ci + br)), re.M))
+known = set(re.findall(r'^  (\w+):\n    description', setup, re.M))
+check('W10 every test job uses the one setup, from this repository at the commit that runs ($/, never a path on the machine), and gives it only inputs it has', len(uses) == 5 and all(u == OWN for _, u in uses) and given <= known and len(known) == 2, (uses, given, known))
+check('W10b no workflow installs a browser or a test package by itself', not [os.path.basename(f) for f in FILES if re.search(r'playwright install|pip install[^\n]*tests/requirements\.txt', open(f, encoding='utf-8').read())])
+sh = read('tests', 'lib', 'ci_build.sh')
+check('W10c the browser installs with a time limit and new tries, and a failed browser or build stops the job', 'for limit in 45 90 120' in sh and 'timeout -k 10 "$limit"' in sh and sh.count('exit 1') == 2 and '--with-deps' not in sh)
+
+# ---- the release ----
+check('W7 the release waits for the tests and refuses unless every job passed, before it builds the zip', 'scripts/ci_status.py "$GITHUB_SHA"' in rel and rel.index('scripts/ci_status.py') < rel.index('scripts/build.py'))
+dk, dt = text(rj, 'docker'), text(rj, 'docker-tags')
 check('W25 the Docker image: amd64 and arm64 each built on its own machine (no emulation) from the checked release zip, pushed by digest; docker-tags needs both, tags X.Y.Z, X.Y and latest, and alone may sign',
       'needs: release' in dk and 'sha256sum -c' in dk and 'push-by-digest=true' in dk and 'platforms: linux/${{ matrix.arch }}' in dk and 'qemu' not in rel.lower()
       and 'attestations' not in dk and 'id-token' not in dk and 'needs: docker' in dt and '[ "$n" = 2 ]' in dt
       and all(t in dt for t in ('-t "$IMG:$V"', '-t "$IMG:${V%.*}"', '-t "$IMG:latest"', 'attestations: write', 'subject-digest: ${{ steps.tag.outputs.digest }}')), sorted(rj))
-check('W22 CI runs actionlint, downloaded at a fixed version and checked against its SHA-256 before it runs',
-      re.search(r'actionlint/releases/download/v[0-9.]+/actionlint_[0-9.]+_linux_amd64\.tar\.gz', ci) and re.search(r'echo "[0-9a-f]{64}  actionlint\.tar\.gz" \| sha256sum -c -', ci) and './actionlint' in ci)
 other = ''.join(open(f, encoding='utf-8').read() for f in FILES if not f.endswith('release.yml'))
-check('W23 the release gives the zip a signed build note (attestation), in a step that cannot stop the release, and no other workflow can write attestations (Pages needs id-token for its own deploy)',
-      'actions/attest-build-provenance@' in rel and re.search(r'attest-build-provenance@[0-9a-f]{40}[^\n]*\n\s+with:\s*\n\s+subject-path: build/site-update-\*\.zip', rel) and re.search(r'continue-on-error: true\n\s+uses: actions/attest-build-provenance', rel)
+check('W23 the release gives the zip a signed build note (attestation), in a step that cannot stop the release, and no other workflow can write attestations (the website needs id-token for its own deploy)',
+      re.search(r'attest-build-provenance@[0-9a-f]{40}[^\n]*\n\s+with:\s*\n\s+subject-path: build/site-update-\*\.zip', rel) and re.search(r'continue-on-error: true\n\s+uses: actions/attest-build-provenance', rel)
       and 'id-token: write' in rel and 'attestations: write' in rel and 'attestations' not in other)
-check('W24 CI runs the dead-code check', 'tests/repo/dead_code_test.py' in ci)
+check('W28 the PDF guides are made with the package versions the tests use', "grep -E '^(reportlab|pillow)==' tests/requirements.txt" in pages and len(re.findall(r'^(?:reportlab|pillow)==\d', read('tests', 'requirements.txt'), re.M)) == 2)
+
+# ---- the calendar ----
+check('W16 WebKit and Firefox run every group on the 1st of the month or by hand, never on a push; the designs run in full',
+      "cron: '31 4 1 * *'" in br and br.count('cron:') == 1 and 'workflow_dispatch:' in br and not re.search(r'pull_request|push:', br) and '["webkit","firefox"]' in br and '--browser "$BROWSER" --retry' in br and 'designs --full' in br)
+import json, subprocess   # noqa: E402
+listed = json.loads(subprocess.run([sys.executable, os.path.join(ROOT, 'tests', 'run_browser.py'), '--groups', 'full'], capture_output=True, text=True).stdout)
+m = re.search(r'group: \[([^\]]+)\]', br)
+check('W16f ...every group but the designs, which need Chromium', m and [x.strip() for x in m.group(1).split(',')] == [g for g in listed if g != 'designs'], (m and m.group(1), listed))
+check('W12 every Monday: known security problems and the next PHP version (its development build); 15 November: the PHP checklist; each also by hand',
+      all(x in wk for x in ("cron: '17 6 * * 1'", "cron: '0 8 15 11 *'", "php-version: 'nightly'", 'tests/unit/run.php', 'check_libraries.py --audit', 'npm audit', 'workflow_dispatch:'))
+      and set(wkj) == {'security', 'next-php', 'report', 'remind'} and all("github.event.schedule == '17 6 * * 1'" in key(wkj, j, 'if') for j in ('security', 'next-php')) and "github.event.schedule == '0 8 15 11 *'" in key(wkj, 'remind', 'if'), sorted(wkj))
+reports = {'browsers.yml': brj, 'scheduled.yml': wkj, 'maintenance.yml': mtj}
+writers = [(f, j) for f, js in reports.items() for j in js if 'issues: write' in text(js, j)]
+check('W29 each calendar workflow ends with one report job that runs even when a check failed; besides the yearly reminder only that job may write issues, and it runs none of the tests',
+      sorted(writers) == [('browsers.yml', 'report'), ('maintenance.yml', 'report'), ('scheduled.yml', 'remind'), ('scheduled.yml', 'report')]
+      and all('always()' in key(js, 'report', 'if') and 'scripts/ci_issue.py' in text(js, 'report') and sorted(key(js, 'report', 'needs').strip('[]').split(', ')) == sorted(j for j in js if j not in ('report', 'remind')) for js in reports.values()), writers)
+names = {f: [re.sub(r'\$\{\{.*', '', key(js, j, 'name')) for j in js] for f, js in reports.items()}
+wanted = [(f, x) for f, js in reports.items() for x in re.findall(r'--jobs "([^"]+)"', text(js, 'report'))]
+check('W30 every name a report looks for is a job of that workflow (a renamed job would never be reported)', len(wanted) == 6 and all(any(n and (n.startswith(x) or x.startswith(n)) for n in names[f]) for f, x in wanted), (wanted, names))
+pushes = [l for l in mt.split('\n') if 'git push' in l]
+trig = mt[mt.index('\non:'):mt.index('\npermissions:')]
+check('W11 the monthly maintenance runs only on its schedule or by hand, and pushes only a maintenance/ branch (never main)',
+      'schedule:' in trig and 'workflow_dispatch:' in trig and not any(x in trig for x in ('push:', 'pull_request', 'workflow_run', 'issue')) and 'permissions: {}' in mt
+      and len(pushes) == 1 and 'refs/heads/${BRANCH}' in pushes[0] and 'BRANCH="maintenance/' in mt and 'case "$BRANCH" in maintenance/*)' in mt and 'main' not in pushes[0], pushes)
+check('W13 CodeQL and Semgrep run on every push to main and every pull request, and weekly; a Semgrep finding fails the run', all(x in cs for x in ('push:', 'pull_request:', 'schedule:', 'github/codeql-action/analyze@', 'semgrep scan', '--error', 'security-events: write')))
+check('W13b Semgrep is pinned to one version and has time enough for big files (--timeout 60; the default gave up on shell-admin.js)', re.search(r'semgrep==\d+\.\d+\.\d+', cs) is not None and '--timeout 60' in cs)
+check('W16d Dependabot: once a month, one group per kind, a version only once it is 7 days old; the shared setup too; for Tools only new major versions (the monthly maintenance takes the rest)',
+      db.count('package-ecosystem:') == 6 and all(db.count(x) == 6 for x in ('interval: monthly', 'default-days: 7', 'patterns: ["*"]')) and 'interval: weekly' not in db
+      and 'directories: [/, /.github/actions/setup]' in db and 'package-ecosystem: docker\n' in db and 'package-ecosystem: docker-compose' in db
+      and 'version-update:semver-minor' in db[db.index('directory: /tools-src'):])
+
+# ---- every workflow ----
+bad_names, loose, gone = [], [], []
+for f in FILES:
+    for i, line in enumerate(open(f, encoding='utf-8').read().split('\n')):
+        at = '%s:%d' % (os.path.basename(f), i + 1)
+        m = re.match(r'^\s*(?:-\s+)?(?:name|run):\s+(.*)$', line)
+        if m and m.group(1)[:1] not in ('"', "'", '|', '>') and re.search(r':(\s|$)|\s#', m.group(1).split('   #')[0]): bad_names.append(at)
+        m = re.match(r'^\s*runs-on:\s*(\S+)', line)
+        if m and m.group(1) != 'ubuntu-24.04' and not (at.startswith('scheduled.yml') and m.group(1) == 'ubuntu-latest') \
+                and not (at.startswith('release.yml') and line.strip() == 'runs-on: ${{ matrix.runner }}'): loose.append(at + ' ' + m.group(1))
+        gone += [at + ' ' + x for x in re.findall(r'(?<![\w./-])((?:tests|scripts)/[\w./-]+\.(?:py|sh|php|yml|neon|txt|json))', line) if not os.path.exists(os.path.join(ROOT, x))]
+check('W20 no unquoted name or command holds a colon and a space (or " #"): YAML reads that as a new key or a comment and the workflow does not start', not bad_names, bad_names)
+runners = re.findall(r'runner: (\S+) \}', rel)
+check('W21 every job runs on ubuntu-24.04 (the Docker build also on ubuntu-24.04-arm); only the two Monday checks use ubuntu-latest, as the canary for the next move of that label',
+      not loose and wk.count('runs-on: ubuntu-latest') == 2 and runners == ['ubuntu-24.04', 'ubuntu-24.04-arm'], (loose, runners))
+check('W31 every script and test a workflow names exists', not gone, gone)
 print('\n%d/%d passed' % (sum(res), len(res)))
 sys.exit(0 if all(res) else 1)
