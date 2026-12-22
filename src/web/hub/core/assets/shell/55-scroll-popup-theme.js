@@ -27,7 +27,7 @@
   document.addEventListener('mousemove', function (e) { if (e.clientY < 10 && H.classList.contains('ix-hide')) barHidden(false); }, { passive: true });
 
   /* ---------- 5. small popup menu (Edit) ---------- */
-  var popEl = null, popAnchor = null, popPage = false, popY = 0;
+  var popEl = null, popAnchor = null, popPage = false, popY = 0, popNth = 0;
   function closePop() { if (popEl) { popEl.remove(); popEl = null; } if (popPage && popAnchor) popAnchor.setAttribute('aria-expanded', 'false'); popAnchor = null; popPage = false; }
   /* (1.89.3) opts.page: a menu that belongs to a button of the page (HUB.menu). It closes when the page scrolls, and the keyboard is back on its
      button when it closes. An item with hold: true is held down to confirm, like every delete button. The arrow keys move in every menu. */
@@ -37,11 +37,13 @@
     if (to >= 0) { e.preventDefault(); all[to].focus(); return; }
     if (k === 'Escape' && popPage) { e.stopPropagation(); popBack(); }
   }
-  function popBack() { var a = popAnchor; closePop(); if (a && a.isConnected) a.focus({ preventScroll: true }); }
+  /* (1.89.4) a page can redraw while its menu is open (a save that just finished): the focus then goes to the new copy of the same button */
+  function popSame(a) { var l = a.getAttribute('aria-label'); return l ? [].filter.call(document.querySelectorAll('button[aria-label]'), function (b) { return b.getAttribute('aria-label') === l; }) : []; }
+  function popBack() { var a = popAnchor, n = popNth; closePop(); if (a && !a.isConnected) a = popSame(a)[n]; if (a) a.focus({ preventScroll: true }); }
   function popMenu(anchor, items, opts) {
     var again = popAnchor === anchor; closePop(); if (again) return;
     popAnchor = anchor; popPage = !!(opts && opts.page); popY = scrollY;
-    if (popPage) anchor.setAttribute('aria-expanded', 'true');
+    if (popPage) { anchor.setAttribute('aria-expanded', 'true'); popNth = Math.max(0, popSame(anchor).indexOf(anchor)); }
     popEl = document.createElement('div'); popEl.id = 'ix-pop'; popEl.setAttribute('role', 'menu');
     popEl.innerHTML = items.map(function (it, i) {
       return it.sep ? '<hr>' : '<button type="button" role="menuitem" data-i="' + i + '"' + (it.hold ? ' data-hold' : '') + (it.focus ? ' data-first' : '') + (it.danger ? ' class="danger"' : it.accent ? ' class="accent"' : '') + '>' +

@@ -266,7 +266,8 @@ Nothing to migrate by hand unless an entry says so.
 
 ### Links
 - New: Links Settings > How Many to Show sets how many links Most Used shows, 5 to 10. It was always 6.
-- With the Panels style, long category names are no longer cut off while editing on a smaller screen.
+- While editing, a long category name goes onto a second line instead of being cut off.
+- Closing a … menu always puts the keyboard back on its button, also when the page saved in the meantime.
 - Import: the yellow lines above and below the preview are gone.
 
 ## 1.89.3

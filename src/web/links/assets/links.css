@@ -84,6 +84,8 @@ main{max-width:1500px;margin:0 auto;padding:14px 32px 120px}
 .cat{content-visibility:auto;contain-intrinsic-size:auto 320px}
 .cat-head{font-size:var(--fs-cat);position:relative;display:flex;align-items:center;gap:8px;padding:0 8px 8px;margin-bottom:6px;border-bottom:1px solid var(--line);min-height:32px}
 .cat-head h2{margin:0;font-size:1em;font-weight:700;text-transform:uppercase;color:var(--cat,var(--accent));letter-spacing:.05em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* (1.89.4) while editing, a long name goes onto a second line: beside + and … there is less room, and a wide font was cut off */
+body.editing .cat-head h2{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 .cat-head h2 .from{color:var(--muted);font-weight:500}
 .cat-head .count{font-size:.83em;color:var(--faint)}
 .cat-head .ctrl{margin-left:auto;gap:4px}
