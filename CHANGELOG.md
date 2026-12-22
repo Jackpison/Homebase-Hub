@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.5 | Newer libraries in Tools, a Cards fix for phones in Firefox, and faster, clearer checks behind every release |
 | 1.89.4 | A new search panel, one width and one style for every window, matching icons on the right of the bar, and a choice of how many links Most Used shows |
 | 1.89.3 | Links in boxes with one menu each, and quieter buttons on Info |
 | 1.89.2 | Tasks and Cards rebuilt: clearer lists, one add box, a slim summary and a Wallet view |
@@ -242,6 +243,31 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.89.5
+
+### Cards
+
+- **Filters on a phone:** in Firefox, the Sort list ran past the edge of the screen. It fits now.
+
+### Tools
+
+- **Libraries updated** (each within its own major version, so nothing should change in how Tools work):
+  - @noble/hashes 2.4.0 → 2.5.1
+  - fflate 0.8.3 → 0.8.4
+  - libheif-js 1.23.5 → 1.23.7
+
+### Installing on Your Own Server
+
+- **Install scripts:** the check for Ubuntu's firewall, and two checks in the Proxmox script, could now and then give the wrong answer on a busy machine. They no longer can.
+
+### Behind the Scenes
+
+- **Faster checks:** the tests that run on every change were split, and finish sooner. No test was dropped.
+- **Releases:** a release now waits only for the tests of its own version. A monthly test in another browser can no longer stop or delay it.
+- **Problems found by the monthly and weekly checks** each get one issue on GitHub that names what failed and closes by itself once fixed.
 
 ---
 

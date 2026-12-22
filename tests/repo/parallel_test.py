@@ -64,5 +64,7 @@ check('P14 tests/run_browser.py: a group runs three at once with one retry, the 
       [a[:4] for a in seen] == [['-j', '3', '--retry', '1'], ['-j', '1', '--retry', '1']] and [x.split('|')[0] for x in seen[1][4:]] == ['speed'] and any(x.startswith('website|tests/browser/website_test.py build/site ') for x in seen[0]), seen)
 seen.clear(); rb.main(['x.zip', 'files', '--browser', 'webkit'])
 check('P15 ...in WebKit two at once, without the tests that need Chromium', len(seen) == 1 and seen[0][:2] == ['-j', '2'] and not any(x.split('|')[0] in ('speed', 'share', 'offline', 'passkey') for x in seen[0]) and all(x.endswith('--browser webkit') for x in seen[0][2:]), seen)
+seen.clear(); rb.main(['x.zip'])
+check('P16 ...and with only a zip, every group', sum(len(a) for a in seen) - 4 == sum(len(g) for g in rb.GROUPS.values()), seen)
 print('\n%d/%d passed' % (sum(res), len(res)))
 sys.exit(0 if all(res) else 1)

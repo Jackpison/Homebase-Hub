@@ -58,8 +58,8 @@ def main(argv):
         elif a == '--retry': retry = ['--retry', '1']
         elif a == '--full': extra = ['--full']   # the designs test, all of them drawn
         else: words.append(a)
-    if len(words) < 2 or browser not in ('chromium', 'firefox', 'webkit'): sys.exit(__doc__)
-    names = pick(words[1:])
+    if not words or browser not in ('chromium', 'firefox', 'webkit'): sys.exit(__doc__)
+    names = pick(words[1:] or list(GROUPS))
     left_out = [n for n in names if browser != 'chromium' and n in CHROMIUM]
     if left_out: print('Chromium only, left out: ' + ', '.join(left_out), flush=True)
     names = [n for n in names if n not in left_out]
