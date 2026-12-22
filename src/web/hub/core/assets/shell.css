@@ -1297,18 +1297,18 @@ html[data-ix-rng="4"] input[type=range]::-moz-range-thumb{background:var(--rc);b
 /* Focus Ring (data-ix-foc): 1 Thin, 2 Bold, 3 Glow, 4 Double. Shows only for the keyboard, as before. */
 /* (1.84.13) a field inside its own frame (Tools search, Tasks Quick Add, Files search, the framed fields of Settings) has the ring on the frame, not a second one
    inside it: the field was drawn as a box in a box. */
-/* (1.89.4) one rule for each kind of thing; a choice only sets the numbers: --fw width, --fo gap, --fa strength, --fb --fc --fd the glow or second line, and --ff --fe --fi for a field.
+/* (1.89.4) one rule for each kind of thing; a choice only sets the numbers: --fw width, --fo gap, --fa strength, --fs the glow or second line, and --ff --fe --fi for a field.
    The ring sits right on the edge (a gap beside a button's own border read as two lines); only Double keeps its outer band. */
 html[data-ix-foc="1"]{--fw:1px;--ff:1px}
 html[data-ix-foc="2"]{--fw:4px}
-html[data-ix-foc="3"]{--fw:0px;--fb:3px;--fc:65%;--fd:14px;--fe:70%;--fi:3px}
-html[data-ix-foc="4"]{--fw:2px;--fo:2px;--fa:40%;--fb:2px;--fc:100%}
+html[data-ix-foc="3"]{--fw:0px;--fs:0 0 0 3px color-mix(in srgb,var(--ix-accent,currentColor) 65%,transparent),0 0 14px color-mix(in srgb,var(--ix-accent,currentColor) 55%,transparent);--fe:70%;--fi:inset 0 0 0 3px color-mix(in srgb,var(--ix-accent,currentColor) 22%,transparent)}
+html[data-ix-foc="4"]{--fw:2px;--fo:2px;--fa:40%;--fs:0 0 0 2px var(--ix-accent,currentColor)}
 html :is(:focus-visible:not(input,textarea,select),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch):has(:is(input,textarea):focus-visible)){outline-offset:0!important}
 html[data-ix-foc] :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch):has(:is(input,textarea):focus-visible)){outline:var(--fw) solid color-mix(in srgb,var(--ix-accent,currentColor) var(--fa,100%),transparent)!important;outline-offset:var(--fo,0px)!important}
-html:is([data-ix-foc="3"],[data-ix-foc="4"]) :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch):has(:is(input,textarea):focus-visible)){box-shadow:0 0 0 var(--fb) color-mix(in srgb,var(--ix-accent,currentColor) var(--fc),transparent),0 0 var(--fd,0px) color-mix(in srgb,var(--ix-accent,currentColor) 55%,transparent)!important}
+html:is([data-ix-foc="3"],[data-ix-foc="4"]) :is(:focus-visible:not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) :is(input,textarea)),.ix-eg-foc,:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch):has(:is(input,textarea):focus-visible)){box-shadow:var(--fs)!important}
 html[data-ix-foc] :is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) :is(input,textarea):focus-visible{outline:none!important;box-shadow:none!important}
 /* (1.86.22) a text box, list or note field gets one line on its own edge, whatever the Focus Ring; Glow is drawn inside it, since a box around it can clip anything outside */
-html :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),textarea,select):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) *):focus-visible{outline:var(--ff,2px) solid color-mix(in srgb,var(--ix-accent,currentColor) var(--fe,100%),transparent)!important;outline-offset:-1px!important;box-shadow:inset 0 0 0 var(--fi,0px) color-mix(in srgb,var(--ix-accent,currentColor) 22%,transparent)!important}
+html :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),textarea,select):not(:is(.qbox,.sfx,.aga,.qa,.search,.ix-uf,.ix-psearch,.swatch) *):focus-visible{outline:var(--ff,2px) solid color-mix(in srgb,var(--ix-accent,currentColor) var(--fe,100%),transparent)!important;outline-offset:-1px!important;box-shadow:var(--fi,none)!important}
 /* Switches (data-ix-sw): 1 Small, 2 Square, 3 Outline, 4 Big. The ball is a pill the width of the inside, pushed half way out (see .ix-sw above), so each size sets its own push. */
 html[data-ix-sw="1"] :is(input.ix-sw,#ix-page .ix-tg input[type=checkbox],input.switch){width:40px;height:20px;border-radius:10px}
 html[data-ix-sw="1"] :is(input.ix-sw,#ix-page .ix-tg input[type=checkbox],input.switch)::after{border-radius:10px;transform:translateX(-17px)}
