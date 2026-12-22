@@ -11,7 +11,7 @@ foreach (glob($dir . '/*_test.php') as $f) {
     echo "== " . basename($f) . "\n";
     file_put_contents($log, '');
     passthru('NT_STUB_LOG=' . escapeshellarg($log) . ' NT_STUB_PORT=' . $port . ' ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($f) . ' ' . escapeshellarg($site), $rc);
-    if ($rc) $fail++;
+    if ($rc) { $fail++; echo 'FAIL ' . basename($f) . " stopped with code $rc (a failed check above, or a crash)\n"; }
 }
 proc_terminate($srv); passthru('rm -rf ' . escapeshellarg($tmp));
 exit($fail ? 1 : 0);

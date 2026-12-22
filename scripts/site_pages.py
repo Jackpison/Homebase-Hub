@@ -380,7 +380,7 @@ def telegram():
 <section class="s a-tg"><div class="in"><span class="eyebrow">What it does</span><h2>Four ways it helps.</h2><div class="cards c2">{feats}</div></div></section>
 <section class="s a-tg"><div class="in"><span class="eyebrow">Commands</span><h2>Type it, and it is done.</h2><div class="page flush"><table><tr><th>Command</th><th>What it does</th></tr>{rows}</table></div></div></section>
 <section class="s a-tg"><div class="in tg"><div><span class="eyebrow">Set up</span><h2>Three short steps.</h2><p class="intro">Settings, Telegram walks you through making a bot and connecting your chat. It takes a few minutes, and the Overview in Settings shows what is still to do.</p></div>
-<div class="frame">{img('s-telegram.webp', 1440, 900, 'Settings, Telegram: your bot, what it sends every day and straight away, and what you can ask it')}</div></div></section>{band()}'''
+<div class="frame">{img('s-telegram.webp', 1440, 900, 'Settings, Telegram: three short steps to make a bot, connect your chat and keep it on schedule')}</div></div></section>{band()}'''
     return dict(slug='telegram', title='Telegram: Homebase Hub', cls='a-tg', desc='Homebase Hub can send a daily digest, Due Now reminders with Done, Skip and Snooze buttons, and backups to your own Telegram chat.', body=body)
 
 

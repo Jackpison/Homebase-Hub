@@ -124,7 +124,7 @@ $n = count(calls()); nt_menu(nt_load());
 t('...and again for another chat', count($menus($n)) === 1);
 nt_update(function (&$d) use ($old) { $d['chat'] = $old; });
 $src = (string)file_get_contents(HUB_WEB . '/hub/core/lib/notify.php'); $js = (string)file_get_contents(HUB_WEB . '/hub/core/assets/shell-admin.js');
-$left = array_filter(array_keys(NT_COMMANDS), function ($c) use ($src, $js) { return strpos($src, "'/$c'") === false || strpos(nt_bot_help(), "/$c ") === false && $c !== 'help' || ($c !== 'help' && !preg_match("~\\['/$c[ ']~", $js)); });
+$left = array_filter(array_keys(NT_COMMANDS), function ($c) use ($src, $js) { return strpos($src, "'/$c'") === false || strpos(nt_bot_help(), "/$c ") === false && $c !== 'help' || ($c !== 'help' && !preg_match('~\[\'/' . $c . '[ \']~', $js)); });
 t('every command in the list is one the bot answers, is in /help, and is shown in Settings > Telegram; Telegram takes each description', !$left && max(array_map('mb_strlen', NT_COMMANDS)) <= 256, json_encode($left));
 
 // 1.61.5: Send Today's Tasks Now
