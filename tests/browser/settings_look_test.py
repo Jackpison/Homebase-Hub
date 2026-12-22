@@ -317,9 +317,9 @@ try:
         den = []
         for d in ('0', '1', '2'):
             pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate(RP))
-        pg.goto(s.base + '/web/settings/#telegram'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob .ix-rc')", 20000)
+        pg.goto(s.base + '/web/settings/#telegram'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob [data-k=tasks]')", 20000)
         for d in ('0', '1', '2'):
-            pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#ix-pc .ix-autob .ix-rc')).paddingTop)"))
+            pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#ix-pc [data-k=tasks]').closest('.ix-rc')).paddingTop)"))
         pg.evaluate("document.documentElement.removeAttribute('data-ix-den')")
         check('L30e Density changes every row in a box the same way, Security\'s rows too (before 1.86.8 they kept their own space)', den == [16, 8, 23, 16, 8, 23], den)
         pg.goto(s.base + '/web/settings/#check'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-checks') && (document.getElementById('ix-fnbp') || {}).textContent > ''", 25000)
@@ -348,7 +348,7 @@ try:
 
         # ---- 1.77.0: Cloud Backup (the card in Backup & Restore) ----
         pg.goto(s.base + '/web/settings/#backup'); wait_js(pg, "!!document.getElementById('ix-cloud')", 20000)
-        fold = pg.evaluate("[document.querySelector('#ix-cloud .ix-rc-x').offsetParent === null, document.getElementById('ix-clexp').textContent, document.querySelector('#ix-cloud .ix-rc-t small').textContent.length > 10]")
+        fold = pg.evaluate("[document.querySelector('#ix-cloud .ix-rc-x').offsetParent === null, document.getElementById('ix-clexp').textContent, document.querySelector('#ix-cloud .ix-bkw p').textContent.length > 10]")
         check('L30i Cloud Backup starts folded: the card shows one line and a Set Up button (1.84.14), and the fields are out of sight', fold == [True, 'Set Up', True], fold)
         pg.click('#ix-clexp')
         opened = pg.evaluate("[document.querySelector('#ix-cloud .ix-rc-x').offsetParent !== null, document.getElementById('ix-clexp').textContent, document.getElementById('ix-clexp').getAttribute('aria-expanded'), document.getElementById('ix-clform').hidden]")
@@ -374,7 +374,7 @@ try:
         wait_js(pg, "document.getElementById('ix-clsk') && document.getElementById('ix-clsk').placeholder === 'Saved'", 15000)
         sv = pg.evaluate("[document.getElementById('ix-cltype').value, document.getElementById('ix-clbucket').value, document.getElementById('ix-clregion').value, document.getElementById('ix-clak').value, document.getElementById('ix-clsk').value, document.body.innerHTML.indexOf('SECRETKEY1') < 0]")
         check('L30f saving S3 keeps the kind, bucket, region and access key, shows only "Saved" for the secret key and never puts it in the page', sv == ['s3', 'my-backups', 'eu-central-1', 'AKID', '', True], sv)
-        short = pg.evaluate("[!!document.querySelector('#ix-cloud .ix-clsum'), document.getElementById('ix-clform').hidden, document.getElementById('ix-clexp').textContent, document.querySelector('#ix-cloud .ix-rc-t small').textContent, document.querySelector('#ix-cloud .ix-clsum').textContent.indexOf('my-backups') >= 0, !document.querySelector('#ix-cloud .ix-clsum').textContent.includes('SECRETKEY1')]")
+        short = pg.evaluate("[!!document.querySelector('#ix-cloud .ix-clsum'), document.getElementById('ix-clform').hidden, document.getElementById('ix-clexp').textContent, document.querySelector('#ix-cloud .ix-bkw p').textContent, document.querySelector('#ix-cloud .ix-clsum').textContent.indexOf('my-backups') >= 0, !document.querySelector('#ix-cloud .ix-clsum').textContent.includes('SECRETKEY1')]")
         check('L30k once saved, the card stays open as left, shows a short list (kind, address, bucket, folder, copy, schedule) and the form is closed behind Edit', short[:3] == [True, True, 'Close'] and 'S3 bucket my-backups' in short[3] and short[4] and short[5], short)
         pg.click('#ix-cledit')
         check('L30l Edit opens the form again (the button says Close)', pg.evaluate("[document.getElementById('ix-clform').hidden, document.getElementById('ix-cledit').textContent]") == [False, 'Close'])
@@ -585,13 +585,13 @@ try:
         for theme in ('dark', 'light'):
             tc = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=BROWSER != 'firefox', has_touch=True, storage_state=ctx.storage_state())   # one context per theme: the order of several init scripts is not defined
             tc.add_init_script("try { localStorage.setItem('hub-theme', '%s'); } catch (e) {}" % theme); tq = tc.new_page()
-            for sec in ('look', 'themes', 'backup'):   # (1.78.0) the bar switches are on Appearance > Look
+            for sec in ('look', 'themes', 'telegram'):   # (1.78.0) the bar switches are on Appearance > Look
                 tq.goto(s.base + '/web/settings/#' + sec); wait_js(tq, "!!document.querySelector('#ix-pc') && document.querySelector('#ix-pc').children.length > 0", 20000); tq.wait_for_timeout(500)
                 got = tq.evaluate("[document.documentElement.dataset.theme || '', ...[...document.querySelectorAll('#ix-page .ix-tg input[type=checkbox], #ix-page input.ix-sw')].filter(e => e.offsetParent).map(e => e.offsetWidth + 'x' + e.offsetHeight)]")
                 seen.add(got[0])
                 if len(got) < 2 or any(x != '52x26' for x in got[1:]): small.append((theme, sec, got))
             tc.close()
-        check('L39 phone, dark and light: every switch in Settings is 52 x 26, in Bar, Presets and Backup', not small and {'dark', 'light'} <= seen, (small, seen))
+        check('L39 phone, dark and light: every switch in Settings is 52 x 26, in Style and Telegram', not small and {'dark', 'light'} <= seen, (small, seen))
         check('L36 phone, Home, Links, Info, Cards, Tasks and Tools: nothing is wider than the screen', not wide, wide)
         check('L37 no page error', not errs, errs)
         b.close()

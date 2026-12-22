@@ -119,7 +119,7 @@ with sync_playwright() as p:
             subprocess.run(['php','-r',CLOUD_SEED,'--',D],check=True)
             pg.goto(B+'/web/settings/#backup',wait_until='domcontentloaded'); pg.wait_for_selector('#ix-clexp',state='attached',timeout=20000); pg.wait_for_timeout(600)
             pg.click('#ix-clexp'); pg.wait_for_selector('#ix-cloud .ix-clsum',timeout=15000); pg.wait_for_timeout(600)
-            pg.evaluate("document.querySelector('#ix-cloud').scrollIntoView({block:'start'})"); pg.wait_for_timeout(500)
+            pg.evaluate("document.querySelector('#ix-cloud .ix-bkw').scrollIntoView({block:'start'})"); pg.wait_for_timeout(500)
             pg.screenshot(path=f'{OUT}/s-cloud.png'); print('s-cloud')
         else:
             snap(pg,'s-general-light','/web/settings/#general'); snap(pg,'tools-light','/web/tools/')

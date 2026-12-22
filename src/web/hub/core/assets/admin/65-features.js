@@ -14,7 +14,7 @@
     { id: "links", name: "Links", c: "#22c55e", ic: 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7', url: "web/links/",
       lead: "Bookmarks in tabs and categories, with icons saved on your server. Bring yours from any browser in a minute.",
       hl: [["Import with a preview", "Pick the file, see how many links and which folders become which categories, then choose a new tab or an existing one. Links you already have are not added twice."],
-        ["Easy to undo", "A copy of Links is kept just before an import, in Settings, Backup and Restore, Earlier Versions."],
+        ["Easy to undo", "A copy of Links is kept just before an import, in Settings, Backup and Restore, Go Back in Time."],
         ["Colours and sizes", "Each tab can have its own column colours and text sizes."],
         ["Encrypted tabs", "Tabs can be encrypted with your passphrase. The keys are made in your browser."],
         ["See which links you open most", "Each link shows how often it was opened, at the end of its row. Only you see the numbers; links in encrypted tabs are never counted."],
@@ -77,7 +77,7 @@
     hl: [['Reminders with buttons', 'A task that is due arrives as a message with Done, Skip and Snooze.'],
       ['Login alerts and approval', 'Hear about every login, and approve a new one with a tap.'],
       ['Backups to Telegram', 'A copy of your site sent to the chat on a schedule.'],
-      ['Instant Replies', 'Ask the bot for today\'s tasks, add one, or search Links, without opening the site.']],
+      ['Instant Replies', 'Ask the bot for today\'s tasks, add one, mark one done or get a backup, without opening the site.']],
     rel: [['Telegram Setup', 'telegram/setup'], ['Telegram Messages', 'telegram/messages'], ['Instant Replies', 'telegram/instant-replies']] };
   /* (1.79.0) Turn Off What You Don't Use: a switch for each page that can go. Off is for real: the page and what it runs stop, and Telegram's settings hide. Your data stays. */
   var OFFS = [['telegram', 'Telegram', 'The bot, reminders, Telegram backups and login approval stop. The Telegram settings hide.'], ['tasks', 'Tasks', 'The page and its reminders stop.'], ['cards', 'Cards', 'The page stops.'],

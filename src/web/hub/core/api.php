@@ -169,7 +169,7 @@ case 'notify_today':
         $r = nt_send($d, '✅ <b>' . nt_h(hub_settings()['siteName']) . '</b>: reminders will arrive in this chat.');
         if (empty($r['ok'])) hub_json(400, ['ok' => false, 'error' => 'Telegram: ' . ($r['description'] ?? 'no answer')]);
         if (isset($b['chatName']) && $d['chatName'] === '') $d['chatName'] = mb_substr(strip_tags((string)$b['chatName']), 0, 80);
-        nt_save_keys($d, NT_USER_KEYS);
+        nt_save_keys($d, NT_USER_KEYS); nt_menu($d);
         hub_act('telegram', 'test message sent');
         hub_json(200, ['ok' => true] + nt_view($d));
     }
@@ -820,6 +820,7 @@ case 'tg_hook':
     if ($url = nt_site_url()) $d['url'] = $url;
     $r = nt_hook_set($d, !empty($b['on'])); nt_save_keys($d, NT_USER_KEYS);
     if (empty($r['ok'])) hub_json(400, ['ok' => false, 'error' => 'Telegram: ' . ($r['description'] ?? 'no answer')] + nt_view($d));
+    if ($d['hook']) nt_menu($d);
     hub_json(200, ['ok' => true] + nt_view($d));
 
 /* ---- Settings > Backup & Restore > Cloud Backup (1.77.0): an encrypted copy sent to a WebDAV folder ---- */

@@ -165,7 +165,7 @@ Every picture is the running app. Dark is the default and light is one click awa
 <summary><b>Import your bookmarks from any browser</b></summary>
 <br>
 <p align="center"><img src="website/img/links-import.webp" alt="Import Bookmarks dialog with a preview of a Chrome export" width="860"></p>
-Chrome, Edge, Firefox, Brave, Opera and Safari all export an .html file that Links can read. You see a preview first, and the import can be undone from Settings > Backup &amp; Restore > Earlier Versions.
+Chrome, Edge, Firefox, Brave, Opera and Safari all export an .html file that Links can read. You see a preview first, and the import can be undone from Settings > Backup &amp; Restore > Go Back in Time.
 </details>
 
 <p align="right"><a href="#readme-top">↑ Back to top</a></p>

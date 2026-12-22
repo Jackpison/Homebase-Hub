@@ -576,7 +576,7 @@ try:
         ioclosed = ep.evaluate("!document.querySelector('#ix-io[open]')")
         ep.click('#ix-ebar [data-tip="Import and Export"]'); until(lambda: ep.evaluate("!!document.querySelector('#ix-io[open]')"), 3000)
         ep.click('#ix-io [data-io=bk]'); ep.wait_for_url('**/web/settings/**', timeout=15000); until(lambda: ep.evaluate("!!document.getElementById('ix-bksum') && !!document.querySelector('[data-part]')"), 15000)
-        only = ep.evaluate("[[...document.querySelectorAll('[data-part]')].filter(c => c.checked).map(c => c.dataset.part), document.getElementById('ix-choose').open]")
+        only = ep.evaluate("[[...document.querySelectorAll('[data-part]')].filter(c => c.checked).map(c => c.dataset.part), document.getElementById('ix-choose').offsetParent !== null]")
         check('P53b (1.84.14) Cards\' Import and Export window: Import, Export and Back Up; Excel downloads; Back Up Cards opens Backup & Restore with only Cards ticked',
               ioparts == ['Import', 'Export', 'Back Up'] and xname.endswith('.xlsx') and ioclosed and only == [['cards'], True], (ioparts, xname, ioclosed, only))
         ep.goto(B + '/web/cards/', wait_until='domcontentloaded'); until(lambda: ep.evaluate("!!(window.HUB && HUB.state().admin) && document.readyState === 'complete'"), 15000)

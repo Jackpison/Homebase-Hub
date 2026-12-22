@@ -99,14 +99,14 @@ def jobs_of(text):   # {job: {'if': ..., 'runs-on': ...}} read from the job bloc
         m = re.match(r'^    (if|runs-on):\s*(.+?)(\s+#.*)?$', line)
         if m and cur is not None: cur[m.group(1)] = m.group(2)
     return out
-sj = jobs_of(wk); crons = {'check': "'17 6 * * 1'", 'next-php': "'17 6 * * 1'", 'firefox': "'41 5 1 * *'", 'webkit': "'31 4 * * 1'", 'designs': "'23 6 1 * *'", 'full-ci': "'47 3 * * 1'", 'remind': "'0 8 15 11 *'"}
+sj = jobs_of(wk); crons = {'check': "'17 6 * * 1'", 'next-php': "'17 6 * * 1'", 'firefox': "'41 5 1 * *'", 'webkit': "'31 4 1 * *'", 'designs': "'23 6 1 * *'", 'full-ci': "'47 3 * * 1'", 'remind': "'0 8 15 11 *'"}
 gates = {j: str(sj.get(j, {}).get('if', '')) for j in crons}
-check('W16b every scheduled job runs only on its own schedule or when chosen by hand (Firefox never on the weekly run, WebKit never on the monthly one); a run by hand starts the security check unless told otherwise',
+check('W16b every scheduled job runs only on its own schedule or when chosen by hand (WebKit and Firefox once a month, never on the weekly run); a run by hand starts the security check unless told otherwise',
       set(sj) == set(crons) and all(('github.event.schedule == ' + c) in gates[j] and "inputs.check" in gates[j] for j, c in crons.items())
       and 'default: security' in wk and all(("cron: " + c) in wk for c in set(crons.values())), gates)
 check('W16e the weekly full CI (there is no daily run) only starts ci.yml on main (actions: write, nothing else) and runs when chosen by hand too', 'gh workflow run ci.yml --ref main' in wk and 'actions: write' in wk and "inputs.check" in str(sj['full-ci'].get('if', '')) and "'47 3 * * *'" not in wk)
 wb = wk[wk.index('  webkit:\n'):wk.index('  designs:\n')]
-check('W16f WebKit runs every Monday and by hand, two tests at a time, covers both halves (pages, tools), and reports a failure in its own issue (label browsers)',
+check('W16f WebKit runs on the 1st of the month and by hand, two tests at a time, covers both halves (pages, tools), and reports a failure in its own issue (label browsers)',
       "BROWSER: webkit" in wb and '-j 2' in wb and all(x in wb for x in ('pages_test', 'tools_test', 'polish_test', 'a11y_test', 'website_test', 'files_test', 'settings_look_test')) and '--label browsers' in wb
       and 'issues: write' in wb and 'timeout-minutes:' in wb and not re.search(r'pull_request|push:', wb))
 check('W16c the security and next-PHP jobs stay on ubuntu-latest (the canary); the others are pinned', sj['check']['runs-on'] == 'ubuntu-latest' and sj['next-php']['runs-on'] == 'ubuntu-latest'

@@ -188,7 +188,7 @@ jobs:
   browsers:
     needs: [changes]   # side by side with the quick checks, not after them: a push finishes in about 4 minutes (the heavy jobs wait for quick, but they only run by hand)
     if: needs.changes.outputs.code == 'true'   # skipped on a docs-only change
-    # Every page in a real browser: Chromium, in two halves (pages, tools), side by side. WebKit (every iPhone browser uses it) runs every Monday and Firefox on the
+    # Every page in a real browser: Chromium, in two halves (pages, tools), side by side. WebKit (every iPhone browser uses it) and Firefox run on the
     # 1st of the month, in scheduled.yml. A push runs the light set: the pages half only (one job, about 4 minutes). The tools and more halves (Tools, Files, Settings, the designs, the slow-phone test: two jobs side by side) run only on a run started by hand;
     # scheduled.yml starts that run every Monday, so the whole set is checked weekly.
     # Inside a half several tests run at the same time (tests/lib/run_parallel.py): each test has its own port and /tmp folder.

@@ -74,7 +74,7 @@ FEATURES = [
                    ('Icons that load from other websites', 'Fetch Icons saves each link\'s icon on your server', 'image'),
                    ('Private links in plain sight', 'Make a tab private, or encrypt it with your passphrase', 'lock')],
          details=[('download', 'Import with a preview', 'Pick the file, see how many links and which folders become which categories, then choose a new tab or an existing one. Links you already have are not added twice.'),
-                  ('undo', 'Easy to undo', 'A copy of Links is kept just before an import, in Settings, Backup and Restore, Earlier Versions.'),
+                  ('undo', 'Easy to undo', 'A copy of Links is kept just before an import, in Settings, Backup and Restore, Go Back in Time.'),
                   ('palette', 'Colours and sizes', 'Each tab can have its own column colours and text sizes.'), ('lock', 'Encrypted tabs', 'Tabs can be encrypted with your passphrase. The keys are made in your browser. A shield with a check marks a tab: blue for Private, green for Encrypted.'),
                   ('chart', 'See which links you open most', 'Each link shows how often it was opened, at the end of its row. Only you see the numbers; links in encrypted tabs are never counted.'),
                   ('settings', 'One bar while you edit', 'Press the gear, choose Edit This Page, and Colors, Fetch Icons, Import Bookmarks and Links Settings sit in one bar at the bottom.')],
@@ -379,8 +379,8 @@ def telegram():
 <div class="hart">{chat}</div></div></section>
 <section class="s a-tg"><div class="in"><span class="eyebrow">What it does</span><h2>Four ways it helps.</h2><div class="cards c2">{feats}</div></div></section>
 <section class="s a-tg"><div class="in"><span class="eyebrow">Commands</span><h2>Type it, and it is done.</h2><div class="page flush"><table><tr><th>Command</th><th>What it does</th></tr>{rows}</table></div></div></section>
-<section class="s a-tg"><div class="in tg"><div><span class="eyebrow">Set up</span><h2>Four short steps.</h2><p class="intro">Settings, Telegram walks you through making a bot and connecting your chat. It takes a few minutes, and the Overview in Settings shows what is still to do.</p></div>
-<div class="frame">{img('s-telegram.webp', 1440, 900, 'Settings, Telegram: four short steps to make a bot and connect your chat')}</div></div></section>{band()}'''
+<section class="s a-tg"><div class="in tg"><div><span class="eyebrow">Set up</span><h2>Three short steps.</h2><p class="intro">Settings, Telegram walks you through making a bot and connecting your chat. It takes a few minutes, and the Overview in Settings shows what is still to do.</p></div>
+<div class="frame">{img('s-telegram.webp', 1440, 900, 'Settings, Telegram: your bot, what it sends every day and straight away, and what you can ask it')}</div></div></section>{band()}'''
     return dict(slug='telegram', title='Telegram: Homebase Hub', cls='a-tg', desc='Homebase Hub can send a daily digest, Due Now reminders with Done, Skip and Snooze buttons, and backups to your own Telegram chat.', body=body)
 
 
@@ -508,8 +508,8 @@ GALLERY = [
                       ('s-security.webp', 'Security: three parts, Login, Lock Private Data and Devices, with where your site stands on top.', False),
                       ('s-encryption.webp', 'Security, Lock Private Data: one passphrase that locks Cards, Files, Tools presets and private tabs in your browser.', False),
                       ('s-passkeys.webp', 'Security, Login: your password, one Second Step choice and passkeys in one place.', False),
-                      ('s-telegram.webp', 'Telegram: your bot, the digest, reminders and backups.', False),
-                      ('s-backup.webp', 'Backup and Restore: one file for the whole site, and earlier versions.', False),
+                      ('s-telegram.webp', 'Telegram: your bot, what it sends and when, and what you can ask it.', False),
+                      ('s-backup.webp', 'Backup and Restore: are you safe, where copies go, and a timeline to go back in time.', False),
                       ('s-updates.webp', 'Updates: your version, every older one with its notes, and Go Back.', False),
                       ('s-health.webp', 'Health: what needs your attention on the server.', False),
                       ('s-check.webp', 'Server Check.', False)])]),

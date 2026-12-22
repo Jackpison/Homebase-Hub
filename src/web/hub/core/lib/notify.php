@@ -29,7 +29,7 @@ function nt_load(): array {
     $d += ['on' => false, 'token' => '', 'chat' => '', 'chatName' => '', 'hour' => 9, 'tasks' => true, 'timed' => true, 'backup' => true,
            'login' => true, 'secsum' => false, 'bkEvery' => 0, 'bkLast' => 0, 'bkError' => '', 'bkEnc' => true,
            'hook' => false, 'hookKey' => '', 'hookPath' => '', 'offset' => 0, 'lastPoll' => 0,
-           'key' => '', 'url' => '', 'sent' => [], 'snooze' => [], 'lastRun' => 0, 'lastError' => '', 'lastSent' => 0];
+           'key' => '', 'url' => '', 'menu' => '', 'sent' => [], 'snooze' => [], 'lastRun' => 0, 'lastError' => '', 'lastSent' => 0];
     if (!preg_match('/^[a-f0-9]{32}$/', (string)$d['key'])) { $d['key'] = bin2hex(random_bytes(16)); nt_save($d); }
     return $d;
 }
@@ -238,7 +238,7 @@ function nt_secsum(array $d, ?int $now = null): ?string {
 function nt_run(bool $force = false): array {
     $lk = @fopen(hub_dir('core') . '/notify.lock', 'c');
     if (!$lk || !flock($lk, LOCK_EX | LOCK_NB)) return ['ok' => true, 'note' => 'Already running.'];
-    try { nt_hook_follow(); } catch (Throwable $e) { }
+    try { nt_hook_follow(); nt_menu(nt_load()); } catch (Throwable $e) { }
     $d = nt_load();
     $d['lastRun'] = time();
     if ((!$d['on'] && !$force) || $d['token'] === '' || $d['chat'] === '') { nt_save_keys($d, ['lastRun']); flock($lk, LOCK_UN); fclose($lk); return ['ok' => true, 'note' => 'Reminders are off or not set up.']; }
@@ -509,6 +509,21 @@ function nt_handle_update(array $u): void {
         case '/status': nt_reply($d, nt_bot_status()); return;
     }
     nt_reply($d, "I didn't understand that. Send /help for everything I can do.");
+}
+/** The commands, in one place: Telegram lists them when you type / in your chat, and Settings > Telegram shows the same eight. */
+const NT_COMMANDS = ['today' => 'Overdue and due today, with Done buttons', 'week' => 'The next 7 days', 'next' => 'The next 10 tasks',
+    'status' => 'A quick check of the site', 'add' => 'A new task, like: /add Netflix 649 monthly 5 Nov', 'done' => 'Mark a task done, like: /done Netflix',
+    'snooze' => 'Pause its reminders, like: /snooze Netflix 2h', 'backup' => 'Send a backup file now', 'help' => 'Everything I can do'];
+/** Gives your chat (only yours) that list. Once for each chat and each list; asked again only when Telegram could not be reached. */
+function nt_menu(array $d): bool {
+    if ($d['token'] === '' || $d['chat'] === '') return false;
+    $tag = md5($d['token'] . $d['chat'] . json_encode(NT_COMMANDS));
+    if (($d['menu'] ?? '') === $tag) return false;
+    $list = []; foreach (NT_COMMANDS as $c => $t) $list[] = ['command' => $c, 'description' => $t];
+    $r = nt_tg($d['token'], 'setMyCommands', ['commands' => $list, 'scope' => ['type' => 'chat', 'chat_id' => $d['chat']]]);
+    if (empty($r['ok']) && !isset($r['error_code'])) return false;
+    nt_update(function (&$x) use ($tag) { $x['menu'] = $tag; });
+    return !empty($r['ok']);
 }
 function nt_bot_help(): string {
     return '🤖 <b>What I Can Do</b>' . "\n\n" .

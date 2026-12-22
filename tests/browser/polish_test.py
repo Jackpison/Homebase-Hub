@@ -139,7 +139,7 @@ try:
         check('P21 Settings > Features has View Shortcuts; right after its window closes, another section still opens (it stayed on Start Here)', pg.evaluate("!!document.getElementById('ix-exp')"))
 
         # ---- (1.65.1) Erase Everything ----
-        pg.wait_for_timeout(800); pg.click('.ix-tabbar button[data-tab=start-over]'); pg.click('#ix-rsst .ix-st-next'); pg.click('#ix-rsst .ix-st-next'); pg.wait_for_selector('#ix-rsgo', state='visible'); pg.mouse.move(5, 5); pg.wait_for_timeout(500)   # (1.69.0) a Stepper: two steps before the button (the mouse leaves the spot of Continue)
+        pg.wait_for_timeout(800); pg.click('#ix-pc [data-xo=reset]'); pg.click('#ix-rsst .ix-st-next'); pg.click('#ix-rsst .ix-st-next'); pg.wait_for_selector('#ix-rsgo', state='visible'); pg.mouse.move(5, 5); pg.wait_for_timeout(500)   # (1.69.0) a Stepper: two steps before the button (the mouse leaves the spot of Continue)
         er0 = pg.evaluate("(() => { const b = document.getElementById('ix-rsgo'); return [getComputedStyle(b.querySelector('.ix-et')).color, b.querySelector('.ix-ei').offsetWidth < b.offsetWidth / 2]; })()")
         pg.hover('#ix-rsgo'); pg.wait_for_timeout(450)
         er1 = pg.evaluate("(() => { const b = document.getElementById('ix-rsgo'); return [b.querySelector('.ix-ei').offsetWidth >= b.offsetWidth - 2, getComputedStyle(b.querySelector('.ix-et')).color]; })()")
@@ -184,7 +184,7 @@ try:
         # ---- (1.66.0) Telegram Setup, Updates (a step bar that is not clickable) ----
         pg.goto(s.base + '/web/settings/#telegram/setup'); wait_js(pg, "!!document.querySelector('#nt-tok')", 20000)
         t0 = pg.evaluate("[[...document.querySelectorAll('[data-tg=bot] .ix-srow-t')].map(e => e.firstChild.textContent), document.querySelectorAll('.ix-sbar, .ix-sbnav').length, document.querySelectorAll('[data-tg=bot] .ix-rc .ix-srow .ix-pill').length, document.querySelectorAll('[data-tg=bot] .ix-rc:has(.ix-srow)').length]")
-        check('P34 Telegram Setup is one box with two numbered rows, Create Your Bot and Connect and Test, each with its state, no step bar and no Back / Next (1.78.1)', t0 == [['Create Your Bot', 'Connect and Test'], 0, 2, 1], t0)
+        check('P34 Telegram Setup is one box with three numbered rows, Create Your Bot, Connect Your Chat and Keep It on Schedule, each with its state, no step bar and no Back / Next (1.89.0)', t0 == [['Create Your Bot', 'Connect Your Chat', 'Keep It on Schedule'], 0, 3, 1], t0)
         pg.goto(s.base + '/web/settings/#updates'); wait_js(pg, "!!document.querySelector('.ix-sbar.locked')", 20000)
         u0 = pg.evaluate("[document.querySelectorAll('.ix-sbar.locked .ix-sbi').length, document.querySelectorAll('.ix-sbar.locked button').length, document.querySelector('.ix-sbar.locked .ix-sbi.now b').textContent]")
         check('P35 Updates: the same bar shows where an update is, with no clickable steps', u0 == [4, 0, 'Upload the Zip'], u0)
@@ -507,16 +507,14 @@ try:
               0.7 < wg[0] < 0.85 and 'blur(36px)' in wg[1] and wg[2] <= 0.2 and wn[0] > 0.95 and wn[2] >= 0.4, (wg, wn))
         # ---- (1.69.0) the Stepper (React Bits' Stepper, shell.js): Restore, Start Over, the passphrase, New Site Setup and the Home Tour ----
         sp = b.new_context(viewport={'width': 1280, 'height': 900}).new_page(); page_errors(sp, errs); browser_login(sp, s.base)
-        sp.goto(s.base + '/web/settings/#backup/restore'); wait_js(sp, "!!document.querySelector('#ix-rst .ix-st-bars') && !!document.querySelector('#ix-imp')", 20000)
+        sp.goto(s.base + '/web/settings/#backup/restore'); wait_js(sp, "!!document.querySelector('#ix-imfile')", 20000)
         bk = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stepper-links.json')
         open(bk, 'w').write(json.dumps({'format': 'bookmarks-backup', 'version': 2, 'data': {'settings': {}, 'tabs': [{'id': 'rs1', 'title': 'From Backup', 'categories': [{'id': 'rc1', 'title': 'Saved', 'col': 0, 'links': [{'title': 'Restored Site', 'url': 'https://restored.example.com'}]}]}]}}))
-        r0 = sp.evaluate("[document.querySelectorAll('#ix-rst .ix-st-bars i').length, document.querySelectorAll('#ix-rst .ix-st-bars i.on').length]")
-        sp.set_input_files('#ix-imp', bk); wait_js(sp, "!!document.querySelector('#ix-impx [data-r=links]') && !document.querySelector('#ix-impx').closest('.ix-st-pane').hidden", 10000)
-        r1 = sp.evaluate("[document.querySelectorAll('#ix-rst .ix-st-bars i.on').length, document.querySelector('#ix-rst .ix-st-next').textContent]")
-        sp.click('#ix-rst .ix-st-next'); until(lambda: 'From Backup' in json.dumps(s.req(s.base + '/web/links/api.php?action=get')), 15000)
+        sp.set_input_files('#ix-imfile', bk); wait_js(sp, "!!document.querySelector('#ix-impx [data-r=links]') && document.getElementById('ix-rsok').offsetParent !== null", 10000)
+        before = 'From Backup' in json.dumps(s.req(s.base + '/web/links/api.php?action=get'))
+        sp.click('#ix-rsok'); until(lambda: 'From Backup' in json.dumps(s.req(s.base + '/web/links/api.php?action=get')), 15000)
         os.remove(bk)
-        check('P66 Restore is a Stepper (bars): a backup file goes straight on to what is inside, and Restore brings it back (1.69.0)',
-              r0 == [2, 1] and r1 == [2, 'Restore'] and 'From Backup' in json.dumps(s.req(s.base + '/web/links/api.php?action=get')), (r0, r1))
+        check('P66 Restore: choosing a backup file only shows what is inside; Restore brings it back (1.89.0)', not before and 'From Backup' in json.dumps(s.req(s.base + '/web/links/api.php?action=get')), before)
         sp.wait_for_timeout(1500)   # the page reloads after a restore
         sp.goto(s.base + '/web/settings/#backup/start-over'); wait_js(sp, "!!document.querySelector('#ix-rsst .ix-st-track')", 20000)
         so = [sp.evaluate("[document.querySelectorAll('#ix-rsst .ix-st-seg').length, !!document.getElementById('ix-rsgo'), document.querySelector('#ix-rsst .ix-st-seg[data-n=\"3\"]').disabled]")]
@@ -603,11 +601,9 @@ try:
         draw = sp.evaluate("(() => { const b = document.querySelector('#nt-url').parentElement.querySelector('.ix-uf-cp'); const s = b.querySelector('svg'); return [b.classList.contains('done'), s.classList.contains('ix-draw'), getComputedStyle(s.querySelector('path')).animationName]; })()")
         check('P72a (1.80.7) after Copy the icon becomes a check that draws itself (and goes back to the copy icon later)', draw[0] and draw[1] and draw[2] == 'ix-draw', draw)
         sp.goto(s.base + '/web/settings/#telegram/instant-replies'); wait_js(sp, "document.querySelectorAll('.ix-cmdc').length > 0", 20000); sp.evaluate(CLIP)
-        sp.click('.ix-cmdc >> nth=3'); wait_js(sp, "window.__cp !== null && !!document.querySelector('.ix-cmdc.ok')", 5000)
-        cm = sp.evaluate("[window.__cp, (document.querySelector('.ix-cmdc.ok em') || {}).textContent, document.querySelectorAll('button.ix-cmdc').length]")
-        al = sp.evaluate("(() => { const b = document.querySelector('.ix-cmdc.ok'), e = b.querySelector('em').getBoundingClientRect(), c = b.querySelector('code').getBoundingClientRect(); return [(e.top + e.bottom) / 2 - (c.top + c.bottom) / 2, c.right - e.right, c.height]; })()")
-        check('P72d (1.80.7) the Copy label sits in line with the command, inside its box, not on the corner', abs(al[0]) <= 4 and al[1] >= 8, al)
-        check('P71b Telegram > Instant Replies: each of the 8 commands is a button, and a click copies it (1.78.0)', cm == ['/add Netflix 649 monthly 5 Nov', 'Copied', 8], cm)
+        sp.click('.ix-cmdc >> nth=4'); wait_js(sp, "window.__cp !== null && !!document.querySelector('.ix-cmdc.ok')", 5000)
+        cm = sp.evaluate("[window.__cp, document.querySelectorAll('.ix-cmdc.ok').length, document.querySelectorAll('button.ix-cmdc').length, [...document.querySelectorAll('.ix-cmds h4')].map(e => e.textContent), [...document.querySelectorAll('.ix-cmdc small')].every(e => e.textContent.length > 8)]")
+        check('P71b Telegram > You Can Also Ask: the 8 commands are buttons in two groups, each says what it does, and a click copies it and shows a check (1.89.0)', cm == ['/add Netflix 649 monthly 5 Nov', 1, 8, ['See What Is Coming', 'Get Things Done'], True], cm)
         sp.goto(s.base + '/web/links/'); wait_js(sp, "document.querySelectorAll('.cat').length > 0", 20000); sp.evaluate(CLIP)
         sp.evaluate("document.querySelector('[data-hub=toggle]').click()"); sp.wait_for_selector('body.editing', timeout=10000)
         sp.evaluate("document.querySelector('.cat .ctrl .ib[aria-label=\\'Edit link\\']').click()"); sp.wait_for_selector('#linkDlg[open]')   # its buttons show on hover

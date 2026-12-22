@@ -116,7 +116,7 @@ and Tools (rename, reorder or hide them in Settings > Appearance > Bar).
   Links > Import Bookmarks reads the .html file any browser exports (Chrome, Edge, Firefox, Brave, Opera, Safari) in your
   browser, shows a preview, and adds the links to a new tab (private if you like) or one of your tabs. Folders become
   categories, links you already have are not added twice, and only web links are kept. Undo: Settings > Backup & Restore >
-  Earlier Versions (a copy of Links is kept just before the import).
+  Go Back in Time (a copy of Links is kept just before the import).
   Tools has its own sections: Tools, Recent, Favourites, one per category, Organise and Settings. Tools > Settings > Layout
   shows them as a side menu on the left (the default; it can shrink to icons) or as tabs on top. Phones always get tabs.
   Tools > Organise: star favourites, drag tools to reorder them or move them to another section, reorder sections, hide tools.
@@ -141,11 +141,11 @@ and Tools (rename, reorder or hide them in Settings > Appearance > Bar).
   site still starts with the Starter photos, and Online Photos stays. Switch a design off to leave it out, press Preview to see it (nothing is saved until Save Background),
   Options changes its colours and speed. Hyperspeed and Aero Shards are for computers only. With Reduce Motion on only the designs that can
   stand still are used. The files keep the React Bits licence (MIT + Commons Clause), not the GPL: see THIRD-PARTY.md.
-- Settings is a page of its own (web/settings/, the gear in the bar). A menu on the left: Overview, then three groups: Web Setting (General;
-  Appearance: Look, Bar, Colors, Presets, Glass), Data Setting (Security, Telegram, Backup & Restore) and System Setting
-  (Health, Updates with the Changelog). A search box at the top of the menu jumps to any setting (press /). Overview › Start Here walks through the protection steps in order (Guided Setup), with Install on Your Phone and Keyboard Shortcuts below. Overview comes first: how things stand and what to look at next. Security, Telegram and Backup &
-  Restore are tabs, one part on screen at a time; every tab has a link (settings/#security/encryption). On a phone the menu is shown
-  first and each section opens with a back button.
+- Settings is a page of its own (web/settings/, the gear in the bar). A menu on the left in four groups: Your Site (General,
+  Appearance, Features), Keep Safe (Security, Backup & Restore), Messages (Telegram, Logs) and Upkeep (Updates, Health). A label
+  beside a name says how it stands. A search box at the top of the menu jumps to any setting (press /). Old addresses still open the
+  right part (settings/#security/encryption, settings/#backup/restore). On a phone the menu is shown first and each section opens
+  with a back button.
   General and Appearance preview live and are kept with Save Settings (a bar at the bottom appears while something is unsaved;
   Discard puts the saved look back). The other sections save each change straight away.
 - Settings > Appearance > Colors: one mode at a time (Dark or Light), in groups: Menu Bar (bar background, tabs and icons), Page
@@ -166,16 +166,19 @@ and Tools (rename, reorder or hide them in Settings > Appearance > Bar).
 
 BACKUP
 ------
-Settings > Backup & Restore (the Backup icon in the bar opens it too) has four tabs:
-- Back Up: when the last full backup was, the reminder interval, Send Backups to Telegram (how often, Send Backup Now), Cloud Backup (an encrypted copy sent to a WebDAV folder: Nextcloud, ownCloud, Synology, a Storage Box; address, user name, password, folder, how often, how many copies to keep, Test Connection, Back Up Now), the parts to include, and
-  Download Backup (one file for everything, locked with your passphrase when you have set one).
-- Restore: drop or choose a backup file (.json or .json.gz). Choose "Replace everything" or "Add or update these tabs only". What is
-  there now is kept as an earlier version first. Earlier Versions (click to open) lists every page's saved versions, with Restore.
-- Export: Links, Cards or Tasks as CSV or JSON, and Bookmarks for Other Browsers (the standard bookmark file).
-- Import (1.72.0): another app's export, read in the browser and shown first with ticks: a calendar (.ics) or Todoist (CSV) to
-  Tasks; Google Keep (Takeout .zip), Notion (Markdown .zip) or notes (.txt, .md, .html) to Info as a new tab; Raindrop (CSV),
-  Pocket or browser bookmarks (.html) to Links as a new tab; a spreadsheet of cards (CSV, its columns matched) to Cards. What is
-  already there is not added twice, and the page offers Undo.
+Settings > Backup & Restore (the Backup icon in the bar opens it too) is one page:
+- At the top: whether your site is backed up and how many days are left. Back Up Now downloads one file for everything (locked
+  with your passphrase when you have set one); Choose Pages picks what goes in.
+- Where Copies Go: your device (and how often to remind you), your Telegram chat (how often, Send Now), and the cloud: an
+  encrypted copy sent to a WebDAV folder (Nextcloud, ownCloud, Synology, a Storage Box) or an S3 bucket (Amazon S3, Cloudflare
+  R2, Backblaze B2, MinIO), with how often, how many copies to keep, Test Connection and Restore From Cloud.
+- Go Back in Time: every page's saved versions on one timeline, each with Restore. What is there now is kept first.
+- Bring In and Take Out: one place for any file. A backup (.json or .json.gz) opens the choices: replace everything, or add or
+  update some tabs only. An export from another app is read in the browser and shown first with ticks: a calendar (.ics) or
+  Todoist (CSV) to Tasks; Google Keep (Takeout .zip), Notion (Markdown .zip) or notes (.txt, .md, .html) to Info as a new tab;
+  Raindrop (CSV), Pocket or browser bookmarks (.html) to Links as a new tab; a spreadsheet of cards (CSV, its columns matched)
+  to Cards. What is already there is not added twice, and the page offers Undo. Beside it: Links, Cards or Tasks as CSV or JSON,
+  and Bookmark File (the standard file other browsers read).
 - Start Over: erases everything except your password and two-step login (it asks you to type ERASE and your password).
 Moving the site: copy the whole site folder (data included), or export a backup and import it on the new site.
 Keep backup files off the server.

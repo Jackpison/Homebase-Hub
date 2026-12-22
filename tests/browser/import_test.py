@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Links > Import Bookmarks in a real browser: the dialog, the preview numbers, the result, the data Links saved, that
-nothing from a hostile file runs or appears as markup, undo through Earlier Versions, the limits, and axe on the dialog.
+nothing from a hostile file runs or appears as markup, undo through Go Back in Time, the limits, and axe on the dialog.
     python3 tests/browser/import_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]
 Needs PHP 8.3+, Playwright and axe-core (npm ci). Fixtures are in tests/bookmarks/. Port 8850."""
 import os, re, sys, tempfile
@@ -87,7 +87,7 @@ try:
         check('I7 the default target is a new tab named "Imported" and the date', pg.is_checked('#impToNew') and pg.input_value('#impName').startswith('Imported '))
         pg.fill('#impName', 'From Chrome')
         done, er = go()
-        check('I8 the result says what happened', re.search(r'6 links added to From Chrome\. 0 were already there\. 1 was skipped\.', done) and 'Fetch Icons' in done and 'Earlier Versions' in done, (done, er))
+        check('I8 the result says what happened', re.search(r'6 links added to From Chrome\. 0 were already there\. 1 was skipped\.', done) and 'Fetch Icons' in done and 'Go Back in Time' in done, (done, er))
         d = links_data(s); t = tab_named(d, 'From Chrome')
         want = {'Bookmarks bar': [('Example News', 'https://news.example.com/')], 'Work': [('Mail', 'https://mail.example.com/'), ('Calendar', 'https://calendar.example.com/week')],
                 'Work / Projects': [('Team Repo', 'https://git.example.com/team/repo')], 'Other bookmarks': [('Recipes', 'https://recipes.example.org/'), ('Old FTP', 'ftp://files.example.org/pub/')]}
@@ -98,11 +98,11 @@ try:
         check('I11 the page shows the new tab', pg.evaluate("location.hash.slice(1)") == (t or {}).get('id') and 'Team Repo' in pg.evaluate("document.getElementById('grid').textContent"))
         close()
 
-        # undo: Backup & Restore > Earlier Versions holds the version kept just before
+        # undo: Backup & Restore > Go Back in Time holds the version kept just before
         ov = s.get('backup_overview'); vers = [v for v in ov.get('versions', []) if v['app'] == 'links']
         r = s.post('version_restore', {'app': 'links', 'id': vers[0]['id']}) if vers else {}
         d = links_data(s)
-        check('I12 Earlier Versions undoes the import (the version was kept right before it)', vers and r.get('ok') and tab_named(d, 'From Chrome') is None and tab_named(d, 'Daily'), (vers[:2], r))
+        check('I12 Go Back in Time undoes the import (the version was kept right before it)', vers and r.get('ok') and tab_named(d, 'From Chrome') is None and tab_named(d, 'Daily'), (vers[:2], r))
         pg.reload(wait_until='domcontentloaded'); wait_js(pg, "!!(window.HUB && HUB.isAdmin && HUB.isAdmin()) && !!document.querySelector('#importBmBtn') && document.querySelectorAll('[data-hub=item]').length > 0", 15000)
 
         # ----- Firefox export into the existing tab, made private -----
