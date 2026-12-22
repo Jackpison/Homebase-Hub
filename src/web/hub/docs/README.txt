@@ -39,8 +39,8 @@ and remember to copy that folder when you move the site.
 WHAT IT NEEDS
 -------------
 Web hosting with PHP 8.3 or newer (with the curl and zip extensions for updates from GitHub) and a file manager or FTP.
-The PHP version is chosen in your hosting panel (in cPanel: MultiPHP Manager). Settings > Overview tells you when the PHP your site
-runs on stops getting security fixes, and Settings > Health > Server Check shows its version. An update that needs a newer PHP than
+The PHP version is chosen in your hosting panel (in cPanel: MultiPHP Manager). Settings > Health shows the version your site
+runs on, and says when it stops getting security fixes. An update that needs a newer PHP than
 your server has is refused with a clear message, and nothing changes.
 
 KEEPING IT SAFE
@@ -89,7 +89,7 @@ afterwards. If it cannot answer, the saved version comes back by itself, and "Go
 Never touched: site-data (all your data), web/hub/media (pictures and logo), web/hub/core/config.php, and the Tools settings (made from yours).
 From 1.38.0 Settings > Updates can also fetch the update from GitHub: "Check Now" looks for a newer release, "Download and Check" downloads it, compares its size and SHA-256 with the list the project publishes, and runs the same checks as an uploaded zip. Nothing changes until you type your password. The daily check is off by default; while it is off the site never contacts GitHub unless you press Check Now.
 The very first time (when the site does not have this tab yet), upload and extract the zip with the File Manager, as below;
-after that the site can update itself. Settings > Health > Server Check (Files That Do Not Belong) compares the server with the version's file list
+after that the site can update itself. Settings > Health (Files on Your Server) compares the server with the version's file list
 (web/hub/core/manifest.json) and shows files that do not belong, which you can delete from there.
 By hand, if you ever need to: upload and extract the new zip over the site folder. Everything in site-data is left alone.
 Every update zip contains web/hub/docs/CHANGELOG.md with the full history, so you can see what each version changed.
@@ -215,7 +215,7 @@ Log in with a recovery code instead of the 6-digit code. No codes left? Follow "
 
 LINK ICONS DON'T LOAD?
 ----------------------
-Settings > Server check tests whether your hosting can reach other websites and write to the icon folders.
+Settings > Health shows whether your hosting can write to the icon folders; Check Again there tests whether it can reach other websites.
 If outgoing requests are blocked, Links saves the favicon web service's address instead, so icons still show.
 
 
@@ -239,7 +239,7 @@ SECURITY, IN SHORT
 HOW THE CODE FITS TOGETHER (for later changes)
 ----------------------------------------------
 web/hub/core/lib/boot.php        data folder, the one login, sessions, settings, time zone, login alerts (every api.php requires it)
-web/hub/core/api.php             the site API: login, settings, logo, backup, Telegram, Health and its server check
+web/hub/core/api.php             the site API: login, settings, logo, backup, Telegram, Health and its connection tests
 web/hub/core/lib/backup.php      what goes into and comes out of a backup file (and opens an encrypted one to test it)
 web/hub/core/lib/cloud.php       Cloud Backup: the encrypted copy sent to a WebDAV folder, with the address checks and the clean-up of old copies
 web/hub/core/lib/notify.php      Telegram: digest, Due Now, backup reminder, login alerts, backup files, and the two-way bot
@@ -293,5 +293,5 @@ RULES FOR CHANGING THE CODE
 5. Include files (lib.php, web/hub/core/lib/*.php, config.php) start with the guard line that answers 404 if one is opened directly.
 6. Do not leave an API action that nothing calls: it is attack surface.
 7. Every change to what a release contains needs its file list rewritten (web/hub/core/manifest.json): the release is built, not hand-zipped.
-8. Settings screens: a new long section should be a set of folded parts (details.ix-acc); the page turns them into tabs by itself.
+8. Settings screens: build a section from boxes of the one row (rowCard); a row can open its details under it.
 

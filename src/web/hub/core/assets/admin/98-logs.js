@@ -169,7 +169,7 @@
       p.innerHTML = tabHead(ICON.warn, 'PHP Errors', 'From your host\'s error_log files, newest last. The same error again and again shows once, with how many times. Clearing them is under Health.') +
         lgSum([{ n: h.logs.length, t: h.logs.length === 1 ? 'Log File' : 'Log Files', ic: ICON.file, c: '#64748b' }, { n: lines, t: lines === 1 ? 'Line' : 'Lines', ic: ICON.log, c: lines ? '#ef4444' : '#22c55e' }, { n: kinds, t: kinds === 1 ? 'Different Error' : 'Different Errors', ic: ICON.warn, c: kinds ? '#f59e0b' : '#22c55e' }]) +
         (h.logs.length ? h.logs.map(function (l) { return '<div class="ix-log"><div class="ix-logh"><span class="ix-ic" style="--tc:#ef4444" aria-hidden="true">' + svg(ICON.file) + '</span><b>' + esc(l.file) + '</b><small>' + l.lines.length + (l.lines.length === 1 ? ' line' : ' lines') + '</small></div><pre>' + esc(lgGroup(l.lines).join('\n')) + '</pre></div>'; }).join('') +
-            '<div class="ix-row"><button type="button" class="ix-btn" data-go="cleanup">' + svg(ICON.reset) + 'Clear Them in Health</button></div>'
+            '<div class="ix-row"><button type="button" class="ix-btn" data-go="health/errors">' + svg(ICON.reset) + 'Clear Them in Health</button></div>'
           : '<div class="ix-empty ix-lgok"><span class="ix-ic" style="--tc:#22c55e" aria-hidden="true">' + svg(ICON.check) + '</span><b>No Errors Logged</b><p>Nothing has gone wrong that your server wrote down.</p></div>');
       [].forEach.call(p.querySelectorAll('[data-go]'), function (b) { b.onclick = function () { go(b.dataset.go); }; });
     }, function () { p.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });

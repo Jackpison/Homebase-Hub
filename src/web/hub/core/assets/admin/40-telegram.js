@@ -88,12 +88,11 @@
         var o = p.querySelector('[data-xo=setup]'); if (o && o.getAttribute('aria-expanded') !== 'true') o.click();
         showCmd(true); p.querySelector('#nt-schb').scrollIntoView({ block: 'center', behavior: 'smooth' }); p.querySelector('#nt-schb').focus({ preventScroll: true });
       }; });
-      // click a command to copy it (the older copy command is the fallback where the browser has no clipboard here)
+      // click a command to copy it
       p.querySelectorAll('[data-cmd]').forEach(function (b) { b.onclick = function () {
         var t = b.dataset.cmd;
         var sv = b.querySelector('path'), ok = function () { b.classList.add('ok'); sv.setAttribute('d', ICON.check); toast('Copied ' + t); clearTimeout(b.__t); b.__t = setTimeout(function () { b.classList.remove('ok'); sv.setAttribute('d', ICON.copy); }, 1600); };
-        var fail = function () { if (K.legacyCopy(t)) ok(); else toast('Could not copy. Select the command and press Ctrl+C.', true); };
-        try { (navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(t) : Promise.reject()).then(ok, fail); } catch (x) { fail(); }
+        copyText(t, function (done) { if (done) ok(); else toast('Could not copy. Select the command and press Ctrl+C.', true); });
       }; });
       var call = function (action, body, btn, wait) {
         if (btn) btn.disabled = true;

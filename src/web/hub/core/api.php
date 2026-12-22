@@ -464,46 +464,11 @@ case 'presets':   // Tools' saved presets (1.60). GET: all of them; POST {op: ad
     [$code, $res] = pr_change(body(1));
     hub_json($code, $res);
 
-case 'diag':   // Settings > Server check
-    need_admin(false);
-    @set_time_limit(40);
-    $c = [];
-    $add = function ($name, $ok, $note) use (&$c) { $c[] = ['name' => $name, 'ok' => (bool)$ok, 'note' => $note]; };
-    $phpOk = version_compare(PHP_VERSION, HUB_MIN_PHP, '>='); $pn = hub_php_notice();
-    $add('PHP', $phpOk && !($pn && $pn['level'] === 'warn'), 'Version ' . PHP_VERSION . ($phpOk ? '.' : ' is older than the ' . HUB_MIN_PHP . ' this site needs; choose ' . HUB_MIN_PHP . ' or newer in your hosting PHP settings.') . ($pn ? ' ' . $pn['text'] : ''));
-    $hasCurl = function_exists('curl_init');
-    $add('cURL (reaching other sites)', $hasCurl, $hasCurl ? 'Available.' : 'Missing. Link icons and titles cannot be fetched. Enable the curl extension in your hosting PHP settings.');
-    $get = function ($url) use ($hasCurl) {
-        if (!$hasCurl) return [0, 'cURL missing'];
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 4, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 8,
-            CURLOPT_USERAGENT => 'Mozilla/5.0 (site check)']);
-        $b = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $err = curl_error($ch); curl_close($ch);
-        return [$code, $err !== '' ? $err : ($b === false ? 'no answer' : strlen((string)$b) . ' bytes')];
-    };
-    foreach (['https://www.google.com/s2/favicons?domain=example.com&sz=64' => 'Favicon service (Google)', 'https://icons.duckduckgo.com/ip3/example.com.ico' => 'Favicon service (DuckDuckGo)', 'https://example.com/' => 'A normal website', 'https://api.github.com/' => 'GitHub (for updates)'] as $u => $n) {
-        [$code, $note] = $get($u);
-        // a favicon service answers 404 (with a plain icon) for a site it has no icon for, such as example.com: it was reached
-        $fav = strpos($n, 'Favicon service') === 0;
-        $add('Reach: ' . $n, $fav ? ($code >= 200 && $code < 500) : ($code >= 200 && $code < 400), $code ? "Answered HTTP $code ($note)." : "No connection: $note. Your host may block outgoing requests; ask them to allow outbound HTTPS. Link icons then fall back to being loaded by the visitor's browser.");
-    }
-    $add('allow_url_fopen', true, ini_get('allow_url_fopen') ? 'On.' : 'Off (fine when cURL works).');
-    foreach (['Data folder' => hub_data_root(), 'Links icons' => HUB_MEDIA . '/links/icons', 'Start page icons' => HUB_MEDIA . '/home/icons', 'Start page photos' => HUB_MEDIA . '/home/photos',
-              'Start page uploads' => HUB_MEDIA . '/home/uploads', 'Logo folder' => HUB_MEDIA . '/brand'] as $n => $d) {
-        if (!is_dir($d)) @mkdir($d, 0755, true);
-        $t = $d . '/.write-test-' . bin2hex(random_bytes(3));
-        $ok = @file_put_contents($t, 'x') !== false; if ($ok) @unlink($t);
-        $add('Can write: ' . $n, $ok, $ok ? 'Yes.' : 'No. In your hosting file manager set the folder permissions to 755 (or 775) and make sure it belongs to your account: ' . $d);
-    }
-    $add('GD (image resizing)', extension_loaded('gd'), extension_loaded('gd') ? 'Available.' : 'Missing; start page photos are saved without shrinking.');
-    $ml = trim((string)ini_get('memory_limit')); $mlb = $ml === '-1' ? PHP_INT_MAX : (int)$ml * (['g' => 1 << 30, 'm' => 1 << 20, 'k' => 1 << 10][strtolower(substr($ml, -1))] ?? 1);
-    $add('PHP memory limit', $mlb >= (192 << 20), $ml === '-1' ? 'No limit.' : $ml . ($mlb >= (192 << 20) ? '. Plenty for shrinking big start page photos.' : '. Start page photos wider than about 4500 px are saved as they are instead of being shrunk. For all of them, choose 256M for memory_limit in your hosting PHP settings.'));
+case 'diag':   // Settings > Health, Check Again: can the server reach other websites? (1.90.0) A press only: opening Health asks nobody
+    need_post(); need_admin();
+    @set_time_limit(60);
     require_once __DIR__ . '/lib/health.php';
-    $pool = hub_jread(hub_dir('home') . '/photos.json'); $ph = hub_photo_sources_note(is_array($pool) ? $pool : null, time());
-    $add('Start page photo sources', $ph['ok'], $ph['text']);
-    $add('Passkeys', function_exists('openssl_verify') && function_exists('openssl_pkey_get_public'), function_exists('openssl_verify') ? 'PHP\'s OpenSSL can check passkeys. They also need your site to be opened over https (or localhost).' : 'Passkeys need the OpenSSL extension in PHP, which is not on this server. Ask your host to turn it on.');
-    $add('Upload limits', true, 'upload_max_filesize ' . ini_get('upload_max_filesize') . ', post_max_size ' . ini_get('post_max_size') . ' (a big backup import needs these to be larger than the file).');
-    hub_json(200, ['ok' => true, 'checks' => $c]);
+    hub_json(200, ['ok' => true] + health_reach_test());
 
 case 'backup_overview':
     need_admin(false);
@@ -776,12 +741,7 @@ case 'sv_save':   // {vault, prev, password}: the browser wrapped the key with t
     if ($why !== '') hub_json(500, ['ok' => false, 'error' => hub_cant_write(hub_dir('core'))]);
     hub_json(200, ['ok' => true]);
 
-/* ---- Health > Cleanup (1.79.0): what can be let go, and letting it go ---- */
-case 'cleanup':
-    need_admin(false);
-    require_once __DIR__ . '/lib/cleanup.php';
-    hub_json(200, ['ok' => true, 'keep' => CU_KEEP, 'items' => cu_scan()]);
-
+/* ---- Health > Clean Up (1.79.0): letting go of what the site has piled up (what there is comes with 'health') ---- */
 case 'cleanup_run':
     need_post(); need_admin();
     require_once __DIR__ . '/lib/cleanup.php';

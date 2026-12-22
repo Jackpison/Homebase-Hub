@@ -1,121 +1,159 @@
-  /* ---------- Health (Settings > Health): Overview, Server Check ---------- */
-  /* (1.77.1) the six boxes (the Domains one became PHP in 1.78.0): a coloured tile with an icon, a status dot, the number big, and a line under it */
-  var HC_ICON = { 'Last Login': [ICON.out, '#3b82f6'], 'Security': [ICON.shield || ICON.lock, '#22c55e'], 'Version': [ICON.upload, '#14b8a6'], 'Schedule': [ICON.clock, '#3b82f6'], 'Last Backup': [ICON.box, '#f97316'], 'PHP': [ICON.server, '#a855f7'], 'Disk Used': [ICON.grid, '#0ea5e9'], 'PHP Errors': [ICON.warn, '#f43f5e'] };
-  function hCard(label, val, sub, cls, go) {
-    var ic = HC_ICON[label] || [ICON.pulse, '#888'];
-    return '<' + (go ? 'button type="button" data-go="' + go + '"' : 'div') + ' class="ix-hc ' + (cls || '') + '"><span class="ix-hc-i" style="background:' + ic[1] + '">' + svg(ic[0]) + '</span>' +
-      '<span class="ix-hc-t"><small>' + label + '</small><b>' + val + '</b><span>' + sub + '</span></span><i class="ix-hc-d" aria-hidden="true"></i></' + (go ? 'button' : 'div') + '>';
+  /* ---------- Health (Settings > Health), one page since 1.90.0: one answer at the top, To Fix (only when something is wrong), Your Site,
+     Space with Clean Up, and Your Server. Overview, Server Check and Cleanup were three tabs; #check, #cleanup and #files still open their part.
+     What is to fix comes from the server (health_needs), so the menu's label and this page always say the same. ---------- */
+  var CLEAN = [
+    ['versions', 'Earlier Versions', function (k) { return 'The undo history of Links, Info, Cards, Tasks and Home. The newest ' + k + ' of each page stay.'; }, 'old undo history', 'pages'],
+    ['photos', 'Unused Start Page Photos', function () { return 'Downloaded photos that nothing uses any more. Your own uploads are never touched.'; }, 'photos nothing uses', 'pictures'],
+    ['sessions', 'Old Logins', function () { return 'Browsers whose login ran out long ago. Anyone logged in now stays logged in.'; }, 'ended logins', 'core'],
+    ['logs', 'Error Logs', function () { return 'The error_log files your host wrote in the site folder. Emptied, not deleted.'; }, 'error logs', 'code']];
+  var SPACE = [['files', 'Files', '#0ea5e9'], ['pictures', 'Pictures', '#a855f7'], ['pages', 'Pages and Versions', '#22c55e'], ['core', 'Settings and Logins', '#64748b'], ['code', 'The Site Itself', '#f97316']];
+  /* one fact about the site: its row says how it is, and the whole row (or its arrow) opens the details under it */
+  function factRow(key, o) {
+    return rowCard({ id: 'ix-hr-' + key, cls: 'ix-hfact', k: o.k, ic: o.ic, title: o.title, desc: o.desc,
+      act: (o.btn || '') + (o.val ? '<span class="ix-hval ' + (o.cls || '') + '">' + o.val + '</span>' : '') +
+        '<button type="button" class="ix-hx" data-hx="' + key + '" aria-expanded="false" aria-label="Details: ' + o.title.replace(/<[^>]+>/g, '') + '">' + svg('M6 9l6 6 6-6') + '</button>', body: o.body, hide: true });
   }
-  /* Settings > Health: Overview, Server Check */
-  function health(sub) { go(sub || 'health'); }
+  function bindFacts(p, open) {
+    p.querySelectorAll('[data-hx]').forEach(function (bt) {
+      var row = bt.closest('.ix-rc'), x = row.querySelector('.ix-rc-x');
+      var set = function (on) { x.hidden = !on; bt.setAttribute('aria-expanded', String(on)); open[bt.dataset.hx] = on; };
+      set(!!open[bt.dataset.hx]);
+      row.onclick = function (e) { if (e.target.closest('[data-hx]') || !e.target.closest('.ix-rc-x,button,a,input,label')) set(x.hidden); };
+      row.onkeydown = function (e) { if (e.key !== 'Escape' || x.hidden) return; e.preventDefault(); e.stopPropagation(); set(false); bt.focus(); };
+    });
+  }
+  function hRow(name, val, note, bar) { return '<div class="ix-hrow"><span>' + name + '</span>' + (bar === undefined ? '<span></span>' : '<span class="ix-hbar"><i style="width:' + bar + '%"></i></span>') + '<b>' + val + '</b><small>' + (note || '') + '</small></div>'; }
   function pHealth(p) {
-    p.innerHTML = '<div class="ix-row"><span class="ix-spin" aria-hidden="true"><i></i><i></i><i></i></span><span>Checking…</span></div>';
-    api('health').then(function (h) {
-      if (!h.ok) { p.innerHTML = '<p class="ix-err">' + esc(h.error || 'Could not load.') + '</p>'; return; }
-      var cronAgo = h.cron ? (Date.now() / 1000 - h.cron) : null, cronOk = cronAgo !== null && cronAgo < 1800;
-      var errLines = h.logs.reduce(function (n, l) { return n + l.lines.length; }, 0);
-      var maxB = Math.max.apply(null, h.sizes.map(function (x) { return x.bytes; }).concat([1]));
-      var up = h.update || {};
-      var slowRows = ((h.speed || {}).rows || []).filter(function (x) { return x.ms > 150 || x.bytes > 1500000; });
-      var openLogs = h.logs.filter(function (l) { return l.public === true; });
-      /* (1.80.8) "Needs a Look": each warning says what the button will do; nothing changes until it is pressed (Clear Logs asks for a hold) */
-      var clearable = h.logs.filter(function (l) { return l.clear && l.size; });
-      var fixes = [];
-      if (errLines || openLogs.length) fixes.push(['warn', errLines + ' PHP error line' + (errLines === 1 ? '' : 's') + (openLogs.length ? ', and a log can be read by anyone' : ''), clearable.length ? 'Clears ' + clearable.length + ' error log file' + (clearable.length > 1 ? 's' : '') + ' (hold the button).' : 'Open the lists below to read them.', clearable.length ? '<button type="button" data-hold class="ix-btn pri" data-fixlogs="1">Clear Logs</button>' : '']);
-      if (h.backup.every && (Date.now() / 1000 - (h.backup.from || 0)) / 86400 >= h.backup.every) fixes.push(['warn', h.backup.last ? 'A backup is due' : 'No backup yet', 'Opens Backup & Restore so you can download one.', '<button type="button" class="ix-btn pri" data-go="backup">Back Up Now</button>']);
-      if (h.cron && !cronOk) fixes.push(['warn', 'The schedule stopped', 'Opens Telegram, where the cron job is set up. Nothing changes yet.', '<button type="button" class="ix-btn pri" data-go="telegram">Open Telegram</button>']);
-      if (h.leftovers.length) fixes.push(['warn', h.leftovers.length + ' leftover' + (h.leftovers.length > 1 ? 's' : '') + ' from an earlier update', 'Opens Cleanup, which lists what can go.', '<button type="button" class="ix-btn pri" data-go="cleanup">Open Cleanup</button>']);
-      /* (1.86.3) three parts like Security: Needs a Look (one box of rows), At a Glance (the six tiles) and Details (one box of the five lists) */
-      var fixHtml = '<div class="ix-sect">Needs a Look<span class="ix-secp ix-pill ' + (fixes.length ? 'warn">' + fixes.length + ' to Do' : 'good">All Fine') + '</span></div><div class="ix-autob ix-secb">' +
-        (fixes.length ? fixes.map(function (x) { return rowCard({ cls: 'ix-hfix warn', ic: ICON.warn, title: esc(x[1]), desc: esc(x[2]), act: x[3] }); }).join('')
-          : rowCard({ cls: 'ix-hfix good', ic: ICON.check, title: 'Nothing Needs a Look', desc: 'Backups, schedule, errors and updates are all fine.' })) + '</div>' +
-        '<div class="ix-sect">At a Glance</div>';
-      var accI = function (ic, c) { return '<span class="ix-rc-i ix-acci" style="--sc:' + c + '" aria-hidden="true">' + svg(ic) + '</span>'; };
-      p.innerHTML = fixHtml + '<div class="ix-hcards six">' +
-          hCard('Version', esc(h.version), up.newer ? '<a href="' + esc(up.link || '#') + '" target="_blank" rel="noopener">' + esc(up.version) + ' is available</a>' : (h.leftovers.length ? h.leftovers.length + ' update problem' + (h.leftovers.length > 1 ? 's' : '') : 'Files match'), up.newer || h.leftovers.length ? 'warn' : 'good') +
-          hCard('Schedule', cronOk ? 'Running' : h.cron ? 'Stopped' : 'Not Set Up', h.cron ? 'Last run ' + esc(ago(h.cron)) : 'Add the cron job (Settings › Telegram)', cronOk ? 'good' : 'warn', 'telegram') +
-          hCard('Last Backup', h.backup.last ? esc(ago(h.backup.last)) : 'Never', (h.backup.encrypted ? '🔒 Encrypted' : 'Not Encrypted') + (h.backup.tgEvery ? ', Telegram on' : ''), !h.backup.last || (h.backup.every && (Date.now() / 1000 - h.backup.last) / 86400 >= h.backup.every) ? 'warn' : 'good', 'backup') +
-          hCard('PHP', esc(h.php), esc(h.server), '', 'check') +
-          hCard('Disk Used', esc(size(h.total)), 'Your pages, pictures, icons and backups', '') +   /* (1.65.2) no "free on the server": on shared hosting that is the whole disk, not what you may use */
-          hCard('PHP Errors', errLines ? errLines + ' lines' : 'None', openLogs.length ? 'A log is publicly readable' : h.logs.length ? h.logs.length + ' log file' + (h.logs.length > 1 ? 's' : '') : 'No error_log files', errLines || openLogs.length ? 'warn' : 'good') +
-        '</div><div class="ix-sect">Details</div><div class="ix-autob ix-secb ix-accbox">' +
-        '<details class="ix-acc"' + (h.leftovers.length || up.newer ? ' open' : '') + '><summary>' + accI(ICON.upload, '#14b8a6') + '<span>Updates</span><small>Version ' + esc(h.version) + (up.newer ? ', ' + esc(up.version) + ' available' : '') + '</small></summary><div class="ix-accb">' +
-          (h.leftovers.length ? '<p><b>Left from an earlier update:</b></p><ul class="ix-ul">' + h.leftovers.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<div class="ix-status"><span class="ix-ok">✓</span><span>Every page uses this version, and nothing old is left behind.</span></div>') +
-          (up.newer ? '<div class="ix-status"><span>!</span><span><b>Version ' + esc(up.version) + ' is available.</b> ' + esc(up.notes || '') + (up.link ? ' <a href="' + esc(up.link) + '" target="_blank" rel="noopener">Get It</a>' : '') + '</span></div>' : '') +
-          '<p>Updates come as zip files. If you publish your copy somewhere, an update address (a JSON file with <code>{"version": "1.18.0", "notes": "…", "url": "…"}</code>) lets this page tell you when a newer version is out.</p>' +
-          '<form class="ix-row" id="ix-upf"><input type="text" id="ix-upurl" placeholder="https://…/version.json (optional)" value="' + esc(up.url || '') + '" style="flex:1;min-width:220px"><button class="ix-btn">Save and Check</button></form>' +
-          (up.err ? '<p class="ix-err">' + esc(up.err) + '</p>' : up.at ? '<p class="ix-note">Checked ' + esc(ago(up.at)) + '.</p>' : '') + '</div></details>' +
-        '<details class="ix-acc"><summary>' + accI(ICON.grid, '#0ea5e9') + '<span>Disk Use</span><small>' + esc(size(h.total)) + ' in total</small></summary><div class="ix-accb">' +
-          h.sizes.map(function (x) { return '<div class="ix-hrow"><span>' + esc(x.name) + '</span><span class="ix-hbar"><i style="width:' + Math.max(1, x.bytes / maxB * 100) + '%"></i></span><b>' + esc(size(x.bytes)) + '</b><small>' + x.files + ' files</small></div>'; }).join('') + '</div></details>' +
-        '<details class="ix-acc"' + (slowRows.length ? ' open' : '') + '><summary>' + accI(ICON.pulse, '#22c55e') + '<span>Speed</span><small>' + (slowRows.length ? slowRows.length + ' slow to read' : 'Saved Data Reads Quickly') + '</small></summary><div class="ix-accb">' +
-          (h.speed.rows || []).map(function (x) { return '<div class="ix-hrow"><span>' + esc(x.name) + '</span><span></span><b>' + (x.bytes ? x.ms + ' ms' : '—') + '</b><small>' + (x.bytes ? esc(size(x.bytes)) : 'no data yet') + '</small></div>'; }).join('') +
-          '<div class="ix-hrow"><span>This check took</span><span></span><b>' + h.speed.request_ms + ' ms</b><small>on the server</small></div>' +
-          '<div class="ix-hrow"><span>PHP Code Cache (OPcache)</span><span></span><b>' + (h.speed.opcache ? 'On' : 'Off') + '</b><small>' + (h.speed.opcache ? 'pages start faster' : 'ask your host to turn it on: it makes every page start faster') + '</small></div>' +
-          '<p class="ix-note">Slow page? Fast data here means the wait is your connection or host.</p></div></details>' +
-        '<details class="ix-acc"><summary>' + accI(ICON.box, '#f97316') + '<span>Backups</span><small>Last full backup ' + (h.backup.last ? esc(when(h.backup.last)) : 'never') + '</small></summary><div class="ix-accb">' +
-          '<div class="ix-hrow"><span>Last Full Backup</span><span></span><b>' + (h.backup.last ? esc(when(h.backup.last)) : 'Never') + '</b><small>' + (h.backup.every ? 'reminder every ' + h.backup.every + ' days' : 'no reminder') + '</small></div>' +
-          '<div class="ix-hrow"><span>Telegram Backups</span><span></span><b>' + (h.backup.telegram ? esc(when(h.backup.telegram)) : 'None Sent') + '</b><small>' + (h.backup.tgEvery ? 'every ' + h.backup.tgEvery + ' days' : 'off') + '</small></div>' +
-          '<div class="ix-hrow"><span>Encryption</span><span></span><b>' + (h.backup.encrypted ? '🔒 On' : 'Off') + '</b><small>Backup › Encryption</small></div>' +
-          Object.keys(h.versions).map(function (k) { var v = h.versions[k]; return '<div class="ix-hrow"><span>Earlier versions: ' + (NAMES[k] || k) + '</span><span></span><b>' + v.count + '</b><small>' + esc(size(v.bytes)) + '</small></div>'; }).join('') +
-          '<div class="ix-row" style="margin-top:10px"><button type="button" class="ix-btn" id="ix-vbk">Test a Restore</button><span class="ix-note" style="margin:0">Makes a backup, opens it again and checks it, without changing anything.</span></div><div id="ix-vres"></div></div></details>' +
-        '<details class="ix-acc"' + (errLines || openLogs.length ? ' open' : '') + '><summary>' + accI(ICON.warn, '#f43f5e') + '<span>PHP Errors</span><small>' + (openLogs.length ? 'A log is publicly readable' : errLines ? 'From your host\'s error_log files, newest last' : 'No Errors Logged') + '</small></summary><div class="ix-accb">' +
-          (h.logs.length ? h.logs.map(function (l) {
-            return (l.public === true ? '<div class="ix-status"><span>!</span><span><b>' + esc(l.file) + ' can be opened by anyone on the internet.</b> Error logs can show file paths. Add this to the <code>.htaccess</code> in your site\'s main folder: <code>&lt;FilesMatch "^error_log(\\.[0-9]+)?$"&gt; Require all denied &lt;/FilesMatch&gt;</code></span></div>' : '') + '<div class="ix-log"><div class="ix-row" style="justify-content:space-between"><b>' + esc(l.file) + '</b><span class="ix-note" style="margin:0">' + esc(size(l.size)) + ', changed ' + esc(ago(l.at)) + '</span>' +
-              (l.clear && l.size ? '<button type="button" data-hold class="ix-btn" data-clr="' + esc(l.file) + '">Clear</button>' : '') + '</div><pre>' + (l.lines.length ? esc(l.lines.slice(-40).join('\n')) : '(empty)') + '</pre></div>'; }).join('')
-            : '<p>No error_log files were found. That is good news.</p>') + '</div></details></div>' +
-        '<p class="ix-note">PHP version, limits and extensions, and whether your hosting can reach other websites: <button type="button" class="ix-linkbtn" style="padding:0" data-go="check">Server Check</button>.</p>';
-      if (window.HUB && HUB.countUp) HUB.countUp([].filter.call(p.querySelectorAll('.ix-hcards .ix-hc b'), function (b) { return /^(Disk Used|PHP Errors)$/.test(b.parentNode.querySelector('small').textContent); }));   // (1.65.0) these numbers roll up; the version never does
-      var fl = p.querySelector('[data-fixlogs]'); if (fl) fl.onclick = function () {
-        fl.disabled = true;
-        clearable.reduce(function (pr, l) { return pr.then(function () { return api('health_log_clear', { file: l.file }); }); }, Promise.resolve()).then(function () { toast('Error logs cleared.'); pHealth(p); }, function () { fl.disabled = false; toast("Can't reach the server.", true); });
+    var open = {}, jump = { check: 'server', cleanup: 'clean' }[TABSEL.health] || TABSEL.health || ''; TABSEL.health = null;
+    if (jump) open[jump] = true;
+    p.innerHTML = spinRow('Checking your site…');
+    var load = function () {
+      return Promise.all([api('files_scan').catch(function () { return { ok: false, error: 'Can\'t reach the server.' }; }), api('health')]).then(function (r) {
+        if (!p.isConnected) return;
+        if (!r[1].ok) { p.innerHTML = '<p class="ix-err">' + esc(r[1].error || 'Could not load.') + '</p>'; return; }
+        draw(r[1], r[0]);
+      }).catch(function () { p.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
+    };
+    /* the connection tests ask other websites, so they run only from here */
+    var again = function () {
+      var b = p.querySelector('#ix-hagain'); if (b) { b.disabled = true; b.textContent = 'Checking…'; }
+      return api('diag', {}).then(function (j) { if (!j || !j.ok) toast((j && j.error) || 'The connections could not be tested.', true); }, function () { toast("Can't reach the server.", true); }).then(load);
+    };
+    var draw = function (h, f) {
+      var now = Date.now() / 1000, bk = h.backup, up = h.update || {}, checks = h.checks, bad = checks.filter(function (c) { return !c.ok; }), known = f.ok && !f.noList, extra = known ? f.extra.filter(function (e) { return e.tag !== 'Error log'; }) : [], elogs = known ? f.extra.length - extra.length : 0, odd = known ? extra.length + f.changed.length + f.missing.length : 0;
+      var needs = h.needs.filter(function (k) { return k !== 'files'; }); if (odd) needs.push('files');   // the files were compared just now: that answer counts
+      if (OV) { OV.needs = needs; decorateNav(); }
+      var errLines = h.logs.reduce(function (n, l) { return n + l.lines.length; }, 0), openLogs = h.logs.filter(function (l) { return l.public === true; }), clearable = h.logs.filter(function (l) { return l.clear && l.size; });
+      var logBody = h.logs.map(function (l) {
+        return (l.public === true ? '<div class="ix-status"><span>!</span><span><b>' + esc(l.file) + ' can be opened by anyone on the internet.</b> Error logs can show file paths. Add this to the <code>.htaccess</code> in your site\'s main folder: <code>&lt;FilesMatch "^error_log(\\.[0-9]+)?$"&gt; Require all denied &lt;/FilesMatch&gt;</code></span></div>' : '') +
+          '<div class="ix-log"><div class="ix-row" style="justify-content:space-between"><b>' + esc(l.file) + '</b><span class="ix-mu">' + size(l.size) + ', ' + esc(when(l.at)) + '</span>' + (l.clear && l.size ? '<button type="button" data-hold class="ix-btn" data-clr="' + esc(l.file) + '">Hold to Clear</button>' : '') + '</div><pre>' + (l.lines.length ? esc(l.lines.slice(-40).join('\n')) : '(empty)') + '</pre></div>'; }).join('');
+      /* ---- To Fix: one row for each thing, with the button that helps; what only the host can do comes with a message to send them ---- */
+      var hostBtn = function (ask) { return '<button type="button" class="ix-btn" data-host="' + esc('Hello,\n\nCould you please ' + ask + '?\n\nMy site: ' + (h.site || location.origin) + '\n\nThank you.') + '">Copy Message for Host</button>'; };
+      var fix = function (key, ic, title, desc, act, body) { return rowCard({ id: 'ix-hf-' + key.replace(':', '-'), cls: 'ix-hfix warn', ic: ic, title: title, desc: desc, act: act, body: body, hide: true }); };
+      var FIX = {
+        https: function (k) { return fix(k, ICON.lock, 'Your Site Is Not on HTTPS', 'What you type and see can be read on the way.', '<button type="button" class="ix-btn pri" data-xo="https" data-xc="Close">Show Me How</button>',
+          '<ol class="ix-hsteps"><li>In your hosting panel, find <b>SSL</b> or <b>Let\'s Encrypt</b> and turn it on for your site. It is free with most hosts. In cPanel it is called <b>SSL/TLS Status</b>.</li><li>Open your site with <b>https://</b> in front and log in there.</li><li>Come back here and press <b>Check Again</b>.</li></ol>' +
+          '<div class="ix-row">' + hostBtn('turn on HTTPS (a free SSL certificate) for my site and send visitors from http to https') + '</div><p class="ix-note">Only at home, on your own network? Then this matters less, but passkeys and installing on a phone need HTTPS.</p>'); },
+        schedule: function (k) { return fix(k, ICON.clock, h.cron ? 'The Schedule Stopped ' + esc(titleAgo(now - h.cron)) : 'The Schedule Is Not Set Up', 'Reminders and automatic backups wait for it.', '<button type="button" class="ix-btn pri" data-go="telegram/setup">Open Telegram</button>'); },
+        errors: function (k) {
+          var at = Math.max.apply(null, h.logs.map(function (l) { return l.lines.length || l.public === true ? l.at : 0; }));
+          return fix(k, ICON.warn, errLines ? plural(errLines, 'PHP Error Line') : 'An Error Log Is Public', (openLogs.length ? 'Anyone on the internet can open ' + plural(openLogs.length, 'log') + '. ' : '') + 'The newest is from ' + esc(ago(at)) + '.',
+            '<button type="button" class="ix-btn" data-xo="errors" data-xc="Close">Read Them</button>' + (clearable.length ? '<button type="button" data-hold class="ix-btn" data-fixlogs>Hold to Clear</button>' : ''), logBody); },
+        backup: function (k) { return fix(k, ICON.box, bk.last ? 'A Backup Is Due' : 'No Backup Yet', bk.last ? 'Your last full one was ' + esc(ago(bk.last)) + '.' : 'Download one, so you can always go back.', '<button type="button" class="ix-btn pri" data-go="backup">Back Up Now</button>'); },
+        files: function (k) { return fix(k, ICON.file, plural(odd, 'File Does Not Match', 'Files Do Not Match'), [extra.length ? extra.length + ' extra' : '', f.changed.length ? f.changed.length + ' changed by hand' : '', f.missing.length ? f.missing.length + ' missing' : ''].filter(Boolean).join(', ') + ', compared with version ' + esc(f.version) + '.',
+          '<button type="button" class="ix-btn pri" data-xo="files" data-xc="Close">Review</button>', '<div class="ix-fls"></div>'); },
+        leftovers: function (k) { return fix(k, ICON.upload, plural(h.leftovers.length, 'Leftover') + ' From an Earlier Update', 'Old parts the update could not remove or replace.', '<button type="button" class="ix-btn pri" data-xo="left" data-xc="Close">Show Them</button>',
+          '<ul class="ix-ul">' + h.leftovers.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'); }
       };
-      p.querySelectorAll('[data-clr]').forEach(function (b) { b.onclick = function () {
-        api('health_log_clear', { file: b.dataset.clr }).then(function (j) { if (j.ok) { toast('Log cleared.'); pHealth(p); } else toast(j.error); });
-      }; });
+      var fixes = needs.map(function (k) {
+        if (Object.prototype.hasOwnProperty.call(FIX, k)) return FIX[k](k);
+        var c = bad.filter(function (x) { return 'check:' + x.id === k; })[0]; return c ? fix(k, /^reach/.test(c.id) ? ICON.globe : /^write/.test(c.id) ? ICON.file : ICON.server, esc(c.bad || c.name), esc(c.note), c.host ? hostBtn(c.host) : '') : '';
+      }).filter(Boolean), n = fixes.length, has = function (k) { return needs.indexOf(k) >= 0; };
+      /* ---- the answer ---- */
+      var total = checks.length + 5 + (h.uses ? 1 : 0), pct = Math.round(100 * Math.max(0, total - n) / total);
+      var hero = '<div class="ix-bksafe' + (n ? ' due' : '') + '" id="ix-hsafe"><span class="ix-bkring" style="--p:' + pct + '%"><i>' + (n ? '<b>' + n + '</b><small>to fix</small>' : svg(ICON.check)) + '</i></span>' +
+        '<div class="ix-bksafe-t"><b>' + (n ? plural(n, 'Thing') + ' to Fix' : 'Everything Is Fine') + '</b><span>' + (n ? 'Your site works. ' + (n === 1 ? 'This is' : 'These are') + ' worth a minute.' : 'Backups, errors, HTTPS, your files and your server.') + ' ' + total + ' checks' + (n ? '' : ', all passed') + '.</span></div>' +
+        '<div class="ix-bksafe-a"><button type="button" class="ix-btn" id="ix-hagain">Check Again</button></div></div>';
+      /* ---- Your Site ---- */
+      var rows = (h.speed || {}).rows || [], slow = rows.filter(function (x) { return x.ms > 150 || x.bytes > 1500000; }), ms = rows.reduce(function (a, x) { return a + x.ms; }, 0);
+      var site = factRow('version', { k: '#14b8a6', ic: ICON.upload, title: 'Version', desc: has('leftovers') ? 'An earlier update left something behind.' : 'Every page uses it, and nothing old is left behind.', val: up.newer ? esc(up.version) + ' Is Out' : esc(h.version), cls: up.newer ? 'warn' : '',
+          body: (up.newer ? '<div class="ix-status"><span>!</span><span><b>Version ' + esc(up.version) + ' is available.</b> ' + esc(up.notes || '') + (up.link ? ' <a href="' + esc(up.link) + '" target="_blank" rel="noopener">Get It</a>' : '') + '</span></div>' : '') +
+            '<p>New versions are in <button type="button" class="ix-linkbtn" style="padding:0" data-go="updates">Updates</button>. If you publish your own copy, give the address of a JSON file with <code>{"version": "1.18.0", "notes": "…", "url": "…"}</code> and this page tells you when a newer one is out.</p>' +
+            '<form class="ix-row" id="ix-upf"><input type="text" id="ix-upurl" placeholder="https://…/version.json (optional)" aria-label="Update address (optional)" value="' + esc(up.url || '') + '" style="flex:1;min-width:200px"><button class="ix-btn">Save and Check</button></form>' +
+            (up.err ? '<p class="ix-err">' + esc(up.err) + '</p>' : up.at ? '<p class="ix-note">Checked ' + esc(ago(up.at)) + '.</p>' : '') }) +
+        factRow('backups', { k: '#f97316', ic: ICON.box, title: 'Backups', desc: (bk.encrypted ? 'Locked with your passphrase. ' : 'Not locked. ') + (bk.tgEvery ? 'Telegram sends one every ' + (bk.tgEvery === 1 ? 'day' : bk.tgEvery + ' days') + '.' : bk.every ? 'You are reminded every ' + plural(bk.every, 'day') + '.' : 'No reminder is on.'),
+          val: bk.last ? esc(titleAgo(now - bk.last)) : 'Never', cls: has('backup') ? 'warn' : bk.last ? 'good' : '',
+          body: hRow('Last Full Backup', bk.last ? esc(when(bk.last)) : 'Never', bk.every ? 'reminder every ' + plural(bk.every, 'day') : 'no reminder') + hRow('Telegram Backups', bk.telegram ? esc(when(bk.telegram)) : 'None Sent', bk.tgEvery ? 'every ' + plural(bk.tgEvery, 'day') : 'off') +
+            (Object.keys(h.versions).filter(function (k) { return h.versions[k].count; }).map(function (k) { var v = h.versions[k]; return hRow('Earlier Versions: ' + (NAMES[k] || k), v.count, esc(size(v.bytes))); }).join('') || hRow('Earlier Versions', 'None', 'made as you edit')) +
+            '<div class="ix-row" style="margin-top:12px"><button type="button" class="ix-btn" id="ix-vbk">Test a Restore</button><span class="ix-note" style="margin:0">Makes a backup, opens it again and checks it, without changing anything.</span></div><div id="ix-vres"></div>' }) +
+        (has('schedule') ? '' : factRow('schedule', { k: '#3b82f6', ic: ICON.clock, title: 'Schedule', desc: h.uses ? 'Last ran ' + esc(ago(h.cron)) + '. Sends reminders and backups.' : 'Nothing needs it. Telegram reminders and Cloud Backup do.', val: h.uses ? 'Running' : 'Not Needed', cls: h.uses ? 'good' : '',
+          body: hRow('Last Run', h.cron ? esc(when(h.cron)) : 'Never') + hRow('Telegram Messages', h.bot.ready && h.bot.on ? 'On' : 'Off', h.reminders ? 'last looked ' + esc(ago(h.reminders)) : '') + '<div class="ix-row" style="margin-top:12px"><button type="button" class="ix-btn" data-go="telegram/setup">Open Telegram</button></div>' })) +
+        factRow('speed', { k: '#22c55e', ic: ICON.pulse, title: 'Speed', desc: slow.length ? slow.map(function (x) { return esc(x.name); }).join(', ') + (slow.length === 1 ? ' is' : ' are') + ' slow to read.' : 'Your saved data reads quickly.', val: ms < 1 ? 'Under 1 ms' : Math.round(ms) + ' ms', cls: slow.length ? 'warn' : 'good',
+          body: rows.map(function (x) { return hRow(esc(x.name), x.bytes ? x.ms + ' ms' : '—', x.bytes ? esc(size(x.bytes)) : 'no data yet'); }).join('') + hRow('This Check Took', h.speed.request_ms + ' ms', 'on the server') +
+            hRow('PHP Code Cache (OPcache)', h.speed.opcache ? 'On' : 'Off', h.speed.opcache ? 'pages start faster' : 'ask your host to turn it on') + '<p class="ix-note">Slow page? Fast data here means the wait is your connection or host.</p>' }) +
+        (has('errors') ? '' : factRow('errors', { k: '#f43f5e', ic: ICON.warn, title: 'PHP Errors', desc: 'Nothing in your host\'s error logs.', val: 'None', cls: 'good', body: logBody || '<p>No error_log files were found. That is good news.</p>' }));
+      /* ---- Space: what fills the site in one bar, and what can go ---- */
+      var items = h.clean.items, can = 0, cans = [], take = {};
+      CLEAN.forEach(function (c) { var i = items[c[0]]; can += i.bytes; take[c[4]] = (take[c[4]] || 0) + i.bytes; if (i.count) cans.push(c); });
+      var parts = SPACE.map(function (g) { return [g[1], g[2], Math.max(0, h.sizes.reduce(function (a, x) { return a + (x.group === g[0] ? x.bytes : 0); }, 0) - (take[g[0]] || 0))]; }).filter(function (x) { return x[2] > 0; });
+      var maxB = Math.max.apply(null, h.sizes.map(function (x) { return x.bytes; }).concat([1])), all = Math.max(1, parts.reduce(function (a, x) { return a + x[2]; }, can));
+      var cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+      var space = '<div class="ix-hsp"><div class="ix-hsp-t"><b>' + esc(size(h.total)) + '</b><span>used by your site</span>' + (can ? '<em>' + esc(size(can)) + ' can go</em>' : '') + '</div>' +
+          '<div class="ix-hsp-b" role="img" aria-label="' + esc(parts.map(function (x) { return x[0] + ' ' + size(x[2]); }).join(', ')) + '">' + parts.map(function (x) { return '<i style="background:' + x[1] + ';flex-grow:' + (x[2] / all * 100).toFixed(2) + '"></i>'; }).join('') + (can ? '<i class="go" style="flex-grow:' + (can / all * 100).toFixed(2) + '"></i>' : '') + '</div>' +
+          '<div class="ix-hsp-l">' + parts.map(function (x) { return '<span><i style="background:' + x[1] + '"></i>' + x[0] + ' <b>' + esc(size(x[2])) + '</b></span>'; }).join('') + (can ? '<span><i class="go"></i>Can Go <b>' + esc(size(can)) + '</b></span>' : '') + '</div></div>' +
+        factRow('clean', { k: cans.length ? '#f59e0b' : '#22c55e', ic: cans.length ? ICON.layers : ICON.check, title: cans.length ? 'Clean Up ' + esc(size(can)) : 'Nothing to Clean Up',
+          desc: cans.length ? esc(cap(cans.map(function (c) { return c[3]; }).join(', '))) + '. Nothing you made.' : 'The site is tidy.', btn: cans.length ? '<button type="button" class="ix-btn" data-hold id="ix-clall">Hold to Clean</button>' : '',
+          body: CLEAN.map(function (c) { var i = items[c[0]]; return '<div class="ix-hcl" id="ix-cl-' + c[0] + '"><span><b>' + c[1] + '</b><small>' + c[2](h.clean.keep) + '</small></span><em>' + (i.count ? esc(size(i.bytes)) + '<small>' + plural(i.count, 'file') + '</small>' : 'Nothing') + '</em>' +
+            (i.count ? '<button type="button" class="ix-btn" data-hold data-cl="' + c[0] + '">' + (c[0] === 'logs' ? 'Hold to Empty' : 'Hold to Clean') + '</button>' : '') + '</div>'; }).join('') }) +
+        factRow('space', { k: '#0ea5e9', ic: ICON.grid, title: 'What Takes the Space', desc: 'Every part of your site, with its size.', val: plural(h.sizes.reduce(function (a, x) { return a + x.files; }, 0), 'File'),
+          body: h.sizes.filter(function (x) { return x.bytes; }).sort(function (a, b) { return b.bytes - a.bytes; }).map(function (x) { return hRow(esc(x.name), esc(size(x.bytes)), plural(x.files, 'file'), Math.max(1, x.bytes / maxB * 100)); }).join('') +
+            (h.sizes.some(function (x) { return !x.bytes; }) ? '<p class="ix-note">Empty: ' + h.sizes.filter(function (x) { return !x.bytes; }).map(function (x) { return esc(x.name); }).join(', ') + '.</p>' : '') });
+      /* ---- Your Server ---- */
+      var pn = h.phpNotice, ext = Object.keys(h.ext), noExt = ext.filter(function (e) { return !h.ext[e]; }), okN = checks.length - bad.length;
+      var server = factRow('server', { k: '#22c55e', ic: ICON.check, title: bad.length ? okN + ' of ' + checks.length + ' Checks Passed' : checks.length + ' Checks Passed', desc: h.reachAt ? 'Folders, PHP and connections. Connections tested ' + esc(ago(h.reachAt)) + '.' : 'Folders and PHP. Press Check Again to test connections too.',
+          val: bad.length ? bad.length + ' to Fix' : 'All Good', cls: bad.length ? 'warn' : 'good',
+          body: '<div class="ix-checks">' + bad.concat(checks.filter(function (c) { return c.ok; })).map(function (c) { return checkRow(c.ok ? '' : 'warn', c.ok ? '✓' : '!', esc(c.name), esc(c.note)); }).join('') + '</div>' +
+            (h.reachAt ? '' : '<p class="ix-note">Whether your server can reach Google, DuckDuckGo and GitHub is tested only when you press <b>Check Again</b>, because it contacts them.</p>') }) +
+        factRow('php', { k: '#a855f7', ic: ICON.server, title: 'PHP ' + esc(h.php), desc: 'Uploads up to ' + esc(h.limits.upload) + '. ' + (String(h.limits.memory) === '-1' ? 'No memory limit.' : esc(h.limits.memory) + ' of memory for each page.'), val: !pn ? 'Supported' : pn.level === 'warn' ? 'Too Old' : 'Ends Soon', cls: pn ? 'warn' : 'good',
+          body: (pn ? '<div class="ix-status"><span>!</span><span>' + esc(pn.text) + '</span></div>' : '') + hRow('Web Server', esc(h.server || 'Unknown')) + hRow('Largest Request', esc(h.limits.post)) + hRow('Time Limit', h.limits.time ? h.limits.time + ' s' : 'None') + hRow('Time Zone', esc(String(h.tz || '').replace(/_/g, ' '))) +
+            '<div class="ix-exts">' + ext.map(function (e) { return '<span class="' + (h.ext[e] ? 'on' : 'off') + '">' + (h.ext[e] ? '✓ ' : '✗ ') + esc(e) + '</span>'; }).join('') + '</div>' + (noExt.length ? '<p class="ix-note">Not loaded: ' + noExt.map(esc).join(', ') + '. The checks above say what that changes.</p>' : '') }) +
+        (odd ? '' : factRow('files', { k: '#64748b', ic: ICON.file, title: 'Files on Your Server', desc: !f.ok ? esc(f.error || 'Could not check.') : f.noList ? 'This copy has no file list yet.' : 'All ' + f.matched + ' files belong to version ' + esc(f.version) + '.' + (elogs ? ' ' + plural(elogs, 'error log') + ' besides.' : ''), val: !f.ok || f.noList ? 'Not Checked' : 'All in Place', cls: !f.ok || f.noList ? '' : 'good', body: '<div class="ix-fls"></div>' }));
+      var sect = function (t) { return '<div class="ix-sect">' + t + '</div>'; }, box = function (x) { return '<div class="ix-autob ix-secb">' + x + '</div>'; };
+      p.innerHTML = hero + (n ? sect('To Fix') + box(fixes.join('')) : '') + sect('Your Site') + box(site) + sect('Space') + box(space) + sect('Your Server') + box(server);
+      var fl = p.querySelector('.ix-fls'); if (fl) drawFiles(fl, f, load);
+      bindFacts(p, open); bindRows(p, open);
+      wire(clearable, cans);
+      if (jump) { var jt = p.querySelector('#ix-hr-' + jump) || p.querySelector('#ix-hf-' + jump); jump = ''; if (jt) setTimeout(function () { jt.scrollIntoView({ block: 'start' }); }, 30); }
+    };
+    var wire = function (clearable, cans) {
+      p.querySelector('#ix-hagain').onclick = again;
+      p.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { go(b.dataset.go); }; });
+      p.querySelectorAll('[data-host]').forEach(function (b) { b.onclick = function () { copyText(b.dataset.host, function (ok) { toast(ok ? 'Message copied. Send it to your host.' : 'Could not copy the message.', !ok); }); }; });
+      /* one after another, then the page is read again */
+      var each = function (list, one, btn, done) {
+        btn.disabled = true;
+        list.reduce(function (pr, x) { return pr.then(function () { return one(x).then(function (j) { if (!j.ok) throw new Error(j.error || 'That did not work.'); return j; }); }); }, Promise.resolve()).then(done, function (e) { toast(e && e.message && !/fetch|network/i.test(e.message) ? e.message : "Can't reach the server.", true); }).then(load);
+      };
+      var fx = p.querySelector('[data-fixlogs]'); if (fx) fx.onclick = function () { each(clearable, function (l) { return api('health_log_clear', { file: l.file }); }, fx, function () { toast('Error logs cleared.'); }); };
+      p.querySelectorAll('[data-clr]').forEach(function (b) { b.onclick = function () { each([b.dataset.clr], function (x) { return api('health_log_clear', { file: x }); }, b, function () { toast('Log cleared.'); }); }; });
+      var clean = function (kinds, b) {
+        var c = 0, by = 0;
+        each(kinds, function (k) { return api('cleanup_run', { kind: k }).then(function (r) { if (r.ok) { c += r.count; by += r.bytes; } return r; }); }, b, function () { toast('Cleaned ' + plural(c, 'file') + ' (' + size(by) + ').'); });
+      };
+      p.querySelectorAll('[data-cl]').forEach(function (b) { b.onclick = function () { clean([b.dataset.cl], b); }; });
+      var ca = p.querySelector('#ix-clall'); if (ca) ca.onclick = function () { clean(cans.map(function (c) { return c[0]; }), ca); };
       var vb = p.querySelector('#ix-vbk');
-      if (vb) vb.onclick = function () {
-        var box = p.querySelector('#ix-vres'); vb.disabled = true; box.innerHTML = '<div class="ix-row"><span class="ix-spin" aria-hidden="true"><i></i><i></i><i></i></span><span>Testing…</span></div>';
+      vb.onclick = function () {
+        var box = p.querySelector('#ix-vres'); vb.disabled = true; box.innerHTML = spinRow('Testing…');
         api('health_verify', {}).then(function (j) {
           vb.disabled = false;
-          if (!j.ok) { box.innerHTML = '<p class="ix-err">' + esc(j.error || 'The test could not run.') + '</p>'; return; }
-          box.innerHTML = '<div class="ix-status"><span class="' + (j.ok && !j.checks.some(function (c) { return !c.ok; }) ? 'ix-ok">✓' : '">!') + '</span><span><b>' + (j.checks.some(function (c) { return !c.ok; }) ? 'Something did not check out.' : 'Your backups work.') + '</b></span></div>' +
+          if (!j.checks) { box.innerHTML = '<p class="ix-err">' + esc(j.error || 'The test could not run.') + '</p>'; return; }
+          var wrong = j.checks.some(function (c) { return !c.ok; });
+          box.innerHTML = '<div class="ix-status"><span class="' + (wrong ? '">!' : 'ix-ok">✓') + '</span><span><b>' + (wrong ? 'Something did not check out.' : 'Your backups work.') + '</b></span></div>' +
             '<ul class="ix-ul">' + j.checks.map(function (c) { return '<li>' + (c.ok ? '✓ ' : '✗ ') + esc(c.name) + (c.note ? ' <small>(' + esc(c.note) + ')</small>' : '') + '</li>'; }).join('') + '</ul>';
         }).catch(function () { vb.disabled = false; box.innerHTML = '<p class="ix-err">The test could not run.</p>'; });
       };
-      p.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () {
-        var g = b.dataset.go;
-        go(g);
-      }; });
-      p.querySelector('#ix-upf').onsubmit = function (e) { e.preventDefault(); api('health_update', { url: p.querySelector('#ix-upurl').value }).then(function (j) { if (j.ok) pHealth(p); }); };
-    });
-  }
-  /* ---------- Health > Cleanup (1.79.0): what the site has piled up, each kind with its size and its own Hold-to-Clean button ---------- */
-  var CLEAN = [
-    ['versions', 'Earlier Versions', ICON.clock, '#f97316', function (k) { return 'The undo history of Links, Info, Cards, Tasks and Home. The newest ' + k + ' of each page stay.'; }],
-    ['photos', 'Unused Start Page Photos', ICON.image, '#0ea5e9', function () { return 'Downloaded background photos that nothing uses any more. Your own uploads are never touched.'; }],
-    ['sessions', 'Old Logins', ICON.key, '#a855f7', function () { return 'Login files of browsers whose login ran out long ago. Anyone logged in now stays logged in.'; }],
-    ['logs', 'Error Logs', ICON.warn, '#ef4444', function () { return 'The error_log files your host wrote inside the site folder. They are emptied, not deleted.'; }]];
-  function pCleanup(p) {
-    p.innerHTML = spinRow('Looking for things to clean…');
-    var draw = function (j) {
-      var total = 0, n = 0;
-      CLEAN.forEach(function (c) { var i = j.items[c[0]] || { count: 0, bytes: 0 }; total += i.bytes; n += i.count; });
-      p.innerHTML = '<div class="ix-sect">Cleanup<span class="ix-secp ix-pill ' + (n ? 'warn">' + esc(size(total)) + ' to Clean' : 'good">Tidy') + '</span></div>' +
-        '<p class="ix-sectd">' + (n ? size(total) + ' in ' + n + (n === 1 ? ' file' : ' files') + ' can go. Nothing you made is touched: pages, files, icons and settings stay as they are.' : 'Nothing to clean. The site is tidy.') + '</p>' +
-        '<div class="ix-rcl">' + CLEAN.map(function (c) {
-          var i = j.items[c[0]] || { count: 0, bytes: 0 };
-          return rowCard({ id: 'ix-cl-' + c[0], ic: c[2], color: c[3], title: c[1], desc: c[4](j.keep) + ' <b>' + (i.count ? size(i.bytes) + ', ' + i.count + (i.count === 1 ? ' file' : ' files') : 'Nothing to clean') + '</b>',
-            act: '<button type="button" class="ix-btn danger" data-hold data-cl="' + c[0] + '"' + (i.count ? '' : ' disabled') + '>' + (c[0] === 'logs' ? 'Hold to Empty' : 'Hold to Clean') + '</button>' });
-        }).join('') + '</div>';
-      p.querySelectorAll('[data-cl]').forEach(function (b) {
-        b.onclick = function () {
-          b.disabled = true;
-          api('cleanup_run', { kind: b.dataset.cl }).then(function (r) {
-            if (!r.ok) { toast(r.error || 'Could not clean.', true); b.disabled = false; return; }
-            toast('Cleaned ' + r.count + (r.count === 1 ? ' file' : ' files') + ' (' + size(r.bytes) + ').'); draw(r);
-          }, function () { toast("Can't reach the server.", true); b.disabled = false; });
-        };
-      });
+      p.querySelector('#ix-upf').onsubmit = function (e) { e.preventDefault(); api('health_update', { url: p.querySelector('#ix-upurl').value }).then(function (j) { if (j.ok) load(); else toast(j.error || 'That address could not be saved.', true); }, function () { toast("Can't reach the server.", true); }); };
     };
-    api('cleanup').then(function (j) { if (!j || !j.ok) { p.innerHTML = '<p class="ix-err">' + esc((j && j.error) || 'Could not load.') + '</p>'; return; } draw(j); }, function () { p.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
+    load();
   }

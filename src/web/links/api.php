@@ -703,7 +703,7 @@ case 'icon':
         if (@file_put_contents($iconDir . '/' . $safe . '.' . $ext, $bytes) === false) hub_json(500, ['error' => 'Could not write to the icons folder. Check its permissions (755).']);
         hub_json(200, ['icon' => 'icons/' . $safe . '.' . $ext . '?v=' . time()]);
     }
-    hub_json(404, ['error' => 'No icon found for ' . $host . '.' . (!empty($GLOBALS['fetch_err']) ? ' The server could not reach it (' . $GLOBALS['fetch_err'] . '). See Settings > Server check.' : ''), 'fallback' => !empty($GLOBALS['fetch_err']) ? 'https://www.google.com/s2/favicons?domain=' . rawurlencode($host) . '&sz=64' : '']);
+    hub_json(404, ['error' => 'No icon found for ' . $host . '.' . (!empty($GLOBALS['fetch_err']) ? ' The server could not reach it (' . $GLOBALS['fetch_err'] . '). See Settings > Health.' : ''), 'fallback' => !empty($GLOBALS['fetch_err']) ? 'https://www.google.com/s2/favicons?domain=' . rawurlencode($host) . '&sz=64' : '']);
 
 case 'title':
     need_post(); need_auth();

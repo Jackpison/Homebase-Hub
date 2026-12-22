@@ -112,7 +112,7 @@ with sync_playwright() as p:
             snap(pg,'tasks-calendar','/web/tasks/',click='#views button[data-view="cal"]')
             snap(pg,'tasks-analytics','/web/tasks/',click='#views button[data-view="an"]')
             snap(pg,'tools','/web/tools/')
-            for n,h in [('general','general'),('appearance','look'),('presets','themes'),('colors','colors'),('security','security'),('telegram','telegram'),('backup','backup'),('updates','updates'),('files','files'),('health','health'),('features','features'),('check','check')]:
+            for n,h in [('general','general'),('appearance','look'),('presets','themes'),('colors','colors'),('security','security'),('telegram','telegram'),('backup','backup'),('updates','updates'),('health','health'),('features','features')]:
                 snap(pg,'s-'+n,'/web/settings/#'+h)
             # (1.79.5, 1.79.6) Cloud Backup to an S3 bucket, made-up values written as a save would (the server refuses to save an address it cannot reach from here):
             # the card starts folded, and opens as a short list with Edit

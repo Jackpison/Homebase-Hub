@@ -71,7 +71,7 @@ function nt_tg(string $token, string $method, array $params = []): array {
         $raw = @file_get_contents($url, false, stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: application/json\r\n", 'content' => $body, 'timeout' => 15, 'ignore_errors' => true]]));
         if ($raw === false) $err = 'no connection';
     }
-    if ($raw === false) return ['ok' => false, 'description' => 'Could not reach Telegram (' . $err . '). Settings > Server check shows whether your hosting can reach other websites.'];
+    if ($raw === false) return ['ok' => false, 'description' => 'Could not reach Telegram (' . $err . '). Settings > Health > Check Again tests whether your hosting can reach other websites.'];
     $j = json_decode((string)$raw, true);
     return is_array($j) ? $j : ['ok' => false, 'description' => 'Telegram gave an answer that could not be read.'];
 }

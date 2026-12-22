@@ -1,27 +1,3 @@
-  /* Health > Server Check: why icons or titles can't be fetched, folder permissions, then PHP, limits and extensions; (1.70.0) below them
-     Files That Do Not Belong (pFiles, the Files tab of Updates before). */
-  function pCheck(p) {
-    p.innerHTML = '<div class="ix-scbox"></div><div class="ix-sect" id="ix-fnb">Files That Do Not Belong<span class="ix-secp ix-pill" id="ix-fnbp"></span></div><p class="ix-sectd">Your server\'s files compared with this version\'s list: extra, changed by hand or missing.</p><div class="ix-fls"></div>';
-    checkInto(p.querySelector('.ix-scbox')); pFiles(p.querySelector('.ix-fls'));
-  }
-  function checkInto(p) {
-    p.innerHTML = '<p>What your hosting allows: outside connections, folder writes and PHP features.</p><div class="ix-row"><span class="ix-spin" aria-hidden="true"><i></i><i></i><i></i></span><span>Running…</span></div>';
-    Promise.all([api('diag'), api('health')]).then(function (r) {
-      var j = r[0], h = r[1] || {};
-      if (!j.ok) { p.innerHTML = '<p class="ix-err">' + esc(j.error || 'Could not run the check.') + '</p>'; return; }
-      var bad = j.checks.filter(function (c) { return !c.ok; }).length;
-      p.innerHTML = '<div class="ix-sect">At a Glance<button type="button" class="ix-btn ix-secp ix-sectb" id="ix-rc2">Run Again</button></div><div class="ix-hcards">' +
-          hCard('Checks', bad ? bad + ' to Look At' : 'All Passed', bad ? 'of ' + j.checks.length + ' checks, marked ! below' : j.checks.length + ' checks: your hosting allows everything', bad ? 'warn' : 'good') +
-          (h.ok ? hCard('PHP', esc(h.php), esc(h.server), '') + hCard('Memory per Request', String(h.limits.memory) === '-1' ? 'No Limit' : esc(h.limits.memory), 'Time limit ' + (h.limits.time ? h.limits.time + ' s' : 'none'), '') +
-            hCard('Largest Upload', esc(h.limits.upload), esc(h.limits.post) + ' per request', '') : '') +
-        '</div>' +
-        '<div class="ix-sect">Connections and Folders<span class="ix-secp ix-pill ' + (bad ? 'warn">' + bad + ' to Look At' : 'good">' + j.checks.length + ' Passed') + '</span></div><div class="ix-checks">' + j.checks.map(function (c) {
-          return checkRow(c.ok ? '' : 'warn', c.ok ? '✓' : '!', esc(c.name), esc(c.note)); }).join('') + '</div>' +
-        (h.ok ? '<div class="ix-sect">PHP Extensions<span class="ix-secp ix-pill ' + (Object.keys(h.ext).every(function (e) { return h.ext[e]; }) ? 'good">All Loaded' : 'warn">Some Missing') + '</span></div><div class="ix-exts">' + Object.keys(h.ext).map(function (e) { return '<span class="' + (h.ext[e] ? 'on' : 'off') + '">' + (h.ext[e] ? '✓ ' : '✗ ') + esc(e) + '</span>'; }).join('') + '</div>' +
-          '<p class="ix-note">Time zone ' + esc(String(h.tz || '').replace(/_/g, ' ')) + '.</p>' : '');
-      p.querySelector('#ix-rc2').onclick = function () { checkInto(p); };
-    });
-  }
   /* ---------- Overview: where things stand ---------- */
   /* (1.87.3) "16 h ago": a short time since, so the Backup label does not read like a length of time */
   function shortAgo(d) {
@@ -30,6 +6,7 @@
     if (d < 129600) return Math.round(d / 3600) + ' h ago';
     var n = Math.round(d / 86400); return n === 1 ? '1 day ago' : n + ' days ago';
   }
+  function titleAgo(d) { return shortAgo(d).replace(/\b(day|days|ago)\b/g, function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }); }   // "2 Days Ago": a value on its own at the end of a row
   /* (1.87.3) problems the site told you about since you last opened Logs (in this browser) */
   function logProblems() {
     var seen = +(lsGet('hub-logs-seen') || 0);
@@ -38,17 +15,16 @@
   function decorateNav() {
     if (!OV || !PAGE) return;
     var pill = function (id, txt, cls) { var e = PAGE.querySelector('[data-pill="' + id + '"]'); if (e) { e.textContent = txt || ''; e.className = 'ix-sp ' + (cls || ''); } };
-    var pr = OV.protect, tg = OV.telegram, bk = OV.backup, up = OV.update, fl = OV.files, now = Date.now() / 1000, run = tg.cronLast && now - tg.cronLast < 1800;
+    var pr = OV.protect, tg = OV.telegram, bk = OV.backup, up = OV.update, now = Date.now() / 1000, run = tg.cronLast && now - tg.cronLast < 1800;
     pill('security', pr.on + ' of ' + pr.total, pr.on >= pr.total && !pr.next ? 'good' : 'warn');
     /* (1.87.3) Title Case everywhere; each label says one thing: when (Backup), what to do (Health, Telegram), how many (Features, Logs) */
     pill('telegram', !tg.ready ? 'Set Up' : run ? 'Running' : 'Not Sending', !tg.ready ? '' : run ? 'good' : 'warn');
     var late = bk.every > 0 && (!bk.last || (now - bk.last) / 86400 >= bk.every);
     pill('backup', bk.last ? shortAgo(now - bk.last) : 'Never', late ? 'warn' : bk.last ? 'good' : '');
-    var n = fl ? fl.extra + fl.changed : 0;
-    pill('updates', up.staged ? 'Ready' : up.newer ? 'New Version' : n ? n + ' to Check' : 'Up to Date', up.staged || up.newer || n ? 'warn' : 'good');
+    pill('updates', up.staged ? 'Ready' : up.newer ? 'New Version' : 'Up to Date', up.staged || up.newer ? 'warn' : 'good');   // (1.90.0) files that do not match are counted by Health, which lists them
     pill('look', S.theme === 'auto' ? 'Auto' : S.theme === 'light' ? 'Light' : 'Dark', '');
-    var nd = (OV.needs || []).length;   // the same list as Health's "Needs a Look" (health_needs() on the server)
-    pill('health', !OV.https ? 'No HTTPS' : nd ? nd + ' to Look At' : 'All Fine', !OV.https || nd ? 'warn' : 'good');
+    var nd = (OV.needs || []).length;   // the same list as To Fix on Health (health_needs() on the server; HTTPS is one of them)
+    pill('health', nd ? nd + ' to Fix' : 'All Fine', nd ? 'warn' : 'good');
     var on = 7 - (S.off || []).filter(function (x) { return ['cards', 'tasks', 'files', 'tools'].indexOf(x) >= 0; }).length;   // Home, Links and Info are always on
     pill('features', on + ' of 7 On', '');
     var bad = logProblems();

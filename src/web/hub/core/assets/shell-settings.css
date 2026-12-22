@@ -158,15 +158,6 @@
 #ix-page .ix-crx{width:30px!important;height:30px!important;border:0;background:none;cursor:pointer;font-size:15px}
 #ix-page .ix-crx:hover{color:var(--ix-accent-tx)!important;background:var(--ix-soft)}
 #ix-page .ix-crx[hidden]{display:grid!important;visibility:hidden}
-#ix-page details.ix-acc{border:1px solid var(--ix-line);border-radius:14px;margin-bottom:10px;background:color-mix(in srgb,var(--ix-s2) 35%,transparent)}
-#ix-page details.ix-acc>summary{list-style:none;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:13px 40px 13px 16px;cursor:pointer;position:relative;border-radius:14px}
-#ix-page details.ix-acc>summary::-webkit-details-marker{display:none}
-#ix-page details.ix-acc>summary::after{content:"";position:absolute;right:16px;top:18px;width:8px;height:8px;border-right:2px solid var(--ix-mu);border-bottom:2px solid var(--ix-mu);transform:rotate(45deg);transition:transform .15s}
-#ix-page details.ix-acc[open]>summary::after{transform:rotate(-135deg);top:21px}
-#ix-page details.ix-acc>summary:hover{background:color-mix(in srgb,var(--ix-tx) 4%,transparent)}
-#ix-page details.ix-acc>summary span{font-weight:700;font-size:15px;color:var(--ix-tx)}
-#ix-page details.ix-acc>summary small{font-size:12.5px;color:var(--ix-mu)}
-#ix-page .ix-accb{padding:2px 16px 14px}
 #ix-page .ix-imtools .ix-linkbtn{padding:6px 0}
 #ix-page .ix-linkbtn{border:0;background:none;color:var(--ix-accent-tx);font:inherit;font-size:12.5px;cursor:pointer;padding:6px 0 0 27px}
 #ix-page .ix-ver small{color:var(--ix-mu2);font-size:12px;margin-left:4px}
@@ -190,9 +181,6 @@
 #ix-page .ix-encask{padding:12px 14px;border:1px solid var(--ix-line);border-radius:12px;margin-top:10px}
 /* ---------- Health ---------- */
 #ix-page .ix-hcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:14px}
-#ix-page .ix-hcards.six{grid-template-columns:repeat(3,minmax(0,1fr))}
-@media (max-width:560px){#ix-page .ix-hcards.six{grid-template-columns:repeat(2,minmax(0,1fr))}}   /* (1.61.6) Health's six cards: 3 + 3, never 5 + 1 alone */
-@media (max-width:400px){#ix-page .ix-hcards.six{grid-template-columns:minmax(0,1fr)}}   /* (1.86.20) one per line on the narrowest phones */
 #ix-page .ix-hc{position:relative;border:1px solid var(--ix-box-line);padding:10px 14px;display:flex;gap:12px;align-items:center;min-width:0}
 #ix-page .ix-hc-i{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;box-shadow:0 8px 18px -10px rgba(0,0,0,.7)}
 #ix-page .ix-hc-i svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -208,9 +196,10 @@
 #ix-page button.ix-hc{font:inherit;text-align:left;background:none;color:inherit;cursor:pointer;transition:border-color .15s,background .15s}
 #ix-page button.ix-hc:hover{border-color:var(--ix-line2);transform:translateY(-2px)}
 #ix-page button.ix-hc .ix-hc-t::after{content:"Open ›";font-size:11.5px;color:var(--ix-accent-tx);margin-top:4px;font-weight:700}
-#ix-page .ix-hrow{display:grid;grid-template-columns:minmax(120px,1.2fr) 1fr auto minmax(70px,auto);align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--ix-line);font-size:13.5px;color:var(--ix-tx)}
+#ix-page .ix-hrow{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(0,1fr) minmax(70px,auto) 130px;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--ix-line);font-size:13.5px;color:var(--ix-tx)}
 #ix-page .ix-hrow:last-child{border-bottom:0}
 #ix-page .ix-hrow small{color:var(--ix-mu2);font-size:12px;text-align:right}
+#ix-page .ix-hrow>b{text-align:right}
 #ix-page .ix-hbar{height:8px;border-radius:999px;background:color-mix(in srgb,var(--ix-tx) 8%,transparent);overflow:hidden}
 #ix-page .ix-hbar i{display:block;height:100%;background:var(--ix-accent);border-radius:999px}
 #ix-page .ix-log{margin:8px 0 14px}
@@ -219,7 +208,7 @@
 #ix-page .ix-exts span{font-size:12.5px;padding:3px 9px;border:1px solid var(--ix-line)}
 #ix-page .ix-exts .on{color:var(--ix-good)}
 #ix-page .ix-exts .off{color:var(--ix-bad)}
-@media (max-width:700px){#ix-page .ix-hrow{grid-template-columns:1fr auto}#ix-page .ix-hrow .ix-hbar{grid-column:1/-1;order:3}}
+@media (max-width:700px){#ix-page .ix-hrow{grid-template-columns:1fr auto}#ix-page .ix-hrow small{grid-area:2/1;text-align:left;margin-top:-6px}#ix-page .ix-hrow :is(small,span):empty{display:none}#ix-page .ix-hrow .ix-hbar:not(:empty){grid-column:1/-1;grid-row:3}}
 /* Settings > Security: what the one password protects,each row opens its part below */
 #ix-page .ix-sov{border:1px solid var(--ix-line);border-radius:14px;overflow:hidden;margin:4px 0 16px}
 #ix-page .ix-sov button{display:flex;width:100%;align-items:center;gap:12px;padding:11px 14px;background:none;border:0;border-bottom:1px solid var(--ix-line);color:var(--ix-tx);font:inherit;font-size:14px;text-align:left;cursor:pointer}
@@ -231,7 +220,6 @@
 #ix-page .ix-pill.warn{color:var(--ix-accent-tx);border-color:var(--ix-dim)}
 html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix-accent) 34%,#000)}   /* 12px text: a little darker than other accent text so it reads at 4.5:1 on every engine */
 #ix-page .ix-chk small{color:var(--ix-mu2);font-size:12.5px}
-#ix-page .ix-accb>p:first-child{margin-top:4px}
 #ix-page .ix-tsf{margin-bottom:12px}
 #ix-page .ix-tsf label{margin:0 0 6px}
 #ix-page .ix-tsr{display:flex;align-items:center;gap:12px}
@@ -253,7 +241,6 @@ html[data-theme="light"] #ix-page .ix-pill.warn{color:color-mix(in srgb,var(--ix
 #ix-page .ix-subi{position:absolute;left:0;bottom:-1px;height:2px;width:0;border-radius:2px;background:var(--ix-accent);transition:transform .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1)}
 #ix-page .ix-anim{animation:ix-pane .26s cubic-bezier(.2,.8,.2,1)}
 #ix-page .ix-box{animation:ix-box-in .24s cubic-bezier(.2,.8,.2,1)}
-@supports (interpolate-size:allow-keywords){#ix-page details.ix-acc::details-content{height:0;overflow:clip;transition:height .28s cubic-bezier(.2,.8,.2,1),content-visibility .28s allow-discrete}#ix-page details.ix-acc[open]::details-content{height:auto}}
 @media (prefers-reduced-motion:reduce){#ix-page .ix-anim,#ix-page .ix-box{animation:none}#ix-page .ix-subi{transition:none}}
 #ix-page #ix-pc>.ix-row:first-child{margin-bottom:12px}
 #ix-page.ix-pg{display:grid;grid-template-columns:268px minmax(0,1fr);gap:40px;align-items:start;position:relative;font:15px/1.5 var(--ix-font);color:var(--ix-tx)}
@@ -882,16 +869,7 @@ html body #ix-page .ix-autob :is(.ix-rc){padding:var(--ix-row-py) var(--ix-row-p
 /* (1.86.3) Appearance and Health in the same pattern */
 #ix-page .ix-secb .ix-rc.good .ix-rc-i{--sc:#22c55e}
 
-#ix-page .ix-accbox>details.ix-acc{border:0;border-radius:0;margin:0;background:none}
-#ix-page .ix-accbox>details.ix-acc+details.ix-acc{border-top:1px solid var(--ix-line)}
-#ix-page .ix-accbox>details.ix-acc>summary{align-items:center;border-radius:0;padding:12px 44px 12px 14px}
-#ix-page .ix-accbox>details.ix-acc>summary::after{top:50%;margin-top:-6px}
-#ix-page .ix-accbox>details.ix-acc[open]>summary::after{top:50%;margin-top:-2px}
-#ix-page .ix-accbox .ix-acci{width:32px;height:32px;border-radius:10px;display:inline-grid;place-items:center;flex:none}
-#ix-page .ix-accbox .ix-acci svg{width:17px;height:17px}
-#ix-page .ix-accbox .ix-accb{padding:2px 16px 14px 60px}
-#ix-page .ix-sect .ix-sectb{min-height:0;padding:5px 12px;font-size:12px;font-weight:700;border-radius:999px}
-@media (max-width:600px){#ix-page .ix-accbox>details.ix-acc>summary small{flex-basis:100%;padding-left:42px;margin-top:-6px}#ix-page .ix-accbox .ix-accb{padding:2px 14px 14px}
+@media (max-width:600px){
   #ix-page .ix-hc b{font-size:18px;white-space:normal;overflow-wrap:anywhere}#ix-page .ix-hc small{white-space:normal}}
 #ix-page .ix-hc-t{padding-right:12px}
 #ix-page .ix-rc-t b .ix-cl-date{margin-left:8px;font-weight:600}
@@ -1185,4 +1163,51 @@ html body #ix-page .ix-autob :is(.ix-rc){padding:var(--ix-row-py) var(--ix-row-p
 @media (min-width:361px) and (max-width:600px){
   #ix-page :is(.ix-bktl .ix-tln:not(.me),.ix-bkio) .ix-rc{grid-template-columns:auto minmax(0,1fr) auto}
   #ix-page :is(.ix-bktl .ix-tln:not(.me),.ix-bkio) .ix-rc-a{grid-column:auto;flex-wrap:nowrap}
+}
+/* (1.90.0) Health: one page. The answer at the top (Backup's ring), rows that open their details, one bar for the space */
+#ix-page .ix-hfact{cursor:pointer}
+#ix-page .ix-hfact .ix-rc-x{cursor:auto;padding:8px 0 4px 60px}
+#ix-page .ix-hfact .ix-rc-a{flex-wrap:nowrap}
+#ix-page .ix-hval{font-size:13.5px;font-weight:600;color:var(--ix-mu);white-space:nowrap}
+#ix-page .ix-hval.good{color:var(--ix-good)}
+#ix-page .ix-hval.warn{color:var(--ix-amber)}
+#ix-page .ix-hx{flex:none;width:36px;height:36px;margin-right:-8px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:var(--ix-mu);cursor:pointer}
+#ix-page .ix-hx svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+#ix-page .ix-hx[aria-expanded="true"] svg{transform:rotate(180deg)}
+#ix-page .ix-hfact:hover .ix-hx{color:var(--ix-tx);background:var(--ix-s2)}
+#ix-page .ix-hsteps{margin:4px 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:var(--ix-mu)}
+#ix-page .ix-hsteps b{color:var(--ix-tx)}
+#ix-page .ix-hsp{padding:18px 20px 16px}
+#ix-page .ix-hsp+.ix-rc{border-top:1px solid var(--ix-line)}
+#ix-page .ix-hsp-t{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:12px}
+#ix-page .ix-hsp-t b{font-size:22px;font-weight:800}
+#ix-page .ix-hsp-t span{font-size:13.5px;color:var(--ix-mu)}
+#ix-page .ix-hsp-t em{margin-left:auto;font-style:normal;font-size:13.5px;font-weight:700;color:var(--ix-amber)}
+#ix-page .ix-hsp-b{display:flex;gap:3px;height:18px;border-radius:9px;overflow:hidden}
+#ix-page .ix-hsp-b i{flex:1 1 0;min-width:5px}
+#ix-page .ix-hsp i.go{background:repeating-linear-gradient(135deg,#f59e0b 0 5px,color-mix(in srgb,#f59e0b 45%,transparent) 5px 10px)}
+#ix-page .ix-hsp-l{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:13px;font-size:13px;color:var(--ix-mu)}
+#ix-page .ix-hsp-l span{display:flex;align-items:center;gap:7px}
+#ix-page .ix-hsp-l i{width:10px;height:10px;border-radius:3px}
+#ix-page .ix-hsp-l b{font-weight:600;color:var(--ix-tx)}
+#ix-page .ix-hcl{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--ix-line);font-size:14px}
+#ix-page .ix-hcl:first-child{border-top:0}
+#ix-page .ix-hcl>span{flex:1;min-width:0}
+#ix-page .ix-hcl small{display:block;margin-top:2px;font-size:13px;color:var(--ix-mu)}
+#ix-page .ix-hcl em{font-style:normal;text-align:right;white-space:nowrap;color:var(--ix-mu)}
+#ix-page .ix-hcl .ix-btn{flex:none}
+#ix-page{--ix-amber:#f59e0b}
+html[data-theme="light"] #ix-page{--ix-amber:#a15c00}
+@media (max-width:600px){
+  /* on a phone the value goes under the words and the arrow stays at the end of the row */
+  #ix-page .ix-hfact{grid-template-columns:auto minmax(0,1fr) auto;row-gap:3px}
+  #ix-page .ix-hfact>.ix-rc-a{display:contents}
+  #ix-page .ix-hfact>.ix-rc-i{grid-area:1/1/3/2}
+  #ix-page .ix-hfact>.ix-rc-t{grid-area:1/2/2/3}
+  #ix-page .ix-hfact .ix-hval{grid-area:2/2/3/3;font-size:13px}
+  #ix-page .ix-hfact .ix-hx{grid-area:1/3/3/4}
+  #ix-page .ix-hfact>.ix-rc-a>.ix-btn{grid-area:3/1/4/4;justify-self:start;margin-top:8px}
+  #ix-page .ix-hfact>.ix-rc-x{padding-left:0}
+  #ix-page .ix-hcl{flex-wrap:wrap}
+  #ix-page .ix-hcl>span{flex:1 1 60%}
 }

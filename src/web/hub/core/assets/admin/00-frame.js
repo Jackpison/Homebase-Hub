@@ -6,7 +6,7 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License (the LICENSE file) for more details.
  */
-/* Hub shell, admin part: Settings, Security, Telegram, Health (with Server Check) and Backup.
+/* Hub shell, admin part: Settings, Security, Telegram, Health and Backup.
  * Only you need these screens, so they load on first use (shell.js fetches this file when you open Settings or Backup,
  * and prefetches it quietly while you are logged in). Visitors never download it.
  * It shares shell.js's state and helpers through window.__ixShell (K below); nothing here runs until called. */
@@ -16,10 +16,10 @@
  *   General    helpCards (shown in Features), pGeneral, textSizes
  *   Appearance pStyle (and browsePresets), pBarTabs, pControls, pGlass, the live preview (livePv, apFrame), barHtml, accentHtml, PRESETS / PRESET_GROUPS (data)
  *   Bar        barPartHtml and bindBarPart (bar settings and tabs, Appearance > Bar and Tabs), tabEditor (In the Bar and Hidden)
- *   Telegram   pRemind                    Health      pCheck (Server Check: checkInto, then pFiles)
+ *   Telegram   pRemind
  *   Menu       decorateNav, paintHead, stepBar
  *   Changelog mdInline, mdBlocks, clParse, pChangelog (a tab of Updates)
- *   Updates    pUpdate, ghCard, ghWire, drawUpdate, pFiles (shown in Health > Server Check)
+ *   Updates    pUpdate, ghCard, ghWire, drawUpdate, drawFiles (shown in Health)
  *   building blocks (used by every pane)  rowCard, ecField, ecChip, tabHead, tile, checkRow, spinRow
  *   Security   pSecurity, VK (devices), PP (password and encryption flows)
  *   Backup     NAMES, pBackup           Health  pHealth
@@ -81,7 +81,7 @@
     ['logs', 'Logs', ICON.log, 'What the site told you, what was done and who logged in, and what went wrong.', [['logs', 'Notifications'], ['logsign', 'Activity'], ['logerr', 'PHP Errors']], 'Messages'],
     // (1.88.0) Updates is one timeline: the new version, yours, and every older one with its notes (Update and Changelog were two tabs)
     ['updates', 'Updates', ICON.upload, 'Update from GitHub or a zip, go back, and what changed in each version.', null, 'Upkeep'],
-    ['health', 'Health', ICON.pulse, 'Version, speed, errors and a check of your server.', [['health', 'Overview'], ['check', 'Server Check'], ['cleanup', 'Cleanup']], 'Upkeep']];
+    ['health', 'Health', ICON.pulse, 'What to fix, how your site and server are doing, and the space it takes.', null, 'Upkeep']];
   /* (1.66.0) the left panel in the "System tiles" look: a solid colour tile with a white icon for each section (icons from Lucide,
      lucide.dev, ISC licence: see web/hub/docs/THIRD-PARTY.md). [colour, the icon's SVG inside] */
   var SEC_TILE = {
@@ -105,7 +105,7 @@
     hl.style.opacity = '1'; hl.style.top = on.offsetTop + 'px'; hl.style.height = on.offsetHeight + 'px';
     nav.style.setProperty('--hc', on.style.getPropertyValue('--c'));
   }
-  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pStyle, bar: pBarTabs, controls: pControls, glass: pGlass, security: pSecurity, telegram: pRemind, backup: pBackup, updates: pUpdate, health: pHealth, check: pCheck, cleanup: pCleanup, features: pFeatures };
+  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pStyle, bar: pBarTabs, controls: pControls, glass: pGlass, security: pSecurity, telegram: pRemind, backup: pBackup, updates: pUpdate, health: pHealth, features: pFeatures };
   var PANE_FN = new Map(Object.keys(PANES).map(function (k) { return [k, PANES[k]]; }));   // a Map never answers a built-in name like "constructor"
   var SUB_OF = Object.create(null);   // sub-tab -> its section (nav -> general, colors -> look); no built-in names (#constructor is not a section)
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -219,10 +219,10 @@
     ['Telegram Messages', 'telegram/messages', 'digest reminders alerts daily hour due'], ['Instant Replies', 'telegram/instant-replies', 'webhook commands bot ask today week add done snooze status'],
     ['Back Up', 'backup/overview', 'download backup file locked passphrase'], ['Restore a Backup', 'backup/import', 'import upload file'], ['Bring In and Take Out', 'backup/export', 'import export csv json spreadsheet links cards tasks'],
     ['Go Back in Time', 'backup/restore', 'earlier versions history undo'], ['Start Over', 'backup/start-over', 'erase reset'],
-    ['Update the Site', 'updates', 'upload zip version install'], ['Update From GitHub', 'updates', 'github check now daily release download'], ['Files That Do Not Belong', 'check', 'extra changed missing leftover files'],
-    ['Health', 'health', 'disk speed errors log'], ['Server Check', 'check', 'php memory gd curl extensions limit photos'], ['Cleanup', 'cleanup', 'clean clear delete versions photos sessions error log space disk free tidy'],
+    ['Update the Site', 'updates', 'upload zip version install'], ['Update From GitHub', 'updates', 'github check now daily release download'], ['Files That Do Not Belong', 'health/files', 'extra changed missing leftover files'],
+    ['Health', 'health', 'disk speed errors log'], ['HTTPS', 'health/https', 'ssl certificate lock secure not secure'], ['Server Check', 'health/server', 'php memory gd curl extensions limit photos connections'], ['Test a Restore', 'health/backups', 'verify backup check works'], ['Clean Up', 'health/clean', 'cleanup clean clear delete versions photos sessions error log space disk free tidy'],
     ['Logs', 'logs', 'notifications messages history log activity'], ['Activity', 'logsign', 'sign-in history logins wrong password what was done backups updates restores changes settings saved audit'], ['PHP Errors', 'logerr', 'error log'],
-    ['Changelog', 'changelog', 'changelog versions history what changed new version map'], ['Good to Know', 'features', 'notes how updating works']
+    ['Changelog', 'updates', 'changelog versions history what changed new version map'], ['Good to Know', 'features', 'notes how updating works']
   ];
   function bindSearch(host) {
     var q = host.querySelector('#ix-ss'), box = host.querySelector('#ix-ssr'); if (!q) return;
@@ -257,8 +257,8 @@
     if (/^ft-/.test(id)) { ftJump = id.slice(3); id = 'features'; }   // (1.87.0) the page tabs of Features are cards on one page now
     if (id === 'domains') id = 'health';   // Domains and Uptime was removed in 1.78.0
     if (id === 'setup') id = 'general';   // Start Here was removed in 1.78.0
-    // (1.70.0) the moves: Updates > Files is part of Health > Server Check; Telegram > Backups is part of Backup & Restore
-    if (id === 'files') id = 'check';
+    // (1.70.0) Telegram > Backups is part of Backup & Restore; (1.90.0) Server Check, Cleanup and the files list are parts of the one Health page
+    if (id === 'check' || id === 'cleanup' || id === 'files') { parts = ['health', id]; id = 'health'; }
     if (id === 'telegram' && parts[1] === 'backups') { id = 'backup'; parts = ['backup']; }
     if (!PAGE) { location.href = K.ROOT + 'web/settings/#' + target; return; }
     if (!own(SUB_OF, id)) id = 'general';

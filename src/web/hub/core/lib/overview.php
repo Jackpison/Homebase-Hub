@@ -55,7 +55,8 @@ function hub_overview(): array {
     require_once __DIR__ . '/ghupdate.php'; $gh = gh_info();
     if ($gh['newer'] && empty($up['staged'])) $alerts[] = ['level' => 'info', 'go' => 'updates', 'text' => 'Version ' . $gh['latest']['version'] . ' is available on GitHub.'];
     require_once __DIR__ . '/health.php';
-    $needs = health_needs(health_logs(), count(health_leftovers()), $s, $tg['cronLast'], $now);
+    $needs = health_needs(health_logs(), count(health_leftovers()), $s, $tg['cronLast'], $now, ['https' => hub_https(), 'uses' => health_uses_schedule($n),
+        'checks' => health_failed(array_merge(health_checks(false), health_reach_last()['checks'])), 'files' => health_files_odd()]);
     return ['ok' => true, 'version' => HUB, 'needs' => $needs, 'php' => PHP_VERSION, 'https' => hub_https(), 'siteName' => $s['siteName'], 'logo' => $s['logo'] !== '', 'tz' => $s['tz'],
             'protect' => $prot, 'telegram' => $tg,
             'backup' => ['last' => $last, 'every' => $every, 'enc' => hub_pp_on(), 'tg' => $tg['bkEvery']],

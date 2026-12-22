@@ -34,7 +34,7 @@
  *   <script src="../hub/core/assets/shell.js?v=1.89.0" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
- * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
+ * Settings, Security, Telegram, Health and Backup live in shell-admin.js, loaded the first time you open them
  * (section 10); it uses this file's state and helpers through window.__ixShell.
  *
  *   1. before the page paints: look, nav style, theme, colors, font, text sizes

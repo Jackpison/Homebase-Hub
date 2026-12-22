@@ -511,8 +511,7 @@ GALLERY = [
                       ('s-telegram.webp', 'Telegram: your bot, what it sends and when, and what you can ask it.', False),
                       ('s-backup.webp', 'Backup and Restore: are you safe, where copies go, and a timeline to go back in time.', False),
                       ('s-updates.webp', 'Updates: your version, every older one with its notes, and Go Back.', False),
-                      ('s-health.webp', 'Health: what needs your attention on the server.', False),
-                      ('s-check.webp', 'Server Check.', False)])]),
+                      ('s-health.webp', 'Health: one answer first, then your site, its space and your server.', False)])]),
     ('phone', 'Phone', 'a-home', 'phone', [
         ('Highlights', [('m-links.webp', 'Links on a phone.', False), ('m-tasks.webp', 'Tasks on a phone.', False), ('m-info.webp', 'Info on a phone.', False),
                         ('m-tools.webp', 'Tools on a phone.', False), ('m-settings.webp', 'Settings on a phone.', False), ('m-login.webp', 'Logging in on a phone.', False)])]),

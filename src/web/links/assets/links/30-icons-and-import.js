@@ -44,7 +44,7 @@ function linkIcon(l, noWeb) {
   return box;
 }
 // If this server can't reach the site (some hosts block outgoing requests), save the favicon web service's address instead,
-// so the icon still shows and is kept. Settings > Health > Server Check explains what the host allows.
+// so the icon still shows and is kept. Settings > Health explains what the host allows.
 const fetchIcon = url => api('icon', { url: safeUrl(url) }).then(j => j.icon).catch(e => {
   if (e.status === 401 || e.status === 400) throw e;                                  // not logged in / not a fetchable address
   if (e.status === 404 && !(e.data && e.data.fallback)) throw e;                      // the server could reach the site and really found no icon
@@ -94,7 +94,7 @@ function iconSummary(n) {
   if (n.service) parts.push(`${n.service} using the favicon service`);
   if (n.none) parts.push(`${n.none} with no icon found`);
   let t = parts.join(', ') + '.';
-  if (n.service && !n.saved) t += ' Your host could not reach those sites, so the favicon service address was saved instead. See Settings > Health > Server Check.';
+  if (n.service && !n.saved) t += ' Your host could not reach those sites, so the favicon service address was saved instead. Settings > Health > Check Again shows why.';
   else if (n.none && n.reason) t += ' ' + n.reason;
   return t;
 }

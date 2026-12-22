@@ -80,7 +80,7 @@ And around the pages:
 
 | Extra | What you get |
 |---|---|
-| ⚙️&nbsp;**Settings** | an Overview that shows what still needs protecting, 141 looks and your own colours, backup and restore (to a file, a WebDAV folder or an S3 bucket), updates and health checks with a Cleanup |
+| ⚙️&nbsp;**Settings** | an Overview that shows what still needs protecting, 141 looks and your own colours, backup and restore (to a file, a WebDAV folder or an S3 bucket), updates, and one Health page that says what to fix |
 | ✈️&nbsp;**[Telegram](#telegram)** | A daily digest, Due Now messages with Done, Skip and Snooze buttons, and backup files sent to your chat |
 | 📱&nbsp;**On your phone** | Add the site to the home screen of a phone or computer and it opens like an app, with its own icon and no browser bars (Settings > Features > Install on Your Phone). Swipe between pages. Nothing is kept offline: your data always comes from your server |
 | 🛡️&nbsp;**[Security](#security-in-short)** | One password, optional two-step login, encrypted tabs and backups, and checked updates you can undo |
