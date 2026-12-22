@@ -17,7 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
-| 1.89.5 | Newer libraries in Tools, a Cards fix for phones in Firefox, and faster, clearer checks behind every release |
+| 1.89.5 | Home's Today shows a new task at once in Safari, a Cards fix for phones in Firefox, newer libraries in Tools, and faster checks behind every release |
 | 1.89.4 | A new search panel, one width and one style for every window, matching icons on the right of the bar, and a choice of how many links Most Used shows |
 | 1.89.3 | Links in boxes with one menu each, and quieter buttons on Info |
 | 1.89.2 | Tasks and Cards rebuilt: clearer lists, one add box, a slim summary and a Wallet view |
@@ -247,6 +247,10 @@ Nothing to migrate by hand unless an entry says so.
 ---
 
 ## 1.89.5
+
+### Home
+
+- **Today, on an iPhone and in Safari:** a task you just added in Quick Add was saved, but did not always show in the list. It shows at once now.
 
 ### Cards
 

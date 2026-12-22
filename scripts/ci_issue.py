@@ -29,7 +29,7 @@ def why(log):
         i = lines.index('FAILED TESTS:') + 1; out = []
         while i < len(lines) and lines[i].startswith('  '): out.append(lines[i].strip()); i += 1
         if out: return out[:LINES]
-    out = [x.replace('##[error]', '') for x in lines if re.match(r'(##\[error\])?(FAIL |\w*Error\b|PHP (Parse|Fatal) error)|\d+ \w+ severity vulnerabilit', x)]
+    out = [x.replace('##[error]', '') for x in lines if re.match(r'##\[error\](?!Process completed)|FAIL |\w*Error\b|PHP (Parse|Fatal) error|\d+ \w+ severity vulnerabilit', x)]
     return (list(dict.fromkeys(out)) or [x for x in lines if x and not x.startswith(('##[', 'Post job', 'Cleaning up'))])[-LINES:]
 
 
@@ -44,6 +44,16 @@ def body(failed, logs, run_url, today, say=''):
 def gh(*args, data=None):
     cmd = ['gh', 'api'] + list(args) + (['--input', '-'] if data is not None else [])
     return subprocess.run(cmd, input=json.dumps(data) if data is not None else None, capture_output=True, text=True, check=True).stdout
+
+
+def log_of(api, path):
+    """A job's log, or ''. Logs hold colour codes, and gh (2.106) refuses to print those unless told to; an older gh does not know that option."""
+    said = ''
+    for extra in (['--allow-escape-sequences'], []):
+        try: return api(*extra, path)
+        except subprocess.CalledProcessError as e: said = (e.stderr or '').strip()[:300]
+    print('::warning::no log for %s: %s' % (path, said.replace('\n', ' ')))
+    return ''
 
 
 def main(argv, api=gh, env=os.environ):
@@ -62,10 +72,7 @@ def main(argv, api=gh, env=os.environ):
             api('%s/issues/%d/comments' % (repo, issue), data={'body': 'It passes again: ' + url})
             api('-X', 'PATCH', '%s/issues/%d' % (repo, issue), data={'state': 'closed', 'state_reason': 'completed'})
         return 0
-    logs = {}
-    for j in failed:
-        try: logs[j['id']] = api('%s/actions/jobs/%d/logs' % (repo, j['id']))
-        except subprocess.CalledProcessError: pass   # GitHub has no log for it: the issue still names the job
+    logs = {j['id']: log_of(api, '%s/actions/jobs/%d/logs' % (repo, j['id'])) for j in failed}   # without a log the issue still names the job
     text = body(failed, logs, url, datetime.datetime.now(datetime.timezone.utc).strftime('%d %b %Y'), opt.get('--say', ''))
     if issue: api('%s/issues/%d/comments' % (repo, issue), data={'body': text}); return 0
     try: api(repo + '/labels', data={'name': opt['--label'], 'color': COLORS.get(opt['--label'], '64748B')})

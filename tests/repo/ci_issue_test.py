@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """scripts/ci_issue.py, which tells the owner what a calendar run found: one issue per check, opened, commented on and closed, against a stand-in for GitHub.
   python3 tests/repo/ci_issue_test.py"""
-import contextlib, io, json, os, sys
+import contextlib, io, json, os, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
-from ci_issue import body, main, state, why   # noqa: E402
+from ci_issue import body, log_of, main, state, why   # noqa: E402
 
 res = []
 def check(name, ok, extra=''):
@@ -38,5 +38,13 @@ check('I5 a first failure opens an issue with its label, the failed job, the rea
 check('I6 a failure while the issue is open adds a comment to it, no second issue', [x[0] for x in play(bad, OPEN)] == ['issues/47/comments'])
 check('I7 passing again closes the issue, with a comment', [(x[0], x[1].get('state')) for x in play([job(W + ', pages)', 'success')], OPEN)] == [('issues/47/comments', None), ('issues/47', 'closed')])
 check('I8 passing with no open issue, a check that did not run, or a stopped run writes nothing', not play([job(W, 'success')], OPEN[:1]) and not play([job(W, 'skipped')], OPEN) and not play([job(W, 'cancelled')], OPEN))
+check('I9 a job that stopped before its tests gives GitHub\'s own error line, without "Process completed"', why('ok\n##[error]the browser could not be installed\n##[error]Process completed with exit code 1.\nPost job cleanup.') == ['the browser could not be installed'])
+def old_gh(*a, data=None):
+    if '--allow-escape-sequences' in a: raise subprocess.CalledProcessError(1, 'gh', stderr='unknown flag')
+    return 'the log'
+def no_gh(*a, data=None): raise subprocess.CalledProcessError(1, 'gh', stderr='HTTP 410')
+said = io.StringIO()
+with contextlib.redirect_stdout(said): got = [log_of(lambda *a: ' '.join(a), 'p'), log_of(old_gh, 'p'), log_of(no_gh, 'p')]
+check('I10 a log with colour codes is asked for in the way the new gh wants, an older gh works too, and a log that cannot be read is said so', got == ['--allow-escape-sequences p', 'the log', ''] and 'HTTP 410' in said.getvalue(), (got, said.getvalue()))
 print('\n%d/%d passed' % (sum(res), len(res)))
 sys.exit(0 if all(res) else 1)

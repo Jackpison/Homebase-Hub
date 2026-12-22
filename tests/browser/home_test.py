@@ -56,7 +56,13 @@ with page_site(__doc__, 8196) as k:
     rows = lambda: hp.evaluate("[...document.querySelectorAll('#wBody .wrow .wr-n')].map(e => e.textContent)")
     until(lambda: 'Pay the gardener' in rows(), 10000); settle(hp)
     tasks = lambda: hp.evaluate("fetch('../tasks/api.php', {credentials: 'same-origin'}).then(r => r.json()).then(j => j.tasks.map(t => [t.name, t.status]))")
-    check('P21 Quick Add in Today adds the task (read like Telegram\'s /add) and it shows in the list', ['Pay the gardener', 'active'] in tasks() and hp.evaluate("document.getElementById('wQa').value") == '', rows())
+    check('P21 Quick Add in Today adds the task (read like Telegram\'s /add) and it shows in the list', ['Pay the gardener', 'active'] in tasks() and hp.evaluate("document.getElementById('wQa').value") == '' and 'Pay the gardener' in rows(), rows())
+    # the box is switched off while it saves, and Safari still calls it focused; here every browser is made to say so
+    hp.evaluate("""(() => { const real = Object.getOwnPropertyDescriptor(Document.prototype, 'activeElement').get, q = document.getElementById('wQa');
+      Object.defineProperty(document, 'activeElement', { configurable: true, get(){ return q.isConnected && q.disabled ? q : real.call(document); } }); })()""")
+    hp.fill('#wQa', 'Water the ferns today'); hp.press('#wQa', 'Enter'); until(lambda: 'Water the ferns' in rows(), 3000)
+    check('P21b (1.89.5) a task just added shows in the list also where the switched-off box keeps the focus (Safari)', 'Water the ferns' in rows() and 'Pay the gardener' in rows(), rows())
+    hp.evaluate("delete document.activeElement"); until(lambda: not hp.evaluate("document.getElementById('wQa').disabled"), 3000)
     # (1.86.17) the Today list can be redrawn by a save reply just as WebKit clicks: wait for a still row, and try the click again if it was swapped.
     # (1.89.5) a click that worked but answered late has already taken the row away: then there is nothing left to wait for
     ON_TOP = """(() => { const r = [...document.querySelectorAll('#wBody .wrow')].find(x => /Pay the gardener/.test(x.textContent)), i = r && r.querySelector('input'); if (!i) return !r;

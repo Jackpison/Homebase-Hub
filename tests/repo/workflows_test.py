@@ -85,7 +85,7 @@ known = set(re.findall(r'^  (\w+):\n    description', setup, re.M))
 check('W10 every test job uses the one setup, from this repository at the commit that runs ($/, never a path on the machine), and gives it only inputs it has', len(uses) == 5 and all(u == OWN for _, u in uses) and given <= known and len(known) == 2, (uses, given, known))
 check('W10b no workflow installs a browser or a test package by itself', not [os.path.basename(f) for f in FILES if re.search(r'playwright install|pip install[^\n]*tests/requirements\.txt', open(f, encoding='utf-8').read())])
 sh = read('tests', 'lib', 'ci_build.sh')
-check('W10c the browser installs with a time limit and new tries, and a failed browser or build stops the job', 'for limit in 45 90 120' in sh and 'timeout -k 10 "$limit"' in sh and sh.count('exit 1') == 2 and '--with-deps' not in sh)
+check('W10c the browser installs with a time limit and new tries, and a failed browser or build stops the job', "limits='45 90 120'" in sh and 'Acquire::http::Timeout' in sh and 'timeout -k 10 "$limit"' in sh and sh.count('exit 1') == 2 and '--with-deps' not in sh)
 
 # ---- the release ----
 check('W7 the release waits for the tests and refuses unless every job passed, before it builds the zip', 'scripts/ci_status.py "$GITHUB_SHA"' in rel and rel.index('scripts/ci_status.py') < rel.index('scripts/build.py'))

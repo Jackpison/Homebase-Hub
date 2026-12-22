@@ -1,14 +1,16 @@
 #!/bin/sh
 # CI only (.github/actions/setup): builds the zip (WEBSITE=true: and the website) while the browser named in BROWSER installs.
-# The browser's Ubuntu packages take about 15 seconds; now and then Ubuntu's server hangs, so each try has a time limit and the next one starts
-# clean (a try used to get 2 minutes, which made one push in ten 2 minutes slower).
+# The browser's Ubuntu packages take about 15 seconds (WebKit, 211 MB of them: 30). Now and then a download stalls: apt drops it after 8 seconds
+# without data and goes on where it stopped, and each try has a time limit too, so the next one starts clean and keeps what is already there.
 set -u
 ( python3 scripts/build.py && if [ "${WEBSITE:-}" = true ]; then python3 scripts/make-site.py --no-guide; fi ) > build.log 2>&1 &
 build=$!
 ok=1
 if [ -n "${BROWSER:-}" ]; then
   ok=0
-  for limit in 45 90 120; do
+  printf 'Acquire::http::Timeout "8";\nAcquire::https::Timeout "8";\nAcquire::Retries "6";\nAcquire::http::Pipeline-Depth "0";\n' | sudo tee /etc/apt/apt.conf.d/99homebase-ci > /dev/null
+  if [ "$BROWSER" = webkit ]; then limits='90 150 240'; else limits='45 90 120'; fi
+  for limit in $limits; do
     if sudo timeout -k 10 "$limit" "$(command -v python)" -m playwright install-deps "$BROWSER"; then ok=1; break; fi
     echo "::warning::installing the browser's system packages failed or took over $limit seconds; trying again"
     sudo killall -q apt-get dpkg || true
