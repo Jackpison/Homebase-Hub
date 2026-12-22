@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.4 | One width and one style for every window; choose how many links Most Used shows |
 | 1.89.3 | Links in boxes with one menu each, and quieter buttons on Info |
 | 1.89.2 | Tasks and Cards rebuilt: clearer lists, one add box, a slim summary and a Wallet view |
 | 1.89.1 | Health is one page that says what to fix, and always agrees with the menu |
@@ -243,6 +244,25 @@ Nothing to migrate by hand unless an entry says so.
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
 
 ---
+
+## 1.89.4
+
+### Windows, on every page
+- Every window is 600 px wide. Links' Colors, Import and Add Link were much wider, and Info's Box Settings was narrower. Small ones like Unlock stay small, and Home's Widgets and Background are narrower too.
+- A color code and a link's address have one box around them, not a second box inside, with every Fields choice.
+- Import: the four steps no longer stick to the top of their box, and the empty space under Continue is gone.
+- Add Link and Edit Card: a label sits close to its field. Icon and Extra Links have room and the same solid icons as everywhere.
+- Box Settings opens at its top. It could open scrolled to the end.
+- A thin scroll bar in the window's own color. On Home it was white.
+- Buttons follow your Buttons choice in the windows of Info and Cards too, and Attach a File From Files on Cards looks like a button.
+- Add Task has no extra lines above its headings, and Column Order on Cards has plain rows.
+- Text Sizes has its own icon, and a switch that is off is easier to see.
+- On a phone, titles line up with the boxes below them, sliders are wider and a color sits beside its name.
+
+### Links
+- New: Links Settings > How Many to Show sets how many links Most Used shows, 5 to 10. It was always 6.
+- With the Panels style, long category names are no longer cut off while editing on a smaller screen.
+- Import: the yellow lines above and below the preview are gone.
 
 ## 1.89.3
 

@@ -689,7 +689,10 @@ try:
         until(lambda: not pg.evaluate("document.getElementById('setDlg').open"), 4000)
         check('P82b (1.82.3) Most Used still shows when Show Visit Counts is off, with no numbers on the page', bool(mu2) and mu2[0] >= 2 and mu2[1] is False and mu2[2] == 0, mu2)
         # (1.89.4) How Many to Show: 6 unless chosen, 5 to 10
-        many = pg.evaluate("""(async () => { const u = [...new Set([...document.querySelectorAll('.row>a.main[data-u]')].map(a => a.dataset.u))].slice(0, 12);
+        s.php("""$f = hub_dir('links') . '/bookmarks.php'; $d = hub_jread($f); $l = []; for ($i = 1; $i <= 12; $i++) $l[] = ['title' => 'Many ' . $i, 'url' => 'https://many' . $i . '.example/'];
+          $d['tabs'][0]['categories'][] = ['id' => 'manycat', 'title' => 'Many', 'color' => '', 'col' => 0, 'links' => $l]; hub_write_guarded($f, $d);""")
+        pg.reload(); wait_js(pg, "document.querySelectorAll('.row').length > 12", 20000)
+        many = pg.evaluate("""(async () => { const u = [...new Set([...document.querySelectorAll('.row>a.main[data-u]')].map(a => a.dataset.u))].filter(u => u.includes('many'));
           for (const x of u) await fetch('/web/links/api.php?action=visit', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'bookmarks' }, body: JSON.stringify({ url: x }) }); return u.length; })()""")
         pg.reload(); wait_js(pg, "document.querySelectorAll('.row').length > 0 && !!document.querySelector('.most')", 20000)
         cnt = [pg.evaluate("document.querySelectorAll('.most a').length")]
