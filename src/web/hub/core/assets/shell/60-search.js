@@ -214,7 +214,7 @@
     }).join('');
     // the search words are escaped (esc) before they go into the markup
     if (p.scope === 'all' || p.scope === 'tools') h += '<div class="ix-rh">Tools</div>' + row(ROOT + 'web/tools/#/search/' + encodeURIComponent(q), false, pageRes('tools'), 'Search Tools for “' + esc(q) + '”', 'Image, PDF and Utility Tools');   // nosemgrep: javascript.browser.security.raw-html-concat.raw-html-concat
-    if (!n) h += '<div class="ix-none">No matches in ' + (p.scope === 'links' ? 'Links' : p.scope === 'info' ? 'Info' : 'Tasks') + '. <button type="button" class="ix-rclr" data-sf="scope" data-v="all">Search Everything</button></div>';
+    if (!n) h += '<div class="ix-none">No matches in ' + esc(p.scope === 'links' ? 'Links' : p.scope === 'info' ? 'Info' : 'Tasks') + '. <button type="button" class="ix-rclr" data-sf="scope" data-v="all">Search Everything</button></div>';
     return h;
   }
 

@@ -51,6 +51,7 @@ jobs:
         run: |
           python3 -m venv /tmp/sg
           /tmp/sg/bin/pip install -q semgrep==1.183.0
-          # --timeout 60: the default (5 s a rule) gave up on shell-admin.js, so two rules never checked it (1.67.1)
-          /tmp/sg/bin/semgrep scan --metrics=off --disable-version-check --error --timeout 60 --config p/php --config p/javascript \
+          # --timeout 0, no limit for a rule on one file: with 60 seconds (1.67.1) a slow machine skipped a rule on shell.js without saying so,
+          # so the same code passed or failed by luck (1.89.5). The whole scan takes about a minute.
+          /tmp/sg/bin/semgrep scan --metrics=off --disable-version-check --error --timeout 0 --config p/php --config p/javascript \
             --exclude node_modules --exclude src/web/tools --exclude build --exclude website .

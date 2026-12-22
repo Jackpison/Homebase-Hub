@@ -21,12 +21,19 @@ runs:
     - name: Packages (npm and Python)
       shell: bash
       run: npm ci --ignore-scripts && pip install -q -r tests/requirements.txt
-    - name: Keep the downloaded browser between runs
+    - id: week
+      if: inputs.browser != ''
+      shell: bash
+      run: date -u +n=%G-%V >> "$GITHUB_OUTPUT"
+    - name: Keep the browser and its Ubuntu packages between runs (renewed every week)
       if: inputs.browser != ''
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: ~/.cache/ms-playwright
-        key: playwright-${{ inputs.browser }}-${{ runner.os }}-${{ hashFiles('tests/requirements.txt') }}
+        path: |
+          ~/.cache/ms-playwright
+          ~/.cache/apt-packages
+        key: browser-${{ inputs.browser }}-${{ hashFiles('tests/requirements.txt') }}-${{ steps.week.outputs.n }}
+        restore-keys: browser-${{ inputs.browser }}-${{ hashFiles('tests/requirements.txt') }}-
     - name: Build the zip, and get the browser meanwhile
       shell: bash
       env:
