@@ -14,7 +14,7 @@ let TABS=[],REV=0,PAGE={title:"",icon:""},TIMER={every:7*86400,last:0},active=""
 const $=id=>document.getElementById(id);
 const esc=HUB.esc;   // the shell's HTML escaper (shell.js, loaded first)
 const str=v=>typeof v==="string"?v:"";
-const setStatus=t=>$("sync").textContent=t;
+const setStatus=t=>HUB.savedLine($("sync"),t);
 const LS="info3",ATAB="info3-tab",ICONK="info3-icon",DRAFT=b=>"info3-draft-"+b.key;
 // Unsaved text of private tabs (or of a private page) is kept only for this browser session, never in permanent storage.
 const isPrivBox=b=>PAGE.private||!!(TABS.find(t=>t.id===b.tabId)||{}).private;

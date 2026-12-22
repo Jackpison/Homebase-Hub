@@ -4,7 +4,7 @@ HUB.settingsWindow("sdlg",{title:"Tasks Settings",form:{id:"sform",method:"dialo
     {title:"Default Currency",desc:"For tasks without their own.",id:"s-cur",opts:[]},
     {title:"Due Soon",desc:"A task's own Remind Me comes first.",id:"s-soon",opts:[["0","Only on the Day"],["1","1 Day Before"],["3","3 Days Before"],["7","1 Week Before"],["14","2 Weeks Before"],["30","1 Month Before"]]}]},
   {name:"Privacy",rows:[{std:"always",id:"s-onlyme",page:"Tasks"}]},
-  {name:"Look",rows:[{title:"Show Amounts",desc:"Totals and the spending card in the side panel.",id:"s-stats",sw:1},
+  {name:"Look",rows:[{title:"Show Amounts",desc:"Totals above the list, and a year's spending beside Analytics.",id:"s-stats",sw:1},
     {title:"Week Starts On",desc:"For the calendar and This Week.",id:"s-week",seg:1,opts:[["sun","Sunday"],["mon","Monday"]]},
     {title:"Dates",desc:"How a date is written.",id:"s-dates",seg:1,opts:[["in","16 Oct 2026"],["us","Oct 16, 2026"]]},
     {std:"editbar",id:"s-editbar"}]},

@@ -11,7 +11,7 @@ function openWith(){
   if(SET.cal)V.cal=SET.cal==="on";
   applyLook();
 }
-function applyLook(){$("app").classList.toggle("nostats",SET.stats===false);document.title=SET.title||"Tasks"}   // (1.84.14) Page Title, as on the other pages
+function applyLook(){document.title=SET.title||"Tasks"}   // (1.84.14) Page Title, as on the other pages
 async function load(){
   // (1.72.0) instant: this tab's last copy shows at once while the fresh list loads
   const HB=window.HUB,sn=HB&&HB.snap?HB.snap.get("tasks"):null;
@@ -45,7 +45,7 @@ function takeImport(){
 /* Saving: the whole list goes to the server. `ver` counts changes made here, so an answer for an older list never
    replaces changes made while it was on its way. */
 let saveT=null,saving=false,again=false,ver=0;
-function setStatus(m){$("status").textContent=m}
+function setStatus(m){HUB.savedLine($("status"),m)}
 function save(){ver++;clearTimeout(saveT);setStatus("Saving…");saveT=setTimeout(push,350)}
 async function push(){
   if(saving){again=true;return}

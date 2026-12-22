@@ -114,6 +114,12 @@
     mountSettings: function (host, hash) { return adminJs().then(function (m) { m.mount(host, hash); }); },   // the Settings page hands its element to the admin part
     tz: function () { return S.tz || 'Asia/Kolkata'; },   // the site's time zone (Settings > General)
     settingsWindow: function (d, spec) { if (spec) return settingsWindow(d, spec); d.classList.add('ix-sdlg'); sdlgBuild(d); },   // (1.86.5) with spec: drawn from plain data (40-settings-windows.js)
+    /* (1.89.2) The line at the bottom of Info, Cards and Tasks: shown only when it says something you need to know (a save that failed, offline).
+       "Saved to your server" and "Saving" stay in the page for the page's own code, but are not shown. */
+    savedLine: function (el, text) {
+      el.textContent = text;
+      el.hidden = !text || /^(Saved (to your|on the) server|Saving…|Loading…|Checking for updates…|Locked$)/.test(text);
+    },
     /* (1.65.0) Numbers roll up to their value when a page opens (about 0.6 s): the first number in each element, in its own format (Indian or
        Western digit groups, decimals, a currency sign or a unit around it). Reduce motion, or a number that is not shown: no animation. */
     countUp: function (els) {

@@ -341,9 +341,8 @@ html[data-ix-look][data-ix-app="info"]:not([data-theme="light"]){--bg:#000!impor
   --inv:var(--ix-accent)!important;--inv-fg:var(--ix-ink)!important;--mark:color-mix(in srgb,var(--ix-accent) 38%,transparent)!important;
   --timer-fg:var(--ix-accent)!important;--timer-bg:var(--ix-soft)!important;--timer-line:var(--ix-dim)!important}
 html[data-ix-look][data-ix-app="info"]:not([data-theme="light"]) .md h1,html[data-ix-look][data-ix-app="info"]:not([data-theme="light"]) .md h2,html[data-ix-look][data-ix-app="info"]:not([data-theme="light"]) .md h3{color:var(--ix-accent-tx)}
-/* Cards: colour-coded columns stay; headings and main buttons turn gold */
+/* Cards: colour-coded columns stay; main buttons turn gold */
 html[data-ix-look][data-ix-app="cards"]:not([data-theme="light"]){--bg:#000!important;--panel:#0e0e0e!important;--field:#000!important;--line:#232323!important;--btn-bg:var(--ix-accent)!important;--btn-fg:var(--ix-ink)!important}
-html[data-ix-look][data-ix-app="cards"]:not([data-theme="light"]) .row.head,html[data-ix-look][data-ix-app="cards"]:not([data-theme="light"]) .row.head *{color:var(--ix-accent-tx)!important}
 /* Home: the sheets and buttons follow the bar's theme */
 html[data-ix-app="home"][data-theme="light"]{--s-bg:#fff;--s-bg2:#f4f4f1;--s-bg3:#ecece7;--s-ink:#15171c;--s-mute:#6b6f78;--s-line:#e6e5e0;--accent:#2b59ff;--accent-ink:#fff}
 html[data-ix-app="home"][data-theme="dark"]{--s-bg:#17181d;--s-bg2:#202228;--s-bg3:#2a2c33;--s-ink:#f2f2f0;--s-mute:#9a9da6;--s-line:#2d2f37}

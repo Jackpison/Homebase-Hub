@@ -109,8 +109,8 @@ with sync_playwright() as p:
             pg.evaluate("document.querySelector('#importBmBtn').click()"); pg.wait_for_selector('#impDlg[open]')
             pg.set_input_files('#impFile',os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'tests','fixtures','bookmarks','chrome.html')); pg.wait_for_timeout(800)
             pg.screenshot(path=f'{OUT}/links-import.png'); print('links-import')
-            snap(pg,'tasks-calendar','/web/tasks/',click='#views button[data-view="cal"]')
-            snap(pg,'tasks-analytics','/web/tasks/',click='#views button[data-view="an"]')
+            snap(pg,'tasks-calendar','/web/tasks/',click='#stats [data-view="cal"]')
+            snap(pg,'tasks-analytics','/web/tasks/',click='#stats [data-view="an"]')
             snap(pg,'tools','/web/tools/')
             for n,h in [('general','general'),('appearance','look'),('presets','themes'),('colors','colors'),('security','security'),('telegram','telegram'),('backup','backup'),('updates','updates'),('health','health'),('features','features')]:
                 snap(pg,'s-'+n,'/web/settings/#'+h)

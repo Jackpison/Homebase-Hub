@@ -30,7 +30,7 @@ $("e-mode").onclick=e=>{const b=/** @type {any} */ (e.target).closest("[data-m]"
 function openEditor(t,copy,day){
   editing=t&&!copy?t:null;
   const x=t||{name:"",due:day||(V.view==="cal"&&V.calSel)||V.day||todayS(),time:"",repeat:{n:1,unit:"none"},price:null,cur:"",mode:"",cat:"",remind:-1,url:"",notes:""};
-  $("dlgt").textContent=editing?"Edit Task":copy?"Copy of Task":"Add Task";
+  $("dlgt").textContent=editing?"Edit Task":copy===true?"Copy of Task":"Add Task";
   $("e-name").value=x.name;$("e-due").value=x.due;$("e-time").value=x.time||"";
   const xr=/** @type {any} */ (x.repeat),plain=!xr.wd&&!xr.on;
   const key=xr.unit==="none"?"none":xr.unit==="week"&&xr.n===1&&(xr.wd||[]).join()==="1,2,3,4,5"&&!xr.on?"wkday":xr.unit==="month"&&xr.n===1&&xr.on==="last"?"mlast":plain?xr.unit+":"+xr.n:"custom";
@@ -47,6 +47,11 @@ function openEditor(t,copy,day){
   $("e-del").hidden=!editing;
   previewNext();$("dlg").showModal();$("e-name").focus();
 }
+/* Add Task and More Options: words already typed in the add box fill the form (the box is emptied once the task is saved) */
+function newTask(){
+  const s=$("qadd").value.trim();if(!s)return openEditor();
+  openEditor({mode:"",cat:V.cat&&V.cat!==NOCAT?V.cat:"",remind:-1,url:"",notes:"",...parseQuick(s,V.view==="cal"?V.calSel||todayS():"")},"typed");
+}
 $("form").onsubmit=e=>{
   e.preventDefault();
   const name=$("e-name").value.trim(),due=$("e-due").value,url=$("e-url").value.trim();
@@ -62,7 +67,7 @@ $("form").onsubmit=e=>{
     Object.assign(editing,data);$("dlg").close();snack('"'+name+'" Saved.');
   }else{
     const t={id:uid(),...data,day:+due.slice(8,10),pay:"",auto:false,status:"active",created:now(),doneAt:0,history:[]};
-    T.push(t);$("dlg").close();
+    T.push(t);$("dlg").close();$("qadd").value="";
     snack('"'+name+'" Added'+(rowsNow().some(r=>r.t===t)?".":", but Hidden by Your Filters."));
   }
   touch();

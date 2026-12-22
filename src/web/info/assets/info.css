@@ -219,7 +219,6 @@ dialog p{color:var(--mute);margin:0 0 6px}
   #printArea h1{font-size:20px;margin:0 0 2px}
   #printArea h2{font-size:15px;margin:18px 0 6px}
   #printArea p{margin:0 0 12px;font-size:11px;color:#444}
-  #printArea .pinfo{white-space:pre-wrap;word-break:break-word;font-size:12px}
   #printArea h3{font-size:13px;margin:12px 0 4px}
   #printArea .c-red{color:#c62828}#printArea .c-orange{color:#d9650b}#printArea .c-yellow{color:#a67c00}#printArea .c-green{color:#2e7d32}#printArea .c-blue{color:#1e5bd8}#printArea .c-purple{color:#6a3fc4}#printArea .c-grey{color:#666}
   #printArea a{color:#1e5bd8}

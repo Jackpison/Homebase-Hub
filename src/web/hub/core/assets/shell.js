@@ -1462,7 +1462,7 @@
     { id: 'cards-filter', page: 'cards', sel: '#fq, #filters', title: 'Filter Your Cards', text: 'Type to filter, or use the buttons to show only some kinds. Cards can be locked with a password.' },
     { id: 'cards-lock', page: 'cards', sel: '#lockBtn', title: 'Lock Your Cards', text: 'Lock Cards with its own password. Locked data is handled in your browser only.' },
     { id: 'tasks-add', page: 'tasks', sel: '#qadd, #add', title: 'Add a Task Quickly', text: 'Type a task and press Enter. Plain words like "tomorrow" or "friday" set the date for you.' },
-    { id: 'tasks-views', page: 'tasks', sel: '#views', title: 'List, Calendar and More', text: 'Switch between the list, the calendar and the charts. You can export as CSV or a calendar file.' },
+    { id: 'tasks-views', page: 'tasks', sel: '#stats [data-view=cal]', title: 'List, Calendar and More', text: 'Switch between the list, the calendar and the charts. You can export as CSV or a calendar file.' },
     { id: 'files-up', page: 'files', sel: '#ix-bar [data-ix="edit"], #app, main', title: 'Your Files, Your Server', text: 'Upload by dragging files onto the page. A file can be shared with a link, and locked shares are encrypted in your browser.' },
     { id: 'tools-search', page: 'tools', sel: '#root', title: 'Tools That Run Here', text: 'Everything in Tools runs in your browser. Nothing you type or drop in is sent anywhere. Press / to search them.' },
     { id: 'info-boxes', page: 'info', sel: '#ix-bar [data-ix="edit"]', title: 'Boxes You Can Arrange', text: 'Each tab holds up to 12 boxes. Edit the page to size and place them, or write the tab as one document.' }
@@ -1585,7 +1585,7 @@
     bxrem: 'Pick a day to be reminded. Today on Home shows the box when that day comes.',
     bxhc: 'The color of this box. Use Default goes back to the color of the page.',
     sortBtn: 'Switch between your own order and the boxes you changed most recently.',
-    fmore: 'More ways to narrow the list, like bank, network and type.',
+    fmore: 'Narrow the list by bank, network or type, and sort it.',
     fclear: 'Removes every filter so all the cards show again.',
     's-range': 'Which tasks show when you open the page. Where I Left Off remembers your last choice.',
     's-sort': 'The order tasks are listed in when the page opens. Where I Left Off remembers your last choice.',
@@ -2446,14 +2446,14 @@
       { h: 'Edit', p: 'Press Edit to add boxes, move them and make a tab private.', spot: '#editBtn' }] },
     cards: { name: 'Cards', steps: [
       { h: 'Your Cards', p: 'Your cards in one list, with the bank, the holder and the fee dates.', spot: '#list' },
-      { h: 'Find and Filter', p: 'Search, or filter by bank, network or kind.', spot: '#fq, #filters' },
+      { h: 'Find and Filter', p: 'Search, pick a holder, or press the funnel for bank, network, type and sort. Wallet draws your cards like real ones.', spot: '#fq, #filters' },
       { h: 'Holders and Banks', p: 'The page menu has Holders and Banks, so each card picks them from a list.', spot: '' },
       { h: 'Keep It Private', p: 'Lock Cards with a password. Locked data is encrypted in your browser.', spot: '#lockBtn' }] },
     tasks: { name: 'Tasks', steps: [
       { h: 'Your Tasks', p: 'Tasks with due dates, prices and repeats.', spot: '#list' },
-      { h: 'Three Views', p: 'Switch between the list, the calendar and Analytics.', spot: '#nv-list' },
-      { h: 'Add a Task', p: 'Press Add or type in Quick Add. Pick a date, and Remind Me if you like.', spot: '#add, #qadd' },
-      { h: 'Filters', p: 'Filters narrow the list by category, price or status.', spot: '#fbtn' }] },
+      { h: 'Three Views', p: 'Your lists, then Calendar, Analytics and Completed.', spot: '#stats [data-view=cal]' },
+      { h: 'Add a Task', p: 'Type a task and press Add. More Options opens the full form, with a date and Remind Me.', spot: '#qaf, #addp' },
+      { h: 'Filters', p: 'Filters narrow the list by status, price or place. Sort is next to it.', spot: '#fbtn' }] },
     files: { name: 'Files', steps: [
       { h: 'Your Files', p: 'Your starred and newest files are on top in Quick Access, then your folders and files.', spot: '#list' },
       { h: 'New', p: 'New uploads files or a folder and makes folders. You can also drop files anywhere on the page.', spot: '#newb' },
@@ -2861,6 +2861,12 @@
     mountSettings: function (host, hash) { return adminJs().then(function (m) { m.mount(host, hash); }); },   // the Settings page hands its element to the admin part
     tz: function () { return S.tz || 'Asia/Kolkata'; },   // the site's time zone (Settings > General)
     settingsWindow: function (d, spec) { if (spec) return settingsWindow(d, spec); d.classList.add('ix-sdlg'); sdlgBuild(d); },   // (1.86.5) with spec: drawn from plain data (40-settings-windows.js)
+    /* (1.89.2) The line at the bottom of Info, Cards and Tasks: shown only when it says something you need to know (a save that failed, offline).
+       "Saved to your server" and "Saving" stay in the page for the page's own code, but are not shown. */
+    savedLine: function (el, text) {
+      el.textContent = text;
+      el.hidden = !text || /^(Saved (to your|on the) server|Saving…|Loading…|Checking for updates…|Locked$)/.test(text);
+    },
     /* (1.65.0) Numbers roll up to their value when a page opens (about 0.6 s): the first number in each element, in its own format (Indian or
        Western digit groups, decimals, a currency sign or a unit around it). Reduce motion, or a number that is not shown: no animation. */
     countUp: function (els) {

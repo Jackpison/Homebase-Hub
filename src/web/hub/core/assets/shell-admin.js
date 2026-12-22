@@ -1656,6 +1656,7 @@
     { id: "cards", name: "Cards", c: "#ec4899", ic: 'M3 6h18v12H3zM3 10h18', url: "web/cards/",
       lead: "Your cards in a table you can search and filter, with the yearly charges added up.",
       hl: [["One searchable table", "Search your cards, and filter by bank, network, type and holder."],
+        ["Table, By Holder or Wallet", "See your cards in a table, by person, or drawn like real cards in their bank's colour."],
         ["Yearly charges added up", "See what your cards cost you in a year."],
         ["Export to Excel", "Take a copy whenever you need one."],
         ["Sent only after login", "Card data is not sent to a browser until you are logged in."],

@@ -7,7 +7,7 @@ import io, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.parse, 
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import ROOT, SEED, page_errors
+from helpers import ROOT, SEED, hold, page_errors
 from helpers import browser_name, launch, browser_login, CSP_REPORTER, TRACK_REQUESTS, settle, until, wait_js
 
 
@@ -140,11 +140,11 @@ try:
         pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#list .row.item', timeout=15000)
         grp = lambda: pg.evaluate("[...document.querySelectorAll('#list .grp .gn')].map(e => e.textContent)")
         rows = lambda: pg.evaluate("document.querySelectorAll('#list .row.item').length")
-        stat = lambda: pg.evaluate("[...document.querySelectorAll('#stats .stat')].map(e => e.querySelector('.sl').textContent + '=' + e.querySelector('b').textContent)")
+        stat = lambda: pg.evaluate("[...document.querySelectorAll('#stats .stat')].map(e => e.querySelector('b').textContent + '=' + e.querySelector('small').textContent)")
         pg.wait_for_timeout(800)   # (1.65.0) the box numbers roll up for 0.6 s when the page opens
         first = (len(grp()), rows(), pg.evaluate("getComputedStyle(document.querySelector('#list .row.item .co')).display"), stat())
-        check('P11 Cards opens as the Table (every card, with a Holder column) under four boxes: Cards, Lifetime Free, Charges a Year, Expiring Soon; the first chip is All Cards',
-              first[:3] == (0, 9, 'block') and first[3] == ['Cards=9', 'Lifetime Free=4 of 9', 'Charges a Year=₹8,499', 'Expiring Soon=1'] and pg.evaluate("document.querySelector('#fchips [data-h=All]').textContent") == 'All Cards'
+        check('P11 Cards opens as the Table (every card, with a Holder column) under one slim summary (cards, total limit, charges a year, what expires soon); the first chip is All, with its number',
+              first[:3] == (0, 9, 'block') and first[3][:3] == ['9 Cards=7 credit, 2 debit', '₹16,90,000=Total limit', '₹8,499 a Year=4 with a fee, 5 free'] and first[3][3].startswith('1 Expiring Soon=Fuel Saver, ') and pg.evaluate("document.querySelector('#fchips [data-h=All]').textContent") == 'All9'
               and pg.evaluate("document.querySelector('#fview [aria-pressed=true]').textContent") == 'Table', first)
         pg.click('#fview [data-v=holder]'); until(lambda: len(grp()) > 0, 5000)
         check('P12 By Holder: one section per holder with its totals, and the choice is kept',
@@ -156,16 +156,53 @@ try:
         pg.click('#fchips [data-h="Sam"]'); until(lambda: rows() < 9, 5000)
         sam = (rows(), stat()[0], pg.evaluate("!document.getElementById('fclear').hidden"))
         pg.click('#fclear'); until(lambda: rows() == 9, 5000)
-        check('P16 a holder chip filters to that holder (the boxes follow), and Clear brings every card back', sam == (3, 'Cards=3', True) and rows() == 9, sam)
+        check('P16 a holder chip filters to that holder (the summary follows), and Clear brings every card back', sam == (3, '3 Cards=2 credit, 1 debit', True) and rows() == 9, sam)
         pg.click('#list .row.item[data-id] .cn small'); until(lambda: pg.evaluate("document.getElementById('dlg').open"), 5000)
         opened = pg.evaluate("document.getElementById('dlg').open"); pg.evaluate("document.getElementById('dlg').close()")
         pg.evaluate("document.getElementById('tdlg').showModal()"); pg.click('#tcols'); until(lambda: pg.evaluate("document.getElementById('odlg').open && document.querySelectorAll('#olist .orow').length > 0"), 5000)
         cols = pg.evaluate("document.getElementById('odlg').open && document.querySelectorAll('#olist .orow').length"); pg.evaluate("document.getElementById('odlg').close()")
         check('P14 clicking a card row opens Edit Card, and Cards Settings opens Column Order', opened and cols == 11, (opened, cols))
+        # (1.89.2) the row opens by keyboard too, each bank keeps one colour, and Wallet draws the same cards
+        kb = pg.evaluate("(() => { document.querySelector('#list .rowedit').focus(); document.activeElement.click(); const o = document.getElementById('dlg').open; document.getElementById('dlg').close(); return o; })()")
+        faces = pg.evaluate("(() => { const m = {}; for (const r of document.querySelectorAll('#list .row.item')) { const b = r.querySelector('small').textContent.split(' · ')[0], c = r.querySelector('.pic').style.getPropertyValue('--b'); (m[b] = m[b] || new Set()).add(c); } const v = Object.values(m); return [v.length, v.every(s => s.size === 1), new Set(v.map(s => [...s][0])).size]; })()")
+        pg.click('#fview [data-v=wallet]'); until(lambda: pg.evaluate("document.querySelectorAll('#list .wcard').length") == 9, 5000)
+        wal = pg.evaluate("[document.querySelectorAll('#list .row').length, localStorage.getItem('cards-view'), document.querySelector('.wcard').innerText.replace(/\\s+/g, ' ')]")
+        pg.fill('#fq', 'Fuel'); until(lambda: pg.evaluate("document.querySelectorAll('#list .wcard').length") == 1, 5000); wf = pg.evaluate("[...document.querySelectorAll('#list .wcard .wn')].map(e => e.textContent)"); pg.click('#fclear')
+        until(lambda: pg.evaluate("document.querySelectorAll('#list .wcard').length") == 9, 5000); pg.click('#list .wcard'); until(lambda: pg.evaluate("document.getElementById('dlg').open"), 5000)
+        wo = pg.evaluate("document.getElementById('dlg').open"); pg.evaluate("document.getElementById('dlg').close()")
+        check('P15b (1.89.2) Cards: the row button opens the card, a bank has one colour of its own, and Wallet draws every card (search works, a press opens it, the choice is kept)',
+              kb and faces[1] and faces[0] == faces[2] and wal[0] == 0 and wal[1] == 'wallet' and 'Everyday Rewards' in wal[2] and '2,50,000' in wal[2] and wf == ['Fuel Saver'] and wo, (kb, faces, wal, wf, wo))
+        pg.click('#fview [data-v=list]'); until(lambda: rows() == 9, 5000)
+        # (1.89.2) the Information box is gone; text somebody still has in it is offered to copy and is deleted only by a hold, with Undo
+        none = pg.evaluate("[document.getElementById('oldnote').hidden, document.body.innerText.includes('Information'), document.getElementById('sync').offsetHeight]")
+        pg.evaluate("NOTES = 'my old words'; persist()"); wait_js(pg, "document.getElementById('sync').textContent.indexOf('Saved') === 0", 10000)
+        pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#list .row.item', timeout=15000); wait_js(pg, "!document.getElementById('oldnote').hidden", 5000)
+        pg.click('#ondel'); pg.wait_for_timeout(300); kept = pg.evaluate("[!document.getElementById('oldnote').hidden, NOTES]")
+        hold(pg, '#ondel'); wait_js(pg, "document.getElementById('oldnote').hidden", 5000); wait_js(pg, "!!document.querySelector('#ix-toast.on .ix-tact')", 5000); gone = pg.evaluate("NOTES")
+        pg.evaluate("document.querySelector('#ix-toast .ix-tact').click()"); wait_js(pg, "!document.getElementById('oldnote').hidden", 5000); back = pg.evaluate("NOTES")
+        pg.evaluate("NOTES = ''; document.getElementById('oldnote').hidden = true; persist()"); wait_js(pg, "document.getElementById('sync').textContent.indexOf('Saved') === 0", 10000)
+        check('P15c (1.89.2) Cards has no Information box and no "Saved to your server" line; text left in the old box is offered to copy, a short press does not delete it, a hold does, and Undo brings it back',
+              none == [True, False, 0] and kept == [True, 'my old words'] and gone == '' and back == 'my old words', (none, kept, gone, back))
         pctx = b.new_context(user_agent=UA, viewport={'width': 390, 'height': 844}); pctx.add_cookies(cookies); pctx.add_init_script("try{localStorage.setItem('ix-seen-ver','%s')}catch(e){}" % ver)
         pctx.route('**/*', handle); pp = pctx.new_page(); pp.goto(B + '/web/cards/', wait_until='domcontentloaded'); pp.wait_for_selector('#list .row.item', timeout=15000)
         ph = pp.evaluate("({sw: document.documentElement.scrollWidth - innerWidth, head: getComputedStyle(document.querySelector('#list .row.head')).display, tall: Math.max(...[...document.querySelectorAll('#list .row.item')].map(r => r.getBoundingClientRect().height))})")
         check('P15 Cards on a phone: nothing scrolls sideways, no column headings, and each card takes two short lines', ph['sw'] <= 1 and ph['head'] == 'none' and ph['tall'] < 80, ph)
+        pp.click('#fmore'); pp.wait_for_timeout(200); fs = pp.evaluate("[document.getElementById('sortSel').offsetHeight > 0, document.documentElement.scrollWidth <= innerWidth]")
+        pp.click('#fview [data-v=wallet]'); pp.wait_for_selector('.wcard', timeout=5000); fs.append(pp.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        check('P15d (1.89.2) Cards on a phone: Sort is inside Filters, and neither Filters nor Wallet is wider than the screen', fs == [True, True, True], fs)
+        # (1.89.2) Tasks: a list's number is the number of tasks it opens with; one add box, whose words go into the full form; search and add are buttons on a phone
+        pp.goto(B + '/web/tasks/', wait_until='domcontentloaded'); wait_js(pp, "!!(window.HUB && HUB.isAdmin()) && !!document.querySelector('#stats [data-s=all]')", 20000); settle(pp)
+        pp.evaluate("""(async () => { const d = n => { const x = new Date(todayS() + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+            for (const [n, k] of [['Late one', -3], ['Now one', 0], ['Soon one', 3], ['Far one', 45]]) { document.getElementById('qadd').value = n + ' ' + d(k); document.getElementById('qaf').requestSubmit(); } })()""")
+        wait_js(pp, "document.querySelectorAll('#list .row').length >= 4", 10000); settle(pp)
+        nums = pp.evaluate("['today', 'late', 'week', 'month', 'paused', 'all'].map(k => { const b = document.querySelector('#stats [data-s=' + k + ']'), n = +b.querySelector('.n').textContent; b.click(); return [k, n, document.querySelectorAll('#list .row').length]; })")
+        boxed = pp.evaluate("[...document.querySelectorAll('#list .row')].every(r => r.closest('.tbx')) && document.querySelectorAll('#list .gh').length === document.querySelectorAll('#list .tbx').length")
+        hid = pp.evaluate("[document.getElementById('q').offsetHeight, document.getElementById('qadd').offsetHeight]")
+        pp.click('#sbtn'); s1 = pp.evaluate("document.activeElement.id"); pp.click('#sbtn'); pp.click('#addp'); s2 = pp.evaluate("document.activeElement.id")
+        pp.fill('#qadd', 'Water bill 300 monthly'); pp.click('#add'); wait_js(pp, "document.getElementById('dlg').open", 5000)
+        form = pp.evaluate("[...document.querySelectorAll('#dlg input')].map(i => i.value).filter(v => v === 'Water bill' || v === '300')"); pp.keyboard.press('Escape')
+        check('P15e (1.89.2) Tasks: every list shows the number of tasks it opens with, and each group is one box', nums[-1][1] >= 4 and all(a == c for _, a, c in nums) and boxed, (nums, boxed))
+        check('P15f (1.89.2) Tasks on a phone: search and the add box open from their buttons, and More Options carries the typed words into the full form', hid == [0, 0] and (s1, s2) == ('q', 'qadd') and sorted(form) == ['300', 'Water bill'], (hid, s1, s2, form))
         pctx.close()
         # P17: Home no longer has a Welcome Text (removed in 1.74.0): nothing fades in, the clock is there at once, and Home Settings has no such field
         wctx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); wctx.add_cookies(cookies); wctx.route('**/*', handle)

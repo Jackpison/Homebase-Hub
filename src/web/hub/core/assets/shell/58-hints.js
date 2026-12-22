@@ -80,7 +80,7 @@
     bxrem: 'Pick a day to be reminded. Today on Home shows the box when that day comes.',
     bxhc: 'The color of this box. Use Default goes back to the color of the page.',
     sortBtn: 'Switch between your own order and the boxes you changed most recently.',
-    fmore: 'More ways to narrow the list, like bank, network and type.',
+    fmore: 'Narrow the list by bank, network or type, and sort it.',
     fclear: 'Removes every filter so all the cards show again.',
     's-range': 'Which tasks show when you open the page. Where I Left Off remembers your last choice.',
     's-sort': 'The order tasks are listed in when the page opens. Where I Left Off remembers your last choice.',
