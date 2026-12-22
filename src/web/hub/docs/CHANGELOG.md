@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.3 | Links in boxes with one menu each, and quieter buttons on Info |
 | 1.89.2 | Tasks and Cards rebuilt: clearer lists, one add box, a slim summary and a Wallet view |
 | 1.89.1 | Health is one page that says what to fix, and always agrees with the menu |
 | 1.89.0 | Telegram and Backup & Restore are one page each, and the bot lists its commands in your chat |
@@ -240,6 +241,25 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.89.3
+
+### Links
+- Each category sits in its own box. Prefer the plain lists? Links Settings > Page Style > Classic. Panels stays as it was.
+- While editing, a category has one + to add a link and one ... menu with Rename, Move, Add Divider and Hold to Delete. The Add Link and Add Divider buttons under every category are gone.
+- On a computer, a pencil and a bin show when you point at a link. On a phone, each link has one ... menu instead of four small buttons.
+- After a move, the menu stays open on the same choice, so you can move something several steps.
+- By keyboard, Alt and the up or down arrow move the link you are on.
+
+### Info
+- Copy, Edit and Box Settings are small icons at the right end of the title. Copy turns into a check when it worked.
+- The colored stripe across the top of a box is now a small bar beside its title.
+- On a phone the time is short, like "Today". Press it to see the full date.
+
+### Fixed
+- On a computer, the line under the open tab on Links was cut off and never showed.
 
 ---
 
