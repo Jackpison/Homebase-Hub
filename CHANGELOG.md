@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.1 | Health is one page that says what to fix, and always agrees with the menu |
 | 1.89.0 | Telegram and Backup & Restore are one page each, and the bot lists its commands in your chat |
 | 1.88.0 | Updates and Changelog as one timeline; a new Files page with Quick Access; drop a file in Tools to see what fits; a clearer Settings menu |
 | 1.87.2 | Look choices back to lists, a lighter shared style sheet, safer message tiles |
@@ -238,6 +239,28 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.89.1
+
+### Health
+
+- Settings > Health is one page instead of three tabs. The top says **Everything Is Fine**, or how many things there are to fix, and the label in the menu always says the same.
+- **To Fix** shows only what is wrong, each with the button that helps. When only your host can fix it, **Copy Message for Host** gives you the words to send.
+- A site without HTTPS is on that list, with the steps to turn it on. Before, the menu said "No HTTPS" while the page said nothing needed a look.
+- The schedule counts only when something needs it: Telegram messages or Cloud Backup.
+- **Your Site** has one row each for your version, backups, schedule, speed and PHP errors. Press a row to see its details.
+- **Space** shows what fills your site in one bar, with what can go in stripes. **Clean Up** lets it all go with one held button, or one kind at a time.
+- **Your Server** sums up the checks in one line. Open it to see them all.
+- Opening Health no longer contacts other websites. **Check Again** tests the connections, and Health remembers the result.
+
+### Fixed
+
+- The space your site uses was too high: the site's own engine was counted twice.
+- General said "Nothing needs you right now" while Health had something to fix. It now says so and opens Health.
+- Typing "changelog" in Search Settings stopped the search.
+- Files that do not match your version are now counted on Health, where they are listed, and no longer on Updates.
 
 ---
 

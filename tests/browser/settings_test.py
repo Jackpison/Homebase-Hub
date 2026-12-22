@@ -175,6 +175,8 @@ try:
         until(lambda: pg.evaluate("document.querySelectorAll('#ix-gl .ix-hc').length === 4"), 8000)
         gl = pg.evaluate("[[...document.querySelectorAll('#ix-gl .ix-hc small')].map(e => e.textContent), !!document.querySelector('#ix-gl .ix-sect')]")
         check('S10m (1.80.8) General has the Overview: Last Backup, Last Login, Security and Version, then Needs You', gl[0] == ['Last Backup', 'Last Login', 'Security', 'Version'] and gl[1], gl)
+        nd = pg.evaluate("[[...document.querySelectorAll('#ix-gl .ix-fix')].map(e => e.textContent), document.querySelector('[data-pill=health]').textContent]")
+        check('S10v (1.89.1) General never says nothing needs you while Health has something to fix', (nd[1] == 'All Fine') == any('Nothing needs you' in x for x in nd[0]) and nd[1] != 'All Fine' and any('Health has' in x for x in nd[0]), nd)
         asked = []; pg.on('request', lambda r: asked.append(r.url) if 'action=diag' in r.url else None)
         ok = at('#health', "!!document.querySelector('#ix-hsafe')")
         HF = "[document.querySelector('.ix-snav [data-pill=health]').textContent, document.querySelector('#ix-hsafe .ix-bksafe-t b').textContent, document.querySelectorAll('#ix-pc .ix-hfix').length, [...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.textContent), !!document.querySelector('#ix-hf-https')]"
