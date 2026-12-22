@@ -191,8 +191,8 @@ try:
         # (a new site counts as backed up today, so the browser's clock is moved 3 days on)
         set_nav('top', backupEvery=1)
         ctx = ctx_for(DESK); ctx.add_init_script("(function(){var n=Date.now;Date.now=function(){return n()+3*86400000;};})()"); pg, errs = open_page(ctx)
-        due = pg.evaluate("(() => { const b = document.querySelector('#ix-bar [data-ix=backup]'); return !!b && b.classList.contains('due') && getComputedStyle(b).color; })()")
-        check('N3 the Backup icon is red while a backup is due', bool(due) and due != pg.evaluate("getComputedStyle(document.querySelector('#ix-bar [data-ix=account]')).color"), due)
+        due = pg.evaluate("(() => { const b = document.querySelector('#ix-bar [data-ix=backup]'); if (!b || !b.classList.contains('due')) return null; const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(b.querySelector('svg')).stroke; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); })()")   # the color the icon is drawn in
+        check('N3 the Backup icon is red while a backup is due', bool(due) and due[0] > 180 and max(due[1:]) < 130, due)
         pg.click('#ix-bar [data-ix=backup]')
         wait_js(pg, "location.pathname.indexOf('/web/settings/') >= 0 && !!document.querySelector('#ix-bar')")
         until(lambda: '#backup' in pg.url and not pg.evaluate("!!document.querySelector('#ix-bar [data-ix=backup].due')"), 5000); settle(pg)
