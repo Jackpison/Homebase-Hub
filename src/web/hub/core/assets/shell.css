@@ -363,10 +363,7 @@ html[data-ix-look][data-ix-app="tools"]:not([data-theme="light"]){--bg:#000!impo
 @keyframes ix-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 /* ---------- Backup icon: green,red while a backup is due ---------- */
-.ix-ib.ix-bk,.ix-ib.ix-bk:hover,.ix-tools .ix-ib.ix-bk:hover{color:var(--ix-good)!important}
-.ix-ib.ix-bk:hover,.ix-tools .ix-ib.ix-bk:hover{background:color-mix(in srgb,var(--ix-good) 14%,transparent)}
-.ix-ib.ix-bk.due,.ix-ib.ix-bk.due:hover,.ix-tools .ix-ib.ix-bk.due:hover{color:var(--ix-bad)!important;position:relative}
-.ix-ib.ix-bk.due:hover,.ix-tools .ix-ib.ix-bk.due:hover{background:color-mix(in srgb,var(--ix-bad) 16%,transparent)}
+.ix-ib.ix-bk.due{position:relative}
 .ix-ib.ix-bk.due::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--ix-bad);box-shadow:0 0 0 2px var(--ix-bg);animation:ix-pulse 2s ease-in-out infinite}
 @keyframes ix-pulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.ix-ib.ix-bk.due::after{animation:none}}
@@ -775,15 +772,14 @@ label.ix-srow,label.ix-rcw{cursor:pointer}
 
 /* ---------- (1.65.1) a soft glow for buttons that showed no change on hover: idea from Uiverse.io by mrhyddenn, "moody-badger-62"
    (https://uiverse.io/mrhyddenn/moody-badger-62, MIT), toned down to about a third: a 1 px accent ring and a soft 14 px glow, on hover or
-   keyboard focus. Choices that are not picked (aria-pressed=false: chips, view buttons, filters), Cards' More Filters, Presets, Backup.
+   keyboard focus. Choices that are not picked (aria-pressed=false: chips, view buttons, filters), Cards' More Filters, Presets.
    Column headers and text links glow in their text instead. The picked choice, disabled buttons and hold buttons are left as they are. */
-:is(button[aria-pressed="false"],.fbtn,.ix-preset,#ix-bar .ix-ib.ix-bk):not(:disabled):not([data-hold]){transition:box-shadow .3s,color .2s,background-color .2s}
+:is(button[aria-pressed="false"],.fbtn,.ix-preset):not(:disabled):not([data-hold]){transition:box-shadow .3s,color .2s,background-color .2s}
 @media (hover:hover){:is(button[aria-pressed="false"],.fbtn,.ix-preset):not(:disabled):not([data-hold]):hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--ix-accent) var(--ix-fxa,45%),transparent),0 0 var(--ix-fxr,14px) color-mix(in srgb,var(--ix-accent) var(--ix-fxb,26%),transparent)}
-  #ix-bar .ix-ib.ix-bk:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--ix-ok) 45%,transparent),0 0 14px color-mix(in srgb,var(--ix-ok) 30%,transparent)}
   :is(.sh,.ix-linkbtn):hover{text-shadow:0 0 10px color-mix(in srgb,var(--ix-accent) 55%,transparent);color:var(--ix-accent-tx,var(--ix-accent))}}
 :is(button[aria-pressed="false"],.fbtn,.ix-preset):not(:disabled):focus-visible{box-shadow:0 0 0 1px color-mix(in srgb,var(--ix-accent) var(--ix-fxa,45%),transparent),0 0 var(--ix-fxr,14px) color-mix(in srgb,var(--ix-accent) var(--ix-fxb,26%),transparent)}
 :is(.sh,.ix-linkbtn){transition:text-shadow .3s,color .2s}
-@media (prefers-reduced-motion:reduce){:is(button[aria-pressed="false"],.fbtn,.ix-preset,#ix-bar .ix-ib.ix-bk,.sh,.ix-linkbtn){transition:none}}
+@media (prefers-reduced-motion:reduce){:is(button[aria-pressed="false"],.fbtn,.ix-preset,.sh,.ix-linkbtn){transition:none}}
 
 /* (1.65.1) the keyboard shortcuts can be found: a hint under the empty search, and a row in Settings > General (hidden on touch-only devices) */
 .ix-khint{display:flex;align-items:center;gap:8px;margin:2px 4px 4px;padding:8px 10px;border-radius:9px;color:var(--ix-mu)!important;text-decoration:none;font-size:13px}
@@ -821,20 +817,17 @@ html[data-ix-nav="side"] #ix-bar .ix-links a .ix-pt svg{width:18px!important;hei
 #ix-bar .ix-links a[aria-current="page"]{background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--ix-bartx,var(--ix-tx))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 28%,transparent)}
 #ix-drawer a .ix-pt{margin-right:2px}
 
-/* the right side: one tray of small colour tiles (theme amber, edit blue, backup green or red while due, settings grey) */
-#ix-bar .ix-tt{--c:#71717a;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none;color:#fff;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 80%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 88%,#000));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.3);transition:transform .3s cubic-bezier(.3,1.4,.5,1),box-shadow .3s}
-#ix-bar .ix-tt svg{width:16px;height:16px;stroke:#fff;stroke-width:2.1;filter:drop-shadow(0 1px 0 rgba(0,0,0,.18))}
-#ix-bar .ix-tools .ix-ib,#ix-bar .ix-tools .ix-ib:hover{background:none}
-@media (hover:hover){#ix-bar .ix-ib:hover .ix-tt{transform:scale(1.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 3px color-mix(in srgb,var(--c) 18%,transparent),0 6px 16px -3px color-mix(in srgb,var(--c) 75%,transparent)}}
-#ix-bar .ix-ib.on .ix-tt{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 3px color-mix(in srgb,var(--c) 26%,transparent),0 6px 16px -2px var(--c)}
+/* the right side: (1.89.4) each button is one icon in its own colour (TOOL_C) with a soft fill and no tile; pointing at it lights its square */
+#ix-bar .ix-tt{--c:#71717a;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;transition:transform .18s cubic-bezier(.3,1.4,.5,1),background-color .18s}
+#ix-bar .ix-tt svg{width:21px;height:21px;stroke:color-mix(in srgb,var(--c) 82%,var(--ix-bartx,var(--ix-tx)));stroke-width:1.9}
+#ix-bar .ix-tt svg path:first-child{fill:color-mix(in srgb,var(--c) 28%,transparent)}
+#ix-bar .ix-tools .ix-ib,#ix-bar .ix-tools .ix-ib:hover,#ix-bar #ix-bell.ix-bb:hover{background:none}
+@media (hover:hover){#ix-bar :is(.ix-ib,#ix-bell):hover .ix-tt{background:color-mix(in srgb,var(--c) 16%,transparent)}}
+#ix-bar .ix-ib.on .ix-tt{background:color-mix(in srgb,var(--c) 22%,transparent)}
 #ix-bar .ix-ib:focus-visible{outline:2px solid var(--ix-accent);outline-offset:1px}
-#ix-bar .ix-tdiv{display:none}
 html[data-ix-nav="top"] #ix-bar .ix-tools{padding:3px;gap:0;border-radius:13px;background:color-mix(in srgb,var(--ix-bartx,var(--ix-tx)) 5%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ix-bartx,var(--ix-tx)) 9%,transparent)}
 html[data-ix-nav="top"] #ix-bar .ix-tools .ix-ib{width:38px;height:36px;border-radius:10px}
-html[data-ix-nav="top"] #ix-bar .ix-tdiv{display:block;width:1px;height:20px;margin:0 3px;background:color-mix(in srgb,var(--ix-bartx,var(--ix-tx)) 14%,transparent)}
-#ix-bar .ix-ib.ix-bk.due::after{top:3px;right:3px}
+#ix-bar .ix-ib.ix-bk.due::after{top:calc(50% - 13px);right:calc(50% - 13px)}
 @media (prefers-reduced-motion:reduce){#ix-bar .ix-pt,#ix-bar .ix-tt,#ix-bar .ix-pline{transition:none}}
 /* (1.67.1) while a page is in edit mode the dock steps aside (the edit bar takes its place at the bottom) and comes back on Done */
 html.ix-editing[data-ix-nav="dock"] #ix-bar{opacity:0;visibility:hidden;pointer-events:none;transform:translateX(-50%) translateY(calc(100% + 28px));transition:transform .26s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility 0s .26s}
@@ -1088,12 +1081,7 @@ html[data-ix-glass]:not([data-ix-gsolid]) #ix-ebar{background:color-mix(in srgb,
 #ix-offp h1{margin:0;font-size:22px}
 #ix-offp p{margin:0;color:var(--ix-mu,inherit);opacity:.8}
 
-/* (1.79.7) the ? button for the keyboard shortcuts: only where there is a keyboard and a mouse */
 
-/* (1.79.9) messages wear the colour of the page they came from */
-/* (1.79.10) the theme button is only its icon: white on dark, black on light, no tile */
-#ix-bar .ix-ib[data-ix="theme"] .ix-tt,#ix-bar .ix-ib[data-ix="theme"]:hover .ix-tt{background:none;box-shadow:none}
-#ix-bar .ix-ib[data-ix="theme"] .ix-tt svg{stroke:var(--ix-tx);filter:none}
 /* (1.79.9) a disabled main button is a clean neutral, not the accent faded into a muddy grey-yellow */
 html .ix-btn.pri:disabled,html .btn.pri:disabled,html .btn.primary:disabled,html .act .pri:disabled,html .act .primary:disabled,html .sf .primary:disabled,html .sf .pri:disabled,html .df .pri:disabled,html .df .primary:disabled,#ix-page .ix-btn.pri:disabled,#ix-dlg .ix-btn.pri:disabled{opacity:1;background:var(--ix-soft,rgba(255,255,255,.08));border-color:var(--ix-line2,rgba(255,255,255,.14));color:var(--ix-mu,#8a8a93);box-shadow:none}
 /* (1.79.10) Appearance > Rounded Bar off: the flat bar across the top edge */
@@ -1106,8 +1094,6 @@ html.ix-hide[data-ix-flat][data-ix-nav="top"] #ix-bar{transform:translateY(calc(
 /* (1.79.12) Alerts: the bell lives in the bar next to the theme button; the list has boxed Logs and Shortcuts buttons and, with a top bar, opens under it */
 #ix-bar #ix-bell.ix-bb{position:relative;right:auto;bottom:auto;z-index:auto;border:0;background:none;box-shadow:none;opacity:1;color:inherit;display:grid;place-items:center;flex:none;cursor:pointer}
 #ix-bar #ix-bell.ix-bb[hidden]{display:none}
-#ix-bar #ix-bell.ix-bb.ix-quiet{opacity:.85}
-#ix-bar #ix-bell.ix-bb:hover{background:color-mix(in srgb,currentColor 12%,transparent);opacity:1}
 .ix-nlh .ix-nlq{color:var(--ix-tx)}
 @media (hover:none),(pointer:coarse){.ix-nlh [data-keys]{display:none}}
 html[data-ix-nav="top"] #ix-nlist.ix-under{top:calc(var(--ix-top-now,60px) + 6px);bottom:auto;right:16px}
@@ -1161,10 +1147,9 @@ dialog.ix-fp::backdrop{background:rgba(0,0,0,.6)}
 .ix-sdlg .ix-sb .ix-ob textarea::placeholder{color:color-mix(in srgb,currentColor 45%,transparent)}
 .ix-sdlg .ix-sb .ix-ob textarea:focus{outline:none;border-color:color-mix(in srgb,currentColor 55%,transparent)}
 .ix-sdlg .ix-sb .ix-ob .hint{margin:8px 2px 0;font-size:13px;line-height:1.45}
-/* (1.80.9) the bar's bell is the flat yellow one: its own colours, a little larger than the outline it replaces */
 /* (1.80.9) a smaller alerts dot */
 #ix-bell b{width:7px;height:7px;box-shadow:0 0 0 1.5px var(--ix-s1)}
-#ix-bar #ix-bell.ix-bb b{top:2px;right:2px}
+#ix-bar #ix-bell.ix-bb b{top:calc(50% - 13px);right:calc(50% - 12px)}
 /* (1.80.10) the bell button is as wide as the other bar buttons, so the spacing around it is even */
 #ix-bar #ix-bell.ix-bb{width:38px;height:38px;border-radius:999px}
 
@@ -1414,7 +1399,7 @@ html[data-ix-mot] *,html[data-ix-mot] ::before,html[data-ix-mot] ::after{animati
    settings windows, the tabs list, Tasks' smart lists). Each tile names its colour as --k; Color (0) is the built-in look and adds nothing.
    Tile: 1 Soft (a light wash, the icon in colour), 2 Outline, 3 One Color (all in the accent; a warning keeps its own colour), 4 No Tile.
    Shape: 1 Circle, 2 Square. Line: 1 Thin, 2 Bold. */
-:is(.ix-rt,.ix-pt,.ix-tt,.ix-sti,.ix-pgt){--k:var(--c)}
+:is(.ix-rt,.ix-pt,.ix-sti,.ix-pgt){--k:var(--c)}
 /* (1.87.0) the solid tiles in Tools and Files: their own colour as --tc, the same choices as every other tile */
 .ix-ic{--k:var(--tc,#71717a);color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--k) 84%,#fff),color-mix(in srgb,var(--k) 92%,#000));box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 2px 8px -2px color-mix(in srgb,var(--k) 45%,transparent)}
 .ix-ic svg{stroke:#fff;stroke-width:2.2}
@@ -1422,31 +1407,31 @@ html[data-ix-ico="3"] .ix-ic{--tc:var(--ix-accent)!important}
 #ix-page :is(.ix-tile-i,.ix-dev-i,.ix-ico),.srow>.ico{--k:var(--tc)}
 #ix-page .ix-pht{--k:var(--sc,var(--ix-accent))}
 #ix-page .ix-rc-i{--k:var(--sc,#8b8b94)}
-html:is([data-ix-ico="1"],[data-ix-ico="2"],[data-ix-ico="4"]) :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){
+html:is([data-ix-ico="1"],[data-ix-ico="2"],[data-ix-ico="4"]) :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){
   background:color-mix(in srgb,var(--k) 17%,transparent)!important;box-shadow:none!important;color:color-mix(in srgb,var(--k) 78%,var(--ix-tx,currentColor))!important}
-html:is([data-ix-ico="1"],[data-ix-ico="2"],[data-ix-ico="4"]) :is(.ix-rt,.ix-pt,.ix-tt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{
+html:is([data-ix-ico="1"],[data-ix-ico="2"],[data-ix-ico="4"]) :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{
   stroke:color-mix(in srgb,var(--k) 78%,var(--ix-tx,currentColor))!important;filter:none!important}
-html[data-ix-ico="4"] :is(.ix-rt,.ix-pt,.ix-tt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){
+html[data-ix-ico="4"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){
   background:none!important;box-shadow:none!important}
 html[data-ix-ico="3"] :is(.ix-rt,.ix-pt,.ix-tt,.ix-ic,.ix-sti,.ix-pgt){--c:var(--ix-accent)!important}
 html[data-ix-ico="3"] #ix-page :is(.ix-tile-i,.ix-dev-i,.ix-ico){--tc:var(--ix-accent)!important}
 html[data-ix-ico="3"] #ix-page .ix-pht{--sc:var(--ix-accent)!important;background:var(--ix-accent)!important}
 html[data-ix-ico="3"] .srow>.ico{--tc:var(--ix-accent)!important}
-html[data-ix-ico="3"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-pht) svg{stroke:var(--ix-ink,#000)!important;filter:none!important}
+html[data-ix-ico="3"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-pht) svg{stroke:var(--ix-ink,#000)!important;filter:none!important}
 html[data-ix-ico="3"] #ix-bar .ix-bk.due .ix-tt{--c:#ef4444!important}
-html[data-ix-ics="1"] :is(.ix-rt,.ix-pt,.ix-tt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht){border-radius:50%!important}
-html[data-ix-ics="2"] :is(.ix-rt,.ix-pt,.ix-tt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){border-radius:4px!important}
+html[data-ix-ics="1"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht){border-radius:50%!important}
+html[data-ix-ics="2"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){border-radius:4px!important}
 html[data-ix-icw="1"] :is(.ix-rt,.ix-pt,.ix-tt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,#ix-ebar .ix-eb,#ix-pop) svg{stroke-width:1.5!important}
 html[data-ix-icw="2"] :is(.ix-rt,.ix-pt,.ix-tt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,#ix-ebar .ix-eb,#ix-pop) svg{stroke-width:2.7!important}
 /* (1.84.14) Tile 5 iPhone: a rounded square (unless a Shape is picked), bright and glossy, a white icon. Tile 6 Android: a round pastel
    tile with a darker icon in the same colour, like Android's themed icons; darker tiles in dark mode. */
-html[data-ix-ico="5"]:not([data-ix-ics]) :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){border-radius:27%!important}
-html[data-ix-ico="5"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{stroke:#fff!important;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))!important}
-html[data-ix-ico="6"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){background:color-mix(in srgb,var(--k) 30%,#f3f1f8)!important}
-html[data-ix-ico="6"]:not([data-ix-ics]) :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){border-radius:50%!important}
-html[data-ix-ico="6"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{stroke:color-mix(in srgb,var(--k) 45%,#111)!important;filter:none!important}
-html[data-ix-ico="6"][data-theme="dark"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){background:color-mix(in srgb,var(--k) 38%,#1c1b22)!important}
-html[data-ix-ico="6"][data-theme="dark"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{stroke:color-mix(in srgb,var(--k) 40%,#fff)!important}
+html[data-ix-ico="5"]:not([data-ix-ics]) :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){border-radius:27%!important}
+html[data-ix-ico="5"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{stroke:#fff!important;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))!important}
+html[data-ix-ico="6"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){background:color-mix(in srgb,var(--k) 30%,#f3f1f8)!important}
+html[data-ix-ico="6"]:not([data-ix-ics]) :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){border-radius:50%!important}
+html[data-ix-ico="6"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{stroke:color-mix(in srgb,var(--k) 45%,#111)!important;filter:none!important}
+html[data-ix-ico="6"][data-theme="dark"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){background:color-mix(in srgb,var(--k) 38%,#1c1b22)!important}
+html[data-ix-ico="6"][data-theme="dark"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{stroke:color-mix(in srgb,var(--k) 40%,#fff)!important}
 /* the sample in Appearance > Look > Icons: three tiles */
 #ix-page .ix-eg-ic{display:inline-flex;gap:8px}
 #ix-page .ix-eg-ic .ix-rt{width:30px;height:30px;min-width:30px;flex:0 0 30px}
@@ -1457,25 +1442,25 @@ html[data-ix-ico="6"][data-theme="dark"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="
 
 /* (1.87.1) Icon tiles, polished. Settings rows keep their own colour in every Tile (they turned grey before); Soft is a clear tint with a thin
    ring; Outline has a faint fill; One Color covers the Settings rows too; iPhone has a real gloss; tiles lift a little when you point at them. */
-html[data-ix-ico="1"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){background:color-mix(in srgb,var(--k) 22%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 30%,transparent)!important}
-html[data-ix-ico="1"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg,html[data-ix-ico="2"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg,html[data-ix-ico="4"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{stroke:color-mix(in srgb,var(--k) 88%,var(--ix-tx,currentColor))!important}
-html[data-ix-ico="2"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){background:color-mix(in srgb,var(--k) 7%,transparent)!important;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--k) 80%,transparent)!important}
-html[data-ix-ico="4"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{transform:scale(1.12)}
+html[data-ix-ico="1"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){background:color-mix(in srgb,var(--k) 22%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 30%,transparent)!important}
+html[data-ix-ico="1"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg,html[data-ix-ico="2"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg,html[data-ix-ico="4"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{stroke:color-mix(in srgb,var(--k) 88%,var(--ix-tx,currentColor))!important}
+html[data-ix-ico="2"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){background:color-mix(in srgb,var(--k) 7%,transparent)!important;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--k) 80%,transparent)!important}
+html[data-ix-ico="4"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{transform:scale(1.12)}
 html[data-ix-ico="3"] #ix-page .ix-rc-i{--sc:var(--ix-accent)!important;--k:var(--ix-accent)!important;background:linear-gradient(145deg,color-mix(in srgb,var(--ix-accent) 84%,#fff),color-mix(in srgb,var(--ix-accent) 92%,#000))!important}
 html[data-ix-ico="3"] #ix-page .ix-rc-i svg{stroke:var(--ix-ink,#000)!important}
-html[data-ix-ico="5"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){background:linear-gradient(180deg,rgba(255,255,255,.38) 0%,rgba(255,255,255,.08) 48%,rgba(255,255,255,0) 50%),linear-gradient(180deg,color-mix(in srgb,var(--k) 70%,#fff) 0%,var(--k) 55%,color-mix(in srgb,var(--k) 78%,#000) 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 3px rgba(0,0,0,.18),0 3px 8px -2px color-mix(in srgb,var(--k) 60%,rgba(0,0,0,.5))!important}
-html[data-ix-ico="6"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 25%,transparent)!important}
+html[data-ix-ico="5"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){background:linear-gradient(180deg,rgba(255,255,255,.38) 0%,rgba(255,255,255,.08) 48%,rgba(255,255,255,0) 50%),linear-gradient(180deg,color-mix(in srgb,var(--k) 70%,#fff) 0%,var(--k) 55%,color-mix(in srgb,var(--k) 78%,#000) 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 3px rgba(0,0,0,.18),0 3px 8px -2px color-mix(in srgb,var(--k) 60%,rgba(0,0,0,.5))!important}
+html[data-ix-ico="6"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 25%,transparent)!important}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){
-#ix-bar :is(a,button) :is(.ix-rt,.ix-tt),#ix-page .ix-rc .ix-rc-i{transition:transform .18s cubic-bezier(.3,1.4,.5,1),box-shadow .18s,filter .18s}
+#ix-bar :is(a,button) .ix-rt,#ix-page .ix-rc .ix-rc-i{transition:transform .18s cubic-bezier(.3,1.4,.5,1),box-shadow .18s,filter .18s}
 #ix-bar :is(a,button):hover :is(.ix-rt,.ix-tt){transform:translateY(-1px) scale(1.07)}
 #ix-page .ix-rc:hover>.ix-rc-i{transform:scale(1.05)}
-html:not([data-ix-ico="2"]):not([data-ix-ico="4"]) #ix-bar :is(a,button):hover :is(.ix-rt,.ix-tt){filter:brightness(1.08) saturate(1.1)}}
+html:not([data-ix-ico="2"]):not([data-ix-ico="4"]) #ix-bar :is(a,button):hover .ix-rt{filter:brightness(1.08) saturate(1.1)}}
 /* (1.87.1) Richer tiles: No Tile icons glow softly in their colour; One Color gets a top shine; and two new looks. Glass (7): a see-through tinted
    tile with a bright edge. Neon (8): a dark tile with a glowing ring and icon in its colour. */
-html[data-ix-ico="4"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--k) 55%,transparent))!important}
-html[data-ix-ico="3"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 8px -3px color-mix(in srgb,var(--ix-accent) 60%,transparent)!important}
-html[data-ix-ico="7"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%),linear-gradient(145deg,color-mix(in srgb,var(--k) 72%,rgba(255,255,255,.3)),color-mix(in srgb,var(--k) 34%,rgba(255,255,255,.05)))!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.16),0 4px 12px -4px color-mix(in srgb,var(--k) 55%,transparent)!important}
-html[data-ix-ico="7"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{stroke:#fff!important;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.3))!important}
-html[data-ix-ico="7"][data-theme="light"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 1px color-mix(in srgb,var(--k) 30%,transparent),0 4px 12px -5px color-mix(in srgb,var(--k) 50%,transparent)!important}
-html[data-ix-ico="8"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){background:color-mix(in srgb,var(--k) 12%,#0b0b10)!important;box-shadow:inset 0 0 0 1.5px var(--k),inset 0 0 9px -2px color-mix(in srgb,var(--k) 70%,transparent),0 0 10px -2px color-mix(in srgb,var(--k) 75%,transparent)!important}
-html[data-ix-ico="8"] :is(.ix-rt,.ix-pt,.ix-tt:not([data-ix="theme"] .ix-tt),.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{stroke:color-mix(in srgb,var(--k) 45%,#fff)!important;filter:drop-shadow(0 0 3px var(--k))!important}
+html[data-ix-ico="4"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--k) 55%,transparent))!important}
+html[data-ix-ico="3"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 8px -3px color-mix(in srgb,var(--ix-accent) 60%,transparent)!important}
+html[data-ix-ico="7"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%),linear-gradient(145deg,color-mix(in srgb,var(--k) 72%,rgba(255,255,255,.3)),color-mix(in srgb,var(--k) 34%,rgba(255,255,255,.05)))!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.16),0 4px 12px -4px color-mix(in srgb,var(--k) 55%,transparent)!important}
+html[data-ix-ico="7"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{stroke:#fff!important;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.3))!important}
+html[data-ix-ico="7"][data-theme="light"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 1px color-mix(in srgb,var(--k) 30%,transparent),0 4px 12px -5px color-mix(in srgb,var(--k) 50%,transparent)!important}
+html[data-ix-ico="8"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico){background:color-mix(in srgb,var(--k) 12%,#0b0b10)!important;box-shadow:inset 0 0 0 1.5px var(--k),inset 0 0 9px -2px color-mix(in srgb,var(--k) 70%,transparent),0 0 10px -2px color-mix(in srgb,var(--k) 75%,transparent)!important}
+html[data-ix-ico="8"] :is(.ix-rt,.ix-pt,.ix-ic,.ix-sti,.ix-pgt,#ix-page .ix-tile-i,#ix-page .ix-dev-i,#ix-page .ix-ico,#ix-page .ix-rc-i,#ix-page .ix-pht,.srow>.ico) svg{stroke:color-mix(in srgb,var(--k) 45%,#fff)!important;filter:drop-shadow(0 0 3px var(--k))!important}
