@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.2 | Tasks and Cards rebuilt: clearer lists, one add box, a slim summary and a Wallet view |
 | 1.89.1 | Health is one page that says what to fix, and always agrees with the menu |
 | 1.89.0 | Telegram and Backup & Restore are one page each, and the bot lists its commands in your chat |
 | 1.88.0 | Updates and Changelog as one timeline; a new Files page with Quick Access; drop a file in Tools to see what fits; a clearer Settings menu |
@@ -241,6 +242,26 @@ Nothing to migrate by hand unless an entry says so.
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
 
 ---
+
+## 1.89.2
+
+### Tasks
+- Each thing is in one place: your lists, then Calendar, Analytics and Completed, then your categories, all in the side list. The second row of tabs is gone.
+- The number beside a list is the number of tasks you see when you open it. This Week and This Month include what is overdue.
+- One add box: type a task and press Add, or press More Options for the full form with your words already in it.
+- The week is slimmer, and each group of tasks has its own box. Sort and Filters are small buttons at the top. Online and Offline are in Filters.
+- On a phone your first task is much higher up, and search and add open from buttons.
+
+### Cards
+- One slim summary: your cards, their total limit, the yearly charges, and the card that expires soon.
+- Search, holders, views and filters are on one line (two on a phone). Sort is inside Filters.
+- A small picture of the card on every row, with one colour for each bank. Press a row to open the card.
+- Wallet, a new view: each card drawn like a real one.
+- The Information box is gone. If you had text in it, Cards offers to copy it, and keeps it until you delete it.
+
+### Fixed
+- "Saved to your server" no longer shows at the bottom of Info, Cards and Tasks. The line appears only when something needs you, like a save that failed.
+- In the Add Task form, the arrow of a list sat under its words.
 
 ## 1.89.1
 
