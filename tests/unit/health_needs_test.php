@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.87.3: the Settings menu's Health label uses the same list as Health's To Fix (health_needs()). 1.90.0: HTTPS counts, the schedule counts
+// 1.87.3: the Settings menu's Health label uses the same list as Health's To Fix (health_needs()). 1.89.1: HTTPS counts, the schedule counts
 // only when something needs it, and the server's checks and files are on the list too. Runs on its own copy of src/ (run.php).
 [$self, $site] = $argv + [1 => ''];
 require __DIR__ . '/lib.php';
@@ -43,5 +43,5 @@ t('Telegram that is on needs the schedule; off or not set up does not', health_u
 $r = health_report();
 t('the report and the list agree with the overview', $r['needs'] === (function () { require_once HUB_CORE . '/lib/overview.php'; return hub_overview()['needs']; })(), json_encode($r['needs']));
 $sum = array_sum(array_column($r['sizes'], 'bytes'));
-t('the space adds up, and the site code is counted once (1.90.0; the engine was counted twice)', $sum === $r['total'] && $r['total'] < health_size(HUB_WEB)['bytes'] + health_size(hub_data_root())['bytes'] + 65536, $sum . ' ' . $r['total']);
+t('the space adds up, and the site code is counted once (1.89.1; the engine was counted twice)', $sum === $r['total'] && $r['total'] < health_size(HUB_WEB)['bytes'] + health_size(hub_data_root())['bytes'] + 65536, $sum . ' ' . $r['total']);
 t('every size has a group', !array_filter($r['sizes'], fn($x) => !in_array($x['group'], ['files', 'pictures', 'pages', 'core', 'code'], true)));

@@ -464,7 +464,7 @@ case 'presets':   // Tools' saved presets (1.60). GET: all of them; POST {op: ad
     [$code, $res] = pr_change(body(1));
     hub_json($code, $res);
 
-case 'diag':   // Settings > Health, Check Again: can the server reach other websites? (1.90.0) A press only: opening Health asks nobody
+case 'diag':   // Settings > Health, Check Again: can the server reach other websites? (1.89.1) A press only: opening Health asks nobody
     need_post(); need_admin();
     @set_time_limit(60);
     require_once __DIR__ . '/lib/health.php';

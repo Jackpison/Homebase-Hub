@@ -131,15 +131,15 @@ try:
                   ('#colors', 'Appearance', 'Style'), ('#glass', 'Appearance', 'Glass'), ('#nav', 'Appearance', 'Bar and Tabs'), ('#pages', 'Appearance', 'Bar and Tabs'), ('#controls', 'Appearance', 'Controls'), ('#logs', 'Logs', 'Notifications')]
         bad = [h for h, t, u in places if not at(h, h2 + " === %s && %s === %s" % (json.dumps(t), sel, json.dumps(u)))]
         check('S10 every address opens its section and tab (#pages and #nav open Appearance > Bar and Tabs, #themes and #colors open Style (1.87.0), #setup General)', not bad, bad)
-        # (1.90.0) Health is one page: Server Check, Cleanup and the files list are parts of it, and an address opens its part (the details showing)
+        # (1.89.1) Health is one page: Server Check, Cleanup and the files list are parts of it, and an address opens its part (the details showing)
         hp = [h for h, e in (('#check', 'server'), ('#cleanup', 'clean'), ('#files', 'files'), ('#health/backups', 'backups'), ('#domains', ''))
               if not (at(h, h2 + " === 'Health' && !!document.querySelector('#ix-hsafe')") and (not e or until(lambda: pg.evaluate("(() => { const r = document.querySelector('#ix-hr-%s'); return !r.querySelector('.ix-rc-x').hidden && r.querySelector('[data-hx]').getAttribute('aria-expanded') === 'true' && r.getBoundingClientRect().top < innerHeight; })()" % e), 8000)))]
-        check('S10p (1.90.0) Health has no tabs, and #check, #cleanup, #files and #domains open it with the right part showing', not hp and pg.evaluate("document.querySelectorAll('#ix-pane .ix-subt').length") == 0, hp)
+        check('S10p (1.89.1) Health has no tabs, and #check, #cleanup, #files and #domains open it with the right part showing', not hp and pg.evaluate("document.querySelectorAll('#ix-pane .ix-subt').length") == 0, hp)
         ss = []
-        for q_, want in (('changelog', 'updates'), ('https', 'health/https'), ('clean up', 'health/clean')):   # (1.90.0) "changelog" used to stop the search with an error
+        for q_, want in (('changelog', 'updates'), ('https', 'health/https'), ('clean up', 'health/clean')):   # (1.89.1) "changelog" used to stop the search with an error
             pg.fill('#ix-ss', q_); pg.press('#ix-ss', 'Enter'); ss.append(until(lambda: pg.evaluate('location.hash').startswith('#' + want.split('/')[0]) and pg.evaluate(h2) == {'updates': 'Updates'}.get(want, 'Health'), 8000))
         lost = pg.evaluate("window.__ixShell.impl.searchIndex().filter(x => !/ › /.test(x[3])).map(x => x[0])")
-        check('S10q (1.90.0) Search Settings opens Changelog, HTTPS and Clean Up, and every setting it knows leads to a section that exists', all(ss) and not lost, (ss, lost))
+        check('S10q (1.89.1) Search Settings opens Changelog, HTTPS and Clean Up, and every setting it knows leads to a section that exists', all(ss) and not lost, (ss, lost))
         # (1.89.0) Telegram and Backup & Restore are one page each: the old addresses open them at the part that holds it now
         op = [h for h, t, e in (('#telegram/backups', 'Backup & Restore', '#ix-tgbk'), ('#telegram/messages', 'Telegram', '#ix-tp-day'), ('#telegram/instant-replies', 'Telegram', '#ix-tp-ask'), ('#backup/restore', 'Backup & Restore', '#ix-bp-time'),
               ('#backup/import', 'Backup & Restore', '#ix-bp-files'), ('#backup/export', 'Backup & Restore', '#ix-bp-files'), ('#backup/start-over', 'Backup & Restore', '#ix-rsst'))
@@ -179,16 +179,16 @@ try:
         ok = at('#health', "!!document.querySelector('#ix-hsafe')")
         HF = "[document.querySelector('.ix-snav [data-pill=health]').textContent, document.querySelector('#ix-hsafe .ix-bksafe-t b').textContent, document.querySelectorAll('#ix-pc .ix-hfix').length, [...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.textContent), !!document.querySelector('#ix-hf-https')]"
         hf = pg.evaluate(HF); n_ = hf[2]
-        check('S10n (1.90.0) Health answers first: the ring, the menu label and the To Fix list agree, and a site without HTTPS has it on that list',
+        check('S10n (1.89.1) Health answers first: the ring, the menu label and the To Fix list agree, and a site without HTTPS has it on that list',
               ok and n_ >= 1 and hf[0] == '%d to Fix' % n_ and hf[1] == ('1 Thing to Fix' if n_ == 1 else '%d Things to Fix' % n_) and hf[3] == ['To Fix', 'Your Site', 'Space', 'Your Server'] and hf[4], hf)
         pg.click('#ix-hf-https [data-xo]'); pg.wait_for_selector('#ix-hf-https [data-host]')
         cp = pg.evaluate("[document.querySelector('#ix-hf-https [data-host]').dataset.host, document.querySelectorAll('#ix-hf-https .ix-hsteps li').length]")
         pg.click('#ix-hr-speed .ix-rc-t'); op_ = pg.evaluate("!document.querySelector('#ix-hr-speed .ix-rc-x').hidden")
         pg.focus('#ix-hr-speed [data-hx]'); pg.keyboard.press('Escape'); op_ = [op_, pg.evaluate("[document.querySelector('#ix-hr-speed .ix-rc-x').hidden, document.activeElement.dataset.hx]")]
-        check('S10r (1.90.0) Show Me How gives the steps and a message for the host; pressing a row opens its details and Escape closes them, back on its arrow', cp[0].startswith('Hello,') and s.base in cp[0] and cp[1] == 3 and op_ == [True, [True, 'speed']], (cp, op_))
+        check('S10r (1.89.1) Show Me How gives the steps and a message for the host; pressing a row opens its details and Escape closes them, back on its arrow', cp[0].startswith('Hello,') and s.base in cp[0] and cp[1] == 3 and op_ == [True, [True, 'speed']], (cp, op_))
         quiet = not asked and 'Press Check Again' in pg.inner_text('#ix-hr-server .ix-rc-t')
         pg.click('#ix-hagain'); tested = until(lambda: 'Connections tested' in (pg.evaluate("(document.querySelector('#ix-hr-server .ix-rc-t') || {}).textContent") or ''), 45000)
-        check('S10t (1.90.0) opening Health asks no other website; Check Again tests the connections and remembers when', quiet and tested and len(asked) == 1 and pg.evaluate("document.querySelectorAll('#ix-hr-server .ix-chkrow').length") == 18, (quiet, tested, len(asked)))
+        check('S10t (1.89.1) opening Health asks no other website; Check Again tests the connections and remembers when', quiet and tested and len(asked) == 1 and pg.evaluate("document.querySelectorAll('#ix-hr-server .ix-chkrow').length") == 18, (quiet, tested, len(asked)))
         s.php("@unlink(hub_jpath(hub_dir('core') . '/check-reach.json'));")
         os.makedirs(os.path.join(s.dir, 'web', 'links'), exist_ok=True)
         open(os.path.join(s.dir, 'web', 'links', 'error_log'), 'w').write('\n'.join(['[16-Nov-2026 10:0%d:00 UTC] PHP Warning:  Undefined variable $x in /a.php on line 5' % (i % 10) for i in range(12)] + ['[16-Nov-2026 10:30:00 UTC] PHP Notice:  once in /b.php on line 9']) + '\n')

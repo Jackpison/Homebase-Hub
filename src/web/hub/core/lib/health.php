@@ -103,7 +103,7 @@ function health_logs(): array {
 /**
  * What Health lists under To Fix, in one place, so the Settings menu's Health label and the Health page always say the same (1.87.3).
  * $x: https (is the site on HTTPS), uses (does anything need the schedule), checks (the ids of server checks that failed), files (how many
- * files on the server do not match this version). (1.90.0) HTTPS counts, and the schedule counts only when something needs it.
+ * files on the server do not match this version). (1.89.1) HTTPS counts, and the schedule counts only when something needs it.
  */
 function health_needs(array $logs, int $leftovers, array $s, int $cron, int $now, array $x = []): array {
     $lines = 0; $open = false;
@@ -125,7 +125,7 @@ function health_uses_schedule(array $nt): bool {
     return $tg || !empty(cl_load()['on']);
 }
 /**
- * (1.90.0) What this server allows, without asking any other website: PHP, the folders, limits and extensions. Each check has an id, a name,
+ * (1.89.1) What this server allows, without asking any other website: PHP, the folders, limits and extensions. Each check has an id, a name,
  * ok and a note; one that can fail also has the title Health shows (bad) and, when only the host can fix it, what to ask them for (host).
  * $write false (the Settings menu's label) looks at the folders without writing a test file into them.
  */
@@ -260,7 +260,7 @@ function health_report(): array {
     ];
     $sizes = []; $total = 0;
     foreach ($sec as [$name, $dir, $group]) { $z = health_size($dir); $sizes[] = ['name' => $name, 'group' => $group, 'bytes' => $z['bytes'], 'files' => $z['files']]; }
-    // the site itself: everything under web without the media folders, counted above (the engine, web/hub/core, is inside web: before 1.90.0 it was counted twice)
+    // the site itself: everything under web without the media folders, counted above (the engine, web/hub/core, is inside web: before 1.89.1 it was counted twice)
     $web = health_size(HUB_WEB); $med = health_size(HUB_MEDIA);
     $sizes[] = ['name' => 'Site code', 'group' => 'code', 'bytes' => max(0, $web['bytes'] - $med['bytes']), 'files' => max(0, $web['files'] - $med['files'])];
     foreach ($sizes as $s) $total += $s['bytes'];

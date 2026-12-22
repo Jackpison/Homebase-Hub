@@ -21,7 +21,7 @@
     pill('telegram', !tg.ready ? 'Set Up' : run ? 'Running' : 'Not Sending', !tg.ready ? '' : run ? 'good' : 'warn');
     var late = bk.every > 0 && (!bk.last || (now - bk.last) / 86400 >= bk.every);
     pill('backup', bk.last ? shortAgo(now - bk.last) : 'Never', late ? 'warn' : bk.last ? 'good' : '');
-    pill('updates', up.staged ? 'Ready' : up.newer ? 'New Version' : 'Up to Date', up.staged || up.newer ? 'warn' : 'good');   // (1.90.0) files that do not match are counted by Health, which lists them
+    pill('updates', up.staged ? 'Ready' : up.newer ? 'New Version' : 'Up to Date', up.staged || up.newer ? 'warn' : 'good');   // (1.89.1) files that do not match are counted by Health, which lists them
     pill('look', S.theme === 'auto' ? 'Auto' : S.theme === 'light' ? 'Light' : 'Dark', '');
     var nd = (OV.needs || []).length;   // the same list as To Fix on Health (health_needs() on the server; HTTPS is one of them)
     pill('health', nd ? nd + ' to Fix' : 'All Fine', nd ? 'warn' : 'good');

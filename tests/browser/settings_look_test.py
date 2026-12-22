@@ -309,7 +309,7 @@ try:
               th == [8, True, True, True, True], th)
         pg.goto(s.base + '/web/settings/#health'); wait_js(pg, "!!document.querySelector('#ix-hsafe')", 20000)
         he = pg.evaluate("[document.querySelectorAll('#ix-pc .ix-hfact').length >= 9, [...document.querySelectorAll('#ix-pc .ix-hfact')].filter(r => !r.querySelector('.ix-rc-i svg') || !r.querySelector('[data-hx]') || !r.closest('.ix-secb')).length, document.querySelectorAll('#ix-pc details, #ix-pc .ix-hc').length]")
-        check('L30c (1.90.0) Health is boxes of the one row, each with its icon and an arrow that opens it; no tiles and no lists that repeat them', he == [True, 0, 0], he)
+        check('L30c (1.89.1) Health is boxes of the one row, each with its icon and an arrow that opens it; no tiles and no lists that repeat them', he == [True, 0, 0], he)
         # (1.86.8) one spacing for every row: Security's rows (ix-rc), Appearance's (ix-ec) and the page windows' (ix-srow) all follow Density from --ix-row-py
         pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob .ix-rc')", 20000)
         RP = "(() => { const g = e => parseFloat(getComputedStyle(document.querySelector(e)).paddingTop); return g('#ix-pc .ix-autob .ix-rc'); })()"
