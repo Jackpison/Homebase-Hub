@@ -98,23 +98,6 @@
     });
   }
 
-  /* The shapes behind the top section shift a little with the mouse, and a soft glow follows it. Only with a mouse, and not for reduced motion. */
-  var shapes = d.querySelector('.shapes'), hero = shapes && shapes.parentNode;
-  if (shapes && !reduce && window.matchMedia && matchMedia('(pointer: fine)').matches) {
-    var glow = shapes.querySelector('.glowm'), parts = all('.sh'), tx = .5, ty = .4, cx = .5, cy = .4, running = false;
-    var frame = function () {
-      cx += (tx - cx) * .06; cy += (ty - cy) * .06; var r = hero.getBoundingClientRect();
-      glow.style.transform = 'translate(' + (cx * r.width - 170) + 'px,' + (cy * r.height - 170) + 'px)';
-      parts.forEach(function (p) { var k = +p.dataset.d; p.style.transform = 'translate(' + ((cx - .5) * -26 * k) + 'px,' + ((cy - .5) * -20 * k) + 'px)'; });
-      if (Math.abs(tx - cx) + Math.abs(ty - cy) > .001) requestAnimationFrame(frame); else running = false;
-    };
-    hero.addEventListener('pointermove', function (ev) {
-      var r = hero.getBoundingClientRect(); tx = (ev.clientX - r.left) / r.width; ty = (ev.clientY - r.top) / r.height; glow.classList.add('on');
-      if (!running) { running = true; requestAnimationFrame(frame); }
-    });
-    hero.addEventListener('pointerleave', function () { glow.classList.remove('on'); });
-  }
-
   /* The header slides away while you scroll down and comes back on any scroll up or near the top, like the Top Bar in the app.
      It stays while the phone menu is open or something in it has focus. */
   var top = d.querySelector('.top');
@@ -135,19 +118,6 @@
       navigator.clipboard.writeText(c.textContent).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1600); }, function () {});
     });
   });
-
-  /* The soft lights behind every page drift as you scroll, and the grid moves a little slower. */
-  var orbs = d.querySelector('.bgfx');
-  if (orbs && !reduce) {
-    var otick = 0;
-    window.addEventListener('scroll', function () {
-      if (otick) return;
-      otick = requestAnimationFrame(function () {
-        otick = 0; var y = window.scrollY, set = function (k, v) { root.style.setProperty(k, v); };
-        set('--sy', y); set('--x1', Math.sin(y / 700) * 70 + 'px'); set('--y1', Math.sin(y / 520) * 90 + 'px'); set('--x2', Math.cos(y / 800) * -80 + 'px'); set('--y2', Math.cos(y / 610) * 110 + 'px'); set('--x3', Math.sin(y / 900 + 1) * 90 + 'px'); set('--y3', Math.sin(y / 700 + 2) * 70 + 'px');
-      });
-    }, { passive: true });
-  }
 
   /* every page: pictures with a light copy */
   var lt = function () { var t = root.dataset.theme; return t ? t === 'light' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches); };

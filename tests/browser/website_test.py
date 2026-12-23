@@ -300,36 +300,15 @@ try:
         stale = [r for r in pages if not r.startswith('changelog') and re.search(r'\b(36 tools|166 looks)\b', open(os.path.join(SITE, r), encoding='utf-8').read())]
         check('W43 no page (apart from the changelog, which is history) still gives the old numbers (36 tools, 166 looks)', not stale, stale)
 
-        # the floating shapes in the top sections
-        c2 = ctx('dark', 1280); pg = c2.new_page(); pg.goto(B + '/'); settle(pg)
-        pics = pg.evaluate("[...document.querySelectorAll('.hero .sh > i')].map(i => getComputedStyle(i).backgroundImage.replace(/^url\\(\"?|\"?\\)$/g, ''))")
-        ok = [pg.request.get(u).status == 200 and 'svg' in pg.request.get(u).headers.get('content-type', '') for u in pics]
-        check('W44 Home has its four floating shapes and every shape picture loads', len(pics) == 4 and all(ok), pics)
-        # the text itself (each line of it) and the buttons, outside the app picture on the right
-        TXT = ("(() => { const out = [], w = document.createTreeWalker(document.querySelector('.hero .in'), NodeFilter.SHOW_TEXT); let n;"
-               " while ((n = w.nextNode())) { if (!n.textContent.trim() || n.parentElement.closest('.hart')) continue; const r = document.createRange(); r.selectNodeContents(n); out.push(...r.getClientRects()); }"
-               " document.querySelectorAll('.hero .in :is(.btn, .chipbtn)').forEach(e => { if (!e.closest('.hart')) out.push(e.getBoundingClientRect()); }); return out.filter(r => r.width && r.height); })()")
-        SH = "[...document.querySelectorAll('.hero .sh')].map(e => e.getBoundingClientRect()).filter(r => r.width && getComputedStyle(document.querySelector('.shapes')).display != 'none')"
-        cover = []
-        for width in (1280, 1600):
-            pg.set_viewport_size({'width': width, 'height': 900})
+        # the band of colour along the top: the same design in dark and light, on every page, with no picture of its own
+        look = {}
+        for th in ('dark', 'light'):
+            c2 = ctx(th, 1280); pg = c2.new_page(); look[th] = []
             for u in URLS:
                 pg.goto(B + u); settle(pg)
-                if not pg.query_selector('.hero .shapes'): continue
-                hit = pg.evaluate("(([t, s]) => t.some(a => s.some(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)))([%s, %s])" % (TXT, SH))
-                if hit: cover.append('%s at %d' % (u, width))
-        check('W45 no floating shape sits behind any text in a top section (every page, 1280 and 1600 wide)', not cover, cover[:4])
-        pg.set_viewport_size({'width': 1000, 'height': 900}); pg.goto(B + '/'); settle(pg)
-        check('W46 below 1100 wide, where the text spans the page, the shapes are hidden', pg.evaluate("getComputedStyle(document.querySelector('.shapes')).display") == 'none')
-        pg.set_viewport_size({'width': 1280, 'height': 900}); pg.goto(B + '/'); settle(pg)
-        before = pg.evaluate("document.querySelector('.s-right').style.transform")
-        pg.mouse.move(300, 300); pg.mouse.move(900, 500, steps=12); until(lambda: pg.evaluate("document.querySelector('.glowm').classList.contains('on')"), 3000); pg.wait_for_timeout(400)
-        after = pg.evaluate("document.querySelector('.s-right').style.transform")
-        check('W47 moving the mouse over the top section shows the glow and shifts the shapes a little', pg.evaluate("document.querySelector('.glowm').classList.contains('on')") and after != before, (before, after)); c2.close()
-        c2 = ctx('dark', 1280, reduced_motion='reduce'); pg = c2.new_page(); pg.goto(B + '/'); settle(pg)
-        anim = pg.evaluate("[...document.querySelectorAll('.sh > i')].map(i => getComputedStyle(i).animationName)")
-        pg.mouse.move(300, 300); pg.mouse.move(900, 500, steps=12); pg.wait_for_timeout(300)
-        check('W48 with reduced motion the shapes stay still and nothing follows the mouse', all(a == 'none' for a in anim) and not pg.evaluate("document.querySelector('.sh').style.transform"), anim); c2.close()
+                look[th].append(pg.evaluate("(() => { const b = document.querySelector('.bgfx'), c = getComputedStyle(b), r = b.getBoundingClientRect(); return [r.width, r.height, c.backgroundImage.split('radial-gradient').length - 1, /url/.test(c.backgroundImage), getComputedStyle(b, '::after').backgroundSize, [...document.querySelectorAll('h1 .grad')].map(g => g.offsetWidth)] })()"))
+            c2.close()
+        check('W44 the top of every page has the same background design in dark and in light', look['dark'] == look['light'] and all(x[2] == 4 and not x[3] for x in look['dark']), [u for u, a, b in zip(URLS, look['dark'], look['light']) if a != b][:4])
 
         # 1.62: the seventh page, Files, and the new pictures
         pg = ctx().new_page(); pg.goto(B + '/features/files/'); pg.wait_for_timeout(600)

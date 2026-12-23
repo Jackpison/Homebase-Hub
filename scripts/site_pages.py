@@ -12,17 +12,6 @@ REPO = 'https://github.com/Jackpison/Homebase-Hub'
 LATEST = REPO + '/releases/latest'
 
 
-
-def _shapes(names):
-    """The floating shapes behind a page's top section (pictures from website/img; they move in site.js, and stay still for reduced motion)."""
-    depth = {'left': .6, 'right': 1, 'ring': 1.6, 'globe': .4}
-    return ('<div class="shapes" aria-hidden="true"><span class="glowm"></span>'
-            + ''.join('<span class="sh s-%s" data-d="%s"><i></i></span>' % (n, depth[n]) for n in names) + '</div>')
-
-
-SHAPES = _shapes(['left', 'right', 'ring', 'globe'])
-SHAPES_Q = _shapes(['right', 'globe'])
-
 def e(s): return html.escape(s, quote=True)
 def I(n): return '{{i:%s}}' % n
 def grad(s): return re.sub(r'\*(.+?)\*', r'<span class="grad">\1</span>', e(s))
@@ -277,7 +266,7 @@ def home():
             ('a-cards', 'Your own server or NAS', 'One script for a fresh Ubuntu or Debian. Also Proxmox, Synology, Unraid, CasaOS, Umbrel and YunoHost.', '<a class="btn" href="install.html">See the Steps</a>'))
     ways = ''.join('<div class="card %s"><h3>%s</h3><p>%s</p>%s</div>' % (ac, e(t), p, x) for ac, t, p, x in ways)
     body = f"""<div class="lp-prog" aria-hidden="true"></div>
-<section class="hero">{SHAPES}
+<section class="hero">
 <div class="in hgrid"><div class="hcopy"><span class="pill"><i class="dot"></i>Self-hosted. No database. One login.</span>
 <h1 aria-label="Your everyday apps. Your own server."><span class="lp-w">Your</span> <span class="lp-w i1">everyday</span> <span class="lp-w i2">apps.</span><br><span class="lp-w i3 grad">Your own server.</span></h1>
 <p class="lead">Bookmarks, notes, tasks, cards, files and {NT} tools behind one login. Upload one zip to ordinary PHP hosting, or run it in Docker. Your data stays in a folder you control.</p>
@@ -305,7 +294,7 @@ def features_hub():
     extra = ''.join('<a class="card hv %s" href="%s"><div class="ico">%s</div><h3>%s</h3><p>%s</p><span class="more">Open%s</span></a>' % (ac, href, I(ic), e(t), e(p), I('arrow')) for ac, href, ic, t, p in [
         ('a-links', 'screenshots/', 'image', 'Screenshots', 'Every page, and the settings of each.'), ('a-tools', 'tools/', 'search', 'Tool finder', 'Search all %d tools by name or by what they do.' % NT), ('a-tg', 'telegram/', 'send', 'Telegram', 'Digest, Due Now buttons, commands and backups.'),
         ('a-home', 'phone/', 'phone', 'On your phone', 'Install the site like an app, on iPhone, Android or a computer.'), ('a-info', 'security.html', 'shield', 'Security', 'What protects your data, and what does not.')])
-    body = f'''<section class="hero">{SHAPES_Q}
+    body = f'''<section class="hero">
 <div class="in"><div class="crumb"><a href="index.html">Home</a> / <b>Features</b></div><h1>Seven pages. <span class="grad">One home.</span></h1><p class="lead">Each page does one job and has its own colour. They share the same bar, login, backup and Settings. Pick one to see what it does.</p></div></section>
 <section class="in"><div class="cards c2">{cards}</div></section>
 <section class="s"><div class="in"><span class="eyebrow">And around them</span><h2>Everything else.</h2><div class="cards c4">{extra}</div></div></section>{band()}'''
@@ -320,7 +309,7 @@ def feature(f):
     stats = ''.join('<div class="stat"><b>%s</b><span>%s</span></div>' % (e(b), e(t)) for b, t in f['facts'])
     problems = problem_cards([(f['ac'], b, a, ic, '') for b, a, ic in f['problems']])
     details = ''.join('<div class="card %s"><div class="ico">%s</div><h3>%s</h3><p>%s</p></div>' % (f['ac'], I(ic), e(t), e(p)) for ic, t, p in f['details'])
-    body = f'''<section class="hero fh">{SHAPES_Q}
+    body = f'''<section class="hero fh">
 <div class="in hgrid"><div class="hcopy"><div class="crumb"><a href="features/">Features</a> / <b>{e(f['name'])}</b></div><h1>{grad(f['h1'])}</h1><p class="lead">{e(f['lead'])}</p>
 <div class="cta"><a class="btn pri lg" href="{LATEST}">{I('download')}Get Homebase Hub</a><a class="btn lg" href="screenshots/#p-{f['id']}">See its screenshots{I('arrow')}</a></div></div>
 <div class="hart">{frame(s, w, h, alt, f['url'], True)}{chips}</div></div></section>
@@ -343,7 +332,7 @@ def telegram():
     rows = ''.join('<tr><td><code>%s</code></td><td>%s</td></tr>' % (e(c), e(d)) for c, d in [
         ('/today', 'Overdue and due today, with Done buttons'), ('/week', 'The next 7 days'), ('/next', 'The next 10 tasks'), ('/add Netflix 649 monthly 5 Nov', 'A new task (price, repeat, date and time are optional)'),
         ('/done Netflix', 'Mark a task done'), ('/snooze Netflix 2h', 'Pause its reminders (30m, 2h, 1d or tomorrow)'), ('/backup', 'Send a backup file now'), ('/status', 'A quick check of the site')])
-    body = f'''<section class="hero fh a-tg">{SHAPES_Q}
+    body = f'''<section class="hero fh a-tg">
 <div class="in hgrid"><div class="hcopy"><div class="crumb"><b>Telegram</b></div><h1>Reminders <span class="grad">where you already are.</span></h1>
 <p class="lead">Connect your own Telegram bot and the site tells you what needs you. It only answers your own chat. Tap a command to see the kind of reply you get.</p><div class="cmds">{buttons}</div></div>
 <div class="hart">{chat}</div></div></section>
@@ -366,7 +355,7 @@ def phone():
         ('send', 'Share to Homebase Hub', 'In the installed app on Android, share a photo or a file from another app and save it to Files, or open it in Tools. Nothing is sent anywhere else.'),
         ('arrow', 'Swipe between pages', 'Swipe left or right to go to the next or previous page, in the order of your bar. On Home, pull down for the next photo.'),
         ('refresh', 'Always current', 'After an update the app shows the new version by itself. Only the icon on an iPhone changes after removing and adding it again.')])
-    body = f'''<section class="hero fh a-home">{SHAPES_Q}
+    body = f'''<section class="hero fh a-home">
 <div class="in hgrid"><div class="hcopy"><div class="crumb"><b>On your phone</b></div><h1>Your site, <span class="grad">on your home screen.</span></h1>
 <p class="lead">Add Homebase Hub to a phone or computer and it opens like an app, with its own icon and no browser bars.</p>
 <div class="tabs" role="tablist" aria-label="Your device">{tabs}</div>{panels}</div>
@@ -384,7 +373,7 @@ def tools_page():
     names = {c['id']: c['name'] for c in cats}
     cards = ''.join('<article class="tool %s" data-cat="%s" data-text="%s"><span class="k">%s</span><b>%s</b><p>%s</p></article>' % (
         cat_ac[t['cat']], t['cat'], e((t['name'] + ' ' + t['desc'] + ' ' + ' '.join(t['kw'])).lower()), e(names[t['cat']]), e(t['name']), e(t['desc'])) for t in sorted(tools, key=lambda t: (t['cat'], t['name'])))
-    body = f'''<section class="hero fh a-tools">{SHAPES_Q}
+    body = f'''<section class="hero fh a-tools">
 <div class="in"><div class="crumb"><a href="features/">Features</a> / <b>Tools</b></div><h1>Find the tool <span class="grad">for the job.</span></h1>
 <p class="lead">All {len(tools)} tools in Homebase Hub run in your browser. Search by name or by what you want to do.</p></div></section>
 <section class="in a-tools"><div class="finder"><label class="sr" for="tf-q">Search the tools</label><input class="search" id="tf-q" type="search" placeholder="Try pdf, emi, invoice, qr, resize" autocomplete="off">
@@ -516,7 +505,7 @@ def screenshots():
             body += '<h3 class="gh">%s</h3><div class="gallery%s">%s</div>' % (e(title), ' phones-g' if pid == 'phone' else '', figs)
         panels += '<section class="gpanel %s" id="p-%s" role="tabpanel" aria-labelledby="t-%s"><h2 class="sr-h">%s</h2>%s</section>' % (ac, pid, pid, e(name), body)
     n = len(gallery_pics())
-    body = ('<section class="hero sm">' + SHAPES_Q + '<div class="in"><div class="crumb"><b>Screenshots</b></div>'
+    body = ('<section class="hero sm"><div class="in"><div class="crumb"><b>Screenshots</b></div>'
             '<h1>Every page, <span class="grad">and its settings.</span></h1><p class="lead">The real site with example data: the highlights of each page, then the windows where you change it. Click a picture to see it full size.</p>'
             '<div class="gtheme" role="group" aria-label="Show the pictures in"><button type="button" class="chipbtn" data-theme-shots="dark" aria-pressed="true">Dark</button>'
             '<button type="button" class="chipbtn" data-theme-shots="light" aria-pressed="false">Light</button><small>Light switches the pictures marked Light too.</small></div></div></section>'

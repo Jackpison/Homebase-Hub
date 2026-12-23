@@ -21,11 +21,11 @@ img{max-width:100%;height:auto}a{color:inherit;text-decoration:none}p a,li a,td 
 .mm nav{position:absolute;right:0;top:52px;min-width:220px;padding:10px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 30px 60px -20px rgba(0,0,0,.5);display:grid}.mm nav a{padding:12px 14px;border-radius:10px;font-weight:700}.mm nav a:hover,.mm nav a[aria-current]{background:var(--card2)}
 .btn{display:inline-flex;align-items:center;gap:9px;padding:12px 21px;border-radius:13px;font:inherit;font-weight:800;font-size:15px;border:1px solid var(--line);background:var(--glass);color:var(--text);cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}.btn:hover{transform:translateY(-2px);border-color:var(--bt)}
 .btn.pri{background:var(--brand);border-color:var(--brand);color:var(--onb);box-shadow:0 14px 34px -12px var(--brand)}.btn.lg{padding:16px 28px;font-size:17px;border-radius:15px}.btn.sm{padding:9px 16px;font-size:14px}.btns{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}
-.hero{position:relative;overflow:hidden;padding:60px 0 120px}.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:140px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+.hero{position:relative;overflow:hidden;padding:60px 0 120px}
 .hgrid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:56px;align-items:center;position:relative;z-index:1}
 .pill{display:inline-flex;gap:9px;align-items:center;padding:8px 15px;border-radius:999px;background:var(--glass);border:1px solid var(--line);font-size:13px;font-weight:800;color:var(--mute)}.pill .dot{width:8px;height:8px;border-radius:50%;background:#2ee6a6;box-shadow:0 0 12px #2ee6a6}
 h1{font-size:clamp(38px,5.2vw,68px);line-height:1.04;font-weight:800;letter-spacing:-.034em;margin:22px 0 20px}h2{font-size:clamp(30px,3.8vw,46px);line-height:1.1;font-weight:800;letter-spacing:-.03em;margin:10px 0 14px}h3{font-size:20px;line-height:1.25;font-weight:800}
-.grad{background:linear-gradient(90deg,light-dark(#2457d6,#6f9bff),light-dark(#0a7f9e,#7fe3ff) 24%,light-dark(#7a6a00,#f4ef8a) 46%,light-dark(#c2185b,#ff7a9c) 68%,light-dark(#6a3fd1,#b28bff));-webkit-background-clip:text;background-clip:text;color:transparent}
+.grad{background:linear-gradient(100deg,light-dark(#b86a00,#ffb01f),light-dark(#d8342b,#ff5a4f) 45%,light-dark(#b9257a,#e0489b) 72%,light-dark(#6d2fd0,#a55bff));-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{font-size:19px;color:var(--mute);max-width:520px}.cta{display:flex;flex-wrap:wrap;gap:12px;margin:30px 0 22px}.trust{display:flex;flex-wrap:wrap;gap:8px 20px;list-style:none;padding:0;font-size:14px;font-weight:700;color:var(--mute)}.trust li::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--brand);margin-right:8px;vertical-align:middle}
 
 .hart{position:relative}.frame{border-radius:18px;background:#0c0c14;border:1px solid rgba(255,255,255,.16);box-shadow:0 44px 90px -24px rgba(0,0,0,.6),0 0 0 8px light-dark(rgba(0,0,0,.05),rgba(255,255,255,.05));overflow:hidden}.hart .frame{transform:rotate(1.3deg)}
@@ -88,25 +88,7 @@ figure{margin:24px 0}figure img{border-radius:18px;border:1px solid var(--line);
 .lbx{top:10px;right:10px}.lbp{left:10px;top:calc(50% - 40px)}.lbn{right:10px;top:calc(50% - 40px)}
 @media (max-width:640px){.gallery{grid-template-columns:1fr}}
 
-/* Floating shapes behind the top section of a page: pictures in img/, a slow float in CSS, a small shift and a glow that follow the mouse (site.js).
-   They sit at the sides so no text is ever on top of them; reduced motion keeps them still. */
 .hero>.in{position:relative;z-index:1}
-.shapes{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.sh{position:absolute;will-change:transform}.sh>i{display:block;width:100%;height:100%;background:center/contain no-repeat;animation:fl 16s ease-in-out infinite alternate}
-.s-left{width:520px;height:743px;left:-460px;top:110px}.s-left>i{background-image:url(img/shape-left.svg);animation-duration:19s}
-.s-right{width:560px;height:880px;right:-175px;top:-40px}.s-right>i{background-image:url(img/shape-right.svg)}
-.s-ring{width:250px;height:250px;left:52%;top:575px}.s-ring>i{background-image:url(img/shape-ring.svg);animation-duration:12s}
-.s-globe{width:200px;height:200px;right:2%;top:560px}.s-globe>i{background-image:url(img/shape-globe.svg);animation:spin 60s linear infinite}
-.hero:not(:has(.s-left)) .s-right{opacity:.75}.hero.sm .s-right{right:-310px}
-@media (min-width:1400px){.s-left{left:calc((100vw - 1200px) / 2 - 520px)}}
-@keyframes fl{0%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(-12px,-16px,0) rotate(-2.5deg)}100%{transform:translate3d(10px,8px,0) rotate(2deg)}}
-@keyframes spin{to{transform:rotate(360deg)}}
-.glowm{position:absolute;left:0;top:0;width:340px;height:340px;border-radius:50%;opacity:0;transition:opacity .6s;filter:blur(50px);
-  background:radial-gradient(circle at 35% 35%,rgba(111,195,255,.9),transparent 60%),radial-gradient(circle at 65% 65%,rgba(255,122,156,.85),transparent 60%)}
-.glowm.on{opacity:.35}
-@media (prefers-reduced-motion:reduce){.sh>i{animation:none}.glowm{display:none}}
-/* narrower screens put the text across the whole width, so the shapes stay out of the way there */
-@media (max-width:1100px){.shapes{display:none}}
 /* the second button in a top section is a thin outline */
 .hero :is(.btns, .cta) .btn:not(.pri){background:transparent;border:1.5px solid var(--text)}
 
@@ -116,7 +98,7 @@ figure{margin:24px 0}figure img{border-radius:18px;border:1px solid var(--line);
 @media (max-width:360px){.top .brand{font-size:16px;gap:8px}.hero .pill{font-size:12px}}
 .lp-w{display:inline-block;animation:lp-rise .9s cubic-bezier(.2,.7,.2,1) both}
 .lp-w.i1{animation-delay:70ms}.lp-w.i2{animation-delay:140ms}.lp-w.i3{animation-delay:210ms}
-.lp-w.grad{padding-bottom:.08em;background:linear-gradient(100deg,#f5a524,#f43f5e 55%,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lp-w.grad{padding-bottom:.08em}
 @keyframes lp-rise{from{opacity:0;transform:translateY(38px)}to{opacity:1;transform:none}}
 .lp-stage{position:relative;perspective:1400px;--lpf:light-dark(#fff,#0c0e15);--lpt:light-dark(#e7eaf3,#14171f);--lpx:light-dark(#5a6078,#9aa0b4);--lps:light-dark(#14172a,#fff)}
 .lp-vsw{display:none;gap:4px;padding:4px;border-radius:999px;background:var(--glass);border:1px solid var(--line);margin-bottom:16px}
@@ -163,26 +145,10 @@ h1,h2,h3,.brand,.stat b{font-family:"Bricolage Grotesque",Manrope,system-ui,sans
 .menu a{padding:8px 2px;border-radius:0;font-weight:600;font-size:15px}
 .spon .ic{color:light-dark(#c01662,#ff7db4);fill:color-mix(in srgb,currentColor 25%,transparent)}.mm nav :is(.ghb,.spon){display:flex;align-items:center;gap:10px}
 .menu a[aria-current]{background:none;color:var(--text);box-shadow:inset 0 -2px 0 var(--brand)}
-.bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.orb{position:absolute;border-radius:50%;filter:blur(90px);will-change:transform}
-.o1{width:52vw;height:52vw;max-width:760px;max-height:760px;left:-12vw;top:-8vh;background:light-dark(rgba(255,194,26,.07),rgba(255,194,26,.06));transform:translate3d(var(--x1,0px),var(--y1,0px),0)}
-.o2{width:46vw;height:46vw;max-width:680px;max-height:680px;right:-14vw;top:22vh;background:light-dark(rgba(139,123,255,.04),rgba(139,123,255,.07));transform:translate3d(var(--x2,0px),var(--y2,0px),0)}
-.o3{width:38vw;height:38vw;max-width:560px;max-height:560px;left:28vw;bottom:-18vh;background:light-dark(rgba(76,201,240,.04),rgba(76,201,240,.04));transform:translate3d(var(--x3,0px),var(--y3,0px),0)}
-.dots{position:absolute;inset:-10% 0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.4px);background-size:28px 28px;-webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000 0,transparent 75%);mask-image:radial-gradient(ellipse at 50% 30%,#000 0,transparent 75%);background-position:0 calc(var(--sy,0)*-.18px)}
-.tw{position:absolute;inset:0}
-.tw i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:.5;animation:lp-twinkle 4s ease-in-out infinite}
-.tw i:nth-child(1){left:7.3%;top:37%;animation-delay:-0.37s}.tw i:nth-child(2){left:14.6%;top:74%;animation-delay:-0.74s}.tw i:nth-child(3){left:21.9%;top:11%;animation-delay:-1.11s}.tw i:nth-child(4){left:29.2%;top:48%;animation-delay:-1.48s}.tw i:nth-child(5){left:36.5%;top:85%;animation-delay:-1.85s}.tw i:nth-child(6){left:43.8%;top:22%;animation-delay:-2.22s}.tw i:nth-child(7){left:51.1%;top:59%;animation-delay:-2.59s}.tw i:nth-child(8){left:58.4%;top:96%;animation-delay:-2.96s}.tw i:nth-child(9){left:65.7%;top:33%;animation-delay:-3.33s}.tw i:nth-child(10){left:73.0%;top:70%;animation-delay:-3.70s}.tw i:nth-child(11){left:80.3%;top:7%;animation-delay:-4.07s}.tw i:nth-child(12){left:87.6%;top:44%;animation-delay:-4.44s}
-@keyframes lp-twinkle{50%{opacity:.08;transform:scale(.6)}}
-:root[data-theme=light] .dots{background-image:linear-gradient(rgba(40,30,10,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(40,30,10,.04) 1px,transparent 1px);background-size:56px 56px}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .dots{background-image:linear-gradient(rgba(40,30,10,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(40,30,10,.04) 1px,transparent 1px);background-size:56px 56px}}
-:root[data-theme=light] .tw{display:none}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .tw{display:none}}
-/* the floating shapes are for light mode only */
-.shapes{display:none}
-:root[data-theme=light] .shapes{display:block}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .shapes{display:block}}
-@media (max-width:1100px){.shapes{display:none!important}}
-@media (prefers-reduced-motion:reduce){.tw i{animation:none}}
+/* The band of colour and the fine dots along the top of every page: one design for dark and light, only the strength differs. It scrolls away with the page. */
+.bgfx{position:absolute;inset:0 0 auto;height:640px;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(var(--bw,50%) 380px at 4% 0,light-dark(rgba(255,184,31,0.4),rgba(255,184,31,0.3)),light-dark(rgba(255,184,31,0.144),rgba(255,184,31,0.108)) 45%,transparent),radial-gradient(var(--bw,44%) 300px at 36% 0,light-dark(rgba(255,95,79,0.2),rgba(255,95,79,0.2)),light-dark(rgba(255,95,79,0.072),rgba(255,95,79,0.072)) 45%,transparent),radial-gradient(var(--bw,44%) 300px at 66% 0,light-dark(rgba(224,72,155,0.19),rgba(224,72,155,0.22)),light-dark(rgba(224,72,155,0.068),rgba(224,72,155,0.079)) 45%,transparent),radial-gradient(var(--bw,50%) 400px at 98% 0,light-dark(rgba(150,90,255,0.3),rgba(150,90,255,0.38)),light-dark(rgba(150,90,255,0.108),rgba(150,90,255,0.137)) 45%,transparent)}
+@media (max-width:760px){.bgfx{--bw:95%}}
+.bgfx::after{content:"";position:absolute;inset:0;background:radial-gradient(light-dark(rgba(60,40,0,.13),rgba(255,255,255,.09)) 1px,transparent 1.5px) 0 0/28px 28px;-webkit-mask-image:linear-gradient(#000,transparent 85%);mask-image:linear-gradient(#000,transparent 85%)}
 /* Home: the install command and the closing line */
 .card p+.lp-cmd{margin-top:16px}
 .lp-cmd{display:flex;gap:8px;margin-top:auto;min-width:0}.card{min-width:0}

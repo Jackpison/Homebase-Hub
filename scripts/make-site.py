@@ -72,7 +72,7 @@ VER = re.search(r"define\('HUB',\s*'([^']+)'\)", open(os.path.join(ROOT, 'src/we
 
 
 # The soft lights, the grid and the twinkling dots behind every page (they follow the scroll in site.js; the colours live in style.css)
-BGFX = '<div class="bgfx" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i><div class="dots"></div><div class="tw">' + '<i></i>' * 12 + '</div></div>'
+BGFX = '<div class="bgfx" aria-hidden="true"></div>'
 
 
 ACC = {t[0]: t[3] for t in SP.LP}   # each page's colour, for the dots in the footer
