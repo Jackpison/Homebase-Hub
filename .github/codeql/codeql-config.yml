@@ -2,6 +2,7 @@
 # (and checked against a fresh build in CI), and third-party libraries are checked by tests/repo/check_libraries.py, so they are left out. The Animated Designs (React Bits components and the ogl, three and vgpu libraries, built into src/web/home/designs) are third-party
 # drawing code: tests/repo/designs_test.py checks that they never fetch, run text as code or use a web address. CodeQL's "insecure randomness" and "string escaping" findings there
 # (Math.random for a visual effect) are not security problems, so they are left out too.
+# The parts of the big scripts (make-parts.py, make-admin.py) are pieces of one file: some cannot be read alone. The joined file next to each folder is read whole.
 name: Homebase Hub
 paths:
   - src
@@ -15,3 +16,9 @@ paths-ignore:
   - '**/node_modules'
   - src/web/home/designs
   - src/web/home/designs-src
+  - src/web/hub/core/assets/shell
+  - src/web/hub/core/assets/admin
+  - src/web/home/assets/app
+  - src/web/tasks/assets/tasks
+  - src/web/links/assets/links
+  - src/web/info/assets/info
