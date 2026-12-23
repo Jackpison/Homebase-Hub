@@ -128,8 +128,8 @@ try:
         ctx.clear_cookies(); keep = len(devices()); browser_login(pg, s.base); moved = until(lambda: pg.evaluate("fetch('/web/hub/core/api.php?action=push').then(r => r.json()).then(j => j.devices.length === 1 && j.mine === j.devices[0].id)"), 12000)
         check('PN20 a login that ran out keeps its notifications, and the next login takes them over', keep == 1 and moved, (keep, devices()))
         page(); pg.click('#pu-off'); check('PN16 Turn Off removes this device and it stays off', until(lambda: devices() == [], 8000) and until(lambda: pg.evaluate(TITLE) == 'Get Notifications on This Device', 8000), devices())
-        pg.evaluate("sessionStorage.clear()"); pg.goto(s.base + '/web/links/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin && HUB.isAdmin())", 15000); pg.wait_for_timeout(600)
-        check('PN17 ...also after the next page', devices() == [], devices())
+        pg.evaluate("sessionStorage.clear()"); pg.goto(s.base + '/web/links/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin && HUB.isAdmin())", 15000)
+        check('PN17 ...also after the next page: this browser no longer remembers it was on', not pg.evaluate("localStorage.getItem('hub-push')") and devices() == [], devices())
 
         # a phone: an iPhone's browser first needs the site on the home screen
         ph = b.new_context(viewport={'width': 320, 'height': 700}, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1')

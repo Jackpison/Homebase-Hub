@@ -1435,6 +1435,26 @@
   }
   /* Settings > Phone Notifications (1.89.10): the site's own notifications, without Telegram. This device first (each one is turned on
      where you hold it), then the other devices, then what is sent. Saved straight away. */
+  function pushReg() {   // the worker that shows them (web/hub/share-sw.js), once it is running
+    return navigator.serviceWorker.register(K.ROOT + 'web/hub/share-sw.js', { scope: K.ROOT + 'web/hub/' }).then(function (r) {
+      var w = r.active || r.waiting || r.installing; if (!w || w.state === 'activated') return r;
+      return new Promise(function (res) { w.addEventListener('statechange', function () { if (w.state === 'activated') res(r); }); });
+    });
+  }
+  /* asks the browser's push service for an address made for this site's key, and gives it to the site. again: it was on before (after a new login) */
+  function pushOn(key, again) {
+    var raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); });
+    return pushReg().then(function (r) {
+      return r.pushManager.getSubscription().then(function (s) {
+        var k = s && s.options && s.options.applicationServerKey, same = k && String(new Uint8Array(k)) === String(raw);
+        return !s || same ? s : s.unsubscribe().then(function () { return null; });
+      }).then(function (s) { return s || r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw }); });
+    }).then(function (s) { return api('push_on', { sub: s.toJSON(), again: !!again }); }).then(function (j) { if (j.ok) K.push().id(j.id); return j; });
+  }
+  function pushOff() {
+    var push = K.push(), id = push.id(); push.id(null);
+    return pushReg().then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) { return s && s.unsubscribe(); }).catch(function () {}).then(function () { return api('push_off', { id: id }); });
+  }
   function pPush(p) {
     p.innerHTML = spinRow();
     var push = K.push(), opened = {}, jump = TABSEL.push || ''; delete TABSEL.push;
@@ -1492,16 +1512,19 @@
         b.disabled = true;
         Promise.resolve(Notification.requestPermission()).then(function (r) {
           if (r !== 'granted') { draw(n); if (r !== 'denied') toast('Nothing changed. Press Turn On again and choose Allow.'); return; }
-          return push.on(n.key).then(function (j) { if (!j.ok) { draw(n); toast(j.error || 'Something went wrong.', true); return; } n = j; draw(j); ovFresh(); toast('This device gets notifications now.'); });
+          return pushOn(n.key).then(function (j) { if (!j.ok) { draw(n); toast(j.error || 'Something went wrong.', true); return; } n = j; draw(j); ovFresh(); toast('This device gets notifications now.'); });
         }).catch(function () { draw(n); toast('This browser could not set up notifications. In Brave, first turn on “Use Google services for push messaging” in its settings.', true); });
       });
-      on('#pu-off', function (b) { b.disabled = true; push.off().then(function (j) { if (j.ok) { n = j; ovFresh(); toast('Notifications are off on this device.'); } draw(n); }, function () { draw(n); toast('The site did not answer. Try again.', true); }); });
+      on('#pu-off', function (b) { b.disabled = true; pushOff().then(function (j) { if (j.ok) { n = j; ovFresh(); toast('Notifications are off on this device.'); } draw(n); }, function () { draw(n); toast('The site did not answer. Try again.', true); }); });
       on('#pu-test', function (b) { call('push_test', { id: push.id() }, b).then(function (j) { if (j.ok) toast('Test sent. It shows in a few seconds.'); }); });
       p.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { call('push_off', { id: b.dataset.rm }, b).then(function (j) { if (j.ok) toast('Device removed.'); }); }; });
       p.querySelectorAll('[data-k]').forEach(function (c) { c.onchange = function () { var o = {}; o[c.dataset.k] = c.checked; call('push_save', o).then(function (j) { if (j.ok) toast('Saved.'); }); }; });
       p.querySelector('#pu-hour').onchange = function (e) { call('push_save', { hour: +e.target.value }).then(function (j) { if (j.ok) toast('Daily notifications at ' + hourLabel(j.hour) + '.'); }); };
     }
-    api('push').then(function (n) { if (!n || !n.ok) { p.innerHTML = '<p class="ix-err">' + esc((n && n.error) || 'Could not load.') + '</p>'; return; } draw(n); });
+    api('push').then(function (n) { if (!n || !n.ok) { p.innerHTML = '<p class="ix-err">' + esc((n && n.error) || 'Could not load.') + '</p>'; return; }
+      if (push.id() && n.mine !== push.id() && n.key && push.can() && Notification.permission === 'granted') return pushOn(n.key, true).then(function (j) { draw(j.ok ? j : n); }, function () { draw(n); });   // it was on here before the last login
+      draw(n);
+    });
   }
   /* ---------- Overview: where things stand ---------- */
   /* (1.87.3) "16 h ago": a short time since, so the Backup label does not read like a length of time */
@@ -3713,5 +3736,5 @@
   }
   /* (1.72.0) the site-wide search finds Settings too: [name, where it opens, more words, the section's name] */
   function searchIndex() { return SEARCH.map(function (x) { var s = sectionOf(SUB_OF[x[1].split('/')[0]] || ''); return [x[0], x[1], x[2], s ? 'Settings › ' + s[1] : 'Settings']; }); }
-  K.impl = { settings: go, mount: mount, openBackup: openBackup, textSizes: textSizes, searchIndex: searchIndex };
+  K.impl = { settings: go, mount: mount, openBackup: openBackup, textSizes: textSizes, searchIndex: searchIndex, pushOn: pushOn };
 })(window.__ixShell);

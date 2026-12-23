@@ -41,40 +41,20 @@
     set: function (v) { ls.set(OFF_KEY, v ? '1' : null); return v ? offline.start().then(function (ok) { if (ok) offlineKeepPage(); return ok; }) : offline.stop(); },
     count: function () { return window.caches ? caches.open('hub-offline').then(function (c) { return c.keys(); }).then(function (k) { return k.length; }, function () { return 0; }) : Promise.resolve(0); }
   };
-  /* ---------- (1.89.10) Phone Notifications: this browser's own part (Settings > Phone Notifications has the rest). hub-push holds the id
+  /* ---------- (1.89.10) Phone Notifications: what every page needs. The rest is in admin/45-phone-notifications.js. hub-push holds the id
      the server gave this device. Logging out stops them on the server; after the next login this adds the device again by itself. */
   var PUSH_KEY = 'hub-push';
   var push = {
     can: function () { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!window.isSecureContext; },
-    id: function () { return ls.get(PUSH_KEY) || ''; },
-    reg: function () {   // the worker that shows them, once it is running
-      return navigator.serviceWorker.register(ROOT + 'web/hub/share-sw.js', { scope: ROOT + 'web/hub/' }).then(function (r) {
-        var w = r.active || r.waiting || r.installing; if (!w || w.state === 'activated') return r;
-        return new Promise(function (res) { w.addEventListener('statechange', function () { if (w.state === 'activated') res(r); }); });
-      });
-    },
-    /* asks the browser's push service for an address made for this site's key, and gives it to the site */
-    on: function (key, again) {
-      var raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); });
-      return push.reg().then(function (r) {
-        return r.pushManager.getSubscription().then(function (s) {
-          var k = s && s.options && s.options.applicationServerKey, same = k && String(new Uint8Array(k)) === String(raw);
-          return !s || same ? s : s.unsubscribe().then(function () { return null; });
-        }).then(function (s) { return s || r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw }); });
-      }).then(function (s) { return api('push_on', { sub: s.toJSON(), again: !!again }); }).then(function (j) { if (j.ok) ls.set(PUSH_KEY, j.id); return j; });
-    },
-    off: function () {
-      var id = push.id(); ls.set(PUSH_KEY, null);
-      return push.reg().then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) { return s && s.unsubscribe(); }).catch(function () {}).then(function () { return api('push_off', { id: id }); });
-    },
+    id: function (v) { if (v !== undefined) ls.set(PUSH_KEY, v); return ls.get(PUSH_KEY) || ''; },
     /* once in a tab, and after logging in: is this device still on the list, under this login? (Log Out removes the device of the login that ends) */
     start: function () {
       if (!S.admin || !push.id() || !push.can() || Notification.permission !== 'granted') return;
       try { if (sessionStorage.getItem(PUSH_KEY)) return; } catch (e) { return; }
-      api('push').then(function (j) { if (j.ok && j.key && j.mine !== push.id()) return push.on(j.key, true); }).then(function () { sessionStorage.setItem(PUSH_KEY, '1'); }).catch(function () {});   // marked when it is done: a page that reloads right after a login must not lose it
+      api('push').then(function (j) { if (j.ok && j.key && j.mine !== push.id()) return adminJs().then(function (m) { return m.pushOn(j.key, true); }); }).then(function () { sessionStorage.setItem(PUSH_KEY, '1'); }).catch(function () {});   // marked when it is done: a page that reloads right after a login must not lose it
     }
   };
-  document.addEventListener('hub:login', function () { try { sessionStorage.removeItem(PUSH_KEY); } catch (e) {} whenKnown(push.start); });
+  document.addEventListener('hub:login', function () { try { sessionStorage.removeItem(PUSH_KEY); } catch (e) {} push.start(); });
   /* no connection (the browser says so, or the worker had to show its copy): a note at the top, and editing waits (see the click guard above) */
   function offlineNote(on) {
     var was = H.classList.contains('ix-offline'); if (was === on) return;
