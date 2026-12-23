@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.7 | Links in Info keep their whole address, and the security scan no longer passes when it found something |
 | 1.89.6 | The Docker image moves to PHP 8.6, and newer tools behind the checks |
 | 1.89.5 | Home's Today shows a new task at once in Safari, a Cards fix for phones in Firefox, newer libraries in Tools, and faster checks behind every release |
 | 1.89.4 | A new search panel, one width and one style for every window, matching icons on the right of the bar, and a choice of how many links Most Used shows |
@@ -244,6 +245,19 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.89.7
+
+### Info
+
+- **Links with == or ~~ in them** (share links often end in ==) opened the wrong address and showed bits of code in the note. They work now.
+- **A link can be highlighted or struck through:** ==https://example.com== opens the right address.
+
+### Behind the Scenes
+
+- **Security scan:** a finding by CodeQL, one of the two scanners, now fails the check and is named there. Before, it only showed on GitHub's Security page. The two open ones were harmless and are gone.
 
 ---
 
