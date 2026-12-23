@@ -5,6 +5,7 @@
 Needs reportlab and pillow. Screenshots come from website/img, fonts from scripts/fonts (Manrope, SIL OFL)."""
 import io, os, re, sys
 from PIL import Image as PI
+from site_pages import LOOKS
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
@@ -132,12 +133,12 @@ story += chapter('2', 'Install', 'You need web hosting with PHP 8.3 or newer and
    ['web/hub/media/', 'Your own files: your logo, start page photos and uploads, saved link icons. Never replaced by an update.'], ['web/hub/docs/', 'README.txt, CHANGELOG.md and the readable source. Closed to browsers.'],
    ['site-data/', 'Your private data, made by the site. Closed to browsers.']]))
 
-story += chapter('3', 'First steps', 'The Overview in Settings shows what still needs protecting, one status for each.',
- steps(['Open %s (the gear in the bar).' % C('Settings'), 'Choose %s. The Overview at the top shows where you stand.' % C('General'),
-        'Work through what it lists: a strong password, two-step login, an encryption passphrase, a first backup, and Telegram.', 'Come back any time: it shows what still needs a look. After an update, the What\'s New card shows that version\'s notes, with every version a click away in Updates, What\'s New.']),
+story += chapter('3', 'First steps', 'General in Settings shows what still needs you.',
+ steps(['Open %s (the gear in the bar).' % C('Settings'), 'Choose %s. At a Glance and Needs You show where you stand.' % C('General'),
+        'Work through it: a strong password, a second step, a passphrase, a first backup, and Telegram.', 'Come back any time: it shows what still needs a look. %s holds the notes of every version.' % C('Updates')]),
  Tip('You can do the steps in any order, and skip the ones you do not need. Each one also lives in its own section of Settings.'),
  *sub('Install on your phone'),
- P('Put your site on the home screen of a phone or computer. It then opens like an app, with its own icon and no browser bars. Your data comes from your server; to read it without a connection, switch on Offline Reading for that device (a read-only copy, deleted when you log out). The steps are also in %s.' % C('Settings, General')),
+ P('Put your site on the home screen of a phone or computer. It then opens like an app, with its own icon and no browser bars. Your data comes from your server; to read it without a connection, switch on Offline Reading for that device (a read-only copy, deleted when you log out). The steps are also in %s.' % C('Settings, Features')),
  P('<font name="M-Bold">iPhone or iPad</font>'),
  steps(['Open your site in Safari.', 'Tap %s (the square with an arrow).' % C('Share'), 'Choose %s, then %s.' % (C('Add to Home Screen'), C('Add'))]),
  P('<font name="M-Bold">Android</font>'),
@@ -256,22 +257,21 @@ story += chapter('10', 'Tools', 'Small tools that run in your browser.',
  Tip('Heavy engines, such as OCR and background removal, only load when a tool needs them.'))
 
 story += chapter('11', 'Settings', 'Everything about the site, in one page.',
- P('The menu on the left has three groups: %s (General, Appearance), %s (Security, Telegram, Backup and Restore) and %s (Health, Updates). The search box at the top of the menu jumps to any setting.' % (C('Web Setting'), C('Data Setting'), C('System Setting'))),
+ P('The menu on the left has four groups: %s (General, Appearance, Features), %s (Security, Backup and Restore), %s (Telegram, Logs) and %s (Updates, Health). The search box at the top of the menu jumps to any setting.' % (C('Your Site'), C('Keep Safe'), C('Messages'), C('Upkeep'))),
  Note('General and Appearance show changes as you make them and are kept with %s; a bar appears at the bottom while something is unsaved. Every other section saves each change at once.' % C('Save Settings')),
  *sub('General'),
  P('Site name, logo and time zone. One logo is used everywhere; until you choose one, Homebase Hub\'s gold house is used.'),
  shot('s-general', 'Settings, General.'),
  *sub('Appearance'),
- table(['Tab', 'What it holds'], [['Look', 'The default theme (Follow Device, Dark or Light), the font, and the text sizes of Info and Cards.'], ['Bar', 'Where the bar sits (Top Bar, Sidebar or Bottom Dock), whether the start page shows it, whether it hides while you scroll, and the tabs: rename, reorder or hide the pages in the bar.'], ['Presets', '141 looks (89 dark, 52 light), among them a Vivid group of bright ones, with a search box and Surprise Me. Save your own and export or import them.'], ['Colors', 'Colours for Dark and Light separately, and a separate accent for each page.']]),
- shot('s-presets', 'Appearance, Presets.'),
+ table(['Tab', 'What it holds'], [['Style', 'Dark, Light or Follow Device, the accent colour, ready-made looks (%d of them, with a search box and Surprise Me), your own colours, the font and the text sizes. Save your own looks, and export or import them.' % LOOKS], ['Bar and Tabs', 'Where the bar sits (Top Bar, Sidebar or Bottom Dock), whether the start page shows it, whether it hides while you scroll, and the tabs: rename, reorder or hide the pages in the bar.'], ['Controls', 'The shape of buttons, fields and icons, the spacing and the motion.'], ['Glass', 'One glass for the bar, the Home widgets and the menus: how see-through, how much it blurs, and where it is used.']]),
+ shot('s-presets', 'Appearance, Style: every ready-made look.'),
  *sub('Security'),
- table(['Tab', 'What it holds'], [['Overview', 'Where your site stands, from the password to the passphrase.'], ['Sign-In', 'Your website password with a strength meter, passkeys (a fingerprint, face, PIN or security key, counted as two steps in one), Telegram Login Approval, and Two-Step Login with an authenticator app and recovery codes.'],
-   ['Data Protection', 'Set, change or remove the passphrase, and make a recovery key.'], ['Devices', 'What was done on your site, trusted browsers, and logged-in devices. Log out one, or all others.']]),
+ table(['Part', 'What it holds'], [['Login', 'Your website password, one Second Step choice (an authenticator app, a tap in Telegram, or both) with recovery codes, and passkeys: a fingerprint, face, PIN or security key.'], ['Lock Private Data', 'Set, change or remove the passphrase, and make a recovery key.'], ['Devices', 'Trusted browsers and logged-in devices. Log out one, or all others.']]),
  shot('s-security', 'Settings, Security: where your site stands, from the password to the passphrase.'),
- P('The %s passphrase (Data Protection) locks your data in your browser: Cards, Files, Tools presets, private tabs in Links and Info, and the backups you download. Tasks stay readable on purpose, so Telegram can remind you.' % C('Encryption')),
- shot('s-encryption', 'Security, Data Protection.', 130),
+ P('The %s passphrase (Lock Private Data) locks your data in your browser: Cards, Files, Tools presets, private tabs in Links and Info, and the backups you download. Tasks stay readable on purpose, so Telegram can remind you.' % C('Encryption')),
+ shot('s-encryption', 'Security, Lock Private Data.', 130),
  P('%s lets you log in with a fingerprint, face, PIN or security key. Adding or removing one needs your website password, and your password stays as the other way in.' % C('Passkeys')),
- shot('s-passkeys', 'Security, Sign-In.', 130),
+ shot('s-passkeys', 'Security, Login.', 130),
  *sub('Telegram'),
  P('Telegram can send a daily digest, Due Now messages, a backup reminder, login alerts and backup files, and can answer you in a two-way bot. Under a Due Now message you can tap Done, Skip or Snooze (1 hour, 3 hours or tomorrow), and %s holds a task\'s reminders back for the time you choose.' % C('/snooze Netflix 2h')),
  steps(['Make a bot with @BotFather in Telegram and copy its token.', 'Paste the token in %s, then connect your chat.' % C('Setup'), 'Send a test message.', 'Set up the schedule: a cron job in your hosting panel. Step 3 of Setup shows the exact command with a copy button.']),
@@ -296,7 +296,7 @@ story += chapter('11', 'Settings', 'Everything about the site, in one page.',
 story += chapter('12', 'Updates', 'Update from GitHub with one click and your password, or by uploading a zip.',
  shot('s-updates', 'Settings, Updates: a new version on top, yours below it, then the older ones.'),
  *sub('Update from GitHub'),
- steps(['Open %s, then %s.' % (C('Settings'), C('Updates')), 'Press %s.' % C('Check Now'), 'If a newer version exists, press %s. The site downloads it and checks its size and SHA-256, then gives it the same checks as an uploaded zip.' % C('Download and Check Version X'),
+ steps(['Open %s, then %s.' % (C('Settings'), C('Updates')), 'Press %s.' % C('Check Now'), 'If a newer version exists, press %s. The site downloads it and checks its size and SHA-256, then gives it the same checks as an uploaded zip.' % C('Update Now'),
         'Read what will change and what the new version says about itself.', 'Type your website password and apply it.']),
  Note('The daily check (%s) is off by default. While it is off, the site never contacts GitHub unless you press Check Now. When it is on, the check runs with the Telegram schedule, and nothing ever installs by itself.' % C('Check GitHub Once a Day')),
  *sub('Update by zip'),

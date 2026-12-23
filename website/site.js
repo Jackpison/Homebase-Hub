@@ -149,19 +149,20 @@
     }, { passive: true });
   }
 
-  /* Home: the hero stage (a browser and a phone that walk through the pages), the tour that stays while the text changes, the scroll effects. */
+  /* every page: pictures with a light copy */
+  var lt = function () { var t = root.dataset.theme; return t ? t === 'light' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches); };
+  var swapAll = function () {   /* the pictures that have a light copy show it in light mode */
+    all('img[data-light]').forEach(function (im) {
+      if (!im.dataset.dark) { im.dataset.dark = im.getAttribute('src'); im.dataset.darkSet = im.getAttribute('srcset') || ''; }
+      if (lt()) { im.removeAttribute('srcset'); im.setAttribute('src', im.dataset.light); } else { if (im.dataset.darkSet) im.setAttribute('srcset', im.dataset.darkSet); im.setAttribute('src', im.dataset.dark); }
+    });
+  };
+  swapAll(); new MutationObserver(swapAll).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener('change', swapAll);
+
+  /* Home: the hero stage (a browser and a phone that walk through the pages) and the scroll effects. */
   var stage = d.querySelector('.lp-stage');
   if (stage) {
-    var lt = function () { var t = root.dataset.theme; return t ? t === 'light' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches); };
-    var swapAll = function () {   /* the pictures that have a light copy show it in light mode */
-      all('img[data-light]').forEach(function (im) {
-        if (!im.dataset.dark) { im.dataset.dark = im.getAttribute('src'); im.dataset.darkSet = im.getAttribute('srcset') || ''; }
-        if (lt()) { im.removeAttribute('srcset'); im.setAttribute('src', im.dataset.light); } else { if (im.dataset.darkSet) im.setAttribute('srcset', im.dataset.darkSet); im.setAttribute('src', im.dataset.dark); }
-      });
-    };
-    swapAll(); new MutationObserver(swapAll).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener('change', swapAll);
-
     var lframe = stage.querySelector('.lp-frame'), tabs = all('.lp-frame .lp-tab'), shots = all('.lp-frame .lp-shots img'), ptabs = all('.lp-ptabs .lp-tab'), dev = all('.lp-dev img'), small = stage.querySelector('.lp-phone img');
     var view = 'd', cd = 0, cp = 0, timer = 0;
     function mark(list, pics, n) { list.forEach(function (b, i) { b.setAttribute('aria-selected', i === n ? 'true' : 'false'); b.tabIndex = i === n ? 0 : -1; }); pics.forEach(function (im, i) { im.classList.toggle('on', i === n); }); }
@@ -178,7 +179,6 @@
     }
     function setView(v) {
       view = v; stage.dataset.view = v;
-      if (v !== 'v') { var vid = stage.querySelector('.lp-vbox video'); if (vid && !vid.paused) vid.pause(); }
       all('.lp-vsw button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === v ? 'true' : 'false'); });
       restart();
     }
@@ -192,27 +192,9 @@
       stage.addEventListener('pointerleave', function () { lframe.style.setProperty('--ry', '0deg'); lframe.style.setProperty('--rx', '0deg'); });
     }
 
-    /* the tour: the page in view follows the scroll, and the picture and the text change together */
-    var story = d.querySelector('.lp-story'), steps = all('.lp-step'), tpics = all('.lp-stick .lp-shots img'), tcur = -1, ttick = 0;
-    story.style.setProperty('--n', steps.length);
-    function tour(n) { tcur = n; steps.forEach(function (s, i) { s.classList.toggle('on', i === n); }); tpics.forEach(function (im, i) { im.classList.toggle('on', i === n); }); }
-    function place() {
-      ttick = 0; if (window.innerWidth <= 960) return;
-      var r = story.getBoundingClientRect(), n = Math.max(0, Math.min(steps.length - 1, Math.floor(-r.top / (window.innerHeight * .55) + .5)));
-      if (n !== tcur) tour(n);
-    }
-    window.addEventListener('scroll', function () { if (!ttick) ttick = requestAnimationFrame(place); }, { passive: true });
-    window.addEventListener('resize', place);
-    function openHash() {   /* a link like #p-info opens the tour at that page */
-      var hs = location.hash.match(/^#p-([a-z]+)$/), hi = hs ? steps.map(function (s) { return s.id; }).indexOf('p-' + hs[1]) : -1;
-      if (hi >= 0 && window.innerWidth > 960) { tour(hi); setTimeout(function () { window.scrollTo({ top: story.getBoundingClientRect().top + window.scrollY + hi * window.innerHeight * .55 + 4, behavior: 'instant' }); }, 60); } else place();
-    }
-    window.addEventListener('hashchange', openHash); openHash();
-
-    /* things appear as they scroll into view; the numbers count up; the paragraph fills in; a bar shows how far down you are */
-    var prog = d.querySelector('.lp-prog'), sc = d.getElementById('lp-scrub'), words = [];
-    if (sc) { var wl = sc.textContent.trim().split(/\s+/); sc.textContent = ''; wl.forEach(function (w, i) { var s = d.createElement('span'); s.textContent = w + (i < wl.length - 1 ? ' ' : ''); sc.appendChild(s); words.push(s); }); }
-    var rv = all('.s .card, .s .moment, .s .stat, .s .intro, .s h2, .s .tg > *, .band > *').filter(function (n) { return !n.closest('.lp-story'); });
+    /* things appear as they scroll into view; the numbers count up; a bar shows how far down you are */
+    var prog = d.querySelector('.lp-prog');
+    var rv = all('.s .bx, .s .card, .s .intro, .s h2, .safe ul');
     if ('IntersectionObserver' in window && !reduce) {
       rv.forEach(function (n) { n.classList.add('lp-rv'); });
       var ro = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('lp-on'); ro.unobserve(e.target); } }); }, { threshold: .12 });
@@ -228,13 +210,12 @@
     function onScroll() {
       stick = 0; var h = root.scrollHeight - window.innerHeight, y = window.scrollY;
       if (prog) prog.style.setProperty('--p', h > 0 ? Math.min(1, y / h) : 0);
-      if (sc && words.length) { var r = sc.getBoundingClientRect(), p = Math.min(1, Math.max(0, (window.innerHeight * .82 - r.top) / (r.height + window.innerHeight * .3))); words.forEach(function (s, i) { s.classList.toggle('on', i / words.length < p || reduce); }); }
     }
     window.addEventListener('scroll', function () { if (!stick) stick = requestAnimationFrame(onScroll); }, { passive: true }); onScroll();
   }
   // The pointer light on cards: tracks the pointer inside the card under it (computers only)
   if (window.matchMedia && matchMedia('(hover: hover)').matches && !reduce) {
-    var lit = null, SP = '.card, .dsec, .gfig, .stat, .pager a';
+    var lit = null, SP = '.card, .bx, .dsec, .gfig, .stat, .pager a';
     d.addEventListener('pointermove', function (e) {
       var c = e.target.closest ? e.target.closest(SP) : null;
       if (lit && lit !== c) { lit.classList.remove('sp-on'); lit = null; }

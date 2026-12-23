@@ -8,7 +8,8 @@ from playwright.sync_api import sync_playwright
 UA='Mozilla/5.0 (X11; Linux x86_64) HomebaseShots/1.0'; PW='correct horse battery staple'
 ZIP=sys.argv[1]; OUT=sys.argv[2]; os.makedirs(OUT,exist_ok=True)
 D='/tmp/shotsite3'; shutil.rmtree(D,ignore_errors=True); os.makedirs(D); zipfile.ZipFile(ZIP).extractall(D)
-php=subprocess.Popen(['php','-S','127.0.0.1:8140','-t',D],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
+# HUB_TRUSTED_PROXY with the header in ctx(): the pictures of Settings say HTTPS is on, as it is on a real site
+php=subprocess.Popen(['php','-S','127.0.0.1:8140','-t',D],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,env=dict(os.environ,HUB_TRUSTED_PROXY='127.0.0.1')); time.sleep(1)
 B='http://127.0.0.1:8140'; cj=http.cookiejar.CookieJar(); op=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj)); csrf=''
 def call(a,b=None):
     rq=urllib.request.Request(B+'/web/hub/core/api.php?action='+a,data=json.dumps(b).encode() if b is not None else None,headers={'User-Agent':UA,'Content-Type':'application/json','X-Hub-CSRF':csrf},method='POST' if b is not None else 'GET')
@@ -96,7 +97,7 @@ def waitjs(pg, expr, timeout=20000):
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--no-sandbox'])
     def ctx(w,h,theme):
-        c=b.new_context(user_agent=UA,viewport={'width':w,'height':h},device_scale_factor=1,timezone_id='Asia/Kolkata'); c.add_cookies(cookies)
+        c=b.new_context(user_agent=UA,viewport={'width':w,'height':h},device_scale_factor=1,timezone_id='Asia/Kolkata',extra_http_headers={'X-Forwarded-Proto':'https'}); c.add_cookies(cookies)
         c.add_init_script("try{localStorage.setItem('ix-seen-ver','%s');localStorage.setItem('hub-theme','%s')}catch(e){}" % (re.search(r'(\d+\.\d+\.\d+)',os.path.basename(ZIP)).group(1),theme))
         c.route('**/*',lambda r: r.continue_() if r.request.url.startswith(B) or r.request.url.startswith('data:') else r.abort()); return c
     for theme in ('dark','light'):
@@ -114,6 +115,9 @@ with sync_playwright() as p:
             snap(pg,'tools','/web/tools/')
             for n,h in [('general','general'),('appearance','look'),('presets','themes'),('colors','colors'),('security','security'),('telegram','telegram'),('backup','backup'),('updates','updates'),('health','health'),('features','features')]:
                 snap(pg,'s-'+n,'/web/settings/#'+h)
+            lt=ctx(1440,900,'light').new_page()   # the light copies now: the Cloud Backup below would make Health ask for a schedule
+            for n,h in (('general','general'),('appearance','look'),('telegram','telegram'),('backup','backup'),('health','health')): snap(lt,'s-'+n+'-light','/web/settings/#'+h)
+            lt.context.close()
             # (1.79.5, 1.79.6) Cloud Backup to an S3 bucket, made-up values written as a save would (the server refuses to save an address it cannot reach from here):
             # the card starts folded, and opens as a short list with Edit
             subprocess.run(['php','-r',CLOUD_SEED,'--',D],check=True)
@@ -122,21 +126,26 @@ with sync_playwright() as p:
             pg.evaluate("document.querySelector('#ix-cloud .ix-bkw').scrollIntoView({block:'start'})"); pg.wait_for_timeout(500)
             pg.screenshot(path=f'{OUT}/s-cloud.png'); print('s-cloud')
         else:
-            snap(pg,'s-general-light','/web/settings/#general'); snap(pg,'tools-light','/web/tools/')
+            snap(pg,'tools-light','/web/tools/')
+        # Search with a word typed (results from every page), and Cards as a Wallet
+        pg.goto(B+'/web/links/',wait_until='domcontentloaded'); pg.wait_for_timeout(1500); pg.keyboard.press('Control+k'); pg.wait_for_timeout(500)
+        pg.keyboard.type('cloud',delay=60); pg.wait_for_timeout(1500); pg.screenshot(path=f'{OUT}/search{s}.png'); print('search'+s)
+        snap(pg,'cards-wallet'+s,'/web/cards/',click='button:has-text("Wallet")'); pg.click('button:has-text("Table")'); pg.wait_for_timeout(500)
     # Home (1440 x 683, as on the website): the Glass Dock with Today open, Glance and Expand, and what a visitor sees
     # Home shows the time: photograph it at a quarter to eight in the evening (India), not at whatever time this runs
     EVENING=datetime.datetime.combine(today, datetime.time(19, 42), tzinfo=datetime.timezone(datetime.timedelta(hours=5, minutes=30)))
     def evening(c): c.clock.install(time=EVENING); return c
+    def photo(c, n): c.add_init_script('Math.random = () => %s' % n); return c   # which starter photo Home picks: .5 the forest lake, .9 the mountains
     hc=ctx(1440,683,'dark'); hc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1');localStorage.setItem('tools.v3',JSON.stringify({recent:['pdf-merge','image-resize','qr-generator','pdf-sign']}))}catch(e){}")
-    hp=evening(hc).new_page(); home_seed('dock')
+    hp=photo(evening(hc),.9).new_page(); home_seed('dock')
     snap(hp,'home-1','/web/home/',click='#wChips [data-w=today]')
-    home_seed('glance'); snap(hp,'home-2','/web/home/')
+    home_seed('glance'); photo(hc,.5); snap(hp,'home-2','/web/home/')
     vc=b.new_context(user_agent=UA,viewport={'width':1440,'height':683},device_scale_factor=1,timezone_id='Asia/Kolkata')
     vc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1');document.cookie='hl_seen=0;path=/'}catch(e){}"); vc.route('**/*',lambda r: r.continue_() if r.request.url.startswith(B) or r.request.url.startswith('data:') else r.abort())
     vp=evening(vc).new_page(); vp.goto(B+'/web/home/',wait_until='domcontentloaded'); vp.wait_for_timeout(800); vp.click('#nextBg'); snap(vp,'home-3',wait=2500)
     home_seed('dock')
     m=ctx(390,844,'dark').new_page()
-    m.context.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}"); evening(m.context)
+    m.context.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}"); photo(evening(m.context),.9)
     for n,u in [('m-home','/web/home/'),('m-links','/web/links/'),('m-tasks','/web/tasks/'),('m-info','/web/info/'),('m-cards','/web/cards/'),('m-files','/web/files/'),('m-settings','/web/settings/#general'),('m-tools','/web/tools/')]: snap(m,n,u)
     # ---- 1.60: the settings of every page, edit mode, the login window, new tools (dark) ----
     def item(pg, label):   # presses a page's menu item (the pencil menu or the edit bar both use these buttons)
@@ -234,6 +243,7 @@ with sync_playwright() as p:
     if not pg.evaluate("!!document.querySelector('#det:not([hidden])') && !!document.querySelector('#det .star')"): rowf('Sunset Bay.jpg').locator('.nm').click()   # a second click would un-pick it
     pg.wait_for_selector('#det:not([hidden])', timeout=8000); pg.wait_for_timeout(700); clean(pg)
     pg.mouse.move(700, 860); pg.evaluate("document.activeElement.blur(); window.scrollTo({ top: 0, behavior: 'instant' })"); pg.wait_for_timeout(400); shot(pg, 'files')
+    pg.click('[data-ix=theme]:visible'); pg.mouse.move(700, 860); pg.wait_for_timeout(1500); shot(pg, 'files-light'); pg.click('[data-ix=theme]:visible'); pg.wait_for_timeout(1200)
     item(pg, 'Files Settings'); clean(pg); shot(pg, 'files-settings'); pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     # Tasks Settings: the calendar link
     pg.goto(B + '/web/tasks/', wait_until='domcontentloaded'); pg.wait_for_selector('#sdlg', state='attached'); pg.wait_for_timeout(1200); pg.evaluate("document.getElementById('sdlg').showModal()")

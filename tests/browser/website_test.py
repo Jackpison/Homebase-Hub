@@ -170,34 +170,16 @@ try:
         pg.click('.lp-vsw button[data-v=p]'); until(lambda: pg.is_visible('.lp-dev'), 3000)
         check('W17 Phone swaps the browser for a phone with its own tabs, and Desktop swaps back', pg.is_visible('.lp-dev') and not pg.is_visible('.lp-frame') and pg.locator('.lp-ptabs .lp-tab').count() == 8, pg.is_visible('.lp-frame'))
         pg.click('.lp-vsw button[data-v=d]'); until(lambda: pg.is_visible('.lp-frame'), 3000)
-        steps = lambda: pg.evaluate("[...document.querySelectorAll('.lp-step')].filter(s => s.classList.contains('on')).map(s => s.id)")
-        pic = lambda: pg.evaluate("[...document.querySelectorAll('.lp-stick .lp-shots img')].filter(i => i.classList.contains('on')).map(i => i.getAttribute('src'))")
-        top = pg.evaluate("document.querySelector('.lp-story').getBoundingClientRect().top + window.scrollY")
-        pg.evaluate("document.documentElement.style.scrollBehavior = 'auto'")
-        pg.evaluate("window.scrollTo(0, %d)" % (top + 3 * 0.55 * 900 + 10)); until(lambda: steps() == ['p-cards'], 3000)
-        check('W18 scrolling the tour changes the text and the picture together (Cards: its text, and its picture)', steps() == ['p-cards'] and len(pic()) == 1 and 'cards' in pic()[0], (steps(), pic()))
-        pg.goto(B + '/#p-info'); settle(pg); until(lambda: steps() == ['p-info'], 3000)
-        check('W19 a link like /#p-info (used by the README) opens the tour at that page', steps() == ['p-info'] and 'info' in pic()[0], (steps(), pic()))
+        box = lambda: pg.evaluate("(() => { const r = document.getElementById('p-info').getBoundingClientRect(); return r.top > 60 && r.top < 500 })()")
+        pg.goto(B + '/#p-info'); settle(pg)
+        check('W19 a link like /#p-info shows that page\'s box on Home, below the bar', until(box, 3000), pg.evaluate("document.getElementById('p-info').getBoundingClientRect().top"))
         c2.close()
         c2 = ctx(java_script_enabled=False); pg = c2.new_page(); pg.goto(B + '/')   # no script runs: the loaded page is final
-        shown = pg.evaluate("[...document.querySelectorAll('.lp-step .lp-pic')].filter(p => p.offsetParent !== null).length")
-        check('W21 with scripts off the whole tour is still there (all 7 pages with their pictures, no tabs)', shown == 7 and not pg.is_visible('.lp-tabs') and not pg.is_visible('.lp-vsw'), shown); c2.close()
+        shown = pg.evaluate("[...document.querySelectorAll('#pages .bx')].filter(b => getComputedStyle(b).opacity === '1' && b.querySelector('img').getBoundingClientRect().height > 40).length")
+        check('W21 with scripts off all seven pages are there with their pictures, and no buttons that need a script', shown == 7 and not pg.is_visible('.lp-tabs') and not pg.is_visible('.lp-vsw'), shown); c2.close()
         pg = ctx().new_page(); pg.goto(B + '/features/links/'); settle(pg); n = pg.evaluate("document.querySelectorAll('.hot').length")
         check('W20 the numbered dots are on the pictures of a feature page (%d)' % n, n >= 3, n); pg.context.close()
 
-        # the two-minute video: the third choice beside Desktop and Phone on Home, and on Screenshots, with a poster and nothing downloaded until it is played
-        for path, tag in (('/', 'Home'), ('/screenshots/', 'Screenshots')):
-            c6 = ctx(); pg = c6.new_page(); asked = []
-            pg.on('response', lambda rs: asked.append(rs.url) if '/video/tour.' in rs.url and rs.status > 0 else None)   # a real answer only: WebKit reports the video at load with status 0 and nothing reaches the server
-            pg.goto(B + path); settle(pg)
-            if path == '/':
-                pg.click('.lp-vsw [data-v=v]'); shown = pg.evaluate("(() => { const r = document.querySelector('.lp-vbox video').getBoundingClientRect(); return r.width > 300 && !document.querySelector('.lp-frame').offsetParent })()")
-                check('W61 the Video choice replaces the browser picture with the video', shown, shown)
-            v = pg.evaluate("(() => { const v = document.querySelector('video'); return v && {pre: v.preload, poster: !!v.poster, name: !!v.getAttribute('aria-label'), src: [...v.querySelectorAll('source')].map(s => s.getAttribute('type'))}; })()")
-            quiet = not asked
-            pg.evaluate("document.querySelector('video').play().catch(() => {})")
-            played = until(lambda: any('/video/tour.' in u for u in asked), 5000)
-            check('W58 %s: the video has a poster, a name and two formats, and nothing is downloaded until it is played' % tag, bool(v) and v['pre'] == 'none' and v['poster'] and v['name'] and v['src'] == ['video/webm', 'video/mp4'] and quiet and played, (v, quiet, played)); c6.close()
         # the little phone beside the browser follows the page that is showing, for all seven pages (Cards and Files had no phone picture)
         c4 = ctx(); pg = c4.new_page(); pg.goto(B + '/'); settle(pg)
         want = ['m-home', 'm-links', 'm-info', 'm-cards', 'm-tasks', 'm-files', 'm-tools']; got = []
@@ -205,10 +187,14 @@ try:
             pg.click('.lp-frame .lp-tab >> nth=%d' % n)
             got.append(until(lambda: k in (pg.get_attribute('.lp-phone img', 'src') or ''), 3000))
         check('W56 the little phone shows the same page as the browser, for all seven pages', all(got), got); c4.close()
-        # the four "What changes" cards on Home each show their screenshot (a rule once hid every picture), and the doc pages open with a breadcrumb
-        c7 = ctx(); pg = c7.new_page(); pg.goto(B + '/'); settle(pg)
-        pics = pg.evaluate("[...document.querySelectorAll('#changes .lp-bx .lp-pic img')].map(i => { const r = i.getBoundingClientRect(); return r.width > 100 && r.height > 40 })")
-        check('W59 every "What changes" card shows its picture', len(pics) == 4 and all(pics), pics)
+        # every close-up on Home is filled by its picture (no empty strip at the right or the bottom), on a computer, a tablet and a phone; the doc pages open with a breadcrumb
+        gaps = []
+        for w in (1360, 1100, 820, 390, 320):
+            c7 = ctx(width=w); pg = c7.new_page(); pg.goto(B + '/'); settle(pg)
+            gaps += [(w, x) for x in pg.evaluate("[...document.querySelectorAll('.bx-p')].filter(p => { const a = p.getBoundingClientRect(), b = p.querySelector('img').getBoundingClientRect(); return b.right < a.right - 1 || b.bottom < a.bottom - 1 || b.left > a.left + 2 || b.top > a.top + 2 }).map(p => p.className)")]
+            c7.close()
+        check('W59 every close-up on Home is filled by its picture at every width', not gaps, gaps[:6])
+        c7 = ctx(); pg = c7.new_page()
         crumbs = []
         for n in ('install.html', 'guide.html', 'security.html', 'about.html', 'features/'):
             pg.goto(B + '/' + n); settle(pg); crumbs.append(pg.evaluate("(document.querySelector('.crumb') || {}).textContent"))
@@ -227,6 +213,12 @@ try:
         until(lambda: pg.evaluate("document.querySelector('#install .card:nth-child(3)').classList.contains('lp-on')"), 4000)
         lay = pg.evaluate("(() => { const L = s => document.querySelector(s).getBoundingClientRect(); return {h2: L('#install h2').left - L('#install .eyebrow').left, pad: getComputedStyle(document.querySelector('#install h2')).paddingLeft, c: [1, 2, 3].map(n => Math.round(L('#install .card:nth-child(' + n + ')').width))}; })()")
         check('W55 a revealed section keeps its layout: the heading lines up with its label and the three cards are one width', lay['h2'] == 0 and lay['pad'] == '0px' and len(set(lay['c'])) == 1, lay); c3.close()
+
+        # a picture with a light copy shows it in light mode, on every page that has one (only Home did it once)
+        c2 = ctx('light'); pg = c2.new_page(); dark = []
+        for u in ('/', '/telegram/'):
+            pg.goto(B + u); settle(pg); dark += pg.evaluate("[...document.querySelectorAll('img[data-light]')].filter(i => i.getAttribute('src') !== i.dataset.light).map(i => i.getAttribute('src'))")
+        check('W63 pictures with a light copy show it in light mode, on Home and on Telegram', not dark, dark[:4]); c2.close()
 
         # the example Telegram chat
         c2 = ctx(); pg = c2.new_page(); pg.goto(B + '/telegram/'); settle(pg)

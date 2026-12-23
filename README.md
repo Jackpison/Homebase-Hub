@@ -4,8 +4,8 @@
 
 <h1 align="center">Homebase Hub</h1>
 
-<p align="center"><b>Everything you open every day, in one private place on your own hosting.</b><br>
-Start page, bookmarks, notes, cards, tasks, files and browser tools. One login, one look, no database.</p>
+<p align="center"><b>Your links, notes, tasks and files on one site you own.</b><br>
+Start page, bookmarks, notes, cards, tasks, files and browser tools. One login, no database.</p>
 
 <p align="center">
 <a href="https://github.com/Jackpison/Homebase-Hub/releases/latest"><img src="https://img.shields.io/github/v/release/Jackpison/Homebase-Hub?style=flat-square&label=release&color=ffc21a&labelColor=1a1a1a" alt="Latest release"></a>
@@ -38,135 +38,62 @@ Start page, bookmarks, notes, cards, tasks, files and browser tools. One login, 
 <a href="https://jackpison.github.io/Homebase-Hub/changelog/">Changelog</a>
 </p>
 
-<p align="center"><img src="website/brand/social-preview.png" alt="Homebase Hub: start page, bookmarks, notes, cards, tasks, files and tools, on your own server" width="860"></p>
+<p align="center"><img src="website/img/home-2.webp" alt="The start page: a clock and widgets over a photo of a forest and a lake" width="860"></p>
 
 ---
 
 ## Why Homebase Hub
 
-<table>
-<tr>
-<td width="33%" valign="top"><h3>🔒 Yours alone</h3>It runs on your own PHP hosting. Nothing is sent to anyone else unless you turn a feature on.</td>
-<td width="33%" valign="top"><h3>📦 Simple to run</h3>Upload one zip and open your domain. There is no database to set up, and updates are one click with a safety copy first.</td>
-<td width="33%" valign="top"><h3>🏠 One home for small things</h3>The pages share a single bar, login, look and Settings page, so everything feels like one app.</td>
-</tr>
-</table>
-
-<table align="center">
-<tr>
-<td align="center" width="130"><b>7</b><br>pages</td>
-<td align="center" width="130"><b>47</b><br>browser tools</td>
-<td align="center" width="130"><b>141</b><br>ready-made looks</td>
-<td align="center" width="130"><b>1</b><br>login</td>
-<td align="center" width="130"><b>0</b><br>databases</td>
-</tr>
-</table>
+- **Yours alone.** It runs on your own hosting. Nothing is sent to anyone else unless you turn a feature on or press its button.
+- **Simple to run.** Upload one zip and open your domain. No database, and updates take one click and your password, with a safety copy first.
+- **One app, not seven.** Every page shares the same login, bar, search, look and Settings.
 
 ## Features
 
-Seven pages share one login, one bar and one Settings page. Pick a name to see its own page on the website.
-
-| Page | What it does | Highlights |
-|---|---|---|
-| [🏠&nbsp;**Home**](https://jackpison.github.io/Homebase-Hub/features/home/) | A start page that feels like yours | A clock and widgets in frosted glass, background photos that change, with or without the bar |
-| [🔖&nbsp;**Links**](https://jackpison.github.io/Homebase-Hub/features/links/) | Bookmarks in tabs and categories | Import from any browser, see which links you open most, icons saved on your server, up to 20 tabs, encrypted tabs |
-| [📝&nbsp;**Info**](https://jackpison.github.io/Homebase-Hub/features/info/) | Notes in boxes, or as a document | 1 to 12 boxes in each tab, cards or one document with an outline, export as PDF or text, Undo after a delete |
-| [💳&nbsp;**Cards**](https://jackpison.github.io/Homebase-Hub/features/cards/) | Your cards in one searchable table | Filter by bank, network, type and holder, yearly charges added up, Holders and Banks windows, export to Excel |
-| [✅&nbsp;**Tasks**](https://jackpison.github.io/Homebase-Hub/features/tasks/) | Bills, renewals and chores | Due dates, repeats and prices, calendar and analytics, Year in Review PDF, a secret calendar link for Google, Apple or Outlook (off until you turn it on) |
-| [📁&nbsp;**Files**](https://jackpison.github.io/Homebase-Hub/features/files/) | Your own files, locked in your browser | Folders, drag and drop, preview, Trash, share links, Starred and Recent, a 5 GB limit. Share to it from your phone |
-| [🧰&nbsp;**Tools**](https://jackpison.github.io/Homebase-Hub/features/tools/) | Small tools that run in your browser | 47 tools in six sections: images, photos, PDF, calculators (EMI, SIP, FD and RD), documents (invoices, text compare, Markdown, spreadsheets) and utilities (QR scanner, barcodes, time zones, recorder). Save your settings as presets |
-
-And around the pages:
-
-| Extra | What you get |
+| Page | What it is for |
 |---|---|
-| ⚙️&nbsp;**Settings** | an Overview that shows what still needs protecting, 141 looks and your own colours, backup and restore (to a file, a WebDAV folder or an S3 bucket), updates, and one Health page that says what to fix |
-| ✈️&nbsp;**[Telegram](#telegram)** | A daily digest, Due Now messages with Done, Skip and Snooze buttons, and backup files sent to your chat |
-| 📱&nbsp;**On your phone** | Add the site to the home screen of a phone or computer and it opens like an app, with its own icon and no browser bars (Settings > Features > Install on Your Phone). Swipe between pages. Nothing is kept offline: your data always comes from your server |
-| 🛡️&nbsp;**[Security](#security-in-short)** | One password, optional two-step login, encrypted tabs and backups, and checked updates you can undo |
+| 🏠&nbsp;**[Home](https://jackpison.github.io/Homebase-Hub/features/home/)** | A start page with a clock, widgets, and photos or animated backgrounds |
+| 🔖&nbsp;**[Links](https://jackpison.github.io/Homebase-Hub/features/links/)** | Bookmarks in tabs and categories. Import from any browser, icons saved on your server, encrypted tabs |
+| 📝&nbsp;**[Info](https://jackpison.github.io/Homebase-Hub/features/info/)** | Notes in boxes, or one document with an outline. Export as PDF or text |
+| 💳&nbsp;**[Cards](https://jackpison.github.io/Homebase-Hub/features/cards/)** | Your bank cards as a table or a wallet, with limits, yearly charges and expiry dates. Export to Excel |
+| ✅&nbsp;**[Tasks](https://jackpison.github.io/Homebase-Hub/features/tasks/)** | Bills, renewals and chores that repeat, with a calendar, analytics and a calendar link for Google, Apple or Outlook |
+| 📁&nbsp;**[Files](https://jackpison.github.io/Homebase-Hub/features/files/)** | Your own files, locked in your browser. Folders, preview, Trash, and share links that end when you say |
+| 🧰&nbsp;**[Tools](https://jackpison.github.io/Homebase-Hub/features/tools/)** | 47 tools for images, photos, PDFs, documents, calculations and more. Drop a file to see what can use it. Nothing is uploaded |
 
-<p align="right"><a href="#readme-top">↑ Back to top</a></p>
+Shared by every page:
+
+- **Search** everything with <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd>.
+- **155 ready-made looks**, or your own colours, font and bar, with a preview before you save.
+- **[Telegram](#telegram)** reminders with Done, Skip and Snooze buttons, and backup files sent to your chat.
+- **Backups** to your device, Telegram, a WebDAV folder or an S3 bucket, and earlier versions of every page.
+- **Health**, one page that says whether everything is fine or what to fix.
+- **[On your phone](https://jackpison.github.io/Homebase-Hub/phone/)** it opens like an app, with its own icon. Reading offline is a choice you make for each device.
 
 ## Screenshots
 
-Every picture is the running app. Dark is the default and light is one click away.
-
-<p align="center"><img src="website/img/home-2.webp" alt="Homebase Hub start page with a mountain photo" width="860"><br>
-<sub><b>Home.</b> A start page with background photos that change, and the photo's credit in the corner.</sub></p>
+Every picture is the running app with example data. Dark is the default, and light is one click away.
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="website/img/shot-links.webp" alt="Links page with bookmarks in categories" width="100%"><br><sub><b>Links.</b> Bookmarks in tabs and categories, with icons saved on your server.</sub></td>
-<td width="50%" valign="top"><img src="website/img/shot-info.webp" alt="Info page with notes in boxes" width="100%"><br><sub><b>Info.</b> Notes in boxes you can size and arrange, or written as one document.</sub></td>
+<td width="50%" valign="top"><img src="website/img/links.webp" alt="Links with bookmarks in boxes" width="100%"><br><sub><b>Links.</b> Bookmarks in tabs and categories. The ones you use most stay on top.</sub></td>
+<td width="50%" valign="top"><img src="website/img/files.webp" alt="Files with Quick Access, folders and a details panel" width="100%"><br><sub><b>Files.</b> Private storage, locked in your browser before anything is sent.</sub></td>
 </tr>
 <tr>
-<td valign="top"><img src="website/img/shot-tasks.webp" alt="Tasks page with smart lists and a week strip" width="100%"><br><sub><b>Tasks.</b> Due dates, repeats and prices, with a week strip, calendar and analytics.</sub></td>
-<td valign="top"><img src="website/img/shot-tools.webp" alt="Tools page with search and 47 tools" width="100%"><br><sub><b>Tools.</b> Image, PDF and text tools that run in your browser.</sub></td>
+<td width="50%" valign="top"><img src="website/img/tasks.webp" alt="Tasks grouped by when they are due" width="100%"><br><sub><b>Tasks.</b> Due dates, repeats and prices, with your week across the top.</sub></td>
+<td width="50%" valign="top"><img src="website/img/cards-wallet.webp" alt="Cards shown as a wallet" width="100%"><br><sub><b>Cards.</b> Limits, yearly charges and expiry dates, as a table or a wallet.</sub></td>
 </tr>
 <tr>
-<td valign="top"><img src="website/img/cards-crop.webp" alt="Cards page with a table of example cards" width="100%"><br><sub><b>Cards.</b> Your cards in one table, with yearly charges added up.</sub></td>
-<td valign="top"><img src="website/img/files.webp" alt="Files page with Quick Access, folders and a details panel" width="100%"><br><sub><b>Files.</b> Private storage on your server, locked in your browser before it is sent.</sub></td>
-</tr>
-<tr>
-<td valign="top"><img src="website/img/s-general.webp" alt="Settings, General" width="100%"><br><sub><b>Settings.</b> Your site at a glance, with its name, logo and time zone.</sub></td>
-<td valign="top"><img src="website/img/files-settings.webp" alt="Files Settings window" width="100%"><br><sub><b>Files Settings.</b> Privacy, the size limit, share links and Trash.</sub></td>
+<td width="50%" valign="top"><img src="website/img/search.webp" alt="The search panel with results from several pages" width="100%"><br><sub><b>Search.</b> One panel for links, notes, tasks and tools, on every page.</sub></td>
+<td width="50%" valign="top"><img src="website/img/s-health.webp" alt="Health in Settings, saying Everything Is Fine" width="100%"><br><sub><b>Health.</b> One answer first, then what to fix, if anything.</sub></td>
 </tr>
 </table>
 
-<p align="center"><img src="website/img/m-links.webp" alt="Links on a phone" width="200">
-&nbsp;&nbsp;<img src="website/img/m-info.webp" alt="Info on a phone" width="200">
+<p align="center"><img src="website/img/m-home.webp" alt="Home on a phone" width="200">
+&nbsp;&nbsp;<img src="website/img/m-links.webp" alt="Links on a phone" width="200">
 &nbsp;&nbsp;<img src="website/img/m-tasks.webp" alt="Tasks on a phone" width="200">
-&nbsp;&nbsp;<img src="website/img/m-files.webp" alt="Files on a phone" width="200"><br>
-<sub><b>On a phone.</b> Every page works on a small screen.</sub></p>
+&nbsp;&nbsp;<img src="website/img/m-cards.webp" alt="Cards on a phone" width="200"></p>
 
-<p align="center"><a href="https://jackpison.github.io/Homebase-Hub/screenshots/"><b>See every page and its settings on the website →</b></a> &nbsp;·&nbsp; <a href="https://jackpison.github.io/Homebase-Hub/"><b>Watch the 2-minute video →</b></a></p>
-
-<details>
-<summary><b>The settings of each page</b></summary>
-<br>
-<table>
-<tr>
-<td width="50%" valign="top"><img src="website/img/links-settings.webp" alt="Links Settings window" width="100%"><br><sub><b>Links Settings.</b> Privacy, icons, visit counts, text sizes and the edit bar.</sub></td>
-<td width="50%" valign="top"><img src="website/img/tasks-settings.webp" alt="Tasks Settings window" width="100%"><br><sub><b>Tasks Settings.</b> General, When the Page Opens, and Look.</sub></td>
-</tr>
-<tr>
-<td valign="top"><img src="website/img/cards-holders.webp" alt="Cards Holders window" width="100%"><br><sub><b>Cards, Holders.</b> Rename, add, or delete a holder with no cards.</sub></td>
-<td valign="top"><img src="website/img/home-settings.webp" alt="Home Settings window" width="100%"><br><sub><b>Home Settings.</b> The title, the bar and the glass.</sub></td>
-</tr>
-<tr>
-<td valign="top"><img src="website/img/links-edit.webp" alt="Links while editing, with the edit bar at the bottom" width="100%"><br><sub><b>Editing.</b> Every page edits the same way, with its tools in one bar at the bottom.</sub></td>
-<td valign="top"><img src="website/img/tools-settings.webp" alt="Tools Settings with saved presets" width="100%"><br><sub><b>Tools Settings.</b> Layout, your data, and saved presets.</sub></td>
-</tr>
-</table>
-</details>
-
-<details>
-<summary><b>New tools: calculators and documents</b></summary>
-<br>
-<table>
-<tr>
-<td width="50%" valign="top"><img src="website/img/tools-emi.webp" alt="EMI Calculator" width="100%"><br><sub><b>EMI Calculator.</b> The monthly payment, a chart and the repayment schedule.</sub></td>
-<td width="50%" valign="top"><img src="website/img/tools-invoice.webp" alt="Invoice Generator" width="100%"><br><sub><b>Invoice Generator.</b> Your details, items, and a tax line in two halves.</sub></td>
-</tr>
-<tr>
-<td valign="top"><img src="website/img/tools-compare.webp" alt="Text Compare" width="100%"><br><sub><b>Text Compare.</b> What changed, line by line or word by word.</sub></td>
-<td valign="top"><img src="website/img/tools-sip.webp" alt="SIP and Lumpsum Calculator" width="100%"><br><sub><b>SIP and Lumpsum Calculator.</b> With a yearly step-up and a chart by year.</sub></td>
-</tr>
-</table>
-</details>
-
-<details>
-<summary><b>Light mode</b></summary>
-<br>
-<p align="center"><img src="website/img/links-light.webp" alt="Links page in light mode" width="860"></p>
-</details>
-
-<details>
-<summary><b>Import your bookmarks from any browser</b></summary>
-<br>
-<p align="center"><img src="website/img/links-import.webp" alt="Import Bookmarks dialog with a preview of a Chrome export" width="860"></p>
-Chrome, Edge, Firefox, Brave, Opera and Safari all export an .html file that Links can read. You see a preview first, and the import can be undone from Settings > Backup &amp; Restore > Go Back in Time.
-</details>
+<p align="center"><a href="https://jackpison.github.io/Homebase-Hub/screenshots/"><b>See every page, its settings and light mode on the website →</b></a></p>
 
 <p align="right"><a href="#readme-top">↑ Back to top</a></p>
 
@@ -176,7 +103,7 @@ Chrome, Edge, Firefox, Brave, Opera and Safari all export an .html file that Lin
 
 | You need | Details |
 |---|---|
-| **Hosting** | PHP 8.3 or newer (tested on 8.3, 8.4 and 8.5), or Docker |
+| **Hosting** | PHP 8.3 or newer (tested on 8.3 to 8.6), or Docker |
 | **Access** | A file manager or FTP |
 | **HTTPS** | Recommended |
 | **Database** | None |
@@ -188,7 +115,7 @@ Chrome, Edge, Firefox, Brave, Opera and Safari all export an .html file that Lin
 3. Open your domain and click the key icon. Enter the setup code from `site-data/core/SETUP-CODE.php` and choose a password.
 
 > [!TIP]
-> Open **Settings > General** next. Its Overview shows where you stand: a strong password, two-step login, an encryption passphrase, a first backup and Telegram.
+> Open **Settings > General** next. **Needs You** lists what is still worth doing, such as a first backup.
 
 > [!WARNING]
 > **Never delete `site-data`.** It holds all your data, and updates never touch it.
@@ -206,8 +133,8 @@ Or use [`compose.yaml`](deploy/docker/compose.yaml), or [`compose.caddy.yaml`](d
 Open **Settings > Updates**.
 
 1. Press **Check Now** to look for a new version on GitHub. The daily check is off unless you turn it on.
-2. Press **Download and Check**. The download is verified against its SHA-256, and you see what will change.
-3. Apply it with your password. A copy of the current version is kept first, and **Go Back** restores it.
+2. Press **Update Now**. The download is checked against its SHA-256, and you see what will change.
+3. Type your password and apply it. A copy of the current version is kept first, and **Go Back** restores it.
 
 You can also upload a zip in the same place.
 
@@ -263,12 +190,6 @@ More on the [Security page](https://jackpison.github.io/Homebase-Hub/security/).
 ## FAQ
 
 <details>
-<summary><b>Do I need a database?</b></summary>
-<br>
-No. Everything is kept as files in <code>site-data/</code>, which is closed to browsers.
-</details>
-
-<details>
 <summary><b>What kind of hosting do I need?</b></summary>
 <br>
 Any hosting with PHP 8.3 or newer and a file manager (or FTP). HTTPS is recommended. Settings tells you when your PHP is about to stop getting security fixes.
@@ -299,24 +220,6 @@ Cards, Files, saved presets, private tabs and downloaded backups are locked in y
 </details>
 
 <details>
-<summary><b>Can I see my tasks in Google, Apple or Outlook Calendar?</b></summary>
-<br>
-Yes. Turn on <b>Tasks Settings &gt; Calendar Link</b> and press <b>Add to Google Calendar</b> (or Apple or Outlook). Anyone with the link sees task names, so keep it private. <b>Make a New Link</b> ends the old one.
-</details>
-
-<details>
-<summary><b>Are there keyboard shortcuts?</b></summary>
-<br>
-Yes. Press <b>?</b>. <b>/</b> searches, <b>G</b> then a letter opens a page, <b>E</b> edits.
-</details>
-
-<details>
-<summary><b>Can Tools remember my signature or business details?</b></summary>
-<br>
-Yes, while you are logged in. Sign PDF, both watermark tools, the QR Code Generator, the Image Resizer and the Invoice Generator have <b>Save as Preset</b>. Presets are kept on your server, are part of the site backup, and can be renamed or deleted in Tools Settings.
-</details>
-
-<details>
 <summary><b>My site is on version 1.49 or older. Can it update?</b></summary>
 <br>
 Yes: install 1.59.1 first with its own updater, then the newest version. From 1.60 the updater no longer installs, or goes back to, versions from before 1.50.
@@ -328,11 +231,7 @@ Yes: install 1.59.1 first with its own updater, then the newest version. From 1.
 A copy of the current version is kept before every update, and <b>Go Back</b> in Settings > Updates restores it. Your data in <code>site-data/</code> is never touched by an update.
 </details>
 
-<details>
-<summary><b>Where do I ask a question or suggest a feature?</b></summary>
-<br>
-On Telegram: <a href="https://t.me/Jackpison">@Jackpison</a>. For bugs, use <a href="https://github.com/Jackpison/Homebase-Hub/issues">GitHub Issues</a>.
-</details>
+More answers are on the [website](https://jackpison.github.io/Homebase-Hub/faq/).
 
 ## Contributing
 
