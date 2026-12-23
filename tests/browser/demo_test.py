@@ -76,6 +76,10 @@ try:
         check('DM8 Log Out works, and the password the Demo button shows logs in again', off is False and back.get('ok') and now is True, (off, back, now))
         check('DM9 Escape closes the Demo box and returns to its button', shut)
 
+        pg.goto(B + 'web/tasks/'); started(pg); pg.locator('#side').wait_for(timeout=15000)
+        low = until(lambda: pg.evaluate("(() => { const s = document.getElementById('side'); s.scrollTop = 1e6; return Math.max(...[...s.querySelectorAll('button,a')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect().bottom)) <= document.querySelector('.hh-pill').getBoundingClientRect().top; })()"), 8000)
+        check('DM9b the side list of Tasks can be scrolled clear of the Demo button', low)
+
         pg.click('.hh-pill'); pg.click('.hh-over'); pg.wait_for_url(B, timeout=30000); started(pg)
         check('DM10 Start Over brings the example data back', not pg.evaluate(TASKS) and pg.evaluate(API, ['state', None])['body']['admin'] is True)
         check('DM11 nothing was asked from another website', not out, out[:3])

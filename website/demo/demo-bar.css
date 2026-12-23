@@ -14,4 +14,6 @@
 #hh-demo .hh-back{color:#ffd45c;text-decoration:none}
 #hh-demo :is(button,a):focus-visible{outline:2px solid #ffc21a;outline-offset:2px}
 body.hh-room::after{content:"";display:block;height:60px}
+/* the side lists of Tasks, Tools and Settings scroll on their own: the same room at their end */
+@media (min-width:900px){body :is(aside#side,nav.tnav,aside.ix-snav){padding-bottom:64px}}
 @media print{#hh-demo{display:none}}
