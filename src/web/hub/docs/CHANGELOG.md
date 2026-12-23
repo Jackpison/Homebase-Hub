@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.8 | Tidying behind the scenes: the security scan reads every file it should, and says so when it cannot |
 | 1.89.7 | Links in Info keep their whole address, and the security scan no longer passes when it found something |
 | 1.89.6 | The Docker image moves to PHP 8.6, and newer tools behind the checks |
 | 1.89.5 | Home's Today shows a new task at once in Safari, a Cards fix for phones in Firefox, newer libraries in Tools, and faster checks behind every release |
@@ -245,6 +246,16 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.89.8
+
+### Behind the Scenes
+
+- **Security scan:** CodeQL tripped over eight files that are only pieces of bigger scripts, and GitHub showed a warning. It skips the pieces now and reads the finished scripts, as before.
+- **A file the scan cannot read** now fails the check and is named there.
+- Nothing changes in how the site looks or works.
 
 ---
 
