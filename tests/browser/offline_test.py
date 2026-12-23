@@ -35,9 +35,10 @@ try:
         why = browser_login(pg, s.base); check('F0 logged in', not why, why)
 
         # two tasks to see (the demo data has none): added through the page, as a person would
-        pg.goto(s.base + '/web/tasks/'); wait_js(pg, "typeof T !== 'undefined' && typeof save === 'function' && !document.documentElement.classList.contains('ix-stale')", 20000)
+        pg.goto(s.base + '/web/tasks/'); wait_js(pg, "typeof T !== 'undefined' && typeof save === 'function' && !document.documentElement.classList.contains('ix-stale') && performance.getEntriesByType('resource').some(r => /tasks\\/api\\.php$/.test(r.name) && r.responseEnd > 0)", 20000)
+        pg.wait_for_load_state('networkidle')   # the first (empty) list has arrived: later it would replace the two tasks
         pg.evaluate("T.push({ id: 'offtask01', name: 'Pay the rent', due: '2026-11-05', repeat: { n: 1, unit: 'month' }, status: 'open' }, { id: 'offtask02', name: 'Water the plants', due: '2026-11-04', repeat: { n: 1, unit: 'week' }, status: 'open' }); save()")
-        until(lambda: '/web/tasks/' in pg.url and pg.evaluate("document.getElementById('status').textContent.indexOf('Saving') < 0 && REV > 0"), 10000)
+        until(lambda: '/web/tasks/' in pg.url and pg.evaluate("document.getElementById('status').textContent.indexOf('Saving') < 0 && REV > 0") and len(s.get('tasks').get('tasks', [])) == 2, 10000)
         # ---- instant pages ----
         for app, ready in (('links', "!!document.querySelector('#grid .col')"), ('info', "document.querySelectorAll('.box').length > 0"),
                            ('cards', "document.querySelectorAll('#list .row').length > 0"), ('tasks', "typeof T !== 'undefined' && T.length > 0")):
@@ -148,17 +149,24 @@ try:
         os.rename(s.dir + '/web/info/away.html', s.dir + '/web/info/index.html')
         check('G6 a page the server no longer gives is not shown from the kept layout', gone)
         fp.goto(s.base + '/web/links/'); wait_js(fp, "!!document.querySelector('#grid .col')", 20000)
+        wait_js(fp, KEPT + ".then(k => k.includes('/web/tasks/'))", 25000)   # after Go Back the layouts are fetched again, once the page has settled
         fx.set_offline(True); fp.goto(s.base + '/web/tasks/', wait_until='domcontentloaded'); wait_js(fp, "!!document.getElementById('ix-offl')", 10000); fx.set_offline(False)
         check('G7 without a connection the layout opens and says so', True)
         wait_js(fp, "!document.getElementById('ix-offl') && document.readyState === 'complete' && !!(window.HUB && HUB.isAdmin())", 20000)
         # together with Offline Reading
         fp.goto(s.base + '/web/settings/#features'); wait_js(fp, "!!document.getElementById('ix-offsw')", 20000); fp.click('#ix-offsw')
-        wait_js(fp, WORKERS + ".then(w => w.join() === 'action=sw&fast=1&keep=1')", 15000)
+        def takes_over(q):   # Chromium under a test may hold the new worker back while a page is open (Safari's engine swaps in half a second): leaving the page lets it in
+            wait_js(fp, "navigator.serviceWorker.getRegistrations().then(r => r.some(x => [x.active, x.waiting, x.installing].some(w => w && w.scriptURL.endsWith('?%s'))))" % q, 15000)
+            for _ in range(20):
+                if fp.evaluate(WORKERS) == [q]: return True
+                fp.goto('about:blank'); fp.wait_for_timeout(300); fp.goto(s.base + '/web/settings/#features'); wait_js(fp, "!!document.getElementById('ix-offsw')", 20000)
+            return False
+        on = takes_over('action=sw&fast=1&keep=1')
         fp.goto(s.base + '/web/tasks/'); wait_js(fp, "caches.open('hub-offline').then(c => c.match(location.origin + '/web/tasks/api.php')).then(r => !!r)", 20000)
         both = fp.evaluate("performance.getEntriesByType('navigation')[0].transferSize")
         fp.goto(s.base + '/web/settings/#features'); wait_js(fp, "!!document.getElementById('ix-offsw') && document.getElementById('ix-offsw').checked", 20000); fp.click('#ix-offsw')
-        wait_js(fp, WORKERS + ".then(w => w.join() === 'action=sw&fast=1')", 15000)
-        check('G8 with Offline Reading on both work (one worker); switching it off deletes its copy and keeps Faster Pages', both == 0 and not fp.evaluate("caches.has('hub-offline')"), both)
+        off = takes_over('action=sw&fast=1')
+        check('G8 with Offline Reading on both work (one worker); switching it off deletes its copy and keeps Faster Pages', on and off and both == 0 and not fp.evaluate("caches.has('hub-offline')"), (on, off, both))
         fp.evaluate("window.HUB.logout()"); wait_js(fp, "!!(window.HUB && HUB.state().admin === false)", 20000)
         wait_js(fp, "Promise.all([" + WORKERS + ", caches.has('hub-pages')]).then(x => !x[0].length && !x[1])", 15000)
         check('G9 Log Out removes the worker and the layouts', True)

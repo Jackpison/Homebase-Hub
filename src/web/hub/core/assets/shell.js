@@ -2905,7 +2905,9 @@
     navigator.serviceWorker.ready.then(function (reg) {
       var more = (performance.getEntriesByType ? performance.getEntriesByType('resource') : []).map(function (e) { return e.name; })
         .filter(function (n) { return n.indexOf(location.origin + '/') === 0; });
-      if (reg.active) reg.active.postMessage({ keep: { page: location.href.split('#')[0], more: more } });
+      var send = function () { if (reg.active) reg.active.postMessage({ keep: { page: location.href.split('#')[0], more: more } }); };
+      if (reg.active && /[?&]fast=1$/.test(reg.active.scriptURL)) navigator.serviceWorker.addEventListener('controllerchange', send, { once: true });   // just switched on: the worker of Faster Pages is still there, the one that keeps data takes over in a moment
+      else send();
     }).catch(function () {});
   }
   function offlineStart() {
