@@ -5,6 +5,8 @@
   * Offline Reading: off by default (no service worker); the switch in Settings > Overview > Start Here registers one for the whole site;
     without a connection the pages open from the copy, read-only, with a note; back online they load fresh; Log Out deletes the copy;
     switching it off removes the worker and the copy.
+  * Faster Pages (1.89.12): in a browser that can't prepare pages itself, the owner's browser keeps the empty page layouts and shows them
+    at once: no data in them, new ones after an update, gone after Log Out, and side by side with Offline Reading.
     python3 tests/browser/offline_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8984)"""
 import json, os, subprocess, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
@@ -114,6 +116,53 @@ try:
         pg.click('#ix-offsw'); pg.wait_for_timeout(1500)
         gone = pg.evaluate("Promise.all([navigator.serviceWorker.getRegistrations().then(r => r.filter(x => /action=sw/.test((x.active || x.installing || x.waiting || {}).scriptURL || '')).length), caches.has('hub-offline')])")
         check('F10 switching it off removes the service worker and deletes the copy', gone == [0, False], gone)
+        # ---- Faster Pages: a browser without document.prerendering, as Safari and Firefox are ----
+        fx = b.new_context(viewport={'width': 1280, 'height': 900}); fx.add_init_script("delete Document.prototype.prerendering"); fp = fx.new_page(); page_errors(fp, errs)
+        WORKERS = "navigator.serviceWorker.getRegistrations().then(r => r.map(x => ((x.active || x.installing || x.waiting || {}).scriptURL || '')).filter(u => /action=sw/.test(u)).map(u => u.split('?')[1]))"
+        KEPT = "caches.open('hub-pages').then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname + new URL(r.url).search).sort())"
+        MINE = "(document.querySelector('script[data-app]').src.match(/v=([^&]+)/) || [])[1]"
+        fp.goto(s.base + '/web/links/'); wait_js(fp, "!!(window.HUB && HUB.state().v)", 20000)
+        check('G1 a visitor gets no worker', fp.evaluate(WORKERS) == [], fp.evaluate(WORKERS))
+        browser_login(fp, s.base); fp.goto(s.base + '/web/links/')
+        wait_js(fp, KEPT + ".then(k => ['cards', 'files', 'info', 'links', 'settings', 'tasks'].every(p => k.includes('/web/' + p + '/')))", 25000)
+        k = fp.evaluate(KEPT)
+        check('G2 once logged in, the layouts of the six pages and their files are kept, and nothing else: no data, no Home', fp.evaluate(WORKERS) == ['action=sw&fast=1'] and all(x in ['/web/%s/' % p for p in ('cards', 'files', 'info', 'links', 'settings', 'tasks')] or '?v=' in x for x in k)
+              and not any('api.php' in x for x in k) and not fp.evaluate("caches.has('hub-offline')"), (fp.evaluate(WORKERS), [x for x in k if '?v=' not in x]))
+        fp.goto(s.base + '/web/tasks/'); wait_js(fp, "typeof T !== 'undefined' && T.length > 0 && !document.documentElement.classList.contains('ix-stale')", 20000)
+        nav = fp.evaluate("(() => { const n = performance.getEntriesByType('navigation')[0]; return [n.workerStart > 0, n.transferSize]; })()")
+        check('G3 a page opens from its kept layout, with fresh data', nav == [True, 0], nav)
+        # the site is updated while layouts of the old version are kept: the page notices by itself, once
+        old = fp.evaluate(MINE); swap = lambda a, z: [open(f, 'w', encoding='utf-8').write(t.replace(a, z)) for f in (s.dir + '/web/links/index.html', s.dir + '/web/hub/core/lib/boot.php') for t in [open(f, encoding='utf-8').read()]]
+        says = lambda v: wait_js(fp, "fetch('/web/hub/core/api.php?action=state', { cache: 'no-store' }).then(r => r.json()).then(j => j.v === '%s')" % v, 15000)   # PHP's own cache notices the changed file after two seconds
+        swap(old, '9.9.9'); says('9.9.9'); fp.evaluate("sessionStorage.setItem('loads', '0')")
+        fp.add_init_script("sessionStorage.setItem('loads', String(+sessionStorage.getItem('loads') + 1))")
+        fp.goto(s.base + '/web/links/'); wait_js(fp, MINE + " === '9.9.9' && !!document.querySelector('#grid .col')", 20000)
+        check('G4 after an update the old layout goes by itself: the page loads the new version, with one reload', fp.evaluate("sessionStorage.getItem('loads')") == '2', fp.evaluate("sessionStorage.getItem('loads')"))
+        swap('9.9.9', old); says(old); fp.goto(s.base + '/web/links/'); wait_js(fp, MINE + " === '%s' && !!document.querySelector('#grid .col')" % old, 20000)
+        check('G5 and after Go Back the earlier version comes back', True)
+        os.rename(s.dir + '/web/info/index.html', s.dir + '/web/info/away.html')
+        fp.evaluate("caches.open('hub-pages').then(async c => c.put(location.origin + '/web/info/', (await c.match(location.origin + '/web/links/')).clone()))")
+        fp.goto(s.base + '/web/info/', wait_until='commit')
+        try: gone = wait_js(fp, "!document.querySelector('script[data-app]') && document.readyState === 'complete'", 15000) is not False
+        except TimeoutError: gone = False
+        os.rename(s.dir + '/web/info/away.html', s.dir + '/web/info/index.html')
+        check('G6 a page the server no longer gives is not shown from the kept layout', gone)
+        fp.goto(s.base + '/web/links/'); wait_js(fp, "!!document.querySelector('#grid .col')", 20000)
+        fx.set_offline(True); fp.goto(s.base + '/web/tasks/', wait_until='domcontentloaded'); wait_js(fp, "!!document.getElementById('ix-offl')", 10000); fx.set_offline(False)
+        check('G7 without a connection the layout opens and says so', True)
+        wait_js(fp, "!document.getElementById('ix-offl') && document.readyState === 'complete' && !!(window.HUB && HUB.isAdmin())", 20000)
+        # together with Offline Reading
+        fp.goto(s.base + '/web/settings/#features'); wait_js(fp, "!!document.getElementById('ix-offsw')", 20000); fp.click('#ix-offsw')
+        wait_js(fp, WORKERS + ".then(w => w.join() === 'action=sw&fast=1&keep=1')", 15000)
+        fp.goto(s.base + '/web/tasks/'); wait_js(fp, "caches.open('hub-offline').then(c => c.match(location.origin + '/web/tasks/api.php')).then(r => !!r)", 20000)
+        both = fp.evaluate("performance.getEntriesByType('navigation')[0].transferSize")
+        fp.goto(s.base + '/web/settings/#features'); wait_js(fp, "!!document.getElementById('ix-offsw') && document.getElementById('ix-offsw').checked", 20000); fp.click('#ix-offsw')
+        wait_js(fp, WORKERS + ".then(w => w.join() === 'action=sw&fast=1')", 15000)
+        check('G8 with Offline Reading on both work (one worker); switching it off deletes its copy and keeps Faster Pages', both == 0 and not fp.evaluate("caches.has('hub-offline')"), both)
+        fp.evaluate("window.HUB.logout()"); wait_js(fp, "!!(window.HUB && HUB.state().admin === false)", 20000)
+        wait_js(fp, "Promise.all([" + WORKERS + ", caches.has('hub-pages')]).then(x => !x[0].length && !x[1])", 15000)
+        check('G9 Log Out removes the worker and the layouts', True)
+        fx.close()
         check('F11 no page error', not [e for e in errs if 'Failed to fetch' not in e], errs)
         b.close()
 finally:

@@ -2249,7 +2249,7 @@
       // private copies some pages keep in this browser
       ls.set('family4', null); ls.set('cards3', null); ls.set('notes4', null); ls.set('hub-recent-links', null);   // (1.72.0) Home's Recent Links
       try { sessionStorage.clear(); } catch (e) {}
-      if (window.caches) caches.delete('hub-offline').catch(function () {});   // (1.72.0) Offline Reading's copy; the switch stays on
+      if (window.caches) ['hub-offline', 'hub-pages'].forEach(function (n) { caches.delete(n).catch(function () {}); });   // (1.72.0) Offline Reading's copy; the switch stays on
       window.HubVault.devDropAll();   // the "keep unlocked on this device" keys of Links and Info
       location.reload();
     });
@@ -2814,24 +2814,50 @@
   /* ---------- (1.72.0) Offline Reading: a switch per device (Settings > Overview > Start Here), off by default. On, a service worker
      (assets/offline-sw.js, served by api.php?action=sw so it may look after the whole site) keeps the pages and their last data in this
      browser, and shows them, read-only, when there is no connection. Log Out deletes the copy; switching it off deletes it and the worker. */
-  var OFF_KEY = 'hub-offline';
+  var OFF_KEY = 'hub-offline', SW_URL = /api\.php\?action=sw(&|$)/;
+  var theWorker = function (r) { var w = r.active || r.waiting || r.installing; return !!w && SW_URL.test(w.scriptURL); };
   var offline = {
     can: function () { return 'serviceWorker' in navigator && !!window.isSecureContext && !!window.caches; },
     on: function () { return ls.get(OFF_KEY) === '1'; },
     start: function () {
       if (!offline.can()) return Promise.resolve(false);
-      return navigator.serviceWorker.register(CORE + 'api.php?action=sw', { scope: ROOT }).then(function () { return true; }, function () { return false; });
+      return navigator.serviceWorker.register(CORE + 'api.php?action=sw' + (fast.want() ? '&fast=1' + (offline.on() ? '&keep=1' : '') : ''), { scope: ROOT }).then(function () { return true; }, function () { return false; });
     },
     stop: function () {
       var p = [];
       if ('serviceWorker' in navigator) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
-        return Promise.all(rs.filter(function (r) { var w = r.active || r.waiting || r.installing; return w && /api\.php\?action=sw$/.test(w.scriptURL); }).map(function (r) { return r.unregister(); }));
+        return Promise.all(rs.filter(theWorker).map(function (r) { return r.unregister(); }));
       }));
-      if (window.caches) p.push(caches.delete('hub-offline'));
+      if (window.caches) p.push(caches.delete('hub-offline'), caches.delete('hub-pages'));
       return Promise.all(p).then(function () { return true; }, function () { return false; });
     },
-    set: function (v) { ls.set(OFF_KEY, v ? '1' : null); return v ? offline.start().then(function (ok) { if (ok) offlineKeepPage(); return ok; }) : offline.stop(); },
+    set: function (v) { ls.set(OFF_KEY, v ? '1' : null); 
+      if (v) return offline.start().then(function (ok) { if (ok) offlineKeepPage(); return ok; });
+      return offline.stop().then(function (ok) { return fast.want() ? offline.start() : ok; });   // Faster Pages stays
+    },
     count: function () { return window.caches ? caches.open('hub-offline').then(function (c) { return c.keys(); }).then(function (k) { return k.length; }, function () { return 0; }) : Promise.resolve(0); }
+  };
+  /* ---------- (1.89.12) Faster Pages: Chrome and Edge prepare the next page before you press its tab (speculation-rules.json); Safari and
+     Firefox can't, so there every tab waited for the server. For you, once logged in, the same worker keeps the empty page layouts on this
+     device and shows them at once (assets/offline-sw.js). No data is in them, and no switch is needed. (Newer Safari says it supports
+     speculation rules, but it only fetches the page as you press; document.prerendering tells who really prepares one.) ---------- */
+  var fast = {
+    want: function () { var c = 'serviceWorker' in navigator && navigator.serviceWorker.controller; return !!S.admin && offline.can() && !('prerendering' in document) && !(c && /\/demo\/sw\.js/.test(c.scriptURL)); },   // the live demo is one worker already
+    warm: function () {   // the pages in the bar, when this one has settled
+      navigator.serviceWorker.ready.then(function () {
+        setTimeout(function () {
+          var w = navigator.serviceWorker.controller; if (!w || !SW_URL.test(w.scriptURL)) return;
+          w.postMessage({ warm: ['links', 'info', 'cards', 'tasks', 'files', 'settings'].filter(function (p) { return (S.off || []).indexOf(p) < 0; }).map(function (p) { return new URL(ROOT + 'web/' + p + '/', location.href).href; }) });
+        }, 1200);
+      }).catch(function () {});
+    },
+    /* the server is on another version than this page: the site was updated (or went back) after the layout was kept. Fetched again, once per version. */
+    check: function (v) {
+      var mine = ((me && /[?&]v=([^&#]+)/.exec(me.src)) || [])[1], c = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (!v || !mine || v === mine || !c || !/[?&]fast=1/.test(c.scriptURL) || editing()) return;
+      try { if (sessionStorage.getItem('hub-pages-v') === v) return; sessionStorage.setItem('hub-pages-v', v); } catch (e) { return; }
+      caches.delete('hub-pages').then(function () { location.reload(); }, function () {});
+    }
   };
   /* ---------- (1.89.10) Phone Notifications: what every page needs. The rest is in admin/45-phone-notifications.js. hub-push holds the id
      the server gave this device. Logging out stops them on the server; after the next login this adds the device again by itself. */
@@ -2868,6 +2894,7 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
     if (!e.data) return;
     if (e.data.hub === 'offline') offlineNote(true);
+    if (e.data.hub === 'gone' && !editing()) location.reload();   // the server no longer gives this page: show what it does give
     if (e.data.hub === 'go' && !editing() && String(e.data.to).indexOf(new URL(ROOT, location.href).href) === 0) {   // a notification was pressed: this window goes there, unless you are in the middle of editing
       if (e.ports[0]) e.ports[0].postMessage(1);
       var same = location.href.split('#')[0] === e.data.to.split('#')[0]; location.href = e.data.to; if (same) location.reload();
@@ -2884,7 +2911,9 @@
   function offlineStart() {
     if (navigator.onLine === false) offlineNote(true);
     if (offline.on()) offline.start().then(function (ok) { if (ok) offlineKeepPage(); });
-    else if ('serviceWorker' in navigator && navigator.serviceWorker.controller && /api\.php\?action=sw$/.test(navigator.serviceWorker.controller.scriptURL)) offline.stop();   // switched off in another tab
+    else if (fast.want()) offline.start();
+    else if (S.admin !== undefined && 'serviceWorker' in navigator && navigator.serviceWorker.controller && SW_URL.test(navigator.serviceWorker.controller.scriptURL)) offline.stop();   // switched off in another tab, or logged out
+    if (fast.want()) { fast.check(S.v); fast.warm(); }
   }
 
   /* (1.87.3) The one "this page is private" screen, for a visitor on Cards, Tasks or Files (each page had its own copy, and Files its own look). */

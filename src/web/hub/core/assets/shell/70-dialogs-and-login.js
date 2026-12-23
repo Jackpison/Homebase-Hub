@@ -182,7 +182,7 @@
       // private copies some pages keep in this browser
       ls.set('family4', null); ls.set('cards3', null); ls.set('notes4', null); ls.set('hub-recent-links', null);   // (1.72.0) Home's Recent Links
       try { sessionStorage.clear(); } catch (e) {}
-      if (window.caches) caches.delete('hub-offline').catch(function () {});   // (1.72.0) Offline Reading's copy; the switch stays on
+      if (window.caches) ['hub-offline', 'hub-pages'].forEach(function (n) { caches.delete(n).catch(function () {}); });   // (1.72.0) Offline Reading's copy; the switch stays on
       window.HubVault.devDropAll();   // the "keep unlocked on this device" keys of Links and Info
       location.reload();
     });

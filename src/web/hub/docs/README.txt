@@ -156,6 +156,9 @@ and Tools (rename, reorder or hide them in Settings > Appearance > Bar).
 - Offline Reading (Settings > Overview > Start Here, a switch per device, off by default; needs https): a service worker
   (web/hub/core/api.php?action=sw) keeps the pages and their last data on that device, so Home, Links, Info, Cards and Tasks
   open without a connection, read-only, with an "Offline" note. Log Out deletes the copy; switching it off deletes it and the worker.
+- Faster Pages (Safari and Firefox, while you are logged in; needs https): the same worker keeps the empty layouts of Links,
+  Info, Cards, Tasks, Files and Settings on the device, so a page opens at once and your data loads into it from the server.
+  None of your data is in them. Log Out deletes them, and an update replaces them.
 - Start page without the bar (Settings > Appearance > Bar): a gear button in its corner opens editing, the other
   sections and Settings once you are logged in.
 

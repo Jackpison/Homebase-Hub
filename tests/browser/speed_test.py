@@ -16,6 +16,7 @@ ZIP = sys.argv[1]; check = Checks()
 if browser_name() != 'chromium':
     print('skipped: the throttling is Chromium\'s'); sys.exit(0)
 # page: (path, wait-for, first-paint limit ms, loaded limit ms, KB gzip limit)
+# (1.89.12) Links 123 -> 125, Files 127 -> 129 KB: Faster Pages (1 KB in shell.js on every page), which saves Safari and Firefox the wait for each page
 # (1.89.10) Home 254 -> 257 KB: Settings > Phone Notifications (about 2.7 KB) is in the Settings script, which Home fetches ahead once it is idle; 0.3 KB on every page
 # (1.87.1) Home 250 -> 254, Links 120 -> 122 and Cards 104 -> 106 KB: the new icon looks (Glass, Neon, the polished ones and the hover lift) and the new
 # search box are in the styles every page loads (about 1 KB gzip)
@@ -24,9 +25,9 @@ if browser_name() != 'chromium':
 # (1.86.5) Cards 100 -> 102 KB and Files 120 -> 122 KB: both sat exactly on their limit, and the shared settings-window builder adds about 0.6 KB to every page
 # (1.89.4) Links 122 -> 123 and Files 126 -> 127 KB: the shared window fixes and How Many to Show (about half a KB); Cards 106 -> 108 KB: the new search panel (about 1 KB on every page)
 PAGES = [('Home', '/', None, 3500, 10000, 257),   # loaded includes the background picture over the slow network
-         ('Links', '/web/links/', "document.querySelectorAll('#grid a').length > 0 || document.querySelector('.tab')", 3500, 6500, 123),
+         ('Links', '/web/links/', "document.querySelectorAll('#grid a').length > 0 || document.querySelector('.tab')", 3500, 6500, 125),
          ('Info', '/web/info/', "document.querySelectorAll('.box, .tab').length > 0", 3500, 6500, 130), ('Cards', '/web/cards/', None, 3500, 6500, 108),
-         ('Tasks', '/web/tasks/', None, 3500, 6500, 140), ('Files', '/web/files/', "window.__files && __files.state().started", 3500, 6500, 127),
+         ('Tasks', '/web/tasks/', None, 3500, 6500, 140), ('Files', '/web/files/', "window.__files && __files.state().started", 3500, 6500, 129),
          ('Settings', '/web/settings/#overview', "document.querySelector('#ix-pc, #ix-page')", 4000, 7500, 300)]
 try:
     s = Site(ZIP, 8983)
