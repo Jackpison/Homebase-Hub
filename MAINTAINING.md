@@ -58,6 +58,20 @@ The ready files are in `deploy/`, and people can use them from there. A listing 
 
 Each store then updates on its own schedule; the site itself always updates in Settings, Updates.
 
+### Where each one stands
+
+Change a line here and in the README's App Stores table when something moves: submitted, a question from the reviewer, listed.
+
+| Where | Status | Link |
+|---|---|---|
+| CasaOS / ZimaOS | In review, sent 24 December 2026 (1.89.13) | https://github.com/IceWhaleTech/CasaOS-AppStore/pull/1252 |
+| Unraid | Folder ready, not submitted | https://ca.unraid.net/submissions |
+| Umbrel | Folder ready, not submitted | |
+| YunoHost | Not suggested yet | https://apps.yunohost.org/wishlist |
+| selfh.st (app directory) | Not submitted | https://selfh.st/submit |
+| AlternativeTo | Not submitted | https://alternativeto.net |
+| awesome-selfhosted | From 22 February 2027 (needs a first release older than 4 months) | https://github.com/awesome-selfhosted/awesome-selfhosted-data |
+
 ## Things only a person can decide
 
 The maintenance pull request lists them under "Waiting for a person to decide":

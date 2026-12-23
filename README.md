@@ -133,6 +133,15 @@ docker run -d --name homebase-hub -p 8080:80 -v hub-site:/var/www/html ghcr.io/j
 
 Or use [`compose.yaml`](deploy/docker/compose.yaml), or [`compose.caddy.yaml`](deploy/docker/compose.caddy.yaml) with its [`Caddyfile`](deploy/docker/Caddyfile) for HTTPS. The image runs on PCs, servers and Raspberry Pi. Updates work from Settings, as on any host. On a fresh Ubuntu or Debian VPS, [`deploy/vps/install.sh`](deploy/vps/install.sh) sets up everything, HTTPS included (or use [`deploy/apache`](deploy/apache/homebase-hub.conf) or [`deploy/nginx`](deploy/nginx/homebase-hub.conf) by hand). There is also a [Proxmox script](deploy/proxmox/homebase-hub-lxc.sh), and ready files for [Unraid](deploy/unraid/homebase-hub.xml), [CasaOS](deploy/casaos/docker-compose.yml), [Umbrel](deploy/umbrel) and [YunoHost](deploy/yunohost). Every step is on the [Install page](https://jackpison.github.io/Homebase-Hub/install/).
 
+### App stores
+
+| Store | Status | Until it is listed |
+|---|---|---|
+| **CasaOS / ZimaOS** | In review since 24 December 2026: [pull request 1252](https://github.com/IceWhaleTech/CasaOS-AppStore/pull/1252) | Custom Install with [this file](deploy/casaos/docker-compose.yml) |
+| **Unraid** | Not submitted yet | Add Container with [this template](deploy/unraid/homebase-hub.xml) |
+| **Umbrel** | Not submitted yet | The Docker command above |
+| **YunoHost** | Not submitted yet | The start of a package is in [`deploy/yunohost`](deploy/yunohost) |
+
 ### Updating
 
 Open **Settings > Updates**.
