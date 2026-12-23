@@ -3,6 +3,7 @@
 
   python3 scripts/ci_codeql.py <folder with .sarif files, or one such file>
 
+It also fails when CodeQL could not read a file, which GitHub only shows as a warning on its status page.
 CodeQL uploads its findings to Security > Code scanning and ends green whatever it found, so nobody sees them in the run.
 Code scanning (code-scanning.yml) runs this after it. No file to read is a failure too: that is not "nothing found"."""
 import glob, json, os, sys
@@ -34,6 +35,17 @@ def findings(data):
     return out
 
 
+def unread(data):
+    """[text] of every file CodeQL says it could not read (a syntax error in it): what it cannot read it does not check."""
+    out = []
+    for run in data.get('runs', []):
+        for inv in run.get('invocations', []):
+            for n in inv.get('toolExecutionNotifications', []):
+                if n.get('level') in ('warning', 'error'):
+                    out.append('%s  %s' % (spot((n.get('locations') or [{}])[0]), n.get('message', {}).get('text', '').split('. ')[0].replace('\n', ' ')))
+    return sorted(set(out))
+
+
 def reviewed(rule, at, root=ROOT):
     path, line = at.rsplit(':', 1)
     for r, p, words, why in REVIEWED:
@@ -47,7 +59,8 @@ def main(where, root=ROOT):
     files = [where] if os.path.isfile(where) else sorted(glob.glob(os.path.join(where, '**', '*.sarif'), recursive=True)) if where else []
     if not files:
         print('::error title=CodeQL::no result file in "%s"' % where); return 1
-    found = [f for p in files for f in findings(json.load(open(p, encoding='utf-8')))]
+    data = [json.load(open(p, encoding='utf-8')) for p in files]
+    found = [f for d in data for f in findings(d)]; blind = [x for d in data for x in unread(d)]
     new = [f for f in found if not reviewed(f[0], f[1], root)]
     for rule, at, _, _ in found:
         if reviewed(rule, at, root): print('%s  %s  looked at before: %s' % (at, rule, reviewed(rule, at, root)))
@@ -57,7 +70,8 @@ def main(where, root=ROOT):
         print('%s  %s  %s' % (at, rule, text))
         for s in src: print('    comes from ' + s)
     print('%d finding(s) to fix, %d looked at before, in %d result file(s)' % (len(new), len(found) - len(new), len(files)))
-    return 1 if new else 0
+    for x in blind: print('::error title=CodeQL could not read a file::' + x)
+    return 1 if new or blind else 0
 
 
 if __name__ == '__main__':

@@ -15,9 +15,9 @@ def check(name, ok, extra=''):
 def at(path, line): return {'physicalLocation': {'artifactLocation': {'uri': path}, 'region': {'startLine': line}}}
 
 
-def run(results, name='js.sarif'):
+def run(results, name='js.sarif', notes=()):
     with tempfile.TemporaryDirectory() as d:
-        if results is not None: json.dump({'runs': [{'results': results}]}, open(os.path.join(d, name), 'w'))
+        if results is not None: json.dump({'runs': [{'results': results, 'invocations': [{'toolExecutionNotifications': list(notes)}]}]}, open(os.path.join(d, name), 'w'))
         out = io.StringIO()
         with contextlib.redirect_stdout(out): code = main(d)
         return code, out.getvalue()
@@ -37,4 +37,7 @@ check('Q4 a finding that was looked at passes, with its reason; the same rule on
       run([mk(rule, line)])[0] == 0 and why in run([mk(rule, line)])[1] and run([mk(rule, line + 1)])[0] == 1 and run([mk('js/other', line)])[0] == 1)
 gone = [r[1] for r in REVIEWED if r[2] not in open(os.path.join(ROOT, r[1]), encoding='utf-8').read() or len(r[3]) < 20]
 check('Q5 every reviewed line still exists and says why it is safe', not gone, gone)
+note = lambda level: {'level': level, 'locations': [at('src/a.js', 45)], 'message': {'text': 'A parse error occurred: `Unexpected token`. Check the syntax.'}}
+code, out = run([], notes=[note('warning')])
+check('Q6 a file CodeQL could not read fails the run and is named; its list of files it did read does not', code == 1 and 'src/a.js:45  A parse error occurred' in out and run([], notes=[note('none'), note('note')])[0] == 0, out)
 print('\n%d/%d passed' % (sum(res), len(res))); sys.exit(0 if all(res) else 1)
