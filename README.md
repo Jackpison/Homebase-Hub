@@ -66,7 +66,7 @@ Shared by every page:
 
 - **Search** everything with <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd>.
 - **155 ready-made looks**, or your own colours, font and bar, with a preview before you save.
-- **[Phone notifications](#phone-notifications)** for due tasks and logins, straight from your site, without another app.
+- **[Notifications](#notifications)** for due tasks and logins, straight from your site, without another app.
 - **[Telegram](#telegram)** reminders with Done, Skip and Snooze buttons, and backup files sent to your chat.
 - **Backups** to your device, Telegram, a WebDAV folder or an S3 bucket, and earlier versions of every page.
 - **Health**, one page that says whether everything is fine or what to fix.
@@ -148,9 +148,9 @@ You can also upload a zip in the same place.
 
 <p align="right"><a href="#readme-top">↑ Back to top</a></p>
 
-## Phone notifications
+## Notifications
 
-Optional. Open **Settings > Phone Notifications** on your phone or computer and press **Turn On**. Your site then sends:
+Optional. Open **Settings > Notifications** on your phone or computer and press **Turn On**. Your site then sends:
 
 - **A daily digest** of what is due, at the hour you choose.
 - **Due Now** when the time of a task comes, with **Done** and **Tomorrow** buttons on Android and computers.
@@ -162,7 +162,7 @@ It needs HTTPS and a small scheduled job on your host. An iPhone needs iOS 16.4 
 
 ## Telegram
 
-Optional. Set it up in **Settings > Telegram** and your site can message you:
+Optional. Set it up in **Settings > Notifications** and your site can message you:
 
 - **A daily digest** of what is due.
 - **Due Now messages** with **Done**, **Skip** and **Snooze** buttons (1 Hour, 3 Hours or Tomorrow).

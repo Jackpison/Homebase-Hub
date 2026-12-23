@@ -17,7 +17,7 @@ if browser_name() != 'chromium':
     print('skipped: the throttling is Chromium\'s'); sys.exit(0)
 # page: (path, wait-for, first-paint limit ms, loaded limit ms, KB gzip limit)
 # (1.89.12) Links 123 -> 125, Files 127 -> 129 KB: Faster Pages (1 KB in shell.js on every page), which saves Safari and Firefox the wait for each page
-# (1.89.10) Home 254 -> 257 KB: Settings > Phone Notifications (about 2.7 KB) is in the Settings script, which Home fetches ahead once it is idle; 0.3 KB on every page
+# (1.89.10) Home 254 -> 257 KB: Settings > Notifications (about 2.7 KB) is in the Settings script, which Home fetches ahead once it is idle; 0.3 KB on every page
 # (1.87.1) Home 250 -> 254, Links 120 -> 122 and Cards 104 -> 106 KB: the new icon looks (Glass, Neon, the polished ones and the hover lift) and the new
 # search box are in the styles every page loads (about 1 KB gzip)
 # (1.87.0) Files 124 -> 126 KB: each file type and place in Files has its own coloured tile (about 1 KB of styles)

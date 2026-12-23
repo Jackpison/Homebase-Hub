@@ -338,8 +338,8 @@ def telegram():
 <div class="hart">{chat}</div></div></section>
 <section class="s a-tg"><div class="in"><span class="eyebrow">What it does</span><h2>Four ways it helps.</h2><div class="cards c2">{feats}</div></div></section>
 <section class="s a-tg"><div class="in"><span class="eyebrow">Commands</span><h2>Type it, and it is done.</h2><div class="cmdt"><table><tr><th>Command</th><th>What it does</th></tr>{rows}</table></div></div></section>
-<section class="s a-tg"><div class="in tg"><div><span class="eyebrow">Set up</span><h2>Three short steps.</h2><p class="intro">Settings, Telegram walks you through making a bot and connecting your chat. It takes a few minutes, and the page shows which step is next.</p></div>
-<div class="frame">{lp_img('s-telegram', 's-telegram-light', 'Settings, Telegram: your bot, what it sends and when, and what you can ask it', 1440, 900)}</div></div></section>{band()}'''
+<section class="s a-tg"><div class="in tg"><div><span class="eyebrow">Set up</span><h2>Two short steps.</h2><p class="intro">Settings, Notifications walks you through making a bot and connecting your chat. It takes a few minutes, and the page shows which step is next.</p></div>
+<div class="frame">{lp_img('s-notifications', 's-notifications-light', 'Settings, Notifications: your devices and your bot, and what each of them gets', 1440, 900)}</div></div></section>{band()}'''
     return dict(slug='telegram', title='Telegram: Homebase Hub', cls='a-tg', desc='Homebase Hub can send a daily digest, Due Now reminders with Done, Skip and Snooze buttons, and backups to your own Telegram chat.', body=body)
 
 
@@ -395,7 +395,7 @@ FAQ = [
     ('What if an update goes wrong?', 'A copy of the current version is kept before every update, and the site checks itself afterwards. If it cannot answer, the saved version comes back by itself. Go Back in Settings, Updates does the same on request. Your data in site-data is never touched by an update.'),
     ('Is my data encrypted?', 'You choose. Encrypted tabs in Links and Info, and encrypted backup files, use one passphrase, and the keys are made in your browser. A lost passphrase and a lost recovery key mean lost data.'),
     ('What if I forget my password?', 'Delete site-data/core/auth.php in your file manager, then open the site right away and choose a new password. Encrypted tabs are locked with your passphrase, so a reset does not touch them.'),
-    ('Can it send notifications to my phone?', 'Yes. Open Settings, Phone Notifications on the phone and press Turn On. It works on Android and computers, and on an iPhone with iOS 16.4 or newer once the site is on the home screen. Your site needs HTTPS and a small scheduled job, and no other app is needed.'),
+    ('Can it send notifications to my phone?', 'Yes. Open Settings, Notifications on the phone and press Turn On. It works on Android and computers, and on an iPhone with iOS 16.4 or newer once the site is on the home screen. Your site needs HTTPS and a small scheduled job, and no other app is needed.'),
     ('Does Telegram have to be set up?', 'No, it is optional. When you set it up, the bot only answers your own chat.'),
     ('Can I move the site to another host?', 'Yes. Copy the whole site folder, data included, or export a backup and import it on the new site.'),
     ('Which browsers is it tested in?', 'The pages, Tools and this website are tested in Chromium (Chrome, Edge), Firefox and WebKit (Safari) engines, and checked for accessibility.'),
@@ -471,8 +471,7 @@ GALLERY = [
                       ('s-security.webp', 'Security: three parts, Login, Lock Private Data and Devices, with where your site stands on top.', False),
                       ('s-encryption.webp', 'Security, Lock Private Data: one passphrase that locks Cards, Files, Tools presets and private tabs in your browser.', False),
                       ('s-passkeys.webp', 'Security, Login: your password, one Second Step choice and passkeys in one place.', False),
-                      ('s-push.webp', 'Phone Notifications: which devices get them, and what is sent.', False),
-                      ('s-telegram.webp', 'Telegram: your bot, what it sends and when, and what you can ask it.', True),
+                      ('s-notifications.webp', 'Notifications: your devices and your Telegram bot, and what each of them gets.', True),
                       ('s-backup.webp', 'Backup and Restore: are you safe, where copies go, and a timeline to go back in time.', True),
                       ('s-updates.webp', 'Updates: your version, every older one with its notes, and Go Back.', False),
                       ('s-health.webp', 'Health: one answer first, then your site, its space and your server.', True)])]),

@@ -26,7 +26,7 @@ declare(strict_types=1);
  *  POST settings   {settings}
  *  GET  changelog                          the text of web/hub/docs/CHANGELOG.md, for the Changelog section in Settings
  *  GET  favicon?domain=..&sz=..            Tools > Favicon: a website's icon as a PNG (open to visitors, 60 a visitor per 10 minutes)
- *  GET  push         Phone Notifications: this site's key, the devices and what is sent; POST push_on {sub}, push_off {id}, push_save, push_test {id},
+ *  GET  push         Notifications on devices: this site's key, the devices and what is sent; POST push_on {sub}, push_off {id}, push_save, push_test {id},
  *                    push_act {do,id,due} (the Done and Tomorrow buttons on a notification)
  *  GET  backup_overview                    parts, tabs and earlier versions for the Backup panel
  *  GET  backup?parts=...&links=..&info=..  downloads the backup file  (t = security token)
@@ -123,7 +123,7 @@ case 'state':
     });
     hub_json(200, hub_public_state());
 
-/* ---- Settings > Telegram ---- */
+/* ---- Settings > Notifications: Telegram ---- */
 case 'notify':
     need_admin(false);
     require_once __DIR__ . '/lib/notify.php';
@@ -192,7 +192,7 @@ case 'notify_today':
     $r = nt_run(true);
     hub_json($r['ok'] ? 200 : 400, ['ok' => $r['ok'], 'note' => $r['note'], 'error' => $r['ok'] ? '' : $r['note']] + nt_view(nt_load()));
 
-/* ---- Settings > Phone Notifications (1.89.10) ---- */
+/* ---- Settings > Notifications: your devices (1.89.10) ---- */
 case 'push':
     need_admin(false);
     require_once __DIR__ . '/lib/push.php';
@@ -200,7 +200,7 @@ case 'push':
 
 case 'push_on':     // {sub: what the browser gave}: this browser gets notifications
 case 'push_off':    // {id}: that device gets no more
-case 'push_save':   // {hour, tasks, timed, backup, login, secsum}: what is sent
+case 'push_save':   // {tasks, timed, backup, login, secsum}: what is sent (the hour is saved with notify_save, for both)
 case 'push_test':   // {id}: one test to that device
 case 'push_act':    // {do: done|tomorrow, id, due}: a button on a notification (from web/hub/share-sw.js)
     need_post(); need_admin($action !== 'push_act');
@@ -209,7 +209,7 @@ case 'push_act':    // {do: done|tomorrow, id, due}: a button on a notification 
     $b = body(); $pid = (string)($b['id'] ?? '');
     if ($action === 'push_act') {
         if (!preg_match('/^[a-z0-9]{6,16}$/', $pid) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($b['due'] ?? ''))) hub_json(400, ['ok' => false, 'error' => 'That task was not understood.']);
-        hub_json(200, ['ok' => true, 'note' => ($b['do'] ?? '') === 'tomorrow' ? nt_bot_snooze($pid, (string)$b['due'], nt_snooze_until(pu_load(), 'tm')) : nt_bot_done($pid, (string)$b['due'], 'paid')]);
+        hub_json(200, ['ok' => true, 'note' => ($b['do'] ?? '') === 'tomorrow' ? nt_bot_snooze($pid, (string)$b['due'], nt_snooze_until(nt_load(), 'tm')) : nt_bot_done($pid, (string)$b['due'], 'paid')]);
     }
     if ($action === 'push_on') {
         if (pu_ready()['key'] === '') hub_json(400, ['ok' => false, 'error' => 'This server cannot send notifications: PHP needs the curl and openssl extensions.']);
@@ -222,10 +222,9 @@ case 'push_act':    // {do: done|tomorrow, id, due}: a button on a notification 
     if ($action === 'push_off') { pu_drop(function ($x) use ($pid) { return $x['id'] === $pid; }); hub_act('push', 'off for one device'); }
     if ($action === 'push_save') pu_update(function (&$d) use ($b) {
         foreach (PU_FLAGS as $k) if (isset($b[$k])) $d[$k] = !empty($b[$k]);
-        if (isset($b['hour'])) $d['hour'] = max(0, min(23, (int)$b['hour']));
     });
     if ($action === 'push_test') {
-        $r = pu_send(pu_msg('Notifications Work', 'Reminders and alerts will look like this.', 'web/settings/#push', 'test', 600, 'high'), function ($x) use ($pid) { return $x['id'] === $pid; });
+        $r = pu_send(pu_msg('Notifications Work', 'Reminders and alerts will look like this.', 'web/settings/#notifications', 'test', 600, 'high'), function ($x) use ($pid) { return $x['id'] === $pid; });
         if (!$r['sent']) hub_json(400, ['ok' => false, 'error' => $r['error'] !== '' ? $r['error'] : 'This device is no longer registered. Turn notifications on again.', 'gone' => $r['gone'] > 0] + pu_view(pu_load()));
     }
     hub_json(200, pu_view(pu_load()));
@@ -604,7 +603,7 @@ case 'approval_untrust':
         hub_json(200, ['ok' => true]);
     }
     $n = nt_load();
-    if ($n['token'] === '' || $n['chat'] === '') hub_json(400, ['ok' => false, 'error' => 'Set up the Telegram bot first (Settings > Telegram).']);
+    if ($n['token'] === '' || $n['chat'] === '') hub_json(400, ['ok' => false, 'error' => 'Set up the Telegram bot first (Settings > Notifications).']);
     ap_update(function (&$d) { $d['on'] = true; });
     hub_act('approval', 'on');
     hub_json(200, ['ok' => true]);
@@ -813,7 +812,7 @@ case 'health_update':
     if ($action === 'health_log_clear') { if (!health_clear_log((string)($b['file'] ?? ''))) hub_json(400, ['ok' => false, 'error' => 'That log could not be cleared.']); hub_json(200, ['ok' => true]); }
     hub_json(200, ['ok' => true, 'update' => health_check_update(isset($b['url']) ? (string)$b['url'] : null)]);
 
-/* ---- Settings > Telegram: instant replies (webhook) ---- */
+/* ---- Settings > Notifications: Telegram's instant replies (webhook) ---- */
 case 'tg_hook':
     need_post(); need_admin();
     require_once __DIR__ . '/lib/notify.php';

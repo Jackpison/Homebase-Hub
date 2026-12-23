@@ -1,5 +1,5 @@
 <?php
-// Phone Notifications: the encryption (against the example in the standard), the signed note, what is sent and when, and which devices
+// Notifications on your devices: the encryption (against the example in the standard), the signed note, what is sent and when, and which devices
 // are removed. The push service is push_stub.php.
 [$self, $site] = $argv + [1 => ''];
 require __DIR__ . '/lib.php';
@@ -72,7 +72,14 @@ tasks_modify(function (&$data) use ($today, $ago) {
     $data['tasks'][] = ['id' => 'bbbbbb02', 'name' => 'Call Mum', 'due' => $today, 'time' => '00:00', 'status' => 'active'];
     return true;
 });
-pu_update(function (&$x) { $x['hour'] = 0; $x['backup'] = false; });
+/* one hour for the devices and Telegram (1.89.13): the devices' own hour moves over once, unless Telegram is set up */
+nt_update(function (&$x) { $x['hour'] = 9; $x['token'] = $x['chat'] = ''; }); pu_update(function (&$x) { $x['hour'] = 6; });
+t('the hour the devices had is the one for both now', pu_view(pu_load())['hour'] === 6 && nt_load()['hour'] === 6 && !array_key_exists('hour', pu_load()));
+nt_update(function (&$x) { $x['hour'] = 20; $x['token'] = 'T'; $x['chat'] = '42'; }); pu_update(function (&$x) { $x['hour'] = 6; });
+t('...and with Telegram set up, the hour chosen there stays', pu_hour() === 20 && nt_load()['hour'] === 20 && !array_key_exists('hour', pu_load()));
+nt_update(function (&$x) { $x['hour'] = 23; $x['token'] = $x['chat'] = ''; });
+if ((int)date('G') < 23) { pu_update(function (&$x) { $x['timed'] = false; }); pu_run(); t('before that hour the digest waits', got() === []); }
+nt_update(function (&$x) { $x['hour'] = 0; }); pu_update(function (&$x) { $x['backup'] = false; $x['timed'] = true; $x['sent'] = []; });
 $r = pu_run(); $g = got();
 $dig = array_values(array_filter($g, function ($x) { return $x[3]['g'] === 'digest'; })); $due = array_values(array_filter($g, function ($x) { return $x[3]['g'] === 'task-bbbbbb02'; }));
 t('the digest counts and names what is due, in plain text', count($dig) === 1 && $dig[0][1] === '2 Overdue' && strpos($dig[0][2], 'Pay "Rent" & <b>Water</b> · 2 Days Overdue') !== false && $dig[0][3]['u'] === 'web/tasks/', json_encode($g));
@@ -120,4 +127,4 @@ t('...except the alert about it, and then they are gone', $g === ['/ok2', '/ok3'
 
 /* ---- the rest of the site knows ---- */
 require_once $site . '/web/hub/core/lib/health.php'; require_once $site . '/web/hub/core/lib/backup.php';
-t('Health: notifications need the schedule, and its command is shown on their page', health_uses_schedule(nt_load()) && health_schedule_place(nt_load()) === 'push/schedule');
+t('Health: notifications on a device need the schedule', health_uses_schedule(nt_load()));

@@ -316,9 +316,9 @@ try:
         den = []
         for d in ('0', '1', '2'):
             pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate(RP))
-        pg.goto(s.base + '/web/settings/#telegram'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob [data-k=tasks]')", 20000)
+        pg.goto(s.base + '/web/settings/#notifications'); wait_js(pg, "!!document.querySelector('.ix-nttg')", 20000)
         for d in ('0', '1', '2'):
-            pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#ix-pc [data-k=tasks]').closest('.ix-rc')).paddingTop)"))
+            pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.ix-nttg')).paddingTop)"))
         pg.evaluate("document.documentElement.removeAttribute('data-ix-den')")
         check('L30e Density changes every row in a box the same way, Security\'s rows too (before 1.86.8 they kept their own space)', den == [16, 8, 23, 16, 8, 23], den)
         pg.goto(s.base + '/web/settings/#files'); wait_js(pg, "!!document.querySelector('#ix-hr-files .ix-fls .ix-chgs')", 25000)
@@ -485,7 +485,7 @@ try:
 
         # 1.62.2: every switch on the Settings page keeps its size (52 x 26 since 1.65.0); the older .ix-tg switches had shrunk to a ring and a ball since 1.61.6
         sw, bad = 0, []
-        for sec in ('general', 'look', 'themes', 'colors', 'glass', 'security', 'telegram', 'backup', 'health', 'updates'):
+        for sec in ('general', 'look', 'themes', 'colors', 'glass', 'security', 'notifications', 'backup', 'health', 'updates'):
             pg.goto(s.base + '/web/settings/#' + sec); wait_js(pg, "!!document.querySelector('#ix-pc') && document.querySelector('#ix-pc').children.length > 0", 20000); pg.wait_for_timeout(500)
             r = pg.evaluate("[...document.querySelectorAll('#ix-page .ix-tg input[type=checkbox], #ix-page input.ix-sw')].filter(e => e.offsetParent).map(e => [e.id || e.dataset.k || e.dataset.t || e.dataset.grp || '?', e.offsetWidth, e.offsetHeight])")
             sw += len(r); bad += [(sec, x) for x in r if x[1] != 52 or x[2] != 26]
@@ -558,7 +558,7 @@ try:
         fp = q.evaluate("[Math.max(document.documentElement.scrollWidth, innerWidth) - 390, Math.round(document.getElementById('det').getBoundingClientRect().height), getComputedStyle(document.getElementById('det')).overflowY]")
         check('L25 phone, Files: nothing wider than the screen; the details sheet takes at most half the screen and scrolls inside', fp[0] <= 0 and fp[1] <= 844 // 2 + 2 and fp[2] == 'auto', fp)
         wide = []
-        for sec in ('overview', 'general', 'look', 'themes', 'colors', 'glass', 'security', 'telegram', 'backup', 'health', 'updates', 'changelog'):
+        for sec in ('overview', 'general', 'look', 'themes', 'colors', 'glass', 'security', 'notifications', 'backup', 'health', 'updates', 'changelog'):
             q.goto(s.base + '/web/settings/#' + sec); wait_js(q, "!!document.querySelector('#ix-pc') && document.querySelector('#ix-pc').children.length > 0", 20000); q.wait_for_timeout(300)
             r = q.evaluate("""(() => { const strips = [...document.querySelectorAll('.ix-subt')], act = document.querySelector('.ix-subt [aria-selected=true]'), st = act && act.parentElement;
                 return [Math.max(document.documentElement.scrollWidth, innerWidth) - 390, Math.max(0, ...strips.map(b => Math.round(b.getBoundingClientRect().right))),
@@ -582,7 +582,7 @@ try:
         for theme in ('dark', 'light'):
             tc = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=BROWSER != 'firefox', has_touch=True, storage_state=ctx.storage_state())   # one context per theme: the order of several init scripts is not defined
             tc.add_init_script("try { localStorage.setItem('hub-theme', '%s'); } catch (e) {}" % theme); tq = tc.new_page()
-            for sec in ('look', 'themes', 'telegram'):   # (1.78.0) the bar switches are on Appearance > Look
+            for sec in ('look', 'themes', 'notifications'):   # (1.78.0) the bar switches are on Appearance > Look
                 tq.goto(s.base + '/web/settings/#' + sec); wait_js(tq, "!!document.querySelector('#ix-pc') && document.querySelector('#ix-pc').children.length > 0", 20000); tq.wait_for_timeout(500)
                 got = tq.evaluate("[document.documentElement.dataset.theme || '', ...[...document.querySelectorAll('#ix-page .ix-tg input[type=checkbox], #ix-page input.ix-sw')].filter(e => e.offsetParent).map(e => e.offsetWidth + 'x' + e.offsetHeight)]")
                 seen.add(got[0])

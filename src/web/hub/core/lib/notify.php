@@ -10,8 +10,8 @@ if (PHP_SAPI !== 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && @realpath($_SERV
  * See the GNU General Public License (the LICENSE file) for more details.
  */
 /**
- * Reminders on Telegram (Settings > Telegram). Not opened from a browser: used by api.php and cron.php. What is due, snoozed or worth an
- * alert is worked out here for push.php (Phone Notifications) too.
+ * Reminders on Telegram (Settings > Notifications). Not opened from a browser: used by api.php and cron.php. What is due, snoozed or worth an
+ * alert is worked out here for push.php (your devices) too.
  *
  * Settings live in site-data/core/notify.php (guarded: answers 404 in a browser). The bot token never goes back to the browser.
  * What is sent, in the site's time zone (Settings > General):
@@ -47,7 +47,7 @@ function nt_save(array $d): bool {
 function nt_update(callable $fn): array {
     return hub_with_lock(hub_dir('core') . '/notify-data.lock', function () use ($fn): array { $d = nt_load(); $fn($d); nt_save($d); return $d; });
 }
-/** What Settings > Telegram changes (everything else is kept by the jobs themselves). */
+/** What Settings > Notifications changes (everything else is kept by the jobs themselves). */
 const NT_USER_KEYS = ['on', 'token', 'chat', 'chatName', 'hour', 'tasks', 'timed', 'backup', 'login', 'secsum', 'bkEvery', 'bkEnc', 'hook', 'hookKey', 'hookPath', 'url'];
 /** Saves only these fields of $d into the file as it is now. */
 function nt_save_keys(array $d, array $keys): array {
@@ -309,7 +309,7 @@ function nt_run(bool $force = false): array {
     }
     // 4. the backup file, every bkEvery days, at the daily hour
     if (!$force && (int)$d['bkEvery'] > 0 && $hourReached && time() - (int)$d['bkLast'] >= (int)$d['bkEvery'] * 86400 - 3 * 3600 && ($d['sent']['bkfile'] ?? '') !== $today) {
-        $d['sent']['bkfile'] = $today;   // one try a day, even if it fails (the problem shows in Settings > Telegram)
+        $d['sent']['bkfile'] = $today;   // one try a day, even if it fails (the problem shows in Settings > Notifications)
         $r = nt_backup_send($d);
         if (!empty($r['ok'])) $sent++; else $errs[] = (string)($r['description'] ?? 'Backup file not sent.');
     }
@@ -408,7 +408,7 @@ function nt_tick(): void {
     if (!$d['on'] || time() - (int)$d['lastRun'] < 600) return;   // lastRun only: polling writes the file every few seconds
     nt_run(false);
 }
-/** The schedule (cron.php): when it last ran and the two ways to set it up. Shown by Telegram and by Phone Notifications. */
+/** The schedule (cron.php): when it last ran and the two ways to set it up. Shown by Settings > Notifications. */
 function nt_schedule(array $d): array {
     return ['cronLast' => (int)@file_get_contents(hub_dir('core') . '/cron-last.txt'), 'now' => time(),
             'cronCmd' => '*/5 * * * * php ' . realpath(HUB_CORE . '/cron.php') . ' >/dev/null 2>&1',
@@ -425,7 +425,7 @@ function nt_view(array $d): array {
 }
 
 /* ======================= the two-way bot ======================= */
-/* Answers only your own chat (the one in Settings > Telegram); anything from other chats is ignored.
+/* Answers only your own chat (the one in Settings > Notifications); anything from other chats is ignored.
    Instant mode: Telegram calls web/hub/core/telegram.php (a webhook). Otherwise the site asks Telegram for new messages
    when the cron job runs or a page is open (nt_poll), so replies can take a few minutes. */
 
@@ -534,7 +534,7 @@ function nt_handle_update(array $u): void {
     }
     nt_reply($d, "I didn't understand that. Send /help for everything I can do.");
 }
-/** The commands, in one place: Telegram lists them when you type / in your chat, and Settings > Telegram shows the same eight. */
+/** The commands, in one place: Telegram lists them when you type / in your chat, and Settings > Notifications shows the same eight. */
 const NT_COMMANDS = ['today' => 'Overdue and due today, with Done buttons', 'week' => 'The next 7 days', 'next' => 'The next 10 tasks',
     'status' => 'A quick check of the site', 'add' => 'A new task, like: /add Netflix 649 monthly 5 Nov', 'done' => 'Mark a task done, like: /done Netflix',
     'snooze' => 'Pause its reminders, like: /snooze Netflix 2h', 'backup' => 'Send a backup file now', 'help' => 'Everything I can do'];

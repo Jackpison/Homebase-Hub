@@ -33,7 +33,7 @@ $d = cl_load();
 cl_save(array_merge($d, ['type' => 's3', 'url' => 'https://s3.eu-central-003.backblazeb2.com', 'region' => 'eu-central-003', 'bucket' => 'my-homebase-backups', 'user' => 'example-access-key', 'pass' => 'example-secret-key',
   'dir' => 'Homebase Hub', 'every' => 1, 'keep' => 14, 'on' => true, 'last' => time() - 3600, 'lastName' => 'homebase-hub-backup-' . date('Y-m-d') . '.enc.json', 'lastSize' => 27300000, 'error' => '']));
 '''
-# Phone Notifications as they look when they are on: this browser and two made-up devices (the addresses are never called)
+# Notifications as they look when they are on: this browser and two made-up devices (the addresses are never called)
 PUSH_SEED = r'''
 require $argv[1] . '/web/hub/core/lib/boot.php'; require_once HUB_CORE . '/lib/push.php'; $now = time(); file_put_contents(hub_dir('core') . '/cron-last.txt', $now);
 pu_update(function (&$d) use ($now) { foreach ([['thisdevice000000', 'Chrome on Windows', 9], ['phone00000000000', 'Safari on iPhone', 6], ['tablet0000000000', 'Chrome on Android', 2]] as [$id, $name, $days])
@@ -77,13 +77,13 @@ with sync_playwright() as p:
             snap(pg,'tasks-calendar','/web/tasks/',click='#stats [data-view="cal"]')
             snap(pg,'tasks-analytics','/web/tasks/',click='#stats [data-view="an"]')
             snap(pg,'tools','/web/tools/')
-            for n,h in [('general','general'),('appearance','look'),('presets','themes'),('colors','colors'),('security','security'),('telegram','telegram'),('backup','backup'),('updates','updates'),('health','health'),('features','features')]:
+            subprocess.run(['php','-r',PUSH_SEED,'--',D],check=True); pg.evaluate("localStorage.setItem('hub-push','thisdevice000000')")
+            for n,h in [('general','general'),('appearance','look'),('presets','themes'),('colors','colors'),('security','security'),('notifications','notifications'),('backup','backup'),('updates','updates'),('health','health'),('features','features')]:
                 snap(pg,'s-'+n,'/web/settings/#'+h)
             lt=ctx(1440,900,'light').new_page()   # the light copies now: the Cloud Backup below would make Health ask for a schedule
-            for n,h in (('general','general'),('appearance','look'),('telegram','telegram'),('backup','backup'),('health','health')): snap(lt,'s-'+n+'-light','/web/settings/#'+h)
+            lt.goto(B+'/web/tasks/'); lt.evaluate("localStorage.setItem('hub-push','thisdevice000000')")
+            for n,h in (('general','general'),('appearance','look'),('notifications','notifications'),('backup','backup'),('health','health')): snap(lt,'s-'+n+'-light','/web/settings/#'+h)
             lt.context.close()
-            subprocess.run(['php','-r',PUSH_SEED,'--',D],check=True)
-            pg.evaluate("localStorage.setItem('hub-push','thisdevice000000')"); snap(pg,'s-push','/web/settings/#push')
             # (1.79.5, 1.79.6) Cloud Backup to an S3 bucket, made-up values written as a save would (the server refuses to save an address it cannot reach from here):
             # the card starts folded, and opens as a short list with Edit
             subprocess.run(['php','-r',CLOUD_SEED,'--',D],check=True)

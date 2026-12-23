@@ -10,7 +10,7 @@ if (PHP_SAPI !== 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && @realpath($_SERV
  * See the GNU General Public License (the LICENSE file) for more details.
  */
 /**
- * Phone Notifications (Settings > Phone Notifications, 1.89.10): Web Push, the standard every browser speaks. Off until a device is added.
+ * Notifications on your devices (Settings > Notifications, 1.89.10): Web Push, the standard every browser speaks. Off until a device is added.
  *
  * A device that allows notifications gives the site an address at its browser's own push service (Apple, Google, Mozilla or Microsoft) and
  * two keys. A notification is encrypted for that one device before it leaves (RFC 8291), so the push service can not read it, and signed
@@ -29,7 +29,7 @@ const PU_MAX = 20;                                                  // devices
 
 function pu_file(): string { return hub_dir('core') . '/push.json'; }   // stored as push.php (guarded)
 function pu_load(): array {
-    return (hub_jread(pu_file()) ?? []) + ['key' => '', 'pub' => '', 'url' => '', 'devices' => [], 'hour' => 9, 'tasks' => true, 'timed' => true, 'backup' => true,
+    return (hub_jread(pu_file()) ?? []) + ['key' => '', 'pub' => '', 'url' => '', 'devices' => [], 'tasks' => true, 'timed' => true, 'backup' => true,
         'login' => true, 'secsum' => false, 'sent' => [], 'lastRun' => 0, 'lastSent' => 0, 'lastError' => ''];
 }
 /** Changes the file under a lock, from the file as it is now. $fn(&$d) changes $d. Returns the saved data. */
@@ -40,6 +40,18 @@ function pu_update(callable $fn): array {
         @chmod(hub_jpath(pu_file()), 0600);
         return $d;
     });
+}
+
+/**
+ * (1.89.13) The hour of the daily messages: one for the devices and Telegram, kept with Telegram's settings. Until 1.89.12 the devices had
+ * their own: it moves there once, unless Telegram is set up (then the hour chosen for Telegram stays).
+ */
+function pu_hour(): int {
+    $old = hub_jread(pu_file())['hour'] ?? null; $n = nt_load();
+    if ($old === null) return (int)$n['hour'];
+    if ($n['token'] === '' || $n['chat'] === '') $n = nt_save_keys(['hour' => max(0, min(23, (int)$old))], ['hour']);
+    pu_update(function (&$x) { unset($x['hour']); });
+    return (int)$n['hour'];
 }
 
 /* ---------- keys and encryption ---------- */
@@ -212,9 +224,9 @@ function pu_run(): array {
     $lk = @fopen(hub_dir('core') . '/push.lock', 'c');
     if (!$lk || !flock($lk, LOCK_EX | LOCK_NB)) return ['ok' => true, 'note' => 'Already running.'];
     pu_drop(function ($x) { return isset($x['end']); });
-    $d = pu_update(function (&$x) { $x['lastRun'] = time(); }); $sent = 0; $err = '';
+    $hour = pu_hour(); $d = pu_update(function (&$x) { $x['lastRun'] = time(); }); $sent = 0; $err = '';
     if ($d['devices']) {
-        $today = date('Y-m-d'); $daily = (int)date('G') >= (int)$d['hour']; $mark = [];
+        $today = date('Y-m-d'); $daily = (int)date('G') >= $hour; $mark = [];
         $try = function (string $k, $v, ?array $m) use (&$mark, &$sent, &$err): void {   // null: nothing to say today
             if ($m !== null) { $r = pu_send($m); $sent += $r['sent']; if ($r['error'] !== '') $err = $r['error']; if (!$r['sent'] && $r['error'] !== '') return; }
             $mark[$k] = $v;
@@ -252,5 +264,5 @@ function pu_view(array $d): array {
     foreach ($d['devices'] as $x) if ($me !== '' && $x['sid'] === $me) $v['mine'] = $x['id'];
     foreach ($d['devices'] as $x) if (!isset($x['end'])) $v['devices'][] = ['id' => $x['id'], 'name' => $x['name'], 'added' => (int)$x['added'], 'last' => (int)$x['last']];
     foreach (PU_FLAGS as $k) $v[$k] = (bool)$d[$k];
-    return $v + ['hour' => (int)$d['hour'], 'lastError' => (string)$d['lastError'], 'tz' => hub_tz()] + nt_schedule($n);
+    return $v + ['hour' => pu_hour(), 'lastError' => (string)$d['lastError'], 'tz' => hub_tz()] + nt_schedule($n);
 }

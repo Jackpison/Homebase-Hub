@@ -16,8 +16,7 @@
  *   General    helpCards (shown in Features), pGeneral, textSizes
  *   Appearance pStyle (and browsePresets), pBarTabs, pControls, pGlass, the live preview (livePv, apFrame), barHtml, accentHtml, PRESETS / PRESET_GROUPS (data)
  *   Bar        barPartHtml and bindBarPart (bar settings and tabs, Appearance > Bar and Tabs), tabEditor (In the Bar and Hidden)
- *   Phone Notifications pPush
- *   Telegram   pRemind
+ *   Notifications pNotify
  *   Menu       decorateNav, paintHead, stepBar
  *   Changelog mdInline, mdBlocks, clParse, pChangelog (a tab of Updates)
  *   Updates    pUpdate, ghCard, ghWire, drawUpdate, drawFiles (shown in Health)
@@ -78,8 +77,7 @@
     ['features', 'Features', ICON.grid, 'What each page does, which ones are on, and help with the site.', null, 'Your Site'],
     ['security', 'Security', ICON.shield, 'Login, private data and devices.', null, 'Keep Safe'],
     ['backup', 'Backup & Restore', ICON.box, 'Keep copies of your site, go back in time, and move files in and out.', null, 'Keep Safe'],
-    ['push', 'Phone Notifications', ICON.bell, 'Reminders and alerts on your phone and computer, straight from your site.', null, 'Messages'],
-    ['telegram', 'Telegram', ICON.send, 'Reminders, login alerts and instant replies, sent to your phone.', null, 'Messages'],
+    ['notifications', 'Notifications', ICON.bell, 'What your site tells you, and where: your devices, Telegram or both.', null, 'Messages'],   // (1.89.13) Phone Notifications and Telegram in one
     ['logs', 'Logs', ICON.log, 'What the site told you, what was done and who logged in, and what went wrong.', [['logs', 'Notifications'], ['logsign', 'Activity'], ['logerr', 'PHP Errors']], 'Messages'],
     // (1.88.0) Updates is one timeline: the new version, yours, and every older one with its notes (Update and Changelog were two tabs)
     ['updates', 'Updates', ICON.upload, 'Update from GitHub or a zip, go back, and what changed in each version.', null, 'Upkeep'],
@@ -90,7 +88,7 @@
     general: ['#3b82f6', '<path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>'],
     look: ['#a855f7', '<path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/><circle cx="13.5" cy="6.5" r=".8" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".8" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".8" fill="currentColor"/>'],
     security: ['#22c55e', '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'],
-    push: ['#ec4899', '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>'],
+    notifications: ['#ec4899', '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>'],
     telegram: ['#0ea5e9', '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>'],
     backup: ['#f97316', '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="m9.5 14.5 2.5 2.5 2.5-2.5M12 11v6"/>'],
     logs: ['#64748b', '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'],
@@ -108,7 +106,7 @@
     hl.style.opacity = '1'; hl.style.top = on.offsetTop + 'px'; hl.style.height = on.offsetHeight + 'px';
     nav.style.setProperty('--hc', on.style.getPropertyValue('--c'));
   }
-  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pStyle, bar: pBarTabs, controls: pControls, glass: pGlass, security: pSecurity, push: pPush, telegram: pRemind, backup: pBackup, updates: pUpdate, health: pHealth, features: pFeatures };
+  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pStyle, bar: pBarTabs, controls: pControls, glass: pGlass, security: pSecurity, notifications: pNotify, backup: pBackup, updates: pUpdate, health: pHealth, features: pFeatures };
   var PANE_FN = new Map(Object.keys(PANES).map(function (k) { return [k, PANES[k]]; }));   // a Map never answers a built-in name like "constructor"
   var SUB_OF = Object.create(null);   // sub-tab -> its section (nav -> general, colors -> look); no built-in names (#constructor is not a section)
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -188,7 +186,6 @@
       '<div class="ix-sf" id="ix-sf" hidden><span id="ix-sfnote"></span><span class="ix-err" id="ix-sferr"></span><button type="button" class="ix-btn" id="ix-discard">Discard</button><button type="button" class="ix-btn pri" id="ix-save">Save Settings</button></div>';
     host.querySelectorAll('[data-sec]').forEach(function (b) { b.onclick = function () { go(b.dataset.sec); }; });
     $('#ix-save').onclick = saveSettings;
-    applyOff();
     bindSearch(host);
     $('#ix-discard').onclick = function () {   // throw the unsaved changes away and show the saved look again
       draft = JSON.parse(JSON.stringify(S)); applyAttrs(); applyColors(); applyFont(); K.restoreTheme(); redraw(); pane(curSub); markDirty();
@@ -220,9 +217,9 @@
     ['Website Password', 'security/password', 'change login'], ['Lock Private Data', 'security/encryption', 'encryption passphrase encrypt lock private tabs backups'], ['Recovery Key', 'security/encryption', 'forgot passphrase spare'],
     ['Passkeys', 'security/passkeys', 'passkey fingerprint face pin webauthn security key log in without password'], ['Second Step', 'security/two-step-login', '2fa two-step authenticator app totp recovery codes telegram tap approve login approval'],
     ['Trusted Browsers', 'security/trusted-browsers', 'skip second step code remember'], ['Devices and Login History', 'security/devices', 'log out sessions activity wrong password ip'],
-    ['Phone Notifications', 'push', 'push notify alerts reminders iphone android device browser due now digest turn on'],
-    ['Telegram Bot Setup', 'telegram/setup', 'token botfather chat cron schedule connect'], ['Send Backups to Telegram', 'backup', 'telegram send backup schedule daily weekly'],
-    ['Telegram Messages', 'telegram/messages', 'digest reminders alerts daily hour due'], ['Instant Replies', 'telegram/instant-replies', 'webhook commands bot ask today week add done snooze status'],
+    ['Notifications', 'notifications', 'phone push notify alerts reminders iphone android device browser due now digest turn on'],
+    ['Telegram Bot Setup', 'notifications/setup', 'token botfather chat cron schedule connect'], ['Send Backups to Telegram', 'backup', 'telegram send backup schedule daily weekly'],
+    ['What You Get', 'notifications/what', 'telegram messages digest reminders alerts daily hour due login backup security summary'], ['Schedule', 'notifications/schedule', 'cron job command every 5 minutes minute telegram'], ['Instant Replies', 'notifications/ask', 'telegram webhook commands bot ask today week add done snooze status'],
     ['Back Up', 'backup/overview', 'download backup file locked passphrase'], ['Restore a Backup', 'backup/import', 'import upload file'], ['Bring In and Take Out', 'backup/export', 'import export csv json spreadsheet links cards tasks'],
     ['Go Back in Time', 'backup/restore', 'earlier versions history undo'], ['Start Over', 'backup/start-over', 'erase reset'],
     ['Update the Site', 'updates', 'upload zip version install'], ['Update From GitHub', 'updates', 'github check now daily release download'], ['Files That Do Not Belong', 'health/files', 'extra changed missing leftover files'],
@@ -255,7 +252,6 @@
   function go(target) {
     if (document.querySelector('#ix-dlg.open .ix-brw')) closeDlg();   // (1.87.0) a new address closes Browse Presets first: while it is open, the page's parts are looked up in it
     target = String(target || '').replace(/^#/, ''); var parts = target.split('/'), id = parts[0] || 'general';
-    if (id === 'remind') id = 'telegram';
     if (id === 'system') id = 'updates';   // the System section of 1.48 is Updates, Health and Changelog again
     if (id === 'changelog') id = 'updates';   // (1.88.0) one page; #changelog/1.80.2 still opens that version
     if (id === 'pages' || id === 'nav') id = 'bar';   // Pages (1.48.5) and the Bar tab (1.78.0): Appearance > Bar and Tabs since 1.87.0
@@ -265,7 +261,8 @@
     if (id === 'setup') id = 'general';   // Start Here was removed in 1.78.0
     // (1.70.0) Telegram > Backups is part of Backup & Restore; (1.89.1) Server Check, Cleanup and the files list are parts of the one Health page
     if (id === 'check' || id === 'cleanup' || id === 'files') { parts = ['health', id]; id = 'health'; }
-    if (id === 'telegram' && parts[1] === 'backups') { id = 'backup'; parts = ['backup']; }
+    if ((id === 'telegram' || id === 'remind') && parts[1] === 'backups') { id = 'backup'; parts = ['backup']; }
+    if (id === 'telegram' || id === 'remind' || id === 'push') { parts = ['notifications', { setup: 'setup', schedule: 'schedule', messages: 'what', 'instant-replies': 'ask' }[parts[1]]]; id = 'notifications'; }   // (1.89.13) the two pages it was
     if (!PAGE) { location.href = K.ROOT + 'web/settings/#' + target; return; }
     if (!own(SUB_OF, id)) id = 'general';
     if (id === 'backup' && parts[1]) parts[1] = { 'back-up': 'overview', 'export-data': 'export', 'earlier-versions': 'restore' }[parts[1]] || parts[1];   // the tabs of 1.60 and before

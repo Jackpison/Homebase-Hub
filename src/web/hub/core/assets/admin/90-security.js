@@ -168,7 +168,7 @@
           (want !== cur ? '<p class="ix-ssto">From <b>' + STEP2[cur] + '</b> to <b>' + STEP2[want] + '</b></p>' : '') + '<div id="ix-ssp"></div>' });
       var now = b.querySelector('[data-seg=ss] [data-v="' + cur + '"]'); if (now && want !== cur) now.classList.add('ix-now');
       bindSeg(b, function (k, v) { st.want = v === secondState() ? null : v; drawSecond(); });
-      var pn = b.querySelector('#ix-ssp'), go2 = function () { var g = pn.querySelector('#ix-apgo'); if (g) g.onclick = function (e) { e.preventDefault(); go('telegram'); }; };
+      var pn = b.querySelector('#ix-ssp'), go2 = function () { var g = pn.querySelector('#ix-apgo'); if (g) g.onclick = function (e) { e.preventDefault(); go('notifications/setup'); }; };
       var cancel = '<button type="button" class="ix-btn" id="ix-ssx">Cancel</button>';
       pn.onkeydown = function (e) { if (e.key !== 'Escape') return; var x = pn.querySelector('#ix-ssx'); if (!x) return; e.preventDefault(); e.stopPropagation(); st.want = null; drawSecond(); var w = body('ss') && body('ss').querySelector('[data-seg=ss] [aria-pressed=true]'); if (w) w.focus(); };   // (1.86.19) Escape cancels a Second Step change
       pn.onclick = function (e) { var t = e.target;   // Cancel and Done for the whole panel (the app's steps draw Cancel again)
@@ -189,7 +189,7 @@
       var needApp = (want === 'app' || want === 'both') && !S.twoStep, dropApp = (want === 'off' || want === 'tg') && S.twoStep;
       var needTg = (want === 'tg' || want === 'both') && !a.on, dropTg = (want === 'off' || want === 'app') && a.on;
       if (needTg && !a.telegram) {
-        pn.innerHTML = '<div class="ix-status"><span>!</span><span><b>The Telegram tap needs the Telegram bot.</b> <a href="#" id="ix-apgo">Set it up in Settings › Telegram</a>, then come back here.</span></div><div class="ix-row">' + cancel + '</div>';
+        pn.innerHTML = '<div class="ix-status"><span>!</span><span><b>The Telegram tap needs the Telegram bot.</b> <a href="#" id="ix-apgo">Set it up in Notifications</a>, then come back here.</span></div><div class="ix-row">' + cancel + '</div>';
         go2(); return;
       }
       if (needApp) {   // the app first; once it is on, the panel shows what is left (if anything)

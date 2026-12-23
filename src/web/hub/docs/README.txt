@@ -138,7 +138,7 @@ and Tools (rename, reorder or hide them in Settings > Appearance > Bar).
   Options changes its colours and speed. Hyperspeed and Aero Shards are for computers only. With Reduce Motion on only the designs that can
   stand still are used. The files keep the React Bits licence (MIT + Commons Clause), not the GPL: see THIRD-PARTY.md.
 - Settings is a page of its own (web/settings/, the gear in the bar). A menu on the left in four groups: Your Site (General,
-  Appearance, Features), Keep Safe (Security, Backup & Restore), Messages (Phone Notifications, Telegram, Logs) and Upkeep (Updates, Health). A label
+  Appearance, Features), Keep Safe (Security, Backup & Restore), Messages (Notifications, Logs) and Upkeep (Updates, Health). A label
   beside a name says how it stands. A search box at the top of the menu jumps to any setting (press /). Old addresses still open the
   right part (settings/#security/encryption, settings/#backup/restore). On a phone the menu is shown first and each section opens
   with a back button.
@@ -163,18 +163,20 @@ and Tools (rename, reorder or hide them in Settings > Appearance > Bar).
   sections and Settings once you are logged in.
 
 
-PHONE NOTIFICATIONS
--------------------
-Settings > Phone Notifications sends reminders and alerts straight from your site to a phone or computer, without another app.
-- Open that page on the device and press Turn On. Each device is turned on by itself; the page lists the others, with Remove.
+NOTIFICATIONS
+-------------
+Settings > Notifications sends reminders and alerts to your phone and computer, to your own Telegram bot, or both. What You Get
+lists each kind once, with a switch for your devices and one for Telegram.
+- Devices: open that page on the device and press Turn On. Each device is turned on by itself; Devices lists the others, with Remove.
 - An iPhone or iPad needs iOS 16.4 or newer and the site on its home screen (Safari > Share > Add to Home Screen). Open the site
   from that icon and press Turn On there. Your site needs HTTPS.
 - What can be sent: the Daily Digest, a Backup Reminder and a Security Summary at the hour you choose; Due Now and Login Alerts
   straight away. On Android and computers a Due Now notification has Done and Tomorrow buttons.
-- They need the schedule (the same cron job as Telegram) to arrive on time. The page shows the command.
-- Each one is encrypted for that one device, then goes through its browser's own service (Apple, Google, Mozilla or Microsoft),
+- They need the schedule (one cron job for both) to arrive on time. The page shows the command.
+- On a device, each one is encrypted for that device, then goes through its browser's own service (Apple, Google, Mozilla or Microsoft),
   which can not read it. Log Out stops them on that device; a new password stops them on every other device.
-- Telegram stays as it is. Use either one, or both.
+- Telegram: Set Up connects your bot in two steps. Its switch pauses what it sends; it still answers you. Only in Telegram holds
+  Instant Replies, Digest Now, the backup file and the commands you can send it.
 
 
 BACKUP
@@ -254,10 +256,10 @@ web/hub/core/api.php             the site API: login, settings, logo, backup, Te
 web/hub/core/lib/backup.php      what goes into and comes out of a backup file (and opens an encrypted one to test it)
 web/hub/core/lib/cloud.php       Cloud Backup: the encrypted copy sent to a WebDAV folder, with the address checks and the clean-up of old copies
 web/hub/core/lib/notify.php      Telegram: digest, Due Now, backup reminder, login alerts, backup files, and the two-way bot
-web/hub/core/lib/push.php        Phone Notifications: the devices, the encryption and what is sent (site-data/core/push.php)
-web/hub/share-sw.js              the service worker behind Share from the phone; it also shows Phone Notifications
+web/hub/core/lib/push.php        Notifications: the devices, the encryption and what is sent (site-data/core/push.php)
+web/hub/share-sw.js              the service worker behind Share from the phone; it also shows the notifications of your devices
 web/hub/core/telegram.php        Telegram's instant replies (webhook), checked with a secret
-web/hub/core/cron.php            the schedule: bot messages, calendars, reminders, backups (the cron job in Settings > Telegram or Phone Notifications)
+web/hub/core/cron.php            the schedule: bot messages, calendars, reminders, backups (the cron job in Settings > Notifications)
 web/hub/core/lib/activity.php    login history and the list of logged-in devices (Settings > Security > Devices)
 web/hub/core/lib/approval.php    approve logins in Telegram (fallbacks: a two-step recovery code; delete site-data/core/login-approval.php)
 web/hub/core/lib/health.php      Health (Settings > Health): disk use, speed, backups and Test a Restore, PHP errors, updates
@@ -265,7 +267,7 @@ web/hub/core/lib/ghupdate.php    Updates from GitHub: check (latest.json, API fa
 web/hub/core/lib/update.php      Updates: reads the zip (plain PHP), checks it, saves the current version, swaps files, rolls back, compares files
 web/hub/core/lib/overview.php    Settings > Overview: where things stand, from what is already saved
 web/hub/core/assets/shell.js     on every page: the bar, search, theme, login, page contract (numbered sections inside)
-web/hub/core/assets/shell-admin.js  the Settings page: menu, Overview, tabs, General, Appearance, Security, Phone Notifications, Telegram, Backup, Updates, Health; loaded only on that page
+web/hub/core/assets/shell-admin.js  the Settings page: menu, Overview, tabs, General, Appearance, Security, Notifications, Backup, Updates, Health; loaded only on that page
 web/hub/core/assets/shell.css    the bar, dialogs and the Settings page, plus the PAGE CONTRACT rules
 web/<page>/assets/       each page's own <page>.css and <page>.js, loaded as ?v=<version> and cached for a year
 web/tasks/lib.php        Tasks data rules (shared with backup.php); web/tasks/api.php is its API

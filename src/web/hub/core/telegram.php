@@ -10,7 +10,7 @@ declare(strict_types=1);
  */
 /**
  * Telegram's instant replies (webhook): Telegram sends each message and button press here, with the secret set by
- * Settings > Telegram > Instant Replies. Anything without that secret is refused.
+ * Settings > Notifications > Instant Replies. Anything without that secret is refused.
  */
 require __DIR__ . '/lib/notify.php';
 header('Content-Type: application/json'); header('Cache-Control: no-store'); header('X-Robots-Tag: noindex');

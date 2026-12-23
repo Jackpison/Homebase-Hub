@@ -145,7 +145,7 @@ async function answer(req, u, rel) {
     return new Response(dress(html), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...(CSP[app] ? { 'Content-Security-Policy': CSP[app] } : {}) } });
   }
   if (/^web\/hub\/core\/api\.php$/.test(rel) && NOT_HERE.test(u.searchParams.get('action') || '')) return json({ ok: false, error: WHY });
-  const push = /^web\/hub\/core\/api\.php$/.test(rel) && u.searchParams.get('action') === 'push';   // Phone Notifications: its page shows, and says that here it can not send
+  const push = /^web\/hub\/core\/api\.php$/.test(rel) && u.searchParams.get('action') === 'push';   // Settings > Notifications: the page shows, and says that here it can not send
   const body = /^(GET|HEAD)$/.test(req.method) ? undefined : new Uint8Array(await req.arrayBuffer());
   const headers = { ...Object.fromEntries(req.headers), 'user-agent': navigator.userAgent, host: u.host };
   return inLine(async s => {

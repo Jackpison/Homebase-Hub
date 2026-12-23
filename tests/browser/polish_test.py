@@ -187,8 +187,8 @@ try:
 
         # ---- (1.66.0) Telegram Setup, Updates (a step bar that is not clickable) ----
         pg.goto(s.base + '/web/settings/#telegram/setup'); wait_js(pg, "!!document.querySelector('#nt-tok')", 20000)
-        t0 = pg.evaluate("[[...document.querySelectorAll('[data-tg=bot] .ix-srow-t')].map(e => e.firstChild.textContent), document.querySelectorAll('.ix-sbar, .ix-sbnav').length, document.querySelectorAll('[data-tg=bot] .ix-rc .ix-srow .ix-pill').length, document.querySelectorAll('[data-tg=bot] .ix-rc:has(.ix-srow)').length]")
-        check('P34 Telegram Setup is one box with three numbered rows, Create Your Bot, Connect Your Chat and Keep It on Schedule, each with its state, no step bar and no Back / Next (1.89.0)', t0 == [['Create Your Bot', 'Connect Your Chat', 'Keep It on Schedule'], 0, 3, 1], t0)
+        t0 = pg.evaluate("[[...document.querySelectorAll('.ix-nttg .ix-srow-t')].map(e => e.firstChild.textContent.trim()), document.querySelectorAll('.ix-sbar, .ix-sbnav').length, document.querySelectorAll('.ix-nttg .ix-srow .ix-pill').length, document.querySelectorAll('.ix-nttg:has(.ix-srow)').length]")
+        check('P34 the Setup of Telegram opens in its row: two numbered steps, Create Your Bot and Connect Your Chat, each with its state, no step bar and no Back / Next (1.89.0)', t0 == [['Create Your Bot', 'Connect Your Chat'], 0, 2, 1], t0)
         pg.goto(s.base + '/web/settings/#updates'); wait_js(pg, "!!document.querySelector('.ix-sbar.locked')", 20000)
         u0 = pg.evaluate("[document.querySelectorAll('.ix-sbar.locked .ix-sbi').length, document.querySelectorAll('.ix-sbar.locked button').length, document.querySelector('.ix-sbar.locked .ix-sbi.now b').textContent]")
         check('P35 Updates: the same bar shows where an update is, with no clickable steps', u0 == [4, 0, 'Upload the Zip'], u0)
@@ -581,6 +581,7 @@ try:
         gone = pg.evaluate("!document.getElementById('ix-nlist') && !!document.getElementById('ix-bell')")
         pg.click('#ix-bell'); pg.wait_for_selector('#ix-nlist .ix-nc')
         check('P71b (1.79.9) a press anywhere outside the messages list puts it back to the bell (the bell itself still toggles it), and the list has an Open Logs button', gone and pg.evaluate("!!document.getElementById('ix-nlist') && !!document.querySelector('#ix-nlist [data-logs]')"), gone)
+        s.php("require_once HUB_CORE . '/lib/notify.php'; nt_update(function (&$d) { $d['token'] = $d['chat'] = ''; });")
         pg.click('#ix-nlist [data-clear]')
         check('P72 Clear empties the list; the bell stays on the page (quiet, no number) so messages can be read again later (1.77.2)', pg.evaluate("!document.getElementById('ix-nlist') && !!document.getElementById('ix-bell') && !document.getElementById('ix-bell').hidden && !document.querySelector('#ix-bell b')"))
         check('P67 Start Over is a Stepper: three steps, a step ahead cannot be clicked, a done step shows a tick, Erase Everything only on the last step and it asks for ERASE (1.69.0)',
@@ -596,18 +597,19 @@ try:
         sp.evaluate(CLIP); sp.click('#ix-ercopy'); sp.wait_for_timeout(150)
         rf += sp.evaluate("[window.__cp === document.getElementById('ix-rcode').value, document.querySelector('#ix-ercopy .ix-uf-tip').textContent, document.getElementById('ix-ercopy').classList.contains('done')]")
         check('P70 the recovery key sits in the link field: "Key" in front, read-only, and its copy icon copies the key and says COPIED (1.69.1)', rf == ['Key', True, True, True, 'COPIED', True], rf)
-        sp.goto(s.base + '/web/settings/#telegram/setup'); wait_js(sp, "!!document.getElementById('nt-url')", 20000); sp.evaluate(CLIP)
-        sp.click('#nt-schb'); sp.wait_for_selector('#nt-url', state='visible')   # (1.77.2) the schedule lines open from a toggle
+        sp.goto(s.base + '/web/settings/#notifications/schedule'); wait_js(sp, "!!document.getElementById('nt-url')", 20000); sp.evaluate(CLIP)
+        sp.wait_for_selector('#nt-url', state='visible')   # its address opens the lines
         tg = sp.evaluate("['nt-cmd', 'nt-url'].map(id => { const i = document.getElementById(id); return [i.closest('.ix-uf').querySelector('.ix-uf-px').textContent, i.value]; })")
         sp.locator('#nt-url').locator('xpath=..').locator('.ix-uf-cp').click(); sp.wait_for_timeout(150); cp = sp.evaluate('window.__cp') or ''
-        check('P71 Telegram > Setup: the two cron lines are link fields ("Cron", "curl"); the key in the address shows as dots, and Copy gives the whole curl line with the real key (1.69.1)',
+        check('P71 Notifications > Schedule: the two cron lines are link fields ("Cron", "curl"); the key in the address shows as dots, and Copy gives the whole curl line with the real key (1.69.1)',
               tg[0][0] == 'Cron' and 'cron.php' in tg[0][1] and tg[1][0] == 'curl' and 'key=•••••' in tg[1][1] and cp.startswith('curl -s "http') and 'key=' in cp and '•' not in cp and cp.endswith('"'), (tg, len(cp)))
         draw = sp.evaluate("(() => { const b = document.querySelector('#nt-url').parentElement.querySelector('.ix-uf-cp'); const s = b.querySelector('svg'); return [b.classList.contains('done'), s.classList.contains('ix-draw'), getComputedStyle(s.querySelector('path')).animationName]; })()")
         check('P72a (1.80.7) after Copy the icon becomes a check that draws itself (and goes back to the copy icon later)', draw[0] and draw[1] and draw[2] == 'ix-draw', draw)
-        sp.goto(s.base + '/web/settings/#telegram/instant-replies'); wait_js(sp, "document.querySelectorAll('.ix-cmdc').length > 0", 20000); sp.evaluate(CLIP)
+        s.php("require_once HUB_CORE . '/lib/notify.php'; nt_update(function (&$d) { $d['token'] = '1:x'; $d['chat'] = '42'; });")   # what only the bot does shows once it is connected
+        sp.goto('about:blank'); sp.goto(s.base + '/web/settings/#notifications/ask'); sp.wait_for_selector('.ix-cmdc', state='visible'); sp.evaluate(CLIP)
         sp.click('.ix-cmdc >> nth=4'); wait_js(sp, "window.__cp !== null && !!document.querySelector('.ix-cmdc.ok')", 5000)
         cm = sp.evaluate("[window.__cp, document.querySelectorAll('.ix-cmdc.ok').length, document.querySelectorAll('button.ix-cmdc').length, [...document.querySelectorAll('.ix-cmds h4')].map(e => e.textContent), [...document.querySelectorAll('.ix-cmdc small')].every(e => e.textContent.length > 8)]")
-        check('P71b Telegram > You Can Also Ask: the 8 commands are buttons in two groups, each says what it does, and a click copies it and shows a check (1.89.0)', cm == ['/add Netflix 649 monthly 5 Nov', 1, 8, ['See What Is Coming', 'Get Things Done'], True], cm)
+        check('P71b Notifications > What You Can Ask: the 8 commands are buttons in two groups, each says what it does, and a click copies it and shows a check (1.89.0)', cm == ['/add Netflix 649 monthly 5 Nov', 1, 8, ['See What Is Coming', 'Get Things Done'], True], cm)
         sp.goto(s.base + '/web/links/'); wait_js(sp, "document.querySelectorAll('.cat').length > 0", 20000); sp.evaluate(CLIP)
         sp.evaluate("document.querySelector('[data-hub=toggle]').click()"); sp.wait_for_selector('body.editing', timeout=10000)
         sp.evaluate("document.querySelector('.cat .ctrl .ib[aria-label=\\'Edit Link\\']').click()"); sp.wait_for_selector('#linkDlg[open]')   # its buttons show on hover

@@ -16,8 +16,7 @@
  *   General    helpCards (shown in Features), pGeneral, textSizes
  *   Appearance pStyle (and browsePresets), pBarTabs, pControls, pGlass, the live preview (livePv, apFrame), barHtml, accentHtml, PRESETS / PRESET_GROUPS (data)
  *   Bar        barPartHtml and bindBarPart (bar settings and tabs, Appearance > Bar and Tabs), tabEditor (In the Bar and Hidden)
- *   Phone Notifications pPush
- *   Telegram   pRemind
+ *   Notifications pNotify
  *   Menu       decorateNav, paintHead, stepBar
  *   Changelog mdInline, mdBlocks, clParse, pChangelog (a tab of Updates)
  *   Updates    pUpdate, ghCard, ghWire, drawUpdate, drawFiles (shown in Health)
@@ -78,8 +77,7 @@
     ['features', 'Features', ICON.grid, 'What each page does, which ones are on, and help with the site.', null, 'Your Site'],
     ['security', 'Security', ICON.shield, 'Login, private data and devices.', null, 'Keep Safe'],
     ['backup', 'Backup & Restore', ICON.box, 'Keep copies of your site, go back in time, and move files in and out.', null, 'Keep Safe'],
-    ['push', 'Phone Notifications', ICON.bell, 'Reminders and alerts on your phone and computer, straight from your site.', null, 'Messages'],
-    ['telegram', 'Telegram', ICON.send, 'Reminders, login alerts and instant replies, sent to your phone.', null, 'Messages'],
+    ['notifications', 'Notifications', ICON.bell, 'What your site tells you, and where: your devices, Telegram or both.', null, 'Messages'],   // (1.89.13) Phone Notifications and Telegram in one
     ['logs', 'Logs', ICON.log, 'What the site told you, what was done and who logged in, and what went wrong.', [['logs', 'Notifications'], ['logsign', 'Activity'], ['logerr', 'PHP Errors']], 'Messages'],
     // (1.88.0) Updates is one timeline: the new version, yours, and every older one with its notes (Update and Changelog were two tabs)
     ['updates', 'Updates', ICON.upload, 'Update from GitHub or a zip, go back, and what changed in each version.', null, 'Upkeep'],
@@ -90,7 +88,7 @@
     general: ['#3b82f6', '<path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>'],
     look: ['#a855f7', '<path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/><circle cx="13.5" cy="6.5" r=".8" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".8" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".8" fill="currentColor"/>'],
     security: ['#22c55e', '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'],
-    push: ['#ec4899', '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>'],
+    notifications: ['#ec4899', '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>'],
     telegram: ['#0ea5e9', '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>'],
     backup: ['#f97316', '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="m9.5 14.5 2.5 2.5 2.5-2.5M12 11v6"/>'],
     logs: ['#64748b', '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'],
@@ -108,7 +106,7 @@
     hl.style.opacity = '1'; hl.style.top = on.offsetTop + 'px'; hl.style.height = on.offsetHeight + 'px';
     nav.style.setProperty('--hc', on.style.getPropertyValue('--c'));
   }
-  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pStyle, bar: pBarTabs, controls: pControls, glass: pGlass, security: pSecurity, push: pPush, telegram: pRemind, backup: pBackup, updates: pUpdate, health: pHealth, features: pFeatures };
+  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pStyle, bar: pBarTabs, controls: pControls, glass: pGlass, security: pSecurity, notifications: pNotify, backup: pBackup, updates: pUpdate, health: pHealth, features: pFeatures };
   var PANE_FN = new Map(Object.keys(PANES).map(function (k) { return [k, PANES[k]]; }));   // a Map never answers a built-in name like "constructor"
   var SUB_OF = Object.create(null);   // sub-tab -> its section (nav -> general, colors -> look); no built-in names (#constructor is not a section)
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -188,7 +186,6 @@
       '<div class="ix-sf" id="ix-sf" hidden><span id="ix-sfnote"></span><span class="ix-err" id="ix-sferr"></span><button type="button" class="ix-btn" id="ix-discard">Discard</button><button type="button" class="ix-btn pri" id="ix-save">Save Settings</button></div>';
     host.querySelectorAll('[data-sec]').forEach(function (b) { b.onclick = function () { go(b.dataset.sec); }; });
     $('#ix-save').onclick = saveSettings;
-    applyOff();
     bindSearch(host);
     $('#ix-discard').onclick = function () {   // throw the unsaved changes away and show the saved look again
       draft = JSON.parse(JSON.stringify(S)); applyAttrs(); applyColors(); applyFont(); K.restoreTheme(); redraw(); pane(curSub); markDirty();
@@ -220,9 +217,9 @@
     ['Website Password', 'security/password', 'change login'], ['Lock Private Data', 'security/encryption', 'encryption passphrase encrypt lock private tabs backups'], ['Recovery Key', 'security/encryption', 'forgot passphrase spare'],
     ['Passkeys', 'security/passkeys', 'passkey fingerprint face pin webauthn security key log in without password'], ['Second Step', 'security/two-step-login', '2fa two-step authenticator app totp recovery codes telegram tap approve login approval'],
     ['Trusted Browsers', 'security/trusted-browsers', 'skip second step code remember'], ['Devices and Login History', 'security/devices', 'log out sessions activity wrong password ip'],
-    ['Phone Notifications', 'push', 'push notify alerts reminders iphone android device browser due now digest turn on'],
-    ['Telegram Bot Setup', 'telegram/setup', 'token botfather chat cron schedule connect'], ['Send Backups to Telegram', 'backup', 'telegram send backup schedule daily weekly'],
-    ['Telegram Messages', 'telegram/messages', 'digest reminders alerts daily hour due'], ['Instant Replies', 'telegram/instant-replies', 'webhook commands bot ask today week add done snooze status'],
+    ['Notifications', 'notifications', 'phone push notify alerts reminders iphone android device browser due now digest turn on'],
+    ['Telegram Bot Setup', 'notifications/setup', 'token botfather chat cron schedule connect'], ['Send Backups to Telegram', 'backup', 'telegram send backup schedule daily weekly'],
+    ['What You Get', 'notifications/what', 'telegram messages digest reminders alerts daily hour due login backup security summary'], ['Schedule', 'notifications/schedule', 'cron job command every 5 minutes minute telegram'], ['Instant Replies', 'notifications/ask', 'telegram webhook commands bot ask today week add done snooze status'],
     ['Back Up', 'backup/overview', 'download backup file locked passphrase'], ['Restore a Backup', 'backup/import', 'import upload file'], ['Bring In and Take Out', 'backup/export', 'import export csv json spreadsheet links cards tasks'],
     ['Go Back in Time', 'backup/restore', 'earlier versions history undo'], ['Start Over', 'backup/start-over', 'erase reset'],
     ['Update the Site', 'updates', 'upload zip version install'], ['Update From GitHub', 'updates', 'github check now daily release download'], ['Files That Do Not Belong', 'health/files', 'extra changed missing leftover files'],
@@ -255,7 +252,6 @@
   function go(target) {
     if (document.querySelector('#ix-dlg.open .ix-brw')) closeDlg();   // (1.87.0) a new address closes Browse Presets first: while it is open, the page's parts are looked up in it
     target = String(target || '').replace(/^#/, ''); var parts = target.split('/'), id = parts[0] || 'general';
-    if (id === 'remind') id = 'telegram';
     if (id === 'system') id = 'updates';   // the System section of 1.48 is Updates, Health and Changelog again
     if (id === 'changelog') id = 'updates';   // (1.88.0) one page; #changelog/1.80.2 still opens that version
     if (id === 'pages' || id === 'nav') id = 'bar';   // Pages (1.48.5) and the Bar tab (1.78.0): Appearance > Bar and Tabs since 1.87.0
@@ -265,7 +261,8 @@
     if (id === 'setup') id = 'general';   // Start Here was removed in 1.78.0
     // (1.70.0) Telegram > Backups is part of Backup & Restore; (1.89.1) Server Check, Cleanup and the files list are parts of the one Health page
     if (id === 'check' || id === 'cleanup' || id === 'files') { parts = ['health', id]; id = 'health'; }
-    if (id === 'telegram' && parts[1] === 'backups') { id = 'backup'; parts = ['backup']; }
+    if ((id === 'telegram' || id === 'remind') && parts[1] === 'backups') { id = 'backup'; parts = ['backup']; }
+    if (id === 'telegram' || id === 'remind' || id === 'push') { parts = ['notifications', { setup: 'setup', schedule: 'schedule', messages: 'what', 'instant-replies': 'ask' }[parts[1]]]; id = 'notifications'; }   // (1.89.13) the two pages it was
     if (!PAGE) { location.href = K.ROOT + 'web/settings/#' + target; return; }
     if (!own(SUB_OF, id)) id = 'general';
     if (id === 'backup' && parts[1]) parts[1] = { 'back-up': 'overview', 'export-data': 'export', 'earlier-versions': 'restore' }[parts[1]] || parts[1];   // the tabs of 1.60 and before
@@ -1277,7 +1274,9 @@
     box.ondragend = function () { dragFrom = -1; box.querySelectorAll('.drag,.over').forEach(function (x) { x.classList.remove('drag'); x.classList.remove('over'); }); };
     draw();
   }
-  /* The daily hour and the schedule's command: the same on Telegram and Phone Notifications */
+  /* Settings > Notifications (1.89.13; Phone Notifications and Telegram were two pages): where they go (your devices, turned on where you hold
+     them, and your own Telegram bot), what you get (each kind once, a switch for each place), what only the bot can do, and the schedule
+     both need. Everything saves straight away. */
   function hourLabel(h) { return (h % 12 || 12) + ':00 ' + (h < 12 ? 'AM' : 'PM'); }
   function hourSel(id, hour, label) {
     return '<select id="' + id + '" class="ix-sel" aria-label="' + label + '">' + Array.apply(null, Array(24)).map(function (x, h) { return '<option value="' + h + '"' + (hour === h ? ' selected' : '') + '>At ' + hourLabel(h) + '</option>'; }).join('') + '</select>';
@@ -1295,146 +1294,6 @@
       linkField({ id: 'nt-url', value: n.cronUrl, show: String(n.cronUrl).replace(/([?&]key=)[^&]+/, '$1•••••'), prefix: 'curl', readonly: true,
         copyText: 'curl -s "' + n.cronUrl + '"', label: 'Cron job web address', cls: 'ix-uf-gap' });
   }
-  /* Settings > Telegram: task and backup reminders through your own Telegram bot. Saved straight away (not with Save settings). */
-  function pRemind(p) {
-    p.innerHTML = spinRow();
-    var BK_TXT = { 1: 'Every day', 3: 'Every 3 days', 7: 'Every week', 14: 'Every 2 weeks', 30: 'Every month' };
-    var CMDS = [['See What Is Coming', [['/today', 'Overdue and today, with Done buttons'], ['/week', 'The next 7 days'], ['/next', 'The next 10 tasks'], ['/status', 'A quick check of the site']]],
-      ['Get Things Done', [['/add Netflix 649 monthly 5 Nov', 'A new task. Price, repeat, date and time are optional'], ['/done Netflix', 'Mark a task done'], ['/snooze Netflix 2h', 'Pause its reminders'], ['/backup', 'Send a backup file now']]]];
-    var opened = {}, jump = { setup: 'setup', messages: 'day', schedule: 'setup', 'instant-replies': 'ask' }[TABSEL.telegram] || ''; delete TABSEL.telegram;   // an old tab address opens its part once
-    if (jump === 'setup') opened.setup = true;
-    /* (1.89.0) one page: is the bot working (and its setup), then what it sends, grouped by when it arrives. Only what is wrong gets a line of its own. */
-    function wrongs(n, running) {
-      var rows = [], hi = n.hookInfo || {}, line = function (t) { rows.push(checkRow('warn', '!', '', t)); };
-      if (!running) line(schedWarn(n));
-      if (n.lastError) line('<b>Last problem:</b> ' + esc(n.lastError));
-      if (n.bkEvery && n.bkError) line('<b>The last backup to Telegram failed:</b> ' + esc(n.bkError));
-      if (n.hook && hi.error) line('<b>Instant replies have a problem:</b> ' + esc(hi.error) + (hi.errorAt ? ' (' + esc(ago(hi.errorAt)) + ')' : ''));
-      return rows.length ? '<div class="ix-checks">' + rows.join('') + '</div>' : '';
-    }
-    function setup(n, chats, ready, running) {
-      var d1 = !!n.hasToken, d2 = !!n.chat;
-      var pill = function (done, open, t) { return '<span class="ix-pill ' + (done ? 'good' : open ? 'warn' : '') + '">' + (done ? t || 'Done' : open ? 'Next' : 'Waiting') + '</span>'; };
-      // (1.78.1) each step has its number, what to do and its state on the left, the fields and buttons on the right
-      var step = function (num, done, title, state, desc, body) {
-        return '<div class="ix-srow' + (done ? ' done' : '') + '"><div class="ix-srow-h"><span class="ix-srow-n">' + (done ? '✓' : num) + '</span><div><div class="ix-srow-t">' + title + state + '</div><div class="ix-srow-d">' + desc + '</div></div></div><div class="ix-srow-b">' + body + '</div></div>';
-      };
-      return step(1, d1, 'Create Your Bot', pill(d1, !d1), d1 ? 'Token saved (' + esc(n.tokenHint || 'hidden') + '). Paste a new one to replace it.' :
-          'In Telegram, open <b>@BotFather</b>, send <code>/newbot</code> and answer its questions. It gives you a <b>token</b>, a long line of letters and numbers. Paste it here.',
-          '<div class="ix-fact ix-fbot"><div class="ix-fd ix-fdw"><label for="nt-tok">Bot Token</label><input type="password" id="nt-tok" autocomplete="off" spellcheck="false" placeholder="' + esc(n.tokenHint || '123456789:AAE…') + '"></div>' +
-            '<button type="button" class="ix-btn' + (d1 ? '' : ' pri') + '" id="nt-st">' + (d1 ? 'Replace Token' : 'Save Token') + '</button>' + (d1 ? '<button type="button" data-hold class="ix-btn" id="nt-rm">Remove</button>' : '') + '</div>' +
-            '<p class="ix-note">It stays on your server and is only used to talk to Telegram.</p>') +
-        step(2, d2, 'Connect Your Chat', pill(d2, d1), d2 ? 'Connected to <b>' + esc(n.chatName || n.chat) + '</b>. To use another chat, send <code>/start</code> from it and look again.' :
-          'Open your new bot in Telegram, send it <code>/start</code>, then press <b>Find My Chat</b>.',
-          '<div class="ix-row"><button type="button" class="ix-btn' + (d1 && !d2 ? ' pri' : '') + '" id="nt-find"' + (d1 ? '' : ' disabled') + '>Find My Chat</button></div>' +
-            (chats && chats.length > 1 ? '<div class="ix-row" style="margin-top:10px">' + chats.map(function (c) { return '<button type="button" class="ix-btn" data-chat="' + esc(c.id) + '" data-name="' + esc(c.name) + '">Use ' + esc(c.name || c.id) + '</button>'; }).join('') + '</div>' : '')) +
-        step(3, running, 'Keep It on Schedule', pill(running, ready, 'Running'), 'Messages go out on time only if your host runs a small job every 5 minutes (a cron job).' + (n.lastRun ? ' Last checked ' + esc(when(n.lastRun)) + '.' : ''),
-          '<div class="ix-row"><button type="button" class="ix-btn" id="nt-schb" aria-expanded="false" aria-controls="nt-sch">Show the Command</button>' + (ready ? '<button type="button" class="ix-btn" id="nt-now">Check Now</button>' : '') + '</div>' +
-            '<div id="nt-sch" hidden>' + schedBox(n) + '</div>');
-    }
-    function draw(n, chats, msg, err) {
-      var ready = !!(n.hasToken && n.chat), running = schedRunning(n);
-      if (msg) toast(msg, err);
-      var had = document.activeElement, keep = had && p.contains(had) ? (had.dataset.k ? '[data-k="' + had.dataset.k + '"]' : had.id ? '#' + had.id : '') : '';   // the page is drawn again after each save: the keyboard stays where it was
-      var sw = function (k, label, on) { return '<input type="checkbox" class="ix-sw" data-k="' + k + '" aria-label="' + label + '"' + (on && ready ? ' checked' : '') + (ready ? '' : ' disabled') + '>'; };
-      var row = function (k, ic, c, title, desc, on, extra) { return rowCard({ ic: ic, k: c, title: title, desc: desc, act: (extra || '') + sw(k, title, on) }); };
-      var head = function (id, t, x) { return '<div class="ix-sect" id="ix-tp-' + id + '">' + t + (x || '') + '</div>'; };
-      var title = !ready ? (n.hasToken ? 'One More Step: Connect Your Chat' : 'Connect Your Telegram Bot') : !n.on ? 'Messages Are Paused' : running ? 'Your Bot Is Working' : 'Your Bot Is Connected';
-      var state = !ready ? '' : '<span class="ix-pill ' + (!n.on ? '">Paused' : running ? 'good">Running' : 'warn">Not Sending') + '</span>';
-      var tz = esc(String(n.tz).replace(/_/g, ' '));
-      p.innerHTML = '<div class="ix-autob ix-secb" data-tg="bot">' +
-          rowCard({ cls: 'ix-tgcon', ic: ICON.send, k: '#0ea5e9', title: title + ' ' + state,
-            desc: ready ? 'Sends to ' + esc(n.chatName || n.chat) + '. ' + (n.lastSent ? 'Last message ' + esc(ago(n.lastSent)) + '.' : 'Nothing sent yet.') : 'Reminders, login alerts and backups, sent to your phone by your own bot. It takes about two minutes.',
-            act: ready ? '<button type="button" class="ix-btn" id="nt-test">Send a Test</button><button type="button" class="ix-btn" data-xo="setup" data-xc="Close Setup">Setup</button>' : '',
-            body: setup(n, chats, ready, running), hide: ready }) +
-          (ready ? row('on', ICON.bell, '#64748b', 'Messages', 'Turns everything below on or off at once.', n.on) : '') + '</div>' +
-        (msg && err ? '<p class="ix-err">' + esc(msg) + '</p>' : '') + (ready ? wrongs(n, running) : '') +
-        '<div class="ix-tgmsg' + (ready && n.on ? '' : ' off') + '">' + head('day', 'Every Day', hourSel('nt-hour', n.hour, 'When the daily message goes out')) +
-        '<div class="ix-autob ix-secb">' +
-          row('tasks', ICON.check, '#f43f5e', 'Daily Digest', 'What is overdue, due today and coming up. The hour is in ' + tz + ' time.', n.tasks, '<button type="button" class="ix-btn" id="nt-today"' + (ready ? '' : ' disabled') + '>Send It Now</button>') +
-          row('backup', ICON.archive, '#f97316', 'Backup Reminder', 'Only on days when a backup is due.', n.backup) +
-          row('secsum', ICON.shield, '#22c55e', 'Security Summary', 'Only after a day with wrong passwords: how many, and from which addresses.', n.secsum) +
-          rowCard({ ic: ICON.down, k: '#6366f1', title: 'Backup File', desc: n.bkEvery ? (BK_TXT[n.bkEvery] || 'On') + ', the whole site as one file' + (n.encReady ? ', locked.' : '. Not locked: set a passphrase in Security.') + (n.bkLast ? ' Last one ' + esc(ago(n.bkLast)) + '.' : '') : 'The whole site as one file. Off.',
-            act: '<button type="button" class="ix-btn" data-go="bk">Change</button>' }) + '</div>' +
-        head('now', 'Straight Away') + '<div class="ix-autob ix-secb">' +
-          row('timed', ICON.clock, '#8b5cf6', 'Due Now', 'When the time of a task comes, with Done, Skip and Snooze under it.', n.timed) +
-          row('login', ICON.key || ICON.lock, '#eab308', 'Login Alerts', 'Logins, paused logins, password and two-step changes, and restores.', n.login) + '</div></div>' +
-        head('ask', 'You Can Also Ask') + '<div class="ix-autob ix-secb">' +
-          rowCard({ ic: ICON.bolt, k: '#14b8a6', title: 'Instant Replies', desc: !n.hasToken ? 'Your bot answers what you write to it. Set it up first.' : n.hook ? 'On. Your bot answers within a second, and Approve in Telegram logs you in at once.' :
-              'Off. Your bot still answers, but within a few minutes.' + (S.https ? '' : ' Turning this on needs your site on https.'),
-            act: '<input type="checkbox" class="ix-sw" id="nt-hook" aria-label="Instant Replies"' + (n.hook ? ' checked' : '') + (n.hasToken ? '' : ' disabled') + '>' }) +
-          '<div class="ix-cmds">' + CMDS.map(function (g) {
-            return '<div><h4>' + g[0] + '</h4>' + g[1].map(function (c) {
-              return '<button type="button" class="ix-cmdc" data-cmd="' + esc(c[0]) + '" aria-label="Copy ' + esc(c[0]) + ': ' + esc(c[1]) + '"><span><code>' + esc(c[0]) + '</code><small>' + esc(c[1]) + '</small></span>' + svg(ICON.copy) + '</button>'; }).join('') + '</div>'; }).join('') + '</div>' +
-          '<div class="ix-cmdn"><p>Type <code>/</code> in your chat and Telegram lists these for you. Press one here to copy it. Only your own chat is answered.</p>' +
-            (n.hook ? '<details class="ix-how"><summary>Behind Cloudflare?</summary><p>If replies stop, add a WAF rule that skips <code>/web/hub/core/telegram.php</code>.</p></details>' : '') + '</div></div>';
-      bindRows(p, opened);
-      if (keep) { var kf = p.querySelector(keep); if (kf) kf.focus({ preventScroll: true }); }
-      if (jump) { var jt = jump === 'setup' ? null : p.querySelector('#ix-tp-' + jump); jump = ''; if (jt) jt.scrollIntoView({ block: 'start' }); }
-      var showCmd = function (on) { var x = p.querySelector('#nt-sch'), b = p.querySelector('#nt-schb'); x.hidden = !on; b.setAttribute('aria-expanded', String(on)); b.textContent = on ? 'Hide the Command' : 'Show the Command'; };
-      p.querySelector('#nt-schb').onclick = function () { showCmd(p.querySelector('#nt-sch').hidden); };
-      p.querySelectorAll('[data-go]').forEach(function (x) { x.onclick = function () {
-        if (x.dataset.go === 'bk') { go('backup'); return; }
-        var o = p.querySelector('[data-xo=setup]'); if (o && o.getAttribute('aria-expanded') !== 'true') o.click();
-        showCmd(true); p.querySelector('#nt-schb').scrollIntoView({ block: 'center', behavior: 'smooth' }); p.querySelector('#nt-schb').focus({ preventScroll: true });
-      }; });
-      // click a command to copy it
-      p.querySelectorAll('[data-cmd]').forEach(function (b) { b.onclick = function () {
-        var t = b.dataset.cmd;
-        var sv = b.querySelector('path'), ok = function () { b.classList.add('ok'); sv.setAttribute('d', ICON.check); toast('Copied ' + t); clearTimeout(b.__t); b.__t = setTimeout(function () { b.classList.remove('ok'); sv.setAttribute('d', ICON.copy); }, 1600); };
-        copyText(t, function (done) { if (done) ok(); else toast('Could not copy. Select the command and press Ctrl+C.', true); });
-      }; });
-      var call = function (action, body, btn, wait) {
-        if (btn) btn.disabled = true;
-        return api(action, body || {}, null, wait).then(function (j) {
-          if (btn) btn.disabled = false;
-          if (!j || !j.ok) { draw(j && j.cronCmd ? j : n, chats, (j && j.error) || 'Something went wrong.', true); return null; }
-          return j;
-        }, function () {   // no answer in time (a slow host, or the connection dropped): free the button, and say the action may still have worked
-          if (btn) btn.disabled = false;
-          draw(n, chats, 'The site did not answer in time. A backup can still arrive in Telegram: look there before you try again.', true); return null;
-        });
-      };
-      var tok = p.querySelector('#nt-tok');
-      p.querySelector('#nt-st').onclick = function () {
-        if (!tok.value.trim()) { tok.focus(); return; }
-        call('notify_save', { token: tok.value.trim() }, this).then(function (j) { if (j) draw(j, null, 'Token saved. Now send /start to your bot and press Find My Chat.'); });
-      };
-      var rm = p.querySelector('#nt-rm');
-      if (rm) rm.onclick = function () {
-        call('notify_save', { clearToken: true }, rm).then(function (j) { if (j) draw(j, null, 'Bot removed. Reminders are off.'); });
-      };
-      p.querySelector('#nt-find').onclick = function () {
-        call('notify_find', {}, this).then(function (j) {
-          if (!j) return;
-          var c = j.chats || [];
-          draw(j, c, !c.length ? 'No messages found. Open your bot in Telegram, send /start, then try again.' : c.length === 1 ? 'Found your chat. Send a Test shows that it works.' : 'Several chats wrote to the bot. Pick yours.', !c.length);
-        });
-      };
-      p.querySelectorAll('[data-chat]').forEach(function (b) { b.onclick = function () {
-        call('notify_save', { chat: b.dataset.chat }, b).then(function (j) { if (j) { j.chatName = j.chatName || b.dataset.name; call('notify_test', { chatName: b.dataset.name }).then(function (k) { draw(k || j, null, k ? 'Chat saved and a test message sent.' : ''); }); } });
-      }; });
-      var tb = p.querySelector('#nt-test'), nb = p.querySelector('#nt-now');
-      if (tb) tb.onclick = function () { call('notify_test', {}, this).then(function (j) { if (j) draw(j, null, 'Test message sent. Check Telegram.'); }); };
-      if (nb) nb.onclick = function () { call('notify_run', {}, this).then(function (j) { if (j) draw(j, null, j.note || 'Done.', !j.ok); }); };
-      p.querySelectorAll('[data-k]').forEach(function (c) { c.onchange = function () {
-        var o = {}; o[c.dataset.k] = c.checked;
-        call('notify_save', o).then(function (j) { if (j) { n = j; draw(j, null); toast(c.dataset.k === 'on' ? (j.on ? 'Messages are on.' : 'Messages are paused.') : 'Saved.'); } });
-      }; });
-      p.querySelector('#nt-hook').onchange = function (e) {
-        var c = e.target; c.disabled = true;
-        api('tg_hook', { on: c.checked }).then(function (j) { c.disabled = false; if (!j.ok) { c.checked = !c.checked; toast(j.error || 'Telegram refused.'); return; } draw(j, null, j.hook ? 'Instant replies are on. Send /help to your bot to try it.' : 'Instant replies are off; the site checks every few minutes.'); });
-      };
-      p.querySelector('#nt-today').onclick = function () {
-        var b = this; b.textContent = 'Sending…';
-        call('notify_today', {}, b, { timeout: 30000 }).then(function (j) { b.textContent = 'Send It Now'; if (j) toast('Sent. Check Telegram.'); });
-      };
-      p.querySelector('#nt-hour').onchange = function (e) { call('notify_save', { hour: +e.target.value }).then(function (j) { if (j) { n = j; draw(j, null); toast('Daily messages at ' + hourLabel(j.hour) + '.'); } }); };
-    }
-    api('notify').then(function (n) { if (!n || !n.ok) { p.innerHTML = '<p class="ix-err">' + esc((n && n.error) || 'Could not load.') + '</p>'; return; } draw(n); });
-  }
-  /* Settings > Phone Notifications (1.89.10): the site's own notifications, without Telegram. This device first (each one is turned on
-     where you hold it), then the other devices, then what is sent. Saved straight away. */
   function pushReg() {   // the worker that shows them (web/hub/share-sw.js), once it is running
     return navigator.serviceWorker.register(K.ROOT + 'web/hub/share-sw.js', { scope: K.ROOT + 'web/hub/' }).then(function (r) {
       var w = r.active || r.waiting || r.installing; if (!w || w.state === 'activated') return r;
@@ -1455,76 +1314,180 @@
     var push = K.push(), id = push.id(); push.id(null);
     return pushReg().then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) { return s && s.unsubscribe(); }).catch(function () {}).then(function () { return api('push_off', { id: id }); });
   }
-  function pPush(p) {
+  function pNotify(p) {
     p.innerHTML = spinRow();
-    var push = K.push(), opened = {}, jump = TABSEL.push || ''; delete TABSEL.push;
-    if (jump === 'schedule') opened.sch = true;
+    var push = K.push(), n, u, chats = null, jump = TABSEL.notifications || ''; delete TABSEL.notifications;
+    var opened = { setup: jump === 'setup' || undefined, sch: jump === 'schedule', ask: jump === 'ask' };
     var apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // an iPad says it is a Mac
-    /* what this device can do now: [title, text, button, what opens under it, pill] */
-    function here(n) {
-      var btn = function (id, t, pri) { return '<button type="button" class="ix-btn' + (pri ? ' pri' : '') + '" id="' + id + '">' + t + '</button>'; };
-      if (n.devices.some(function (d) { return d.id === push.id(); })) return ['This Device Gets Notifications', 'Reminders and alerts show here, also when the site is closed.', btn('pu-test', 'Send a Test') + btn('pu-off', 'Turn Off'), '', 'good">On'];
-      if (n.note) return ['Not in the Demo', esc(n.note), ''];   // website/demo/sw.js adds the note
-      if (!n.can) return ['Your Server Can’t Send Them Yet', 'PHP needs the curl and openssl extensions. Ask your host to turn them on.', btn('pu-health', 'Open Health')];
+    var BK_TXT = { 1: 'Every day', 3: 'Every 3 days', 7: 'Every week', 14: 'Every 2 weeks', 30: 'Every month' };
+    var CMDS = [['See What Is Coming', [['/today', 'Overdue and today, with Done buttons'], ['/week', 'The next 7 days'], ['/next', 'The next 10 tasks'], ['/status', 'A quick check of the site']]],
+      ['Get Things Done', [['/add Netflix 649 monthly 5 Nov', 'A new task. Price, repeat, date and time are optional'], ['/done Netflix', 'Mark a task done'], ['/snooze Netflix 2h', 'Pause its reminders'], ['/backup', 'Send a backup file now']]]];
+    var btn = function (id, t, x) { return '<button type="button" class="ix-btn' + (x === 'pri' ? ' pri' : '') + '" id="' + id + '">' + t + '</button>'; };
+    var xbtn = function (o, t, c, x) { return '<button type="button" class="ix-btn' + (x || '') + '" id="nt-x-' + o + '" data-xo="' + o + '" data-xc="' + c + '">' + t + '</button>'; };
+    var pill = function (t, k) { return ' <span class="ix-pill ' + (k || '') + '">' + t + '</span>'; };
+    var isMine = function (d) { return d.id === push.id(); };
+    /* what this device can do now: [title, text, button, what is under it] */
+    function here() {
+      var others = u.devices.filter(function (d) { return !isMine(d); }).length;
+      if (u.devices.some(isMine)) return ['Your Devices', 'This device gets them' + (others ? ', and ' + plural(others, 'other') : '') + ', also when the site is closed.', btn('pu-test', 'Send a Test')];
+      if (u.note) return ['Not in the Demo', esc(u.note), ''];   // website/demo/sw.js adds the note
+      if (!u.can) return ['Your Server Can’t Send Them Yet', 'PHP needs the curl and openssl extensions. Ask your host to turn them on.', btn('pu-health', 'Open Health')];
       if (!window.isSecureContext) return ['Your Site Needs HTTPS First', 'Browsers only allow notifications on a secure address.', btn('pu-health', 'Open Health')];
       if (!push.can() && apple) return ['Add the Site to Your Home Screen First', 'An iPhone or iPad only shows notifications from sites on its home screen.', '',
         '<ol class="ix-pusteps"><li>In Safari, press <b>Share</b>, then <b>Add to Home Screen</b>.</li><li>Open the site from its new icon and log in.</li><li>Come back to this page there and press <b>Turn On</b>.</li></ol><p class="ix-note">This needs iOS 16.4 or newer.</p>'];
       if (!push.can()) return ['This Browser Can’t Show Notifications', 'Try Chrome, Edge, Firefox or Safari.', ''];
       if (Notification.permission === 'denied') return ['Notifications Are Blocked Here', 'Allow them for this site in your browser’s or phone’s settings, then reload this page.', ''];
-      return ['Get Notifications on This Device', 'Due tasks and alerts, straight from your site. No other app needed.', btn('pu-on', 'Turn On', true)];
+      return ['Get Notifications on This Device', 'Straight from your site. No other app needed.', btn('pu-on', 'Turn On', 'pri')];
     }
-    function draw(n) {
-      var h = here(n), ready = n.devices.length > 0, running = schedRunning(n), others = n.devices.filter(function (d) { return d.id !== push.id(); });
-      var had = document.activeElement, keep = had && p.contains(had) ? (had.dataset.k ? '[data-k="' + had.dataset.k + '"]' : had.id ? '#' + had.id : '') : '';   // drawn again after each save: the keyboard stays where it was
-      var row = function (k, ic, c, title, desc) {
-        return rowCard({ ic: ic, k: c, title: title, desc: desc, act: '<input type="checkbox" class="ix-sw" data-k="' + k + '" aria-label="' + title + '"' + (n[k] && ready ? ' checked' : '') + (ready ? '' : ' disabled') + '>' });
+    function deviceList() {
+      return '<div class="ix-ntd">' + u.devices.map(function (d) {
+        var me = isMine(d);
+        return '<div><span><b>' + esc(d.name) + '</b><small>' + (me ? 'This device. ' : '') + 'Added ' + esc(ago(d.added)) + '. ' + (d.last ? 'Last notification ' + esc(ago(d.last)) + '.' : 'Nothing sent yet.') + '</small></span>' +
+          (me ? btn('pu-off', 'Turn Off') : '<button type="button" data-hold class="ix-btn" data-rm="' + esc(d.id) + '" aria-label="Remove ' + esc(d.name) + '">Remove</button>') + '</div>';
+      }).join('') + '</div>';
+    }
+    function setup() {
+      var d1 = !!n.hasToken, d2 = !!n.chat;
+      // (1.78.1) each step has its number, what to do and its state on the left, the fields and buttons on the right
+      var step = function (num, done, open, title, desc, body) {
+        return '<div class="ix-srow' + (done ? ' done' : '') + '"><div class="ix-srow-h"><span class="ix-srow-n">' + (done ? '✓' : num) + '</span><div><div class="ix-srow-t">' + title + pill(done ? 'Done' : open ? 'Next' : 'Waiting', done ? 'good' : open ? 'warn' : '') + '</div><div class="ix-srow-d">' + desc + '</div></div></div><div class="ix-srow-b">' + body + '</div></div>';
       };
-      var head = function (t, x) { return '<div class="ix-sect">' + t + (x || '') + '</div>'; };
-      var warns = ready && (!running || n.lastError) ? '<div class="ix-checks">' + (running ? '' : checkRow('warn', '!', '', schedWarn(n))) + (n.lastError ? checkRow('warn', '!', '', '<b>Last problem:</b> ' + esc(n.lastError)) : '') + '</div>' : '';
-      p.innerHTML = '<div class="ix-autob ix-secb">' + rowCard({ cls: 'ix-tgcon', ic: ICON.bell, k: SEC_TILE.push[0], title: h[0] + (h[4] ? ' <span class="ix-pill ' + h[4] + '</span>' : ''), desc: h[1], act: h[2], body: h[3] || '' }) + '</div>' + warns +
-        (others.length ? head(others.length === n.devices.length ? 'Your Devices' : 'Other Devices') + '<div class="ix-autob ix-secb">' + others.map(function (d) {
-          return rowCard({ ic: /Android|iPhone|iPad/.test(d.name) ? ICON.device : ICON.desktop, k: '#64748b', title: esc(d.name), desc: 'Added ' + esc(ago(d.added)) + '. ' + (d.last ? 'Last notification ' + esc(ago(d.last)) + '.' : 'Nothing sent yet.'),
-            act: '<button type="button" data-hold class="ix-btn" data-rm="' + esc(d.id) + '" aria-label="Remove ' + esc(d.name) + '">Remove</button>' });
-        }).join('') + '</div>' : '') +
-        '<div class="ix-tgmsg' + (ready ? '' : ' off') + '">' + head('Every Day', hourSel('pu-hour', n.hour, 'When the daily notifications go out')) + '<div class="ix-autob ix-secb">' +
-          row('tasks', ICON.check, '#f43f5e', 'Daily Digest', 'What is overdue, due today and coming up. The hour is in ' + esc(String(n.tz).replace(/_/g, ' ')) + ' time.') +
-          row('backup', ICON.archive, '#f97316', 'Backup Reminder', 'Only on days when a backup is due.') +
-          row('secsum', ICON.shield, '#22c55e', 'Security Summary', 'Only after a day with wrong passwords.') + '</div>' +
-        head('Straight Away') + '<div class="ix-autob ix-secb">' +
-          row('timed', ICON.clock, '#8b5cf6', 'Due Now', 'When the time of a task comes. On Android and computers with Done and Tomorrow buttons.') +
-          row('login', ICON.key || ICON.lock, '#eab308', 'Login Alerts', 'Logins, paused logins, password and two-step changes, and restores.') + '</div></div>' +
-        head('How It Works') + '<div class="ix-autob ix-secb">' +
-          rowCard({ cls: 'ix-pusch', ic: ICON.clock, k: '#3b82f6', title: 'Schedule' + (running ? ' <span class="ix-pill good">Running</span>' : ''), desc: 'Your host runs a small job every 5 minutes, so they arrive on time. Telegram uses the same one.',
-            act: '<button type="button" class="ix-btn" data-xo="sch" data-xc="Hide the Command" id="pu-sch">Show the Command</button>', body: schedBox(n), hide: true }) +
-          rowCard({ ic: ICON.lock, k: '#22c55e', title: 'Private', desc: 'Each one is encrypted for one device before it leaves your server. It travels through that browser’s own service (Apple, Google, Mozilla or Microsoft), which can’t read it. Logging out stops them on that device.' }) + '</div>';
+      return step(1, d1, !d1, 'Create Your Bot', d1 ? 'Token saved (' + esc(n.tokenHint || 'hidden') + '). Paste a new one to replace it.' :
+          'In Telegram, open <b>@BotFather</b>, send <code>/newbot</code> and answer its questions. It gives you a <b>token</b>, a long line of letters and numbers. Paste it here.',
+          '<div class="ix-fact ix-fbot"><div class="ix-fd ix-fdw"><label for="nt-tok">Bot Token</label><input type="password" id="nt-tok" autocomplete="off" spellcheck="false" placeholder="' + esc(n.tokenHint || '123456789:AAE…') + '"></div>' +
+            '<button type="button" class="ix-btn' + (d1 ? '' : ' pri') + '" id="nt-st">' + (d1 ? 'Replace Token' : 'Save Token') + '</button>' + (d1 ? '<button type="button" data-hold class="ix-btn" id="nt-rm">Remove</button>' : '') + '</div>' +
+            '<p class="ix-note">It stays on your server and is only used to talk to Telegram.</p>') +
+        step(2, d2, d1, 'Connect Your Chat', d2 ? 'Connected to <b>' + esc(n.chatName || n.chat) + '</b>. To use another chat, send <code>/start</code> from it and look again.' :
+          'Open your new bot in Telegram, send it <code>/start</code>, then press <b>Find My Chat</b>.',
+          '<div class="ix-row"><button type="button" class="ix-btn' + (d1 && !d2 ? ' pri' : '') + '" id="nt-find"' + (d1 ? '' : ' disabled') + '>Find My Chat</button></div>' +
+            (chats && chats.length > 1 ? '<div class="ix-row" style="margin-top:10px">' + chats.map(function (c) { return '<button type="button" class="ix-btn" data-chat="' + esc(c.id) + '" data-name="' + esc(c.name) + '">Use ' + esc(c.name || c.id) + '</button>'; }).join('') + '</div>' : ''));
+    }
+    /* only what is wrong gets a line of its own */
+    function wrongs(used, running, tg) {
+      var rows = [], hi = n.hookInfo || {}, line = function (t) { rows.push(checkRow('warn', '!', '', t)); };
+      if (used && !running) line(schedWarn(n));
+      if (u.devices.length && u.lastError) line('<b>Last problem on your devices:</b> ' + esc(u.lastError));
+      if (tg && n.lastError) line('<b>Last problem in Telegram:</b> ' + esc(n.lastError));
+      if (tg && n.bkEvery && n.bkError) line('<b>The last backup to Telegram failed:</b> ' + esc(n.bkError));
+      if (tg && n.hook && hi.error) line('<b>Instant replies have a problem:</b> ' + esc(hi.error) + (hi.errorAt ? ' (' + esc(ago(hi.errorAt)) + ')' : ''));
+      return rows.length ? '<div class="ix-checks">' + rows.join('') + '</div>' : '';
+    }
+    function draw(err) {
+      var h = here(), dev = u.devices.length > 0, off = (S.off || []).indexOf('telegram') >= 0, tg = !off && !!(n.hasToken && n.chat), running = schedRunning(n);
+      if (opened.setup === undefined && n.hasToken && !n.chat) opened.setup = true;   // half way: the next step is in view
+      var had = document.activeElement, keep = had && p.contains(had) ? (had.dataset.k ? '[data-k="' + had.dataset.k + '"]' : had.dataset.u ? '[data-u="' + had.dataset.u + '"]' : had.id ? '#' + had.id : '') : '';   // the page is drawn again after each save: the keyboard stays where it was
+      var head = function (id, t) { return '<div class="ix-sect" id="ix-nt-' + id + '">' + t + '</div>'; };
+      var sw = function (at, k, label, on, can) { return '<input type="checkbox" class="ix-sw" data-' + at + '="' + k + '" aria-label="' + label + '"' + (on && can ? ' checked' : '') + (can ? '' : ' disabled') + '>'; };
+      var kind = function (k, ic, c, title, desc) {
+        return '<div class="ix-ntr"><div class="ix-ntt"><i style="--c:' + c + '" aria-hidden="true">' + svg(ic) + '</i><b>' + title + '</b><small>' + desc + '</small></div><span>' + sw('u', k, title + ' on Your Devices', u[k], dev) + '</span>' +
+          (off ? '' : '<span class="tg">' + sw('k', k, title + ' in Telegram', n[k], tg) + '</span>') + '</div>';
+      };
+      var col = function (c, ic, t) { return '<span aria-hidden="true"><i style="--c:' + c + '">' + svg(ic) + '</i>' + t + '</span>'; };
+      p.innerHTML = '<div class="ix-ntf">' + head('where', 'Where They Go') + '<div class="ix-autob ix-secb">' +
+          rowCard({ cls: 'ix-ntme', ic: ICON.device, k: '#8b5cf6', title: h[0] + (dev ? pill(u.devices.length, 'good') : ''), desc: h[1], act: h[2] + (dev && !h[3] ? xbtn('dev', 'Devices', 'Close') : ''), body: (h[3] || '') + (dev ? deviceList() : ''), hide: !h[3] }) +
+          (off ? rowCard({ cls: 'ix-nttg', ic: ICON.send, k: SEC_TILE.telegram[0], title: 'Telegram' + pill('Off'), desc: 'Turned off in Features, so the bot sends and answers nothing.', act: btn('nt-feat', 'Open Features') }) :
+            rowCard({ cls: 'ix-nttg', ic: ICON.send, k: SEC_TILE.telegram[0], title: tg ? 'Telegram' + (n.on ? pill('On', 'good') : pill('Paused', 'warn')) : n.hasToken ? 'One More Step: Connect Your Chat' : 'Telegram',
+              desc: tg ? (n.on ? 'Sends to ' + esc(n.chatName || n.chat) + '. ' + (n.lastSent ? 'Last message ' + esc(ago(n.lastSent)) + '.' : 'Nothing sent yet.') : 'Paused: the bot still answers you, but sends nothing by itself.') : 'Your own bot. It can answer you and send backups too. It takes about two minutes.',
+              act: (tg ? btn('nt-test', 'Send a Test') + xbtn('setup', 'Setup', 'Close') + sw('k', 'on', 'Telegram Messages', n.on, true) : xbtn('setup', 'Set Up', 'Close', dev ? '' : ' pri')), body: setup(), hide: true })) + '</div>' +
+        (err ? '<p class="ix-err" role="alert">' + esc(err) + '</p>' : '') + wrongs(dev || (tg && n.on), running, tg) +
+        '<div class="ix-autob ix-ntm' + (off ? ' one' : '') + (tg && !n.on ? ' paused' : '') + '" id="ix-nt-what"><div class="ix-ntr ix-nth"><h3>What You Get</h3>' + col('#8b5cf6', ICON.device, 'Devices') + (off ? '' : col(SEC_TILE.telegram[0], ICON.send, 'Telegram')) + '</div>' +
+          '<div class="ix-ntg"><h4>Every Day</h4>' + hourSel('nt-hour', u.hour, 'When the daily notifications go out') + '<small>' + esc(String(n.tz).replace(/_/g, ' ')) + ' time</small></div>' +
+          kind('tasks', ICON.check, '#f43f5e', 'Daily Digest', 'What is overdue, due today and coming up.') +
+          kind('backup', ICON.archive, '#f97316', 'Backup Reminder', 'Only when a backup is due.') +
+          kind('secsum', ICON.shield, '#22c55e', 'Security Summary', 'Only after a day with wrong passwords.') +
+          '<div class="ix-ntg"><h4>Straight Away</h4></div>' +
+          kind('timed', ICON.clock, '#8b5cf6', 'Due Now', 'When the time of a task comes.') +
+          kind('login', ICON.key || ICON.lock, '#eab308', 'Login Alerts', 'Logins, password changes and restores.') + '</div>' +
+        (tg ? head('ask', 'Only in Telegram') + '<div class="ix-autob ix-secb">' +
+          rowCard({ ic: ICON.bolt, k: '#14b8a6', title: 'Instant Replies', desc: n.hook ? 'Your bot answers within a second, and Approve logs you in at once.' : 'Off. Your bot still answers, but within a few minutes.' + (S.https ? '' : ' Turning this on needs your site on https.'),
+            act: '<input type="checkbox" class="ix-sw" id="nt-hook" aria-label="Instant Replies"' + (n.hook ? ' checked' : '') + '>' }) +
+          rowCard({ ic: ICON.check, k: '#f43f5e', title: 'Digest Now', desc: 'Today’s tasks in your chat, without waiting for the hour.', act: btn('nt-today', 'Send It Now') }) +
+          rowCard({ ic: ICON.down, k: '#6366f1', title: 'Backup File', desc: n.bkEvery ? (BK_TXT[n.bkEvery] || 'On') + ', the whole site as one file' + (n.encReady ? ', locked.' : '. Not locked: set a passphrase in Security.') + (n.bkLast ? ' Last one ' + esc(ago(n.bkLast)) + '.' : '') : 'Off. It can send the whole site as one file.', act: btn('nt-bk', 'Change') }) +
+          rowCard({ cls: 'ix-ntask', ic: ICON.log, k: '#64748b', title: 'What You Can Ask', desc: '/today, /week, /add and ' + (CMDS[0][1].length + CMDS[1][1].length - 3) + ' more commands.', act: xbtn('ask', 'Show', 'Hide'), hide: true,
+            body: '<div class="ix-cmds">' + CMDS.map(function (g) {
+              return '<div><h4>' + g[0] + '</h4>' + g[1].map(function (c) {
+                return '<button type="button" class="ix-cmdc" data-cmd="' + esc(c[0]) + '" aria-label="Copy ' + esc(c[0]) + ': ' + esc(c[1]) + '"><span><code>' + esc(c[0]) + '</code><small>' + esc(c[1]) + '</small></span>' + svg(ICON.copy) + '</button>'; }).join('') + '</div>'; }).join('') + '</div>' +
+              '<div class="ix-cmdn"><p>Type <code>/</code> in your chat and Telegram lists these for you. Press one here to copy it. Only your own chat is answered.</p>' +
+              (n.hook ? '<details class="ix-how"><summary>Behind Cloudflare?</summary><p>If replies stop, add a WAF rule that skips <code>/web/hub/core/telegram.php</code>.</p></details>' : '') + '</div>' }) + '</div>' : '') +
+        head('how', 'How It Works') + '<div class="ix-autob ix-secb">' +
+          rowCard({ ic: ICON.clock, k: '#3b82f6', title: 'Schedule' + (running ? pill('Running', 'good') : n.cronLast ? pill('Stopped', 'warn') : pill('Not Set Up', 'warn')),
+            desc: (n.cronLast ? 'Last ran ' + esc(ago(n.cronLast)) + '. ' : '') + 'A small job on your host sends everything on time.', act: xbtn('sch', 'Show the Command', 'Hide the Command'),
+            body: schedBox(n) + (tg ? '<div class="ix-row">' + btn('nt-now', 'Check Now') + '<span class="ix-note">Sends what is due in Telegram right now.</span></div>' : ''), hide: true }) +
+          rowCard({ ic: ICON.lock, k: '#22c55e', title: 'Private', desc: 'On your devices, each one is encrypted: Apple, Google, Mozilla and Microsoft pass it on but can’t read it. Logging out stops them on that device. Telegram can read what your bot sends.' }) + '</div></div>';
       bindRows(p, opened);
       if (keep) { var kf = p.querySelector(keep); if (kf) kf.focus({ preventScroll: true }); }
-      if (jump) { jump = ''; p.querySelector('#pu-sch').scrollIntoView({ block: 'center' }); }
-      p.querySelectorAll('[data-go=sch]').forEach(function (x) { x.onclick = function () { var o = p.querySelector('#pu-sch'); if (o.getAttribute('aria-expanded') !== 'true') o.click(); o.scrollIntoView({ block: 'center', behavior: 'smooth' }); o.focus({ preventScroll: true }); }; });
-      var on = function (id, fn) { var b = p.querySelector(id); if (b) b.onclick = function () { fn(b); }; };
-      var call = function (action, body, b) {   // the answer is the page's new state; an error is said and leaves the page as it was
-        if (b) b.disabled = true;
-        return api(action, body).then(function (j) { if (b) b.disabled = false; if (j.devices) { var was = n.devices.length; n = j; draw(j); if (was !== j.devices.length) ovFresh(); } if (!j.ok) toast(j.error || 'Something went wrong.', true); return j; },
-          function () { if (b) b.disabled = false; toast('The site did not answer. Check your connection and try again.', true); return { ok: false }; });
-      };
-      on('#pu-health', function () { go('health/' + (n.can ? 'https' : 'server')); });
+      if (jump) { var jt = p.querySelector({ schedule: '#nt-x-sch', ask: '#ix-nt-ask', what: '#ix-nt-what' }[jump] || '#none'); if (jt) jt.scrollIntoView({ block: jump === 'schedule' ? 'center' : 'start' }); jump = ''; }
+      bind();
+    }
+    /* the answer is the new state of one of the two; an error is said, and the page shows what is saved */
+    function call(action, body, b, wait) {
+      if (b) b.disabled = true;
+      return api(action, body || {}, null, wait).then(function (j) {
+        if (b) b.disabled = false;
+        var was = u.devices.length + ' ' + n.on + n.chat;
+        if (j && j.devices) u = j; else if (j && j.cronCmd) { n = j; u.hour = j.hour; }
+        if (was !== u.devices.length + ' ' + n.on + n.chat) ovFresh();
+        if (!j || !j.ok) { var e = (j && j.error) || 'Something went wrong.'; draw(e); toast(e, true); return null; }
+        return j;
+      }, function () {   // no answer in time (a slow host, or the connection dropped): the action may still have worked
+        if (b) b.disabled = false;
+        draw(); toast('The site did not answer. Check your connection, and look whether it arrived before you try again.', true); return null;
+      });
+    }
+    function bind() {
+      var on = function (sel, fn) { var b = p.querySelector(sel); if (b) b.onclick = function () { fn(b); }; };
+      var say = function (j, t) { if (j) { draw(); toast(t); } return j; };
+      on('#pu-health', function () { go('health/' + (u.can ? 'https' : 'server')); });
+      on('#nt-feat', function () { go('features'); });
+      on('#nt-bk', function () { go('backup'); });
+      p.querySelectorAll('[data-go=sch]').forEach(function (x) { x.onclick = function () { var o = p.querySelector('#nt-x-sch'); if (o.getAttribute('aria-expanded') !== 'true') o.click(); o.scrollIntoView({ block: 'center', behavior: 'smooth' }); o.focus({ preventScroll: true }); }; });
+      // your devices
       on('#pu-on', function (b) {
         b.disabled = true;
         Promise.resolve(Notification.requestPermission()).then(function (r) {
-          if (r !== 'granted') { draw(n); if (r !== 'denied') toast('Nothing changed. Press Turn On again and choose Allow.'); return; }
-          return pushOn(n.key).then(function (j) { if (!j.ok) { draw(n); toast(j.error || 'Something went wrong.', true); return; } n = j; draw(j); ovFresh(); toast('This device gets notifications now.'); });
-        }).catch(function () { draw(n); toast('This browser could not set up notifications. In Brave, first turn on “Use Google services for push messaging” in its settings.', true); });
+          if (r !== 'granted') { draw(); if (r !== 'denied') toast('Nothing changed. Press Turn On again and choose Allow.'); return; }
+          return pushOn(u.key).then(function (j) { if (!j.ok) { draw(); toast(j.error || 'Something went wrong.', true); return; } u = j; draw(); ovFresh(); toast('This device gets notifications now.'); });
+        }).catch(function () { draw(); toast('This browser could not set up notifications. In Brave, first turn on “Use Google services for push messaging” in its settings.', true); });
       });
-      on('#pu-off', function (b) { b.disabled = true; pushOff().then(function (j) { if (j.ok) { n = j; ovFresh(); toast('Notifications are off on this device.'); } draw(n); }, function () { draw(n); toast('The site did not answer. Try again.', true); }); });
-      on('#pu-test', function (b) { call('push_test', { id: push.id() }, b).then(function (j) { if (j.ok) toast('Test sent. It shows in a few seconds.'); }); });
-      p.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { call('push_off', { id: b.dataset.rm }, b).then(function (j) { if (j.ok) toast('Device removed.'); }); }; });
-      p.querySelectorAll('[data-k]').forEach(function (c) { c.onchange = function () { var o = {}; o[c.dataset.k] = c.checked; call('push_save', o).then(function (j) { if (j.ok) toast('Saved.'); }); }; });
-      p.querySelector('#pu-hour').onchange = function (e) { call('push_save', { hour: +e.target.value }).then(function (j) { if (j.ok) toast('Daily notifications at ' + hourLabel(j.hour) + '.'); }); };
+      on('#pu-off', function (b) { b.disabled = true; pushOff().then(function (j) { if (j.ok) { u = j; ovFresh(); toast('Notifications are off on this device.'); } draw(); }, function () { draw(); toast('The site did not answer. Try again.', true); }); });
+      on('#pu-test', function (b) { call('push_test', { id: push.id() }, b).then(function (j) { say(j, 'Test sent. It shows in a few seconds.'); }); });
+      p.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { call('push_off', { id: b.dataset.rm }, b).then(function (j) { say(j, 'Device removed.'); }); }; });
+      // what you get
+      p.querySelectorAll('[data-u]').forEach(function (c) { c.onchange = function () { var o = {}; o[c.dataset.u] = c.checked; call('push_save', o).then(function (j) { say(j, 'Saved.'); }); }; });
+      p.querySelectorAll('[data-k]').forEach(function (c) { c.onchange = function () { var o = {}; o[c.dataset.k] = c.checked; call('notify_save', o).then(function (j) { say(j, c.dataset.k !== 'on' ? 'Saved.' : n.on ? 'Telegram messages are on.' : 'Telegram messages are paused.'); }); }; });
+      p.querySelector('#nt-hour').onchange = function (e) { call('notify_save', { hour: +e.target.value }).then(function (j) { say(j, 'Daily notifications at ' + hourLabel(u.hour) + '.'); }); };
+      // Telegram
+      var tok = p.querySelector('#nt-tok');
+      on('#nt-st', function (b) { if (!tok.value.trim()) { tok.focus(); return; } call('notify_save', { token: tok.value.trim() }, b).then(function (j) { chats = null; opened.setup = true; say(j, 'Token saved. Now send /start to your bot and press Find My Chat.'); }); });
+      on('#nt-rm', function (b) { call('notify_save', { clearToken: true }, b).then(function (j) { say(j, 'Bot removed. Telegram gets nothing now.'); }); });
+      on('#nt-find', function (b) {
+        call('notify_find', {}, b).then(function (j) {
+          if (!j) return;
+          chats = j.chats || []; var none = 'No messages found. Open your bot in Telegram, send /start, then try again.';
+          draw(chats.length ? '' : none); toast(!chats.length ? none : chats.length === 1 ? 'Found your chat. Send a Test shows that it works.' : 'Several chats wrote to the bot. Pick yours.', !chats.length);
+        });
+      });
+      p.querySelectorAll('[data-chat]').forEach(function (b) { b.onclick = function () {
+        call('notify_save', { chat: b.dataset.chat }, b).then(function (j) { if (j) call('notify_test', { chatName: b.dataset.name }).then(function (k) { chats = null; say(k, 'Chat saved and a test message sent.'); }); });
+      }; });
+      on('#nt-test', function (b) { call('notify_test', {}, b).then(function (j) { say(j, 'Test message sent. Check Telegram.'); }); });
+      on('#nt-now', function (b) { call('notify_run', {}, b).then(function (j) { say(j, (j && j.note) || 'Done.'); }); });
+      on('#nt-today', function (b) { b.textContent = 'Sending…'; call('notify_today', {}, b, { timeout: 30000 }).then(function (j) { b.textContent = 'Send It Now'; if (j) toast('Sent. Check Telegram.'); }); });
+      var hk = p.querySelector('#nt-hook');
+      if (hk) hk.onchange = function () { call('tg_hook', { on: hk.checked }, hk).then(function (j) { say(j, n.hook ? 'Instant replies are on. Send /help to your bot to try it.' : 'Instant replies are off; the site checks every few minutes.'); }); };
+      // press a command to copy it
+      p.querySelectorAll('[data-cmd]').forEach(function (b) { b.onclick = function () {
+        var t = b.dataset.cmd, sv = b.querySelector('path'), ok = function () { b.classList.add('ok'); sv.setAttribute('d', ICON.check); toast('Copied ' + t); clearTimeout(b.__t); b.__t = setTimeout(function () { b.classList.remove('ok'); sv.setAttribute('d', ICON.copy); }, 1600); };
+        copyText(t, function (done) { if (done) ok(); else toast('Could not copy. Select the command and press Ctrl+C.', true); });
+      }; });
     }
-    api('push').then(function (n) { if (!n || !n.ok) { p.innerHTML = '<p class="ix-err">' + esc((n && n.error) || 'Could not load.') + '</p>'; return; }
-      if (push.id() && n.mine !== push.id() && n.key && push.can() && Notification.permission === 'granted') return pushOn(n.key, true).then(function (j) { draw(j.ok ? j : n); }, function () { draw(n); });   // it was on here before the last login
-      draw(n);
-    });
+    Promise.all([api('notify'), api('push')]).then(function (r) {
+      var bad = r.filter(function (x) { return !x || !x.ok; })[0];
+      if (bad || !r[0] || !r[1]) { p.innerHTML = '<p class="ix-err">' + esc((bad && bad.error) || 'Could not load.') + '</p>'; return; }
+      n = r[0]; u = r[1];
+      if (push.id() && u.mine !== push.id() && u.key && push.can() && Notification.permission === 'granted') return pushOn(u.key, true).then(function (j) { if (j.ok) u = j; draw(); }, function () { draw(); });   // it was on here before the last login
+      draw();
+    }, function () { p.innerHTML = '<p class="ix-err">Could not load. Check your connection.</p>'; });
   }
   /* ---------- Overview: where things stand ---------- */
   /* (1.87.3) "16 h ago": a short time since, so the Backup label does not read like a length of time */
@@ -1546,8 +1509,8 @@
     var pr = OV.protect, tg = OV.telegram, bk = OV.backup, up = OV.update, now = Date.now() / 1000, run = tg.cronLast && now - tg.cronLast < 1800;
     pill('security', pr.on + ' of ' + pr.total, pr.on >= pr.total && !pr.next ? 'good' : 'warn');
     /* (1.87.3) Title Case everywhere; each label says one thing: when (Backup), what to do (Health, Telegram), how many (Features, Logs) */
-    pill('telegram', !tg.ready ? 'Set Up' : run ? 'Running' : 'Not Sending', !tg.ready ? '' : run ? 'good' : 'warn');
-    var pd = (OV.push || {}).devices || 0; pill('push', !pd ? 'Off' : run ? 'On' : 'Stopped', !pd ? '' : run ? 'good' : 'warn');
+    var bot = tg.ready && (S.off || []).indexOf('telegram') < 0, any = !!(OV.push || {}).devices || (bot && tg.on);   // is there a place they go to?
+    pill('notifications', !any ? (bot ? 'Paused' : 'Set Up') : run ? 'On' : 'Not Sending', !any ? '' : run ? 'good' : 'warn');
     var late = bk.every > 0 && (!bk.last || (now - bk.last) / 86400 >= bk.every);
     pill('backup', bk.last ? shortAgo(now - bk.last) : 'Never', late ? 'warn' : bk.last ? 'good' : '');
     pill('updates', up.staged ? 'Ready' : up.newer ? 'New Version' : 'Up to Date', up.staged || up.newer ? 'warn' : 'good');   // (1.89.1) files that do not match are counted by Health, which lists them
@@ -1805,22 +1768,21 @@
     links: [['Back Up Links', 'backup/overview'], ['Export Bookmarks', 'backup/export'], ['Import Bookmarks', 'backup/restore']],
     info: [['Back Up Info', 'backup/overview'], ['Lock Tabs', 'security/encryption']],
     cards: [['Back Up Cards', 'backup/overview'], ['Lock Cards', 'security/encryption']],
-    tasks: [['Phone Notifications', 'push'], ['Telegram Messages', 'telegram/messages'], ['Instant Replies', 'telegram/instant-replies']],
+    tasks: [['Notifications', 'notifications'], ['Instant Replies', 'notifications/ask']],
     files: [['Encryption', 'security/encryption'], ['Back Up Files', 'backup/overview']],
     tools: [] };
   FEATS.forEach(function (f) { f.rel = REL[f.id] || []; });
   /* (1.87.0) Telegram has a card too: it is the other part that can be turned off */
-  var TG = { id: 'telegram', name: 'Telegram', c: SEC_TILE.telegram[0], ic: ICON.send, go: 'telegram',
+  var TG = { id: 'telegram', name: 'Telegram', c: SEC_TILE.telegram[0], ic: ICON.send, go: 'notifications',
     lead: 'Reminders, login alerts and backups, sent to your phone by your own bot. Answer a reminder right from the message.',
     hl: [['Reminders with buttons', 'A task that is due arrives as a message with Done, Skip and Snooze.'],
       ['Login alerts and approval', 'Hear about every login, and approve a new one with a tap.'],
       ['Backups to Telegram', 'A copy of your site sent to the chat on a schedule.'],
       ['Instant Replies', 'Ask the bot for today\'s tasks, add one, mark one done or get a backup, without opening the site.']],
-    rel: [['Telegram Setup', 'telegram/setup'], ['Telegram Messages', 'telegram/messages'], ['Instant Replies', 'telegram/instant-replies']] };
-  /* (1.79.0) Turn Off What You Don't Use: a switch for each page that can go. Off is for real: the page and what it runs stop, and Telegram's settings hide. Your data stays. */
-  var OFFS = [['telegram', 'Telegram', 'The bot, reminders, Telegram backups and login approval stop. The Telegram settings hide.'], ['tasks', 'Tasks', 'The page and its reminders stop.'], ['cards', 'Cards', 'The page stops.'],
+    rel: [['Telegram Setup', 'notifications/setup'], ['What You Get', 'notifications/what'], ['Instant Replies', 'notifications/ask']] };
+  /* (1.79.0) Turn Off What You Don't Use: a switch for each page that can go. Off is for real: the page and what it runs stop, and Telegram leaves Settings > Notifications. Your data stays. */
+  var OFFS = [['telegram', 'Telegram', 'The bot, reminders, Telegram backups and login approval stop. Notifications on your devices stay.'], ['tasks', 'Tasks', 'The page and its reminders stop.'], ['cards', 'Cards', 'The page stops.'],
     ['files', 'Files', 'The page and its share links stop.'], ['tools', 'Tools', 'The page stops.']];
-  function applyOff() { var off = S.off || [], b = PAGE && PAGE.querySelector('[data-sec=telegram]'); if (b) b.hidden = off.indexOf('telegram') >= 0; }
   /* (1.86.17) one save at a time: two switches flipped quickly sent two saves that could land in either order, so the older list
      won and a page came back on. Each save now waits for the one before, sends the switches as they are when it goes out,
      and only the last reply redraws the page (an earlier one would flip back a switch that was changed after it). */
@@ -1836,7 +1798,7 @@
         }).then(function (j) {
           if (!j.ok) { c.checked = !c.checked; er.textContent = j.error || 'Could not save.'; return; }
           if (my !== offN) return;
-          S.off = j.state.off || []; remember(S); applyOff(); redraw();
+          S.off = j.state.off || []; remember(S); decorateNav(); redraw();
           if (p.isConnected) { var y = window.scrollY; pFeatures(p); window.scrollTo(0, y); var sw = p.querySelector('[data-off="' + c.dataset.off + '"]'); if (sw) sw.focus({ preventScroll: true }); }   // (1.87.0) the card says Off and drops Open
           toast((c.checked ? '' : 'Turned off: ') + (OFFS.filter(function (o) { return o[0] === c.dataset.off; })[0] || [0, ''])[1] + (c.checked ? ' is on again.' : '.'));
         }, function () { c.checked = !c.checked; er.textContent = "Can't reach the server. Nothing was changed."; });
@@ -2324,7 +2286,7 @@
           (want !== cur ? '<p class="ix-ssto">From <b>' + STEP2[cur] + '</b> to <b>' + STEP2[want] + '</b></p>' : '') + '<div id="ix-ssp"></div>' });
       var now = b.querySelector('[data-seg=ss] [data-v="' + cur + '"]'); if (now && want !== cur) now.classList.add('ix-now');
       bindSeg(b, function (k, v) { st.want = v === secondState() ? null : v; drawSecond(); });
-      var pn = b.querySelector('#ix-ssp'), go2 = function () { var g = pn.querySelector('#ix-apgo'); if (g) g.onclick = function (e) { e.preventDefault(); go('telegram'); }; };
+      var pn = b.querySelector('#ix-ssp'), go2 = function () { var g = pn.querySelector('#ix-apgo'); if (g) g.onclick = function (e) { e.preventDefault(); go('notifications/setup'); }; };
       var cancel = '<button type="button" class="ix-btn" id="ix-ssx">Cancel</button>';
       pn.onkeydown = function (e) { if (e.key !== 'Escape') return; var x = pn.querySelector('#ix-ssx'); if (!x) return; e.preventDefault(); e.stopPropagation(); st.want = null; drawSecond(); var w = body('ss') && body('ss').querySelector('[data-seg=ss] [aria-pressed=true]'); if (w) w.focus(); };   // (1.86.19) Escape cancels a Second Step change
       pn.onclick = function (e) { var t = e.target;   // Cancel and Done for the whole panel (the app's steps draw Cancel again)
@@ -2345,7 +2307,7 @@
       var needApp = (want === 'app' || want === 'both') && !S.twoStep, dropApp = (want === 'off' || want === 'tg') && S.twoStep;
       var needTg = (want === 'tg' || want === 'both') && !a.on, dropTg = (want === 'off' || want === 'app') && a.on;
       if (needTg && !a.telegram) {
-        pn.innerHTML = '<div class="ix-status"><span>!</span><span><b>The Telegram tap needs the Telegram bot.</b> <a href="#" id="ix-apgo">Set it up in Settings › Telegram</a>, then come back here.</span></div><div class="ix-row">' + cancel + '</div>';
+        pn.innerHTML = '<div class="ix-status"><span>!</span><span><b>The Telegram tap needs the Telegram bot.</b> <a href="#" id="ix-apgo">Set it up in Notifications</a>, then come back here.</span></div><div class="ix-row">' + cancel + '</div>';
         go2(); return;
       }
       if (needApp) {   // the app first; once it is on, the panel shows what is left (if anything)
@@ -3146,7 +3108,7 @@
           '<div class="ix-bksafe-a"><button type="button" class="ix-btn" id="ix-chbtn" aria-expanded="false" aria-controls="ix-choose">Choose Pages</button>' +
           '<button type="button" class="ix-btn pri" id="ix-exp">' + svg(ICON.down) + 'Back Up Now</button></div></div>' +
         '<div class="ix-autob" id="ix-choose" hidden><div class="ix-bkh"><b>What Goes In</b><span class="ix-mu" id="ix-bksum"></span></div>' +
-          [['pages', 'Pages', 'Links, Info, Cards, Tasks, Home and Tools presets.'], ['site', 'Site', 'Your settings, Telegram and what Phone Notifications sends.']].concat(parts.files ? [['files', 'Files', 'The files you keep on the Files page. Can be big, so it is off unless you want it.']] : []).map(function (g) {
+          [['pages', 'Pages', 'Links, Info, Cards, Tasks, Home and Tools presets.'], ['site', 'Site', 'Your settings, Telegram and what your notifications send.']].concat(parts.files ? [['files', 'Files', 'The files you keep on the Files page. Can be big, so it is off unless you want it.']] : []).map(function (g) {
             return '<label class="ix-tg"><span>' + g[1] + '<small>' + g[2] + '</small></span><input type="checkbox" data-grp="' + g[0] + '"></label>'; }).join('') +
           '<details class="ix-more ix-onebyone"><summary>Pick One by One</summary>' +
           '<div class="ix-bkh"><b>Pages and Parts</b><span class="ix-mu"><a href="#" id="ix-bkall">All</a> · <a href="#" id="ix-bknone">None</a></span></div>' +
@@ -3190,7 +3152,7 @@
       var choose = function (on) { chd.hidden = !on; chb.setAttribute('aria-expanded', String(on)); chb.textContent = on ? 'Done' : 'Choose Pages'; };
       chb.onclick = function () { choose(chd.hidden); };
       var tgb = p.querySelector('#ix-tgbk');
-      if (!tgOn) tgb.querySelector('#ix-tgsetup').onclick = function () { go('telegram/setup'); };
+      if (!tgOn) tgb.querySelector('#ix-tgsetup').onclick = function () { go('notifications/setup'); };
       else {
         tgb.querySelector('#ix-nbk').onchange = function () {
           var v = this.value;
@@ -3212,7 +3174,7 @@
       stepper(p.querySelector('#ix-rsst'), { kind: 'numbers', linear: true, danger: true, lastId: 'ix-rsgo', lastClass: 'ix-erase',
         lastHtml: '<span class="ix-et">Erase Everything</span><span class="ix-ei" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M24 20.188l-8.315-8.209 8.2-8.282-3.697-3.697-8.212 8.318-8.31-8.203-3.666 3.666 8.321 8.24-8.206 8.313 3.666 3.666 8.237-8.318 8.285 8.203z"/></svg></span>',
         steps: [
-          { title: 'What Gets Erased', html: '<p><b>This erases:</b> every page\'s data and earlier versions (Links, Info, Cards, Tasks, Start page), your pictures, icons and logo, the site settings and colors, Telegram, Phone Notifications, the encryption passphrase and Telegram login approval.</p>' +
+          { title: 'What Gets Erased', html: '<p><b>This erases:</b> every page\'s data and earlier versions (Links, Info, Cards, Tasks, Start page), your pictures, icons and logo, the site settings and colors, Telegram, notifications, the encryption passphrase and Telegram login approval.</p>' +
               '<p><b>This keeps:</b> your password and two-step login, so you can log in again. Encrypted tabs cannot be opened afterwards unless you restore a backup and set the same passphrase.</p>' },
           { title: 'Back Up First', html: '<p>Everything comes back by dropping a backup file on this page. <b>Download a full backup first</b>; it holds what is ticked under Choose Pages.</p>' +
               '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-rsbk">' + svg(ICON.down) + 'Download a Backup</button></div>' },
@@ -3455,7 +3417,7 @@
         https: function (k) { return fix(k, ICON.lock, 'Your Site Is Not on HTTPS', 'What you type and see can be read on the way.', '<button type="button" class="ix-btn pri" data-xo="https" data-xc="Close">Show Me How</button>',
           '<ol class="ix-hsteps"><li>In your hosting panel, find <b>SSL</b> or <b>Let\'s Encrypt</b> and turn it on for your site. It is free with most hosts. In cPanel it is called <b>SSL/TLS Status</b>.</li><li>Open your site with <b>https://</b> in front and log in there.</li><li>Come back here and press <b>Check Again</b>.</li></ol>' +
           '<div class="ix-row">' + hostBtn('turn on HTTPS (a free SSL certificate) for my site and send visitors from http to https') + '</div><p class="ix-note">Only at home, on your own network? Then this matters less, but passkeys and installing on a phone need HTTPS.</p>'); },
-        schedule: function (k) { return fix(k, ICON.clock, h.cron ? 'The Schedule Stopped ' + esc(titleAgo(now - h.cron)) : 'The Schedule Is Not Set Up', 'Reminders and automatic backups wait for it.', '<button type="button" class="ix-btn pri" data-go="' + esc(h.scheduleAt) + '">Show the Command</button>'); },
+        schedule: function (k) { return fix(k, ICON.clock, h.cron ? 'The Schedule Stopped ' + esc(titleAgo(now - h.cron)) : 'The Schedule Is Not Set Up', 'Reminders and automatic backups wait for it.', '<button type="button" class="ix-btn pri" data-go="notifications/schedule">Show the Command</button>'); },
         errors: function (k) {
           var at = Math.max.apply(null, h.logs.map(function (l) { return l.lines.length || l.public === true ? l.at : 0; }));
           return fix(k, ICON.warn, errLines ? plural(errLines, 'PHP Error Line') : 'An Error Log Is Public', (openLogs.length ? 'Anyone on the internet can open ' + plural(openLogs.length, 'log') + '. ' : '') + 'The newest is from ' + esc(ago(at)) + '.',
@@ -3487,8 +3449,8 @@
           body: hRow('Last Full Backup', bk.last ? esc(when(bk.last)) : 'Never', bk.every ? 'reminder every ' + plural(bk.every, 'day') : 'no reminder') + hRow('Telegram Backups', bk.telegram ? esc(when(bk.telegram)) : 'None Sent', bk.tgEvery ? 'every ' + plural(bk.tgEvery, 'day') : 'off') +
             (Object.keys(h.versions).filter(function (k) { return h.versions[k].count; }).map(function (k) { var v = h.versions[k]; return hRow('Earlier Versions: ' + (NAMES[k] || k), v.count, esc(size(v.bytes))); }).join('') || hRow('Earlier Versions', 'None', 'made as you edit')) +
             '<div class="ix-row" style="margin-top:12px"><button type="button" class="ix-btn" id="ix-vbk">Test a Restore</button><span class="ix-note" style="margin:0">Makes a backup, opens it again and checks it, without changing anything.</span></div><div id="ix-vres"></div>' }) +
-        (has('schedule') ? '' : factRow('schedule', { k: '#3b82f6', ic: ICON.clock, title: 'Schedule', desc: h.uses ? 'Last ran ' + esc(ago(h.cron)) + '. Sends reminders and backups.' : 'Nothing needs it. Phone Notifications, Telegram and Cloud Backup do.', val: h.uses ? 'Running' : 'Not Needed', cls: h.uses ? 'good' : '',
-          body: hRow('Last Run', h.cron ? esc(when(h.cron)) : 'Never') + hRow('Telegram Messages', h.bot.ready && h.bot.on ? 'On' : 'Off', h.reminders ? 'last looked ' + esc(ago(h.reminders)) : '') + '<div class="ix-row" style="margin-top:12px"><button type="button" class="ix-btn" data-go="telegram/setup">Open Telegram</button></div>' })) +
+        (has('schedule') ? '' : factRow('schedule', { k: '#3b82f6', ic: ICON.clock, title: 'Schedule', desc: h.uses ? 'Last ran ' + esc(ago(h.cron)) + '. Sends reminders and backups.' : 'Nothing needs it. Notifications and Cloud Backup do.', val: h.uses ? 'Running' : 'Not Needed', cls: h.uses ? 'good' : '',
+          body: hRow('Last Run', h.cron ? esc(when(h.cron)) : 'Never') + hRow('Telegram Messages', h.bot.ready && h.bot.on ? 'On' : 'Off', h.reminders ? 'last looked ' + esc(ago(h.reminders)) : '') + '<div class="ix-row" style="margin-top:12px"><button type="button" class="ix-btn" data-go="notifications">Open Notifications</button></div>' })) +
         factRow('speed', { k: '#22c55e', ic: ICON.pulse, title: 'Speed', desc: slow.length ? slow.map(function (x) { return esc(x.name); }).join(', ') + (slow.length === 1 ? ' is' : ' are') + ' slow to read.' : 'Your saved data reads quickly.', val: ms < 1 ? 'Under 1 ms' : Math.round(ms) + ' ms', cls: slow.length ? 'warn' : 'good',
           body: rows.map(function (x) { return hRow(esc(x.name), x.bytes ? x.ms + ' ms' : '—', x.bytes ? esc(size(x.bytes)) : 'no data yet'); }).join('') + hRow('This Check Took', h.speed.request_ms + ' ms', 'on the server') +
             hRow('PHP Code Cache (OPcache)', h.speed.opcache ? 'On' : 'Off', h.speed.opcache ? 'pages start faster' : 'ask your host to turn it on') + '<p class="ix-note">Slow page? Fast data here means the wait is your connection or host.</p>' }) +
@@ -3564,7 +3526,7 @@
     logoutall: ['Other Devices Logged Out', '', '✓', 1], twostep_on: ['Two-Step Login Turned On', '', '✓', 1], twostep_off: ['Two-Step Login Turned Off', 'warn', '!', 1],
     recovery: ['New Recovery Codes Made', '', '✓', 1], restore: ['Backup Restored', 'warn', '!', 1], passkey: ['Passkey', '', '✓', 1], session_revoke: ['Device Logged Out', '', '✓', 1], approval: ['Telegram Login Approval', '', '✓', 1],
     encryption: ['Encryption', '', '✓', 1], activity_cleared: ['Activity Cleared', 'warn', '!', 1], settings: ['Settings Saved', '', '✓'], logo: ['Logo', '', '✓'], backup: ['Backup', '', '✓'], version_restore: ['Earlier Version Restored', 'warn', '!'],
-    update: ['Site Updated', '', '✓'], features: ['Features', '', '✓'], cleanup: ['Cleanup', '', '✓'], update_back: ['Went Back to the Saved Version', 'warn', '!'], files_delete: ['Files Deleted', 'warn', '!'], files: ['Files', '', '✓'], reset: ['Site Erased', 'warn', '!'], telegram: ['Telegram', '', '✓'], push: ['Phone Notifications', '', '✓'] };
+    update: ['Site Updated', '', '✓'], features: ['Features', '', '✓'], cleanup: ['Cleanup', '', '✓'], update_back: ['Went Back to the Saved Version', 'warn', '!'], files_delete: ['Files Deleted', 'warn', '!'], files: ['Files', '', '✓'], reset: ['Site Erased', 'warn', '!'], telegram: ['Telegram', '', '✓'], push: ['Notifications', '', '✓'] };
   var LOGSEC = {}; Object.keys(LOGEV).forEach(function (k) { if (LOGEV[k][3]) LOGSEC[k] = 1; });
   var LOGKEY = { siteName: 'site name', nav: 'navigation', theme: 'theme', accent: 'accent color', accentPg: 'page accents', look: 'look', homeBar: 'bar on Home', glass: 'glass', glassFx: 'glass settings', ui: 'buttons, effects and sliders', barRound: 'bar corners', barHide: 'hide bar', font: 'font', fontCustom: 'font', colors: 'colors', pages: 'tabs', tz: 'time zone', sizes: 'text sizes' };
   /* one line of the activity list: what happened (with what it was about), then who, from where and when */

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phone Notifications (1.89.10), from the switch to the notification on the screen, in Chromium. A small local server stands in for the
+"""Notifications on your devices (1.89.10), from the switch to the notification on the screen, in Chromium. A small local server stands in for the
 browser's push service (port 8126, allowed by tests/lib/prepend.php) and a stand-in for the browser's own subscribe() points at it. What the
 site sends there is decrypted like a browser does and handed to the site's real service worker, which shows a real notification.
     python3 tests/browser/push_test.py build/site-update-X.Y.Z.zip   (port 8993)"""
@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 if len(sys.argv) < 2: sys.exit(__doc__)
 ZIP = sys.argv[1]; check = Checks()
 if browser_name() != 'chromium':
-    print('skipped: Phone Notifications are tested in Chromium'); sys.exit(0)
+    print('skipped: notifications are tested in Chromium'); sys.exit(0)
 
 got = []; answer = [201]
 
@@ -47,7 +47,7 @@ SUB = """(() => { if (!window.PushManager) return; const P = PushManager.prototy
   const make = (key) => ({ options: { applicationServerKey: key }, toJSON: () => ({ endpoint: 'http://127.0.0.1:8126/dev/' + localStorage.testSub, keys: K }), unsubscribe: () => { localStorage.removeItem('testSub'); return Promise.resolve(true); } });
   P.getSubscription = () => Promise.resolve(localStorage.testSub ? make(Uint8Array.from(JSON.parse(localStorage.testKey)).buffer) : null);
   P.subscribe = (o) => { localStorage.testSub = 'n' + Date.now(); localStorage.testKey = JSON.stringify([...o.applicationServerKey]); return Promise.resolve(make(o.applicationServerKey.buffer)); }; })();""" % json.dumps({'p256dh': KEYS['p256dh'], 'auth': KEYS['auth']})
-TITLE = "document.querySelector('.ix-tgcon .ix-rc-t b').firstChild.textContent.trim()"
+TITLE = "document.querySelector('.ix-ntme .ix-rc-t b').firstChild.textContent.trim()"
 SHOWN = "async () => { const r = (await navigator.serviceWorker.getRegistrations()).find(x => x.scope.endsWith('/web/hub/')); return (await r.getNotifications()).map(n => ({ t: n.title, b: n.body, g: n.tag, u: n.data.u, a: n.actions.map(x => x.title) })); }"
 PRESS = """async ([tag, action]) => { const n = (await self.registration.getNotifications()).find(x => x.tag === tag); const e = new NotificationEvent('notificationclick', { notification: n, action }); let p = Promise.resolve();
   e.waitUntil = (x) => { p = x; }; self.dispatchEvent(e); await p.catch(() => {}); return (await self.registration.getNotifications()).length; }"""
@@ -63,36 +63,36 @@ try:
         cdp = ctx.new_cdp_session(pg); reg = []
         cdp.on('ServiceWorker.workerRegistrationUpdated', lambda e: reg.extend(x['registrationId'] for x in e['registrations'] if x['scopeURL'].endswith('/web/hub/'))); cdp.send('ServiceWorker.enable')
 
-        def page(part='push'): pg.goto('about:blank'); pg.goto(s.base + '/web/settings/#' + part); wait_js(pg, "!!document.querySelector('.ix-tgcon')", 20000)
+        def page(part='notifications'): pg.goto('about:blank'); pg.goto(s.base + '/web/settings/#' + part); wait_js(pg, "!!document.querySelector('.ix-ntme')", 20000)
         def arrive():   # what the site sent, on to the browser, as its push service would
             path, _, body = got.pop(0); m = opened(body); cdp.send('ServiceWorker.deliverPushMessage', {'origin': s.base, 'registrationId': reg[-1], 'data': m}); return path, json.loads(m)
 
         page()
-        off = [pg.evaluate(TITLE), pg.evaluate("[...document.querySelectorAll('.ix-tgmsg [data-k]')].every(c => c.disabled && !c.checked)"), devices(), len(got)]
+        off = [pg.evaluate(TITLE), pg.evaluate("[...document.querySelectorAll('.ix-ntm [data-u]')].every(c => c.disabled && !c.checked)"), devices(), len(got)]
         check('PN1 before it is turned on: one Turn On button, nothing can be switched, nothing is sent', off == ['Get Notifications on This Device', True, [], 0], off)
 
         pg.click('#pu-on'); wait_js(pg, "!!document.querySelector('#pu-test')", 15000)
-        on = [pg.evaluate(TITLE), len(devices()), pg.evaluate("[...document.querySelectorAll('.ix-tgmsg [data-k]')].map(c => c.checked)")]
-        check('PN2 Turn On adds this device; everything but the Security Summary is on', on == ['This Device Gets Notifications', 1, [True, True, False, True, True]], on)
-        check('PN3 the label in the menu follows at once', until(lambda: pg.evaluate("document.querySelector('.ix-snav [data-pill=push]').textContent") == 'Stopped', 8000), pg.evaluate("document.querySelector('.ix-snav [data-pill=push]').textContent"))
+        on = [pg.evaluate(TITLE), len(devices()), pg.evaluate("[...document.querySelectorAll('.ix-ntm [data-u]')].map(c => c.checked)")]
+        check('PN2 Turn On adds this device; everything but the Security Summary is on', on == ['Your Devices', 1, [True, True, False, True, True]], on)
+        check('PN3 the label in the menu follows at once', until(lambda: pg.evaluate("document.querySelector('.ix-snav [data-pill=notifications]').textContent") == 'Not Sending', 8000), pg.evaluate("document.querySelector('.ix-snav [data-pill=notifications]').textContent"))
 
         pg.click('#pu-test'); until(lambda: got, 10000)
         path, m = arrive(); n = until(lambda: pg.evaluate(SHOWN), 8000)
-        check('PN4 Send a Test arrives encrypted, and this site\'s own worker shows it', m['t'] == 'Notifications Work' and n and n[0]['t'] == 'Notifications Work' and n[0]['u'].endswith('/web/settings/#push'), (m, n))
+        check('PN4 Send a Test arrives encrypted, and this site\'s own worker shows it', m['t'] == 'Notifications Work' and n and n[0]['t'] == 'Notifications Work' and n[0]['u'].endswith('/web/settings/#notifications'), (m, n))
 
         # a task whose time has come, sent by the schedule
         s.php("require_once HUB_WEB . '/tasks/lib.php'; tasks_modify(function (&$d) { $d['tasks'][] = ['id' => 'aaaaaa01', 'name' => 'Pay <b>hosting</b> & more', 'due' => date('Y-m-d'), 'time' => '00:00', 'status' => 'active']; $d['tasks'][] = ['id' => 'bbbbbb02', 'name' => 'Call Mum', 'due' => date('Y-m-d'), 'time' => '00:00', 'status' => 'active']; return true; });")
-        s.post('push_save', {'hour': 0, 'backup': False}); out = cron(); sent = len(got)
+        s.post('push_save', {'backup': False}); s.post('notify_save', {'hour': 0}); out = cron(); sent = len(got)
         while got: arrive()
         n = {x['g']: x for x in until(lambda: len(pg.evaluate(SHOWN)) == 4 and pg.evaluate(SHOWN), 8000) or pg.evaluate(SHOWN)}
         one = n.get('task-aaaaaa01', {})
-        check('PN5 the schedule sends the digest and each task that is due now; a task has Done and Tomorrow, and its name is plain text', sent == 3 and 'Phone Notifications: Sent 3.' in out and one.get('t') == 'Pay <b>hosting</b> & more' and one.get('a') == ['Done', 'Tomorrow'] and n['digest']['a'] == [], (out, n))
+        check('PN5 the schedule sends the digest and each task that is due now; a task has Done and Tomorrow, and its name is plain text', sent == 3 and 'Devices: Sent 3.' in out and one.get('t') == 'Pay <b>hosting</b> & more' and one.get('a') == ['Done', 'Tomorrow'] and n['digest']['a'] == [], (out, n))
         cron(); check('PN6 nothing is sent twice', not got, len(got))
 
         sw = next(w for w in ctx.service_workers if 'share-sw.js' in w.url)
         left = sw.evaluate(PRESS, ['task-aaaaaa01', 'done'])
         task = json.loads(s.php("require_once HUB_WEB . '/tasks/lib.php'; echo json_encode(array_column(hub_jread(tasks_file())['tasks'] ?? [], 'status', 'id'));") or '{}')
-        check('PN7 Done on the notification marks the task, without opening the site', left == 3 and task.get('aaaaaa01') not in (None, 'active') and task.get('bbbbbb02') == 'active' and pg.url.endswith('#push'), (left, task, pg.url))
+        check('PN7 Done on the notification marks the task, without opening the site', left == 3 and task.get('aaaaaa01') not in (None, 'active') and task.get('bbbbbb02') == 'active' and pg.url.endswith('#notifications'), (left, task, pg.url))
         sw.evaluate(PRESS, ['task-bbbbbb02', 'tomorrow']); snz = s.php("require_once HUB_CORE . '/lib/notify.php'; echo date('Y-m-d', nt_load()['snooze']['bbbbbb02']['until'] ?? 0) === date('Y-m-d', strtotime('tomorrow')) ? 'yes' : 'no';")
         check('PN8 Tomorrow holds its reminders until tomorrow (the same snooze as Telegram\'s)', snz == 'yes', snz)
         sw.evaluate(PRESS, ['digest', ''])
@@ -106,13 +106,14 @@ try:
         check('PN10 without a login every part of it answers 401', st == [401] * 5 and view == 401, (st, view))
 
         # settings, other devices, and a device that is gone
-        page(); pg.click('[data-k=secsum]'); until(lambda: s.get('push')['secsum'], 8000); pg.select_option('#pu-hour', '7'); ok = until(lambda: s.get('push')['hour'] == 7, 8000)
-        check('PN11 a switch and the hour save straight away, and the keyboard stays on the control', ok and s.get('push')['secsum'] is True and pg.evaluate("document.activeElement.dataset.k") == 'secsum', (s.get('push')['secsum'], s.get('push')['hour'], pg.evaluate("document.activeElement.outerHTML.slice(0, 80)")))
+        page(); pg.click('[data-u=secsum]'); until(lambda: s.get('push')['secsum'], 8000); pg.select_option('#nt-hour', '7'); ok = until(lambda: s.get('push')['hour'] == 7, 8000)
+        check('PN11 a switch and the hour save straight away (one hour for the devices and Telegram), and the keyboard stays on the control',
+              ok and s.get('notify')['hour'] == 7 and s.get('push')['secsum'] is True and until(lambda: pg.evaluate("document.activeElement.dataset.u") == 'secsum', 5000), (s.get('push')['secsum'], s.get('push')['hour'], pg.evaluate("document.activeElement.outerHTML.slice(0, 80)")))
         s.php("define('HUB_TEST_PUBLIC', ['127.0.0.1:8126']); require_once HUB_CORE . '/lib/push.php'; pu_add(['endpoint' => 'http://127.0.0.1:8126/other', 'keys' => %s], 'Mozilla/5.0 (Linux; Android 15) Chrome/140.0 Mobile Safari/537.36', 'other-login-0000');" % ("json_decode('%s', true)" % json.dumps({'p256dh': KEYS['p256dh'], 'auth': KEYS['auth']})))
-        page(); two = pg.evaluate("[...document.querySelectorAll('[data-rm]')].map(x => x.getAttribute('aria-label'))"); r = pg.locator('[data-rm]').bounding_box()
+        page(); pg.click('#nt-x-dev'); two = pg.evaluate("[...document.querySelectorAll('[data-rm]')].map(x => x.getAttribute('aria-label'))"); r = pg.locator('[data-rm]').bounding_box()
         pg.click('[data-rm]'); still = len(devices()) == 2
         pg.mouse.move(r['x'] + 20, r['y'] + 15); pg.mouse.down(); gone = until(lambda: len(devices()) == 1, 6000); pg.mouse.up()
-        check('PN12 another device is listed by name; Remove needs holding, and takes only that one', two == ['Remove Chrome on Android'] and still and gone and pg.evaluate(TITLE) == 'This Device Gets Notifications', (two, still, gone))
+        check('PN12 another device is listed by name; Remove needs holding, and takes only that one', two == ['Remove Chrome on Android'] and still and gone and pg.evaluate(TITLE) == 'Your Devices', (two, still, gone))
         answer[0] = 503; pg.click('#pu-test'); said = until(lambda: pg.evaluate("[...document.querySelectorAll('.ix-toast,#ix-toast')].map(t => t.textContent).join(' ')").find('503') >= 0, 8000)
         check('PN13 a push service that refuses is said in words, and the device stays', said and len(devices()) == 1, devices())
         answer[0] = 410; pg.click('#pu-test'); back = until(lambda: pg.evaluate(TITLE) == 'Get Notifications on This Device', 8000); answer[0] = 201
@@ -127,7 +128,7 @@ try:
         # a login that ran out, then a new one: the device moves to the new login, so logging that one out stops it
         ctx.clear_cookies(); keep = len(devices()); browser_login(pg, s.base); moved = until(lambda: pg.evaluate("fetch('/web/hub/core/api.php?action=push').then(r => r.json()).then(j => j.devices.length === 1 && j.mine === j.devices[0].id)"), 12000)
         check('PN20 a login that ran out keeps its notifications, and the next login takes them over', keep == 1 and moved, (keep, devices()))
-        page(); pg.click('#pu-off'); check('PN16 Turn Off removes this device and it stays off', until(lambda: devices() == [], 8000) and until(lambda: pg.evaluate(TITLE) == 'Get Notifications on This Device', 8000), devices())
+        page(); pg.click('#nt-x-dev'); pg.click('#pu-off'); check('PN16 Turn Off removes this device and it stays off', until(lambda: devices() == [], 8000) and until(lambda: pg.evaluate(TITLE) == 'Get Notifications on This Device', 8000), devices())
         pg.evaluate("sessionStorage.clear()"); pg.goto(s.base + '/web/links/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin && HUB.isAdmin())", 15000)
         check('PN17 ...also after the next page: this browser no longer remembers it was on', not pg.evaluate("localStorage.getItem('hub-push')") and devices() == [], devices())
 

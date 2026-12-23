@@ -2564,7 +2564,7 @@
       drawBar(); applyFavicon(); ebarKey = ''; drawEditBar(); editBarPick(); offPage();
     }).catch(function () {});
   }
-  /* (1.61.0) Share from your phone: one small service worker (web/hub/share-sw.js, which also shows Phone Notifications) takes what the phone's Share button sends to this
+  /* (1.61.0) Share from your phone: one small service worker (web/hub/share-sw.js, which also shows this device's notifications) takes what the phone's Share button sends to this
      site (when it is added to the home screen). It is set up for you only, once you are logged in, and only on a secure address. */
   function shareWorker() {
     if (!S.admin || !('serviceWorker' in navigator) || !window.isSecureContext) return;
@@ -2859,7 +2859,7 @@
       caches.delete('hub-pages').then(function () { location.reload(); }, function () {});
     }
   };
-  /* ---------- (1.89.10) Phone Notifications: what every page needs. The rest is in admin/45-phone-notifications.js. hub-push holds the id
+  /* ---------- (1.89.10) Notifications on this device: what every page needs. The rest is in admin/40-notifications.js. hub-push holds the id
      the server gave this device. Logging out stops them on the server; after the next login this adds the device again by itself. */
   var PUSH_KEY = 'hub-push';
   var push = {

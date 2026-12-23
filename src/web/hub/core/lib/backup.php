@@ -105,11 +105,11 @@ function bk_export(array $pick, bool $secrets = false): array {
         }
         $parts['home'] = ['site' => $h, 'icons' => (object)$icons, 'pad' => (string)(hub_jread(bk_home_pad_file())['text'] ?? '')];
     }
-    if (!empty($pick['telegram'])) {   // Settings > Telegram: everything you chose there
+    if (!empty($pick['telegram'])) {   // Settings > Notifications: everything you chose there
         require_once __DIR__ . '/notify.php'; $n = nt_load(); $t = [];
         foreach (NT_USER_KEYS as $k) if ($k !== 'hookKey') $t[$k] = $n[$k];
         if (!$secrets) { $t['tokenLeftOut'] = $t['token'] !== ''; $t['token'] = ''; }
-        require_once __DIR__ . '/push.php'; $u = pu_load(); $t['push'] = array_intersect_key($u, array_flip(array_merge(PU_FLAGS, ['hour'])));   // Phone Notifications: what is sent; each device is added again on the device
+        require_once __DIR__ . '/push.php'; $u = pu_load(); $t['push'] = array_intersect_key($u, array_flip(PU_FLAGS));   // what your devices get; each device is added again on the device
         $parts['telegram'] = $t;
     }
     if (!empty($pick['tools'])) { require_once __DIR__ . '/presets.php'; $parts['tools'] = pr_view(pr_load()); }
@@ -332,11 +332,11 @@ function bk_import(array $parts, array $pick, string $mode = 'replace'): array {
         if (isset($t['chatName'])) $k['chatName'] = mb_substr((string)$t['chatName'], 0, 80);
         if (isset($t['url']) && ($t['url'] === '' || preg_match('#^https?://[^\s<>"]+/$#', (string)$t['url']))) $k['url'] = (string)$t['url'];
         if (!empty($t['token']) && nt_token_ok((string)$t['token'])) $k['token'] = (string)$t['token'];   // only in encrypted backups; otherwise the token on this site stays
-        $k['hook'] = false;   // instant replies: turn them on again in Settings > Telegram (that registers this site with Telegram)
+        $k['hook'] = false;   // instant replies: turn them on again in Settings > Notifications (that registers this site with Telegram)
         nt_save_keys($k, array_keys($k));
         if (is_array($t['push'] ?? null)) {
             require_once __DIR__ . '/push.php'; $u = $t['push'];
-            pu_update(function (&$x) use ($u) { foreach (PU_FLAGS as $f) if (isset($u[$f])) $x[$f] = (bool)$u[$f]; if (isset($u['hour'])) $x['hour'] = max(0, min(23, (int)$u['hour'])); });
+            pu_update(function (&$x) use ($u) { foreach (PU_FLAGS as $f) if (isset($u[$f])) $x[$f] = (bool)$u[$f]; if (isset($u['hour'])) $x['hour'] = max(0, min(23, (int)$u['hour'])); });   // a backup of 1.89.12 or older: pu_hour() moves it
         }
         $done[] = 'Telegram';
     }
@@ -377,7 +377,7 @@ function bk_reset_all(): array {
     foreach (['notify.json', 'push.json', 'cloud.json', 'watch.json', 'update-check.json', 'check-reach.json', 'passphrase.json', 'backup-key.json', 'site-vault.json', 'passkeys.json', 'passkey-challenges.json'] as $f) { @unlink(hub_jpath("$core/$f")); @unlink("$core/$f"); }
     @unlink("$core/login-approval.php");   // Telegram is gone, so approving logins there is turned off too (or nobody could log in)
     @unlink("$core/settings.php"); unset($GLOBALS['__hub_settings']);
-    array_push($done, 'Site settings', 'Telegram', 'Phone Notifications', 'Cloud Backup', 'Encryption passphrase', 'Passkeys', 'Telegram login approval');
+    array_push($done, 'Site settings', 'Telegram', 'Notifications', 'Cloud Backup', 'Encryption passphrase', 'Passkeys', 'Telegram login approval');
     return $done;
 }
 

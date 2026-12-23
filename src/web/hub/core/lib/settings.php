@@ -316,7 +316,7 @@ if (!defined('HUB_TEST')) { try { date_default_timezone_set(hub_tz()); } catch (
 
 /* ======================= security alerts ======================= */
 /**
- * Queues an alert for Telegram and Phone Notifications (each has its own Login Alerts switch): login, locked, password, logoutall, twostep_on,
+ * Queues an alert for your devices and Telegram (each has its own Login Alerts switch): login, locked, password, logoutall, twostep_on,
  * twostep_off, recovery, restore. Who and where are noted now; the message is sent after the page has its answer.
  */
 /** One line in the login history (Settings > Security > Devices). Never stops what it is called from. */

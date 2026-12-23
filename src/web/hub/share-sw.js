@@ -3,7 +3,7 @@
 // browser's own storage (Cache "hub-share", on this device only, for a day at most), and opens the Files page, which asks what to do:
 // Save to Files (locked in the browser like any upload), Open in Tools, or Discard. Nothing is sent to the server by this step.
 //
-// It also shows Phone Notifications (1.89.10, Settings > Phone Notifications): see the end of this file.
+// It also shows this device's notifications (1.89.10, Settings > Notifications): see the end of this file.
 const CACHE = 'hub-share';
 const KEEP_MS = 24 * 3600 * 1000;      // a share nobody picked up is dropped after a day
 const MAX_BYTES = 300 * 1024 * 1024;   // one share, all files together
@@ -51,7 +51,7 @@ async function take(req) {
   }
 }
 
-/* ---------- Phone Notifications ----------
+/* ---------- Notifications on this device ----------
    The site sends each one encrypted for this device (lib/push.php). t title, b text, u the page it opens (inside this site), g tag: a newer
    one with the same tag replaces the old; k {id, due} a task, which gets Done and Tomorrow where the browser shows buttons. */
 const site = (u) => { const x = new URL(String(u || ''), root); return x.href.startsWith(root.href) ? x.href : root.href; };   // never a page of another site

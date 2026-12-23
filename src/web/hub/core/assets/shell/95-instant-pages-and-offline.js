@@ -67,7 +67,7 @@
       caches.delete('hub-pages').then(function () { location.reload(); }, function () {});
     }
   };
-  /* ---------- (1.89.10) Phone Notifications: what every page needs. The rest is in admin/45-phone-notifications.js. hub-push holds the id
+  /* ---------- (1.89.10) Notifications on this device: what every page needs. The rest is in admin/40-notifications.js. hub-push holds the id
      the server gave this device. Logging out stops them on the server; after the next login this adds the device again by itself. */
   var PUSH_KEY = 'hub-push';
   var push = {
