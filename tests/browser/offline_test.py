@@ -158,8 +158,8 @@ try:
         def takes_over(q):   # Chromium under a test may hold the new worker back while a page is open (Safari's engine swaps in half a second): leaving the page lets it in
             wait_js(fp, "navigator.serviceWorker.getRegistrations().then(r => r.some(x => [x.active, x.waiting, x.installing].some(w => w && w.scriptURL.endsWith('?%s'))))" % q, 15000)
             for _ in range(20):
-                if fp.evaluate(WORKERS) == [q]: return True
-                fp.goto('about:blank'); fp.wait_for_timeout(300); fp.goto(s.base + '/web/settings/#features'); wait_js(fp, "!!document.getElementById('ix-offsw')", 20000)
+                if until(lambda: fp.evaluate(WORKERS) == [q], 1000): return True
+                fp.goto('about:blank'); fp.goto(s.base + '/web/settings/#features'); wait_js(fp, "!!document.getElementById('ix-offsw')", 20000)
             return False
         on = takes_over('action=sw&fast=1&keep=1')
         fp.goto(s.base + '/web/tasks/'); wait_js(fp, "caches.open('hub-offline').then(c => c.match(location.origin + '/web/tasks/api.php')).then(r => !!r)", 20000)
