@@ -148,6 +148,24 @@ try:
             pg.set_viewport_size({'width': w, 'height': 700}); goto(pg, s.base, 'links', links_ready)
             gap = pg.evaluate("(() => { const a = [...document.querySelectorAll('#ix-bar .ix-links a')].pop().getBoundingClientRect(), r = [...document.querySelectorAll('#ix-bar button, #ix-bar input, #ix-bar .ix-search')].filter(e => !e.closest('.ix-links') && e.getClientRects().length).map(e => e.getBoundingClientRect()).filter(x => x.width && x.left > a.left); return r.length ? Math.round(Math.min(...r.map(x => x.left)) - a.right) : 99; })()")
             check('W top bar fits at %d px' % w, gap >= 0, gap)
+        # (1.89.11) an iPhone as an app: the clock takes 62 px at the top and the home line 34 at the bottom. No window may go under them.
+        pg.set_viewport_size({'width': 440, 'height': 956})
+        if BROWSER == 'chromium':
+            cdp = pg.context.new_cdp_session(pg); cdp.send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': 62, 'topMax': 62, 'bottom': 34, 'bottomMax': 34}})
+        for page in ('tasks', 'links', 'info', 'cards', 'files', 'home'):
+            pg.goto(s.base + ('/' if page == 'home' else '/web/%s/' % page)); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && !!document.querySelector('dialog')", 20000)
+            under = pg.evaluate("""() => { const st = document.createElement('style'); st.textContent = '*{animation:none!important;transition:none!important}'; document.head.append(st);
+              const bad = []; for (const d of document.querySelectorAll('dialog')) { document.querySelectorAll('dialog[open]').forEach(x => x.close()); d.showModal(); const r = d.getBoundingClientRect();
+                if (r.top < 61.5 || (r.bottom > innerHeight - 33.5 && !d.classList.contains('sheet'))) bad.push(d.id + ' ' + Math.round(r.top) + ' ' + Math.round(innerHeight - r.bottom)); d.close(); } return bad; }""")
+            if BROWSER == 'chromium': check('W on an iPhone no window of %s goes under the clock or the home line' % page, not under, under)
+            dates = pg.evaluate("[...document.querySelectorAll('input[type=date],input[type=time]')].filter(e => getComputedStyle(e).appearance !== 'none' || getComputedStyle(e).boxSizing !== 'border-box').map(e => e.id)")
+            check('W date and time boxes on %s keep the size of the other boxes on an iPhone' % page, not dates, dates)
+        goto(pg, s.base, 'tasks', "true"); pg.evaluate("document.getElementById('dlg').showModal()")
+        gaps = pg.evaluate("(() => { const f = [...document.querySelectorAll('#dlg .fl')].filter(e => e.offsetParent), g = f[0].closest('.ix-grp'); return [...document.querySelectorAll('#dlg .ix-grp')].map(b => { const l = [...b.querySelectorAll('.fl')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()); return l.slice(1).map((r, i) => Math.round(r.top - l[i].bottom)); }).flat(); })()")
+        check('W Add Task on a phone: the same space between all fields', len(gaps) >= 6 and max(gaps) - min(gaps) <= 1, gaps)
+        pg.evaluate("document.getElementById('dlg').close()"); menu(pg, 'Tasks Settings'); pg.wait_for_selector('#sdlg[open]')
+        row = pg.evaluate("['s-cur', 's-soon', 's-sort'].map(i => { const e = document.getElementById(i), t = e.closest('.ix-rcw').querySelector('.ix-rc-t').getBoundingClientRect(), r = e.getBoundingClientRect(); return [r.top >= t.bottom, t.width > 250, r.width > 300]; }).flat()")
+        check('W Tasks Settings on a phone: a list sits under its words at full width', all(row), row)
         check('W no page error', not errs, errs)
         b.close()
 finally:

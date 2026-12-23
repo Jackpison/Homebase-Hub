@@ -291,11 +291,11 @@ html.ix-swiping,html.ix-swiping body{overflow-x:hidden}
   ::view-transition-old(root){animation:ix-fade-out .12s ease both!important}::view-transition-new(root){animation:ix-fade-in .15s ease both!important}
   #ix-pop,.ix-panel,#ix-drawer nav{animation:none}}
 /* ---------- dialogs ---------- */
-#ix-dlg{position:fixed;inset:0;z-index:2147483002;display:none;place-items:center;background:rgba(0,0,0,.65);padding:16px;font:15px/1.45 var(--ix-font);color:var(--ix-tx);-webkit-font-smoothing:antialiased}
+#ix-dlg{position:fixed;inset:0;z-index:2147483002;display:none;place-items:center;background:rgba(0,0,0,.65);padding:max(16px,var(--ix-win-top)) 16px max(16px,var(--ix-win-bot));font:15px/1.45 var(--ix-font);color:var(--ix-tx);-webkit-font-smoothing:antialiased}
 #ix-dlg.open{display:grid}
 #ix-dlg *{box-sizing:border-box}
-#ix-dlg .ix-box{width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--ix-s1);border:1px solid var(--ix-line2);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.7);padding:26px}
-#ix-dlg .ix-box.wide{width:min(940px,100%);padding:0;display:flex;flex-direction:column;height:min(680px,calc(100dvh - 32px))}
+#ix-dlg .ix-box{width:min(440px,100%);max-height:calc(var(--ix-win-h) - 8px);overflow:auto;background:var(--ix-s1);border:1px solid var(--ix-line2);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.7);padding:26px}
+#ix-dlg .ix-box.wide{width:min(940px,100%);padding:0;display:flex;flex-direction:column;height:min(680px,calc(var(--ix-win-h) - 8px))}
 #ix-dlg h2{margin:0 0 6px;font-size:21px}
 #ix-dlg h3{margin:20px 0 8px;font-size:14px;color:var(--ix-accent-tx)}
 #ix-dlg h3:first-child{margin-top:0}
@@ -315,7 +315,7 @@ html.ix-swiping,html.ix-swiping body{overflow-x:hidden}
 #ix-dlg .ix-ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #ix-dlg code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;background:var(--ix-bg);border:1px solid var(--ix-line);border-radius:6px;padding:2px 6px;color:var(--ix-tx);word-break:break-all}
 #ix-dlg .ix-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-@media (max-width:700px){#ix-dlg{padding:0;place-items:end stretch}#ix-dlg .ix-box{border-radius:18px 18px 0 0;width:100%}#ix-dlg .ix-box.wide{height:calc(100dvh - 20px)}}
+@media (max-width:700px){#ix-dlg{padding:0;place-items:end stretch}#ix-dlg .ix-box{border-radius:18px 18px 0 0;width:100%;max-height:calc(100dvh - var(--ix-win-top));padding-bottom:max(26px,calc(env(safe-area-inset-bottom,0px) + 10px))}#ix-dlg .ix-box.wide{height:calc(100dvh - max(20px,var(--ix-win-top)))}}
 #ix-dlg input[type=checkbox]:not(.ix-sw),#ix-dlg input[type=radio]{accent-color:var(--ix-accent);width:17px;height:17px;margin:0}
 #ix-dlg .ix-ver .ix-btn{height:32px;font-size:13px;margin-left:auto}
 /* messages appear at the top of the page,just under the bar,so they never cover the editing bars at the bottom */
@@ -557,7 +557,7 @@ html[data-theme="light"] #ix-dlg:has(.ix-login){background:radial-gradient(circl
    Title and a close X on top, a body that scrolls, and a footer that stays in view. Add class "ix-sdlg" to the page's Settings
    dialog; shell.js builds the three parts (a dialog that already has them is left as it is). Colours follow the page. */
 /* (1.89.4) every window is 600 px wide, on every page (Links Colors, Import and Add Link were 810, Export 520, Box Settings 480); a phone gets the full width */
-dialog.ix-sdlg[open]{display:flex;flex-direction:column;width:min(600px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;overflow:hidden}
+dialog.ix-sdlg[open]{display:flex;flex-direction:column;width:min(600px,calc(100% - 24px));max-height:var(--ix-win-h);padding:0;overflow:hidden}
 /* (1.87.3) a window with one or two fields (Unlock, Name, Import Backup, Fetch Icons...) is as narrow as the unlock window of Cards and Files,
    with no line above its buttons; ix-dico is the lock tile in front of an unlock window's title */
 dialog.ix-small[open]{width:min(460px,calc(100% - 24px))}
@@ -632,6 +632,11 @@ input.ix-sw:disabled,#ix-page .ix-tg input[type=checkbox]:disabled,input.switch:
 /* ---------- the pages' own windows (dialogs): one look, set here (1.59) ----------
    Links, Info, Cards and Tasks use these for their windows' corners, shadow and the dimmed page behind. Change them here
    and every window follows (Home's frosted sheets have their own glass look). */
+:root{--ix-win-top:max(12px,var(--ix-safe-top));--ix-win-bot:max(12px,env(safe-area-inset-bottom,0px));--ix-win-h:calc(100dvh - var(--ix-win-top) - var(--ix-win-bot))}   /* (1.89.11) the room a window has: on an iPhone it slid under the clock at the top */
+dialog:modal{top:var(--ix-win-top);bottom:var(--ix-win-bot)}
+/* (1.89.11) An iPhone draws a date or time box as its own button and sizes it by other rules (wider and taller than the boxes around it, the words in the middle) unless appearance is none. Its picker opens as before. */
+:where(input:is([type=date],[type=time])){-webkit-appearance:none;appearance:none;box-sizing:border-box;align-items:center;min-width:0;max-width:100%;text-align:left}
+:where(input)::-webkit-date-and-time-value{margin:0;text-align:left}
 :root{--ix-win-radius:16px;--ix-win-shadow:0 24px 70px rgba(0,0,0,.5);--ix-win-dim:rgba(0,0,0,.62)}
 :root[data-theme="light"]{--ix-win-shadow:0 24px 70px rgba(0,0,0,.18);--ix-win-dim:rgba(20,20,20,.42)}
 label>.ix-sgc{display:flex;width:100%;margin-top:5px}
@@ -672,6 +677,8 @@ html[data-ix-den="2"]{--ix-row-py:23px}
 /* (1.86.15) a row whose button would squeeze its words on a phone puts the button under them */
 /* 1.86.20: on the narrowest phones a row's buttons go under its words, so the words keep the width */
 @media (max-width:400px){.ix-rcw:not(.ix-nt):has(>.ix-rc-a>:not(input,textarea,[hidden])){flex-wrap:wrap;justify-content:flex-start}.ix-rcw:not(.ix-nt):has(>.ix-rc-a>:not(input,textarea,[hidden]))>.ix-rc-t{flex:1 1 calc(100% - 60px)}.ix-rcw:has(>.ix-rc-i)>.ix-rc-a>:not(input,textarea,[hidden]):first-child{margin-left:50px;max-width:calc(100% - 50px)}.ix-rcw:has(>.ix-rc-i)>.ix-rc-a>:is(.ix-sgc,.range):first-child{width:calc(100% - 50px)}.ix-rcw .ix-sgc{flex-wrap:wrap}.ix-sdlg .ix-sf,.ix-sdlg>form>.act,.ix-sdlg>form>.actions,.ix-sdlg .df{flex-wrap:wrap;padding-left:12px;padding-right:12px}.ix-sdlg .ix-sh,.ix-sdlg .dh{padding-left:14px;padding-right:12px}.ix-sdlg .ix-sf .left,.ix-sdlg>form>.actions .left{flex:1 0 100%;margin-right:0}.ix-sdlg :is(.ix-sf,.df,.act,.actions)>:is(button,.btn){flex-shrink:0}dialog.ix-sdlg>form>:is(.actions,.act){flex-wrap:wrap}dialog.ix-sdlg[open]{width:calc(100% - 12px)!important;max-width:calc(100% - 12px)!important}.ix-sdlg .ix-sb{padding-left:12px;padding-right:12px}.ix-sdlg .ix-grp{padding-left:12px;padding-right:12px}.ix-sdlg .ix-rcw{gap:12px}}
+/* (1.89.11) in a window on a phone, a list goes under its words at full width, like the choices of a row do: beside it, the words were squeezed into many short lines */
+@media (max-width:480px){.ix-sdlg .ix-grp>.ix-rcw:has(>.ix-rc-a>select){flex-wrap:wrap}.ix-sdlg .ix-grp>.ix-rcw:has(>.ix-rc-a>select)>.ix-rc-t{flex:1 1 calc(100% - 60px)}.ix-sdlg .ix-grp>.ix-rcw:has(>.ix-rc-i)>.ix-rc-a>select:first-child{flex:1 0 100%;width:100%;max-width:none;margin-left:0;min-height:42px}}
 @media (max-width:480px){.ix-rcw.ix-swrap{flex-wrap:wrap}.ix-rcw.ix-swrap>.ix-rc-t{flex:1 1 calc(100% - 60px)}.ix-rcw.ix-swrap>:where(.ix-rc-a)>*{margin-left:50px}}
 @media (max-width:480px){.ix-srow.ix-sstk>.ix-sctl,.ix-rcw.ix-sstk>.ix-sctl,.ix-rcw.ix-sstk>:where(.ix-rc-a)>.ix-sctl{padding-left:0}}
 .ix-rt{--c:#71717a;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;color:#fff;
@@ -1114,7 +1121,7 @@ html.ix-hide[data-ix-flat][data-ix-nav="top"] #ix-bar{transform:translateY(calc(
 html[data-ix-nav="top"] #ix-nlist.ix-under{top:calc(var(--ix-top-now,60px) + 6px);bottom:auto;right:16px}
 
 /* (1.80.2) Attach a File: a small picker over the page's own dialog */
-dialog.ix-fp{width:min(460px,calc(100% - 24px));max-height:min(520px,calc(100dvh - 24px));padding:18px 20px;border:1px solid var(--ix-line,rgba(128,128,128,.3));border-radius:16px;background:var(--ix-s1,#1a1a1a);color:inherit}
+dialog.ix-fp{width:min(460px,calc(100% - 24px));max-height:min(520px,var(--ix-win-h));padding:18px 20px;border:1px solid var(--ix-line,rgba(128,128,128,.3));border-radius:16px;background:var(--ix-s1,#1a1a1a);color:inherit}
 dialog.ix-fp[open]{display:flex;flex-direction:column;gap:10px}
 dialog.ix-fp::backdrop{background:rgba(0,0,0,.6)}
 .ix-fp h2{margin:0;font-size:19px}

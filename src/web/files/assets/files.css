@@ -112,7 +112,7 @@ html[data-ix-bar] .sync{display:none}
 .ups{position:fixed;right:16px;bottom:16px;border:1px solid var(--line);background:var(--panel);box-shadow:0 12px 40px rgba(0,0,0,.45);z-index:30}
 
 /* dialogs */
-dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--fg);padding:20px 22px;width:min(520px,calc(100vw - 28px));max-height:calc(100vh - 40px);overflow:auto}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--fg);padding:20px 22px;width:min(520px,calc(100vw - 28px));max-height:calc(var(--ix-win-h) - 16px);overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.55)}
 dialog.wide{width:min(980px,calc(100vw - 20px));padding:14px}
 dialog h2{margin:0 0 8px;font-size:19px}
@@ -148,9 +148,9 @@ dialog input:focus,dialog select:focus{outline:0;border-color:var(--acc)}
 #pbox{display:flex;flex-direction:column;gap:10px}
 #pbox .ph{display:flex;align-items:center;gap:10px}
 #pbox .ph b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#pbox .pv{display:grid;place-items:center;min-height:200px;max-height:calc(100vh - 150px);overflow:auto;border-radius:10px;background:var(--box)}
-#pbox img,#pbox video{max-width:100%;max-height:calc(100vh - 160px);display:block}
-#pbox iframe{width:100%;height:calc(100vh - 160px);border:0;background:#fff;border-radius:6px}
+#pbox .pv{display:grid;place-items:center;min-height:200px;max-height:calc(var(--ix-win-h) - 126px);overflow:auto;border-radius:10px;background:var(--box)}
+#pbox img,#pbox video{max-width:100%;max-height:calc(var(--ix-win-h) - 136px);display:block}
+#pbox iframe{width:100%;height:calc(var(--ix-win-h) - 136px);border:0;background:#fff;border-radius:6px}
 #pbox pre{margin:0;padding:12px;white-space:pre-wrap;word-break:break-word;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;align-self:stretch;width:100%}
 #pbox audio{width:min(520px,90%)}
 

@@ -410,20 +410,21 @@ html.ix-hide[data-ix-bar][data-ix-nav="top"] .side{transform:translateY(var(--ix
 .pop button:hover,.pop button:focus-visible{background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc-tx);outline:none}
 .pop button.danger{color:var(--late)}
 .pop hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
-dialog{border:1px solid var(--line);border-radius:var(--ix-win-radius);box-shadow:var(--ix-win-shadow);background:var(--panel);color:var(--fg);padding:0;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog{border:1px solid var(--line);border-radius:var(--ix-win-radius);box-shadow:var(--ix-win-shadow);background:var(--panel);color:var(--fg);padding:0;width:min(600px,calc(100vw - 24px));max-height:var(--ix-win-h)}
 dialog::backdrop{background:var(--ix-win-dim)}
 .dh{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 6px}
 .dh h2{margin:0;font-size:18px}
-.db{padding:6px 18px 4px;overflow:auto;max-height:calc(100dvh - 170px)}
+.db{padding:6px 18px 4px;overflow:auto;max-height:calc(var(--ix-win-h) - 146px)}
 .df{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px 16px;flex-wrap:wrap}
 .df .left{margin-right:auto}
 .fl{display:block;margin:0 0 12px;font-size:13px;color:var(--mute);font-weight:600}
 .fl>input,.fl>textarea,.pair input{display:block}
+@supports (-webkit-touch-callout:none){.fl>input:is([type=date],[type=time]){display:flex}}   /* (1.89.11) only iPhones and iPads: keeps the date in the middle of its box */
 .fl>select,.pair select{display:flex}   /* the shared list look needs flex: with block its arrow fell under the words */
 .fl>input,.fl>select,.fl>textarea,.pair input,.pair select{width:100%;margin-top:5px;height:38px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--field);font-weight:400}
 .fl>textarea{height:auto;min-height:70px;padding:9px 10px;resize:vertical}
 .fl .seg{display:flex;margin-top:5px}
-.fl .seg button{flex:1;height:32px}
+.fl .seg button{flex:1;height:32px;justify-content:center}
 .c2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .c3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:0 12px}
 .pair{display:flex;gap:8px}
@@ -542,6 +543,9 @@ html[data-ix-bar][data-ix-nav="dock"] .snack{bottom:calc(var(--ix-dock,76px) + 2
 #sdlg .fl small{display:block;margin-top:5px;font-size:12px;font-weight:400;line-height:1.35;color:var(--mute)}
 #sdlg .hint{margin:-4px 0 4px}
 .df2{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.fl>.df2{margin:5px 0 0}.df2 .btn{flex:1 1 calc(50% - 4px);color:var(--fg);text-decoration:none}
+#s-calbox .hint{margin:0 0 12px}
+#dlg .ix-grp>:is(.fl,.c2):not(:first-child){padding-top:0}   /* (1.89.11) the same space between all fields */
 
 /* (1.65.0) swipe a task (touch screens): the row slides over a green Done or an amber Skip */
 #list .row[data-id]{touch-action:pan-y}
@@ -576,7 +580,8 @@ html[data-ix-bar][data-ix-nav="dock"] .snack{bottom:calc(var(--ix-dock,76px) + 2
 .subr .bad{color:var(--late)}
 .subadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .subadd input[type=url]{flex:1 1 240px;min-width:0}.subadd input[type=text],.subadd #s-subname{flex:1 1 120px;min-width:0}
-.subadd input[type=color]{width:44px;height:38px;padding:2px;flex:none}
+.subadd input[type=color]{-webkit-appearance:none;appearance:none;width:44px;height:42px;padding:4px;flex:none;border:1px solid var(--line);border-radius:10px;background:none;cursor:pointer}
+.subadd input::-webkit-color-swatch-wrapper{padding:0}.subadd input::-webkit-color-swatch{border:0;border-radius:6px}
 
 /* (1.86.20) phones: the sort list gets its own line, so its words stay on one line */
 @media (max-width:430px){.tools .sel{flex:1 1 100%}}

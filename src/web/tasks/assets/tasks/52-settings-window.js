@@ -15,7 +15,7 @@ HUB.settingsWindow("sdlg",{title:"Tasks Settings",form:{id:"sform",method:"dialo
     {title:"Week Strip",desc:"The row of days above the list.",id:"s-cal",seg:1,opts:[["","Where I Left Off"],["on","Shown"],["off","Hidden"]]}]},
   {name:"Calendars",rows:[{title:"Calendar Link",desc:"A secret link for Google, Apple or Outlook.",id:"s-calon",sw:1},
     '<div id="s-calbox" hidden><label class="fl">Your Link<input id="s-calurl" readonly aria-label="Calendar link" autocomplete="off" spellcheck="false"></label>'
-    +'<div class="df2"><a class="btn" id="s-calgoogle" target="_blank" rel="noopener noreferrer">Add to Google Calendar</a><a class="btn" id="s-calapple">Add to Apple or Outlook</a></div>'
+    +'<div class="fl">Add It To<div class="df2"><a class="btn" id="s-calgoogle" target="_blank" rel="noopener noreferrer">Google Calendar</a><a class="btn" id="s-calapple">Apple or Outlook</a></div></div>'
     +'<div class="df2"><button type="button" class="btn" id="s-calcopy">Copy Link</button><button type="button" class="btn" id="s-calnew">Make a New Link</button></div>'
     +'<p class="hint">Anyone with the link sees your task names. A new link ends the old one.</p></div>',
     {title:"Calendars You Follow",rt:"calendar",desc:"Another calendar's events, read-only: Google (its secret address in iCal format), Apple (a public link), Outlook, a school or a team. Fetched now and every 6 hours."},
