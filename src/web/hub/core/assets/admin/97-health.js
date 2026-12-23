@@ -7,11 +7,11 @@
     ['sessions', 'Old Logins', function () { return 'Browsers whose login ran out long ago. Anyone logged in now stays logged in.'; }, 'ended logins', 'core'],
     ['logs', 'Error Logs', function () { return 'The error_log files your host wrote in the site folder. Emptied, not deleted.'; }, 'error logs', 'code']];
   var SPACE = [['files', 'Files', '#0ea5e9'], ['pictures', 'Pictures', '#a855f7'], ['pages', 'Pages and Versions', '#22c55e'], ['core', 'Settings and Logins', '#64748b'], ['code', 'The Site Itself', '#f97316']];
-  /* one fact about the site: its row says how it is, and the whole row (or its arrow) opens the details under it */
+  /* one fact about the site (its title is plain text, already escaped): its row says how it is, and the whole row (or its arrow) opens the details under it */
   function factRow(key, o) {
     return rowCard({ id: 'ix-hr-' + key, cls: 'ix-hfact', k: o.k, ic: o.ic, title: o.title, desc: o.desc,
       act: (o.btn || '') + (o.val ? '<span class="ix-hval ' + (o.cls || '') + '">' + o.val + '</span>' : '') +
-        '<button type="button" class="ix-hx" data-hx="' + key + '" aria-expanded="false" aria-label="Details: ' + o.title.replace(/<[^>]+>/g, '') + '">' + svg('M6 9l6 6 6-6') + '</button>', body: o.body, hide: true });
+        '<button type="button" class="ix-hx" data-hx="' + key + '" aria-expanded="false" aria-label="Details: ' + o.title + '">' + svg('M6 9l6 6 6-6') + '</button>', body: o.body, hide: true });
   }
   function bindFacts(p, open) {
     p.querySelectorAll('[data-hx]').forEach(function (bt) {

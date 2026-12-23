@@ -36,7 +36,12 @@ jobs:
           build-mode: none
           config-file: ./.github/codeql/codeql-config.yml
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        id: analyze
         with: { category: '/language:${{ matrix.language }}' }
+      # CodeQL itself only shows what it found under Security and leaves the job green: an alert stayed open there from 1.89.1 to 1.89.6
+      - name: Fail when CodeQL found something, and say what
+        env: { SARIF: '${{ steps.analyze.outputs.sarif-output }}' }
+        run: python3 scripts/ci_codeql.py "$SARIF"
 
   semgrep:
     name: Semgrep (PHP and JavaScript)
