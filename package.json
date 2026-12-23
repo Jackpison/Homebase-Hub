@@ -10,8 +10,8 @@
   "devDependencies": {
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",
-    "eslint": "10.15.0",
-    "globals": "17.14.0",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
     "ogl": "1.0.11",
     "three": "0.187.0",
     "typescript": "6.0.3",
