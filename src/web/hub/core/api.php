@@ -26,6 +26,8 @@ declare(strict_types=1);
  *  POST settings   {settings}
  *  GET  changelog                          the text of web/hub/docs/CHANGELOG.md, for the Changelog section in Settings
  *  GET  favicon?domain=..&sz=..            Tools > Favicon: a website's icon as a PNG (open to visitors, 60 a visitor per 10 minutes)
+ *  GET  push         Phone Notifications: this site's key, the devices and what is sent; POST push_on {sub}, push_off {id}, push_save, push_test {id},
+ *                    push_act {do,id,due} (the Done and Tomorrow buttons on a notification)
  *  GET  backup_overview                    parts, tabs and earlier versions for the Backup panel
  *  GET  backup?parts=...&links=..&info=..  downloads the backup file  (t = security token)
  *  GET  manifest     the web app manifest (public)
@@ -117,6 +119,7 @@ case 'state':
         elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
         else return;   // can't answer first on this server: the cron job does the sending
         try { require_once __DIR__ . '/lib/notify.php'; nt_tick(); } catch (Throwable $e) {}
+        try { require_once __DIR__ . '/lib/push.php'; pu_tick(); } catch (Throwable $e) {}
     });
     hub_json(200, hub_public_state());
 
@@ -189,6 +192,44 @@ case 'notify_today':
     $r = nt_run(true);
     hub_json($r['ok'] ? 200 : 400, ['ok' => $r['ok'], 'note' => $r['note'], 'error' => $r['ok'] ? '' : $r['note']] + nt_view(nt_load()));
 
+/* ---- Settings > Phone Notifications (1.89.10) ---- */
+case 'push':
+    need_admin(false);
+    require_once __DIR__ . '/lib/push.php';
+    hub_json(200, pu_view(pu_ready()));
+
+case 'push_on':     // {sub: what the browser gave}: this browser gets notifications
+case 'push_off':    // {id}: that device gets no more
+case 'push_save':   // {hour, tasks, timed, backup, login, secsum}: what is sent
+case 'push_test':   // {id}: one test to that device
+case 'push_act':    // {do: done|tomorrow, id, due}: a button on a notification (from web/hub/share-sw.js)
+    need_post(); need_admin($action !== 'push_act');
+    if (!hub_csrf_ok()) hub_json(403, ['ok' => false, 'error' => 'Security check failed.']);   // a notification's button has no page, so no token: there the browser itself vouches for this site
+    require_once __DIR__ . '/lib/push.php';
+    $b = body(); $pid = (string)($b['id'] ?? '');
+    if ($action === 'push_act') {
+        if (!preg_match('/^[a-z0-9]{6,16}$/', $pid) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($b['due'] ?? ''))) hub_json(400, ['ok' => false, 'error' => 'That task was not understood.']);
+        hub_json(200, ['ok' => true, 'note' => ($b['do'] ?? '') === 'tomorrow' ? nt_bot_snooze($pid, (string)$b['due'], nt_snooze_until(pu_load(), 'tm')) : nt_bot_done($pid, (string)$b['due'], 'paid')]);
+    }
+    if ($action === 'push_on') {
+        if (pu_ready()['key'] === '') hub_json(400, ['ok' => false, 'error' => 'This server cannot send notifications: PHP needs the curl and openssl extensions.']);
+        $known = pu_load()['devices'];
+        $pid = pu_add((array)($b['sub'] ?? []), (string)($_SERVER['HTTP_USER_AGENT'] ?? ''), act_sid());
+        if ($pid === '') hub_json(400, ['ok' => false, 'error' => 'This browser gave an address the site cannot use.']);
+        if (!in_array($pid, array_column($known, 'id'), true) && empty($b['again'])) hub_act('push', 'on for ' . nt_device((string)($_SERVER['HTTP_USER_AGENT'] ?? '')));
+        hub_json(200, ['id' => $pid] + pu_view(pu_load()));
+    }
+    if ($action === 'push_off') { pu_drop(function ($x) use ($pid) { return $x['id'] === $pid; }); hub_act('push', 'off for one device'); }
+    if ($action === 'push_save') pu_update(function (&$d) use ($b) {
+        foreach (PU_FLAGS as $k) if (isset($b[$k])) $d[$k] = !empty($b[$k]);
+        if (isset($b['hour'])) $d['hour'] = max(0, min(23, (int)$b['hour']));
+    });
+    if ($action === 'push_test') {
+        $r = pu_send(pu_msg('Notifications Work', 'Reminders and alerts will look like this.', 'web/settings/#push', 'test', 600, 'high'), function ($x) use ($pid) { return $x['id'] === $pid; });
+        if (!$r['sent']) hub_json(400, ['ok' => false, 'error' => $r['error'] !== '' ? $r['error'] : 'This device is no longer registered. Turn notifications on again.', 'gone' => $r['gone'] > 0] + pu_view(pu_load()));
+    }
+    hub_json(200, pu_view(pu_load()));
+
 case 'setup':
     need_post();
     if (hub_auth() !== null) hub_json(409, ['ok' => false, 'error' => 'A password is already set. Log in instead.']);
@@ -203,7 +244,7 @@ case 'setup':
     if (fwrite($fh, $json) !== strlen($json)) { fclose($fh); @unlink(hub_auth_file()); hub_json(500, ['ok' => false, 'error' => hub_cant_write(hub_dir('core'))]); }
     fclose($fh); @chmod(hub_auth_file(), 0600);
     $GLOBALS['__hub_auth'] = $a;
-    hub_rate_clear();
+    hub_rate_clear(); require_once __DIR__ . '/lib/push.php'; pu_drop(function () { return true; });   // devices of an earlier password (its file was deleted) get nothing from here on
     $nm = trim(strip_tags((string)($b['siteName'] ?? '')));
     hub_settings_update(function ($s) use ($nm, $b) { if ($nm !== '') $s['siteName'] = $nm; $s['siteMade'] = time(); return hub_new_site_look(hub_setup_defaults($s, $b)); });   // writes settings.php and Tools' config.json right away
     hub_start_session($a);
@@ -328,6 +369,7 @@ case 'login_code':
 
 case 'logout':
     need_post();
+    hub_session(); require_once __DIR__ . '/lib/push.php'; pu_login_ended(act_sid());   // a logged-out device gets no more notifications (logging in again brings them back)
     hub_end_session();
     hub_json(200, ['ok' => true]);
 
@@ -349,7 +391,9 @@ case 'password':
     $a['hash'] = password_hash($pw, PASSWORD_DEFAULT);
     $a['ver'] = (int)$a['ver'] + 1;
     hub_auth_save($a);
+    require_once __DIR__ . '/lib/push.php'; $was = act_sid();
     hub_start_session($a);   // this device stays logged in
+    pu_others_ended($was, act_sid());   // and keeps its notifications; the others lose theirs
     hub_alert('password');
     $also = [];
     if ($vault) $also['vault'] = bk_info_vault_swap($vault, $prev) === '';
@@ -360,7 +404,8 @@ case 'password':
 case 'logoutall':
     need_post(); need_admin();
     $a = hub_auth(); $a['ver'] = (int)$a['ver'] + 1;
-    hub_auth_save($a); hub_start_session($a);
+    require_once __DIR__ . '/lib/push.php'; $was = act_sid();
+    hub_auth_save($a); hub_start_session($a); pu_others_ended($was, act_sid());
     hub_alert('logoutall');
     hub_json(200, ['ok' => true, 'csrf' => hub_csrf()]);
 
@@ -615,7 +660,8 @@ case 'notelog_clear':   // Logs > Notifications > Clear for every device
 case 'session_revoke':   // log out one device from the list ({id}); the one you are using is "Log Out Here"
     need_post(); need_admin();
     require_once __DIR__ . '/lib/activity.php';
-    $okr = act_revoke((string)(body()['id'] ?? ''));
+    $rid = (string)(body()['id'] ?? ''); $okr = act_revoke($rid);
+    if ($okr) { require_once __DIR__ . '/lib/push.php'; pu_login_ended($rid); }
     if ($okr) hub_act('session_revoke', 'one device logged out');
     hub_json($okr ? 200 : 400, ['ok' => $okr, 'error' => $okr ? '' : 'That device cannot be logged out from here.']);
 

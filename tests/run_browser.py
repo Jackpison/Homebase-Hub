@@ -21,13 +21,13 @@ GROUPS = {
     'pages': ['pages', 'nav', 'import', 'app', 'search', 'inert', 'settings'],
     'home': ['home', 'a11y', 'settings_ui'],
     'settings': ['settings_look', 'polish', 'windows', 'updates', 'tasks_more', 'tabs_kit'],
-    'files': ['files', 'lock', 'tabs_lock', 'encrypt', 'passkey', 'share', 'offline', 'speed'],
+    'files': ['files', 'lock', 'tabs_lock', 'encrypt', 'passkey', 'share', 'push', 'offline', 'speed'],
     'tools': ['tools', 'website', 'importer', 'demo'],
     'designs': ['designs'],
 }
 PUSH = ['pages', 'home']
 ALONE = {'speed', 'designs'}   # after the others, with the machine to itself: speed measures time, the designs are drawn by software
-CHROMIUM = {'app', 'settings', 'inert', 'passkey', 'share', 'offline', 'speed', 'designs'}   # these need something only Chromium offers to a test
+CHROMIUM = {'app', 'settings', 'inert', 'passkey', 'share', 'push', 'offline', 'speed', 'designs'}   # these need something only Chromium offers to a test
 
 
 def command(name, zip_path, browser, extra=()):

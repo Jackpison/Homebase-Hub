@@ -119,11 +119,17 @@ function health_needs(array $logs, int $leftovers, array $s, int $cron, int $now
     if ($leftovers > 0) $out[] = 'leftovers';
     return $out;
 }
-/** Does anything wait for the schedule (cron.php)? Telegram messages that are on, or Cloud Backup. */
+/** Does anything wait for the schedule (cron.php)? Telegram messages that are on, Phone Notifications, or Cloud Backup. */
 function health_uses_schedule(array $nt): bool {
     require_once __DIR__ . '/cloud.php';
     $tg = !empty($nt['on']) && ($nt['token'] ?? '') !== '' && ($nt['chat'] ?? '') !== '' && !in_array('telegram', (array)(hub_settings()['off'] ?? []), true);
-    return $tg || !empty(cl_load()['on']);
+    require_once __DIR__ . '/push.php';
+    return $tg || pu_on() || !empty(cl_load()['on']);
+}
+/** Where the schedule's command is shown: Telegram's setup, or Phone Notifications when only that is in use. */
+function health_schedule_place(array $nt): string {
+    require_once __DIR__ . '/push.php';
+    return pu_on() && (($nt['token'] ?? '') === '' || hub_feature_off('telegram')) ? 'push/schedule' : 'telegram/setup';
 }
 /**
  * (1.89.1) What this server allows, without asking any other website: PHP, the folders, limits and extensions. Each check has an id, a name,
@@ -284,7 +290,7 @@ function health_report(): array {
         'cron' => (int)@file_get_contents(hub_dir('core') . '/cron-last.txt'), 'reminders' => (int)$n['lastRun'],
         'bot' => ['ready' => $n['token'] !== '' && $n['chat'] !== '', 'on' => (bool)$n['on'], 'hook' => (bool)$n['hook'], 'error' => (string)$n['lastError']],
         'speed' => health_speed(), 'logs' => $logs, 'leftovers' => $left, 'update' => health_check_update(null),
-        'https' => hub_https(), 'site' => nt_site_url(), 'uses' => $uses, 'phpNotice' => hub_php_notice(), 'checks' => array_merge($local, $reach['checks']), 'reachAt' => $reach['at'],
+        'https' => hub_https(), 'site' => nt_site_url(), 'uses' => $uses, 'scheduleAt' => health_schedule_place($n), 'phpNotice' => hub_php_notice(), 'checks' => array_merge($local, $reach['checks']), 'reachAt' => $reach['at'],
         'clean' => ['keep' => CU_KEEP, 'items' => cu_scan()],
         'needs' => health_needs($logs, count($left), $s, (int)@file_get_contents(hub_dir('core') . '/cron-last.txt'), time(),
             ['https' => hub_https(), 'uses' => $uses, 'checks' => health_failed(array_merge($local, $reach['checks'])), 'files' => health_files_odd()]),

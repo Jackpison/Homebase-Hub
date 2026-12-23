@@ -107,7 +107,7 @@ FEATURES = [
          hot=[(30, 19), (62, 31), (50, 62)], everyday=('Which card was that fee on?', 'Every card in one table, yearly charges added up')),
     dict(id='tasks', name='Tasks', ac='a-tasks', icon='tasks', url='yourdomain.com/web/tasks',
          h1='Bills, renewals and chores that *remind you*.',
-         lead='Add a task in plain words, set it to repeat, and let Telegram nudge you with Done, Skip and Snooze.',
+         lead='Add a task in plain words, set it to repeat, and get a reminder on your phone when it is due.',
          pic=('shot-tasks.webp', 1440, 709, 'Tasks page with smart lists and a week strip'),
          chips=[('repeat', 'Repeats', 'Monthly, yearly, every 2 months'), ('gift', 'Year in Review', 'A PDF of your year')],
          facts=[('Repeats', 'monthly, yearly, every 2 months and more'), ('Lists', 'today, overdue, this week and more'), ('PDF', 'Year in Review'), ('3', 'buttons on Telegram: Done, Skip, Snooze')],
@@ -119,7 +119,7 @@ FEATURES = [
                   ('settings', 'Tasks Settings', 'Your currency, when a task counts as due soon, what the page opens on, and how dates look.')],
          tour=[('Smart lists', 'Today, overdue, this week and more, one click away.'), ('A week at a glance', 'See what is due on each day of the week.'),
                ('Dates, repeats, prices', 'Bills and renewals that come back by themselves.'), ('Add in plain words', 'Type Netflix 649 monthly and it understands.')],
-         hot=[(12, 32), (62, 35), (60, 62), (45, 25)], everyday=('Forgotten bills and renewals', 'Due dates, repeats, and a nudge on Telegram')),
+         hot=[(12, 32), (62, 35), (60, 62), (45, 25)], everyday=('Forgotten bills and renewals', 'Due dates, repeats, and a nudge on your phone')),
     dict(id='files', name='Files', ac='a-files', icon='folder', url='yourdomain.com/web/files',
          h1='Your files, *locked in your browser*.',
          lead='Keep documents, photos and anything else on your own server, in folders you name. Each file is locked in your browser before it is sent, so the server only ever holds scrambled data.',
@@ -354,6 +354,7 @@ def phone():
         ('link', 'Shortcuts', 'Press and hold the icon, where your phone allows it, to jump to Links, Info, Cards, Tasks or Tools.'), ('shield', 'Offline only if you want', 'Your data comes from your server. Switch on Offline Reading for one phone, and it keeps a read-only copy there.'),
         ('send', 'Share to Homebase Hub', 'In the installed app on Android, share a photo or a file from another app and save it to Files, or open it in Tools. Nothing is sent anywhere else.'),
         ('arrow', 'Swipe between pages', 'Swipe left or right to go to the next or previous page, in the order of your bar. On Home, pull down for the next photo.'),
+        ('bell', 'Notifications', 'Due tasks and login alerts on your phone, also when the site is closed. On an iPhone, add the site to the home screen first (iOS 16.4 or newer).'),
         ('refresh', 'Always current', 'After an update the app shows the new version by itself. Only the icon on an iPhone changes after removing and adding it again.')])
     body = f'''<section class="hero fh a-home">
 <div class="in hgrid"><div class="hcopy"><div class="crumb"><b>On your phone</b></div><h1>Your site, <span class="grad">on your home screen.</span></h1>
@@ -394,6 +395,7 @@ FAQ = [
     ('What if an update goes wrong?', 'A copy of the current version is kept before every update, and the site checks itself afterwards. If it cannot answer, the saved version comes back by itself. Go Back in Settings, Updates does the same on request. Your data in site-data is never touched by an update.'),
     ('Is my data encrypted?', 'You choose. Encrypted tabs in Links and Info, and encrypted backup files, use one passphrase, and the keys are made in your browser. A lost passphrase and a lost recovery key mean lost data.'),
     ('What if I forget my password?', 'Delete site-data/core/auth.php in your file manager, then open the site right away and choose a new password. Encrypted tabs are locked with your passphrase, so a reset does not touch them.'),
+    ('Can it send notifications to my phone?', 'Yes. Open Settings, Phone Notifications on the phone and press Turn On. It works on Android and computers, and on an iPhone with iOS 16.4 or newer once the site is on the home screen. Your site needs HTTPS and a small scheduled job, and no other app is needed.'),
     ('Does Telegram have to be set up?', 'No, it is optional. When you set it up, the bot only answers your own chat.'),
     ('Can I move the site to another host?', 'Yes. Copy the whole site folder, data included, or export a backup and import it on the new site.'),
     ('Which browsers is it tested in?', 'The pages, Tools and this website are tested in Chromium (Chrome, Edge), Firefox and WebKit (Safari) engines, and checked for accessibility.'),
@@ -469,6 +471,7 @@ GALLERY = [
                       ('s-security.webp', 'Security: three parts, Login, Lock Private Data and Devices, with where your site stands on top.', False),
                       ('s-encryption.webp', 'Security, Lock Private Data: one passphrase that locks Cards, Files, Tools presets and private tabs in your browser.', False),
                       ('s-passkeys.webp', 'Security, Login: your password, one Second Step choice and passkeys in one place.', False),
+                      ('s-push.webp', 'Phone Notifications: which devices get them, and what is sent.', False),
                       ('s-telegram.webp', 'Telegram: your bot, what it sends and when, and what you can ask it.', True),
                       ('s-backup.webp', 'Backup and Restore: are you safe, where copies go, and a timeline to go back in time.', True),
                       ('s-updates.webp', 'Updates: your version, every older one with its notes, and Go Back.', False),

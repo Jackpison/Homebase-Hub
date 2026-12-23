@@ -102,8 +102,8 @@ try:
         pg.goto(s.base + '/web/settings/#overview'); wait_js(pg, "document.querySelectorAll('#ix-page .ix-snav [data-sec]').length > 0", 20000)
         menu = pg.evaluate("[...document.querySelectorAll('#ix-page .ix-snav [data-sec] span')].map(e => e.textContent)")
         groups = pg.evaluate("[...document.querySelectorAll('#ix-page .ix-snav .ix-sgl')].map(e => e.textContent)")
-        check('S9 (1.87.3) the Settings menu: Your Site (General, Appearance, Features), Keep Safe (Security, Backup & Restore), Messages (Telegram, Logs), Upkeep (Updates, Health)',
-              menu == ['General', 'Appearance', 'Features', 'Security', 'Backup & Restore', 'Telegram', 'Logs', 'Updates', 'Health'] and groups == ['Your Site', 'Keep Safe', 'Messages', 'Upkeep'], (menu, groups))
+        check('S9 (1.87.3) the Settings menu: Your Site (General, Appearance, Features), Keep Safe (Security, Backup & Restore), Messages (Phone Notifications, Telegram, Logs), Upkeep (Updates, Health)',
+              menu == ['General', 'Appearance', 'Features', 'Security', 'Backup & Restore', 'Phone Notifications', 'Telegram', 'Logs', 'Updates', 'Health'] and groups == ['Your Site', 'Keep Safe', 'Messages', 'Upkeep'], (menu, groups))
         wait_js(pg, "!!document.querySelector('[data-pill=features]').textContent", 15000)
         pills = pg.evaluate("Object.fromEntries([...document.querySelectorAll('#ix-page .ix-snav [data-pill]')].map(e => [e.dataset.pill, e.textContent]))")
         import re as _re

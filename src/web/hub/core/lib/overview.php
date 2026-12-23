@@ -48,7 +48,7 @@ function hub_overview(): array {
         'checks' => health_failed(array_merge(health_checks(false), health_reach_last()['checks'])), 'files' => health_files_odd()]);
     // what General and Home's status widget list. 'need': the thing on Health's list this line is about, so General can add what is not here yet (1.89.1)
     $alerts = [];
-    if (in_array('schedule', $needs, true)) $alerts[] = ['level' => 'warn', 'go' => 'telegram/setup', 'need' => 'schedule', 'text' => ($tg['cronLast'] ? 'The schedule (the cron job) has not run for ' . max(1, (int)round(($now - $tg['cronLast']) / 3600)) . ' hours' : 'The schedule (the cron job) is not set up') . ', so no messages or automatic backups go out.'];
+    if (in_array('schedule', $needs, true)) $alerts[] = ['level' => 'warn', 'go' => health_schedule_place($n), 'need' => 'schedule', 'text' => ($tg['cronLast'] ? 'The schedule (the cron job) has not run for ' . max(1, (int)round(($now - $tg['cronLast']) / 3600)) . ' hours' : 'The schedule (the cron job) is not set up') . ', so no messages or automatic backups go out.'];
     if ($tg['bkError'] !== '') $alerts[] = ['level' => 'warn', 'go' => 'telegram', 'text' => 'The last backup to Telegram failed: ' . $tg['bkError']];
     $last = (int)$s['backupLast']; $every = (int)$s['backupEvery'];
     if (hub_backup_due($s, $now)) $alerts[] = ['level' => 'info', 'go' => 'backup', 'need' => 'backup', 'text' => $last ? 'A backup is due (your last full one was ' . (int)round(($now - $last) / 86400) . ' days ago).' : 'You have not made a full backup yet.'];
@@ -59,7 +59,7 @@ function hub_overview(): array {
     require_once __DIR__ . '/ghupdate.php'; $gh = gh_info();
     if ($gh['newer'] && empty($up['staged'])) $alerts[] = ['level' => 'info', 'go' => 'updates', 'text' => 'Version ' . $gh['latest']['version'] . ' is available on GitHub.'];
     return ['ok' => true, 'version' => HUB, 'needs' => $needs, 'php' => PHP_VERSION, 'https' => hub_https(), 'siteName' => $s['siteName'], 'logo' => $s['logo'] !== '', 'tz' => $s['tz'],
-            'protect' => $prot, 'telegram' => $tg,
+            'protect' => $prot, 'telegram' => $tg, 'push' => ['devices' => pu_on() ? count(pu_load()['devices']) : 0],
             'backup' => ['last' => $last, 'every' => $every, 'enc' => hub_pp_on(), 'tg' => $tg['bkEvery']],
             'update' => ['newer' => $gh['newer'] ? $gh['latest']['version'] : null, 'last' => $up['last'] ?? null, 'staged' => $up['staged'] ?? null, 'hasManifest' => $st['hasManifest'], 'unwritable' => $st['unwritable'], 'previous' => $st['previous']],
             'files' => $f, 'alerts' => $alerts];

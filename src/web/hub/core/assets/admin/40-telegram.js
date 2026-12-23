@@ -1,7 +1,24 @@
+  /* The daily hour and the schedule's command: the same on Telegram and Phone Notifications */
+  function hourLabel(h) { return (h % 12 || 12) + ':00 ' + (h < 12 ? 'AM' : 'PM'); }
+  function hourSel(id, hour, label) {
+    return '<select id="' + id + '" class="ix-sel" aria-label="' + label + '">' + Array.apply(null, Array(24)).map(function (x, h) { return '<option value="' + h + '"' + (hour === h ? ' selected' : '') + '>At ' + hourLabel(h) + '</option>'; }).join('') + '</select>';
+  }
+  function schedRunning(n) { return !!(n.cronLast && n.now - n.cronLast < 1800); }
+  function schedWarn(n) {
+    return (n.cronLast ? '<b>The schedule has stopped.</b> It last ran ' + esc(ago(n.cronLast)) + ', so nothing goes out on time.' : '<b>No schedule yet.</b> Messages only go out while one of your pages is open.') +
+      ' <button type="button" class="ix-linkbtn" data-go="sch">Show the Command</button>';
+  }
+  function schedBox(n) {
+    return '<p>In your hosting panel (cPanel › Cron Jobs), add this to run <b>every 5 minutes</b>:</p>' +
+      linkField({ id: 'nt-cmd', value: n.cronCmd, prefix: 'Cron', readonly: true, label: 'Cron job command', cls: 'ix-uf-gap' }) +   // (1.69.1) the link field
+      '<p>If your host only accepts a web address, use this one instead and keep it private:</p>' +
+      // the key in the address shows as dots; Copy gives the whole line
+      linkField({ id: 'nt-url', value: n.cronUrl, show: String(n.cronUrl).replace(/([?&]key=)[^&]+/, '$1•••••'), prefix: 'curl', readonly: true,
+        copyText: 'curl -s "' + n.cronUrl + '"', label: 'Cron job web address', cls: 'ix-uf-gap' });
+  }
   /* Settings > Telegram: task and backup reminders through your own Telegram bot. Saved straight away (not with Save settings). */
   function pRemind(p) {
     p.innerHTML = spinRow();
-    var hourLabel = function (h) { return (h % 12 || 12) + ':00 ' + (h < 12 ? 'AM' : 'PM'); };
     var BK_TXT = { 1: 'Every day', 3: 'Every 3 days', 7: 'Every week', 14: 'Every 2 weeks', 30: 'Every month' };
     var CMDS = [['See What Is Coming', [['/today', 'Overdue and today, with Done buttons'], ['/week', 'The next 7 days'], ['/next', 'The next 10 tasks'], ['/status', 'A quick check of the site']]],
       ['Get Things Done', [['/add Netflix 649 monthly 5 Nov', 'A new task. Price, repeat, date and time are optional'], ['/done Netflix', 'Mark a task done'], ['/snooze Netflix 2h', 'Pause its reminders'], ['/backup', 'Send a backup file now']]]];
@@ -10,8 +27,7 @@
     /* (1.89.0) one page: is the bot working (and its setup), then what it sends, grouped by when it arrives. Only what is wrong gets a line of its own. */
     function wrongs(n, running) {
       var rows = [], hi = n.hookInfo || {}, line = function (t) { rows.push(checkRow('warn', '!', '', t)); };
-      if (!running) line((n.cronLast ? '<b>The schedule has stopped.</b> It last ran ' + esc(ago(n.cronLast)) + ', so nothing goes out on time.' : '<b>No schedule yet.</b> Messages only go out while one of your pages is open.') +
-        ' <button type="button" class="ix-linkbtn" data-go="sch">Show the Command</button>');
+      if (!running) line(schedWarn(n));
       if (n.lastError) line('<b>Last problem:</b> ' + esc(n.lastError));
       if (n.bkEvery && n.bkError) line('<b>The last backup to Telegram failed:</b> ' + esc(n.bkError));
       if (n.hook && hi.error) line('<b>Instant replies have a problem:</b> ' + esc(hi.error) + (hi.errorAt ? ' (' + esc(ago(hi.errorAt)) + ')' : ''));
@@ -35,15 +51,10 @@
             (chats && chats.length > 1 ? '<div class="ix-row" style="margin-top:10px">' + chats.map(function (c) { return '<button type="button" class="ix-btn" data-chat="' + esc(c.id) + '" data-name="' + esc(c.name) + '">Use ' + esc(c.name || c.id) + '</button>'; }).join('') + '</div>' : '')) +
         step(3, running, 'Keep It on Schedule', pill(running, ready, 'Running'), 'Messages go out on time only if your host runs a small job every 5 minutes (a cron job).' + (n.lastRun ? ' Last checked ' + esc(when(n.lastRun)) + '.' : ''),
           '<div class="ix-row"><button type="button" class="ix-btn" id="nt-schb" aria-expanded="false" aria-controls="nt-sch">Show the Command</button>' + (ready ? '<button type="button" class="ix-btn" id="nt-now">Check Now</button>' : '') + '</div>' +
-            '<div id="nt-sch" hidden><p>In your hosting panel (cPanel › Cron Jobs), add this to run <b>every 5 minutes</b>:</p>' +
-            linkField({ id: 'nt-cmd', value: n.cronCmd, prefix: 'Cron', readonly: true, label: 'Cron job command', cls: 'ix-uf-gap' }) +   // (1.69.1) the link field
-            '<p>If your host only accepts a web address, use this one instead and keep it private:</p>' +
-            // the key in the address shows as dots; Copy gives the whole line
-            linkField({ id: 'nt-url', value: n.cronUrl, show: String(n.cronUrl).replace(/([?&]key=)[^&]+/, '$1•••••'), prefix: 'curl', readonly: true,
-              copyText: 'curl -s "' + n.cronUrl + '"', label: 'Cron job web address', cls: 'ix-uf-gap' }) + '</div>');
+            '<div id="nt-sch" hidden>' + schedBox(n) + '</div>');
     }
     function draw(n, chats, msg, err) {
-      var ready = !!(n.hasToken && n.chat), now = n.now || Math.floor(Date.now() / 1000), running = !!(n.cronLast && now - n.cronLast < 1800);
+      var ready = !!(n.hasToken && n.chat), running = schedRunning(n);
       if (msg) toast(msg, err);
       var had = document.activeElement, keep = had && p.contains(had) ? (had.dataset.k ? '[data-k="' + had.dataset.k + '"]' : had.id ? '#' + had.id : '') : '';   // the page is drawn again after each save: the keyboard stays where it was
       var sw = function (k, label, on) { return '<input type="checkbox" class="ix-sw" data-k="' + k + '" aria-label="' + label + '"' + (on && ready ? ' checked' : '') + (ready ? '' : ' disabled') + '>'; };
@@ -59,7 +70,7 @@
             body: setup(n, chats, ready, running), hide: ready }) +
           (ready ? row('on', ICON.bell, '#64748b', 'Messages', 'Turns everything below on or off at once.', n.on) : '') + '</div>' +
         (msg && err ? '<p class="ix-err">' + esc(msg) + '</p>' : '') + (ready ? wrongs(n, running) : '') +
-        '<div class="ix-tgmsg' + (ready && n.on ? '' : ' off') + '">' + head('day', 'Every Day', '<select id="nt-hour" class="ix-sel" aria-label="When the daily message goes out">' + Array.apply(null, Array(24)).map(function (x, h) { return '<option value="' + h + '"' + (n.hour === h ? ' selected' : '') + '>At ' + hourLabel(h) + '</option>'; }).join('') + '</select>') +
+        '<div class="ix-tgmsg' + (ready && n.on ? '' : ' off') + '">' + head('day', 'Every Day', hourSel('nt-hour', n.hour, 'When the daily message goes out')) +
         '<div class="ix-autob ix-secb">' +
           row('tasks', ICON.check, '#f43f5e', 'Daily Digest', 'What is overdue, due today and coming up. The hour is in ' + tz + ' time.', n.tasks, '<button type="button" class="ix-btn" id="nt-today"' + (ready ? '' : ' disabled') + '>Send It Now</button>') +
           row('backup', ICON.archive, '#f97316', 'Backup Reminder', 'Only on days when a backup is due.', n.backup) +

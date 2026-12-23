@@ -314,9 +314,9 @@ function hub_tz(): string { $t = (string)(hub_settings()['tz'] ?? 'Asia/Kolkata'
 date_default_timezone_set('Asia/Kolkata');
 if (!defined('HUB_TEST')) { try { date_default_timezone_set(hub_tz()); } catch (Throwable $e) {} }
 
-/* ======================= security alerts on Telegram ======================= */
+/* ======================= security alerts ======================= */
 /**
- * Queues a Telegram alert (Settings > Telegram > Messages): login, locked, password, logoutall, twostep_on,
+ * Queues an alert for Telegram and Phone Notifications (each has its own Login Alerts switch): login, locked, password, logoutall, twostep_on,
  * twostep_off, recovery, restore. Who and where are noted now; the message is sent after the page has its answer.
  */
 /** One line in the login history (Settings > Security > Devices). Never stops what it is called from. */
@@ -334,6 +334,7 @@ function hub_alert(string $what, string $extra = ''): void {
             if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request();
             elseif (function_exists('litespeed_finish_request')) @litespeed_finish_request();
             try { require_once __DIR__ . '/notify.php'; foreach ($queue as $c) nt_security($c); } catch (Throwable $e) {}
+            try { require_once __DIR__ . '/push.php'; foreach ($queue as $c) pu_security($c); } catch (Throwable $e) {}
         });
     }
     $queue[] = $ctx;

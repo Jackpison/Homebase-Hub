@@ -1083,8 +1083,10 @@ html body #ix-page .ix-autob :is(.ix-rc){padding:var(--ix-row-py) var(--ix-row-p
 #ix-page .ix-tgcon .ix-rc-i{width:50px;height:50px;border-radius:16px}
 #ix-page .ix-tgcon .ix-rc-i svg{width:25px;height:25px}
 #ix-page .ix-tgcon .ix-rc-t>b{font-size:18px}
-#ix-page :is(.ix-tgcon,.ix-bkw) .ix-pill{display:inline-block;font-weight:700;padding:3px 11px;box-shadow:none}
-#ix-page .ix-tgcon .ix-rc-t .ix-pill{margin-left:6px;vertical-align:2px}
+#ix-page :is(.ix-tgcon,.ix-bkw,.ix-pusch) .ix-pill{display:inline-block;font-weight:700;padding:3px 11px;box-shadow:none}
+#ix-page :is(.ix-tgcon,.ix-pusch) .ix-rc-t .ix-pill{margin-left:6px;vertical-align:2px}
+/* (1.89.10) Phone Notifications: the steps for an iPhone */
+#ix-page .ix-pusteps{margin:0 0 10px;padding-left:22px;display:grid;gap:6px}
 #ix-page .ix-sect>select.ix-sel{order:2;flex:none;width:auto;height:36px;margin:-6px 0;font-size:13px;letter-spacing:0;text-transform:none;font-weight:600}
 #ix-page .ix-cmds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 #ix-page .ix-cmds>div{min-width:0;padding:14px 10px 12px}

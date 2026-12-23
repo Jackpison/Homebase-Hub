@@ -36,7 +36,7 @@
       drawBar(); applyFavicon(); ebarKey = ''; drawEditBar(); editBarPick(); offPage();
     }).catch(function () {});
   }
-  /* (1.61.0) Share from your phone: one small service worker (web/hub/share-sw.js) takes what the phone's Share button sends to this
+  /* (1.61.0) Share from your phone: one small service worker (web/hub/share-sw.js, which also shows Phone Notifications) takes what the phone's Share button sends to this
      site (when it is added to the home screen). It is set up for you only, once you are logged in, and only on a secure address. */
   function shareWorker() {
     if (!S.admin || !('serviceWorker' in navigator) || !window.isSecureContext) return;
@@ -49,7 +49,7 @@
   }
   function start() {
     drawBar(); watchFavicon(); watchEditBarPick();
-    var go = function () { refresh().then(function () { afterLoad(); openFromHash(); welcome(); backupReminder(); shareWorker(); offlineStart(); }, function () { offlineStart(); }); };
+    var go = function () { refresh().then(function () { afterLoad(); openFromHash(); welcome(); backupReminder(); shareWorker(); push.start(); offlineStart(); }, function () { offlineStart(); }); };
     if (document.prerendering) document.addEventListener('prerenderingchange', go, { once: true }); else go();   // a page prepared in the background waits until you open it
     window.addEventListener('hashchange', openFromHash);
     // the Edit icon lights up while the page is in edit mode

@@ -16,6 +16,7 @@
  *   General    helpCards (shown in Features), pGeneral, textSizes
  *   Appearance pStyle (and browsePresets), pBarTabs, pControls, pGlass, the live preview (livePv, apFrame), barHtml, accentHtml, PRESETS / PRESET_GROUPS (data)
  *   Bar        barPartHtml and bindBarPart (bar settings and tabs, Appearance > Bar and Tabs), tabEditor (In the Bar and Hidden)
+ *   Phone Notifications pPush
  *   Telegram   pRemind
  *   Menu       decorateNav, paintHead, stepBar
  *   Changelog mdInline, mdBlocks, clParse, pChangelog (a tab of Updates)
@@ -77,6 +78,7 @@
     ['features', 'Features', ICON.grid, 'What each page does, which ones are on, and help with the site.', null, 'Your Site'],
     ['security', 'Security', ICON.shield, 'Login, private data and devices.', null, 'Keep Safe'],
     ['backup', 'Backup & Restore', ICON.box, 'Keep copies of your site, go back in time, and move files in and out.', null, 'Keep Safe'],
+    ['push', 'Phone Notifications', ICON.bell, 'Reminders and alerts on your phone and computer, straight from your site.', null, 'Messages'],
     ['telegram', 'Telegram', ICON.send, 'Reminders, login alerts and instant replies, sent to your phone.', null, 'Messages'],
     ['logs', 'Logs', ICON.log, 'What the site told you, what was done and who logged in, and what went wrong.', [['logs', 'Notifications'], ['logsign', 'Activity'], ['logerr', 'PHP Errors']], 'Messages'],
     // (1.88.0) Updates is one timeline: the new version, yours, and every older one with its notes (Update and Changelog were two tabs)
@@ -88,6 +90,7 @@
     general: ['#3b82f6', '<path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>'],
     look: ['#a855f7', '<path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/><circle cx="13.5" cy="6.5" r=".8" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".8" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".8" fill="currentColor"/>'],
     security: ['#22c55e', '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'],
+    push: ['#ec4899', '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>'],
     telegram: ['#0ea5e9', '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>'],
     backup: ['#f97316', '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="m9.5 14.5 2.5 2.5 2.5-2.5M12 11v6"/>'],
     logs: ['#64748b', '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'],
@@ -105,13 +108,15 @@
     hl.style.opacity = '1'; hl.style.top = on.offsetTop + 'px'; hl.style.height = on.offsetHeight + 'px';
     nav.style.setProperty('--hc', on.style.getPropertyValue('--c'));
   }
-  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pStyle, bar: pBarTabs, controls: pControls, glass: pGlass, security: pSecurity, telegram: pRemind, backup: pBackup, updates: pUpdate, health: pHealth, features: pFeatures };
+  var PANES = { logs: pLogNotes, logsign: pLogSign, logerr: pLogErr, general: pGeneral, look: pStyle, bar: pBarTabs, controls: pControls, glass: pGlass, security: pSecurity, push: pPush, telegram: pRemind, backup: pBackup, updates: pUpdate, health: pHealth, features: pFeatures };
   var PANE_FN = new Map(Object.keys(PANES).map(function (k) { return [k, PANES[k]]; }));   // a Map never answers a built-in name like "constructor"
   var SUB_OF = Object.create(null);   // sub-tab -> its section (nav -> general, colors -> look); no built-in names (#constructor is not a section)
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   SECTIONS.forEach(function (x) { (x[4] || [[x[0]]]).forEach(function (t) { SUB_OF[t[0]] = x[0]; }); });
   var PAGE = null;                       // the page's own element when Settings runs as a page (web/settings/)
   function P() { return PAGE || D(); }
+  function ovLabels() { ovGet().then(function (j) { if (j.ok) { OV = j; decorateNav(); } }).catch(function () {}); }
+  function ovFresh() { ovAt = 0; ovLabels(); }   // something the labels show just changed
   var OV = null;                         // what the Overview last learned: the little status labels in the menu come from it
   var TABSEL = {};                       // the part of a page an address asked for (#security/passkeys); the page takes it once
   var SAVED_KEYS = ['siteName', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'glass', 'glassFx', 'ui', 'barRound', 'font', 'fontCustom', 'colors', 'pages', 'tz'];
@@ -198,7 +203,7 @@
     if (h) go(h);
     else if (narrow) host.setAttribute('data-view', 'list');
     else { var last = ''; try { last = sessionStorage.getItem('ix-sec') || ''; } catch (e) {} go(SUB_OF[last] ? last : 'general'); }
-    ovGet().then(function (j) { if (j.ok) { OV = j; decorateNav(); } }).catch(function () {});
+    ovLabels();
   }
   /* Opening Settings asks for the overview twice at once (the menu badges and the Overview page): one request serves both. */
   var ovP = null, ovAt = 0;
@@ -215,6 +220,7 @@
     ['Website Password', 'security/password', 'change login'], ['Lock Private Data', 'security/encryption', 'encryption passphrase encrypt lock private tabs backups'], ['Recovery Key', 'security/encryption', 'forgot passphrase spare'],
     ['Passkeys', 'security/passkeys', 'passkey fingerprint face pin webauthn security key log in without password'], ['Second Step', 'security/two-step-login', '2fa two-step authenticator app totp recovery codes telegram tap approve login approval'],
     ['Trusted Browsers', 'security/trusted-browsers', 'skip second step code remember'], ['Devices and Login History', 'security/devices', 'log out sessions activity wrong password ip'],
+    ['Phone Notifications', 'push', 'push notify alerts reminders iphone android device browser due now digest turn on'],
     ['Telegram Bot Setup', 'telegram/setup', 'token botfather chat cron schedule connect'], ['Send Backups to Telegram', 'backup', 'telegram send backup schedule daily weekly'],
     ['Telegram Messages', 'telegram/messages', 'digest reminders alerts daily hour due'], ['Instant Replies', 'telegram/instant-replies', 'webhook commands bot ask today week add done snooze status'],
     ['Back Up', 'backup/overview', 'download backup file locked passphrase'], ['Restore a Backup', 'backup/import', 'import upload file'], ['Bring In and Take Out', 'backup/export', 'import export csv json spreadsheet links cards tasks'],
@@ -1271,10 +1277,27 @@
     box.ondragend = function () { dragFrom = -1; box.querySelectorAll('.drag,.over').forEach(function (x) { x.classList.remove('drag'); x.classList.remove('over'); }); };
     draw();
   }
+  /* The daily hour and the schedule's command: the same on Telegram and Phone Notifications */
+  function hourLabel(h) { return (h % 12 || 12) + ':00 ' + (h < 12 ? 'AM' : 'PM'); }
+  function hourSel(id, hour, label) {
+    return '<select id="' + id + '" class="ix-sel" aria-label="' + label + '">' + Array.apply(null, Array(24)).map(function (x, h) { return '<option value="' + h + '"' + (hour === h ? ' selected' : '') + '>At ' + hourLabel(h) + '</option>'; }).join('') + '</select>';
+  }
+  function schedRunning(n) { return !!(n.cronLast && n.now - n.cronLast < 1800); }
+  function schedWarn(n) {
+    return (n.cronLast ? '<b>The schedule has stopped.</b> It last ran ' + esc(ago(n.cronLast)) + ', so nothing goes out on time.' : '<b>No schedule yet.</b> Messages only go out while one of your pages is open.') +
+      ' <button type="button" class="ix-linkbtn" data-go="sch">Show the Command</button>';
+  }
+  function schedBox(n) {
+    return '<p>In your hosting panel (cPanel › Cron Jobs), add this to run <b>every 5 minutes</b>:</p>' +
+      linkField({ id: 'nt-cmd', value: n.cronCmd, prefix: 'Cron', readonly: true, label: 'Cron job command', cls: 'ix-uf-gap' }) +   // (1.69.1) the link field
+      '<p>If your host only accepts a web address, use this one instead and keep it private:</p>' +
+      // the key in the address shows as dots; Copy gives the whole line
+      linkField({ id: 'nt-url', value: n.cronUrl, show: String(n.cronUrl).replace(/([?&]key=)[^&]+/, '$1•••••'), prefix: 'curl', readonly: true,
+        copyText: 'curl -s "' + n.cronUrl + '"', label: 'Cron job web address', cls: 'ix-uf-gap' });
+  }
   /* Settings > Telegram: task and backup reminders through your own Telegram bot. Saved straight away (not with Save settings). */
   function pRemind(p) {
     p.innerHTML = spinRow();
-    var hourLabel = function (h) { return (h % 12 || 12) + ':00 ' + (h < 12 ? 'AM' : 'PM'); };
     var BK_TXT = { 1: 'Every day', 3: 'Every 3 days', 7: 'Every week', 14: 'Every 2 weeks', 30: 'Every month' };
     var CMDS = [['See What Is Coming', [['/today', 'Overdue and today, with Done buttons'], ['/week', 'The next 7 days'], ['/next', 'The next 10 tasks'], ['/status', 'A quick check of the site']]],
       ['Get Things Done', [['/add Netflix 649 monthly 5 Nov', 'A new task. Price, repeat, date and time are optional'], ['/done Netflix', 'Mark a task done'], ['/snooze Netflix 2h', 'Pause its reminders'], ['/backup', 'Send a backup file now']]]];
@@ -1283,8 +1306,7 @@
     /* (1.89.0) one page: is the bot working (and its setup), then what it sends, grouped by when it arrives. Only what is wrong gets a line of its own. */
     function wrongs(n, running) {
       var rows = [], hi = n.hookInfo || {}, line = function (t) { rows.push(checkRow('warn', '!', '', t)); };
-      if (!running) line((n.cronLast ? '<b>The schedule has stopped.</b> It last ran ' + esc(ago(n.cronLast)) + ', so nothing goes out on time.' : '<b>No schedule yet.</b> Messages only go out while one of your pages is open.') +
-        ' <button type="button" class="ix-linkbtn" data-go="sch">Show the Command</button>');
+      if (!running) line(schedWarn(n));
       if (n.lastError) line('<b>Last problem:</b> ' + esc(n.lastError));
       if (n.bkEvery && n.bkError) line('<b>The last backup to Telegram failed:</b> ' + esc(n.bkError));
       if (n.hook && hi.error) line('<b>Instant replies have a problem:</b> ' + esc(hi.error) + (hi.errorAt ? ' (' + esc(ago(hi.errorAt)) + ')' : ''));
@@ -1308,15 +1330,10 @@
             (chats && chats.length > 1 ? '<div class="ix-row" style="margin-top:10px">' + chats.map(function (c) { return '<button type="button" class="ix-btn" data-chat="' + esc(c.id) + '" data-name="' + esc(c.name) + '">Use ' + esc(c.name || c.id) + '</button>'; }).join('') + '</div>' : '')) +
         step(3, running, 'Keep It on Schedule', pill(running, ready, 'Running'), 'Messages go out on time only if your host runs a small job every 5 minutes (a cron job).' + (n.lastRun ? ' Last checked ' + esc(when(n.lastRun)) + '.' : ''),
           '<div class="ix-row"><button type="button" class="ix-btn" id="nt-schb" aria-expanded="false" aria-controls="nt-sch">Show the Command</button>' + (ready ? '<button type="button" class="ix-btn" id="nt-now">Check Now</button>' : '') + '</div>' +
-            '<div id="nt-sch" hidden><p>In your hosting panel (cPanel › Cron Jobs), add this to run <b>every 5 minutes</b>:</p>' +
-            linkField({ id: 'nt-cmd', value: n.cronCmd, prefix: 'Cron', readonly: true, label: 'Cron job command', cls: 'ix-uf-gap' }) +   // (1.69.1) the link field
-            '<p>If your host only accepts a web address, use this one instead and keep it private:</p>' +
-            // the key in the address shows as dots; Copy gives the whole line
-            linkField({ id: 'nt-url', value: n.cronUrl, show: String(n.cronUrl).replace(/([?&]key=)[^&]+/, '$1•••••'), prefix: 'curl', readonly: true,
-              copyText: 'curl -s "' + n.cronUrl + '"', label: 'Cron job web address', cls: 'ix-uf-gap' }) + '</div>');
+            '<div id="nt-sch" hidden>' + schedBox(n) + '</div>');
     }
     function draw(n, chats, msg, err) {
-      var ready = !!(n.hasToken && n.chat), now = n.now || Math.floor(Date.now() / 1000), running = !!(n.cronLast && now - n.cronLast < 1800);
+      var ready = !!(n.hasToken && n.chat), running = schedRunning(n);
       if (msg) toast(msg, err);
       var had = document.activeElement, keep = had && p.contains(had) ? (had.dataset.k ? '[data-k="' + had.dataset.k + '"]' : had.id ? '#' + had.id : '') : '';   // the page is drawn again after each save: the keyboard stays where it was
       var sw = function (k, label, on) { return '<input type="checkbox" class="ix-sw" data-k="' + k + '" aria-label="' + label + '"' + (on && ready ? ' checked' : '') + (ready ? '' : ' disabled') + '>'; };
@@ -1332,7 +1349,7 @@
             body: setup(n, chats, ready, running), hide: ready }) +
           (ready ? row('on', ICON.bell, '#64748b', 'Messages', 'Turns everything below on or off at once.', n.on) : '') + '</div>' +
         (msg && err ? '<p class="ix-err">' + esc(msg) + '</p>' : '') + (ready ? wrongs(n, running) : '') +
-        '<div class="ix-tgmsg' + (ready && n.on ? '' : ' off') + '">' + head('day', 'Every Day', '<select id="nt-hour" class="ix-sel" aria-label="When the daily message goes out">' + Array.apply(null, Array(24)).map(function (x, h) { return '<option value="' + h + '"' + (n.hour === h ? ' selected' : '') + '>At ' + hourLabel(h) + '</option>'; }).join('') + '</select>') +
+        '<div class="ix-tgmsg' + (ready && n.on ? '' : ' off') + '">' + head('day', 'Every Day', hourSel('nt-hour', n.hour, 'When the daily message goes out')) +
         '<div class="ix-autob ix-secb">' +
           row('tasks', ICON.check, '#f43f5e', 'Daily Digest', 'What is overdue, due today and coming up. The hour is in ' + tz + ' time.', n.tasks, '<button type="button" class="ix-btn" id="nt-today"' + (ready ? '' : ' disabled') + '>Send It Now</button>') +
           row('backup', ICON.archive, '#f97316', 'Backup Reminder', 'Only on days when a backup is due.', n.backup) +
@@ -1416,6 +1433,76 @@
     }
     api('notify').then(function (n) { if (!n || !n.ok) { p.innerHTML = '<p class="ix-err">' + esc((n && n.error) || 'Could not load.') + '</p>'; return; } draw(n); });
   }
+  /* Settings > Phone Notifications (1.89.10): the site's own notifications, without Telegram. This device first (each one is turned on
+     where you hold it), then the other devices, then what is sent. Saved straight away. */
+  function pPush(p) {
+    p.innerHTML = spinRow();
+    var push = K.push(), opened = {}, jump = TABSEL.push || ''; delete TABSEL.push;
+    if (jump === 'schedule') opened.sch = true;
+    var apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // an iPad says it is a Mac
+    /* what this device can do now: [title, text, button, what opens under it, pill] */
+    function here(n) {
+      var btn = function (id, t, pri) { return '<button type="button" class="ix-btn' + (pri ? ' pri' : '') + '" id="' + id + '">' + t + '</button>'; };
+      if (n.devices.some(function (d) { return d.id === push.id(); })) return ['This Device Gets Notifications', 'Reminders and alerts show here, also when the site is closed.', btn('pu-test', 'Send a Test') + btn('pu-off', 'Turn Off'), '', 'good">On'];
+      if (n.note) return ['Not in the Demo', esc(n.note), ''];   // website/demo/sw.js adds the note
+      if (!n.can) return ['Your Server Can’t Send Them Yet', 'PHP needs the curl and openssl extensions. Ask your host to turn them on.', btn('pu-health', 'Open Health')];
+      if (!window.isSecureContext) return ['Your Site Needs HTTPS First', 'Browsers only allow notifications on a secure address.', btn('pu-health', 'Open Health')];
+      if (!push.can() && apple) return ['Add the Site to Your Home Screen First', 'An iPhone or iPad only shows notifications from sites on its home screen.', '',
+        '<ol class="ix-pusteps"><li>In Safari, press <b>Share</b>, then <b>Add to Home Screen</b>.</li><li>Open the site from its new icon and log in.</li><li>Come back to this page there and press <b>Turn On</b>.</li></ol><p class="ix-note">This needs iOS 16.4 or newer.</p>'];
+      if (!push.can()) return ['This Browser Can’t Show Notifications', 'Try Chrome, Edge, Firefox or Safari.', ''];
+      if (Notification.permission === 'denied') return ['Notifications Are Blocked Here', 'Allow them for this site in your browser’s or phone’s settings, then reload this page.', ''];
+      return ['Get Notifications on This Device', 'Due tasks and alerts, straight from your site. No other app needed.', btn('pu-on', 'Turn On', true)];
+    }
+    function draw(n) {
+      var h = here(n), ready = n.devices.length > 0, running = schedRunning(n), others = n.devices.filter(function (d) { return d.id !== push.id(); });
+      var had = document.activeElement, keep = had && p.contains(had) ? (had.dataset.k ? '[data-k="' + had.dataset.k + '"]' : had.id ? '#' + had.id : '') : '';   // drawn again after each save: the keyboard stays where it was
+      var row = function (k, ic, c, title, desc) {
+        return rowCard({ ic: ic, k: c, title: title, desc: desc, act: '<input type="checkbox" class="ix-sw" data-k="' + k + '" aria-label="' + title + '"' + (n[k] && ready ? ' checked' : '') + (ready ? '' : ' disabled') + '>' });
+      };
+      var head = function (t, x) { return '<div class="ix-sect">' + t + (x || '') + '</div>'; };
+      var warns = ready && (!running || n.lastError) ? '<div class="ix-checks">' + (running ? '' : checkRow('warn', '!', '', schedWarn(n))) + (n.lastError ? checkRow('warn', '!', '', '<b>Last problem:</b> ' + esc(n.lastError)) : '') + '</div>' : '';
+      p.innerHTML = '<div class="ix-autob ix-secb">' + rowCard({ cls: 'ix-tgcon', ic: ICON.bell, k: SEC_TILE.push[0], title: h[0] + (h[4] ? ' <span class="ix-pill ' + h[4] + '</span>' : ''), desc: h[1], act: h[2], body: h[3] || '' }) + '</div>' + warns +
+        (others.length ? head(others.length === n.devices.length ? 'Your Devices' : 'Other Devices') + '<div class="ix-autob ix-secb">' + others.map(function (d) {
+          return rowCard({ ic: /Android|iPhone|iPad/.test(d.name) ? ICON.device : ICON.desktop, k: '#64748b', title: esc(d.name), desc: 'Added ' + esc(ago(d.added)) + '. ' + (d.last ? 'Last notification ' + esc(ago(d.last)) + '.' : 'Nothing sent yet.'),
+            act: '<button type="button" data-hold class="ix-btn" data-rm="' + esc(d.id) + '" aria-label="Remove ' + esc(d.name) + '">Remove</button>' });
+        }).join('') + '</div>' : '') +
+        '<div class="ix-tgmsg' + (ready ? '' : ' off') + '">' + head('Every Day', hourSel('pu-hour', n.hour, 'When the daily notifications go out')) + '<div class="ix-autob ix-secb">' +
+          row('tasks', ICON.check, '#f43f5e', 'Daily Digest', 'What is overdue, due today and coming up. The hour is in ' + esc(String(n.tz).replace(/_/g, ' ')) + ' time.') +
+          row('backup', ICON.archive, '#f97316', 'Backup Reminder', 'Only on days when a backup is due.') +
+          row('secsum', ICON.shield, '#22c55e', 'Security Summary', 'Only after a day with wrong passwords.') + '</div>' +
+        head('Straight Away') + '<div class="ix-autob ix-secb">' +
+          row('timed', ICON.clock, '#8b5cf6', 'Due Now', 'When the time of a task comes. On Android and computers with Done and Tomorrow buttons.') +
+          row('login', ICON.key || ICON.lock, '#eab308', 'Login Alerts', 'Logins, paused logins, password and two-step changes, and restores.') + '</div></div>' +
+        head('How It Works') + '<div class="ix-autob ix-secb">' +
+          rowCard({ cls: 'ix-pusch', ic: ICON.clock, k: '#3b82f6', title: 'Schedule' + (running ? ' <span class="ix-pill good">Running</span>' : ''), desc: 'Your host runs a small job every 5 minutes, so they arrive on time. Telegram uses the same one.',
+            act: '<button type="button" class="ix-btn" data-xo="sch" data-xc="Hide the Command" id="pu-sch">Show the Command</button>', body: schedBox(n), hide: true }) +
+          rowCard({ ic: ICON.lock, k: '#22c55e', title: 'Private', desc: 'Each one is encrypted for one device before it leaves your server. It travels through that browser’s own service (Apple, Google, Mozilla or Microsoft), which can’t read it. Logging out stops them on that device.' }) + '</div>';
+      bindRows(p, opened);
+      if (keep) { var kf = p.querySelector(keep); if (kf) kf.focus({ preventScroll: true }); }
+      if (jump) { jump = ''; p.querySelector('#pu-sch').scrollIntoView({ block: 'center' }); }
+      p.querySelectorAll('[data-go=sch]').forEach(function (x) { x.onclick = function () { var o = p.querySelector('#pu-sch'); if (o.getAttribute('aria-expanded') !== 'true') o.click(); o.scrollIntoView({ block: 'center', behavior: 'smooth' }); o.focus({ preventScroll: true }); }; });
+      var on = function (id, fn) { var b = p.querySelector(id); if (b) b.onclick = function () { fn(b); }; };
+      var call = function (action, body, b) {   // the answer is the page's new state; an error is said and leaves the page as it was
+        if (b) b.disabled = true;
+        return api(action, body).then(function (j) { if (b) b.disabled = false; if (j.devices) { var was = n.devices.length; n = j; draw(j); if (was !== j.devices.length) ovFresh(); } if (!j.ok) toast(j.error || 'Something went wrong.', true); return j; },
+          function () { if (b) b.disabled = false; toast('The site did not answer. Check your connection and try again.', true); return { ok: false }; });
+      };
+      on('#pu-health', function () { go('health/' + (n.can ? 'https' : 'server')); });
+      on('#pu-on', function (b) {
+        b.disabled = true;
+        Promise.resolve(Notification.requestPermission()).then(function (r) {
+          if (r !== 'granted') { draw(n); if (r !== 'denied') toast('Nothing changed. Press Turn On again and choose Allow.'); return; }
+          return push.on(n.key).then(function (j) { if (!j.ok) { draw(n); toast(j.error || 'Something went wrong.', true); return; } n = j; draw(j); ovFresh(); toast('This device gets notifications now.'); });
+        }).catch(function () { draw(n); toast('This browser could not set up notifications. In Brave, first turn on “Use Google services for push messaging” in its settings.', true); });
+      });
+      on('#pu-off', function (b) { b.disabled = true; push.off().then(function (j) { if (j.ok) { n = j; ovFresh(); toast('Notifications are off on this device.'); } draw(n); }, function () { draw(n); toast('The site did not answer. Try again.', true); }); });
+      on('#pu-test', function (b) { call('push_test', { id: push.id() }, b).then(function (j) { if (j.ok) toast('Test sent. It shows in a few seconds.'); }); });
+      p.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { call('push_off', { id: b.dataset.rm }, b).then(function (j) { if (j.ok) toast('Device removed.'); }); }; });
+      p.querySelectorAll('[data-k]').forEach(function (c) { c.onchange = function () { var o = {}; o[c.dataset.k] = c.checked; call('push_save', o).then(function (j) { if (j.ok) toast('Saved.'); }); }; });
+      p.querySelector('#pu-hour').onchange = function (e) { call('push_save', { hour: +e.target.value }).then(function (j) { if (j.ok) toast('Daily notifications at ' + hourLabel(j.hour) + '.'); }); };
+    }
+    api('push').then(function (n) { if (!n || !n.ok) { p.innerHTML = '<p class="ix-err">' + esc((n && n.error) || 'Could not load.') + '</p>'; return; } draw(n); });
+  }
   /* ---------- Overview: where things stand ---------- */
   /* (1.87.3) "16 h ago": a short time since, so the Backup label does not read like a length of time */
   function shortAgo(d) {
@@ -1437,6 +1524,7 @@
     pill('security', pr.on + ' of ' + pr.total, pr.on >= pr.total && !pr.next ? 'good' : 'warn');
     /* (1.87.3) Title Case everywhere; each label says one thing: when (Backup), what to do (Health, Telegram), how many (Features, Logs) */
     pill('telegram', !tg.ready ? 'Set Up' : run ? 'Running' : 'Not Sending', !tg.ready ? '' : run ? 'good' : 'warn');
+    var pd = (OV.push || {}).devices || 0; pill('push', !pd ? 'Off' : run ? 'On' : 'Stopped', !pd ? '' : run ? 'good' : 'warn');
     var late = bk.every > 0 && (!bk.last || (now - bk.last) / 86400 >= bk.every);
     pill('backup', bk.last ? shortAgo(now - bk.last) : 'Never', late ? 'warn' : bk.last ? 'good' : '');
     pill('updates', up.staged ? 'Ready' : up.newer ? 'New Version' : 'Up to Date', up.staged || up.newer ? 'warn' : 'good');   // (1.89.1) files that do not match are counted by Health, which lists them
@@ -1662,7 +1750,7 @@
         ["Sent only after login", "Card data is not sent to a browser until you are logged in."],
         ["Holders and Banks", "One window to rename or add the people your cards belong to, and one for every bank: its name, the link it opens, and how many cards."]] },
     { id: "tasks", name: "Tasks", c: "#f59e0b", ic: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9', url: "web/tasks/",
-      lead: "Add a task in plain words, set it to repeat, and let Telegram nudge you with Done, Skip and Snooze.",
+      lead: "Add a task in plain words, set it to repeat, and get a reminder on your phone when it is due.",
       hl: [["Add in plain words", "Type a name, a price and how often, like Netflix 649 monthly 5 Nov, and the task fills itself in."],
         ["Calendar and analytics", "See your tasks on a calendar, and how they add up in Analytics."],
         ["Done, Skip or Snooze on Telegram", "Handle a reminder from the message itself: snooze for 1 hour, 3 hours or until tomorrow."],
@@ -1694,7 +1782,7 @@
     links: [['Back Up Links', 'backup/overview'], ['Export Bookmarks', 'backup/export'], ['Import Bookmarks', 'backup/restore']],
     info: [['Back Up Info', 'backup/overview'], ['Lock Tabs', 'security/encryption']],
     cards: [['Back Up Cards', 'backup/overview'], ['Lock Cards', 'security/encryption']],
-    tasks: [['Telegram Messages', 'telegram/messages'], ['Instant Replies', 'telegram/instant-replies']],
+    tasks: [['Phone Notifications', 'push'], ['Telegram Messages', 'telegram/messages'], ['Instant Replies', 'telegram/instant-replies']],
     files: [['Encryption', 'security/encryption'], ['Back Up Files', 'backup/overview']],
     tools: [] };
   FEATS.forEach(function (f) { f.rel = REL[f.id] || []; });
@@ -2066,7 +2154,7 @@
     function secondState() { return S.twoStep && st.ap.on ? 'both' : S.twoStep ? 'app' : st.ap.on ? 'tg' : 'off'; }
     function overview() {
       var ss = secondState(), dataOn = encOn() && st.rec, key = ss + (dataOn ? 1 : 0);
-      if (st.ovKey !== undefined && st.ovKey !== key) { ovAt = 0; ovGet().then(function (j) { if (j.ok) { OV = j; decorateNav(); } }).catch(function () {}); }   // the count in the header and the menu follows a change
+      if (st.ovKey !== undefined && st.ovKey !== key) ovFresh();   // the count in the header and the menu follows a change
       st.ovKey = key;
       p.querySelector('#ix-sov').innerHTML = S.https ? '' : '<div class="ix-checks ix-secw">' + checkRow('warn', '!', 'This Page Is Not Using HTTPS', 'Turn on SSL with your host, and "Always Use HTTPS" in Cloudflare if you use it. Passkeys and locked data need HTTPS.') + '</div>';
       var pill = function (id, txt, cls) { var e = p.querySelector('[data-sp="' + id + '"]'); if (e) { e.textContent = txt; e.className = 'ix-secp ix-pill ' + cls; } };
@@ -2743,7 +2831,7 @@
 
 
   /* --- Backup --- */
-  var NAMES = { links: 'Links', info: 'Info', cards: 'Cards', tasks: 'Tasks', files: 'Files', home: 'Home', settings: 'Settings', telegram: 'Telegram', tools: 'Tools Presets' };
+  var NAMES = { links: 'Links', info: 'Info', cards: 'Cards', tasks: 'Tasks', files: 'Files', home: 'Home', settings: 'Settings', telegram: 'Telegram and Notifications', tools: 'Tools Presets' };
   function size(n) { return n >= 1073741824 ? (n / 1073741824).toFixed(1) + ' GB' : n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }   // (1.61.6) GB from 1 GB up
   function openBackup() { go('backup'); }
   /* "3 days ago", "2 hours ago", "just now" */
@@ -3035,7 +3123,7 @@
           '<div class="ix-bksafe-a"><button type="button" class="ix-btn" id="ix-chbtn" aria-expanded="false" aria-controls="ix-choose">Choose Pages</button>' +
           '<button type="button" class="ix-btn pri" id="ix-exp">' + svg(ICON.down) + 'Back Up Now</button></div></div>' +
         '<div class="ix-autob" id="ix-choose" hidden><div class="ix-bkh"><b>What Goes In</b><span class="ix-mu" id="ix-bksum"></span></div>' +
-          [['pages', 'Pages', 'Links, Info, Cards, Tasks, Home and Tools presets.'], ['site', 'Site', 'Your settings and Telegram.']].concat(parts.files ? [['files', 'Files', 'The files you keep on the Files page. Can be big, so it is off unless you want it.']] : []).map(function (g) {
+          [['pages', 'Pages', 'Links, Info, Cards, Tasks, Home and Tools presets.'], ['site', 'Site', 'Your settings, Telegram and what Phone Notifications sends.']].concat(parts.files ? [['files', 'Files', 'The files you keep on the Files page. Can be big, so it is off unless you want it.']] : []).map(function (g) {
             return '<label class="ix-tg"><span>' + g[1] + '<small>' + g[2] + '</small></span><input type="checkbox" data-grp="' + g[0] + '"></label>'; }).join('') +
           '<details class="ix-more ix-onebyone"><summary>Pick One by One</summary>' +
           '<div class="ix-bkh"><b>Pages and Parts</b><span class="ix-mu"><a href="#" id="ix-bkall">All</a> · <a href="#" id="ix-bknone">None</a></span></div>' +
@@ -3101,7 +3189,7 @@
       stepper(p.querySelector('#ix-rsst'), { kind: 'numbers', linear: true, danger: true, lastId: 'ix-rsgo', lastClass: 'ix-erase',
         lastHtml: '<span class="ix-et">Erase Everything</span><span class="ix-ei" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M24 20.188l-8.315-8.209 8.2-8.282-3.697-3.697-8.212 8.318-8.31-8.203-3.666 3.666 8.321 8.24-8.206 8.313 3.666 3.666 8.237-8.318 8.285 8.203z"/></svg></span>',
         steps: [
-          { title: 'What Gets Erased', html: '<p><b>This erases:</b> every page\'s data and earlier versions (Links, Info, Cards, Tasks, Start page), your pictures, icons and logo, the site settings and colors, Telegram, the encryption passphrase and Telegram login approval.</p>' +
+          { title: 'What Gets Erased', html: '<p><b>This erases:</b> every page\'s data and earlier versions (Links, Info, Cards, Tasks, Start page), your pictures, icons and logo, the site settings and colors, Telegram, Phone Notifications, the encryption passphrase and Telegram login approval.</p>' +
               '<p><b>This keeps:</b> your password and two-step login, so you can log in again. Encrypted tabs cannot be opened afterwards unless you restore a backup and set the same passphrase.</p>' },
           { title: 'Back Up First', html: '<p>Everything comes back by dropping a backup file on this page. <b>Download a full backup first</b>; it holds what is ticked under Choose Pages.</p>' +
               '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-rsbk">' + svg(ICON.down) + 'Download a Backup</button></div>' },
@@ -3344,7 +3432,7 @@
         https: function (k) { return fix(k, ICON.lock, 'Your Site Is Not on HTTPS', 'What you type and see can be read on the way.', '<button type="button" class="ix-btn pri" data-xo="https" data-xc="Close">Show Me How</button>',
           '<ol class="ix-hsteps"><li>In your hosting panel, find <b>SSL</b> or <b>Let\'s Encrypt</b> and turn it on for your site. It is free with most hosts. In cPanel it is called <b>SSL/TLS Status</b>.</li><li>Open your site with <b>https://</b> in front and log in there.</li><li>Come back here and press <b>Check Again</b>.</li></ol>' +
           '<div class="ix-row">' + hostBtn('turn on HTTPS (a free SSL certificate) for my site and send visitors from http to https') + '</div><p class="ix-note">Only at home, on your own network? Then this matters less, but passkeys and installing on a phone need HTTPS.</p>'); },
-        schedule: function (k) { return fix(k, ICON.clock, h.cron ? 'The Schedule Stopped ' + esc(titleAgo(now - h.cron)) : 'The Schedule Is Not Set Up', 'Reminders and automatic backups wait for it.', '<button type="button" class="ix-btn pri" data-go="telegram/setup">Open Telegram</button>'); },
+        schedule: function (k) { return fix(k, ICON.clock, h.cron ? 'The Schedule Stopped ' + esc(titleAgo(now - h.cron)) : 'The Schedule Is Not Set Up', 'Reminders and automatic backups wait for it.', '<button type="button" class="ix-btn pri" data-go="' + esc(h.scheduleAt) + '">Show the Command</button>'); },
         errors: function (k) {
           var at = Math.max.apply(null, h.logs.map(function (l) { return l.lines.length || l.public === true ? l.at : 0; }));
           return fix(k, ICON.warn, errLines ? plural(errLines, 'PHP Error Line') : 'An Error Log Is Public', (openLogs.length ? 'Anyone on the internet can open ' + plural(openLogs.length, 'log') + '. ' : '') + 'The newest is from ' + esc(ago(at)) + '.',
@@ -3376,7 +3464,7 @@
           body: hRow('Last Full Backup', bk.last ? esc(when(bk.last)) : 'Never', bk.every ? 'reminder every ' + plural(bk.every, 'day') : 'no reminder') + hRow('Telegram Backups', bk.telegram ? esc(when(bk.telegram)) : 'None Sent', bk.tgEvery ? 'every ' + plural(bk.tgEvery, 'day') : 'off') +
             (Object.keys(h.versions).filter(function (k) { return h.versions[k].count; }).map(function (k) { var v = h.versions[k]; return hRow('Earlier Versions: ' + (NAMES[k] || k), v.count, esc(size(v.bytes))); }).join('') || hRow('Earlier Versions', 'None', 'made as you edit')) +
             '<div class="ix-row" style="margin-top:12px"><button type="button" class="ix-btn" id="ix-vbk">Test a Restore</button><span class="ix-note" style="margin:0">Makes a backup, opens it again and checks it, without changing anything.</span></div><div id="ix-vres"></div>' }) +
-        (has('schedule') ? '' : factRow('schedule', { k: '#3b82f6', ic: ICON.clock, title: 'Schedule', desc: h.uses ? 'Last ran ' + esc(ago(h.cron)) + '. Sends reminders and backups.' : 'Nothing needs it. Telegram reminders and Cloud Backup do.', val: h.uses ? 'Running' : 'Not Needed', cls: h.uses ? 'good' : '',
+        (has('schedule') ? '' : factRow('schedule', { k: '#3b82f6', ic: ICON.clock, title: 'Schedule', desc: h.uses ? 'Last ran ' + esc(ago(h.cron)) + '. Sends reminders and backups.' : 'Nothing needs it. Phone Notifications, Telegram and Cloud Backup do.', val: h.uses ? 'Running' : 'Not Needed', cls: h.uses ? 'good' : '',
           body: hRow('Last Run', h.cron ? esc(when(h.cron)) : 'Never') + hRow('Telegram Messages', h.bot.ready && h.bot.on ? 'On' : 'Off', h.reminders ? 'last looked ' + esc(ago(h.reminders)) : '') + '<div class="ix-row" style="margin-top:12px"><button type="button" class="ix-btn" data-go="telegram/setup">Open Telegram</button></div>' })) +
         factRow('speed', { k: '#22c55e', ic: ICON.pulse, title: 'Speed', desc: slow.length ? slow.map(function (x) { return esc(x.name); }).join(', ') + (slow.length === 1 ? ' is' : ' are') + ' slow to read.' : 'Your saved data reads quickly.', val: ms < 1 ? 'Under 1 ms' : Math.round(ms) + ' ms', cls: slow.length ? 'warn' : 'good',
           body: rows.map(function (x) { return hRow(esc(x.name), x.bytes ? x.ms + ' ms' : '—', x.bytes ? esc(size(x.bytes)) : 'no data yet'); }).join('') + hRow('This Check Took', h.speed.request_ms + ' ms', 'on the server') +
@@ -3453,7 +3541,7 @@
     logoutall: ['Other Devices Logged Out', '', '✓', 1], twostep_on: ['Two-Step Login Turned On', '', '✓', 1], twostep_off: ['Two-Step Login Turned Off', 'warn', '!', 1],
     recovery: ['New Recovery Codes Made', '', '✓', 1], restore: ['Backup Restored', 'warn', '!', 1], passkey: ['Passkey', '', '✓', 1], session_revoke: ['Device Logged Out', '', '✓', 1], approval: ['Telegram Login Approval', '', '✓', 1],
     encryption: ['Encryption', '', '✓', 1], activity_cleared: ['Activity Cleared', 'warn', '!', 1], settings: ['Settings Saved', '', '✓'], logo: ['Logo', '', '✓'], backup: ['Backup', '', '✓'], version_restore: ['Earlier Version Restored', 'warn', '!'],
-    update: ['Site Updated', '', '✓'], features: ['Features', '', '✓'], cleanup: ['Cleanup', '', '✓'], update_back: ['Went Back to the Saved Version', 'warn', '!'], files_delete: ['Files Deleted', 'warn', '!'], files: ['Files', '', '✓'], reset: ['Site Erased', 'warn', '!'], telegram: ['Telegram', '', '✓'] };
+    update: ['Site Updated', '', '✓'], features: ['Features', '', '✓'], cleanup: ['Cleanup', '', '✓'], update_back: ['Went Back to the Saved Version', 'warn', '!'], files_delete: ['Files Deleted', 'warn', '!'], files: ['Files', '', '✓'], reset: ['Site Erased', 'warn', '!'], telegram: ['Telegram', '', '✓'], push: ['Phone Notifications', '', '✓'] };
   var LOGSEC = {}; Object.keys(LOGEV).forEach(function (k) { if (LOGEV[k][3]) LOGSEC[k] = 1; });
   var LOGKEY = { siteName: 'site name', nav: 'navigation', theme: 'theme', accent: 'accent color', accentPg: 'page accents', look: 'look', homeBar: 'bar on Home', glass: 'glass', glassFx: 'glass settings', ui: 'buttons, effects and sliders', barRound: 'bar corners', barHide: 'hide bar', font: 'font', fontCustom: 'font', colors: 'colors', pages: 'tabs', tz: 'time zone', sizes: 'text sizes' };
   /* one line of the activity list: what happened (with what it was about), then who, from where and when */
@@ -3470,7 +3558,7 @@
   /* (1.87.1) each kind of activity has its colour and icon: logins blue, keys and passkeys green, backups orange, updates teal, settings purple, files sky */
   var ACTKIND = {};
   [[['login', 'logoutall', 'session_revoke', 'approval'], '#3b82f6', ICON.user], [['password', 'twostep_on', 'twostep_off', 'recovery', 'passkey'], '#22c55e', ICON.key], [['encryption'], '#14b8a6', ICON.lock],
-   [['backup', 'restore', 'version_restore'], '#f97316', ICON.box], [['update', 'update_back'], '#14b8a6', ICON.up], [['settings', 'logo', 'features', 'cleanup', 'telegram'], '#8b5cf6', ICON.sliders],
+   [['backup', 'restore', 'version_restore'], '#f97316', ICON.box], [['update', 'update_back'], '#14b8a6', ICON.up], [['settings', 'logo', 'features', 'cleanup', 'telegram', 'push'], '#8b5cf6', ICON.sliders],
    [['files', 'files_delete'], '#0ea5e9', ICON.file], [['reset', 'activity_cleared'], '#ef4444', ICON.reset]].forEach(function (g) { g[0].forEach(function (ev) { ACTKIND[ev] = [g[1], g[2]]; }); });
   /* (1.87.1) a row of counts at the top of a Logs tab; a count with a filter is a button that applies it */
   function lgSum(items) {
@@ -3495,7 +3583,7 @@
     var n = p.querySelector('#ix-lgpn'); if (n) n.onchange = function () { go((parseInt(n.value, 10) || 1) - 1); };
   }
   /* (1.80.8) search, time range and kind, kept while the list is drawn again; and Export for what is shown */
-  var LGKINDS = { logins: ['login', 'failed', 'locked', 'password', 'logoutall', 'twostep_on', 'twostep_off', 'recovery', 'passkey', 'session_revoke', 'approval'], backups: ['backup', 'restore', 'version_restore'], updates: ['update', 'update_back'], settings: ['settings', 'logo', 'features', 'cleanup', 'encryption', 'telegram', 'files', 'files_delete', 'reset', 'activity_cleared'] };
+  var LGKINDS = { logins: ['login', 'failed', 'locked', 'password', 'logoutall', 'twostep_on', 'twostep_off', 'recovery', 'passkey', 'session_revoke', 'approval'], backups: ['backup', 'restore', 'version_restore'], updates: ['update', 'update_back'], settings: ['settings', 'logo', 'features', 'cleanup', 'encryption', 'telegram', 'push', 'files', 'files_delete', 'reset', 'activity_cleared'] };
   var LGRANGE = [['0', 'Any Time'], ['1', 'Last 24 Hours'], ['7', 'Last 7 Days'], ['30', 'Last 30 Days']];
   /* (1.80.10) two lines: search, time and kind on the first; the count and 30-day note on the left of the second, Export and the Clear buttons on its right (no menu) */
   function lgBar(f, withKind, lead, actions, chips) {

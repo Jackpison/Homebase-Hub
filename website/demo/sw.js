@@ -131,7 +131,7 @@ async function inLine(work) {
 }
 
 /* ---------- what a page in a browser cannot do ---------- */
-const NOT_HERE = /^(notify_(test|find|run|backup|today)|gh_(check|install|auto)|update_(check|chunk|apply)|health_(update|verify)|cloud_(save|test|run|list|fetch)|favicon|tg_hook|files_(scan|delete))$/;
+const NOT_HERE = /^(notify_(test|find|run|backup|today)|gh_(check|install|auto)|update_(check|chunk|apply)|health_(update|verify)|cloud_(save|test|run|list|fetch)|push_(on|test|act)|favicon|tg_hook|files_(scan|delete))$/;
 const WHY = 'This needs a real server, so it is not in the demo.';
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
@@ -145,6 +145,7 @@ async function answer(req, u, rel) {
     return new Response(dress(html), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...(CSP[app] ? { 'Content-Security-Policy': CSP[app] } : {}) } });
   }
   if (/^web\/hub\/core\/api\.php$/.test(rel) && NOT_HERE.test(u.searchParams.get('action') || '')) return json({ ok: false, error: WHY });
+  const push = /^web\/hub\/core\/api\.php$/.test(rel) && u.searchParams.get('action') === 'push';   // Phone Notifications: its page shows, and says that here it can not send
   const body = /^(GET|HEAD)$/.test(req.method) ? undefined : new Uint8Array(await req.arrayBuffer());
   const headers = { ...Object.fromEntries(req.headers), 'user-agent': navigator.userAgent, host: u.host };
   return inLine(async s => {
@@ -153,8 +154,8 @@ async function answer(req, u, rel) {
     await save(s).catch(() => {});   // private windows may refuse: the demo still works, only shorter
     if (++s.count >= RENEW) site = null;   // the next request starts PHP again from the copy
     const empty = /^(204|304)$/.test(String(r.httpStatusCode)), page = req.mode === 'navigate' && /text\/html/.test(h.get('content-type') || '');
-    if (page) h.delete('content-length');
-    return new Response(empty ? null : page ? dress(r.text) : r.bytes, { status: r.httpStatusCode, headers: h });
+    if (page || push) h.delete('content-length');
+    return new Response(empty ? null : page ? dress(r.text) : push ? JSON.stringify({ ...JSON.parse(r.text), note: WHY }) : r.bytes, { status: r.httpStatusCode, headers: h });
   });
 }
 

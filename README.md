@@ -66,6 +66,7 @@ Shared by every page:
 
 - **Search** everything with <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd>.
 - **155 ready-made looks**, or your own colours, font and bar, with a preview before you save.
+- **[Phone notifications](#phone-notifications)** for due tasks and logins, straight from your site, without another app.
 - **[Telegram](#telegram)** reminders with Done, Skip and Snooze buttons, and backup files sent to your chat.
 - **Backups** to your device, Telegram, a WebDAV folder or an S3 bucket, and earlier versions of every page.
 - **Health**, one page that says whether everything is fine or what to fix.
@@ -144,6 +145,18 @@ You can also upload a zip in the same place.
 
 > [!NOTE]
 > An update that needs a newer PHP than your server has is refused, and nothing changes.
+
+<p align="right"><a href="#readme-top">↑ Back to top</a></p>
+
+## Phone notifications
+
+Optional. Open **Settings > Phone Notifications** on your phone or computer and press **Turn On**. Your site then sends:
+
+- **A daily digest** of what is due, at the hour you choose.
+- **Due Now** when the time of a task comes, with **Done** and **Tomorrow** buttons on Android and computers.
+- **Login alerts**, a backup reminder and a security summary.
+
+It needs HTTPS and a small scheduled job on your host. An iPhone needs iOS 16.4 or newer, with the site added to the home screen first. Each notification is encrypted for your device, so Apple's, Google's, Mozilla's or Microsoft's service that delivers it can't read it.
 
 <p align="right"><a href="#readme-top">↑ Back to top</a></p>
 
