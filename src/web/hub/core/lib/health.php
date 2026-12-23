@@ -40,7 +40,8 @@ function health_speed(): array {
     $sd = hub_data_root(); $rows = [];
     foreach (['links' => 'Links', 'info' => 'Info', 'cards' => 'Cards', 'tasks' => 'Tasks', 'home' => 'Start Page'] as $app => $name) {
         $best = null;
-        foreach (glob($sd . '/' . $app . '/*.{php,json}', GLOB_BRACE) ?: [] as $f) if (!$best || filesize($f) > filesize($best)) $best = $f;
+        $all = array_merge(glob($sd . '/' . $app . '/*.php') ?: [], glob($sd . '/' . $app . '/*.json') ?: []);   // (1.89.9) not GLOB_BRACE: PHP on Alpine Linux has no such constant, and Health stopped there
+        foreach ($all as $f) if (!$best || filesize($f) > filesize($best)) $best = $f;
         if (!$best) { $rows[] = ['name' => $name, 'bytes' => 0, 'ms' => 0]; continue; }
         $t = microtime(true); $raw = (string)@file_get_contents($best); $d = json_decode(preg_replace('/^<\?php.*?\?>\s*/s', '', $raw), true);
         $rows[] = ['name' => $name, 'bytes' => strlen($raw), 'ms' => round((microtime(true) - $t) * 1000, 1), 'ok' => $d !== null || $raw === ''];

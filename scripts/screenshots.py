@@ -5,6 +5,8 @@ Needs PHP and Playwright with Chromium. Pages load only from the local test serv
 import sys, os, io, time, json, subprocess, shutil, zipfile, urllib.request, http.cookiejar, re, datetime, http.server
 os.environ['PHP_CLI_SERVER_WORKERS']='6'
 from playwright.sync_api import sync_playwright
+LIB=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'tests','lib'); sys.path.insert(0,LIB)
+import demo_data   # noqa: E402
 UA='Mozilla/5.0 (X11; Linux x86_64) HomebaseShots/1.0'; PW='correct horse battery staple'
 ZIP=sys.argv[1]; OUT=sys.argv[2]; os.makedirs(OUT,exist_ok=True)
 D='/tmp/shotsite3'; shutil.rmtree(D,ignore_errors=True); os.makedirs(D); zipfile.ZipFile(ZIP).extractall(D)
@@ -19,64 +21,21 @@ def post(path,b):
 call('state'); t=open(D+'/site-data/core/SETUP-CODE.php').read().replace('<?php','')
 code=re.search(r'([A-Z0-9]{4}(?:-[A-Z0-9]{4})+|[A-Z0-9]{8,})',t).group(1)
 r=call('setup',{'code':code,'password':PW}); csrf=r.get('csrf') or call('state')['csrf']
-links={'tabs': [{'id': 'main', 'title': 'Links', 'categories': [{'title': 'Mail', 'links': [{'title': 'Gmail', 'url': 'https://mail.google.com'}, {'title': 'Outlook', 'url': 'https://outlook.com'}, {'title': 'iCloud Mail', 'url': 'https://icloud.com/mail'}, {'title': 'Proton Mail', 'url': 'https://proton.me/mail'}]}, {'title': 'Social Media', 'links': [{'title': 'YouTube', 'url': 'https://youtube.com'}, {'title': 'Reddit', 'url': 'https://reddit.com'}, {'title': 'Mastodon', 'url': 'https://mastodon.social'}, {'title': 'Bluesky', 'url': 'https://bsky.app'}, {'title': 'Facebook', 'url': 'https://facebook.com'}, {'title': 'Instagram', 'url': 'https://instagram.com'}]}, {'title': 'Shopping', 'links': [{'title': 'Amazon', 'url': 'https://amazon.com'}, {'title': 'Etsy', 'url': 'https://etsy.com'}, {'title': 'eBay', 'url': 'https://ebay.com'}]}, {'title': 'AI', 'links': [{'title': 'Claude', 'url': 'https://claude.ai'}, {'title': 'Gemini', 'url': 'https://gemini.google.com'}, {'title': 'ChatGPT', 'url': 'https://chatgpt.com'}]}, {'title': 'Forums', 'links': [{'title': 'GitHub', 'url': 'https://github.com'}, {'title': 'Hacker News', 'url': 'https://news.ycombinator.com'}, {'title': 'Lobsters', 'url': 'https://lobste.rs'}, {'title': 'Stack Overflow', 'url': 'https://stackoverflow.com'}, {'title': 'XDA Forums', 'url': 'https://xda-developers.com'}]}, {'title': 'Web', 'links': [{'title': 'Wikipedia', 'url': 'https://wikipedia.org'}, {'title': 'Archive.org', 'url': 'https://archive.org'}, {'title': 'Can I Use', 'url': 'https://caniuse.com'}]}, {'title': 'Cloud', 'links': [{'title': 'Drive', 'url': 'https://drive.google.com'}, {'title': 'Dropbox', 'url': 'https://dropbox.com'}, {'title': 'Mega', 'url': 'https://mega.nz'}, {'title': 'pCloud', 'url': 'https://pcloud.com'}]}, {'title': 'Hosting', 'links': [{'title': 'Cloudflare', 'url': 'https://cloudflare.com'}, {'title': 'Namecheap', 'url': 'https://namecheap.com'}, {'title': 'Hetzner', 'url': 'https://hetzner.com'}, {'title': 'DigitalOcean', 'url': 'https://digitalocean.com'}, {'title': 'Porkbun', 'url': 'https://porkbun.com'}]}, {'title': 'Server', 'links': [{'title': 'Router', 'url': 'http://192.168.1.1'}, {'title': 'Media Server', 'url': 'http://192.168.1.30'}, {'title': 'Printer', 'url': 'http://192.168.1.20'}]}, {'title': 'Bank', 'links': [{'title': 'Example Bank', 'url': 'https://example.com/bank'}, {'title': 'Example Card', 'url': 'https://example.com/card'}]}, {'title': 'Government', 'links': [{'title': 'Tax Portal', 'url': 'https://example.com/tax'}, {'title': 'Driving Licence', 'url': 'https://example.com/licence'}, {'title': 'Passport Office', 'url': 'https://example.com/passport'}, {'title': 'Council Services', 'url': 'https://example.com/council'}]}]}, {'id': 'tools', 'title': 'Tools', 'categories': [{'title': 'Dev Tools', 'links': [{'title': 'Regex101', 'url': 'https://regex101.com'}, {'title': 'JSON Crack', 'url': 'https://jsoncrack.com'}, {'title': 'Excalidraw', 'url': 'https://excalidraw.com'}]}, {'title': 'Design', 'links': [{'title': 'Figma', 'url': 'https://figma.com'}, {'title': 'Coolors', 'url': 'https://coolors.co'}]}]}, {'id': 'media', 'title': 'Media', 'categories': [{'title': 'Music', 'links': [{'title': 'Bandcamp', 'url': 'https://bandcamp.com'}, {'title': 'Radio Garden', 'url': 'https://radio.garden'}]}, {'title': 'Video', 'links': [{'title': 'Vimeo', 'url': 'https://vimeo.com'}, {'title': 'Twitch', 'url': 'https://twitch.tv'}]}]}, {'id': 'misc', 'title': 'Misc', 'categories': [{'title': 'Learning', 'links': [{'title': 'Khan Academy', 'url': 'https://khanacademy.org'}, {'title': 'Coursera', 'url': 'https://coursera.org'}]}, {'title': 'Maps and Travel', 'links': [{'title': 'OpenStreetMap', 'url': 'https://openstreetmap.org'}, {'title': 'Wikivoyage', 'url': 'https://wikivoyage.org'}]}]}, {'id': 'priv', 'title': 'Private', 'private': True, 'categories': [{'title': 'Accounts', 'links': [{'title': 'Bank', 'url': 'https://example.com/bank'}, {'title': 'Health Portal', 'url': 'https://example.com/health'}]}]}]}
-# Demo icons: the sandbox has no internet for Fetch Icons, so each link gets a small coloured tile with its first letter, saved where Fetch Icons saves them
-from PIL import Image, ImageDraw, ImageFont
-IC = D + '/web/hub/media/links/icons'; os.makedirs(IC, exist_ok=True)
-TILES = ['#e5484d', '#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#f97316', '#6366f1', '#14b8a6']
-FNT = next((f for f in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf') if os.path.isfile(f)), None)
-for t in links['tabs']:
-    for c in t['categories']:
-        for l in c['links']:
-            name = re.sub(r'[^a-z0-9]', '', l['title'].lower()) + '.png'
-            col = TILES[sum(map(ord, l['title'])) % len(TILES)]
-            im = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); dr = ImageDraw.Draw(im); dr.rounded_rectangle((2, 2, 62, 62), radius=16, fill=col)
-            if FNT: dr.text((32, 33), l['title'][0].upper(), font=ImageFont.truetype(FNT, 34), fill='white', anchor='mm')
-            im.save(IC + '/' + name); l['icon'] = 'icons/' + name
+links=demo_data.links(D+'/web/hub/media/links/icons')   # invented links, each with a small coloured tile as its icon (nothing is fetched)
 print('links',post('/web/links/api.php?action=save',{'data':links}).get('ok'))
-today=datetime.date.today(); d=lambda n:(today+datetime.timedelta(days=n)).isoformat()
-tasks=[{'name':'Renew domain name','due':d(12),'repeat':{'n':1,'unit':'year'},'price':1199,'cur':'INR','cat':'Website','pay':'Card'},
- {'name':'Pay hosting','due':d(3),'repeat':{'n':1,'unit':'month'},'price':499,'cur':'INR','cat':'Website','pay':'Card'},
- {'name':'Back up photos','due':d(0),'repeat':{'n':1,'unit':'week'},'cat':'Home'},
- {'name':'Change smoke alarm batteries','due':d(40),'repeat':{'n':6,'unit':'month'},'cat':'Home'},
- {'name':'Library books due','due':d(-2),'repeat':{'n':0,'unit':'none'},'cat':'Errands'},
- {'name':'Music streaming','due':d(8),'repeat':{'n':1,'unit':'month'},'price':119,'cur':'INR','cat':'Subscriptions','pay':'Card'},
- {'name':'Car insurance','due':d(55),'repeat':{'n':1,'unit':'year'},'price':18500,'cur':'INR','cat':'Car','pay':'Bank transfer'},
- {'name':'Dentist check-up','due':d(21),'repeat':{'n':6,'unit':'month'},'cat':'Health'},
- {'name':'Cloud storage','due':d(16),'repeat':{'n':1,'unit':'month'},'price':75,'cur':'INR','cat':'Subscriptions','pay':'Card'}]
+today=datetime.date.today(); tasks=demo_data.tasks(today)
 print('tasks',post('/web/tasks/api.php',{'action':'save','tasks':tasks,'rev':0}).get('ok'))
 print(subprocess.run(['php',os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tests', 'lib', 'seed_demo.php'),D],capture_output=True,text=True).stdout.strip())
 # Home's widgets (1.51): a countdown, a pinned note, World Clock and Weather. The forecast is written as if the server had saved it,
 # so nothing asks Open-Meteo.
-HOME_SEED = r'''
-require $argv[1] . '/web/home/lib.php';
-$info = hub_read_guarded(hub_dir('info') . '/info.php'); $tab = $info['tabs'][0]; $box = $tab['boxes'][0];
-$d = fn($n) => date('Y-m-d', strtotime("$n days"));
-$s = load_site();
-$s['widgets'] = clean_widgets(['style' => $argv[2], 'clock' => true, 'list' => array_map(fn($id) => ['id' => $id, 'on' => true], ['today', 'countdown', 'weather', 'note', 'calendar', 'worldclock', 'quote', 'tools', 'pad']),
-  'countdown' => ['name' => 'Goa Trip', 'date' => $d(12)], 'note' => ['tab' => $tab['id'], 'box' => $box['id']],
-  'zones' => [['tz' => 'Europe/London', 'name' => 'London'], ['tz' => 'America/New_York', 'name' => 'New York']], 'weather' => ['town' => 'Bengaluru', 'unit' => 'c']]);
-write_json(SITE_FILE, clean_site($s));
-$days = [[$d(0), 29, 19, 'Partly cloudy', 'partly'], [$d(1), 27, 19, 'Rain', 'rain'], [$d(2), 28, 18, 'Mostly clear', 'sun']];
-write_json(weather_file(), ['key' => 'bengaluru|c', 'town' => 'bengaluru', 'place' => ['name' => 'Bengaluru, Karnataka', 'lat' => 12.97, 'lon' => 77.59], 'saved' => time() + 86400,
-  'data' => ['temp' => 27, 'text' => 'Partly cloudy', 'pic' => 'partly', 'day' => true, 'place' => 'Bengaluru, Karnataka', 'unit' => '°C', 'saved' => time() + 86400,
-             'days' => array_map(fn($x) => ['date' => $x[0], 'max' => $x[1], 'min' => $x[2], 'text' => $x[3], 'pic' => $x[4]], $days)]]);
-pad_write("Ask about the rent receipt.");
-'''
 CLOUD_SEED = r'''
 require $argv[1] . '/web/home/lib.php'; require_once $argv[1] . '/web/hub/core/lib/cloud.php';
 $d = cl_load();
 cl_save(array_merge($d, ['type' => 's3', 'url' => 'https://s3.eu-central-003.backblazeb2.com', 'region' => 'eu-central-003', 'bucket' => 'my-homebase-backups', 'user' => 'example-access-key', 'pass' => 'example-secret-key',
   'dir' => 'Homebase Hub', 'every' => 1, 'keep' => 14, 'on' => true, 'last' => time() - 3600, 'lastName' => 'homebase-hub-backup-' . date('Y-m-d') . '.enc.json', 'lastSize' => 27300000, 'error' => '']));
 '''
-VISITS = r'''
-require $argv[1] . '/web/links/lib.php';
-$d = hub_read_guarded(hub_dir('links') . '/bookmarks.php');
-foreach (['https://news.ycombinator.com' => 14, 'https://github.com' => 23, 'https://www.wikipedia.org' => 6, 'https://stackoverflow.com' => 9, 'https://www.openstreetmap.org' => 3, 'http://192.168.1.1' => 4, 'https://bandcamp.com' => 2] as $u => $n)
-    for ($i = 0; $i < $n; $i++) visits_add($u, 'shot' . $i, $d, false, time() - 3600 * $i);
-'''
-subprocess.run(['php', '-r', VISITS, '--', D], check=True)
-def home_seed(style): subprocess.run(['php', '-r', HOME_SEED, '--', D, style], check=True)
+subprocess.run(['php', LIB + '/seed_visits.php', D], check=True)
+def home_seed(style): subprocess.run(['php', LIB + '/seed_home.php', D, style], check=True)
 cookies=[{'name':c.name,'value':c.value,'domain':'127.0.0.1','path':'/'} for c in cj]
 def snap(pg,name,url=None,wait=1800,click=None,full=False):
     if url: pg.goto(B+url,wait_until='domcontentloaded'); pg.reload(wait_until='domcontentloaded')

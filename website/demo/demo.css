@@ -1,0 +1,20 @@
+/* The page that starts the live demo. The app itself brings its own styles. */
+@font-face{font-family:Manrope;src:url(../fonts/manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{color-scheme:dark light;--bg:light-dark(#fbf6ec,#0a0a10);--text:light-dark(#1b1a17,#f4f2ec);--soft:light-dark(#5c574c,#b3b0a8);--line:light-dark(#0000001f,#ffffff24);--brand:#ffc21a}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{min-height:100dvh;display:grid;place-items:center;padding:32px 20px;background:var(--bg);color:var(--text);font:500 16px/1.55 Manrope,system-ui,sans-serif}
+main{width:min(520px,100%);text-align:center}
+img{border-radius:18px}
+h1{margin:18px 0 8px;font-size:clamp(25px,6vw,32px);line-height:1.2;letter-spacing:-.02em}
+h2{font-size:20px}
+.lead,#step{color:var(--soft)}
+.meter{height:8px;margin:26px 0 10px;border-radius:8px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:8px;background:var(--brand);transform:scaleX(0);transform-origin:left;transition:transform .2s}
+#step{font-size:14px}
+ul{margin:28px 0 0;padding:18px 20px;list-style:none;display:grid;gap:10px;text-align:left;border:1px solid var(--line);border-radius:16px;font-size:15px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:22px}
+.btn{padding:11px 18px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--text);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#1b1400}
+.btn:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.meter i{transition:none}}

@@ -45,3 +45,13 @@ t('the report and the list agree with the overview', $r['needs'] === (function (
 $sum = array_sum(array_column($r['sizes'], 'bytes'));
 t('the space adds up, and the site code is counted once (1.89.1; the engine was counted twice)', $sum === $r['total'] && $r['total'] < health_size(HUB_WEB)['bytes'] + health_size(hub_data_root())['bytes'] + 65536, $sum . ' ' . $r['total']);
 t('every size has a group', !array_filter($r['sizes'], fn($x) => !in_array($x['group'], ['files', 'pictures', 'pages', 'core', 'code'], true)));
+
+// 1.89.9: the largest saved file of a section is found without GLOB_BRACE, which PHP on Alpine Linux does not have (Health stopped with an error there)
+$ld = hub_data_root() . '/links'; if (!is_dir($ld)) mkdir($ld, 0755, true);
+file_put_contents($ld . '/speed-a.php', HUB_GUARD . json_encode(['a' => str_repeat('x', 90000)])); file_put_contents($ld . '/speed-b.json', json_encode(['b' => str_repeat('y', 120000)]));
+$sp = array_column(health_speed()['rows'], null, 'name');
+t('the speed list reads the largest .php or .json file of a section', $sp['Links']['bytes'] > 120000 && $sp['Links']['ok'] === true);
+unlink($ld . '/speed-b.json'); $sp = array_column(health_speed()['rows'], null, 'name');
+t('and the .php file when that is the largest', $sp['Links']['bytes'] > 90000 && $sp['Links']['bytes'] < 120000); unlink($ld . '/speed-a.php');
+$brace = []; foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($site . '/web', FilesystemIterator::SKIP_DOTS)) as $f) if ($f->getExtension() === 'php' && preg_match('/glob\([^;]*GLOB_BRACE/', (string)file_get_contents((string)$f))) $brace[] = (string)$f;
+t('no PHP file uses GLOB_BRACE', $brace === []);
