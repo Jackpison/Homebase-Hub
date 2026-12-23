@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.11 | Windows on an iPhone stay below the clock, date boxes fit, and Tasks Settings is tidier on a phone |
 | 1.89.10 | Phone Notifications: due tasks and login alerts on your phone or computer, without another app |
 | 1.89.9 | A new site asks for a password in one window (no setup code); Health works on Alpine Linux |
 | 1.89.8 | Tidying behind the scenes: the security scan reads every file it should, and says so when it cannot |
@@ -250,6 +251,15 @@ Nothing to migrate by hand unless an entry says so.
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
 
 ---
+
+## 1.89.11
+
+### Windows on a phone
+
+- **Fixed: windows slid under the clock.** On an iPhone with the site on the home screen, tall windows on every page now stay below the clock and above the line at the bottom.
+- **Fixed: date and time boxes** stuck out of their box and were too tall on an iPhone. This was in Tasks, Info's Box Settings and Home's Widgets.
+- **Settings windows on a phone:** a list now sits under its words at full width, so the words are no longer squeezed into many short lines. This is on every page.
+- **Tasks:** the space between all fields is the same, Not Set, Online and Offline are centered, and the Calendar Link buttons look like the other buttons.
 
 ## 1.89.10
 
