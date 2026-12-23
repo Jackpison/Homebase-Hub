@@ -2,7 +2,7 @@
 # The release workflow builds this with that version's site-update zip copied in as site.zip (see README.md here).
 # The first start copies the site into /var/www/html, a volume: from then on Settings > Updates and Go Back work
 # as on any host, and a newer image never overwrites a site that is already there.
-FROM php:8.5.12-apache-trixie@sha256:08af36df144462d84c7f16190557eec06cb9f656882685610b712a15eec54d46
+FROM php:8.6.0-apache-trixie@sha256:17e914da4f48db2a395f3a9e69206cd311b2d8dfdebc802477a31a69a246ecff
 
 # the PHP extensions Health looks for that the base image does not have: gd (pictures), zip (updates, backups), intl
 RUN set -eux; \
