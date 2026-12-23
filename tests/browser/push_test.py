@@ -49,6 +49,8 @@ SUB = """(() => { if (!window.PushManager) return; const P = PushManager.prototy
   P.subscribe = (o) => { localStorage.testSub = 'n' + Date.now(); localStorage.testKey = JSON.stringify([...o.applicationServerKey]); return Promise.resolve(make(o.applicationServerKey.buffer)); }; })();""" % json.dumps({'p256dh': KEYS['p256dh'], 'auth': KEYS['auth']})
 TITLE = "document.querySelector('.ix-ntme .ix-rc-t b').firstChild.textContent.trim()"
 SHOWN = "async () => { const r = (await navigator.serviceWorker.getRegistrations()).find(x => x.scope.endsWith('/web/hub/')); return (await r.getNotifications()).map(n => ({ t: n.title, b: n.body, g: n.tag, u: n.data.u, a: n.actions.map(x => x.title) })); }"
+# asking for the list while one is still on its way to the screen makes Chromium drop that one: count in the worker what has been shown, then ask once
+COUNT = "() => { if (self.__n === undefined) { self.__n = 0; const P = ServiceWorkerRegistration.prototype, f = P.showNotification; P.showNotification = function (...a) { return f.apply(this, a).then((x) => { self.__n++; return x; }); }; } return self.__n; }"
 PRESS = """async ([tag, action]) => { const n = (await self.registration.getNotifications()).find(x => x.tag === tag); const e = new NotificationEvent('notificationclick', { notification: n, action }); let p = Promise.resolve();
   e.waitUntil = (x) => { p = x; }; self.dispatchEvent(e); await p.catch(() => {}); return (await self.registration.getNotifications()).length; }"""
 
@@ -64,8 +66,10 @@ try:
         cdp.on('ServiceWorker.workerRegistrationUpdated', lambda e: reg.extend(x['registrationId'] for x in e['registrations'] if x['scopeURL'].endswith('/web/hub/'))); cdp.send('ServiceWorker.enable')
 
         def page(part='notifications'): pg.goto('about:blank'); pg.goto(s.base + '/web/settings/#' + part); wait_js(pg, "!!document.querySelector('.ix-ntme')", 20000)
+        def worker(): return next(w for w in ctx.service_workers if 'share-sw.js' in w.url)
+        def shown(n): until(lambda: worker().evaluate(COUNT) >= n, 8000); return pg.evaluate(SHOWN)
         def arrive():   # what the site sent, on to the browser, as its push service would
-            path, _, body = got.pop(0); m = opened(body); cdp.send('ServiceWorker.deliverPushMessage', {'origin': s.base, 'registrationId': reg[-1], 'data': m}); return path, json.loads(m)
+            path, _, body = got.pop(0); m = opened(body); worker().evaluate(COUNT); cdp.send('ServiceWorker.deliverPushMessage', {'origin': s.base, 'registrationId': reg[-1], 'data': m}); return path, json.loads(m)
 
         page()
         off = [pg.evaluate(TITLE), pg.evaluate("[...document.querySelectorAll('.ix-ntm [data-u]')].every(c => c.disabled && !c.checked)"), devices(), len(got)]
@@ -77,19 +81,19 @@ try:
         check('PN3 the label in the menu follows at once', until(lambda: pg.evaluate("document.querySelector('.ix-snav [data-pill=notifications]').textContent") == 'Not Sending', 8000), pg.evaluate("document.querySelector('.ix-snav [data-pill=notifications]').textContent"))
 
         pg.click('#pu-test'); until(lambda: got, 10000)
-        path, m = arrive(); n = until(lambda: pg.evaluate(SHOWN), 8000)
+        path, m = arrive(); n = shown(1)
         check('PN4 Send a Test arrives encrypted, and this site\'s own worker shows it', m['t'] == 'Notifications Work' and n and n[0]['t'] == 'Notifications Work' and n[0]['u'].endswith('/web/settings/#notifications'), (m, n))
 
         # a task whose time has come, sent by the schedule
         s.php("require_once HUB_WEB . '/tasks/lib.php'; tasks_modify(function (&$d) { $d['tasks'][] = ['id' => 'aaaaaa01', 'name' => 'Pay <b>hosting</b> & more', 'due' => date('Y-m-d'), 'time' => '00:00', 'status' => 'active']; $d['tasks'][] = ['id' => 'bbbbbb02', 'name' => 'Call Mum', 'due' => date('Y-m-d'), 'time' => '00:00', 'status' => 'active']; return true; });")
         s.post('push_save', {'backup': False}); s.post('notify_save', {'hour': 0}); out = cron(); sent = len(got)
         while got: arrive()
-        n = {x['g']: x for x in until(lambda: len(pg.evaluate(SHOWN)) == 4 and pg.evaluate(SHOWN), 8000) or pg.evaluate(SHOWN)}
+        n = {x['g']: x for x in shown(4)}
         one = n.get('task-aaaaaa01', {})
-        check('PN5 the schedule sends the digest and each task that is due now; a task has Done and Tomorrow, and its name is plain text', sent == 3 and 'Devices: Sent 3.' in out and one.get('t') == 'Pay <b>hosting</b> & more' and one.get('a') == ['Done', 'Tomorrow'] and n['digest']['a'] == [], (out, n))
+        check('PN5 the schedule sends the digest and each task that is due now; a task has Done and Tomorrow, and its name is plain text', sent == 3 and len(n) == 4 and 'Devices: Sent 3.' in out and one.get('t') == 'Pay <b>hosting</b> & more' and one.get('a') == ['Done', 'Tomorrow'] and n['digest']['a'] == [], (out, n))
         cron(); check('PN6 nothing is sent twice', not got, len(got))
 
-        sw = next(w for w in ctx.service_workers if 'share-sw.js' in w.url)
+        sw = worker()
         left = sw.evaluate(PRESS, ['task-aaaaaa01', 'done'])
         task = json.loads(s.php("require_once HUB_WEB . '/tasks/lib.php'; echo json_encode(array_column(hub_jread(tasks_file())['tasks'] ?? [], 'status', 'id'));") or '{}')
         check('PN7 Done on the notification marks the task, without opening the site', left == 3 and task.get('aaaaaa01') not in (None, 'active') and task.get('bbbbbb02') == 'active' and pg.url.endswith('#notifications'), (left, task, pg.url))

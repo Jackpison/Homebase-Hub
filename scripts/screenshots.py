@@ -33,11 +33,12 @@ $d = cl_load();
 cl_save(array_merge($d, ['type' => 's3', 'url' => 'https://s3.eu-central-003.backblazeb2.com', 'region' => 'eu-central-003', 'bucket' => 'my-homebase-backups', 'user' => 'example-access-key', 'pass' => 'example-secret-key',
   'dir' => 'Homebase Hub', 'every' => 1, 'keep' => 14, 'on' => true, 'last' => time() - 3600, 'lastName' => 'homebase-hub-backup-' . date('Y-m-d') . '.enc.json', 'lastSize' => 27300000, 'error' => '']));
 '''
-# Notifications as they look when they are on: this browser and two made-up devices (the addresses are never called)
+# Notifications as they look when they are on: this browser, two made-up devices and a made-up bot (none of them is ever called)
 PUSH_SEED = r'''
 require $argv[1] . '/web/hub/core/lib/boot.php'; require_once HUB_CORE . '/lib/push.php'; $now = time(); file_put_contents(hub_dir('core') . '/cron-last.txt', $now);
 pu_update(function (&$d) use ($now) { foreach ([['thisdevice000000', 'Chrome on Windows', 9], ['phone00000000000', 'Safari on iPhone', 6], ['tablet0000000000', 'Chrome on Android', 2]] as [$id, $name, $days])
   $d['devices'][] = ['id' => $id, 'to' => 'https://example.com/', 'k' => '', 'a' => '', 'name' => $name, 'sid' => $id, 'added' => $now - $days * 86400, 'last' => $now - 7200]; $d['lastRun'] = $now + 86400; });
+nt_update(function (&$d) use ($now) { $d['token'] = '1:made-up'; $d['chat'] = '42'; $d['chatName'] = 'Home Chat'; $d['on'] = true; $d['secsum'] = true; $d['backup'] = false; $d['bkEvery'] = 7; $d['bkLast'] = $now - 86400; $d['lastSent'] = $now - 7200; });
 '''
 subprocess.run(['php', LIB + '/seed_visits.php', D], check=True)
 def home_seed(style): subprocess.run(['php', LIB + '/seed_home.php', D, style], check=True)
