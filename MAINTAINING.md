@@ -49,12 +49,12 @@ The calendar checks open one issue each. It names the tests that failed, and it 
 
 ## The app stores (Unraid, CasaOS, Umbrel, YunoHost)
 
-The ready files are in `deploy/`, and people can use them from there. A listing in each store's own catalogue is a pull request or form to that project, which only you can send, and which they review:
+The ready files are in `deploy/`, and people can use them from there. A listing in each store's own catalogue is a pull request or form to that project, which only you can send, and which they review. After a release, `python3 scripts/make-stores.py` makes the folders the stores ask for in `build/stores`:
 
-- **Unraid:** Community Apps lists templates from a repository you register on the Unraid forum (`deploy/unraid/homebase-hub.xml`).
-- **CasaOS:** a pull request to github.com/IceWhaleTech/CasaOS-AppStore with `deploy/casaos/docker-compose.yml` as `Apps/HomebaseHub/docker-compose.yml`.
-- **Umbrel:** a pull request to github.com/getumbrel/umbrel-apps with the two files of `deploy/umbrel` in a folder `homebase-hub`, gallery pictures, and the image pinned by its digest (`ghcr.io/jackpison/homebase-hub:X.Y.Z@sha256:...`, shown on the package page). `release.py` keeps the version in these files up to date.
-- **YunoHost:** ask in the YunoHost forum to add `deploy/yunohost` to their apps catalogue (they usually move it into a `homebasehub_ynh` repository of their own).
+- **Unraid:** make a public repository named `unraid-templates` with the content of `build/stores/unraid`, then fill in the form at ca.unraid.net/submit/new.
+- **CasaOS:** a pull request to github.com/IceWhaleTech/CasaOS-AppStore that adds `build/stores/casaos/Apps/HomebaseHub`.
+- **Umbrel:** a pull request to github.com/getumbrel/umbrel-apps that adds `build/stores/umbrel/homebase-hub` (the image is pinned by its digest).
+- **YunoHost:** suggest the app at apps.yunohost.org/wishlist/add. Their catalogue wants a `homebasehub_ynh` repository of its own that someone looks after; `deploy/yunohost` is the start of it.
 
 Each store then updates on its own schedule; the site itself always updates in Settings, Updates.
 

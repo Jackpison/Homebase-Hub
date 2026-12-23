@@ -8,7 +8,7 @@ the container, and its self-check reaches the site although the outside port dif
 the updated site and the data; HUB_TRUSTED_PROXY is the only way a forwarded HTTPS is believed; a volume with other files
 is refused; compose.caddy.yaml gives HTTPS; a folder of the host works like a volume (Unraid, CasaOS, Umbrel), and the CasaOS file
 starts the site."""
-import json, os, re, subprocess, sys, tempfile, time, urllib.request, urllib.error
+import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import Checks, Client, PW, UA, mutate_zip, zip_version
 
@@ -59,10 +59,8 @@ try:
 
     # setup and login
     c = client(B); c.get('state')
-    raw = inside('hubtest', 'cat', '/var/www/html/site-data/core/SETUP-CODE.php')
-    code = re.search(r'([A-Z0-9]{4}(?:-[A-Z0-9]{4})+|[A-Z0-9]{8,})', raw.split('?>')[-1] if '?>' in raw else raw.replace('<?php', ''))
-    r = c.post('setup', {'code': code.group(1) if code else '', 'password': PW}); c.csrf = r.get('csrf') or c.get('state').get('csrf', '')
-    check('D4 setup with the code from the volume works, then login', r.get('ok') and client(B).login().get('ok'), r)
+    r = c.post('setup', {'password': PW}); c.csrf = r.get('csrf') or c.get('state').get('csrf', '')
+    check('D4 setup works, then login', r.get('ok') and client(B).login().get('ok'), r)
 
     # the .htaccess rules, exactly as tests/server/apache_test.py checks them on Apache
     inside('hubtest', 'sh', '-c', 'M=/var/www/html/web/hub/media/home/photos; mkdir -p $M && cp /var/www/html/web/hub/core/assets/brand/logo-192.png $M/t.png && printf "<?php echo \\"ran\\";\\n" > $M/t.php && chown -R www-data:www-data /var/www/html/web/hub/media')
@@ -129,9 +127,7 @@ try:
         if treq('/web/hub/core/api.php?action=state', jar=jar)[0] == 200: break
         time.sleep(0.5)
     hub_c = subprocess.run(dc + ['ps', '-q', 'hub'], capture_output=True, text=True, env=env).stdout.strip()
-    raw = inside(hub_c, 'cat', '/var/www/html/site-data/core/SETUP-CODE.php') if hub_c else ''
-    code = re.search(r'([A-Z0-9]{4}(?:-[A-Z0-9]{4})+|[A-Z0-9]{8,})', raw.split('?>')[-1] if '?>' in raw else raw.replace('<?php', ''))
-    st, h, b = treq('/web/hub/core/api.php?action=setup', json.dumps({'code': code.group(1) if code else '', 'password': PW}).encode(), {'Content-Type': 'application/json'}, jar)
+    st, h, b = treq('/web/hub/core/api.php?action=setup', json.dumps({'password': PW}).encode(), {'Content-Type': 'application/json'}, jar)
     secure = any('secure' in v.lower() for v in (h.get_all('Set-Cookie') if hasattr(h, 'get_all') else []) or [])
     check('D13 compose.caddy.yaml: the site answers over HTTPS through Caddy and knows it (Secure login cookie, HSTS)', up.returncode == 0 and st == 200 and secure and 'max-age' in (h.get('Strict-Transport-Security') or ''), (up.stderr[-300:], st, b[:200]))
     try: csrf = json.loads(b).get('csrf', '')
@@ -152,9 +148,7 @@ try:
         try: urllib.request.urlopen(Bb + '/web/hub/core/assets/speculation-rules.json', timeout=2); break
         except Exception: time.sleep(0.3)
     c = client(Bb); c.get('state')
-    raw = inside('hubbind', 'cat', '/var/www/html/site-data/core/SETUP-CODE.php')
-    code = re.search(r'\b([A-Z0-9]{4}-[A-Z0-9]{4})\b', raw)
-    r = c.post('setup', {'code': code.group(1) if code else '', 'password': PW})
+    r = c.post('setup', {'password': PW})
     check('D15 an empty folder of the host works like a volume: the site is copied in, belongs to the web server, and setup works',
           inside('hubbind', 'stat', '-c', '%U', '/var/www/html/index.php').strip() == 'www-data' and r.get('ok'), r)   # the host folder now belongs to www-data: look from inside
     sh('docker', 'rm', '-f', 'hubbind', ok=False)

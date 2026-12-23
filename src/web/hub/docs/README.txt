@@ -22,7 +22,7 @@ FOLDERS
     settings/        the Settings page (a small shell: hub/core/assets/shell-admin.js draws everything in it)
     tools/           browser tools
   site-data/         PRIVATE DATA, created automatically inside the same site folder:
-    core/            password hash, settings, SETUP-CODE.php (only before setup)
+    core/            password hash, settings, login history
     updates/         an update being checked, and the saved version you can go back to (its PHP files are kept as .stored so
                      nothing in site-data can ever run as a script; its state files are guarded .php like all data)
     links/ info/ cards/ tasks/ files/ home/    each page's data and its earlier versions (Files keeps its locked pieces here too)
@@ -53,12 +53,9 @@ KEEPING IT SAFE
 SET UP ON ANY DOMAIN
 --------------------
 1. In your hosting file manager open the domain's folder, upload site-update.zip and extract it.
-2. Open the domain in a browser and click the key icon (top right). The "Welcome!" box opens.
-3. In the file manager open  <site folder>/site-data/core/SETUP-CODE.php  (the box shows the exact path) and view it:
-   the code is on the line starting "SETUP CODE:". It is a .php file only so that a browser gets a 404 for it.
-   If the folder is not there yet, reload the file manager.
-4. Copy the code into the box, enter a site name and a password, then press "Create my site".
-   You are logged in, and the code file deletes itself.
+2. Open the domain in a browser. The "Welcome!" window opens by itself.
+3. Choose a password and a site name, then press "Create My Site". You are logged in.
+   Do this right after the upload: until a password is set, whoever opens the site first can choose it.
 Nothing else needs configuring. Each domain keeps its own site-data folder, so domains never share data.
 
 
@@ -66,8 +63,7 @@ DOCKER OR YOUR OWN SERVER (VPS)
 -------------------------------
 - Docker: each release is also an image, ghcr.io/jackpison/homebase-hub (PHP and Apache, for PCs, servers and Raspberry Pi).
   The ready files are in deploy/docker on GitHub: compose.yaml (port 8080), or compose.caddy.yaml with its Caddyfile for HTTPS.
-  The first start copies the site into a volume; update from Settings > Updates as on any host. Setup code:
-  docker compose exec hub cat site-data/core/SETUP-CODE.php
+  The first start copies the site into a volume; update from Settings > Updates as on any host.
 - A fresh VPS with Ubuntu 24.04 or Debian 13: deploy/vps/install.sh sets up Apache, PHP, the newest release (its SHA-256
   checked) and HTTPS: sudo bash install.sh hub.example.com (or --lan on a home network, without HTTPS).
 - Proxmox VE: deploy/proxmox/homebase-hub-lxc.sh, run on the host, makes a small container and runs install.sh in it.
@@ -187,9 +183,7 @@ Keep backup files off the server.
 FORGOT THE PASSWORD
 -------------------
 1. In your hosting file manager delete  site-data/core/auth.php
-2. Open the site and click the key icon. It asks for a setup code.
-3. The code is in  site-data/core/SETUP-CODE.php  (only someone with access to your hosting files can read it).
-   Enter it with a new password. The file deletes itself afterwards.
+2. Open the site right away and choose a new password (until you do, whoever opens it can). Your data stays.
 The app's 6-digit code is turned off by this; turn it on again in Settings > Security > Second Step.
 Encrypted tabs and backup files are locked with your encryption PASSPHRASE, not the login password, so a reset does not
 touch them. Only data still locked the older way (with the website password) needs the old password: unlock it once, then set a

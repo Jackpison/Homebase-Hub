@@ -35,9 +35,8 @@ def page_site(doc, port):
 
     php = subprocess.Popen(['php', '-S', '127.0.0.1:%d' % port, '-t', D], env=dict(os.environ, PHP_CLI_SERVER_WORKERS='6'), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
-        time.sleep(1); call('state')
-        code = re.search(r'([A-Z0-9]{4}(?:-[A-Z0-9]{4})+|[A-Z0-9]{8,})', open(D + '/site-data/core/SETUP-CODE.php').read().replace('<?php', '')).group(1)
-        check('P1 a new site can be set up', call('setup', {'code': code, 'password': PW}).get('ok'))
+        time.sleep(1)
+        check('P1 a new site can be set up', call('setup', {'password': PW}).get('ok'))
         subprocess.run(['php', SEED, D], capture_output=True)
         ver = re.search(r"define\('HUB', '([^']+)'\)", open(D + '/web/hub/core/lib/boot.php').read()).group(1)
         cookies = [{'name': c.name, 'value': c.value, 'url': B + '/'} for c in cj]

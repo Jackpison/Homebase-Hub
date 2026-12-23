@@ -131,7 +131,7 @@ parts = [os.path.relpath(d, ROOT) for d in importlib.import_module('make-parts')
 check('W13c CodeQL skips the parts of the big scripts (pieces it cannot read) and never the joined files', all('  - ' + d in skip for d in parts) and not any(x.strip().endswith('.js') for x in skip), parts)
 check('W13b Semgrep is pinned to one version and has time enough for big files (--timeout 0: with a limit a slow machine skips a rule without saying so)', re.search(r'semgrep==\d+\.\d+\.\d+', cs) is not None and '--error --timeout 0 ' in cs)
 check('W16d Dependabot: once a month, one group per kind, a version only once it is 7 days old; the shared setup too; for Tools only new major versions (the monthly maintenance takes the rest)',
-      db.count('package-ecosystem:') == 6 and all(db.count(x) == 6 for x in ('interval: monthly', 'default-days: 7', 'patterns: ["*"]')) and 'interval: weekly' not in db
+      db.count('package-ecosystem:') == 7 and all(db.count(x) == 7 for x in ('interval: monthly', 'default-days: 7', 'patterns: ["*"]')) and 'interval: weekly' not in db
       and 'directories: [/, /.github/actions/setup]' in db and 'package-ecosystem: docker\n' in db and 'package-ecosystem: docker-compose' in db
       and 'version-update:semver-minor' in db[db.index('directory: /tools-src'):])
 

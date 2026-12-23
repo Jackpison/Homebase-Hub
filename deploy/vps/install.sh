@@ -151,6 +151,5 @@ if [ "$HTTPS" = 1 ]; then
 fi
 
 say "Done"
-echo "Open $URL and click the key icon. Then get the setup code with:"
-echo "  sudo cat $DIR/site-data/core/SETUP-CODE.php"
+echo "Open $URL now and choose your password. Until then, whoever opens it first can."
 echo "Updates: in the site, Settings > Updates."

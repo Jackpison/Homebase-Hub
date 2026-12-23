@@ -137,10 +137,7 @@ class Site(Client):
         if setup and home_theme: self.php("require '%s/web/home/lib.php'; $s = load_site(); $s['bg']['theme'] = '%s'; write_json(SITE_FILE, clean_site($s));" % (self.dir, home_theme))
 
     def setup(self, pw=PW):
-        self.get('state')
-        code = open(self.dir + '/site-data/core/SETUP-CODE.php').read()
-        code = re.search(r'([A-Z0-9]{4}(?:-[A-Z0-9]{4})+|[A-Z0-9]{8,})', code.split('?>')[-1] if '?>' in code else code.replace('<?php', '')).group(1)
-        r = self.post('setup', {'code': code, 'password': pw}); assert r.get('ok'), r
+        r = self.post('setup', {'password': pw}); assert r.get('ok'), r
         self.csrf = r.get('csrf') or self.get('state').get('csrf', ''); assert self.csrf, r
         return r
 

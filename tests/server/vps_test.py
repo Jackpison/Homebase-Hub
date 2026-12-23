@@ -95,10 +95,8 @@ try:
         check('V3 %s: the web server owns the files, uploads up to 512 MB, the site reads .htaccess, the default site is off, PHP has every extension Health looks for' % label,
               st.startswith('www-data') and '512M' in st and '000-default' not in st and all(m in mods for m in ('curl', 'gd', 'intl', 'mbstring', 'zip', 'sodium', 'fileinfo')), st[-500:])
         c = client(B); c.get('state')
-        raw = run(n, 'cat /var/www/homebase-hub/site-data/core/SETUP-CODE.php').stdout
-        code = re.search(r'\b([A-Z0-9]{4}-[A-Z0-9]{4})\b', raw)
-        rs = c.post('setup', {'code': code.group(1) if code else '', 'password': PW})
-        check('V4 %s: setup with the code the script points to, then login' % label, rs.get('ok') and client(B).login().get('ok'), rs)
+        rs = c.post('setup', {'password': PW})
+        check('V4 %s: setup, then login' % label, rs.get('ok') and client(B).login().get('ok'), rs)
         run(n, 'M=/var/www/homebase-hub/web/hub/media/home/photos; mkdir -p $M && cp /var/www/homebase-hub/web/hub/core/assets/brand/logo-192.png $M/t.png && printf "<?php echo \\"ran\\";\\n" > $M/t.php && chown -R www-data:www-data /var/www/homebase-hub/web/hub/media')
         a = subprocess.run([sys.executable, os.path.join(HERE, 'apache_test.py'), B], capture_output=True, text=True)
         check('V5 %s: every Apache check passes (private files refused, headers, pages load in a browser)' % label, a.returncode == 0, [l for l in a.stdout.splitlines() if l.startswith('FAIL')][:4] or a.stderr[-300:])

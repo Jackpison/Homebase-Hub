@@ -19,6 +19,8 @@ Start page, bookmarks, notes, cards, tasks, files and browser tools behind one l
 <p align="center">
 <a href="https://github.com/Jackpison/Homebase-Hub/releases/latest"><img src="https://img.shields.io/badge/Download-Latest%20Release-ffc21a?style=for-the-badge&labelColor=1a1a1a&logo=github&logoColor=white" alt="Download the latest release"></a>
 &nbsp;
+<a href="https://jackpison.github.io/Homebase-Hub/demo/"><img src="https://img.shields.io/badge/Live%20Demo-Try%20It%20Now-ffc21a?style=for-the-badge&labelColor=1a1a1a" alt="Live demo: try it in your browser"></a>
+&nbsp;
 <a href="https://jackpison.github.io/Homebase-Hub/"><img src="https://img.shields.io/badge/Website-Take%20a%20Look-ffc21a?style=for-the-badge&labelColor=1a1a1a" alt="Website"></a>
 &nbsp;
 <a href="https://jackpison.github.io/Homebase-Hub/Homebase-Hub-Guide.pdf"><img src="https://img.shields.io/badge/User%20Guide-PDF-ffc21a?style=for-the-badge&labelColor=1a1a1a" alt="User guide (PDF)"></a>
@@ -114,7 +116,7 @@ Every picture is the running app with example data. Dark is the default, and lig
 
 1. Download `site-update-X.Y.Z.zip` from the [latest release](https://github.com/Jackpison/Homebase-Hub/releases/latest).
 2. In your hosting file manager, upload it to your domain's folder (for example `public_html`) and extract it there.
-3. Open your domain and click the key icon. Enter the setup code from `site-data/core/SETUP-CODE.php` and choose a password.
+3. Open your domain and choose a password. That's it.
 
 > [!TIP]
 > Open **Settings > General** next. **Needs You** lists what is still worth doing, such as a first backup.

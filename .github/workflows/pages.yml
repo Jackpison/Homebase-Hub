@@ -4,7 +4,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['website/**', 'scripts/make-*.py', 'scripts/site_pages.py', 'tools-src/src/tools.json', 'CHANGELOG.md', '.github/workflows/pages.yml']
+    paths: ['website/**', 'scripts/make-*.py', 'tests/lib/seed_*.php', 'tests/lib/demo_data*', 'scripts/site_pages.py', 'tools-src/src/tools.json', 'CHANGELOG.md', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,6 +28,8 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: '3.12' }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '24' }
       - name: Packages for the PDF guides (the versions the tests use)
         run: grep -E '^(reportlab|pillow)==' tests/requirements.txt > /tmp/guide.txt && pip install -q -r /tmp/guide.txt
       - name: Find the newest release
@@ -63,6 +65,11 @@ jobs:
           else
             python3 scripts/make-site.py
           fi
+      - name: The live demo (the app from the newest release, run in the visitor's browser)
+        if: steps.rel.outputs.tag != ''
+        env:
+          VER: ${{ steps.rel.outputs.ver }}
+        run: python3 scripts/make-demo.py "/tmp/rel/site-update-$VER.zip" build/site
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       # each attempt uploads under its own name: re-running the failed job used to find two artifacts called github-pages and fail
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

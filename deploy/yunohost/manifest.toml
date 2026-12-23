@@ -6,7 +6,7 @@ packaging_format = 2
 
 id = "homebasehub"
 name = "Homebase Hub"
-description.en = "Your own start page: links, notes, cards, tasks, encrypted files and 100+ tools"
+description.en = "Your own start page: links, notes, cards, tasks, encrypted files and 47 tools"
 
 version = "1.73.1~ynh1"
 maintainers = ["Jackpison"]

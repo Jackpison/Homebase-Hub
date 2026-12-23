@@ -12,7 +12,7 @@ declare(strict_types=1);
  * Hub core API (web/hub/core/api.php?action=...)
  *
  *  GET  state                       what the shared bar needs (+ settings when logged in)
- *  POST setup      {code,password}  first password (needs the code from site-data/core/SETUP-CODE.php)
+ *  POST setup      {password,siteName}  first password (1.89.9: no setup code any more; whoever opens a new site first chooses it)
  *  POST login      {password,code,trust}  code = 6-digit two-step code or a recovery code, when two-step is on;
  *                                   trust = skip the code (and the Telegram question) on this browser for 30 days
  *  POST logout
@@ -194,9 +194,6 @@ case 'setup':
     if (hub_auth() !== null) hub_json(409, ['ok' => false, 'error' => 'A password is already set. Log in instead.']);
     if (hub_auth_unreadable()) hub_json(500, ['ok' => false, 'error' => hub_auth_unreadable_msg()]);   // (1.86.20) not a new site: its login file can't be read
     $b = body();
-    if (($w = hub_rate_wait()) > 0) hub_json(429, ['ok' => false, 'error' => 'Too many wrong tries. Wait a few minutes.']);
-    $code = strtoupper(preg_replace('/\s+/', '', (string)($b['code'] ?? '')));   // spaces from copy and paste don't count
-    if (!hash_equals(hub_setup_code(), $code)) { hub_rate_fail(); hub_json(401, ['ok' => false, 'error' => 'That setup code is wrong. Open ' . hub_setup_file_hint() . ' in your hosting file manager and copy the code from it.']); }
     $pw = (string)($b['password'] ?? '');
     if (strlen($pw) < HUB_MIN_PASSWORD) hub_json(400, ['ok' => false, 'error' => 'Use at least ' . HUB_MIN_PASSWORD . ' characters.']);
     $fh = @fopen(hub_auth_file(), 'x');   // fails if someone else set it a moment ago
@@ -207,7 +204,6 @@ case 'setup':
     fclose($fh); @chmod(hub_auth_file(), 0600);
     $GLOBALS['__hub_auth'] = $a;
     hub_rate_clear();
-    hub_setup_done();
     $nm = trim(strip_tags((string)($b['siteName'] ?? '')));
     hub_settings_update(function ($s) use ($nm, $b) { if ($nm !== '') $s['siteName'] = $nm; $s['siteMade'] = time(); return hub_new_site_look(hub_setup_defaults($s, $b)); });   // writes settings.php and Tools' config.json right away
     hub_start_session($a);
@@ -217,7 +213,7 @@ case 'login':
     need_post();
     $b = body();
     $r = hub_check_login((string)($b['password'] ?? ''), (string)($b['code'] ?? ''), !empty($b['trust']));
-    if (!$r['ok']) { if (!empty($r['setup'])) hub_setup_code(); hub_json($r['code'], ['ok' => false, 'error' => $r['error'], 'need2fa' => !empty($r['need2fa']), 'setup' => !empty($r['setup']), 'approval' => $r['approval'] ?? '', 'recovery' => !empty($r['recovery'])]); }
+    if (!$r['ok']) { hub_json($r['code'], ['ok' => false, 'error' => $r['error'], 'need2fa' => !empty($r['need2fa']), 'setup' => !empty($r['setup']), 'approval' => $r['approval'] ?? '', 'recovery' => !empty($r['recovery'])]); }
     hub_start_session(hub_auth());
     hub_json(200, ['ok' => true]);
 

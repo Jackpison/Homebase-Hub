@@ -54,7 +54,7 @@ jobs:
           python3 scripts/release.py "$NEXT"
           python3 scripts/maintain.py notes
           python3 scripts/release.py --check
-          git add -A src CHANGELOG.md deploy/umbrel   # everything release.py changes: the Umbrel files name the version too
+          git add -A src CHANGELOG.md deploy/umbrel deploy/casaos   # everything release.py changes: the store files name the version too
           git commit -m "Release $NEXT: monthly maintenance"
           echo "next=$NEXT" >> "$GITHUB_OUTPUT"
       - name: Push the branch and open the pull request

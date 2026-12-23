@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.9 | A new site asks for a password in one window (no setup code); Health works on Alpine Linux |
 | 1.89.8 | Tidying behind the scenes: the security scan reads every file it should, and says so when it cannot |
 | 1.89.7 | Links in Info keep their whole address, and the security scan no longer passes when it found something |
 | 1.89.6 | The Docker image moves to PHP 8.6, and newer tools behind the checks |
@@ -248,6 +249,19 @@ Nothing to migrate by hand unless an entry says so.
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
 
 ---
+
+## 1.89.9
+
+### A simpler start
+- **No setup code any more.** A new site opens one window: choose a password and a site name, and you are in. Before, you had to find a code in a file on your hosting.
+- **The window opens by itself** on a new site. Later closes it, and the gear brings it back.
+- **Set your password right after the upload.** Until then, whoever opens the site first can choose it. The same goes for a site whose password you reset by deleting its login file.
+
+### Fixed
+- **Health did not open on some servers** (Alpine Linux and others whose PHP misses one file search feature). It works there now.
+
+### App stores
+- The files for Umbrel, CasaOS, Unraid and YunoHost follow what each store asks for today.
 
 ## 1.89.8
 

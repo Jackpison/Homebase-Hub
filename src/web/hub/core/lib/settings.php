@@ -263,9 +263,7 @@ function hub_public_state(): array {
           'tz' => $s['tz'] ?? 'Asia/Kolkata', 'siteName' => $s['siteName'], 'logo' => $s['logo'], 'nav' => $s['nav'], 'theme' => $s['theme'], 'accent' => $s['accent'], 'accentPg' => (object)$s['accentPg'],
           'look' => $s['look'], 'homeBar' => $s['homeBar'], 'glass' => $s['glass'], 'glassFx' => (object)$s['glassFx'], 'ui' => (object)$s['ui'], 'barHide' => $s['barHide'], 'barRound' => $s['barRound'], 'editBar' => (object)$s['editBar'], 'font' => $s['font'], 'fontCustom' => $s['fontCustom'], 'colors' => ['dark' => (object)$s['colors']['dark'], 'light' => (object)$s['colors']['light'], 'pg' => (object)array_map(function ($a) { return (object)$a; }, $s['colors']['pg'])],
           'sizes' => (object)array_map(function ($a) { return (object)$a; }, $s['sizes']), 'pages' => $s['pages'], 'off' => $s['off']];
-    if ($o['setup']) {   // brand-new site: make sure the one-time code file exists, and say where it is
-        hub_setup_code();
-        $o['setupFile'] = hub_setup_file_hint();
+    if ($o['setup']) {   // brand-new site: its address, for a first site name
         $o['host'] = preg_replace('/^www\./i', '', preg_replace('/:\d+$/', '', (string)($_SERVER['HTTP_HOST'] ?? '')));
     }
     if ($admin) {

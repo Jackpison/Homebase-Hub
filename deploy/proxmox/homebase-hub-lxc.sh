@@ -73,4 +73,4 @@ else pct exec "$ID" -- bash /root/homebase-hub-install.sh --lan; fi
 IP=$(pct exec "$ID" -- hostname -I | awk '{print $1}')
 echo
 echo "Container $ID is ready at http://$IP (it starts with the host)."
-echo "The setup code: pct exec $ID -- cat /var/www/homebase-hub/site-data/core/SETUP-CODE.php"
+echo "Open it now and choose your password. Until then, whoever opens it first can."

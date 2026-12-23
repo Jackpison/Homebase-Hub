@@ -56,6 +56,18 @@ updates:
     groups:
       tools-libraries:
         patterns: ["*"]
+  # The live demo on the website: PHP for the browser, and esbuild. Nothing here is in the app.
+  - package-ecosystem: npm
+    directory: /website/demo
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "demo"
+    groups:
+      demo:
+        patterns: ["*"]
   # (1.73.0) The Docker image's PHP base and the Caddy image in compose.caddy.yaml, both pinned by digest. CI builds the image
   # and runs tests/server/docker_test.py (with Caddy) on the pull request; the next release publishes it.
   - package-ecosystem: docker

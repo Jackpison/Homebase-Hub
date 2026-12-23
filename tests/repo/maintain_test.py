@@ -35,7 +35,7 @@ wf = open(os.path.join(ROOT, '.github', 'workflows', 'maintenance.yml'), encodin
 # (1.89.5) the first automatic 1.89.5 failed CI: the version in deploy/umbrel was raised but not committed
 add = re.findall(r'^\s*git add -A ([^#\n]+)', wf, re.M)[-1].split()
 pins = re.findall(r"os\.path\.join\(ROOT, '([^']+)', '([^']+)', '[^']+'\), r'", open(os.path.join(ROOT, 'scripts', 'release.py'), encoding='utf-8').read())
-check('M12 the release commit of the monthly update takes along every folder release.py changes (src, CHANGELOG.md, deploy/umbrel)', len(pins) == 2 and {'src', 'CHANGELOG.md'} | {'/'.join(x) for x in pins} <= set(add), (add, pins))
+check('M12 the release commit of the monthly update takes along every folder release.py changes (src, CHANGELOG.md, deploy/umbrel, deploy/casaos)', len(pins) == 3 and {'src', 'CHANGELOG.md'} | {'/'.join(x) for x in pins} <= set(add), (add, pins))
 check('M11 the workflow runs it: plan, apply, rebuild Tools, version, notes, check', all(x in wf for x in ['scripts/maintain.py plan', 'scripts/maintain.py apply', 'scripts/build-tools.py --install', 'scripts/release.py "$NEXT"', 'scripts/maintain.py notes', 'scripts/release.py --check']))
 shutil.rmtree(T)
 old = '| libheif-js 1.23.5 (libheif) | utif2 4.1.0, fflate 0.8.3, @noble/hashes 2.4.0 |\n| libheif-js (Tools) | 1.23.5 | fine |\n| other-fflate 0.8.3 |'

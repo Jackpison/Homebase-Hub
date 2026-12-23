@@ -18,9 +18,7 @@ def call(a,b=None):
     return json.loads(op.open(rq).read())
 def post(path,b):
     rq=urllib.request.Request(B+path,data=json.dumps(b).encode(),headers={'User-Agent':UA,'Content-Type':'application/json','X-Hub-CSRF':csrf,'X-Requested-With':'bookmarks'},method='POST'); return json.loads(op.open(rq).read())
-call('state'); t=open(D+'/site-data/core/SETUP-CODE.php').read().replace('<?php','')
-code=re.search(r'([A-Z0-9]{4}(?:-[A-Z0-9]{4})+|[A-Z0-9]{8,})',t).group(1)
-r=call('setup',{'code':code,'password':PW}); csrf=r.get('csrf') or call('state')['csrf']
+r=call('setup',{'password':PW}); csrf=r.get('csrf') or call('state')['csrf']
 links=demo_data.links(D+'/web/hub/media/links/icons')   # invented links, each with a small coloured tile as its icon (nothing is fetched)
 print('links',post('/web/links/api.php?action=save',{'data':links}).get('ok'))
 today=datetime.date.today(); tasks=demo_data.tasks(today)
@@ -221,7 +219,7 @@ php.terminate()
 
 # ---- the website's pictures: every PNG as WebP in website/img, plus the cut-out versions the pages use ----
 if '--webp' in sys.argv:
-    from PIL import Image
+    from PIL import Image, ImageDraw
     IMG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'website', 'img')
     CROPS = {'links-crop': ('links', 560), 'info-crop': ('info', 600), 'info-doc-crop': ('info-doc', 640), 'cards-crop': ('cards', 640), 'tools-crop': ('tools', 700),
              'tasks-analytics-crop': ('tasks-analytics', 900), 'shot-links': ('links', 709), 'shot-info': ('info', 709), 'shot-tasks': ('tasks', 709), 'shot-tools': ('tools', 709)}

@@ -70,18 +70,19 @@ def target(page_rel, href):
     return path, u.fragment
 
 
-pages = sorted(os.path.relpath(os.path.join(d, 'index.html'), SITE) for d, _, f in os.walk(SITE) if 'index.html' in f)
+pages = sorted(os.path.relpath(os.path.join(d, 'index.html'), SITE) for d, _, f in os.walk(SITE) if 'index.html' in f and os.path.relpath(d, SITE).split(os.sep)[0] != 'demo')   # the live demo is the app itself: demo_test.py
 pages.append('404.html')
 parsed = {r: parse(r) for r in pages}
 
 # ---------- A. the files ----------
-broken, anchors, policy, basics, alts = [], [], [], [], []
+broken, anchors, policy, basics, alts, demos = [], [], [], [], [], set()
 for rel, p in parsed.items():
     for tag, href in p.refs:
         if href.endswith('.pdf') and 'Homebase-Hub-Guide' in href and not os.path.isfile(os.path.join(SITE, 'Homebase-Hub-Guide.pdf')): continue   # the guide is only built without --no-guide
         t = target(rel, href) if rel != '404.html' else (target('', href) if not href.startswith(BASE) else (href[len(BASE):] or 'index.html', ''))
         if t is None: continue
         f, frag = t
+        if f == 'demo/index.html': demos.add(rel); continue   # made by scripts/make-demo.py from the release zip
         if f.endswith('/') or os.path.isdir(os.path.join(SITE, f)): f = f.rstrip('/') + '/index.html'
         if not os.path.isfile(os.path.join(SITE, f)): broken.append('%s -> %s' % (rel, href)); continue
         if frag and f.endswith('.html'):
@@ -95,6 +96,7 @@ for rel, p in parsed.items():
         if not p.meta.get('canonical', '').startswith(BASE): basics.append(rel + ': canonical')
     alts += ['%s: %s' % (rel, i.get('src')) for i in p.imgs if 'alt' not in i]
 check('W1 %d pages, and every link, image, script and style they use exists' % len(pages), not broken, broken[:5])
+check('W1b the front page and every footer lead to the live demo', len(demos) >= len(pages) - 1, sorted(set(pages) - demos))
 check('W2 every #anchor a link points at exists on its page', not anchors, anchors[:5])
 check('W3 the security policy holds: no inline style or script, no event handlers, nothing from other sites', not policy, policy[:5])
 check('W4 every page has a title, a 50 to 200 character description, one h1 and a canonical address', not basics, basics[:5])
@@ -111,6 +113,7 @@ for m in re.finditer(r'https://jackpison\.github\.io/Homebase-Hub/([^\s)"\'<>]*)
     f = (path + 'index.html') if path == '' or path.endswith('/') else path
     if f.endswith('.pdf'):
         if os.path.isfile(os.path.join(SITE, f)) or True: continue   # the guide PDF is only built without --no-guide
+    if path == 'demo/': continue
     if not os.path.isfile(os.path.join(SITE, f)): rb.append(m.group(0)); continue
     if frag and frag not in parsed.get(f, parse(f)).ids: rb.append(m.group(0))
 check('W8 every link from the README to this website still works (pages and #anchors)', not rb, rb[:5])

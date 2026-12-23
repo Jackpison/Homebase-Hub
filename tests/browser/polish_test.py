@@ -751,22 +751,20 @@ try:
         try:
             np_ = b.new_context(viewport={'width': 1280, 'height': 860}).new_page(); page_errors(np_, errs)
             # (1.86.19) before the password exists: Home's gear says Set Up Your Site, and Settings offers that instead of a Log In with nothing to log in with
-            np_.goto(ns.base + '/'); wait_js(np_, "!!document.querySelector('[data-ix=corner][data-setup=true]')", 20000)
+            np_.goto(ns.base + '/'); wait_js(np_, "!!document.querySelector('[data-ix=corner][data-setup=true]') && !!document.querySelector('#ix-dlg.open #ix-setf')", 20000)
+            by_itself = np_.evaluate("[document.querySelectorAll('#ix-setf input').length, document.getElementById('ix-sn').value.length > 0]"); np_.click('#ix-setf [data-ix=close]')
             f1 = np_.evaluate("(() => { const b = document.querySelector('[data-ix=corner]'); return [b.textContent.trim(), b.getAttribute('aria-label')]; })()")
             np_.goto(ns.base + '/web/settings/'); wait_js(np_, "!!document.getElementById('ix-glg')", 20000)
             f2 = np_.evaluate("[document.querySelector('.ix-gcard h1').textContent, document.getElementById('ix-glg').textContent.trim()]")
             check('P69a a site with no password yet: Home\'s gear and the Settings page both say Set Up Your Site (1.86.19)', f1 == ['Set Up Your Site', 'Set Up Your Site'] and f2 == ['Set Up Your Site', 'Set Up Your Site'], (f1, f2))
             np_.goto(ns.base + '/web/links/'); wait_js(np_, "!!(window.HUB && HUB.login)", 20000)
-            np_.evaluate("() => { HUB.login(); }"); wait_js(np_, "!!document.querySelector('#ix-setst .ix-st-next')", 20000)   # a new site: Log In opens the setup
-            code = re.search(r'([A-Z0-9]{4}(?:-[A-Z0-9]{4})+|[A-Z0-9]{8,})', open(ns.dir + '/site-data/core/SETUP-CODE.php').read().split('?>')[-1]).group(1)
-            np_.click('#ix-setst .ix-st-next'); s1 = np_.inner_text('#ix-setst .ix-st-pane:not([hidden]) .ix-st-err')
-            np_.fill('#ix-sc', code); np_.click('#ix-setst .ix-st-next'); np_.fill('#ix-p1', 'short'); np_.fill('#ix-p2', 'short'); np_.click('#ix-setst .ix-st-next')
-            s2 = np_.inner_text('#ix-setst .ix-st-pane:not([hidden]) .ix-st-err')
-            np_.fill('#ix-p1', 'a good long password'); np_.fill('#ix-p2', 'a good long password'); np_.keyboard.press('Enter')   # Enter goes on too
-            wait_js(np_, "!!document.getElementById('ix-sn') && !document.getElementById('ix-sn').closest('.ix-st-pane').hidden", 5000)
-            np_.fill('#ix-sn', 'Stepper Site'); np_.click('#ix-setst .ix-st-next')
+            later = np_.evaluate("!document.querySelector('#ix-dlg.open')")
+            np_.evaluate("() => { HUB.login(); }"); np_.wait_for_selector('#ix-setf #ix-pw', timeout=20000)   # a new site: Log In opens the setup
+            np_.fill('#ix-pw', 'short'); np_.click('#ix-lg'); s2 = np_.inner_text('#ix-le')
+            np_.click('#ix-eye'); seen = np_.get_attribute('#ix-pw', 'type')
+            np_.fill('#ix-pw', 'a good long password'); np_.fill('#ix-sn', 'Simple Site'); np_.keyboard.press('Enter')
             until(lambda: ns.get('state').get('setup') is False, 15000); np_.wait_for_load_state(); np_.wait_for_timeout(1500)
-            landed = 'security/data-protection' if until(lambda: '/web/settings/' in np_.url and np_.evaluate("!!document.querySelector('#ix-encst')"), 20000) else np_.url   # (1.79.0) the box "Lock my private data next" is ticked: Settings opens at the passphrase steps
+            inside = until(lambda: np_.evaluate("!!(window.HUB && HUB.isAdmin && HUB.isAdmin())"), 15000)
             due = np_.evaluate("localStorage.getItem('hl-tour-due')")
             made = ns.php("$s = hub_settings(); echo json_encode([$s['siteMade'], $s['backupLast']]);"); bk = np_.evaluate("(() => { const b = document.querySelector('#ix-bar [data-ix=backup]'); return b ? b.classList.contains('due') : null; })()")
             made = json.loads(made or '[0, -1]')
@@ -775,8 +773,8 @@ try:
             t1 = np_.evaluate("[document.querySelectorAll('#hlTour .ix-st-dots button').length, !!document.querySelector('.hl-spot')]")
             np_.click('#hlTour .ix-st-skip'); np_.wait_for_timeout(300)
             t2 = np_.evaluate("[!!document.getElementById('hlTour'), localStorage.getItem('hl-tour'), localStorage.getItem('hl-tour-due'), !!document.querySelector('.hl-spot')]")
-            check('P69 New Site Setup is a Stepper (Code, Password, Site; each checked before going on; Enter goes on), and the first Home visit after it shows the Home Tour (four cards, the part lit up; Skip ends it for good) (1.69.0)',
-                  'code' in s1.lower() and '8 characters' in s2 and ns.get('state').get('siteName') == 'Stepper Site' and due == '1' and t1 == [4, True] and t2 == [False, '1', None, False] and 'security/data-protection' in landed, (s1, s2, due, t1, t2, landed))
+            check('P69 a new site asks for a password and a name in one window that opens by itself (Later keeps it closed in this tab; a short password is refused; the eye shows it; Enter goes on; you are logged in), and the first Home visit after it shows the Home Tour (four cards, the part lit up; Skip ends it for good) (1.89.9)',
+                  by_itself == [2, True] and later and '8 characters' in s2 and seen == 'text' and inside and ns.get('state').get('siteName') == 'Simple Site' and due == '1' and t1 == [4, True] and t2 == [False, '1', None, False], (by_itself, later, s2, seen, inside, due, t1, t2))
             np_.context.close()
         finally:
             ns.p.terminate()

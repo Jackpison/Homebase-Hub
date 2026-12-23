@@ -30,7 +30,7 @@
       var lo = body('lo').querySelector('.ix-lockt');
       if (lo) lo.innerHTML = '<p><b>No phone with you?</b> ' + (S.twoStep ? 'Type one of your recovery codes instead of the 6-digit code.' : 'With the Authenticator App on, a recovery code can stand in for the code.') + '</p>' +
         '<p><b>Telegram can\'t be reached?</b> The login goes through, because the password was already right.</p>' +
-        '<p><b>Locked out completely?</b> In your hosting file manager, delete <code>site-data/core/login-approval.php</code> (the Telegram tap) or <code>site-data/core/auth.php</code> (the password and the app code), then open the site and set a new password with the setup code in <code>site-data/core/SETUP-CODE.php</code>.</p>';
+        '<p><b>Locked out completely?</b> In your hosting file manager, delete <code>site-data/core/login-approval.php</code> (the Telegram tap) or <code>site-data/core/auth.php</code> (the password and the app code), then open the site right away and choose a new password.</p>';
     }
     /* (1.86.1) one way to open a row: a button with data-xo opens the part under its row (and reads Cancel or Close while it is open) */
     function load() {

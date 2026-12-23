@@ -82,7 +82,7 @@ def page(slug, title, body, wide=False, desc=None, cls=''):
     desc = desc or 'Homebase Hub is a self-hosted start page with bookmarks, notes, cards, tasks and browser tools. One login, private, on your own server.'
     cur = lambda h: slug == h.rstrip('/') or slug.startswith(h)
     nav = ''.join('<a href="%s"%s>%s</a>' % (h, ' aria-current="page"' if cur(h) else '', n) for h, n in NAV)
-    more = [('index.html', 'Overview'), ('tools/', 'Tools'), ('telegram/', 'Telegram'), ('phone/', 'On your phone'), ('faq/', 'Questions'), ('changelog.html', 'Changelog')]
+    more = [('index.html', 'Overview'), ('demo/', 'Live Demo'), ('tools/', 'Tools'), ('telegram/', 'Telegram'), ('phone/', 'On your phone'), ('faq/', 'Questions'), ('changelog.html', 'Changelog')]
     mnav = ''.join('<a href="%s"%s>%s</a>' % (h, ' aria-current="page"' if cur(h) else '', n) for h, n in [('index.html', 'Overview')] + NAV + more[1:]) + LINKS2 % ('', '')
     main = body if wide else '<div class="page">' + body + '</div>'
     canon = '' if slug == '404' else '<link rel="canonical" href="%s%s">' % (BASE, url(slug))
@@ -109,7 +109,7 @@ def page(slug, title, body, wide=False, desc=None, cls=''):
            '<div class="fbar2"><span>Free software under the GPL-3.0 licence. No trackers, and nothing is loaded from other sites.</span><span>Find me on <a href="https://x.com/Jackpison">X</a> and <a href="https://t.me/Jackpison">Telegram</a></span></div></div></footer></body></html>') % (
         html.escape(title), html.escape(desc, quote=True), canon, html.escape(title, quote=True), html.escape(desc, quote=True), BASE, BGFX, nav, mnav, cls, main,
         ''.join('<li class="%s"><a href="features/%s/">%s</a></li>' % (ACC.get(f['id'], 'a-gold'), f['id'], f['name']) for f in SP.FEATURES),
-        foot_links([(SP.LATEST, 'Download'), ('install.html', 'Install'), ('guide.html', 'Guide'), ('screenshots/', 'Screenshots'), ('phone/', 'On Your Phone'), ('telegram/', 'Telegram Setup')]),
+        foot_links([(SP.LATEST, 'Download'), ('demo/', 'Live Demo'), ('install.html', 'Install'), ('guide.html', 'Guide'), ('screenshots/', 'Screenshots'), ('phone/', 'On Your Phone'), ('telegram/', 'Telegram Setup')]),
         foot_links([('faq/', 'Questions'), ('tools/', 'Tool Finder'), ('changelog.html', 'Changelog'), ('security.html', 'Security'), ('about.html', 'Licence')]),
         foot_links([('https://github.com/Jackpison/Homebase-Hub', 'GitHub'), ('https://github.com/sponsors/Jackpison', 'Sponsor'), ('https://github.com/Jackpison/Homebase-Hub/issues/new/choose', 'Report a Problem'), ('https://t.me/Jackpison', 'Telegram: @Jackpison'), ('https://x.com/Jackpison', 'X: @Jackpison')]))
     return relink(doc, '' if slug in ('index', '404') else '../' * (slug.count('/') + 1))

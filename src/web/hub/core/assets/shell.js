@@ -31,7 +31,7 @@
   window.fetch._ixHost = true;
 })();
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.89.8" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.89.9" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health and Backup live in shell-admin.js, loaded the first time you open them
@@ -2101,28 +2101,35 @@
     if (S.admin === undefined) return refresh().then(function () { return S.admin ? undefined : S.admin === undefined ? loginBox(reason) : login(reason); });   // not known yet: ask the server first
     return loginBox(reason);
   }
+  /* The two windows that ask for the site's password (Log In, and Welcome on a new site): the logo and a line on top, and a field that can show what is typed. */
+  function lHead(html) { return '<div class="ix-lhead"><img class="ix-llogo" alt="" src="' + esc(S.logo ? ROOT + S.logo : CORE + 'assets/brand/logo-192.png') + '">' + html + '</div>'; }
+  function pwField(kind) {
+    return '<div class="ix-pwrap"><input type="password" id="ix-pw" autocomplete="' + kind + '" autofocus>' +
+      '<button type="button" class="ix-eye" id="ix-eye" aria-label="Show Password" aria-pressed="false" title="Show Password">' + svg(ICON.eye) + '</button></div>';
+  }
+  function eyeOn() {
+    $('#ix-eye').onclick = function () {
+      var on = $('#ix-pw').type === 'password';
+      $('#ix-pw').type = on ? 'text' : 'password'; this.innerHTML = svg(on ? ICON.eyeoff : ICON.eye); this.classList.remove('ix-blink'); void this.offsetWidth; this.classList.add('ix-blink');
+      this.setAttribute('aria-pressed', String(on)); this.setAttribute('aria-label', on ? 'Hide Password' : 'Show Password'); this.title = this.getAttribute('aria-label');
+      $('#ix-pw').focus();
+    };
+  }
   function loginBox(reason) {
     return new Promise(function (res, rej) {
       if (loginWait) loginWait.reject();
       loginWait = { resolve: res, reject: rej };
       if (S.setup) return setupForm();
       /* 1.53.8: the site's logo and name, a password that can be shown, one wide Log In button. Trust This Browser starts off. */
-      openDlg('<div class="ix-lhead"><img class="ix-llogo" alt="" src="' + esc(S.logo ? ROOT + S.logo : CORE + 'assets/brand/logo-192.png') + '">' +
-        '<h2>Log In to ' + esc(S.siteName || 'Homebase Hub') + '</h2><p>' + esc(reason || 'Your website password opens editing and your private pages.') + '</p></div>' +
-        '<form id="ix-lf"><label for="ix-pw">Password</label><div class="ix-pwrap"><input type="password" id="ix-pw" autocomplete="current-password" autofocus>' +
-          '<button type="button" class="ix-eye" id="ix-eye" aria-label="Show Password" aria-pressed="false" title="Show Password">' + svg(ICON.eye) + '</button></div>' +
+      openDlg(lHead('<h2>Log In to ' + esc(S.siteName || 'Homebase Hub') + '</h2><p>' + esc(reason || 'Your website password opens editing and your private pages.') + '</p>') +
+        '<form id="ix-lf"><label for="ix-pw">Password</label>' + pwField('current-password') +
         '<div id="ix-2s" hidden><label for="ix-code">Code from Your Authenticator App</label><input type="text" id="ix-code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456 or a recovery code">' +
           '<label class="ix-chk"><input type="checkbox" id="ix-ltrust"> Trust this browser for 30 days (no code here next time)</label></div>' +
         '<p class="ix-err" id="ix-le" role="alert"></p><button class="ix-btn pri ix-wide" id="ix-lg">Log In</button>' +
         (S.passkeys && window.PublicKeyCredential && window.isSecureContext ? '<div class="ix-lor" aria-hidden="true">or</div><button type="button" class="ix-btn ix-wide" id="ix-pk">' + svg(ICON.key) + ' Log In with a Passkey</button>' : '') +
         '<button type="button" class="ix-btn ix-quiet" data-ix="close">Cancel</button></form>');
       dlg.querySelector('.ix-box').classList.add('ix-login');
-      $('#ix-eye').onclick = function () {
-        var on = $('#ix-pw').type === 'password';
-        $('#ix-pw').type = on ? 'text' : 'password'; this.innerHTML = svg(on ? ICON.eyeoff : ICON.eye); this.classList.remove('ix-blink'); void this.offsetWidth; this.classList.add('ix-blink');
-        this.setAttribute('aria-pressed', String(on)); this.setAttribute('aria-label', on ? 'Hide Password' : 'Show Password'); this.title = this.getAttribute('aria-label');
-        $('#ix-pw').focus();
-      };
+      eyeOn();
       if ($('#ix-pk')) $('#ix-pk').onclick = function () {
         var pb = this; pb.disabled = true; $('#ix-le').textContent = '';
         passkeyLogin().then(function (j) {
@@ -2166,38 +2173,30 @@
     var l = host.split('.'), n = l.length >= 3 && l[l.length - 2].length <= 3 ? l[l.length - 3] : l[l.length - 2];
     return n.charAt(0).toUpperCase() + n.slice(1);
   }
-  /* (1.69.0) a new site: Code -> Password -> Site -> Done, in the Stepper (it was one long form). The server checks everything again. */
+  /* (1.89.9) A new site: one window with a password and a name, and it opens by itself (start). The look, the time zone and the
+     encryption passphrase wait in Settings. It was three steps with a code from a file. */
   function setupForm() {
     var nm = S.siteName && S.siteName !== 'My Site' ? S.siteName : guessName(S.host || '');
-    openDlg('<div class="ix-ico">' + svg(ICON.key) + '</div><h2>Welcome!</h2><div id="ix-setst"></div>' +
-      '<p class="ix-note">One password unlocks editing on every page. Later closes this box. It opens again from the key in the bar, or the gear on Home.</p>');
-    var val = function (id) { var e = document.getElementById(id); return e ? e.value : ''; }, wantLock = false;
-    stepper($('#ix-setst'), { kind: 'numbers', linear: true, complete: 'Create My Site', skip: function () { closeDlg(); }, skipText: 'Later',
-      steps: [
-        { title: 'Code', html: '<p>Open this file in your hosting file manager, copy the code inside and paste it here. This proves the site is yours:</p>' +
-            '<p><code>' + esc(S.setupFile || 'site-data/core/SETUP-CODE.php') + '</code></p>' +
-            '<label for="ix-sc">Setup Code</label><input type="text" id="ix-sc" autocomplete="off" autocapitalize="characters" placeholder="ABCD-1234">',
-          next: function (p, c) { if (!val('ix-sc').trim()) { c.err('Paste the code from the file first.'); return false; } } },
-        { title: 'Password', html: '<p>One password for editing every page.</p><label for="ix-p1">New Password (at least 8 characters)</label><input type="password" id="ix-p1" autocomplete="new-password">' +
-            '<label for="ix-p2">Type It Again</label><input type="password" id="ix-p2" autocomplete="new-password">',
-          next: function (p, c) {
-            if (val('ix-p1').length < 8) { c.err('At least 8 characters.'); return false; }
-            if (val('ix-p1') !== val('ix-p2')) { c.err("The two passwords don't match."); return false; } } },
-        { title: 'Site', html: '<label for="ix-sn">Site Name</label><input type="text" id="ix-sn" maxlength="30" value="' + esc(nm) + '">' +
-            '<label class="ix-chk"><input type="checkbox" id="ix-sen" checked> Lock my private data next (an encryption passphrase, about two minutes)</label>' +
-            '<p class="ix-note">The time zone is taken from this browser; the look follows your device (light or dark). Both can be changed in Settings.</p>',
-          next: function (p, c) {
-            var en = document.getElementById('ix-sen'); wantLock = !!(en && en.checked);   // (1.79.0) the box is read before the Stepper moves on
-            var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (x) {}
-            // a new site starts with this browser's time zone and the theme that follows the device
-            return api('setup', { code: val('ix-sc'), password: val('ix-p1'), siteName: val('ix-sn'), tz: tz, theme: 'auto' }).then(function (j) {
-              if (j.ok) { S.setup = false; return true; }
-              if (/code/i.test(j.error || '')) { setTimeout(function () { c.go(1); c.err(j.error); }, 0); return false; }   // after the Stepper has finished this try
-              throw new Error(j.error || 'Could not save.');
-            });
-          } }],
-      done: '<div class="ix-st-fin"><span class="ix-st-big">' + '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><h3>Your site is ready</h3><p>Opening it…</p></div>',
-      onDone: function () { try { localStorage.setItem('hl-tour-due', '1'); } catch (x) {} loggedIn().then(function () { if (wantLock) location.href = ROOT + 'web/settings/#security/data-protection'; else location.reload(); }); } });   // (1.69.0) the Home Tour on the first visit; (1.79.0) or the passphrase steps, when asked for
+    openDlg(lHead('<h2>Welcome!</h2><p>Choose a password to begin.</p>') +
+      '<form id="ix-setf"><label for="ix-pw">Password (at least 8 characters)</label>' + pwField('new-password') +
+      '<label for="ix-sn">Site Name</label><input type="text" id="ix-sn" maxlength="30" autocomplete="off" value="' + esc(nm) + '">' +
+      '<p class="ix-err" id="ix-le" role="alert"></p><button class="ix-btn pri ix-wide" id="ix-lg">Create My Site</button>' +
+      '<button type="button" class="ix-btn ix-quiet" data-ix="close">Later</button></form>');
+    dlg.querySelector('.ix-box').classList.add('ix-login'); eyeOn();
+    try { sessionStorage.setItem('hl-setup', '1'); } catch (x) {}   // opened once in this tab: Later means later
+    $('#ix-setf').onsubmit = function (e) {
+      e.preventDefault();
+      var b = $('#ix-lg'), er = $('#ix-le'), pw = $('#ix-pw').value, tz = ''; er.textContent = '';
+      if (pw.length < 8) { er.textContent = 'Use at least 8 characters.'; $('#ix-pw').focus(); return; }
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (x) {}   // a new site starts with this browser's time zone, and the theme that follows the device
+      b.disabled = true;
+      api('setup', { password: pw, siteName: $('#ix-sn').value, tz: tz, theme: 'auto' }).then(function (j) {
+        if (!j.ok) { b.disabled = false; er.textContent = j.error || 'Could not save.'; return; }
+        S.setup = false;
+        try { localStorage.setItem('hl-tour-due', '1'); } catch (x) {}   // (1.69.0) the Home Tour on the first visit
+        return loggedIn().then(function () { location.reload(); });
+      }).catch(function () { b.disabled = false; er.textContent = "Can't reach the server."; });
+    };
   }
   /* The password was right; the login waits for Approve in Telegram (or a two-step recovery code, when two-step is on).
      Settings > Security turns this on. */
@@ -2571,9 +2570,14 @@
     if (!S.admin || !('serviceWorker' in navigator) || !window.isSecureContext) return;
     navigator.serviceWorker.register(ROOT + 'web/hub/share-sw.js', { scope: ROOT + 'web/hub/' }).catch(function () {});
   }
+  /* (1.89.9) A new site asks for its password by itself, once in a tab. */
+  function welcome() {
+    var seen = null; try { seen = sessionStorage.getItem('hl-setup'); } catch (x) {}
+    if (S.setup && !seen) login().catch(function () {});
+  }
   function start() {
     drawBar(); watchFavicon(); watchEditBarPick();
-    var go = function () { refresh().then(function () { afterLoad(); openFromHash(); backupReminder(); shareWorker(); offlineStart(); }, function () { offlineStart(); }); };
+    var go = function () { refresh().then(function () { afterLoad(); openFromHash(); welcome(); backupReminder(); shareWorker(); offlineStart(); }, function () { offlineStart(); }); };
     if (document.prerendering) document.addEventListener('prerenderingchange', go, { once: true }); else go();   // a page prepared in the background waits until you open it
     window.addEventListener('hashchange', openFromHash);
     // the Edit icon lights up while the page is in edit mode

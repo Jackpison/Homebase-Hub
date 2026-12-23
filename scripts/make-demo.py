@@ -22,9 +22,9 @@ def read(*p):
 def main(zip_path, site):
     out = os.path.join(os.path.abspath(site), 'demo'); shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
     if not os.path.isdir(os.path.join(SRC, 'node_modules')): subprocess.run(['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], cwd=SRC, check=True)
-    ver = re.search(r'(\d+\.\d+\.\d+)', os.path.basename(zip_path)).group(1)
     text, names, dirs, csp = {}, [], set(), {}
     with zipfile.ZipFile(zip_path) as z:
+        ver = re.search(rb"define\('HUB', '([\d.]+)'\)", z.read('web/hub/core/lib/boot.php')).group(1).decode()
         for n in z.namelist():
             if n.endswith('/'): dirs.add(n.rstrip('/')); continue
             if '..' in n.split('/') or n.startswith('/'): sys.exit('A strange name in the zip: ' + n)

@@ -194,12 +194,12 @@ function health_clear_log(string $rel): bool {
     return @file_put_contents($p, '') !== false;
 }
 /**
- * Files left from an earlier update (the old Read Later list, an old setup-code file, older Tools asset folders) are
+ * Files left from an earlier update (the old Read Later list, the setup-code file of a site made before 1.89.9, older Tools asset folders) are
  * deleted here by themselves. Only what could not be deleted, and pages that still load an older shell, are listed.
  */
 function health_leftovers(): array {
     $issues = [];
-    $gone = array_merge([hub_dir('core') . '/SETUP-CODE.txt'], glob(hub_dir('links') . '/readlater*') ?: []);
+    $gone = array_merge([hub_dir('core') . '/SETUP-CODE.txt', hub_dir('core') . '/SETUP-CODE.php'], glob(hub_dir('links') . '/readlater*') ?: []);
     foreach ($gone as $f) if (is_file($f) && !@unlink($f)) $issues[] = str_replace(HUB_PUBLIC . '/', '', $f) . ' is left from an older version and can be deleted by hand.';
     $pages = ['Start Page' => HUB_WEB . '/home/index.php', 'Links' => HUB_WEB . '/links/index.html', 'Info' => HUB_WEB . '/info/index.html',
               'Cards' => HUB_WEB . '/cards/index.html', 'Tasks' => HUB_WEB . '/tasks/index.html', 'Files' => HUB_WEB . '/files/index.html', 'Tools' => HUB_WEB . '/tools/index.html', 'Settings' => HUB_WEB . '/settings/index.html'];

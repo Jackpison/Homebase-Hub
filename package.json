@@ -4,7 +4,7 @@
   "description": "Build and test tools only. Nothing here is part of the site or ships in the update zip.",
   "license": "GPL-3.0-only",
   "scripts": {
-    "lint": "eslint src tools-src",
+    "lint": "eslint src tools-src website/demo",
     "types": "tsc -p tests/types/tsconfig.json && tsc -p tests/types/tsconfig.links.json && tsc -p tests/types/tsconfig.home.json && tsc -p tests/types/tsconfig.cards.json && tsc -p tests/types/tsconfig.tasks.json && tsc -p tests/types/tsconfig.info.json"
   },
   "devDependencies": {

@@ -88,8 +88,8 @@ async function seed(s) {
       headers: { 'user-agent': navigator.userAgent, host: ROOT.host, 'content-type': 'application/json', 'x-hub-csrf': csrf || '', 'x-requested-with': 'bookmarks' } });
     return JSON.parse(r.text);
   };
-  await api('web/hub/core/api.php?action=state');
-  const code = s.php.readFileAsText(DOC + '/site-data/core/SETUP-CODE.php').replace('<?php', '').match(/[A-Z0-9]{4}(?:-[A-Z0-9]{4})+/)[0];
+  const f = DOC + '/site-data/core/SETUP-CODE.php'; await api('web/hub/core/api.php?action=state');   // a release before 1.89.9 asks for the code it wrote here
+  const code = s.php.fileExists(f) ? s.php.readFileAsText(f).match(/[A-Z0-9]{4}-[A-Z0-9]{4}/)[0] : '';
   const done = await api('web/hub/core/api.php?action=setup', { code, password: PASSWORD });
   const csrf = done.csrf || (await api('web/hub/core/api.php?action=state')).csrf;
   const { links, tasks } = JSON.parse(s.php.readFileAsText('/seed/data.json')), day = n => { const d = new Date(Date.now() + n * DAY); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };

@@ -38,6 +38,10 @@ BROWSER_MAP = [
     ('src/web/tools/*', ['tools_test']),
     ('tools-src/*', ['tools_test']),
     ('website/*', ['website_test']),
+    ('website/demo/*', ['demo_test']),
+    ('scripts/make-demo.py', ['demo_test']),
+    ('tests/lib/seed_*.php', ['demo_test']),
+    ('tests/lib/demo_data*', ['demo_test']),
     ('scripts/make-site.py', ['website_test']),
     ('scripts/site_pages.py', ['website_test']),
 ]

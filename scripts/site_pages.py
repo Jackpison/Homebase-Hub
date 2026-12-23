@@ -270,7 +270,7 @@ def home():
 <div class="in hgrid"><div class="hcopy"><span class="pill"><i class="dot"></i>Self-hosted. No database. One login.</span>
 <h1 aria-label="Your everyday apps. Your own server."><span class="lp-w">Your</span> <span class="lp-w i1">everyday</span> <span class="lp-w i2">apps.</span><br><span class="lp-w i3 grad">Your own server.</span></h1>
 <p class="lead">Bookmarks, notes, tasks, cards, files and {NT} tools behind one login. Upload one zip to ordinary PHP hosting, or run it in Docker. Your data stays in a folder you control.</p>
-<div class="cta"><a class="btn pri lg" href="{LATEST}">{I('download')}Download {{{{VER}}}}</a><a class="btn lg" href="#pages">See What It Does{I('arrow')}</a></div>
+<div class="cta"><a class="btn pri lg" href="{LATEST}">{I('download')}Download {{{{VER}}}}</a><a class="btn lg" href="demo/">Try the Live Demo{I('arrow')}</a></div>
 <ul class="trust"><li>Free, GPL-3.0</li><li>PHP 8.3 or newer</li><li>No trackers</li></ul></div>
 <div class="hart">{lp_stage()}</div></div></section>
 <section class="stats n4" aria-label="Homebase Hub at a glance"><div class="in">{stats}</div></section>
@@ -283,7 +283,7 @@ def home():
 <section class="s" id="install"><div class="in"><span class="eyebrow">Install</span><h2>Running in about five minutes.</h2><p class="intro">New to this? Take the first way. It needs no command line, only your host's file manager.</p>
 <div class="cards">{ways}</div><div class="btns"><a class="btn pri" href="install.html">Full Install Steps</a><a class="btn" href="guide.html">Read the Guide</a></div></div></section>
 <section class="s lp-final"><div class="in"><h2>Own the one page you open every day.</h2><p class="intro">Free and open source. Version {{{{VER}}}} is out now.</p>
-<div class="btns"><a class="btn pri lg" href="{LATEST}">{I('download')}Download Homebase Hub</a><a class="btn lg" href="{REPO}">Read the Code{I('arrow')}</a></div></div></section>"""
+<div class="btns"><a class="btn pri lg" href="{LATEST}">{I('download')}Download Homebase Hub</a><a class="btn lg" href="demo/">Try the Live Demo{I('arrow')}</a></div></div></section>"""
     return dict(slug='index', title='Homebase Hub: a self-hosted start page, bookmarks, notes and tasks', cls='',
                 desc='Homebase Hub is a self-hosted start page with bookmarks, notes, cards, tasks and %d browser tools. One login, private, on your own server. Free and open source.' % NT, body=body)
 
@@ -393,7 +393,7 @@ FAQ = [
     ('My site is still on version 1.49 or older. Can it update?', 'Yes, with its own updater: install 1.59.1 first (Settings, Updates), then the newest version. From 1.60 the updater no longer installs or goes back to versions from before 1.50, which used another folder layout.'),
     ('What if an update goes wrong?', 'A copy of the current version is kept before every update, and the site checks itself afterwards. If it cannot answer, the saved version comes back by itself. Go Back in Settings, Updates does the same on request. Your data in site-data is never touched by an update.'),
     ('Is my data encrypted?', 'You choose. Encrypted tabs in Links and Info, and encrypted backup files, use one passphrase, and the keys are made in your browser. A lost passphrase and a lost recovery key mean lost data.'),
-    ('What if I forget my password?', 'Delete site-data/core/auth.php in your file manager, open the site, click the key icon, and use the setup code from site-data/core/SETUP-CODE.php. Encrypted tabs are locked with your passphrase, so a reset does not touch them.'),
+    ('What if I forget my password?', 'Delete site-data/core/auth.php in your file manager, then open the site right away and choose a new password. Encrypted tabs are locked with your passphrase, so a reset does not touch them.'),
     ('Does Telegram have to be set up?', 'No, it is optional. When you set it up, the bot only answers your own chat.'),
     ('Can I move the site to another host?', 'Yes. Copy the whole site folder, data included, or export a backup and import it on the new site.'),
     ('Which browsers is it tested in?', 'The pages, Tools and this website are tested in Chromium (Chrome, Edge), Firefox and WebKit (Safari) engines, and checked for accessibility.'),

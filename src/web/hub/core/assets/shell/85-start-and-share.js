@@ -42,9 +42,14 @@
     if (!S.admin || !('serviceWorker' in navigator) || !window.isSecureContext) return;
     navigator.serviceWorker.register(ROOT + 'web/hub/share-sw.js', { scope: ROOT + 'web/hub/' }).catch(function () {});
   }
+  /* (1.89.9) A new site asks for its password by itself, once in a tab. */
+  function welcome() {
+    var seen = null; try { seen = sessionStorage.getItem('hl-setup'); } catch (x) {}
+    if (S.setup && !seen) login().catch(function () {});
+  }
   function start() {
     drawBar(); watchFavicon(); watchEditBarPick();
-    var go = function () { refresh().then(function () { afterLoad(); openFromHash(); backupReminder(); shareWorker(); offlineStart(); }, function () { offlineStart(); }); };
+    var go = function () { refresh().then(function () { afterLoad(); openFromHash(); welcome(); backupReminder(); shareWorker(); offlineStart(); }, function () { offlineStart(); }); };
     if (document.prerendering) document.addEventListener('prerenderingchange', go, { once: true }); else go();   // a page prepared in the background waits until you open it
     window.addEventListener('hashchange', openFromHash);
     // the Edit icon lights up while the page is in edit mode

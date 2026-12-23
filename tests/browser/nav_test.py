@@ -64,9 +64,7 @@ def backup_and_gear(pg, label, where):
     check('%s: Backup and the gear (Settings) are there, on screen' % label, all(ok), ok)
 
 try:
-    call('state')
-    code = re.search(r'([A-Z0-9]{4}(?:-[A-Z0-9]{4})+|[A-Z0-9]{8,})', open(D + '/site-data/core/SETUP-CODE.php').read().replace('<?php', '')).group(1)
-    check('N0 a new site can be set up', call('setup', {'code': code, 'password': PW}).get('ok'))
+    check('N0 a new site can be set up', call('setup', {'password': PW}).get('ok'))
     st0 = call('state')
     check('N0b a new site starts with the Default look (accent #ffd45c, softer black)', st0.get('accent') == '#ffd45c' and (st0.get('colors') or {}).get('dark', {}).get('bg') == '#101010', (st0.get('accent'), (st0.get('colors') or {}).get('dark')))
     subprocess.run(['php', SEED, D], capture_output=True)

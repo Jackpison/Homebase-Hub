@@ -22,7 +22,7 @@ GROUPS = {
     'home': ['home', 'a11y', 'settings_ui'],
     'settings': ['settings_look', 'polish', 'windows', 'updates', 'tasks_more', 'tabs_kit'],
     'files': ['files', 'lock', 'tabs_lock', 'encrypt', 'passkey', 'share', 'offline', 'speed'],
-    'tools': ['tools', 'website', 'importer'],
+    'tools': ['tools', 'website', 'importer', 'demo'],
     'designs': ['designs'],
 }
 PUSH = ['pages', 'home']
