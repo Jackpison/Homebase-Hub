@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.6 | The Docker image moves to PHP 8.6, and newer tools behind the checks |
 | 1.89.5 | Home's Today shows a new task at once in Safari, a Cards fix for phones in Firefox, newer libraries in Tools, and faster checks behind every release |
 | 1.89.4 | A new search panel, one width and one style for every window, matching icons on the right of the bar, and a choice of how many links Most Used shows |
 | 1.89.3 | Links in boxes with one menu each, and quieter buttons on Info |
@@ -243,6 +244,19 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.89.6
+
+### Installing on Your Own Server
+
+- **Docker:** the image now uses PHP 8.6 (it was 8.5). That PHP image no longer includes mbstring, a part the site needs, so ours adds it. Your files and settings stay as they are when you change to the new image.
+
+### Behind the Scenes
+
+- **Newer tools behind the checks:** Playwright, ESLint and GitHub's own build steps.
+- **Security scan:** it sometimes stopped on a harmless line in Search. That line is written differently now. Search works as before.
 
 ---
 
