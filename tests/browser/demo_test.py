@@ -68,6 +68,9 @@ try:
 
         r = [pg.evaluate(API, [a, {}])['body'] for a in ('notify_test', 'cloud_test', 'gh_check')]
         check('DM7 what needs a real server says so', all(not x['ok'] and 'real server' in x['error'] for x in r), r)
+        pg.goto(B + 'web/settings/#push'); started(pg); wait_js(pg, "!!document.querySelector('.ix-tgcon')", 30000)
+        push = pg.evaluate("[document.querySelector('.ix-tgcon .ix-rc-t').textContent, !!document.querySelector('#pu-on')]")
+        check('DM7b Phone Notifications shows its page, says it needs a real server, and asks for no permission', 'Not in the Demo' in push[0] and 'real server' in push[0] and push[1] is False, push)
 
         pg.goto(B + 'web/links/'); started(pg); pg.evaluate(API, ['logout', {}]); pg.reload(); started(pg)
         off = pg.evaluate(API, ['state', None])['body']['admin']; pg.click('.hh-pill'); word = pg.inner_text('#hh-pop code'); pg.keyboard.press('Escape')
