@@ -1,16 +1,18 @@
-# Homebase Hub in Docker: PHP 8.4 with Apache, so the site's own .htaccess rules protect it exactly as on a web host.
+# Homebase Hub in Docker: PHP with Apache, so the site's own .htaccess rules protect it exactly as on a web host.
 # The release workflow builds this with that version's site-update zip copied in as site.zip (see README.md here).
 # The first start copies the site into /var/www/html, a volume: from then on Settings > Updates and Go Back work
 # as on any host, and a newer image never overwrites a site that is already there.
 FROM php:8.6.0-apache-trixie@sha256:17e914da4f48db2a395f3a9e69206cd311b2d8dfdebc802477a31a69a246ecff
 
-# the PHP extensions Health looks for that the base image does not have: gd (pictures), zip (updates, backups), intl
+# the PHP extensions Health looks for that the base image does not have: gd (pictures), zip (updates, backups), intl,
+# and mbstring (text), which the image has built in up to PHP 8.5 and not from 8.6 on
 RUN set -eux; \
     savedAptMark="$(apt-mark showmanual)"; \
     apt-get update; \
-    apt-get install -y --no-install-recommends libfreetype-dev libicu-dev libjpeg62-turbo-dev libpng-dev libwebp-dev libzip-dev; \
+    apt-get install -y --no-install-recommends libfreetype-dev libicu-dev libjpeg62-turbo-dev libonig-dev libpng-dev libwebp-dev libzip-dev; \
     docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp; \
     docker-php-ext-install -j"$(nproc)" gd intl zip; \
+    php -m | grep -qi '^mbstring$' || docker-php-ext-install mbstring; \
     # opcache: built into PHP from 8.5 on, an extension to add before that
     php -m | grep -qi '^Zend OPcache$' || docker-php-ext-install opcache; \
     apt-mark auto '.*' > /dev/null; apt-mark manual $savedAptMark; \
@@ -20,7 +22,7 @@ RUN set -eux; \
     apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false; \
     apt-get install -y --no-install-recommends unzip; \
     rm -rf /var/lib/apt/lists/*; \
-    php -m | grep -qi '^gd$'; php -m | grep -qi '^intl$'; php -m | grep -qi '^zip$'; php -m | grep -qi '^Zend OPcache$'
+    php -m | grep -qi '^gd$'; php -m | grep -qi '^intl$'; php -m | grep -qi '^zip$'; php -m | grep -qi '^mbstring$'; php -m | grep -qi '^Zend OPcache$'
 
 RUN set -eux; \
     cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"; \
