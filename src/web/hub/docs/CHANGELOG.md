@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.10 | Phone Notifications: due tasks and login alerts on your phone or computer, without another app |
 | 1.89.9 | A new site asks for a password in one window (no setup code); Health works on Alpine Linux |
 | 1.89.8 | Tidying behind the scenes: the security scan reads every file it should, and says so when it cannot |
 | 1.89.7 | Links in Info keep their whole address, and the security scan no longer passes when it found something |
@@ -247,6 +248,20 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.89.10
+
+### Phone Notifications
+
+- **New in Settings: Phone Notifications.** Your site can now send reminders and alerts straight to your phone or computer, without another app. Open the page on the device and press **Turn On**.
+- **Every Day**, at the hour you choose: the Daily Digest of what is due, a Backup Reminder and a Security Summary.
+- **Straight Away:** Due Now when the time of a task comes, and Login Alerts. On Android and computers, Due Now has **Done** and **Tomorrow** buttons. Pressing a notification opens the task.
+- **On an iPhone or iPad** you need iOS 16.4 or newer, with the site on the home screen. The page shows the steps.
+- **What it needs:** HTTPS, and the same schedule (cron job) Telegram uses. The page shows the command.
+- **Private:** it is off until you turn it on. Each notification is encrypted for one device, so the service that delivers it (Apple, Google, Mozilla or Microsoft) can't read it. Log Out stops them on that device, and a new password stops them on every other device.
+- **Telegram stays as it was.** Use either one, or both. A task you hold until tomorrow is quiet in both.
 
 ---
 
