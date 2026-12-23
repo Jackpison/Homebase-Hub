@@ -41,12 +41,14 @@ const PAIRS=[[/\*\*\*(?=\S)([^\n]*?\S)\*\*\*/g,"bi"],[/\*\*(?=\S)([^\n]*?\S)\*\*
              [/(^|[^*\w])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?![*\w])/g,"i"]];
 const LINK_MD=/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g;
 function inline(raw){
-  const keep=[]; // code spans and Markdown links are set aside first so nothing inside them gets formatted
+  const keep=[]; // code spans and links are set aside first so nothing inside them gets formatted (an address may hold == or ~~)
   let t=raw.replace(/`([^`\n]+)`/g,(m,c)=>{keep.push("<code>"+esc(c)+"</code>");return"\u0000"+(keep.length-1)+"\u0000"})
-           .replace(LINK_MD,(m,x,u)=>{keep.push(`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(x)}</a>`);return"\u0000"+(keep.length-1)+"\u0000"});
-  let h=esc(t).replace(/(https?:\/\/[^\s*\[\]\u0000]+?)([.,;:!?)]*)(?=[\s*\[\u0000]|$)/g,
-    (m,u,x)=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>${x}`);
-  h=autoLabels(h);
+           .replace(LINK_MD,(m,x,u)=>{keep.push(`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(x)}</a>`);return"\u0000"+(keep.length-1)+"\u0000"})
+           .replace(/(https?:\/\/[^\s*\[\]\u0000]+?)([.,;:!?)"'>]*)(?=[\s*\[\u0000]|$)/g,(m,u,x,at,all)=>{
+    // "==https://…==": the last mark closes a highlight only if one was opened before the link, else it belongs to the address
+    for(const k of ["==","~~"])if(u.endsWith(k)&&all.slice(0,at).split(k).length%2===0){u=u.slice(0,-2);x=k+x}
+    keep.push(`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`);return"\u0000"+(keep.length-1)+"\u0000"+x});
+  let h=autoLabels(esc(t));
   for(let n=0;n<5&&CRE.test(h);n++){CRE.lastIndex=0;h=h.replace(CRE,(m,c,x)=>`<span class="c-${c}">${x}</span>`)}
   for(const [re,tag] of PAIRS)h=h.replace(re,tag==="i"?`$1<i>$2</i>`:tag==="bi"?"<b><i>$1</i></b>":(m,x)=>`<${tag}>${x}</${tag.split(" ")[0]}>`);
   return h.replace(/\u0000(\d+)\u0000/g,(m,k)=>keep[k]);

@@ -74,7 +74,7 @@ What runs on GitHub (`.github/workflows/`; every test job starts with the shared
 |---|---|---|
 | **CI** (`ci.yml`) | every push and pull request | quick checks, the build on every supported PHP, and the `pages` and `home` groups of browser tests in Chromium: under 5 minutes |
 | **CI**, in full | every Monday, or by hand | also the other browser groups, the update and hostile-zip tests, Apache, nginx, Docker and the install scripts |
-| **Code scanning** (`code-scanning.yml`) | every push and pull request, weekly | CodeQL and Semgrep |
+| **Code scanning** (`code-scanning.yml`) | every push and pull request, weekly | CodeQL and Semgrep; a finding of either fails the run and is named in it (`scripts/ci_codeql.py` holds the few that were looked at and are safe, with the reason) |
 | **Release** (`release.yml`) | a tag `vX.Y.Z` | waits for CI and Code scanning on that commit, then the zip, the notes, the website and the Docker image: about 3 minutes |
 | **Website** (`pages.yml`) | a change to the website or the changelog, and each release | the website, the PDF guides and `latest.json` |
 | **Weekly checks** (`scheduled.yml`) | every Monday; 15 November | known security problems and the next PHP; the yearly PHP checklist |

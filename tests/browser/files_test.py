@@ -6,7 +6,7 @@ and what the server is left holding (nothing readable).
 import glob, os, re, sys, tempfile, zipfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import FIX, hold, page_errors, toasts_gone
-from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_set_passphrase, browser_unlock, CSP_REPORTER
+from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_encrypt_on, browser_unlock, CSP_REPORTER
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
@@ -37,7 +37,7 @@ try:
         pg = ctx.new_page(); errs = []; page_errors(pg, errs)
         csp = []; pg.on('console', lambda m: csp.append(m.text[:160]) if m.type == 'error' and ('security policy' in m.text.lower() or 'Refused to' in m.text) else None)
         why = browser_login(pg, s.base); check('B0 logged in', not why, why)
-        why = browser_set_passphrase(pg, s.base, PP); check('B1 the encryption passphrase is set', not why, why)
+        why = browser_encrypt_on(pg, s.base, PP); check('B1 the encryption passphrase is set', not why, why)
 
         pg.goto(s.base + '/web/files/'); wait_js(pg, "window.__files && __files.state().started", 20000)
         check('B2 a new Files page says there is nothing yet, and shows the limit', 'No files yet' in pg.inner_text('#none') and '5 GB' in pg.inner_text('#usage'), pg.inner_text('#usage'))

@@ -7,7 +7,7 @@ or Discard. Runs in Chromium only (the share sheet and service workers on localh
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import FIX, page_errors
-from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_set_passphrase, browser_unlock, CSP_REPORTER
+from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_encrypt_on, browser_unlock, CSP_REPORTER
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
@@ -29,7 +29,7 @@ try:
         ctx = b.new_context(viewport={'width': 1280, 'height': 900}); ctx.add_init_script(CSP_REPORTER)
         pg = ctx.new_page(); errs = []; page_errors(pg, errs)
         why = browser_login(pg, s.base); check('H0 logged in', not why, why)
-        why = browser_set_passphrase(pg, s.base, PP); check('H1 the encryption passphrase is set', not why, why)
+        why = browser_encrypt_on(pg, s.base, PP); check('H1 the encryption passphrase is set', not why, why)
 
         m = s.req(s.base + '/web/hub/core/api.php?action=manifest')
         st = m.get('share_target') or {}

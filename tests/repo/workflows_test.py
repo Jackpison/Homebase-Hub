@@ -123,7 +123,7 @@ trig = mt[mt.index('\non:'):mt.index('\npermissions:')]
 check('W11 the monthly maintenance runs only on its schedule or by hand, and pushes only a maintenance/ branch (never main)',
       'schedule:' in trig and 'workflow_dispatch:' in trig and not any(x in trig for x in ('push:', 'pull_request', 'workflow_run', 'issue')) and 'permissions: {}' in mt
       and len(pushes) == 1 and 'refs/heads/${BRANCH}' in pushes[0] and 'BRANCH="maintenance/' in mt and 'case "$BRANCH" in maintenance/*)' in mt and 'main' not in pushes[0], pushes)
-check('W13 CodeQL and Semgrep run on every push to main and every pull request, and weekly; a Semgrep finding fails the run', all(x in cs for x in ('push:', 'pull_request:', 'schedule:', 'github/codeql-action/analyze@', 'semgrep scan', '--error', 'security-events: write')))
+check('W13 CodeQL and Semgrep run on every push to main and every pull request, and weekly; a finding of either fails the run', all(x in cs for x in ('python3 scripts/ci_codeql.py "$SARIF"', 'steps.analyze.outputs.sarif-output', 'push:', 'pull_request:', 'schedule:', 'github/codeql-action/analyze@', 'semgrep scan', '--error', 'security-events: write')))
 check('W13b Semgrep is pinned to one version and has time enough for big files (--timeout 0: with a limit a slow machine skips a rule without saying so)', re.search(r'semgrep==\d+\.\d+\.\d+', cs) is not None and '--error --timeout 0 ' in cs)
 check('W16d Dependabot: once a month, one group per kind, a version only once it is 7 days old; the shared setup too; for Tools only new major versions (the monthly maintenance takes the rest)',
       db.count('package-ecosystem:') == 6 and all(db.count(x) == 6 for x in ('interval: monthly', 'default-days: 7', 'patterns: ["*"]')) and 'interval: weekly' not in db

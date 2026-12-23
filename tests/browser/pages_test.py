@@ -429,6 +429,21 @@ with page_site(__doc__, 8195) as k:
         check('P63f (1.84.6) with the top bar, Info and Cards do not add the status-bar room twice (html padding 0); with another bar position it stays', top_pad == '0px' and side_pad == '59px', (top_pad, side_pad))
         # (1.86.17) Info: a box shows a short time ("Today, 8:41 PM") with the full date as its hint, and in edit mode the Add Box tile comes after every box (it came right after the first)
         gp.evaluate("document.documentElement.removeAttribute('data-ix-nav')"); gp.reload(wait_until='domcontentloaded'); ready(); wait_js(gp, "document.querySelectorAll('.tabpanel:not([hidden]) .box, .panel:not([hidden]) .box').length > 1 || document.querySelectorAll('.box').length > 1", 15000)
+        # (1.89.7) a link's address may hold the marks for highlight and strike (share links often end in ==), and marks may stand around a link
+        ln = gp.evaluate("""() => ['https://a.com/?s=ab==', 'https://a.com/?q==b==c', 'https://a.com/~~b~~', '==https://a.com/x==', '~~https://a.com/x~~', '**https://a.com/x**', 'see "https://a.com/x".'].map(t => {
+            const d = document.createElement('template'); d.innerHTML = rich(t); const a = d.content.querySelector('a'), m = d.content.querySelector('mark, s, b');
+            return [a.getAttribute('href'), a.textContent, m ? m.tagName : '', d.content.textContent === t.replace(/^(==|~~|[*]{2})(.*)\\1$/, '$2')]; })""")
+        L = 'https://a.com/x'
+        check('P97 (1.89.7) Info: a link keeps its whole address, == and ~~ included, and can be highlighted, struck through or bold',
+              ln == [[u, u, '', True] for u in ('https://a.com/?s=ab==', 'https://a.com/?q==b==c', 'https://a.com/~~b~~')] + [[L, L, k, True] for k in ('MARK', 'S', 'B', '')], ln)
+        bad = gp.evaluate("""() => { const W = ['<img src=x onerror=1>', '"', "'", '<', '>', '&', '==', '~~', '**', '*', '`', '```', '\\n', '[red]', '[/red]', '[x](https://a.b/', '](', ')', 'https://a.com/', 'javascript:1', '" onclick=1 ', ' ', '\\u0000', '0', ':', '- [ ] ', '# ', '> ', '1. ', '='],
+            OK = { DIV: 'class style data-ln', PRE: '', BUTTON: 'type class', B: 'class style', I: '', S: '', MARK: 'class', CODE: '', A: 'href target rel', SPAN: 'class role aria-checked', HR: '', BR: '' }, end = performance.now() + 1500; let x = 7, n = 0;
+            const rnd = k => (x = Math.imul(x, 48271) >>> 0, x % k);   // the same notes every run
+            while (performance.now() < end) { n++; let s = ''; for (let k = 1 + rnd(12); k--;) s += W[rnd(W.length)];
+              const d = document.createElement('template'); d.innerHTML = rich(s);
+              for (const e of d.content.querySelectorAll('*:not(svg, svg *)')) if (!(e.tagName in OK) || [...e.attributes].some(t => !OK[e.tagName].split(' ').includes(t.name)) || (e.tagName === 'A' && !/^https?:/.test(e.getAttribute('href')))) return s; }
+            return n > 500 ? '' : 'only ' + n + ' notes tried'; }""")
+        check('P98 (1.89.7) Info: whatever is typed into a note, only the tags of its own formatting come out, with their own attributes (thousands of hostile notes)', bad == '', bad)
         mt = gp.evaluate("[...document.querySelectorAll('.box .nh .meta')].filter(m => m.textContent).map(m => [m.textContent, m.title]).slice(0, 3)")
         gp.evaluate("document.querySelector('[data-hub=toggle]').click()"); wait_js(gp, "document.body.classList.contains('editing') && !!document.querySelector('.addbox') && [...document.querySelectorAll('.addbox')].some(x => x.offsetParent)", 10000)
         ab = gp.evaluate("(() => { const a = [...document.querySelectorAll('.addbox')].find(x => x.offsetParent), p = a.parentElement, at = a.getBoundingClientRect().top; const bs = [...p.querySelectorAll(':scope > .box')], o = +getComputedStyle(a).order; return bs.length > 1 && bs.every(b => +getComputedStyle(b).order < o && b.getBoundingClientRect().top < at) || [o, at, bs.map(b => getComputedStyle(b).order + '@' + Math.round(b.getBoundingClientRect().top))]; })()")

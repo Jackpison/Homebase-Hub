@@ -225,7 +225,7 @@ def browser_login(pg, base, pw=PW, timeout=15000):
     return said or 'not logged in'
 
 
-def browser_set_passphrase(pg, base, passphrase, pw=PW, timeout=40000):
+def browser_encrypt_on(pg, base, passphrase, pw=PW, timeout=40000):
     """Sets the encryption passphrase through Settings > Security > Encryption, the way a person does. Returns '' when it is set."""
     pg.goto(base + '/web/settings/#security/encryption')
     wait_js(pg, "!!document.querySelector('#ix-en1')", 20000)

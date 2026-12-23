@@ -7,6 +7,13 @@ CodeQL uploads its findings to Security > Code scanning and ends green whatever 
 Code scanning (code-scanning.yml) runs this after it. No file to read is a failure too: that is not "nothing found"."""
 import glob, json, os, sys
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# findings somebody looked at and tested: (rule, file, words of the line it points at, why it is safe). Anything else in that file still counts.
+REVIEWED = [
+    ('js/xss-through-dom', 'src/web/info/assets/info.js', 'bx.el.prev.innerHTML=on?(ta.value.trim()?rich(ta.value)',
+     'the note preview: rich() escapes every word before it adds its own tags; pages_test.py P98 feeds it hostile notes'),
+]
+
 
 def spot(loc):
     p = loc.get('physicalLocation', {})
@@ -27,18 +34,30 @@ def findings(data):
     return out
 
 
-def main(where):
+def reviewed(rule, at, root=ROOT):
+    path, line = at.rsplit(':', 1)
+    for r, p, words, why in REVIEWED:
+        if (rule, path) != (r, p) or not line.isdigit(): continue
+        text = open(os.path.join(root, p), encoding='utf-8').read().split('\n')
+        if int(line) <= len(text) and words in text[int(line) - 1]: return why
+    return ''
+
+
+def main(where, root=ROOT):
     files = [where] if os.path.isfile(where) else sorted(glob.glob(os.path.join(where, '**', '*.sarif'), recursive=True)) if where else []
     if not files:
         print('::error title=CodeQL::no result file in "%s"' % where); return 1
     found = [f for p in files for f in findings(json.load(open(p, encoding='utf-8')))]
-    for rule, at, text, src in found:
+    new = [f for f in found if not reviewed(f[0], f[1], root)]
+    for rule, at, _, _ in found:
+        if reviewed(rule, at, root): print('%s  %s  looked at before: %s' % (at, rule, reviewed(rule, at, root)))
+    for rule, at, text, src in new:
         path, line = at.rsplit(':', 1)
         print('::error file=%s,line=%s,title=%s::%s' % (path, line, rule, text))
         print('%s  %s  %s' % (at, rule, text))
         for s in src: print('    comes from ' + s)
-    print('%d finding(s) in %d file(s)' % (len(found), len(files)))
-    return 1 if found else 0
+    print('%d finding(s) to fix, %d looked at before, in %d result file(s)' % (len(new), len(found) - len(new), len(files)))
+    return 1 if new else 0
 
 
 if __name__ == '__main__':
