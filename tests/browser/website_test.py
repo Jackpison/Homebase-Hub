@@ -220,6 +220,13 @@ try:
             pg.goto(B + u); settle(pg); dark += pg.evaluate("[...document.querySelectorAll('img[data-light]')].filter(i => i.getAttribute('src') !== i.dataset.light).map(i => i.getAttribute('src'))")
         check('W63 pictures with a light copy show it in light mode, on Home and on Telegram', not dark, dark[:4]); c2.close()
 
+        # Sponsor is in the top menu, and the menu stays on one line with it, down to the width where the menu button takes over
+        spon = []
+        for w in (1360, 1100, 1001):
+            c2 = ctx(width=w); pg = c2.new_page(); pg.goto(B + '/'); settle(pg)
+            spon.append(pg.evaluate("(() => { const a = [...document.querySelectorAll('.menu a')].map(x => Math.round(x.getBoundingClientRect().top + x.getBoundingClientRect().height / 2)), s = document.querySelector('.menu a[href*=sponsors]'); return !!s && s.offsetParent !== null && Math.max(...a) - Math.min(...a) < 3 && document.querySelector('.brand').getBoundingClientRect().height < 45 && document.documentElement.scrollWidth <= innerWidth })()")); c2.close()
+        check('W65 Sponsor is in the top menu, on one line with the rest at every width the menu shows', all(spon), spon)
+
         # the example Telegram chat
         c2 = ctx(); pg = c2.new_page(); pg.goto(B + '/telegram/'); settle(pg)
         before = pg.evaluate("document.querySelectorAll('#chat .msg').length"); pg.click('.cmd[data-cmd="/today"]'); until(lambda: pg.evaluate("document.querySelectorAll('#chat .msg').length") == before + 2 and 'Due today' in pg.evaluate("[...document.querySelectorAll('#chat .msg')].pop().textContent"), 5000)
@@ -249,6 +256,7 @@ try:
         c2 = ctx('dark', 390); pg = c2.new_page(); pg.goto(B + '/'); settle(pg)
         check('W33 on a phone the pill menu is replaced by a menu button', not pg.is_visible('.menu') and pg.is_visible('.mm summary'))
         pg.click('.mm summary'); until(lambda: pg.is_visible('.mm nav a[href$="install/"]'), 3000); check('W34 the menu opens with the main pages', pg.is_visible('.mm nav a[href$="install/"]') and pg.is_visible('.mm nav a[href$="telegram/"]'))
+        check('W64 Sponsor is in the phone menu and in the footer', pg.is_visible('.mm nav a[href*="/sponsors/"]') and pg.locator('.foot a[href*="/sponsors/"]').count() == 2)
         pg.goto(B + '/phone/'); settle(pg); pg.click('#t-android'); until(lambda: pg.is_visible('#p-android'), 3000)
         check('W35 On your phone: choosing Android shows the Android steps only', pg.is_visible('#p-android') and not pg.is_visible('#p-ios') and 'Chrome' in pg.inner_text('#p-android')); c2.close()
 

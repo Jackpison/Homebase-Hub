@@ -63,7 +63,9 @@ figure{margin:24px 0}figure img{border-radius:18px;border:1px solid var(--line);
 .phones{display:flex;gap:16px;justify-content:center;align-items:flex-start}.phones img{width:31%;max-width:230px;border-radius:26px;border:1px solid var(--line);box-shadow:0 30px 70px -30px #000}.phones img:nth-child(2){margin-top:34px}.step-list{list-style:none;padding:0;display:grid;gap:12px;margin:22px 0 0}.hcopy .tabs{margin-top:22px}
 .page>.faq{margin-top:22px}.page .search{margin-top:14px}
 @media (max-width:1100px){.hgrid,.tg,.panel,.band{grid-template-columns:1fr}.chip{display:none}.stats .in{grid-template-columns:repeat(3,1fr)}.cards,.cards.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.hart .frame{transform:none}.band{margin-left:24px;margin-right:24px;padding:40px}.lead{max-width:640px}}
-@media (max-width:860px){.menu{display:none}.mm{display:block}.menu+.acts,.acts{margin-left:auto}.acts .btn.sm{display:none}}
+@media (max-width:1000px){.menu{display:none}.mm{display:block}.menu+.acts{margin-left:auto}}
+@media (max-width:860px){.acts .btn.sm{display:none}}
+.brand{white-space:nowrap}
 @media (max-width:640px){.in{padding:0 18px}.hero{padding:34px 0 90px}.stats .in,.stats.n4 .in{grid-template-columns:repeat(2,1fr);margin-top:-30px}.cards,.cards.c2,.cards.c4,.tgrid,.pager{grid-template-columns:1fr}.s{padding-top:80px}.band{padding:30px 22px;margin-left:18px;margin-right:18px}.time{font-size:42px}.stat{padding:18px}.page{padding-top:44px}.cta .btn{width:100%;justify-content:center}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @view-transition{navigation:auto}::view-transition-old(root){animation:hh-out .16s cubic-bezier(.4,0,1,1) both}::view-transition-new(root){animation:hh-in .3s cubic-bezier(0,0,.2,1) both}@keyframes hh-out{to{opacity:0;transform:translateY(-6px)}}@keyframes hh-in{from{opacity:0;transform:translateY(10px)}}
@@ -157,6 +159,7 @@ h1,h2,h3,.brand,.stat b{font-family:"Bricolage Grotesque",Manrope,system-ui,sans
 .eyebrow{font-weight:500;font-size:12px;letter-spacing:.16em;color:var(--mute)}
 .menu{border:0;background:transparent;padding:0;gap:24px}
 .menu a{padding:8px 2px;border-radius:0;font-weight:600;font-size:15px}
+.spon{display:inline-flex;align-items:center;gap:7px}.spon .ic{width:17px;height:17px;color:light-dark(#c01662,#ff7db4);fill:currentColor}.mm nav .spon{gap:9px}.btn.pri .ic{color:inherit}
 .menu a[aria-current]{background:none;color:var(--text);box-shadow:inset 0 -2px 0 var(--brand)}
 .mode{border-radius:50%}
 .top .btn.pri{border-radius:999px}

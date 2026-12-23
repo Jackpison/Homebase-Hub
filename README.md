@@ -38,7 +38,7 @@ Start page, bookmarks, notes, cards, tasks, files and browser tools. One login, 
 <a href="https://jackpison.github.io/Homebase-Hub/changelog/">Changelog</a>
 </p>
 
-<p align="center"><img src="website/img/home-2.webp" alt="The start page: a clock and widgets over a photo of a forest and a lake" width="860"></p>
+<p align="center"><img src="website/brand/banner.webp" alt="Homebase Hub: your whole day, in one private place. Home, Links, Info, Cards, Tasks, Files and Tools, on your own server" width="860"></p>
 
 ---
 
@@ -72,6 +72,8 @@ Shared by every page:
 ## Screenshots
 
 Every picture is the running app with example data. Dark is the default, and light is one click away.
+
+<p align="center"><img src="website/img/home-2.webp" alt="The start page: a clock and widgets over a photo of a forest and a lake" width="860"></p>
 
 <table>
 <tr>
