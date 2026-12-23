@@ -5,7 +5,7 @@
      (1.86.1) Each part is one box of rows, with where it stands beside its heading; a button on a row opens what it needs under that row. */
   var SEC_PART = { login: 'login', 'sign-in': 'login', password: 'login', passkeys: 'login', 'two-step-login': 'login', 'telegram-login-approval': 'login', 'login-approval': 'login',
                    data: 'data', 'data-protection': 'data', encryption: 'data', devices: 'dev', 'trusted-browsers': 'dev', dev: 'dev' };
-  var SSN = { off: 'Off', app: 'Authenticator App', tg: 'Telegram Tap', both: 'Both' };
+  var STEP2 = { off: 'Off', app: 'Authenticator App', tg: 'Telegram Tap', both: 'Both' };
   function pSecurity(p) {
     var head = function (id, t) { return '<div class="ix-sect" id="ix-sp-' + id + '">' + t + '<span class="ix-secp" data-sp="' + id + '"></span></div>'; };
     p.innerHTML = '<div id="ix-sov"></div>' +
@@ -25,7 +25,7 @@
       st.ovKey = key;
       p.querySelector('#ix-sov').innerHTML = S.https ? '' : '<div class="ix-checks ix-secw">' + checkRow('warn', '!', 'This Page Is Not Using HTTPS', 'Turn on SSL with your host, and "Always Use HTTPS" in Cloudflare if you use it. Passkeys and locked data need HTTPS.') + '</div>';
       var pill = function (id, txt, cls) { var e = p.querySelector('[data-sp="' + id + '"]'); if (e) { e.textContent = txt; e.className = 'ix-secp ix-pill ' + cls; } };
-      pill('login', ss === 'off' ? 'Second Step Off' : 'Second Step: ' + SSN[ss], ss === 'off' ? 'warn' : 'good');
+      pill('login', ss === 'off' ? 'Second Step Off' : 'Second Step: ' + STEP2[ss], ss === 'off' ? 'warn' : 'good');
       pill('data', dataOn ? 'Locked' : encOn() ? 'Recovery Key Missing' : 'Not Locked', dataOn ? 'good' : 'warn');
       var lo = body('lo').querySelector('.ix-lockt');
       if (lo) lo.innerHTML = '<p><b>No phone with you?</b> ' + (S.twoStep ? 'Type one of your recovery codes instead of the 6-digit code.' : 'With the Authenticator App on, a recovery code can stand in for the code.') + '</p>' +
@@ -165,7 +165,7 @@
       /* (1.86.1) a row like the others, with the choice under it across the whole row; what is on now is the pill beside Login and the (now) mark */
       b.innerHTML = rowCard({ cls: 'ix-ssc', ic: ICON.shield, title: 'Second Step', desc: 'After the password, a login also needs a code from your phone, a tap in Telegram, or both, so a stolen password alone gets nobody in. Passkeys and trusted browsers skip it.',
         body: seg('ss', [['off', 'Off'], ['app', 'Authenticator App'], ['tg', 'Telegram Tap'], ['both', 'Both']], want) +
-          (want !== cur ? '<p class="ix-ssto">From <b>' + SSN[cur] + '</b> to <b>' + SSN[want] + '</b></p>' : '') + '<div id="ix-ssp"></div>' });
+          (want !== cur ? '<p class="ix-ssto">From <b>' + STEP2[cur] + '</b> to <b>' + STEP2[want] + '</b></p>' : '') + '<div id="ix-ssp"></div>' });
       var now = b.querySelector('[data-seg=ss] [data-v="' + cur + '"]'); if (now && want !== cur) now.classList.add('ix-now');
       bindSeg(b, function (k, v) { st.want = v === secondState() ? null : v; drawSecond(); });
       var pn = b.querySelector('#ix-ssp'), go2 = function () { var g = pn.querySelector('#ix-apgo'); if (g) g.onclick = function (e) { e.preventDefault(); go('telegram'); }; };
@@ -199,7 +199,7 @@
       }
       var says = [];
       if (needTg) says.push('turns on the Telegram tap'); if (dropTg) says.push('turns off the Telegram tap'); if (dropApp) says.push('turns off the app\'s code');
-      var label = want === 'off' ? 'Turn Off the Second Step' : 'Switch to ' + SSN[want];
+      var label = want === 'off' ? 'Turn Off the Second Step' : 'Switch to ' + STEP2[want];
       pn.innerHTML = '<p class="ix-note">This ' + says.join(' and ') + '.' + (want === 'off' ? ' A stolen password would then be enough to log in.' : '') + (dropApp ? ' Your recovery codes stop working.' : '') + '</p>' +
         '<form class="ix-fact ix-fbot" id="ix-ssf">' + ecField('ix-ssw', 'Website Password', 'password', 'current-password', '', '', ' placeholder="To confirm it is you"') +
         '<button class="ix-btn ' + (want === 'off' ? 'danger' : 'pri') + '">' + label + '</button>' + cancel + '</form><p class="ix-err" id="ix-sse"></p>';
@@ -213,7 +213,7 @@
         btn.disabled = true; er.textContent = 'Saving…';
         steps.reduce(function (pr, f) { return pr.then(function (j) { return j && !j.ok ? j : f(); }); }, Promise.resolve(null)).then(function (j) {
           if (j && !j.ok) { toast(j.error || 'That did not work.', true); after(); return; }   // a part may have changed: show where things stand now
-          toast(want === 'off' ? 'The second step is off.' : 'Second step: ' + SSN[want] + '.'); after();
+          toast(want === 'off' ? 'The second step is off.' : 'Second step: ' + STEP2[want] + '.'); after();
         }).catch(function () { er.textContent = "Can't reach the server."; btn.disabled = false; });
       };
     }
