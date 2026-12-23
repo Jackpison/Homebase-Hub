@@ -14,7 +14,9 @@ OLD = [s for s, _ in CONTENT] + ['changelog']          # addresses that were pub
 SLUGS = ['index'] + OLD
 NAV = [('features/', 'Features'), ('screenshots/', 'Screenshots'), ('install/', 'Install'), ('guide/', 'Guide'), ('security/', 'Security')]
 BASE = 'https://jackpison.github.io/Homebase-Hub/'
-SPONSOR = '<a class="%s" href="https://github.com/sponsors/Jackpison">{{i:heart}}Sponsor</a>'   # in the top menu, the phone menu and the footer
+# GitHub and Sponsor side by side: buttons in the header and the footer (%s = 'btn sm '), plain rows in the phone menu ('')
+LINKS2 = ('<a class="%sghb" href="https://github.com/Jackpison/Homebase-Hub">{{i:github}}GitHub</a>'
+          '<a class="%sspon" href="https://github.com/sponsors/Jackpison">{{i:heart}}Sponsor</a>')
 
 
 def inline(s):
@@ -79,9 +81,9 @@ ACC = {t[0]: t[3] for t in SP.LP}   # each page's colour, for the dots in the fo
 def page(slug, title, body, wide=False, desc=None, cls=''):
     desc = desc or 'Homebase Hub is a self-hosted start page with bookmarks, notes, cards, tasks and browser tools. One login, private, on your own server.'
     cur = lambda h: slug == h.rstrip('/') or slug.startswith(h)
-    nav = ''.join('<a href="%s"%s>%s</a>' % (h, ' aria-current="page"' if cur(h) else '', n) for h, n in NAV) + SPONSOR % 'spon'
+    nav = ''.join('<a href="%s"%s>%s</a>' % (h, ' aria-current="page"' if cur(h) else '', n) for h, n in NAV)
     more = [('index.html', 'Overview'), ('tools/', 'Tools'), ('telegram/', 'Telegram'), ('phone/', 'On your phone'), ('faq/', 'Questions'), ('changelog.html', 'Changelog')]
-    mnav = ''.join('<a href="%s"%s>%s</a>' % (h, ' aria-current="page"' if cur(h) else '', n) for h, n in [('index.html', 'Overview')] + NAV + more[1:]) + SPONSOR % 'spon'
+    mnav = ''.join('<a href="%s"%s>%s</a>' % (h, ' aria-current="page"' if cur(h) else '', n) for h, n in [('index.html', 'Overview')] + NAV + more[1:]) + LINKS2 % ('', '')
     main = body if wide else '<div class="page">' + body + '</div>'
     canon = '' if slug == '404' else '<link rel="canonical" href="%s%s">' % (BASE, url(slug))
     foot_links = lambda items: ''.join('<li><a href="%s">%s</a></li>' % (h, n) for h, n in items)
@@ -97,18 +99,17 @@ def page(slug, title, body, wide=False, desc=None, cls=''):
            '%s'
            '<header class="top"><div class="in bar"><a class="brand" href="index.html"><img src="brand/logo-192.png" alt="" width="36" height="36">Homebase Hub</a>'
            '<nav class="menu" aria-label="Main">%s</nav>'
-           '<div class="acts"><button class="mode" type="button" aria-label="Switch between dark and light"><span class="m-sun">{{i:sun}}</span><span class="m-moon">{{i:moon}}</span></button>'
-           '<a class="btn pri sm" href="%s">{{i:download}}Download</a>'
+           '<div class="acts">' + LINKS2 % ('btn sm ', 'btn sm ') + '<button class="mode" type="button" aria-label="Switch between dark and light"><span class="m-sun">{{i:sun}}</span><span class="m-moon">{{i:moon}}</span></button>'
            '<details class="mm"><summary aria-label="Menu">{{i:menu}}</summary><nav aria-label="Menu">%s</nav></details></div></div></header>'
            '<main id="main" class="%s">%s</main>'
            '<footer class="foot"><div class="in"><div class="fpanel"><div class="fbrand"><a class="brand" href="index.html"><img src="brand/logo-192.png" alt="" width="36" height="36">Homebase Hub</a><p>Your start page, bookmarks, notes and tasks, on your own server.</p>'
-           '<div class="btns">' + SPONSOR % 'btn pri sm spon' + '</div><p class="fchip"><b>v{{VER}}</b> GPL-3.0 &middot; Docker ready</p></div>'
+           '<div class="btns">' + LINKS2 % ('btn sm ', 'btn sm ') + '</div><p class="fchip"><b>v{{VER}}</b> GPL-3.0 &middot; Docker ready</p></div>'
            '<nav class="fcol" aria-label="The pages"><h4>The Pages</h4><ul>%s</ul></nav><nav class="fcol" aria-label="Get started"><h4>Get Started</h4><ul>%s</ul></nav>'
            '<nav class="fcol" aria-label="Learn more"><h4>Learn More</h4><ul>%s</ul></nav><nav class="fcol" aria-label="Project"><h4>Project</h4><ul>%s</ul></nav></div>'
            '<div class="fbar2"><span>Free software under the GPL-3.0 licence. No trackers, and nothing is loaded from other sites.</span><span>Find me on <a href="https://x.com/Jackpison">X</a> and <a href="https://t.me/Jackpison">Telegram</a></span></div></div></footer></body></html>') % (
-        html.escape(title), html.escape(desc, quote=True), canon, html.escape(title, quote=True), html.escape(desc, quote=True), BASE, BGFX, nav, SP.LATEST, mnav, cls, main,
+        html.escape(title), html.escape(desc, quote=True), canon, html.escape(title, quote=True), html.escape(desc, quote=True), BASE, BGFX, nav, mnav, cls, main,
         ''.join('<li class="%s"><a href="features/%s/">%s</a></li>' % (ACC.get(f['id'], 'a-gold'), f['id'], f['name']) for f in SP.FEATURES),
-        foot_links([('install.html', 'Install'), ('guide.html', 'Guide'), ('screenshots/', 'Screenshots'), ('phone/', 'On Your Phone'), ('telegram/', 'Telegram Setup')]),
+        foot_links([(SP.LATEST, 'Download'), ('install.html', 'Install'), ('guide.html', 'Guide'), ('screenshots/', 'Screenshots'), ('phone/', 'On Your Phone'), ('telegram/', 'Telegram Setup')]),
         foot_links([('faq/', 'Questions'), ('tools/', 'Tool Finder'), ('changelog.html', 'Changelog'), ('security.html', 'Security'), ('about.html', 'Licence')]),
         foot_links([('https://github.com/Jackpison/Homebase-Hub', 'GitHub'), ('https://github.com/sponsors/Jackpison', 'Sponsor'), ('https://github.com/Jackpison/Homebase-Hub/issues/new/choose', 'Report a Problem'), ('https://t.me/Jackpison', 'Telegram: @Jackpison'), ('https://x.com/Jackpison', 'X: @Jackpison')]))
     return relink(doc, '' if slug in ('index', '404') else '../' * (slug.count('/') + 1))
@@ -148,6 +149,7 @@ ICONS = {
     'gift': '<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8c-3.5 0-4.5-4-2-4S12 8 12 8zm0 0c3.5 0 4.5-4 2-4S12 8 12 8z"/>',
     'undo': '<path d="M4 12a8 8 0 1 0 2.8-6"/><path d="M4 4.5V9h4.5"/>',
     'search': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+    'github': '<path transform="translate(1 1) scale(1.375)" fill="currentColor" stroke="none" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>',
     'heart': '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
     'star': '<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.7 1-5.9-4.3-4.1 5.9-.8z"/>',
     'menu': '<path d="M4 7h16M4 12h16M4 17h16"/>',

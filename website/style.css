@@ -159,10 +159,8 @@ h1,h2,h3,.brand,.stat b{font-family:"Bricolage Grotesque",Manrope,system-ui,sans
 .eyebrow{font-weight:500;font-size:12px;letter-spacing:.16em;color:var(--mute)}
 .menu{border:0;background:transparent;padding:0;gap:24px}
 .menu a{padding:8px 2px;border-radius:0;font-weight:600;font-size:15px}
-.spon{display:inline-flex;align-items:center;gap:7px}.spon .ic{width:17px;height:17px;color:light-dark(#c01662,#ff7db4);fill:currentColor}.mm nav .spon{gap:9px}.btn.pri .ic{color:inherit}
+.spon .ic{color:light-dark(#c01662,#ff7db4);fill:color-mix(in srgb,currentColor 25%,transparent)}.mm nav :is(.ghb,.spon){display:flex;align-items:center;gap:10px}
 .menu a[aria-current]{background:none;color:var(--text);box-shadow:inset 0 -2px 0 var(--brand)}
-.mode{border-radius:50%}
-.top .btn.pri{border-radius:999px}
 .bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .orb{position:absolute;border-radius:50%;filter:blur(90px);will-change:transform}
 .o1{width:52vw;height:52vw;max-width:760px;max-height:760px;left:-12vw;top:-8vh;background:light-dark(rgba(255,194,26,.07),rgba(255,194,26,.06));transform:translate3d(var(--x1,0px),var(--y1,0px),0)}

@@ -220,12 +220,12 @@ try:
             pg.goto(B + u); settle(pg); dark += pg.evaluate("[...document.querySelectorAll('img[data-light]')].filter(i => i.getAttribute('src') !== i.dataset.light).map(i => i.getAttribute('src'))")
         check('W63 pictures with a light copy show it in light mode, on Home and on Telegram', not dark, dark[:4]); c2.close()
 
-        # Sponsor is in the top menu, and the menu stays on one line with it, down to the width where the menu button takes over
+        # GitHub and Sponsor are in the header, and the menu stays on one line with it, down to the width where the menu button takes over
         spon = []
         for w in (1360, 1100, 1001):
             c2 = ctx(width=w); pg = c2.new_page(); pg.goto(B + '/'); settle(pg)
-            spon.append(pg.evaluate("(() => { const a = [...document.querySelectorAll('.menu a')].map(x => Math.round(x.getBoundingClientRect().top + x.getBoundingClientRect().height / 2)), s = document.querySelector('.menu a[href*=sponsors]'); return !!s && s.offsetParent !== null && Math.max(...a) - Math.min(...a) < 3 && document.querySelector('.brand').getBoundingClientRect().height < 45 && document.documentElement.scrollWidth <= innerWidth })()")); c2.close()
-        check('W65 Sponsor is in the top menu, on one line with the rest at every width the menu shows', all(spon), spon)
+            spon.append(pg.evaluate("(() => { const a = [...document.querySelectorAll('.menu a')].map(x => Math.round(x.getBoundingClientRect().top + x.getBoundingClientRect().height / 2)), s = document.querySelector('.acts .spon'), g = document.querySelector('.acts .ghb'); return !!s && !!g && s.offsetParent !== null && g.offsetParent !== null && Math.abs(s.getBoundingClientRect().top - g.getBoundingClientRect().top) < 2 && document.querySelector('.menu').getBoundingClientRect().right < g.getBoundingClientRect().left && Math.max(...a) - Math.min(...a) < 3 && document.querySelector('.brand').getBoundingClientRect().height < 45 && document.documentElement.scrollWidth <= innerWidth })()")); c2.close()
+        check('W65 GitHub and Sponsor are buttons in the header, on one line with the menu at every width it shows', all(spon), spon)
 
         # the example Telegram chat
         c2 = ctx(); pg = c2.new_page(); pg.goto(B + '/telegram/'); settle(pg)
