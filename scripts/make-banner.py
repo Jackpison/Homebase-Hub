@@ -38,8 +38,8 @@ p{font-size:23px;line-height:1.4;color:#c9c5d6;white-space:nowrap}ul{display:fle
 .t i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:13px;color:#fff;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 88%%,#fff),color-mix(in srgb,var(--c) 80%%,#000))}.t svg{width:25px;height:25px}
 .t b{display:block;font-size:19px;line-height:1.2}.t span{font-size:14px;color:#c0bccf;white-space:nowrap}
 </style><div class="w">%s</div><div class="g"></div>
-<div class="l"><div class="n"><img src="brand/logo-192.png">Homebase Hub</div><h1>Your whole day,<span>in one private place.</span></h1>
-<p>A start page and everyday apps, on your own server.</p><ul>%s</ul></div><div class="r">%s</div>''' % (W, wall, facts, tiles)
+<div class="l"><div class="n"><img src="brand/logo-192.png">Homebase Hub</div><h1>Your everyday apps.<span>Your own server.</span></h1>
+<p>One private place for what you open every day.</p><ul>%s</ul></div><div class="r">%s</div>''' % (W, wall, facts, tiles)
 
 
 def main():

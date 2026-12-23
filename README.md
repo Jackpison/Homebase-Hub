@@ -4,8 +4,8 @@
 
 <h1 align="center">Homebase Hub</h1>
 
-<p align="center"><b>Your links, notes, tasks and files on one site you own.</b><br>
-Start page, bookmarks, notes, cards, tasks, files and browser tools. One login, no database.</p>
+<p align="center"><b>Your everyday apps. Your own server.</b><br>
+Start page, bookmarks, notes, cards, tasks, files and browser tools behind one login. No database.</p>
 
 <p align="center">
 <a href="https://github.com/Jackpison/Homebase-Hub/releases/latest"><img src="https://img.shields.io/github/v/release/Jackpison/Homebase-Hub?style=flat-square&label=release&color=ffc21a&labelColor=1a1a1a" alt="Latest release"></a>
@@ -38,7 +38,7 @@ Start page, bookmarks, notes, cards, tasks, files and browser tools. One login, 
 <a href="https://jackpison.github.io/Homebase-Hub/changelog/">Changelog</a>
 </p>
 
-<p align="center"><img src="website/brand/banner.webp" alt="Homebase Hub: your whole day, in one private place. Home, Links, Info, Cards, Tasks, Files and Tools, on your own server" width="860"></p>
+<p align="center"><img src="website/brand/banner.webp" alt="Homebase Hub: your everyday apps, on your own server. Home, Links, Info, Cards, Tasks, Files and Tools" width="860"></p>
 
 ---
 

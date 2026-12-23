@@ -112,8 +112,10 @@ figure{margin:24px 0}figure img{border-radius:18px;border:1px solid var(--line);
 
 /* Home: the hero stage and the scroll effects (the script is in site.js) */
 .lp-prog{position:fixed;inset:0 0 auto 0;height:3px;z-index:60;transform-origin:0 50%;transform:scaleX(var(--p,0));background:linear-gradient(90deg,#f5a524,#3b82f6,#a855f7,#22c55e,#f43f5e,#0ea5e9,#f97316);pointer-events:none}
+.hero h1{font-size:min(4.15vw,56px)}@media (max-width:1100px){.hero h1{font-size:min(calc((100vw - 36px)/9.4),61px)}}
+@media (max-width:360px){.top .brand{font-size:16px;gap:8px}.hero .pill{font-size:12px}}
 .lp-w{display:inline-block;animation:lp-rise .9s cubic-bezier(.2,.7,.2,1) both}
-.lp-w.i1{animation-delay:70ms}.lp-w.i2{animation-delay:140ms}.lp-w.i3{animation-delay:210ms}.lp-w.i4{animation-delay:280ms}.lp-w.i5{animation-delay:350ms}.lp-w.i6{animation-delay:420ms}.lp-w.i7{animation-delay:490ms}
+.lp-w.i1{animation-delay:70ms}.lp-w.i2{animation-delay:140ms}.lp-w.i3{animation-delay:210ms}
 .lp-w.grad{padding-bottom:.08em;background:linear-gradient(100deg,#f5a524,#f43f5e 55%,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent}
 @keyframes lp-rise{from{opacity:0;transform:translateY(38px)}to{opacity:1;transform:none}}
 .lp-stage{position:relative;perspective:1400px;--lpf:light-dark(#fff,#0c0e15);--lpt:light-dark(#e7eaf3,#14171f);--lpx:light-dark(#5a6078,#9aa0b4);--lps:light-dark(#14172a,#fff)}

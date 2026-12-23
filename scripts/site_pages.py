@@ -279,8 +279,8 @@ def home():
     body = f"""<div class="lp-prog" aria-hidden="true"></div>
 <section class="hero">{SHAPES}
 <div class="in hgrid"><div class="hcopy"><span class="pill"><i class="dot"></i>Self-hosted. No database. One login.</span>
-<h1 aria-label="Your links, notes, tasks and files on one site you own."><span class="lp-w">Your</span> <span class="lp-w i1">links,</span> <span class="lp-w i2">notes,</span> <span class="lp-w i3">tasks</span> <span class="lp-w i4">and</span> <span class="lp-w i5">files</span> <span class="lp-w i6">on</span> <span class="lp-w i7 grad">one site you own.</span></h1>
-<p class="lead">The things you open every day, together in one private place. It runs on ordinary PHP hosting, in Docker or on a small server at home.</p>
+<h1 aria-label="Your everyday apps. Your own server."><span class="lp-w">Your</span> <span class="lp-w i1">everyday</span> <span class="lp-w i2">apps.</span><br><span class="lp-w i3 grad">Your own server.</span></h1>
+<p class="lead">Bookmarks, notes, tasks, cards, files and {NT} tools behind one login. Upload one zip to ordinary PHP hosting, or run it in Docker. Your data stays in a folder you control.</p>
 <div class="cta"><a class="btn pri lg" href="{LATEST}">{I('download')}Download {{{{VER}}}}</a><a class="btn lg" href="#pages">See What It Does{I('arrow')}</a></div>
 <ul class="trust"><li>Free, GPL-3.0</li><li>PHP 8.3 or newer</li><li>No trackers</li></ul></div>
 <div class="hart">{lp_stage()}</div></div></section>

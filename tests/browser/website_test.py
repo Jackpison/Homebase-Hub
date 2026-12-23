@@ -227,6 +227,13 @@ try:
             spon.append(pg.evaluate("(() => { const a = [...document.querySelectorAll('.menu a')].map(x => Math.round(x.getBoundingClientRect().top + x.getBoundingClientRect().height / 2)), s = document.querySelector('.acts .spon'), g = document.querySelector('.acts .ghb'); return !!s && !!g && s.offsetParent !== null && g.offsetParent !== null && Math.abs(s.getBoundingClientRect().top - g.getBoundingClientRect().top) < 2 && document.querySelector('.menu').getBoundingClientRect().right < g.getBoundingClientRect().left && Math.max(...a) - Math.min(...a) < 3 && document.querySelector('.brand').getBoundingClientRect().height < 45 && document.documentElement.scrollWidth <= innerWidth })()")); c2.close()
         check('W65 GitHub and Sponsor are buttons in the header, on one line with the menu at every width it shows', all(spon), spon)
 
+        # the tagline is two whole lines, on a computer and on the smallest phone
+        tl = []
+        for w in (1360, 1101, 768, 390, 320):
+            c2 = ctx(width=w); pg = c2.new_page(); pg.goto(B + '/'); settle(pg)
+            tl.append(pg.evaluate("new Set([...document.querySelectorAll('.hero h1 .lp-w')].map(x => Math.round(x.getBoundingClientRect().top))).size === 2 && document.querySelector('.top .brand').getBoundingClientRect().right + 6 <= [...document.querySelectorAll('.menu, .acts')].find(x => x.offsetParent).getBoundingClientRect().left && document.documentElement.scrollWidth <= innerWidth")); c2.close()
+        check('W66 the tagline takes exactly two lines at every width, and the site name never touches what is next to it', all(tl), tl)
+
         # the example Telegram chat
         c2 = ctx(); pg = c2.new_page(); pg.goto(B + '/telegram/'); settle(pg)
         before = pg.evaluate("document.querySelectorAll('#chat .msg').length"); pg.click('.cmd[data-cmd="/today"]'); until(lambda: pg.evaluate("document.querySelectorAll('#chat .msg').length") == before + 2 and 'Due today' in pg.evaluate("[...document.querySelectorAll('#chat .msg')].pop().textContent"), 5000)
