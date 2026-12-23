@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.12 | Faster pages in Safari and Firefox |
 | 1.89.11 | Windows on an iPhone stay below the clock, date boxes fit, and Tasks Settings is tidier on a phone |
 | 1.89.10 | Phone Notifications: due tasks and login alerts on your phone or computer, without another app |
 | 1.89.9 | A new site asks for a password in one window (no setup code); Health works on Alpine Linux |
@@ -251,6 +252,13 @@ Nothing to migrate by hand unless an entry says so.
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
 
 ---
+
+## 1.89.12
+
+### Faster pages on iPhone
+- Links, Info, Cards, Tasks, Files and Settings open sooner in Safari and Firefox. Chrome and Edge already prepared the next page ahead; these two could not, so every tab waited for the server.
+- While you are logged in, the browser keeps the empty page layouts on the device and shows them at once. Your data still comes from your server each time, and none of it is in the kept layouts.
+- It works by itself, with no switch, and needs https. An update replaces the kept layouts, and Log Out deletes them. Offline Reading works as before.
 
 ## 1.89.11
 
