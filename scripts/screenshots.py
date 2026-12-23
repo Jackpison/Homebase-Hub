@@ -4,6 +4,7 @@
 Needs PHP and Playwright with Chromium. Pages load only from the local test server."""
 import sys, os, io, time, json, subprocess, shutil, zipfile, urllib.request, http.cookiejar, re, datetime, http.server
 os.environ['PHP_CLI_SERVER_WORKERS']='6'
+from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
 LIB=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'tests','lib'); sys.path.insert(0,LIB)
 import demo_data   # noqa: E402
@@ -219,7 +220,6 @@ php.terminate()
 
 # ---- the website's pictures: every PNG as WebP in website/img, plus the cut-out versions the pages use ----
 if '--webp' in sys.argv:
-    from PIL import Image, ImageDraw
     IMG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'website', 'img')
     CROPS = {'links-crop': ('links', 560), 'info-crop': ('info', 600), 'info-doc-crop': ('info-doc', 640), 'cards-crop': ('cards', 640), 'tools-crop': ('tools', 700),
              'tasks-analytics-crop': ('tasks-analytics', 900), 'shot-links': ('links', 709), 'shot-info': ('info', 709), 'shot-tasks': ('tasks', 709), 'shot-tools': ('tools', 709)}

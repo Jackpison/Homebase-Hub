@@ -137,7 +137,10 @@ class Site(Client):
         if setup and home_theme: self.php("require '%s/web/home/lib.php'; $s = load_site(); $s['bg']['theme'] = '%s'; write_json(SITE_FILE, clean_site($s));" % (self.dir, home_theme))
 
     def setup(self, pw=PW):
-        r = self.post('setup', {'password': pw}); assert r.get('ok'), r
+        self.get('state')
+        old = self.dir + '/site-data/core/SETUP-CODE.php'   # a release before 1.89.9 (the update tests start from one) wants the code it wrote here
+        code = re.search(r'\b[A-Z0-9]{4}-[A-Z0-9]{4}\b', open(old).read()).group(0) if os.path.isfile(old) else ''
+        r = self.post('setup', dict({'code': code} if code else {}, password=pw)); assert r.get('ok'), r
         self.csrf = r.get('csrf') or self.get('state').get('csrf', ''); assert self.csrf, r
         return r
 
