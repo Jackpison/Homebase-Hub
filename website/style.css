@@ -239,3 +239,8 @@ a.bx:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--ac) 5
 .safe li{display:flex;gap:16px;padding:22px 24px;color:var(--mute);font-size:16px}.safe li+li{border-top:1px solid var(--line)}.safe li .ic{width:24px;height:24px;margin-top:2px;color:var(--bt)}.safe li b{display:block;margin-bottom:3px;color:var(--text);font-size:17px}
 @media (max-width:1000px){.w7,.w5,.w4{grid-column:span 6}.bento>:last-child:nth-child(odd){grid-column:1/-1}.safe{grid-template-columns:minmax(0,1fr);gap:26px}}
 @media (max-width:700px){.bento{grid-template-columns:minmax(0,1fr);gap:14px}.w7,.w5,.w4{grid-column:auto}.bx{padding:20px 20px 0}.bx-p{height:230px;margin-right:-20px}.bx h3{font-size:22px}.bx p{margin-bottom:18px}.z-home{--x:560;--y:250}.z-search{--x:785}.bx-ph{height:230px}.safe li{padding:18px}.cmdt th,.cmdt td{padding:12px 14px;font-size:15px}.cmdt code{overflow-wrap:anywhere}}
+/* the short video: a poster first, loaded only when played */
+.lp-video{margin:34px auto 0;max-width:1100px}.lp-vsec{margin-top:6px}.lp-vsec .lp-video{margin-top:14px}
+.lp-video video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#000;border-radius:22px;border:1px solid var(--line);box-shadow:0 44px 90px -40px rgba(0,0,0,.6)}
+.lp-video figcaption{margin-top:12px;font-size:14px;color:var(--mute);text-align:center}
+.lp-vd{margin:10px auto 0;max-width:760px;color:var(--mute);font-size:14.5px}.lp-vd summary{cursor:pointer;font-weight:800;color:var(--text);text-align:center}.lp-vd p{margin-top:8px}

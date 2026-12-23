@@ -274,6 +274,7 @@ def home():
 <ul class="trust"><li>Free, GPL-3.0</li><li>PHP 8.3 or newer</li><li>No trackers</li></ul></div>
 <div class="hart">{lp_stage()}</div></div></section>
 <section class="stats n4" aria-label="Homebase Hub at a glance"><div class="in">{stats}</div></section>
+<section class="s" id="video"><div class="in"><span class="eyebrow">Watch</span><h2>See it in 32 seconds.</h2>{tour_video()}</div></section>
 <section class="s" id="pages"><div class="in"><span class="eyebrow">Seven pages</span><h2>One place for each thing.</h2>
 <p class="intro">These are real screens of the app. Pick one to see what it does.</p><div class="bento">{pages}</div></div></section>
 <section class="s" id="features"><div class="in"><span class="eyebrow">Shared by every page</span><h2>Learn it once, use it everywhere.</h2><div class="bento">{shared}</div></div></section>
@@ -286,6 +287,14 @@ def home():
 <div class="btns"><a class="btn pri lg" href="{LATEST}">{I('download')}Download Homebase Hub</a><a class="btn lg" href="demo/">Try the Live Demo{I('arrow')}</a></div></div></section>"""
     return dict(slug='index', title='Homebase Hub: a self-hosted start page, bookmarks, notes and tasks', cls='',
                 desc='Homebase Hub is a self-hosted start page with bookmarks, notes, cards, tasks and %d browser tools. One login, private, on your own server. Free and open source.' % NT, body=body)
+
+
+def tour_video():
+    """The short promo (scripts/make-video.py): a poster first, and nothing is downloaded until someone presses play (preload none)."""
+    return ('<figure class="lp-video"><video controls preload="none" playsinline poster="video/tour-poster.webp" width="1920" height="1080" aria-label="Homebase Hub in 32 seconds, with captions and without sound">'
+            '<source src="video/tour.mp4" type="video/mp4"><source src="video/tour.webm" type="video/webm">Your browser cannot play this video. <a href="video/tour.mp4">Download it</a> instead.</video>'
+            '<figcaption>The real app with example data. The video has captions and no sound.</figcaption>'
+            '<details class="lp-vd"><summary>What the video shows</summary><p>Home with its clock and widgets; one search across links, tasks and tools; adding a task by typing it; Cards as a wallet; a new picture in Files; making a QR code in Tools; and the site on a phone with a notification.</p></details></figure>')
 
 
 def features_hub():
@@ -511,6 +520,7 @@ def screenshots():
             '<h1>Every page, <span class="grad">and its settings.</span></h1><p class="lead">The real site with example data: the highlights of each page, then the windows where you change it. Click a picture to see it full size.</p>'
             '<div class="gtheme" role="group" aria-label="Show the pictures in"><button type="button" class="chipbtn" data-theme-shots="dark" aria-pressed="true">Dark</button>'
             '<button type="button" class="chipbtn" data-theme-shots="light" aria-pressed="false">Light</button><small>Light switches the pictures marked Light too.</small></div></div></section>'
+            '<section class="in lp-vsec"><h2 class="gh">Watch the Video</h2>' + tour_video() + '</section>'
             '<section class="in shots-page"><div class="tabs" role="tablist" aria-label="Pages">%s</div>%s</section>'
             '<dialog id="lb" class="lb" aria-label="Picture"><button type="button" class="lbx" aria-label="Close">%s</button><img alt=""><p></p>'
             '<button type="button" class="lbp" aria-label="Previous picture">%s</button><button type="button" class="lbn" aria-label="Next picture">%s</button></dialog>%s'

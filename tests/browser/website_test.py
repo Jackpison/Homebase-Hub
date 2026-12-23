@@ -223,6 +223,16 @@ try:
             pg.goto(B + u); settle(pg); dark += pg.evaluate("[...document.querySelectorAll('img[data-light]')].filter(i => i.getAttribute('src') !== i.dataset.light).map(i => i.getAttribute('src'))")
         check('W63 pictures with a light copy show it in light mode, on Home and on Telegram', not dark, dark[:4]); c2.close()
 
+        # the short video: on Home and on Screenshots, with a poster, and nothing is downloaded until it is played
+        for path, tag in (('/', 'Home'), ('/screenshots/', 'Screenshots')):
+            c6 = ctx(); pg = c6.new_page(); asked = []
+            pg.on('request', lambda rq, asked=asked: asked.append(rq.url) if '/video/tour.' in rq.url else None)
+            pg.goto(B + path); settle(pg)
+            v = pg.evaluate("(() => { const v = document.querySelector('video'); return v && {pre: v.preload, poster: !!v.poster, name: !!v.getAttribute('aria-label'), src: [...v.querySelectorAll('source')].map(s => s.getAttribute('type'))}; })()")
+            quiet = not asked; pg.evaluate("void document.querySelector('video').play().catch(() => {})")
+            played = until(lambda: pg.evaluate("document.querySelector('video').currentTime > 0"), 10000)
+            check('W58 %s: the video has a poster, a name and two formats, is downloaded only when it is played, and plays' % tag, bool(v) and v['pre'] == 'none' and v['poster'] and v['name'] and v['src'] == ['video/mp4', 'video/webm'] and quiet and bool(asked) and played, (v, quiet, played)); c6.close()
+
         # GitHub and Sponsor are in the header, and the menu stays on one line with it, down to the width where the menu button takes over
         spon = []
         for w in (1360, 1100, 1001):

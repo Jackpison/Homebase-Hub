@@ -21,6 +21,8 @@ Start page, bookmarks, notes, cards, tasks, files and browser tools behind one l
 &nbsp;
 <a href="https://jackpison.github.io/Homebase-Hub/demo/"><img src="https://img.shields.io/badge/Live%20Demo-Try%20It%20Now-ffc21a?style=for-the-badge&labelColor=1a1a1a" alt="Live demo: try it in your browser"></a>
 &nbsp;
+<a href="https://jackpison.github.io/Homebase-Hub/#video"><img src="https://img.shields.io/badge/Video-32%20Seconds-ffc21a?style=for-the-badge&labelColor=1a1a1a" alt="Watch the 32-second video"></a>
+&nbsp;
 <a href="https://jackpison.github.io/Homebase-Hub/"><img src="https://img.shields.io/badge/Website-Take%20a%20Look-ffc21a?style=for-the-badge&labelColor=1a1a1a" alt="Website"></a>
 &nbsp;
 <a href="https://jackpison.github.io/Homebase-Hub/Homebase-Hub-Guide.pdf"><img src="https://img.shields.io/badge/User%20Guide-PDF-ffc21a?style=for-the-badge&labelColor=1a1a1a" alt="User guide (PDF)"></a>
