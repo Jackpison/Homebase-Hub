@@ -46,6 +46,8 @@ Start page, bookmarks, notes, cards, tasks, files and browser tools behind one l
 
 ---
 
+**Homebase Hub is a free, open-source, self-hosted start page and personal dashboard.** It is a bookmark manager, notes app, task manager, private card tracker and encrypted file storage in one, with 47 browser tools for images, PDFs and more. It runs on ordinary PHP hosting with cPanel, in Docker, on Unraid, a VPS or a Raspberry Pi, and needs no database.
+
 ## Why Homebase Hub
 
 - **Yours alone.** It runs on your own hosting. Nothing is sent to anyone else unless you turn a feature on or press its button.
@@ -56,12 +58,12 @@ Start page, bookmarks, notes, cards, tasks, files and browser tools behind one l
 
 | Page | What it is for |
 |---|---|
-| 🏠&nbsp;**[Home](https://jackpison.github.io/Homebase-Hub/features/home/)** | A start page with a clock, widgets, and photos or animated backgrounds |
-| 🔖&nbsp;**[Links](https://jackpison.github.io/Homebase-Hub/features/links/)** | Bookmarks in tabs and categories. Import from any browser, icons saved on your server, encrypted tabs |
+| 🏠&nbsp;**[Home](https://jackpison.github.io/Homebase-Hub/features/home/)** | A self-hosted start page with a clock, widgets, and photos or animated backgrounds |
+| 🔖&nbsp;**[Links](https://jackpison.github.io/Homebase-Hub/features/links/)** | A bookmark manager with tabs and categories. Import from any browser, icons saved on your server, encrypted tabs |
 | 📝&nbsp;**[Info](https://jackpison.github.io/Homebase-Hub/features/info/)** | Notes in boxes, or one document with an outline. Export as PDF or text |
 | 💳&nbsp;**[Cards](https://jackpison.github.io/Homebase-Hub/features/cards/)** | Your bank cards as a table or a wallet, with limits, yearly charges and expiry dates. Export to Excel |
 | ✅&nbsp;**[Tasks](https://jackpison.github.io/Homebase-Hub/features/tasks/)** | Bills, renewals and chores that repeat, with a calendar, analytics and a calendar link for Google, Apple or Outlook |
-| 📁&nbsp;**[Files](https://jackpison.github.io/Homebase-Hub/features/files/)** | Your own files, locked in your browser. Folders, preview, Trash, and share links that end when you say |
+| 📁&nbsp;**[Files](https://jackpison.github.io/Homebase-Hub/features/files/)** | Encrypted file storage, locked in your browser before upload. Folders, preview, Trash, and share links that end when you say |
 | 🧰&nbsp;**[Tools](https://jackpison.github.io/Homebase-Hub/features/tools/)** | 47 tools for images, photos, PDFs, documents, calculations and more. Drop a file to see what can use it. Nothing is uploaded |
 
 Shared by every page:
@@ -140,7 +142,7 @@ Or use [`compose.yaml`](deploy/docker/compose.yaml), or [`compose.caddy.yaml`](d
 | Store | Status | Until it is listed |
 |---|---|---|
 | **CasaOS / ZimaOS** | In review since 24 December 2026: [pull request 1252](https://github.com/IceWhaleTech/CasaOS-AppStore/pull/1252) | Custom Install with [this file](deploy/casaos/docker-compose.yml) |
-| **Unraid** | Approved on 24 December 2026, shows in the Apps tab after their next update. From [unraid-templates](https://github.com/Jackpison/unraid-templates) | Add Container with [this template](deploy/unraid/homebase-hub.xml) |
+| **Unraid** | **[Listed](https://ca.unraid.net/apps/homebase-hub-14n8nfn1whou47)** since 24 December 2026 | Search for Homebase-Hub in the Apps tab |
 | **Umbrel** | Not submitted yet | The Docker command above |
 | **YunoHost** | Not submitted yet | The start of a package is in [`deploy/yunohost`](deploy/yunohost) |
 
@@ -216,6 +218,18 @@ More on the [Security page](https://jackpison.github.io/Homebase-Hub/security/).
 <p align="right"><a href="#readme-top">↑ Back to top</a></p>
 
 ## FAQ
+
+<details>
+<summary><b>How is it different from Homepage, Homarr or Heimdall?</b></summary>
+<br>
+Those are dashboards for opening the services on your server, and some also show their status. Homebase Hub is for your own things: bookmarks, notes, tasks, cards and files. It does not monitor containers. You can add your services to Links and use both.
+</details>
+
+<details>
+<summary><b>Can I run it with Docker, on Unraid or on a Raspberry Pi?</b></summary>
+<br>
+Yes. The Docker image runs on PCs, servers and a Raspberry Pi. On Unraid, search for <b>Homebase-Hub</b> in the Apps tab. See <a href="#install">Install</a>.
+</details>
 
 <details>
 <summary><b>What kind of hosting do I need?</b></summary>

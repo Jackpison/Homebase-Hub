@@ -3,13 +3,19 @@
 Usage: python3 scripts/make-site.py [--no-guide] [--latest OWNER REPO VERSION SHA256 SIZE]   (adds latest.json)
 Also builds Homebase-Hub-Guide.pdf (scripts/make-guide.py). Plain HTML and CSS and two small scripts (theme.js, site.js), a security
 policy that allows nothing else (no inline styles or scripts, no other sites), no trackers."""
-import html, os, re, shutil, subprocess, sys
+import html, json, os, re, shutil, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import site_pages as SP
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'build', 'site')
 W = os.path.join(ROOT, 'website')
 CONTENT = [('install', 'Install'), ('guide', 'Guide'), ('security', 'Security'), ('about', 'Licence')]   # written by hand in website/content
+SEO = {   # the title and the description of those pages for search engines (the other pages: SEO in site_pages.py)
+    'install': ('Install on Shared Hosting, Docker, Unraid, VPS | Homebase Hub', 'How to install Homebase Hub: upload one zip to PHP hosting with cPanel, or use Docker, Unraid, CasaOS, Proxmox, Synology, a VPS or YunoHost.'),
+    'guide': ('User Guide: Bookmarks, Tasks, Files, Backups | Homebase Hub', 'The Homebase Hub user guide: bookmarks, notes, cards, tasks, files, notifications, themes, backups and updates, step by step. Also as a PDF.'),
+    'security': ('Security and Encryption, in Plain Words | Homebase Hub', 'What Homebase Hub encrypts in your browser, how login, passkeys and updates are protected, and what is not protected, in plain words.'),
+    'about': ('Open-Source Licence (GPL-3.0) and Contact | Homebase Hub', 'Homebase Hub is free, open-source software under the GPL-3.0 licence. What that means in plain words, the credits, and how to get in touch.'),
+}
 OLD = [s for s, _ in CONTENT] + ['changelog']          # addresses that were published as name.html before: they forward to name/
 SLUGS = ['index'] + OLD
 NAV = [('features/', 'Features'), ('screenshots/', 'Screenshots'), ('install/', 'Install'), ('guide/', 'Guide'), ('security/', 'Security')]
@@ -78,6 +84,23 @@ BGFX = '<div class="bgfx" aria-hidden="true"></div>'
 ACC = {t[0]: t[3] for t in SP.LP}   # each page's colour, for the dots in the footer
 
 
+def facts(slug, title, desc):
+    """The same facts for search engines as data (JSON-LD): the app on the front page, the way to every other page, and the video.
+    Only what the pages say themselves: no ratings or reviews, because there are none to show."""
+    if slug == '404': return ''
+    out, names = [], {'features': 'Features', 'changelog': 'Changelog'}
+    if slug == 'index':
+        out.append({'@type': 'SoftwareApplication', '@id': BASE + '#app', 'name': 'Homebase Hub', 'url': BASE, 'description': desc, 'applicationCategory': 'ProductivityApplication', 'operatingSystem': 'Linux, Docker, any host with PHP 8.3 or newer',
+                    'softwareVersion': VER, 'license': 'https://www.gnu.org/licenses/gpl-3.0.html', 'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'image': BASE + 'brand/logo-512.png',
+                    'screenshot': BASE + 'brand/social-preview.png', 'downloadUrl': SP.LATEST, 'softwareHelp': BASE + 'guide/', 'sameAs': 'https://github.com/Jackpison/Homebase-Hub'})
+        out.append({'@type': 'VideoObject', 'name': 'Homebase Hub in 32 seconds', 'description': 'A short tour of Homebase Hub: the start page, search, tasks, cards, files, browser tools and notifications on a phone.',
+                    'thumbnailUrl': BASE + 'video/tour-poster.webp', 'contentUrl': BASE + 'video/tour.mp4', 'uploadDate': '2026-12-24', 'duration': 'PT32S'})
+    else:
+        steps = [('Homebase Hub', BASE)] + [(names[p], BASE + p + '/') for p in slug.split('/')[:-1]] + [(title.split(' | ')[0], BASE + url(slug))]
+        out.append({'@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': n, 'name': t, 'item': u} for n, (t, u) in enumerate(steps, 1)]})
+    return '<script type="application/ld+json">%s</script>' % json.dumps({'@context': 'https://schema.org', '@graph': out}, ensure_ascii=False).replace('<', '\\u003c')
+
+
 def page(slug, title, body, wide=False, desc=None, cls=''):
     desc = desc or 'Homebase Hub is a self-hosted start page with bookmarks, notes, cards, tasks and browser tools. One login, private, on your own server.'
     cur = lambda h: slug == h.rstrip('/') or slug.startswith(h)
@@ -92,8 +115,8 @@ def page(slug, title, body, wide=False, desc=None, cls=''):
            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\'; img-src \'self\'; media-src \'self\'; font-src \'self\'; base-uri \'self\'; form-action \'none\'">'
            '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a10"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbf6ec">'
            '<link rel="icon" type="image/png" href="brand/favicon-32.png"><link rel="apple-touch-icon" href="brand/apple-touch-icon.png">%s'
-           '<meta property="og:type" content="website"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:image" content="%sbrand/social-preview.png"><meta name="twitter:card" content="summary_large_image">'
-           '<link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="hot.css">'
+           '<meta property="og:type" content="website"><meta property="og:site_name" content="Homebase Hub"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:url" content="%s"><meta property="og:image" content="%sbrand/social-preview.png"><meta property="og:image:alt" content="Homebase Hub: your everyday apps, on your own server"><meta name="twitter:card" content="summary_large_image">'
+           '%s<link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="hot.css">'
            '<script src="theme.js"></script><script src="site.js" defer></script></head><body>'
            '<a class="skip" href="#main">Skip to the content</a>'
            '%s'
@@ -107,7 +130,7 @@ def page(slug, title, body, wide=False, desc=None, cls=''):
            '<nav class="fcol" aria-label="The pages"><h4>The Pages</h4><ul>%s</ul></nav><nav class="fcol" aria-label="Get started"><h4>Get Started</h4><ul>%s</ul></nav>'
            '<nav class="fcol" aria-label="Learn more"><h4>Learn More</h4><ul>%s</ul></nav><nav class="fcol" aria-label="Project"><h4>Project</h4><ul>%s</ul></nav></div>'
            '<div class="fbar2"><span>Free software under the GPL-3.0 licence. No trackers, and nothing is loaded from other sites.</span><span>Find me on <a href="https://x.com/Jackpison">X</a> and <a href="https://t.me/Jackpison">Telegram</a></span></div></div></footer></body></html>') % (
-        html.escape(title), html.escape(desc, quote=True), canon, html.escape(title, quote=True), html.escape(desc, quote=True), BASE, BGFX, nav, mnav, cls, main,
+        html.escape(title), html.escape(desc, quote=True), canon, html.escape(title, quote=True), html.escape(desc, quote=True), BASE + ('' if slug == '404' else url(slug)), BASE, facts(slug, title, desc), BGFX, nav, mnav, cls, main,
         ''.join('<li class="%s"><a href="features/%s/">%s</a></li>' % (ACC.get(f['id'], 'a-gold'), f['id'], f['name']) for f in SP.FEATURES),
         foot_links([(SP.LATEST, 'Download'), ('demo/', 'Live Demo'), ('install.html', 'Install'), ('guide.html', 'Guide'), ('screenshots/', 'Screenshots'), ('phone/', 'On Your Phone'), ('telegram/', 'Telegram Setup')]),
         foot_links([('faq/', 'Questions'), ('tools/', 'Tool Finder'), ('changelog.html', 'Changelog'), ('security.html', 'Security'), ('about.html', 'Licence')]),
@@ -205,23 +228,23 @@ def main():
     for f in ('logo-192.png', 'logo-512.png', 'apple-touch-icon.png', 'favicon-32.png', 'social-preview.png'):
         if os.path.isfile(os.path.join(W, 'brand', f)): shutil.copy(os.path.join(W, 'brand', f), os.path.join(OUT, 'brand', f))
     fix = lambda s: s.replace('Download {{VER}}', 'Download v' + VER).replace('{{VER}}', VER)
-    slugs = ['index']
+    slugs = []
     for p in SP.all_pages():     # home, features, Telegram, phone, tools, FAQ: built from data
         write(p['slug'], page(p['slug'], p['title'], fix(p['body']), p.get('wide', True), p['desc'], p['cls'])); slugs.append(p['slug'])
     for slug, _ in CONTENT:      # install, guide, security, licence: written by hand
         t = open(os.path.join(W, 'content', slug + '.html'), encoding='utf-8').read()
-        m = re.match(r'<!--title:(.*?)-->\n', t); title = m.group(1) if m else slug; body = t[m.end():] if m else t
-        write(slug, page(slug, 'Homebase Hub: ' + title, fix(body), body.startswith('<!--wide-->'))); slugs.append(slug)
+        m = re.match(r'<!--title:(.*?)-->\n', t); body = t[m.end():] if m else t
+        write(slug, page(slug, SEO[slug][0], fix(body), body.startswith('<!--wide-->'), SEO[slug][1])); slugs.append(slug)
     cl = open(os.path.join(ROOT, 'CHANGELOG.md'), encoding='utf-8').read().replace('# Changelog', '', 1)
     parts = re.split(r'(?m)^(?=## \d+\.\d+\.\d+)', cl)   # [intro and version map, newest version, ...]
     head, vers = parts[0], parts[1:]
     recent = head + ''.join(vers[:10])
-    write('changelog', page('changelog', 'Homebase Hub: Changelog', '<h1>Changelog</h1><p class="lead">The newest ten versions. <a href="changelog/all/">Every version since 1.0.0</a> is on its own page.</p><div class="cl">' + md(recent) + '</div><p><a class="btn" href="changelog/all/">Every version</a></p>', desc='What changed in each version of Homebase Hub: new features, fixes and changes, newest first, in plain words.')); slugs.append('changelog')
-    write('changelog/all', page('changelog/all', 'Homebase Hub: Every version', '<h1>Every version</h1><p class="lead">Newest first. The <a href="changelog.html">changelog</a> page shows just the newest ten.</p><div class="cl">' + md(cl) + '</div>', desc='Every version of Homebase Hub since 1.0.0, newest first.')); slugs.append('changelog/all')
+    write('changelog', page('changelog', 'Changelog: What Is New in Each Version | Homebase Hub', '<h1>Changelog</h1><p class="lead">The newest ten versions. <a href="changelog/all/">Every version since 1.0.0</a> is on its own page.</p><div class="cl">' + md(recent) + '</div><p><a class="btn" href="changelog/all/">Every version</a></p>', desc='What changed in each version of Homebase Hub: new features, fixes and changes, newest first, in plain words. Updates install from Settings.')); slugs.append('changelog')
+    write('changelog/all', page('changelog/all', 'Every Version since 1.0.0 | Homebase Hub', '<h1>Every version</h1><p class="lead">Newest first. The <a href="changelog.html">changelog</a> page shows just the newest ten.</p><div class="cl">' + md(cl) + '</div>', desc='The full changelog of Homebase Hub, the self-hosted start page: every version since 1.0.0, newest first.')); slugs.append('changelog/all')
     # the old addresses (install.html ...) were published before: they forward to the new ones
     for slug in OLD:
         open(os.path.join(OUT, slug + '.html'), 'w', encoding='utf-8').write('<!doctype html><meta charset="utf-8"><title>Moved</title><meta http-equiv="refresh" content="0; url=%s/"><link rel="canonical" href="%s%s/"><p>This page moved to <a href="%s/">%s/</a>.</p>' % (slug, BASE, slug, slug, slug))
-    nf = page('404', 'Page not found: Homebase Hub', '<h1>Page not found</h1><p class="lead">That address does not exist on this site.</p><div class="btns"><a class="btn pri" href="index.html">Go to the home page</a><a class="btn" href="install.html">Install</a><a class="btn" href="faq/">Questions</a></div>')
+    nf = page('404', 'Page Not Found | Homebase Hub', '<h1>Page not found</h1><p class="lead">That address does not exist on this site.</p><div class="btns"><a class="btn pri" href="index.html">Go to the home page</a><a class="btn" href="install.html">Install</a><a class="btn" href="faq/">Questions</a></div>')
     open(os.path.join(OUT, '404.html'), 'w', encoding='utf-8').write(icons(nf).replace('<head>', '<head><base href="%s">' % BASE, 1))   # served for any missing address, so its links are absolute
     xs = sorted({x for x, _ in SP.HOT}); ys = sorted({y for _, y in SP.HOT})
     open(os.path.join(OUT, 'hot.css'), 'w').write(''.join('.hx%d{left:%d%%}' % (x, x) for x in xs) + ''.join('.hy%d{top:%d%%}' % (y, y) for y in ys) + '\n')   # where the numbered dots sit on screenshots

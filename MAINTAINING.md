@@ -65,7 +65,7 @@ Change a line here and in the README's App Stores table when something moves: su
 | Where | Status | Link |
 |---|---|---|
 | CasaOS / ZimaOS | In review, sent 24 December 2026 (1.89.13) | https://github.com/IceWhaleTech/CasaOS-AppStore/pull/1252 |
-| Unraid | Approved 24 December 2026, not seen in their list yet; the files are in github.com/Jackpison/unraid-templates | https://ca.unraid.net/submissions |
+| Unraid | Listed since 24 December 2026; the files are in github.com/Jackpison/unraid-templates | https://ca.unraid.net/apps/homebase-hub-14n8nfn1whou47 |
 | Umbrel | Folder ready, not submitted | |
 | YunoHost | Not suggested yet | https://apps.yunohost.org/wishlist |
 | selfh.st (app directory) | Not submitted | https://selfh.st/submit |
