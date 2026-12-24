@@ -140,7 +140,7 @@ Or use [`compose.yaml`](deploy/docker/compose.yaml), or [`compose.caddy.yaml`](d
 | Store | Status | Until it is listed |
 |---|---|---|
 | **CasaOS / ZimaOS** | In review since 24 December 2026: [pull request 1252](https://github.com/IceWhaleTech/CasaOS-AppStore/pull/1252) | Custom Install with [this file](deploy/casaos/docker-compose.yml) |
-| **Unraid** | Approved on 24 December 2026, shows in the Apps tab after their next update. From [unraid-templates](https://github.com/Jackpison/unraid-templates) | Add Container with [this template](deploy/unraid/homebase-hub.xml) |
+| **Unraid** | **[Listed](https://ca.unraid.net/apps/homebase-hub-14n8nfn1whou47)** since 24 December 2026 | Search for Homebase-Hub in the Apps tab |
 | **Umbrel** | Not submitted yet | The Docker command above |
 | **YunoHost** | Not submitted yet | The start of a package is in [`deploy/yunohost`](deploy/yunohost) |
 
