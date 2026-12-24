@@ -72,9 +72,10 @@ try:
             pg.set_viewport_size({'width': w, 'height': h}); pg.evaluate("HUB.toast('A message over the box')")
             room.append(until(lambda: (lambda v: v and v['above'] and v['top'] >= 0 and v)(pg.evaluate(BOXES)), 4000))
         check('B8d a message shows above the Transfers box, never over it, on a computer and on phones', all(room), room)
+        pg.evaluate("HUB.toast('A message while the bar moves')"); until(lambda: pg.evaluate("!!document.querySelector('#ix-toast.on')"), 4000)
         pg.evaluate("document.documentElement.setAttribute('data-ix-nav', 'dock')")   # only the look: the bar's place is a setting
         dock = until(lambda: (lambda v: v and v['above'] and v['bar'] and v)(pg.evaluate(BOXES)), 4000); pg.evaluate("document.documentElement.setAttribute('data-ix-nav', 'top')")
-        check('B8e with the bar at the bottom, the Transfers box is above the bar', bool(dock), dock)
+        check('B8e when the bar moves to the bottom, the open Transfers box is above the bar and the message above the box', bool(dock), dock)
         pg.set_viewport_size(size0); pg.click('[aria-label="Close Transfers"]'); pg.evaluate("HUB.toast('A message with the box closed')")
         low = until(lambda: pg.evaluate("(() => { const t = document.querySelector('#ix-toast.on'); return !!t && Math.round(innerHeight - t.getBoundingClientRect().bottom) === 16; })()"), 4000)
         check('B8f with the box closed, messages are back in the corner', low); toasts_gone(pg)

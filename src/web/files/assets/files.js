@@ -989,7 +989,8 @@ function upRoom() {
   if (top > 180) document.documentElement.style.setProperty("--ix-over", Math.round(innerHeight - top + 10) + "px");
   else document.documentElement.style.removeProperty("--ix-over");
 }
-{ const ro = new ResizeObserver(upRoom); ro.observe(ups); ro.observe($("det")); addEventListener("resize", upRoom); }   // the details sheet lifts the box on a phone
+{ const ro = new ResizeObserver(upRoom); ro.observe(ups); ro.observe($("det")); addEventListener("resize", upRoom);   // the details sheet lifts the box on a phone
+  new MutationObserver(upRoom).observe(document.documentElement, { attributes: true, attributeFilter: ["data-ix-nav", "data-ix-glass"] }); }   // the box moves with the bar, without changing its size
 function upSync() {
   if (!upList) return;
   const going = xfers.filter(x => x.state === "go" || x.state === "lock"), waiting = xfers.filter(x => x.state === "wait"), done = xfers.filter(x => x.state === "done");
