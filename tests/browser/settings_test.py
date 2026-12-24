@@ -223,6 +223,8 @@ try:
         until(lambda: pg.evaluate("(document.querySelector('#ix-pc #ix-lgpn') || {}).value") == '2', 5000)
         n2 = pg.evaluate("document.querySelectorAll('#ix-pc .ix-lgr').length")
         check('S10g (1.80.6) Logs > Notifications shows 100 to a page, with Previous, Next and "Page 2 of 3"', ok and n2 == 100 and re.match(r'Page 1 of \d+$', (lab1 or '')) is not None, [lab1, n2])
+        lw = pg.evaluate("(() => { const r = document.querySelector('#ix-pc .ix-lgr'), w = q => r.querySelector(q).getBoundingClientRect(); return [Math.round(w('.ix-lgt').width), Math.round(w('.ix-lgm').width), w('.ix-lgt').right <= w('.ix-lgm').left && w('.ix-lgm').right <= w('.ix-lgk').left] })()")
+        check('S10q (1.89.15) Logs: a message gets most of the line, not a narrow column, and nothing overlaps', lw[0] > lw[1] * 1.8 and lw[2], lw)
         pg.fill('#ix-lgq', 'Seed 17'); until(lambda: pg.evaluate("document.querySelectorAll('#ix-pc .ix-lgr').length") <= 11, 5000)
         sr = pg.evaluate("[document.querySelectorAll('#ix-pc .ix-lgr').length, [...document.querySelectorAll('#ix-pc .ix-lgr .ix-lgt b')].every(b => b.textContent.includes('Seed 17')), document.activeElement && document.activeElement.id]")
         check('S10p (1.80.8) the search box narrows Notifications as you type and keeps the cursor in it', 0 < sr[0] <= 11 and sr[1] and sr[2] == 'ix-lgq', sr)

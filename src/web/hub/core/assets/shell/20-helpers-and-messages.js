@@ -67,7 +67,8 @@
   /* (1.75.0) The one place every message of the site appears: cards in the bottom right corner, newest at the bottom, each with a tile, the message,
      where it came from and when. A message that goes away on its own is still kept in the list behind the bell (this tab's last 30), so
      nothing is missed when it was not looked at. Hovering a card keeps it; the cross closes it. toast() keeps its old form, so every page
-     and every pane calls it the same way. bad: a problem (red, stays longer); sticky: stays until closed; act: {label, run} adds a button, such as Undo. */
+     and every pane calls it the same way. bad: a problem (red, stays longer); sticky: stays until closed; act: {label, run} adds a button, such as Undo; act: {label, more}
+     opens the rest of the message in the card. */
   var NOTE_MAX = 4, NOTE_KEEP = 30, noteHist = [], noteSeen = 0, noteNew = 0;   // noteNew: messages since the list was last opened (the history is capped, so its length cannot count them)
   try { noteHist = JSON.parse(sessionStorage.getItem('ix-notes') || '[]').filter(function (n) { return n && typeof n.m === 'string'; }).slice(-NOTE_KEEP); noteSeen = +sessionStorage.getItem('ix-notes-seen') || 0; noteNew = +sessionStorage.getItem('ix-notes-new') || 0; } catch (e) {}
   var NOTE_SRC = { home: 'Home', links: 'Links', info: 'Info', cards: 'Cards', tasks: 'Tasks', files: 'Files', tools: 'Tools', settings: 'Settings' };
@@ -211,6 +212,7 @@
   function toast(msg, bad, sticky, act, detail) {
     msg = String(msg == null ? '' : msg); if (!msg) return;
     var t = document.getElementById('ix-toast');
+    if (bad && t && /^The site could not take it/.test(msg) && t.querySelector('[data-msg*="blocked a save"]')) return;   // the firewall's card says it already
     if (!t) { t = document.createElement('div'); t.id = 'ix-toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); }
     // a page's open modal <dialog> is drawn above everything: the messages go inside it so they can be seen
     var host = [].slice.call(document.querySelectorAll('dialog[open]')).pop() || document.body;
@@ -218,21 +220,24 @@
     var list = document.getElementById('ix-nlist'); if (list) list.remove();
     var same = [].filter.call(t.children, function (c) { return c.dataset.msg === msg; })[0];   // the same message again: one card, kept longer
     if (same) { clearTimeout(+same.dataset.tm); same.remove(); }
-    else {
+    if (!same || Date.now() - +same.dataset.at > 55000) {   // (1.89.15) a card that stays on screen does not hide that it happened again later
       var wh = noteWhere(), e = { id: noteNewId(), m: msg, b: !!bad, k: noteKind(msg, bad, act), s: NOTE_SRC[APP] || 'Homebase Hub', a: APP, ts: Date.now(), p: wh.p, w: wh.w, d: detail ? String(detail).slice(0, 200) : '' };
       noteHist.push(e); noteHist = noteHist.slice(-NOTE_KEEP); noteNew++; noteSave(); noteBell(); noteRing();   // (1.80.5) the bell shows its dot at once, even while the message is still on screen
       if (!NOTE_HINT.test(msg)) noteLogAdd(e);   // (1.78.0) a hint ("Hold the button down to confirm.") is shown, but it is not something that got done: it stays out of Settings > Logs
     }
     var c = document.createElement('div'), kind = noteKind(msg, bad, act);
-    c.className = 'ix-nc' + (bad ? ' bad' : ''); c.dataset.msg = msg; c.style.setProperty('--pc', noteColor({ a: APP }));
+    c.className = 'ix-nc' + (bad ? ' bad' : ''); c.dataset.msg = msg; c.dataset.at = String(Date.now()); c.style.setProperty('--pc', noteColor({ a: APP }));
     c.innerHTML = noteTile(kind) + '<div class="ix-nb"><div class="ix-nm"></div><small>' + esc(noteWhere().p) + ' · now</small></div><button type="button" class="ix-nx" aria-label="Close message">×</button>';
     c.querySelector('.ix-nm').textContent = msg;
     var gone = function () { clearTimeout(+c.dataset.tm); c.classList.remove('in'); setTimeout(function () { flip(t, function () { c.remove(); }); if (!t.querySelector('.ix-nc')) { t.classList.remove('on'); } noteBell(); }, 160); };
     var arm = function (ms) { clearTimeout(+c.dataset.tm); if (!sticky) c.dataset.tm = String(setTimeout(gone, ms)); };
     if (act && act.label) {
       var ab = document.createElement('button'); ab.type = 'button'; ab.className = 'ix-tact'; ab.textContent = act.label;
-      ab.onclick = function () { gone(); act.run(); };
-      c.insertBefore(ab, c.querySelector('.ix-nx'));
+      ab.onclick = function () {
+        if (!act.more) { gone(); act.run(); return; }
+        var o = document.createElement('p'); o.className = 'ix-nmore'; o.tabIndex = -1; o.textContent = act.more; ab.replaceWith(o); o.focus();
+      };
+      if (act.more) c.querySelector('.ix-nb').appendChild(ab); else c.insertBefore(ab, c.querySelector('.ix-nx'));
     }
     c.querySelector('.ix-nx').onclick = function () { gone(); };   // (1.80.5) closing a message does not clear the bell's dot: opening the list does
     c.addEventListener('pointerenter', function () { clearTimeout(+c.dataset.tm); });

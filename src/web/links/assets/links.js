@@ -508,6 +508,7 @@ function persist(msg = 'Saved', redraw = true) {   // redraw false: only the loo
   })();
   return saving;
 }
+document.addEventListener('hub:retry', () => { if (S.auth && S.data) persist(); });   // (1.89.15) a save the host's firewall blocked, sent again when you come back (00-head.js)
 addEventListener('beforeunload', e => { if (inFlight) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- icons ---------- */
@@ -648,7 +649,7 @@ function openImport() {
   if (!S.auth) return toast('Log in to import bookmarks.', true);
   importer ||= new Promise((ok, no) => {
     const s = document.createElement('script');
-    s.src = 'assets/links-import.js?v=1.89.14';
+    s.src = 'assets/links-import.js?v=1.89.15';
     s.onload = () => window.LinksImport ? ok(window.LinksImport) : no(new Error('The importer did not start.'));
     s.onerror = () => no(new Error('Could not load the importer. Check your connection and try again.'));
     document.head.append(s);

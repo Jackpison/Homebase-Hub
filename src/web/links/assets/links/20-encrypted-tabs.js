@@ -268,5 +268,6 @@ function persist(msg = 'Saved', redraw = true) {   // redraw false: only the loo
   })();
   return saving;
 }
+document.addEventListener('hub:retry', () => { if (S.auth && S.data) persist(); });   // (1.89.15) a save the host's firewall blocked, sent again when you come back (00-head.js)
 addEventListener('beforeunload', e => { if (inFlight) { e.preventDefault(); e.returnValue = ''; } });
 

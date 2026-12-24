@@ -90,7 +90,7 @@ Keep it light: the heavy work runs only on the calendar or by hand. A new browse
 2. Replace the `TODO` markers (`###` headings and short bullet points in plain words; one line in the Version Map) and copy the file to the root `CHANGELOG.md` again. `python3 scripts/release.py --check` must pass; CI and the release workflow run it too.
 3. If the minimum PHP changes, change `HUB_MIN_PHP` in `boot.php`; the build carries it into the zip.
 4. Run every check above on the final build.
-5. Commit, push `main`, and wait for CI to pass. Push nothing else until the release is out: a later push cancels nothing now, but it moves the tip of `main`.
+5. Commit on `dev`, push it, and open a pull request from `dev` into `main`. When its checks pass, use **Squash and merge** (GitHub signs that commit), then wait for CI on `main`. Merge nothing else until the release is out: it would move the tip of `main`.
 6. Tag `vX.Y.Z` (the same number as `HUB`) and push the tag. The release workflow builds the zip, publishes the release with only that version's changelog section, and updates the website, the PDF guides and `latest.json`. No command line? On github.com open Releases, **Draft a new release**, type the tag `vX.Y.Z` under *Choose a tag* (create it on publish) and set the target to the commit CI passed on (the tip of `main` if nothing was pushed after it). The release workflow refuses a commit whose CI failed or has not finished. The workflow then adds the zip and notes to that release.
 7. Check the release page and the website.
 
