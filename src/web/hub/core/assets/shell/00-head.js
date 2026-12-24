@@ -37,7 +37,7 @@
     return f.apply(this, arguments).then(function (r) {
       try {
         var type = r.headers.get('content-type') || '';
-        if (own && w && [200, 403, 406, 429, 503].indexOf(r.status) >= 0 && /html/i.test(type) && !/json/i.test(type)) {
+        if (own && w && [200, 403, 429, 503].indexOf(r.status) >= 0 && /html/i.test(type) && !/json/i.test(type)) {
           var first = Date.now() >= pausedUntil; pausedUntil = Date.now() + 60000; if (w.whole) lost = true;
           if (first) r.text().then(function (t) { say(w, r, t.slice(0, 40000)); }, function () { say(w, r, ''); });
           return held();

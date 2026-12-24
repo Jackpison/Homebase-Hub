@@ -115,7 +115,7 @@ try:
         note = "(JSON.parse(localStorage.getItem('hub-notelog') || '[]').filter(n => /firewall/.test(n.m)).pop() || {}).d || ''"
         for app, ready, change, key in (('links', '!!document.querySelector(".tabs, nav")', "document.getElementById('settingsBtn').click(); document.getElementById('sTitle').value = 'Blocked once'; document.getElementById('setSave').click()", 'links/save'), ('tasks', 'typeof save === "function"', 'save()', 'tasks/save'), ('cards', 'typeof persist === "function"', 'persist()', 'cards')):
             wp = b.new_context(viewport={'width': 1300, 'height': 800}).new_page(); browser_login(wp, s.base)
-            wp.goto(s.base + f'/web/{app}/'); wait_js(wp, '!!(window.HUB && HUB.isAdmin()) && ' + ready, 30000); wp.wait_for_timeout(300)
+            wp.goto(s.base + f'/web/{app}/'); wait_js(wp, '!!(window.HUB && HUB.isAdmin()) && ' + ready, 30000); wp.wait_for_load_state('networkidle')
             block, sent = [True], []
             def answer(route, _req, block=block, sent=sent, app=app):   # (Playwright hands the request over as the second value)
                 if route.request.method == 'POST' and f'/web/{app}/' in route.request.url:
@@ -123,7 +123,8 @@ try:
                     if block[0]: route.fulfill(status=403, content_type='text/html', headers={'server': 'LiteSpeed'}, body='<html><title>Imunify360</title>Access denied</html>'); return
                 route.continue_()
             wp.route('**/api.php*', answer)
-            wp.evaluate(change); wait_js(wp, "/blocked a save/.test((document.getElementById('ix-toast') || {}).innerText || '')", 8000); wp.wait_for_timeout(1800)
+            wp.evaluate("window.__told = []; const real = HUB.toast; HUB.toast = (...a) => { window.__told.push(a[0]); return real(...a); }")
+            wp.evaluate(change); wait_js(wp, "/blocked a save/.test((document.getElementById('ix-toast') || {}).innerText || '')", 8000); wait_js(wp, "/could not take it/.test(window.__told.concat([...document.querySelectorAll('#status, #sync')].map(e => e.textContent)).join(' '))", 8000)   # the page has given up trying
             n1, d1, l1 = len(sent), wp.evaluate(note), wp.evaluate(leave)
             check(f'V18b {app}: the log says what was blocked, by whom and with which code', d1.startswith(f'Blocked: saving {key}, code 403, Imunify360') and len(d1) <= 200, d1)
             check(f'V18c {app}: a blocked save is asked about before you leave, only one request reached the host, and one message says it', l1 is True and n1 == 1 and wp.evaluate("document.querySelectorAll('#ix-toast .ix-nc.bad').length") == 1, (l1, n1))
