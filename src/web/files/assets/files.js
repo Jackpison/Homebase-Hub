@@ -982,6 +982,14 @@ function upBox() {
   ups.replaceChildren(h("div", { class: "uph" }, upHead, clear, stopAll, hide), h("div", { class: "upbar" }, upAll), upList = h("div", { class: "upl" }));
   /** @type {any} */ (ups)._clear = clear; /** @type {any} */ (ups)._stop = stopAll;
 }
+/* (1.89.14) Messages show in the same corner. They stay above the box, however tall it is, and come back down when it closes
+   (also when less than two messages fit above it, as on a small phone with the details open). */
+function upRoom() {
+  const top = ups.getClientRects().length ? ups.getBoundingClientRect().top : 0;
+  if (top > 180) document.documentElement.style.setProperty("--ix-over", Math.round(innerHeight - top + 10) + "px");
+  else document.documentElement.style.removeProperty("--ix-over");
+}
+{ const ro = new ResizeObserver(upRoom); ro.observe(ups); ro.observe($("det")); addEventListener("resize", upRoom); }   // the details sheet lifts the box on a phone
 function upSync() {
   if (!upList) return;
   const going = xfers.filter(x => x.state === "go" || x.state === "lock"), waiting = xfers.filter(x => x.state === "wait"), done = xfers.filter(x => x.state === "done");

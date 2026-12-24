@@ -64,6 +64,21 @@ try:
         up = pg.evaluate("[...document.querySelectorAll('#ups .uc')].map(c => c.className + '|' + c.querySelector('small').textContent)")
         check('B7c the Transfers box keeps a card for it: "Uploaded · 38 B" (1.66.0)', any('done' in u and 'Uploaded · 38 B' in u for u in up), up)
 
+        # ---- (1.89.14) messages stay above the Transfers box, and the box above a bar at the bottom ----
+        toasts_gone(pg); size0 = pg.viewport_size
+        BOXES = "(() => { const r = q => { const e = document.querySelector(q); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; }, u = r('#ups'), t = r('#ix-toast.on'), b = r('#ix-bar'); return u && t && {above: t.bottom <= u.top, top: t.top, off: innerHeight - t.bottom, bar: document.documentElement.dataset.ixNav !== 'dock' || u.bottom <= b.top}; })()"
+        room = []
+        for w, h in ((1280, 720), (390, 844), (320, 640)):
+            pg.set_viewport_size({'width': w, 'height': h}); pg.evaluate("HUB.toast('A message over the box')")
+            room.append(until(lambda: (lambda v: v and v['above'] and v['top'] >= 0 and v)(pg.evaluate(BOXES)), 4000))
+        check('B8d a message shows above the Transfers box, never over it, on a computer and on phones', all(room), room)
+        pg.evaluate("document.documentElement.setAttribute('data-ix-nav', 'dock')")   # only the look: the bar's place is a setting
+        dock = until(lambda: (lambda v: v and v['above'] and v['bar'] and v)(pg.evaluate(BOXES)), 4000); pg.evaluate("document.documentElement.setAttribute('data-ix-nav', 'top')")
+        check('B8e with the bar at the bottom, the Transfers box is above the bar', bool(dock), dock)
+        pg.set_viewport_size(size0); pg.click('[aria-label="Close Transfers"]'); pg.evaluate("HUB.toast('A message with the box closed')")
+        low = until(lambda: pg.evaluate("(() => { const t = document.querySelector('#ix-toast.on'); return !!t && Math.round(innerHeight - t.getBoundingClientRect().bottom) === 16; })()"), 4000)
+        check('B8f with the box closed, messages are back in the corner', low); toasts_gone(pg)
+
         # ---- a big file in three pieces ----
         upload(pg, 'big.bin', BIG)
         check('B8 a file of 5 MB is uploaded in three pieces', wait_names(pg, ['big.bin'], 60000) and len(os.listdir(s.dir + '/site-data/files/blobs')) == 4, os.listdir(s.dir + '/site-data/files/blobs'))

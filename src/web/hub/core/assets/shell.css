@@ -1027,10 +1027,11 @@ input[type=range]:active::-moz-range-thumb{transform:scale(1.14)}
   html[data-ix-nav="top"] #ix-bar .ix-tools{background:none;box-shadow:none;padding:0;gap:2px}
 }
 
-/* (1.75.0) Messages: cards in the bottom right corner (tile, message, source and time), the bell for what was missed, the list behind it */
-#ix-toast{position:fixed;right:16px;bottom:16px;z-index:2147483003;display:none;flex-direction:column;gap:10px;width:min(380px,calc(100vw - 32px));pointer-events:none;font:14px var(--ix-font)}
+/* (1.75.0) Messages: cards in the bottom right corner (tile, message, source and time), the bell for what was missed, the list behind it.
+   --ix-over: a page with its own box in that corner (Transfers in Files) says how high it reaches, and messages and the floating bell stay above it */
+#ix-toast{position:fixed;right:16px;bottom:max(16px,var(--ix-over,0px));z-index:2147483003;display:none;flex-direction:column;gap:10px;width:min(380px,calc(100vw - 32px));pointer-events:none;font:14px var(--ix-font)}
 #ix-toast.on{display:flex}
-html[data-ix-nav="dock"] #ix-toast,html[data-ix-nav="dock"] #ix-bell{bottom:calc(var(--ix-dock) + 34px + env(safe-area-inset-bottom,0px))}
+html[data-ix-nav="dock"] #ix-toast,html[data-ix-nav="dock"] #ix-bell{bottom:max(calc(var(--ix-dock) + 34px + env(safe-area-inset-bottom,0px)),var(--ix-over,0px))}
 .ix-nc{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--ix-line2);color:var(--ix-tx);pointer-events:auto;opacity:0;transform:scale(0);transform-origin:top center;transition:opacity .2s ease,transform .45s cubic-bezier(.34,1.45,.5,1)}
 .ix-nc.in{opacity:1;transform:none}
 /* a toast never blocks what is under it (a dialog's Save button sits in the same corner); only its own buttons take a click */
@@ -1046,7 +1047,7 @@ html[data-ix-nav="dock"] #ix-toast,html[data-ix-nav="dock"] #ix-bell{bottom:calc
 .ix-nx{flex:none;width:26px;height:26px;border:0;border-radius:8px;background:none;color:var(--ix-mu);font-size:18px;line-height:1;cursor:pointer}
 .ix-nx:hover{background:var(--ix-s3);color:var(--ix-tx)}
 .ix-nc .ix-tact{flex:none;border:0;border-radius:9px;background:var(--ix-s3);color:var(--ix-accent,#ffc21a);font:700 13px var(--ix-font);padding:7px 12px;cursor:pointer}
-#ix-bell{position:fixed;right:16px;bottom:16px;z-index:2147483002;width:44px;height:44px;border-radius:50%;border:1px solid var(--ix-line2);background:var(--ix-s1);color:var(--ix-tx);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px -6px rgba(0,0,0,.55)}
+#ix-bell{position:fixed;right:16px;bottom:max(16px,var(--ix-over,0px));z-index:2147483002;width:44px;height:44px;border-radius:50%;border:1px solid var(--ix-line2);background:var(--ix-s1);color:var(--ix-tx);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px -6px rgba(0,0,0,.55)}
 #ix-bell[hidden]{display:none}
 #ix-bell.ix-quiet{width:38px;height:38px;opacity:.6;box-shadow:none}
 #ix-bell.ix-quiet:hover,#ix-bell.ix-quiet:focus-visible{opacity:1}
