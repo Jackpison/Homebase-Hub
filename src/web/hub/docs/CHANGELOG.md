@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.14 | Files: messages no longer cover the Transfers panel. |
 | 1.89.13 | One Notifications page for your devices and Telegram, with one hour for both. |
 | 1.89.12 | Faster pages in Safari and Firefox |
 | 1.89.11 | Windows on an iPhone stay below the clock, date boxes fit, and Tasks Settings is tidier on a phone |
@@ -251,6 +252,14 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.89.14
+
+### Files: nothing covers the Transfers panel
+- Messages like "Uploaded" now show above the Transfers panel instead of over it, on computers and phones. When the panel closes, they are back in the corner.
+- With the bar at the bottom, the Transfers panel and the file details on a phone stay above the bar.
 
 ---
 
