@@ -4,78 +4,44 @@
 Needs PHP and Playwright with Chromium. Pages load only from the local test server."""
 import sys, os, io, time, json, subprocess, shutil, zipfile, urllib.request, http.cookiejar, re, datetime, http.server
 os.environ['PHP_CLI_SERVER_WORKERS']='6'
+from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
+LIB=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'tests','lib'); sys.path.insert(0,LIB)
+import demo_data   # noqa: E402
 UA='Mozilla/5.0 (X11; Linux x86_64) HomebaseShots/1.0'; PW='correct horse battery staple'
 ZIP=sys.argv[1]; OUT=sys.argv[2]; os.makedirs(OUT,exist_ok=True)
 D='/tmp/shotsite3'; shutil.rmtree(D,ignore_errors=True); os.makedirs(D); zipfile.ZipFile(ZIP).extractall(D)
-php=subprocess.Popen(['php','-S','127.0.0.1:8140','-t',D],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
+# HUB_TRUSTED_PROXY with the header in ctx(): the pictures of Settings say HTTPS is on, as it is on a real site
+php=subprocess.Popen(['php','-S','127.0.0.1:8140','-t',D],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,env=dict(os.environ,HUB_TRUSTED_PROXY='127.0.0.1')); time.sleep(1)
 B='http://127.0.0.1:8140'; cj=http.cookiejar.CookieJar(); op=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj)); csrf=''
 def call(a,b=None):
     rq=urllib.request.Request(B+'/web/hub/core/api.php?action='+a,data=json.dumps(b).encode() if b is not None else None,headers={'User-Agent':UA,'Content-Type':'application/json','X-Hub-CSRF':csrf},method='POST' if b is not None else 'GET')
     return json.loads(op.open(rq).read())
 def post(path,b):
     rq=urllib.request.Request(B+path,data=json.dumps(b).encode(),headers={'User-Agent':UA,'Content-Type':'application/json','X-Hub-CSRF':csrf,'X-Requested-With':'bookmarks'},method='POST'); return json.loads(op.open(rq).read())
-call('state'); t=open(D+'/site-data/core/SETUP-CODE.php').read().replace('<?php','')
-code=re.search(r'([A-Z0-9]{4}(?:-[A-Z0-9]{4})+|[A-Z0-9]{8,})',t).group(1)
-r=call('setup',{'code':code,'password':PW}); csrf=r.get('csrf') or call('state')['csrf']
-links={'tabs': [{'id': 'main', 'title': 'Links', 'categories': [{'title': 'Mail', 'links': [{'title': 'Gmail', 'url': 'https://mail.google.com'}, {'title': 'Outlook', 'url': 'https://outlook.com'}, {'title': 'iCloud Mail', 'url': 'https://icloud.com/mail'}, {'title': 'Proton Mail', 'url': 'https://proton.me/mail'}]}, {'title': 'Social Media', 'links': [{'title': 'YouTube', 'url': 'https://youtube.com'}, {'title': 'Reddit', 'url': 'https://reddit.com'}, {'title': 'Mastodon', 'url': 'https://mastodon.social'}, {'title': 'Bluesky', 'url': 'https://bsky.app'}, {'title': 'Facebook', 'url': 'https://facebook.com'}, {'title': 'Instagram', 'url': 'https://instagram.com'}]}, {'title': 'Shopping', 'links': [{'title': 'Amazon', 'url': 'https://amazon.com'}, {'title': 'Etsy', 'url': 'https://etsy.com'}, {'title': 'eBay', 'url': 'https://ebay.com'}]}, {'title': 'AI', 'links': [{'title': 'Claude', 'url': 'https://claude.ai'}, {'title': 'Gemini', 'url': 'https://gemini.google.com'}, {'title': 'ChatGPT', 'url': 'https://chatgpt.com'}]}, {'title': 'Forums', 'links': [{'title': 'GitHub', 'url': 'https://github.com'}, {'title': 'Hacker News', 'url': 'https://news.ycombinator.com'}, {'title': 'Lobsters', 'url': 'https://lobste.rs'}, {'title': 'Stack Overflow', 'url': 'https://stackoverflow.com'}, {'title': 'XDA Forums', 'url': 'https://xda-developers.com'}]}, {'title': 'Web', 'links': [{'title': 'Wikipedia', 'url': 'https://wikipedia.org'}, {'title': 'Archive.org', 'url': 'https://archive.org'}, {'title': 'Can I Use', 'url': 'https://caniuse.com'}]}, {'title': 'Cloud', 'links': [{'title': 'Drive', 'url': 'https://drive.google.com'}, {'title': 'Dropbox', 'url': 'https://dropbox.com'}, {'title': 'Mega', 'url': 'https://mega.nz'}, {'title': 'pCloud', 'url': 'https://pcloud.com'}]}, {'title': 'Hosting', 'links': [{'title': 'Cloudflare', 'url': 'https://cloudflare.com'}, {'title': 'Namecheap', 'url': 'https://namecheap.com'}, {'title': 'Hetzner', 'url': 'https://hetzner.com'}, {'title': 'DigitalOcean', 'url': 'https://digitalocean.com'}, {'title': 'Porkbun', 'url': 'https://porkbun.com'}]}, {'title': 'Server', 'links': [{'title': 'Router', 'url': 'http://192.168.1.1'}, {'title': 'Media Server', 'url': 'http://192.168.1.30'}, {'title': 'Printer', 'url': 'http://192.168.1.20'}]}, {'title': 'Bank', 'links': [{'title': 'Example Bank', 'url': 'https://example.com/bank'}, {'title': 'Example Card', 'url': 'https://example.com/card'}]}, {'title': 'Government', 'links': [{'title': 'Tax Portal', 'url': 'https://example.com/tax'}, {'title': 'Driving Licence', 'url': 'https://example.com/licence'}, {'title': 'Passport Office', 'url': 'https://example.com/passport'}, {'title': 'Council Services', 'url': 'https://example.com/council'}]}]}, {'id': 'tools', 'title': 'Tools', 'categories': [{'title': 'Dev Tools', 'links': [{'title': 'Regex101', 'url': 'https://regex101.com'}, {'title': 'JSON Crack', 'url': 'https://jsoncrack.com'}, {'title': 'Excalidraw', 'url': 'https://excalidraw.com'}]}, {'title': 'Design', 'links': [{'title': 'Figma', 'url': 'https://figma.com'}, {'title': 'Coolors', 'url': 'https://coolors.co'}]}]}, {'id': 'media', 'title': 'Media', 'categories': [{'title': 'Music', 'links': [{'title': 'Bandcamp', 'url': 'https://bandcamp.com'}, {'title': 'Radio Garden', 'url': 'https://radio.garden'}]}, {'title': 'Video', 'links': [{'title': 'Vimeo', 'url': 'https://vimeo.com'}, {'title': 'Twitch', 'url': 'https://twitch.tv'}]}]}, {'id': 'misc', 'title': 'Misc', 'categories': [{'title': 'Learning', 'links': [{'title': 'Khan Academy', 'url': 'https://khanacademy.org'}, {'title': 'Coursera', 'url': 'https://coursera.org'}]}, {'title': 'Maps and Travel', 'links': [{'title': 'OpenStreetMap', 'url': 'https://openstreetmap.org'}, {'title': 'Wikivoyage', 'url': 'https://wikivoyage.org'}]}]}, {'id': 'priv', 'title': 'Private', 'private': True, 'categories': [{'title': 'Accounts', 'links': [{'title': 'Bank', 'url': 'https://example.com/bank'}, {'title': 'Health Portal', 'url': 'https://example.com/health'}]}]}]}
-# Demo icons: the sandbox has no internet for Fetch Icons, so each link gets a small coloured tile with its first letter, saved where Fetch Icons saves them
-from PIL import Image, ImageDraw, ImageFont
-IC = D + '/web/hub/media/links/icons'; os.makedirs(IC, exist_ok=True)
-TILES = ['#e5484d', '#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#f97316', '#6366f1', '#14b8a6']
-FNT = next((f for f in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf') if os.path.isfile(f)), None)
-for t in links['tabs']:
-    for c in t['categories']:
-        for l in c['links']:
-            name = re.sub(r'[^a-z0-9]', '', l['title'].lower()) + '.png'
-            col = TILES[sum(map(ord, l['title'])) % len(TILES)]
-            im = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); dr = ImageDraw.Draw(im); dr.rounded_rectangle((2, 2, 62, 62), radius=16, fill=col)
-            if FNT: dr.text((32, 33), l['title'][0].upper(), font=ImageFont.truetype(FNT, 34), fill='white', anchor='mm')
-            im.save(IC + '/' + name); l['icon'] = 'icons/' + name
+r=call('setup',{'password':PW}); csrf=r.get('csrf') or call('state')['csrf']
+links=demo_data.links(D+'/web/hub/media/links/icons')   # invented links, each with a small coloured tile as its icon (nothing is fetched)
 print('links',post('/web/links/api.php?action=save',{'data':links}).get('ok'))
-today=datetime.date.today(); d=lambda n:(today+datetime.timedelta(days=n)).isoformat()
-tasks=[{'name':'Renew domain name','due':d(12),'repeat':{'n':1,'unit':'year'},'price':1199,'cur':'INR','cat':'Website','pay':'Card'},
- {'name':'Pay hosting','due':d(3),'repeat':{'n':1,'unit':'month'},'price':499,'cur':'INR','cat':'Website','pay':'Card'},
- {'name':'Back up photos','due':d(0),'repeat':{'n':1,'unit':'week'},'cat':'Home'},
- {'name':'Change smoke alarm batteries','due':d(40),'repeat':{'n':6,'unit':'month'},'cat':'Home'},
- {'name':'Library books due','due':d(-2),'repeat':{'n':0,'unit':'none'},'cat':'Errands'},
- {'name':'Music streaming','due':d(8),'repeat':{'n':1,'unit':'month'},'price':119,'cur':'INR','cat':'Subscriptions','pay':'Card'},
- {'name':'Car insurance','due':d(55),'repeat':{'n':1,'unit':'year'},'price':18500,'cur':'INR','cat':'Car','pay':'Bank transfer'},
- {'name':'Dentist check-up','due':d(21),'repeat':{'n':6,'unit':'month'},'cat':'Health'},
- {'name':'Cloud storage','due':d(16),'repeat':{'n':1,'unit':'month'},'price':75,'cur':'INR','cat':'Subscriptions','pay':'Card'}]
+today=datetime.date.today(); tasks=demo_data.tasks(today)
 print('tasks',post('/web/tasks/api.php',{'action':'save','tasks':tasks,'rev':0}).get('ok'))
 print(subprocess.run(['php',os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tests', 'lib', 'seed_demo.php'),D],capture_output=True,text=True).stdout.strip())
 # Home's widgets (1.51): a countdown, a pinned note, World Clock and Weather. The forecast is written as if the server had saved it,
 # so nothing asks Open-Meteo.
-HOME_SEED = r'''
-require $argv[1] . '/web/home/lib.php';
-$info = hub_read_guarded(hub_dir('info') . '/info.php'); $tab = $info['tabs'][0]; $box = $tab['boxes'][0];
-$d = fn($n) => date('Y-m-d', strtotime("$n days"));
-$s = load_site();
-$s['widgets'] = clean_widgets(['style' => $argv[2], 'clock' => true, 'list' => array_map(fn($id) => ['id' => $id, 'on' => true], ['today', 'countdown', 'weather', 'note', 'calendar', 'worldclock', 'quote', 'tools', 'pad']),
-  'countdown' => ['name' => 'Goa Trip', 'date' => $d(12)], 'note' => ['tab' => $tab['id'], 'box' => $box['id']],
-  'zones' => [['tz' => 'Europe/London', 'name' => 'London'], ['tz' => 'America/New_York', 'name' => 'New York']], 'weather' => ['town' => 'Bengaluru', 'unit' => 'c']]);
-write_json(SITE_FILE, clean_site($s));
-$days = [[$d(0), 29, 19, 'Partly cloudy', 'partly'], [$d(1), 27, 19, 'Rain', 'rain'], [$d(2), 28, 18, 'Mostly clear', 'sun']];
-write_json(weather_file(), ['key' => 'bengaluru|c', 'town' => 'bengaluru', 'place' => ['name' => 'Bengaluru, Karnataka', 'lat' => 12.97, 'lon' => 77.59], 'saved' => time() + 86400,
-  'data' => ['temp' => 27, 'text' => 'Partly cloudy', 'pic' => 'partly', 'day' => true, 'place' => 'Bengaluru, Karnataka', 'unit' => '°C', 'saved' => time() + 86400,
-             'days' => array_map(fn($x) => ['date' => $x[0], 'max' => $x[1], 'min' => $x[2], 'text' => $x[3], 'pic' => $x[4]], $days)]]);
-pad_write("Ask about the rent receipt.");
-'''
 CLOUD_SEED = r'''
 require $argv[1] . '/web/home/lib.php'; require_once $argv[1] . '/web/hub/core/lib/cloud.php';
 $d = cl_load();
 cl_save(array_merge($d, ['type' => 's3', 'url' => 'https://s3.eu-central-003.backblazeb2.com', 'region' => 'eu-central-003', 'bucket' => 'my-homebase-backups', 'user' => 'example-access-key', 'pass' => 'example-secret-key',
   'dir' => 'Homebase Hub', 'every' => 1, 'keep' => 14, 'on' => true, 'last' => time() - 3600, 'lastName' => 'homebase-hub-backup-' . date('Y-m-d') . '.enc.json', 'lastSize' => 27300000, 'error' => '']));
 '''
-VISITS = r'''
-require $argv[1] . '/web/links/lib.php';
-$d = hub_read_guarded(hub_dir('links') . '/bookmarks.php');
-foreach (['https://news.ycombinator.com' => 14, 'https://github.com' => 23, 'https://www.wikipedia.org' => 6, 'https://stackoverflow.com' => 9, 'https://www.openstreetmap.org' => 3, 'http://192.168.1.1' => 4, 'https://bandcamp.com' => 2] as $u => $n)
-    for ($i = 0; $i < $n; $i++) visits_add($u, 'shot' . $i, $d, false, time() - 3600 * $i);
+# Notifications as they look when they are on: this browser, two made-up devices and a made-up bot (none of them is ever called)
+PUSH_SEED = r'''
+require $argv[1] . '/web/hub/core/lib/boot.php'; require_once HUB_CORE . '/lib/push.php'; $now = time(); file_put_contents(hub_dir('core') . '/cron-last.txt', $now);
+pu_update(function (&$d) use ($now) { foreach ([['thisdevice000000', 'Chrome on Windows', 9], ['phone00000000000', 'Safari on iPhone', 6], ['tablet0000000000', 'Chrome on Android', 2]] as [$id, $name, $days])
+  $d['devices'][] = ['id' => $id, 'to' => 'https://example.com/', 'k' => '', 'a' => '', 'name' => $name, 'sid' => $id, 'added' => $now - $days * 86400, 'last' => $now - 7200]; $d['lastRun'] = $now + 86400; });
+nt_update(function (&$d) use ($now) { $d['token'] = '1:made-up'; $d['chat'] = '42'; $d['chatName'] = 'Home Chat'; $d['on'] = true; $d['secsum'] = true; $d['backup'] = false; $d['bkEvery'] = 7; $d['bkLast'] = $now - 86400; $d['lastSent'] = $now - 7200; });
 '''
-subprocess.run(['php', '-r', VISITS, '--', D], check=True)
-def home_seed(style): subprocess.run(['php', '-r', HOME_SEED, '--', D, style], check=True)
+subprocess.run(['php', LIB + '/seed_visits.php', D], check=True)
+def home_seed(style): subprocess.run(['php', LIB + '/seed_home.php', D, style], check=True)
 cookies=[{'name':c.name,'value':c.value,'domain':'127.0.0.1','path':'/'} for c in cj]
 def snap(pg,name,url=None,wait=1800,click=None,full=False):
     if url: pg.goto(B+url,wait_until='domcontentloaded'); pg.reload(wait_until='domcontentloaded')
@@ -96,7 +62,7 @@ def waitjs(pg, expr, timeout=20000):
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--no-sandbox'])
     def ctx(w,h,theme):
-        c=b.new_context(user_agent=UA,viewport={'width':w,'height':h},device_scale_factor=1,timezone_id='Asia/Kolkata'); c.add_cookies(cookies)
+        c=b.new_context(user_agent=UA,viewport={'width':w,'height':h},device_scale_factor=1,timezone_id='Asia/Kolkata',extra_http_headers={'X-Forwarded-Proto':'https'}); c.add_cookies(cookies)
         c.add_init_script("try{localStorage.setItem('ix-seen-ver','%s');localStorage.setItem('hub-theme','%s')}catch(e){}" % (re.search(r'(\d+\.\d+\.\d+)',os.path.basename(ZIP)).group(1),theme))
         c.route('**/*',lambda r: r.continue_() if r.request.url.startswith(B) or r.request.url.startswith('data:') else r.abort()); return c
     for theme in ('dark','light'):
@@ -109,34 +75,44 @@ with sync_playwright() as p:
             pg.evaluate("document.querySelector('#importBmBtn').click()"); pg.wait_for_selector('#impDlg[open]')
             pg.set_input_files('#impFile',os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'tests','fixtures','bookmarks','chrome.html')); pg.wait_for_timeout(800)
             pg.screenshot(path=f'{OUT}/links-import.png'); print('links-import')
-            snap(pg,'tasks-calendar','/web/tasks/',click='#views button[data-view="cal"]')
-            snap(pg,'tasks-analytics','/web/tasks/',click='#views button[data-view="an"]')
+            snap(pg,'tasks-calendar','/web/tasks/',click='#stats [data-view="cal"]')
+            snap(pg,'tasks-analytics','/web/tasks/',click='#stats [data-view="an"]')
             snap(pg,'tools','/web/tools/')
-            for n,h in [('general','general'),('appearance','look'),('presets','themes'),('colors','colors'),('security','security'),('telegram','telegram'),('backup','backup'),('updates','updates'),('files','files'),('health','health'),('features','features'),('check','check')]:
+            subprocess.run(['php','-r',PUSH_SEED,'--',D],check=True); pg.evaluate("localStorage.setItem('hub-push','thisdevice000000')")
+            for n,h in [('general','general'),('appearance','look'),('presets','themes'),('colors','colors'),('security','security'),('notifications','notifications'),('backup','backup'),('updates','updates'),('health','health'),('features','features')]:
                 snap(pg,'s-'+n,'/web/settings/#'+h)
+            lt=ctx(1440,900,'light').new_page()   # the light copies now: the Cloud Backup below would make Health ask for a schedule
+            lt.goto(B+'/web/tasks/'); lt.evaluate("localStorage.setItem('hub-push','thisdevice000000')")
+            for n,h in (('general','general'),('appearance','look'),('notifications','notifications'),('backup','backup'),('health','health')): snap(lt,'s-'+n+'-light','/web/settings/#'+h)
+            lt.context.close()
             # (1.79.5, 1.79.6) Cloud Backup to an S3 bucket, made-up values written as a save would (the server refuses to save an address it cannot reach from here):
             # the card starts folded, and opens as a short list with Edit
             subprocess.run(['php','-r',CLOUD_SEED,'--',D],check=True)
             pg.goto(B+'/web/settings/#backup',wait_until='domcontentloaded'); pg.wait_for_selector('#ix-clexp',state='attached',timeout=20000); pg.wait_for_timeout(600)
             pg.click('#ix-clexp'); pg.wait_for_selector('#ix-cloud .ix-clsum',timeout=15000); pg.wait_for_timeout(600)
-            pg.evaluate("document.querySelector('#ix-cloud').scrollIntoView({block:'start'})"); pg.wait_for_timeout(500)
+            pg.evaluate("document.querySelector('#ix-cloud .ix-bkw').scrollIntoView({block:'start'})"); pg.wait_for_timeout(500)
             pg.screenshot(path=f'{OUT}/s-cloud.png'); print('s-cloud')
         else:
-            snap(pg,'s-general-light','/web/settings/#general'); snap(pg,'tools-light','/web/tools/')
+            snap(pg,'tools-light','/web/tools/')
+        # Search with a word typed (results from every page), and Cards as a Wallet
+        pg.goto(B+'/web/links/',wait_until='domcontentloaded'); pg.wait_for_timeout(1500); pg.keyboard.press('Control+k'); pg.wait_for_timeout(500)
+        pg.keyboard.type('cloud',delay=60); pg.wait_for_timeout(1500); pg.screenshot(path=f'{OUT}/search{s}.png'); print('search'+s)
+        snap(pg,'cards-wallet'+s,'/web/cards/',click='button:has-text("Wallet")'); pg.click('button:has-text("Table")'); pg.wait_for_timeout(500)
     # Home (1440 x 683, as on the website): the Glass Dock with Today open, Glance and Expand, and what a visitor sees
     # Home shows the time: photograph it at a quarter to eight in the evening (India), not at whatever time this runs
     EVENING=datetime.datetime.combine(today, datetime.time(19, 42), tzinfo=datetime.timezone(datetime.timedelta(hours=5, minutes=30)))
     def evening(c): c.clock.install(time=EVENING); return c
+    def photo(c, n): c.add_init_script('Math.random = () => %s' % n); return c   # which starter photo Home picks: .5 the forest lake, .9 the mountains
     hc=ctx(1440,683,'dark'); hc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1');localStorage.setItem('tools.v3',JSON.stringify({recent:['pdf-merge','image-resize','qr-generator','pdf-sign']}))}catch(e){}")
-    hp=evening(hc).new_page(); home_seed('dock')
+    hp=photo(evening(hc),.9).new_page(); home_seed('dock')
     snap(hp,'home-1','/web/home/',click='#wChips [data-w=today]')
-    home_seed('glance'); snap(hp,'home-2','/web/home/')
+    home_seed('glance'); photo(hc,.5); snap(hp,'home-2','/web/home/')
     vc=b.new_context(user_agent=UA,viewport={'width':1440,'height':683},device_scale_factor=1,timezone_id='Asia/Kolkata')
     vc.add_init_script("try{sessionStorage.setItem('hl-welcomed','1');document.cookie='hl_seen=0;path=/'}catch(e){}"); vc.route('**/*',lambda r: r.continue_() if r.request.url.startswith(B) or r.request.url.startswith('data:') else r.abort())
     vp=evening(vc).new_page(); vp.goto(B+'/web/home/',wait_until='domcontentloaded'); vp.wait_for_timeout(800); vp.click('#nextBg'); snap(vp,'home-3',wait=2500)
     home_seed('dock')
     m=ctx(390,844,'dark').new_page()
-    m.context.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}"); evening(m.context)
+    m.context.add_init_script("try{sessionStorage.setItem('hl-welcomed','1')}catch(e){}"); photo(evening(m.context),.9)
     for n,u in [('m-home','/web/home/'),('m-links','/web/links/'),('m-tasks','/web/tasks/'),('m-info','/web/info/'),('m-cards','/web/cards/'),('m-files','/web/files/'),('m-settings','/web/settings/#general'),('m-tools','/web/tools/')]: snap(m,n,u)
     # ---- 1.60: the settings of every page, edit mode, the login window, new tools (dark) ----
     def item(pg, label):   # presses a page's menu item (the pencil menu or the edit bar both use these buttons)
@@ -234,6 +210,7 @@ with sync_playwright() as p:
     if not pg.evaluate("!!document.querySelector('#det:not([hidden])') && !!document.querySelector('#det .star')"): rowf('Sunset Bay.jpg').locator('.nm').click()   # a second click would un-pick it
     pg.wait_for_selector('#det:not([hidden])', timeout=8000); pg.wait_for_timeout(700); clean(pg)
     pg.mouse.move(700, 860); pg.evaluate("document.activeElement.blur(); window.scrollTo({ top: 0, behavior: 'instant' })"); pg.wait_for_timeout(400); shot(pg, 'files')
+    pg.click('[data-ix=theme]:visible'); pg.mouse.move(700, 860); pg.wait_for_timeout(1500); shot(pg, 'files-light'); pg.click('[data-ix=theme]:visible'); pg.wait_for_timeout(1200)
     item(pg, 'Files Settings'); clean(pg); shot(pg, 'files-settings'); pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     # Tasks Settings: the calendar link
     pg.goto(B + '/web/tasks/', wait_until='domcontentloaded'); pg.wait_for_selector('#sdlg', state='attached'); pg.wait_for_timeout(1200); pg.evaluate("document.getElementById('sdlg').showModal()")
@@ -252,7 +229,6 @@ php.terminate()
 
 # ---- the website's pictures: every PNG as WebP in website/img, plus the cut-out versions the pages use ----
 if '--webp' in sys.argv:
-    from PIL import Image
     IMG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'website', 'img')
     CROPS = {'links-crop': ('links', 560), 'info-crop': ('info', 600), 'info-doc-crop': ('info-doc', 640), 'cards-crop': ('cards', 640), 'tools-crop': ('tools', 700),
              'tasks-analytics-crop': ('tasks-analytics', 900), 'shot-links': ('links', 709), 'shot-info': ('info', 709), 'shot-tasks': ('tasks', 709), 'shot-tools': ('tools', 709)}

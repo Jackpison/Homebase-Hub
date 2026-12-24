@@ -125,33 +125,6 @@ function hub_new_auth(string $pw): array {
     return ['hash' => password_hash($pw, PASSWORD_DEFAULT), 'ver' => 1, 'secret' => bin2hex(random_bytes(32)), 'totp' => ['on' => false]];
 }
 
-/**
- * First-time setup needs a one-time setup code that only someone with access to your hosting files can read:
- * it is written to site-data/core/SETUP-CODE.php. So nobody else can claim a fresh install.
- * It is a .php file that answers 404 in a browser, so it stays private even on servers that ignore .htaccess;
- * in the hosting file manager it opens as plain text.
- */
-function hub_setup_file(): string { return hub_dir('core') . '/SETUP-CODE.php'; }
-function hub_setup_code(): string {
-    $f = hub_setup_file();
-    $c = '';
-    if (is_file($f) && preg_match('/\b([A-Z0-9]{4}-[A-Z0-9]{4})\b/', (string)@file_get_contents($f), $m)) $c = $m[1];
-    if ($c === '' || !is_file($f)) {
-        if ($c === '') {
-            $abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            for ($i = 0; $i < 8; $i++) $c .= $abc[random_int(0, strlen($abc) - 1)] . ($i === 3 ? '-' : '');
-        }
-        hub_write($f, HUB_GUARD . "\nSETUP CODE:  $c\n\nType this code on the site setup screen. It works once, then this file is deleted.\n");
-        @chmod($f, 0600);
-    }
-    return $c;
-}
-function hub_setup_done(): void { @unlink(hub_setup_file()); }
-
-/** Where to find the setup code, in words a person can follow in your hosting file manager. */
-function hub_setup_file_hint(): string {
-    return (hub_data_outside() ? hub_data_root() : basename(HUB_PUBLIC) . '/site-data') . '/core/SETUP-CODE.php';
-}
 
 /* ======================= sessions ======================= */
 

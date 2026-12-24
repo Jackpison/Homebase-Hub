@@ -69,7 +69,7 @@ function renderPanel(){
   if (!wOpen){ if (!p.hidden){ p.hidden = true; } placePanel(); return; }
   const keep = document.activeElement && p.contains(document.activeElement) ? document.activeElement.id : '';
   if (wOpen === 'pad' && !p.hidden && $('#wPad')) return;
-  if (!mwForce && !p.hidden && p.dataset.shown === wOpen && p.contains(document.activeElement) && document.activeElement.matches('input, select')) return;   // (1.82.6) never redraw while you type or choose in Habit Streaks, Search or Converter   // never redraw the pad while you type
+  if (!mwForce && !p.hidden && p.dataset.shown === wOpen && p.contains(document.activeElement) && document.activeElement.matches('input:enabled, select:enabled')) return;   // (1.82.6) never redraw while you type or choose in Habit Streaks, Search or Converter; (1.89.5) a box switched off while it saves is not typing: Safari keeps the focus on it, and a task just added did not show   // never redraw the pad while you type
   p.hidden = false;
   p.dataset.shown = wOpen;
   $('#wPanelTitle').textContent = wOpen === 'note' && WD.info && pinnedBox().box && !pinnedBox().tab.enc ? pinnedBox().box.title : W_META[wOpen].name;

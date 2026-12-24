@@ -1,8 +1,4 @@
-/* ---------- range tabs, filter chips, filters ---------- */
-const RANGES=[["all","Tasks"],["week","This Week"],["month","This Month"],["year","This Year"]];
-function drawRanges(){
-  $("range").innerHTML=RANGES.map(r=>'<button type="button" data-r="'+r[0]+'" aria-pressed="'+(V.range===r[0]&&!V.day)+'">'+r[1]+'<small class="num">'+rowsFor(r[0]).length+'</small></button>').join("");
-}
+/* ---------- filter chips, filters ---------- */
 function drawChips(){
   const c=[];
   if(V.day)c.push(["day",fmtD(V.day,{weekday:"short",day:"numeric",month:"short"})]);
@@ -17,8 +13,9 @@ function drawChips(){
   if(V.q.trim())c.push(["q","“"+V.q.trim()+"”"]);
   $("chips").innerHTML=c.map(x=>'<button type="button" class="chip" data-rm="'+x[0]+'" aria-label="Remove filter: '+esc(x[1])+'">'+esc(x[1])+SVG(IC.x,"")+'</button>').join("")+
     (c.length>1?'<button type="button" class="clear" data-rm="*">Clear All</button>':"");
-  const n=["st","year","month","cat","rep","cur","price"].filter(k=>V[k]).length+Number(V.group!=="smart");
-  $("fdot").textContent=n?" ("+n+")":"";
+  const n=["st","year","month","cat","rep","cur","price","where"].filter(k=>V[k]).length+Number(V.range==="year")+Number(V.group!=="smart");
+  $("fdot").textContent=n?String(n):"";$("fbtn").setAttribute("aria-label",n?"Filters, "+n+" on":"Filters");
+  $("sortw").classList.toggle("on",V.sort!=="due");
 }
 function drawFilters(){
   const years=new Set(),y0=today().getFullYear();
@@ -33,18 +30,21 @@ function drawFilters(){
   $("fcur").innerHTML='<option value="">Any Currency</option>'+curs.map(c=>'<option'+(V.cur===c?" selected":"")+'>'+c+'</option>').join("");
   const SUGG=["Subscription","Insurance","Bill","Domain","Hosting","Card Fee","Tax","Loan","Rent","Health","Vehicle","Membership","Warranty","Document"];
   $("cats").innerHTML=[...new Set([...cats,...SUGG])].map(c=>'<option value="'+esc(c)+'">').join("");
-  $("fst").value=V.st;$("frep").value=V.rep;$("fprice").value=V.price;$("fsort").value=V.sort;$("fgroup").value=V.group;$("q").value=V.q;$("qx").hidden=!V.q;
-  document.querySelectorAll("#where button").forEach((/** @type {HTMLElement} */ b)=>b.setAttribute("aria-pressed",String(b.dataset.w===V.where)));
+  $("fst").value=V.st;$("frep").value=V.rep;$("fprice").value=V.price;$("fsort").value=$("fsort2").value=V.sort;$("frange").value=V.range;$("fwhere").value=V.where;$("fwk").value=V.cal?"1":"";$("fgroup").value=V.group;$("q").value=V.q;$("qx").hidden=!V.q;if(V.q)findBox(true);
 }
 function setView(k,v){V[k]=v;keepView();drawFilters();render()}
-$("views").onclick=e=>{const b=/** @type {any} */ (e.target).closest("[data-view]");if(b){V.anFocus="";setView("view",b.dataset.view)}};
-$("range").onclick=e=>{const b=/** @type {any} */ (e.target).closest("[data-r]");if(b){V.day="";setView("range",b.dataset.r)}};
-$("where").onclick=e=>{const b=/** @type {any} */ (e.target).closest("[data-w]");if(b)setView("where",b.dataset.w)};
+$("fsort2").innerHTML=$("fsort").innerHTML;   // on a phone Sort and Week Strip are in Filters
+/* on a phone the search box and the add box open from their buttons */
+const pop1=(cls,btn,on)=>{$("app").classList.toggle(cls,on);$(btn).setAttribute("aria-expanded",String(on))};
+const findBox=on=>pop1("finding","sbtn",on);
+$("sbtn").onclick=()=>{const on=!$("app").classList.contains("finding");findBox(on);if(on)$("q").focus();else if(V.q)$("qx").click()};
+$("addp").onclick=()=>{const on=!$("app").classList.contains("adding");pop1("adding","addp",on);if(on)$("qadd").focus()};
 $("q").oninput=e=>{V.q=e.target.value;$("qx").hidden=!V.q;render()};
-$("qx").onclick=()=>{V.q="";$("q").value="";$("qx").hidden=true;render();$("q").focus()};
-[["fst","st"],["fyear","year"],["fmonth","month"],["fcat","cat"],["frep","rep"],["fcur","cur"],["fprice","price"],["fsort","sort"],["fgroup","group"]].forEach(([id,k])=>$(id).onchange=e=>setView(k,e.target.value));
+$("qx").onclick=()=>{V.q="";$("q").value="";$("qx").hidden=true;render();if(document.activeElement===$("qx")||$("app").classList.contains("finding"))$("q").focus()};
+[["fst","st"],["fyear","year"],["fmonth","month"],["fcat","cat"],["frep","rep"],["fcur","cur"],["fprice","price"],["fwhere","where"],["fsort","sort"],["fsort2","sort"],["fgroup","group"]].forEach(([id,k])=>$(id).onchange=e=>setView(k,e.target.value));
+$("frange").onchange=e=>{V.day="";setView("range",e.target.value)};$("fwk").onchange=e=>showWeek(!!e.target.value);
 $("fbtn").onclick=()=>{const f=$("filters"),open=f.hidden;f.hidden=!open;$("fbtn").setAttribute("aria-expanded",String(open))};
-const clearFilters=()=>Object.assign(V,{range:"all",st:"",year:"",month:"",cat:"",rep:"",cur:"",price:"",where:"",q:"",day:""});
+const clearFilters=()=>Object.assign(V,LISTS.all());
 $("chips").onclick=e=>{
   const b=/** @type {any} */ (e.target).closest("[data-rm]");if(!b)return;
   if(b.dataset.rm==="*")clearFilters();else V[b.dataset.rm]="";

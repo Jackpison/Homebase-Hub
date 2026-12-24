@@ -14,14 +14,14 @@
       { h: 'Edit', p: 'Press Edit to add boxes, move them and make a tab private.', spot: '#editBtn' }] },
     cards: { name: 'Cards', steps: [
       { h: 'Your Cards', p: 'Your cards in one list, with the bank, the holder and the fee dates.', spot: '#list' },
-      { h: 'Find and Filter', p: 'Search, or filter by bank, network or kind.', spot: '#fq, #filters' },
+      { h: 'Find and Filter', p: 'Search, pick a holder, or press the funnel for bank, network, type and sort. Wallet draws your cards like real ones.', spot: '#fq, #filters' },
       { h: 'Holders and Banks', p: 'The page menu has Holders and Banks, so each card picks them from a list.', spot: '' },
       { h: 'Keep It Private', p: 'Lock Cards with a password. Locked data is encrypted in your browser.', spot: '#lockBtn' }] },
     tasks: { name: 'Tasks', steps: [
       { h: 'Your Tasks', p: 'Tasks with due dates, prices and repeats.', spot: '#list' },
-      { h: 'Three Views', p: 'Switch between the list, the calendar and Analytics.', spot: '#nv-list' },
-      { h: 'Add a Task', p: 'Press Add or type in Quick Add. Pick a date, and Remind Me if you like.', spot: '#add, #qadd' },
-      { h: 'Filters', p: 'Filters narrow the list by category, price or status.', spot: '#fbtn' }] },
+      { h: 'Three Views', p: 'Your lists, then Calendar, Analytics and Completed.', spot: '#stats [data-view=cal]' },
+      { h: 'Add a Task', p: 'Type a task and press Add. More Options opens the full form, with a date and Remind Me.', spot: '#qaf, #addp' },
+      { h: 'Filters', p: 'Filters narrow the list by status, price or place. Sort is next to it.', spot: '#fbtn' }] },
     files: { name: 'Files', steps: [
       { h: 'Your Files', p: 'Your starred and newest files are on top in Quick Access, then your folders and files.', spot: '#list' },
       { h: 'New', p: 'New uploads files or a folder and makes folders. You can also drop files anywhere on the page.', spot: '#newb' },

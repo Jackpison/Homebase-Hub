@@ -10,7 +10,7 @@ if (PHP_SAPI !== 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && @realpath($_SERV
  * See the GNU General Public License (the LICENSE file) for more details.
  */
 /**
- * Cleanup (Settings > Health > Cleanup, 1.79.0): what the site has piled up and can safely let go. Each kind is scanned (a count and a size)
+ * Clean Up (Settings > Health > Space, 1.79.0): what the site has piled up and can safely let go. Each kind is scanned (a count and a size)
  * and removed on its own, never anything you made:
  *   versions  earlier versions of Links, Info, Cards, Tasks and Home beyond the newest CU_KEEP of each page (the undo history)
  *   photos    downloaded Home background photos that no setting or photo list refers to any more (your own uploads are never touched)

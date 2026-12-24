@@ -7,7 +7,7 @@ wider than a 390 px phone on Files, on every Settings section and on Home, Links
     python3 tests/browser/settings_look_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8985)"""
 import os, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import SEED, Site, Checks, stop_all, browser_login, browser_set_passphrase, browser_unlock, wait_js, browser_name, launch, until, CSP_REPORTER, hold, page_errors, toasts_gone
+from helpers import SEED, Site, Checks, stop_all, browser_login, browser_encrypt_on, browser_unlock, wait_js, browser_name, launch, until, CSP_REPORTER, hold, page_errors, toasts_gone
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
@@ -54,7 +54,7 @@ try:
         ctx = b.new_context(viewport={'width': 1280, 'height': 900}); ctx.add_init_script(CSP_REPORTER)
         pg = ctx.new_page(); errs = []; page_errors(pg, errs)
         why = browser_login(pg, s.base); check('L0 logged in', not why, why)
-        why = browser_set_passphrase(pg, s.base, PP); check('L0b the encryption passphrase is set', not why, why)
+        why = browser_encrypt_on(pg, s.base, PP); check('L0b the encryption passphrase is set', not why, why)
 
         # ---- the page Settings windows ----
         open_menu(pg, s.base, '/web/links/', 'Links Settings'); wait_js(pg, "!!document.getElementById('sPrivate')", 10000)
@@ -225,10 +225,9 @@ try:
         s.php("$x = hub_settings(); $x['homeBar'] = false; hub_settings_save($x);"); pg.set_viewport_size({'width': 1280, 'height': 900})
         check('L17 no backup reminder pops up on the Settings page', 'Backup reminder' not in (pg.evaluate("(document.getElementById('ix-toast') || {}).textContent || ''") or ''))
 
-        pg.goto(s.base + '/web/settings/#health'); until(lambda: pg.evaluate("document.querySelectorAll('.ix-hcards.six .ix-hc').length") == 6, 20000)
-        hc = pg.evaluate("[...new Set([...document.querySelectorAll('.ix-hcards.six .ix-hc')].map(c => Math.round(c.getBoundingClientRect().top)))].length")
-        free = pg.evaluate("[...document.querySelectorAll('.ix-hc')].map(c => c.textContent).filter(t => /free|Free Space/.test(t))")
-        check('L18 Health: the six cards are two rows of three, and Disk Used does not show the server\'s free space (a shared host\'s whole disk, not yours; 1.65.2)', hc == 2 and not free, (hc, free))
+        pg.goto(s.base + '/web/settings/#health'); wait_js(pg, "!!document.querySelector('.ix-hsp-b')", 20000)
+        sp = pg.evaluate("[document.querySelectorAll('.ix-hsp-b i').length === document.querySelectorAll('.ix-hsp-l span').length, document.querySelectorAll('.ix-hsp-b i').length >= 2, /free/i.test(document.querySelector('.ix-hsp').textContent)]")
+        check('L18 Health: Space is one bar with a legend for each colour, and does not show the server\'s free space (a shared host\'s whole disk, not yours; 1.65.2)', sp == [True, True, False], sp)
 
         widths = {}
         for sec in ('general', 'look', 'backup', 'updates', 'security'):
@@ -308,32 +307,30 @@ try:
         th.append(until(lambda: pg.evaluate(mpdesc).find('saved') < 0 and pg.evaluate("!document.querySelector('.ix-mpbox .ix-dev')"), 8000))
         check('L30b (1.87.0) Style shows eight presets to pick from; My Presets keeps its form closed until Save This Look, saves a look as a row and deletes it again',
               th == [8, True, True, True, True], th)
-        pg.goto(s.base + '/web/settings/#health'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-accbox > details.ix-acc').length === 5", 20000)
-        he = pg.evaluate("[[...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.firstChild.textContent.trim()), document.querySelectorAll('#ix-pc .ix-accbox summary .ix-acci').length, document.querySelectorAll('#ix-pc > .ix-secb .ix-hfix').length, document.querySelectorAll('#ix-pc > details').length]")
-        check('L30c Health > Overview is three parts (Needs a Look, At a Glance, Details); the five lists are one box, each with its icon', he == [['Needs a Look', 'At a Glance', 'Details'], 5, 1, 0], he)
+        pg.goto(s.base + '/web/settings/#health'); wait_js(pg, "!!document.querySelector('#ix-hsafe')", 20000)
+        he = pg.evaluate("[document.querySelectorAll('#ix-pc .ix-hfact').length >= 9, [...document.querySelectorAll('#ix-pc .ix-hfact')].filter(r => !r.querySelector('.ix-rc-i svg') || !r.querySelector('[data-hx]') || !r.closest('.ix-secb')).length, document.querySelectorAll('#ix-pc details, #ix-pc .ix-hc').length]")
+        check('L30c (1.89.1) Health is boxes of the one row, each with its icon and an arrow that opens it; no tiles and no lists that repeat them', he == [True, 0, 0], he)
         # (1.86.8) one spacing for every row: Security's rows (ix-rc), Appearance's (ix-ec) and the page windows' (ix-srow) all follow Density from --ix-row-py
         pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob .ix-rc')", 20000)
         RP = "(() => { const g = e => parseFloat(getComputedStyle(document.querySelector(e)).paddingTop); return g('#ix-pc .ix-autob .ix-rc'); })()"
         den = []
         for d in ('0', '1', '2'):
             pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate(RP))
-        pg.goto(s.base + '/web/settings/#telegram'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob .ix-rc')", 20000)
+        pg.goto(s.base + '/web/settings/#notifications'); wait_js(pg, "!!document.querySelector('.ix-nttg')", 20000)
         for d in ('0', '1', '2'):
-            pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#ix-pc .ix-autob .ix-rc')).paddingTop)"))
+            pg.evaluate("document.documentElement.setAttribute('data-ix-den', %r)" % d); den.append(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.ix-nttg')).paddingTop)"))
         pg.evaluate("document.documentElement.removeAttribute('data-ix-den')")
         check('L30e Density changes every row in a box the same way, Security\'s rows too (before 1.86.8 they kept their own space)', den == [16, 8, 23, 16, 8, 23], den)
-        pg.goto(s.base + '/web/settings/#check'); wait_js(pg, "!!document.querySelector('#ix-pc .ix-checks') && (document.getElementById('ix-fnbp') || {}).textContent > ''", 25000)
-        ck = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-sect')].map(x => x.firstChild.textContent.trim()), document.getElementById('ix-fnbp').textContent, !!document.querySelector('.ix-sect #ix-rc2'), !!document.querySelector('#ix-pc h3')]")
-        pg.click('#ix-rc2'); ck.append(until(lambda: pg.evaluate("!!document.querySelector('.ix-sect #ix-rc2') && !!document.querySelector('#ix-pc .ix-checks')"), 15000))
-        check('L30d Server Check: At a Glance (with Run Again in its heading), Connections and Folders, PHP Extensions and Files That Do Not Belong, which says All in Place',
-              ck == [['At a Glance', 'Connections and Folders', 'PHP Extensions', 'Files That Do Not Belong'], 'All in Place', True, False, True], ck)
+        pg.goto(s.base + '/web/settings/#files'); wait_js(pg, "!!document.querySelector('#ix-hr-files .ix-fls .ix-chgs')", 25000)
+        ck = pg.evaluate("[document.querySelector('#ix-hr-files .ix-hval').textContent, document.querySelector('#ix-hr-files .ix-rc-x').hidden, document.querySelector('#ix-hr-server .ix-rc-t b').textContent, !!document.querySelector('#ix-pc h3')]")
+        check('L30d Your Server: the checks in one line, and Files on Your Server says All in Place and is open when its address was used', ck[0] == 'All in Place' and ck[1] is False and ck[2].endswith('Checks Passed') and ck[3] is False, ck)
         ex = os.path.join(s.dir, 'web', 'zz-left-behind.txt'); open(ex, 'w').write('x')   # (1.86.13) one extra file, so the list shows
         try:
-            pg.reload(); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob #ix-fdel')", 25000)   # still on #check: a goto to the same address would not load the page again
+            pg.reload(); wait_js(pg, "!!document.querySelector('#ix-pc .ix-autob #ix-fdel')", 25000)   # still on #files: a goto to the same address would not load the page again
             fr = pg.evaluate("""(() => { const r = document.getElementById('ix-fdel').closest('.ix-rc');
                 return [r.querySelector('.ix-rc-t b').textContent, !!r.querySelector('.ix-rc-i svg'), !!r.querySelector('.ix-rc-a #ix-fall'), [...r.querySelectorAll('.ix-rc-x .ix-fr code')].map(c => c.textContent),
                         !!r.closest('.ix-autob.ix-secb'), document.querySelectorAll('#ix-pc section.ix-card, #ix-pc .ix-card').length]; })()""")
-            check('L30p Server Check lists extra files in the same row as every Settings tab (icon, Select All on the right, the list under it)',
+            check('L30p Health lists extra files under To Fix in the same row as every Settings tab (icon, Select All on the right, the list under it)',
                   fr == ['Extra Files', True, True, ['web/zz-left-behind.txt'], True, 0], fr)
         finally:
             os.remove(ex)
@@ -348,7 +345,7 @@ try:
 
         # ---- 1.77.0: Cloud Backup (the card in Backup & Restore) ----
         pg.goto(s.base + '/web/settings/#backup'); wait_js(pg, "!!document.getElementById('ix-cloud')", 20000)
-        fold = pg.evaluate("[document.querySelector('#ix-cloud .ix-rc-x').offsetParent === null, document.getElementById('ix-clexp').textContent, document.querySelector('#ix-cloud .ix-rc-t small').textContent.length > 10]")
+        fold = pg.evaluate("[document.querySelector('#ix-cloud .ix-rc-x').offsetParent === null, document.getElementById('ix-clexp').textContent, document.querySelector('#ix-cloud .ix-bkw p').textContent.length > 10]")
         check('L30i Cloud Backup starts folded: the card shows one line and a Set Up button (1.84.14), and the fields are out of sight', fold == [True, 'Set Up', True], fold)
         pg.click('#ix-clexp')
         opened = pg.evaluate("[document.querySelector('#ix-cloud .ix-rc-x').offsetParent !== null, document.getElementById('ix-clexp').textContent, document.getElementById('ix-clexp').getAttribute('aria-expanded'), document.getElementById('ix-clform').hidden]")
@@ -374,7 +371,7 @@ try:
         wait_js(pg, "document.getElementById('ix-clsk') && document.getElementById('ix-clsk').placeholder === 'Saved'", 15000)
         sv = pg.evaluate("[document.getElementById('ix-cltype').value, document.getElementById('ix-clbucket').value, document.getElementById('ix-clregion').value, document.getElementById('ix-clak').value, document.getElementById('ix-clsk').value, document.body.innerHTML.indexOf('SECRETKEY1') < 0]")
         check('L30f saving S3 keeps the kind, bucket, region and access key, shows only "Saved" for the secret key and never puts it in the page', sv == ['s3', 'my-backups', 'eu-central-1', 'AKID', '', True], sv)
-        short = pg.evaluate("[!!document.querySelector('#ix-cloud .ix-clsum'), document.getElementById('ix-clform').hidden, document.getElementById('ix-clexp').textContent, document.querySelector('#ix-cloud .ix-rc-t small').textContent, document.querySelector('#ix-cloud .ix-clsum').textContent.indexOf('my-backups') >= 0, !document.querySelector('#ix-cloud .ix-clsum').textContent.includes('SECRETKEY1')]")
+        short = pg.evaluate("[!!document.querySelector('#ix-cloud .ix-clsum'), document.getElementById('ix-clform').hidden, document.getElementById('ix-clexp').textContent, document.querySelector('#ix-cloud .ix-bkw p').textContent, document.querySelector('#ix-cloud .ix-clsum').textContent.indexOf('my-backups') >= 0, !document.querySelector('#ix-cloud .ix-clsum').textContent.includes('SECRETKEY1')]")
         check('L30k once saved, the card stays open as left, shows a short list (kind, address, bucket, folder, copy, schedule) and the form is closed behind Edit', short[:3] == [True, True, 'Close'] and 'S3 bucket my-backups' in short[3] and short[4] and short[5], short)
         pg.click('#ix-cledit')
         check('L30l Edit opens the form again (the button says Close)', pg.evaluate("[document.getElementById('ix-clform').hidden, document.getElementById('ix-cledit').textContent]") == [False, 'Close'])
@@ -439,10 +436,10 @@ try:
 
         pg.on('dialog', lambda d: d.accept())
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.cat a').length > 0", 20000)
-        pg.keyboard.press('e'); wait_js(pg, "!!document.querySelector('[aria-label=\"Delete link\"]')", 10000)   # (1.64.11) the edit buttons exist only while editing, as for a person
+        pg.keyboard.press('e'); wait_js(pg, "!!document.querySelector('[aria-label=\"Delete Link\"]')", 10000)   # (1.64.11) the edit buttons exist only while editing, as for a person
         titles = lambda: pg.evaluate("[...document.querySelectorAll('.cat a')].map(a => a.textContent.trim()).filter(Boolean)")
         before = titles()
-        hold(pg, '[aria-label="Delete link"]', hover='.cat .row >> nth=0')
+        hold(pg, '[aria-label="Delete Link"]', hover='.cat .row >> nth=0')
         got = until(lambda: pg.evaluate("(() => { const t = document.getElementById('ix-toast'); return !!(t && t.classList.contains('on') && t.querySelector('.ix-tact')); })()"), 5000)
         gone = len(titles()) == len(before) - 1
         pg.wait_for_timeout(800); pg.click('#ix-toast .ix-tact')
@@ -488,7 +485,7 @@ try:
 
         # 1.62.2: every switch on the Settings page keeps its size (52 x 26 since 1.65.0); the older .ix-tg switches had shrunk to a ring and a ball since 1.61.6
         sw, bad = 0, []
-        for sec in ('general', 'look', 'themes', 'colors', 'glass', 'security', 'telegram', 'backup', 'health', 'check', 'updates'):
+        for sec in ('general', 'look', 'themes', 'colors', 'glass', 'security', 'notifications', 'backup', 'health', 'updates'):
             pg.goto(s.base + '/web/settings/#' + sec); wait_js(pg, "!!document.querySelector('#ix-pc') && document.querySelector('#ix-pc').children.length > 0", 20000); pg.wait_for_timeout(500)
             r = pg.evaluate("[...document.querySelectorAll('#ix-page .ix-tg input[type=checkbox], #ix-page input.ix-sw')].filter(e => e.offsetParent).map(e => [e.id || e.dataset.k || e.dataset.t || e.dataset.grp || '?', e.offsetWidth, e.offsetHeight])")
             sw += len(r); bad += [(sec, x) for x in r if x[1] != 52 or x[2] != 26]
@@ -561,7 +558,7 @@ try:
         fp = q.evaluate("[Math.max(document.documentElement.scrollWidth, innerWidth) - 390, Math.round(document.getElementById('det').getBoundingClientRect().height), getComputedStyle(document.getElementById('det')).overflowY]")
         check('L25 phone, Files: nothing wider than the screen; the details sheet takes at most half the screen and scrolls inside', fp[0] <= 0 and fp[1] <= 844 // 2 + 2 and fp[2] == 'auto', fp)
         wide = []
-        for sec in ('overview', 'general', 'look', 'themes', 'colors', 'glass', 'security', 'telegram', 'backup', 'health', 'check', 'updates', 'changelog'):
+        for sec in ('overview', 'general', 'look', 'themes', 'colors', 'glass', 'security', 'notifications', 'backup', 'health', 'updates', 'changelog'):
             q.goto(s.base + '/web/settings/#' + sec); wait_js(q, "!!document.querySelector('#ix-pc') && document.querySelector('#ix-pc').children.length > 0", 20000); q.wait_for_timeout(300)
             r = q.evaluate("""(() => { const strips = [...document.querySelectorAll('.ix-subt')], act = document.querySelector('.ix-subt [aria-selected=true]'), st = act && act.parentElement;
                 return [Math.max(document.documentElement.scrollWidth, innerWidth) - 390, Math.max(0, ...strips.map(b => Math.round(b.getBoundingClientRect().right))),
@@ -585,13 +582,13 @@ try:
         for theme in ('dark', 'light'):
             tc = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=BROWSER != 'firefox', has_touch=True, storage_state=ctx.storage_state())   # one context per theme: the order of several init scripts is not defined
             tc.add_init_script("try { localStorage.setItem('hub-theme', '%s'); } catch (e) {}" % theme); tq = tc.new_page()
-            for sec in ('look', 'themes', 'backup'):   # (1.78.0) the bar switches are on Appearance > Look
+            for sec in ('look', 'themes', 'notifications'):   # (1.78.0) the bar switches are on Appearance > Look
                 tq.goto(s.base + '/web/settings/#' + sec); wait_js(tq, "!!document.querySelector('#ix-pc') && document.querySelector('#ix-pc').children.length > 0", 20000); tq.wait_for_timeout(500)
                 got = tq.evaluate("[document.documentElement.dataset.theme || '', ...[...document.querySelectorAll('#ix-page .ix-tg input[type=checkbox], #ix-page input.ix-sw')].filter(e => e.offsetParent).map(e => e.offsetWidth + 'x' + e.offsetHeight)]")
                 seen.add(got[0])
                 if len(got) < 2 or any(x != '52x26' for x in got[1:]): small.append((theme, sec, got))
             tc.close()
-        check('L39 phone, dark and light: every switch in Settings is 52 x 26, in Bar, Presets and Backup', not small and {'dark', 'light'} <= seen, (small, seen))
+        check('L39 phone, dark and light: every switch in Settings is 52 x 26, in Style and Telegram', not small and {'dark', 'light'} <= seen, (small, seen))
         check('L36 phone, Home, Links, Info, Cards, Tasks and Tools: nothing is wider than the screen', not wide, wide)
         check('L37 no page error', not errs, errs)
         b.close()

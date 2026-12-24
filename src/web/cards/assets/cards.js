@@ -15,13 +15,12 @@ const $=id=>document.getElementById(id);
 const dlg=$("dlg"),hdlg=$("hdlg"),idlg=$("idlg");
 const INR=new Intl.NumberFormat("en-IN"),inr=n=>"₹"+INR.format(Number(n));   // (1.64.11) one number formatter, not a new one for every amount
 const esc=HUB.esc;   // the shell's HTML escaper (shell.js, loaded first)
-const cls=t=>t==="LTF"?"ltf":t==="Paid"?"paid":t==="NA"?"na":"fd";
 const normExp=v=>{v=String(v||"").trim();if(!v)return"";const m=/^(\d{1,2})\s*[\/\-.]\s*(\d{4})$/.exec(v)||/^(\d{2})(\d{4})$/.exec(v);if(!m||+m[1]<1||+m[1]>12)return null;return String(+m[1]).padStart(2,"0")+"/"+m[2]};
 const expKey=e=>{const m=/^(\d{2})\/(\d{4})$/.exec(e||"");return m?+m[2]*100+ +m[1]:null};
 const feeTxt=c=>c.fee===0?"Free":c.fee?inr(c.fee)+"/yr":"—";
 const num=v=>{const n=parseInt(String(v).replace(/[^0-9]/g,""),10);return isNaN(n)?null:n};
 const snap=()=>({cards:D,people:P,notes:NOTES,banks:B,settings:ST});
-const setStatus=t=>$("sync").textContent=t;
+const setStatus=t=>HUB.savedLine($("sync"),t);
 
 function apply(s){
   D=s.cards.map((c,i)=>({remark:"",kind:"Credit",expiry:"",id:i,...c,type:c.type==="FD-Backed"?"FD":c.type}));
@@ -30,7 +29,7 @@ function apply(s){
   B=s.banks&&typeof s.banks==="object"&&!Array.isArray(s.banks)?{...s.banks}:{};
   ST=s.settings&&typeof s.settings==="object"&&!Array.isArray(s.settings)?{...s.settings}:{};
   applySettings();
-  renderInfo();
+  $("oldnote").hidden=!NOTES.trim();
 }
 const HF=HUB.fetch;   // the site's fetch: longer timeout and a quiet retry on slow hosts
 const api=body=>HF("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -140,7 +139,6 @@ function lockedScreen(e){
     code==="insecure"?"Locked cards need a secure (https) connection to open.":"Type your encryption passphrase to open your cards. They are locked in this browser, so the server only holds scrambled data.";
   $("list").innerHTML='<div class="lockedbox"><h2>Your cards are locked</h2><p></p><button type="button" class="pri" id="unlockBtn">Unlock</button></div>';
   $("list").querySelector("p").textContent=msg;
-  const n=/** @type {HTMLElement | null} */ (document.querySelector(".notes"));if(n)n.hidden=true;
   setStatus("Locked");
   $("unlockBtn").onclick=()=>{if(code==="nopass"&&window.HUB)HUB.settings("security/encryption");else location.reload()};
 }
@@ -246,7 +244,7 @@ function sorted(list){
 try{const t=JSON.parse(localStorage.getItem("sort4")||"null");if(t&&COLS.some(c=>c[0]===t.k)&&(t.d===1||t.d===-1))sort={k:t.k,d:t.d}}catch(e){}
 const saveSort=()=>{try{localStorage.setItem("sort4",JSON.stringify(sort))}catch(e){}};
 (function(){
-  let o='<option value="">Default Order</option>';
+  let o='<option value="">Your Order</option>';
   COLS.forEach(([k,l])=>{o+=`<option value="${k}:1">${l}, A to Z / low to high</option><option value="${k}:-1">${l}, Z to A / high to low</option>`});
   $("sortSel").innerHTML=o;
   $("sortSel").onchange=e=>{const v=e.target.value;if(!v)sort={k:null,d:1};else{const[a,b]=v.split(":");sort={k:a,d:+b}}saveSort();render()};
@@ -254,31 +252,57 @@ const saveSort=()=>{try{localStorage.setItem("sort4",JSON.stringify(sort))}catch
 /* expiry: "soon" is within SOON_MONTHS months (this month included); before this month it has expired */
 const SOON_MONTHS=3;
 const expState=c=>{const k=expKey(c.expiry);if(k==null)return"";const d=new Date(),left=(Math.floor(k/100)*12+k%100)-(d.getFullYear()*12+d.getMonth()+1);return left<0?"past":left<SOON_MONTHS?"soon":""};
-/* Table (the default) or By Holder (one section per person); which sections are folded. Both are this browser's choice. */
+/* Table (the default), By Holder (one section per person) or Wallet (each card drawn like a real one); which sections are folded. Both are this browser's choice. */
 let VIEW="list",FOLD=[];
-try{VIEW=localStorage.getItem("cards-view")==="holder"?"holder":"list";const f=JSON.parse(localStorage.getItem("cards-fold")||"[]");if(Array.isArray(f))FOLD=f.filter(x=>typeof x==="string")}catch(e){}
+try{const v=localStorage.getItem("cards-view");VIEW=v==="holder"||v==="wallet"?v:"list";const f=JSON.parse(localStorage.getItem("cards-fold")||"[]");if(Array.isArray(f))FOLD=f.filter(x=>typeof x==="string")}catch(e){}
 const grouped=()=>VIEW==="holder"&&P.length>1&&active==="All";
-const totals=l=>({n:l.length,debit:l.filter(c=>c.kind==="Debit").length,base:t=>l.filter(c=>c.type===t).length,limit:l.reduce((s,c)=>s+(c.limit||0),0),fee:l.reduce((s,c)=>s+(c.fee||0),0),
+const totals=l=>({n:l.length,debit:l.filter(c=>c.kind==="Debit").length,limit:l.reduce((s,c)=>s+(c.limit||0),0),fee:l.reduce((s,c)=>s+(c.fee||0),0),
   soon:l.filter(c=>expState(c)==="soon").length,past:l.filter(c=>expState(c)==="past").length});
 const plural=(n,one,many)=>n+" "+(n===1?one:many);
 const dot=o=>`<i class="dot" style="background:${holderColor(o)}" aria-hidden="true"></i>`;
 const feeCell=c=>c.fee?`<span class="warn">${inr(c.fee)}/yr</span>`:c.fee===0?"Free":"—";
 const expCell=c=>{const st=expState(c);return !c.expiry?"—":st==="past"?`<span class="bad" title="Expired">${esc(c.expiry)}, expired</span>`:st==="soon"?`<span class="warn" title="Expires soon">${esc(c.expiry)}</span>`:esc(c.expiry)};
-const pills=c=>[c.network?`<span class="pill" style="color:${netColor(c.network)}">${esc(c.network)}${c.variant?" "+esc(c.variant):""}</span>`:(c.variant?`<span class="pill">${esc(c.variant)}</span>`:""),
-  c.type&&c.type!=="NA"?`<span class="pill ${cls(c.type)}">${esc(c.type)}</span>`:"",(c.kind||"Credit")==="Debit"?'<span class="pill">Debit</span>':""].join("");
-const HEADS=[["name","Card"],["owner","Holder"],["limit","Limit","num"],["fee","Charges","num"],["expiry","Expiry"],["","Details"]];
+const pills=c=>{const net=[c.network,c.variant].filter(Boolean).join(" ");
+  return (net?`<span class="net"${c.network?` style="color:${netColor(c.network)}"`:""}>${esc(net)}</span>`:"")+(c.type&&c.type!=="NA"?`<span class="pill">${esc(c.type)}</span>`:"")+((c.kind||"Credit")==="Debit"?'<span class="pill">Debit</span>':"")};
+/* each bank has its own colour, on the small card in a row and on the Wallet cards (dark enough for white words) */
+const FACES=["#2563eb","#0b7d5e","#7c3aed","#c2410c","#0e7490","#a21caf","#4f46e5","#be123c","#4d7c0f","#334155"];
+let FACE=new Map();
+const face=c=>FACE.get(nk(c.bank))||FACES[0];
+const HEADS=[["name","Card"],["owner","Holder"],["limit","Limit","num"],["fee","Charges","num"],["expiry","Expiry"],["","Network"]];
+const noLimit=c=>(c.kind||"Credit")==="Debit"?"Debit":"—";
 function rowHtml(c){
   const rem=c.remark?`<span class="rm"> · ${esc(c.remark)}</span>`:"",fee=feeCell(c),exp=expCell(c);
   return `<div class="row item" data-id="${esc(c.id)}">
+    <span class="pic" style="--b:${face(c)}" aria-hidden="true"></span>
     <div class="cn"><b>${linkTo(cardUrl(c),c.name)}</b><small>${linkTo(bankUrl(c),c.bank)}<span class="ho"> · ${dot(c.owner)}${esc(c.owner)}</span>${rem}</small></div>
     <div class="co">${dot(c.owner)}${esc(c.owner)}</div>
-    <div class="num">${c.limit?inr(c.limit):"—"}</div>
+    <div class="num cl">${c.limit?inr(c.limit):`<span class="wide">—</span><span class="slim">${noLimit(c)}</span>`}</div>
     <div class="num cf">${fee}</div>
     <div class="ce">${exp}</div>
     <div class="cd">${pills(c)}</div>
     <div class="ph2">${fee} · ${exp}</div>
-    <div class="ced"><button type="button" class="rowedit" data-id="${esc(c.id)}" aria-label="Edit ${esc(c.bank)} ${esc(c.name)}" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 21h8M15 5l4 4M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg></button></div>
+    <div class="ced"><button type="button" class="rowedit" data-id="${esc(c.id)}" aria-label="Open ${esc(c.bank)} ${esc(c.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
   </div>`;
+}
+function walletHtml(c){
+  const st=expState(c),part=(l,v)=>`<span><small>${l}</small>${v}</span>`;
+  return `<button type="button" class="wcard item" data-id="${esc(c.id)}" style="--b:${face(c)}">
+    <span class="wt"><span>${esc(c.bank)}</span><span>${esc([c.network,c.variant].filter(Boolean).join(" "))}</span></span>
+    <span class="wc"><i aria-hidden="true"></i>${c.type&&c.type!=="NA"?`<em>${esc(c.type)}</em>`:""}${(c.kind||"Credit")==="Debit"?"<em>Debit</em>":""}</span>
+    <span class="wn">${esc(c.name)}</span>
+    <span class="wf">${part("Limit",c.limit?inr(c.limit):"—")}${part("Charges",esc(feeTxt(c)))}${part(st==="past"?"Expired":st==="soon"?"Expires Soon":"Expires",esc(c.expiry)||"—")}${part("Holder",esc(c.owner))}</span>
+  </button>`;
+}
+/* the four facts above the cards */
+const FACTS={cards:["#8b5cf6","M3 6h18v12H3zM3 10h18M7 15h3"],limit:["#0ea5e9","M3 7h16a2 2 0 0 1 2 2v10H5a2 2 0 0 1-2-2zM3 7l12-4v4M16 13h2"],
+  fee:["#22b573","M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 8h6M9 11h6M9 8c4 0 4 6 0 6l5 4"],exp:["#f59e0b","M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"]};
+function factsHtml(list){
+  const t=totals(list),withFee=list.filter(c=>c.fee).length,near=list.filter(c=>expState(c)===(t.past?"past":"soon")).sort((a,b)=>Number(expKey(a.expiry))-Number(expKey(b.expiry)));
+  const one=(k,big,small)=>`<div class="stat s-${k}"><span class="ix-rt" style="--c:${k==="exp"&&t.past?"#dc2626":FACTS[k][0]}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${FACTS[k][1]}"/></svg></span><span class="st"><b>${big}</b><small>${small}</small></span></div>`;
+  const who=near.length?esc(near[0].name)+", "+esc(near[0].expiry)+(near.length>1?` and ${near.length-1} more`:""):`Next ${SOON_MONTHS} months`;
+  return one("cards",plural(t.n,"Card","Cards"),`${t.n-t.debit} credit, ${t.debit} debit`)+one("limit",inr(t.limit),"Total limit")+
+    one("fee",inr(t.fee)+" a Year",withFee?`${withFee} with a fee, ${t.n-withFee} free`:"Every card is free")+
+    one("exp",t.past?t.past+" Expired":t.soon?t.soon+' Expiring<span class="wide"> Soon</span>':"None Expiring",who);
 }
 const ROW_BATCH=60;let cardJob=0,statsRolled=false;   // rows drawn per frame; a newer drawing stops an older one that is still adding rows
 function render(){
@@ -291,27 +315,22 @@ function render(){
   $("fkind").value=F.kind;
   if(F.bank||F.net||F.kind)$("fx").hidden=false;
   $("fmore").setAttribute("aria-expanded",String(!$("fx").hidden));
-  $("fchips").innerHTML=P.length>1?["All",...P].map(p=>`<button type="button" class="chip" data-h="${esc(p)}" aria-pressed="${active===p}">${p==="All"?"All Cards":dot(p)+esc(p)}</button>`).join(""):"";
-  $("fview").hidden=P.length<2;
-  $("fview").querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===VIEW)));
+  const vw=VIEW==="holder"&&P.length<2?"list":VIEW,per=o=>D.filter(c=>c.owner===o).length;
+  $("fchips").innerHTML=P.length>1?["All",...P].map(p=>`<button type="button" class="chip" data-h="${esc(p)}" aria-pressed="${active===p}">${p==="All"?"All":dot(p)+esc(p)}<small>${p==="All"?D.length:per(p)}</small></button>`).join(""):"";
+  $("fview").querySelectorAll("[data-v]").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.v===vw));b.hidden=b.dataset.v==="holder"&&P.length<2});
   $("fclear").hidden=!hasF();
+  const nf=[F.bank,F.net,F.kind].filter(Boolean).length;
+  $("fdot").textContent=nf?String(nf):"";$("fmore").setAttribute("aria-label",nf?`Filters, ${nf} on`:"Filters");
   $("sortSel").value=sort.k?sort.k+":"+sort.d:"";
-  const t=totals(list);
-  // four coloured boxes; each colour is its own (s-cards, s-ltf, s-fee, s-exp), Expiring Soon turns red once a card has expired
-  const box=(cl,label,value,sub)=>`<div class="stat ${cl}"><span class="sl">${label}</span><b>${value}</b><small>${sub}</small></div>`;
-  const others=[["FD","FD"],["Paid","Paid"]].map(([k,l])=>t.base(k)?t.base(k)+" "+l:"").filter(Boolean).join(" · ");
-  $("stats").innerHTML=!D.length?"":
-    box("s-cards","Cards",t.n,`${t.n-t.debit} credit · ${t.debit} debit`)+
-    box("s-ltf","Lifetime Free",`${t.base("LTF")}<span class="of"> of ${t.n}</span>`,others||"No fee-based cards")+
-    box("s-fee","Charges a Year",inr(t.fee),t.fee?plural(list.filter(c=>c.fee).length,"card has a fee","cards have a fee"):"Every card is free")+
-    box(t.past?"s-exp bad":"s-exp","Expiring Soon",t.soon||"None",t.past?`${t.past} expired`:`Within ${SOON_MONTHS} months`);
+  FACE=new Map([...new Set(D.map(c=>nk(c.bank)))].map((b,k)=>[b,FACES[k%FACES.length]]));
+  $("stats").innerHTML=D.length?factsHtml(list):"";
   if(!statsRolled&&D.length&&window.HUB&&HUB.countUp){statsRolled=true;HUB.countUp($("stats").querySelectorAll(".stat b"))}   // (1.65.0) the numbers roll up once, when the page opens
   const g=grouped();
-  $("list").classList.toggle("grouped",g);
-  const head=`<div class="row head">`+HEADS.map(([k,l,c])=>`<span class="h-${k||"d"}${c?" "+c:""}">${k?`<button class="sh" data-k="${k}" data-on="${sort.k===k?1:0}" aria-label="Sort by ${l}">${l}${sort.k===k?(sort.d===1?" ▲":" ▼"):""}</button>`:l}</span>`).join("")+`<span></span></div>`;
+  $("list").classList.toggle("grouped",g);$("list").classList.toggle("wallet",vw==="wallet"&&list.length>0);
+  const head=vw==="wallet"?"":`<div class="row head"><span></span>`+HEADS.map(([k,l,c])=>`<span class="h-${k||"d"}${c?" "+c:""}">${k?`<button class="sh" data-k="${k}" data-on="${sort.k===k?1:0}" aria-label="Sort by ${l}">${l}${sort.k===k?(sort.d===1?" ▲":" ▼"):""}</button>`:l}</span>`).join("")+`<span></span></div>`;
   if(!list.length){$("list").innerHTML=`<div class="empty">${hasF()?"No cards match these filters. Press Clear to show them all.":`<b>No cards yet</b><span>Add the cards you carry, with their fees and dates.</span><button type="button" class="btn pri" id="firstcard">Add Your First Card</button>`}</div>`;{const b=$("firstcard");if(b)b.onclick=()=>guard(()=>{P.length?openCard(null):openHolders()})}return}
   if(!g){   // (1.64.11) a long list shows its first rows at once and adds the rest over the next frames
-    const el=$("list"),rows=list.map(rowHtml),job=cardJob;
+    const el=$("list"),rows=list.map(vw==="wallet"?walletHtml:rowHtml),job=cardJob;
     el.innerHTML=head+rows.slice(0,ROW_BATCH).join("");
     let i=ROW_BATCH;const step=()=>{if(job!==cardJob||i>=rows.length)return;el.insertAdjacentHTML("beforeend",rows.slice(i,i+ROW_BATCH).join(""));i+=ROW_BATCH;requestAnimationFrame(step)};
     if(i<rows.length)requestAnimationFrame(step);
@@ -331,8 +350,8 @@ function openCard(c){
   editing=c;
   $("owner").innerHTML=P.map(p=>`<option>${esc(p)}</option>`).join("");
   const d=c||{bank:"",name:"",network:"",variant:"",kind:"Credit",type:"LTF",limit:null,fee:0,expiry:"",remark:"",owner:active!=="All"?active:P[0]};
-  $("dt").textContent=c?`Edit ${c.bank} ${c.name}`:"Add card";
-  $("saveBtn").textContent=c?"Save changes":"Add card";
+  $("dt").textContent=c?`Edit ${c.bank} ${c.name}`:"Add Card";
+  $("saveBtn").textContent=c?"Save Changes":"Add Card";
   $("bank").value=d.bank;$("name").value=d.name;$("network").value=d.network;$("variant").value=d.variant;
   $("kind").value=d.kind||"Credit";$("expiry").value=d.expiry||"";$("expiry").setCustomValidity("");$("type").value=d.type;$("limit").value=d.limit??"";$("fee").value=d.fee??"";
   $("owner").value=d.owner;$("remark").value=d.remark||"";$("url").value=d.url||"";
@@ -345,7 +364,7 @@ const cardsOf=n=>D.filter(c=>c.owner===n).length;
 function drawHolders(){
   $("hlist").innerHTML=HD.length?HD.map((h,i)=>{const n=h.was===null?0:cardsOf(h.was);
     return `<div class="hrow"><input data-hi="${i}" value="${esc(h.name)}" maxlength="60" aria-label="Holder name"><span class="hn">${n===1?"1 card":n+" cards"}</span>`+
-      `<button type="button" class="hdel" data-hd="${i}"${n?` disabled title="Move or delete this holder's cards first"`:""} aria-label="Delete ${esc(h.name)}">Delete</button></div>`}).join("")
+      `<button type="button" class="hdel btn" data-hd="${i}"${n?` disabled title="Move or delete this holder's cards first"`:""} aria-label="Delete ${esc(h.name)}">Delete</button></div>`}).join("")
     :`<p class="hnone">No holders yet. Add the first one below.</p>`;
 }
 function openHolders(){
@@ -402,8 +421,8 @@ document.addEventListener("click",e=>{
   const fo=/** @type {HTMLElement | null} */ (tg.closest(".gh"));
   if(fo){const o=fo.dataset.fold;FOLD=FOLD.includes(o)?FOLD.filter(x=>x!==o):[...FOLD,o];try{localStorage.setItem("cards-fold",JSON.stringify(FOLD))}catch(x){}
     render();const nb=[.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".gh"))].find(x=>x.dataset.fold===o);if(nb)nb.focus();return}
-  // a click anywhere on a card's row (not on its links) opens it, like its Edit button
-  const r=/** @type {HTMLElement | null} */ (tg.closest(".rowedit")||(!tg.closest("a,button,input,select")&&tg.closest(".row.item")));
+  // a click anywhere on a card (not on its links) opens it
+  const r=/** @type {HTMLElement | null} */ (tg.closest(".rowedit,.wcard")||(!tg.closest("a,button,input,select")&&tg.closest(".row.item")));
   if(r){const c=D.find(x=>x.id===+r.dataset.id);if(c)guard(()=>openCard(c))}
 });
 $("cancel").onclick=()=>dlg.close();
@@ -506,7 +525,6 @@ function exportXlsx(){
   const money=new Set(order.map((k,i)=>k==="limit"||k==="fee"?i:-1).filter(i=>i>=0));
   /** @type {any[]} */
   const sheets=[{name:"Cards",rows,widths:order.map(k=>XW[k]),money,header:true}];
-  if(NOTES.trim())sheets.push({name:"Information",rows:[["Information"],...NOTES.split(/\r?\n/).map(x=>[x])],widths:[110],header:true});
   saveBlob(XL.book(sheets),`cards-${slug()}-${stamp()}.xlsx`);
 }
 function exportPdf(){
@@ -515,8 +533,7 @@ function exportPdf(){
   const tr=l.map(c=>`<tr>${order.map(k=>`<td>${PV[k](c)}</td>`).join("")}</tr>`).join("");
   const tot=order.map((k,i)=>`<td>${k==="limit"?(total?inr(total):"—"):k==="fee"?inr(yearly):(i===0?"Totals":"")}</td>`).join("");
   $("printArea").innerHTML=`<h1>${esc(pageTitle())}</h1><p>${esc(who)}, ${l.length} cards, ${stamp()}</p>
-    <table><thead><tr>${order.map(k=>`<th>${defOf(k).l}</th>`).join("")}</tr></thead><tbody>${tr}<tr class="tot">${tot}</tr></tbody></table>
-    ${NOTES.trim()?`<h2>Information</h2><div class="pinfo">${esc(NOTES)}</div>`:""}`;
+    <table><thead><tr>${order.map(k=>`<th>${defOf(k).l}</th>`).join("")}</tr></thead><tbody>${tr}<tr class="tot">${tot}</tr></tbody></table>`;
   window.print();
 }
 
@@ -553,7 +570,7 @@ $("bform").addEventListener("submit",e=>{
 /* reorder columns */
 const odlg=$("odlg");let wo=[];
 function drawOrder(){
-  $("olist").innerHTML=wo.map((k,i)=>`<div class="orow"><span>${i+1}. ${defOf(k).l}</span><span><button type="button" data-m="${i}:-1" aria-label="Move up"${i===0?" disabled":""}>▲</button><button type="button" data-m="${i}:1" aria-label="Move Down"${i===wo.length-1?" disabled":""}>▼</button></span></div>`).join("");
+  $("olist").innerHTML=wo.map((k,i)=>`<div class="orow"><span>${i+1}. ${defOf(k).l}</span><span><button type="button" data-m="${i}:-1" aria-label="Move Up"${i===0?" disabled":""}>▲</button><button type="button" data-m="${i}:1" aria-label="Move Down"${i===wo.length-1?" disabled":""}>▼</button></span></div>`).join("");
 }
 function openOrder(){wo=colOrder();drawOrder();odlg.showModal()}
 $("olist").addEventListener("click",e=>{
@@ -608,19 +625,14 @@ $("iform").addEventListener("submit",()=>{
   guard(()=>{apply(j);active="All";persist();render()});
 });
 
-/* information */
-function linkify(t){
-  return esc(t).replace(/(https?:\/\/[^\s]+?)([.,;:!?)\]]*)(?=\s|$)/g,
-    (m,u,x)=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>${x}`);
-}
-function renderInfo(){
-  $("info").innerHTML=NOTES.trim()?linkify(NOTES):'<span class="rem">Nothing here yet. Click Edit to add links and info.</span>';
-}
-const infoMode=on=>{$("infoForm").hidden=!on;$("info").hidden=on;$("infoEdit").hidden=on};
-$("infoEdit").onclick=()=>guard(()=>{$("notes").value=NOTES;infoMode(true);$("notes").focus()});
-$("infoCancel").onclick=()=>infoMode(false);
-$("infoSave").onclick=()=>{NOTES=$("notes").value;persist();renderInfo();infoMode(false)};
+/* (1.89.2) Cards had an Information box for loose text. It is gone; text saved in it stays in the data until its owner copies or deletes it. */
+$("oncopy").onclick=async()=>{try{await navigator.clipboard.writeText(NOTES);HUB.toast("Text copied. Paste it where you want to keep it.")}catch(e){HUB.toast("The browser did not allow copying.",true)}};
+$("ondel").onclick=()=>guard(()=>{
+  const was=NOTES,set=t=>{NOTES=t;persist();$("oldnote").hidden=!t};
+  set("");HUB.undo("Old Information text deleted.",()=>set(was));
+});
 
+if(matchMedia("(max-width:760px)").matches)/** @type {HTMLInputElement} */ ($("fq")).placeholder=innerWidth<350?"Find":"Find a Card";   // the full hint does not fit there
 $("lockBtn").onclick=lockNow;
 $("fq").addEventListener("input",e=>{F.q=e.target.value;render()});
 {const hq=/^#q=(.+)$/.exec(location.hash);if(hq){try{F.q=decodeURIComponent(hq[1])}catch(e){F.q=""}$("fq").value=F.q;history.replaceState(null,"",location.pathname+location.search)}}   // (1.72.0) a search result

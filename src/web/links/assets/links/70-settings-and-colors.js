@@ -5,9 +5,10 @@ HUB.settingsWindow('setDlg', { title: 'Links Settings', form: { method: 'dialog'
   { name: 'Privacy', rows: [{ std: 'hide', id: 'sPrivate' }, { title: 'Icons from Google', desc: 'Asks Google for missing icons. Google sees which sites you use.', id: 'sWebIcons', sw: 1 }] },
   { name: 'Look', rows: [
     { title: 'Show Visit Counts', desc: 'Shows how often each link was opened. Only you see it.', id: 'sVisits', sw: 1 },
-    { title: 'Page Style', desc: 'Classic is the old look. Refined adds heading bars and count pills. Panels puts each category in its own card.', id: 'sStyle', opts: [['classic', 'Classic'], ['refined', 'Refined'], ['panels', 'Panels']] },
+    { title: 'Page Style', desc: 'Refined puts each category in a box. Classic keeps plain lists. Panels adds a color line and a soft light that follows the pointer.', id: 'sStyle', opts: [['classic', 'Classic'], ['refined', 'Refined'], ['panels', 'Panels']] },
     { title: 'Show Site Address On Hover', desc: 'Shows the address beside a link when you point at it.', id: 'sHost', sw: 1 },
     { title: 'Show Most Used', desc: 'Shows the links you open most above the page, once two different links have been opened. It works even when the numbers are hidden.', id: 'sMost', sw: 1 },
+    { title: 'How Many to Show', desc: 'The number of links in Most Used, 5 to 10.', id: 'sMostN', opts: [5, 6, 7, 8, 9, 10].map(n => [String(n), String(n)]) },
     { title: 'Text Sizes', desc: 'Make the tabs, headings and links bigger or smaller.', ctl: '<button type="button" id="sTextBtn">Change</button>' },
     { std: 'editbar', id: 'sEditBar' }] }],
   after: '<div class="split" data-hub="hide"><button class="btn" type="button" id="versionsBtn">Restore Earlier Version</button></div>'
@@ -17,7 +18,7 @@ let draft = null, draftSaved = false;
 const openDraft = () => { draft = JSON.parse(JSON.stringify(S.data.settings || {})); draftSaved = false; };
 // (1.64.9) Saving Settings, Colors or Text Sizes redraws every link only when a setting changes what is drawn (icons from Google, visit counts,
 // Hide From Visitors). Colors, text sizes and the title are CSS variables and the browser tab's name: with 1,500 links the full redraw took about a second.
-const drawnBy = s => [!!(s && s.webIcons), (s && s.showMost) === false, !(s && s.visitCounts === false), !!(s && s.private)].join();
+const drawnBy = s => [!!(s && s.webIcons), (s && s.showMost) === false, mostCount(s), !(s && s.visitCounts === false), !!(s && s.private)].join();
 function commitDraft(dlg, msg) { const redraw = drawnBy(S.data.settings) !== drawnBy(draft); const keepV = S.data.settings && S.data.settings.vault; S.data.settings = draft; if (keepV) S.data.settings.vault = keepV; else delete S.data.settings.vault; draftSaved = true; dlg.close(); applyLook(); persist(msg, redraw); }
 ['#setDlg', '#colorDlg', '#textDlg'].forEach(id => $(id).addEventListener('close', () => { if (!draftSaved) applyLook(); }));
 
@@ -26,9 +27,9 @@ for (const m of ['dark', 'light']) {
   for (const [k, label] of COLOR_KEYS.filter(c => c[0] !== 'bg' && c[0] !== 'accent')) $('#' + m + (k[0] === 'c' ? 'Colors4' : 'Colors')).append(h('div', { class: 'ix-srow ix-nt' },
     h('span', { class: 'lbl' }, k === 'ribbon' ? 'Ribbon' : label),
     h('span', { class: 'cprev', 'data-p': `${m}.${k}` }, k === 'ribbon' ? '▮ Tab' : 'Category'),
+    h('button', { type: 'button', class: 'crst', 'data-rst': `${m}.${k}`, title: 'Back to the default (follows the accent)', 'aria-label': `Reset ${label}` }, '↺'),
     h('label', { class: 'swatch' }, h('input', { type: 'color', 'data-k': `${m}.${k}` }),
-      h('input', { type: 'text', 'data-k': `${m}.${k}`, maxlength: 7, 'aria-label': `${m} ${label} hex` })),
-    h('button', { type: 'button', class: 'crst', 'data-rst': `${m}.${k}`, title: 'Back to the default (follows the accent)', 'aria-label': `Reset ${label}` }, '↺')));
+      h('input', { type: 'text', 'data-k': `${m}.${k}`, maxlength: 7, 'aria-label': `${m} ${label} hex` }))));
 }
 const colorInputs = () => /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('#colorDlg input[data-k]')]);
 function fillColorInputs() {
@@ -95,7 +96,8 @@ function readSettingsForm() {
   draft.private = $('#sPrivate').checked;
   draft.webIcons = $('#sWebIcons').checked;
   draft.visitCounts = $('#sVisits').checked;
-  draft.style = $('#sStyle').value; draft.showHost = $('#sHost').checked; draft.showMost = $('#sMost').checked;
+  draft.style = $('#sStyle').value; draft.showHost = $('#sHost').checked; draft.showMost = $('#sMost').checked; draft.mostN = Number($('#sMostN').value) || 6;
+  $('#sMostN').closest('.ix-rc').hidden = !draft.showMost;   // (1.89.4) the number only matters while the strip shows
   applyLook(draft);
 }
 // Text Sizes lives inside Settings: close it, then open the sizes
@@ -106,12 +108,12 @@ $('#settingsBtn').onclick = () => {
   $('#sPrivate').checked = !!draft.private;
   $('#sWebIcons').checked = !!draft.webIcons;
   $('#sVisits').checked = draft.visitCounts !== false;
-  $('#sStyle').value = ['classic', 'panels'].includes(draft.style) ? draft.style : 'refined'; $('#sHost').checked = draft.showHost !== false; $('#sMost').checked = draft.showMost !== false;
+  $('#sStyle').value = ['classic', 'panels'].includes(draft.style) ? draft.style : 'refined'; $('#sHost').checked = draft.showHost !== false; $('#sMost').checked = draft.showMost !== false; $('#sMostN').value = String(mostCount(draft));
   readSettingsForm(); $('#setErr').textContent = '';
   $('#setDlg').showModal();
 };
 $('#sTitle').addEventListener('input', readSettingsForm);
-['#sStyle', '#sHost'].forEach(id => $(id).addEventListener('change', readSettingsForm));   // (1.81.0) the page shows the choice at once
+['#sStyle', '#sHost', '#sMost'].forEach(id => $(id).addEventListener('change', readSettingsForm));   // (1.81.0) the page shows the choice at once
 $('#setSave').onclick = e => {
   e.preventDefault(); readSettingsForm();
   if (!draft.title) delete draft.title;
@@ -121,6 +123,7 @@ $('#setSave').onclick = e => {
   if (draft.style === 'refined') delete draft.style;   // the usual look is not stored
   if (draft.showHost !== false) delete draft.showHost;
   if (draft.showMost !== false) delete draft.showMost;
+  if (draft.mostN === 6) delete draft.mostN;   // six is the usual number
   commitDraft($('#setDlg'), 'Settings saved');
 };
 

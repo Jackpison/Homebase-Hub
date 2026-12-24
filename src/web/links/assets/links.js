@@ -107,12 +107,10 @@ const RIBBON = '<path d="M3 0h14a2 2 0 0 1 2 2v19.2a.6.6 0 0 1-.95.49L10 16.5l-8
 const ribbon = outline => h('span', { 'aria-hidden': 'true', html:
   `<svg viewBox="0 0 20 22" ${outline ? 'fill="none" stroke="currentColor" stroke-width="2"' : 'fill="currentColor"'}>${RIBBON}</svg>` }).firstChild;
 const ICONS = {
-  up: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 10l4-4 4 4"/></svg>',
-  down: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg>',
-  left: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 4L6 8l4 4"/></svg>',
-  right: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 4l4 4-4 4"/></svg>',
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8M15 5l4 4M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg>',
-  del: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+  del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>',
   lock: '<svg class="lock" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4-4.9-1.9-8.1-5.6-8.1-10.4V5.4c3.1 0 5.8-1 8.1-3z" fill="#4a9bff"/><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4z" fill="#1c6fe8" opacity=".35"/><path d="M8.3 12.2l2.6 2.7 4.9-5.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',   // a private tab: a blue shield with a check (1.79.3)
   safe: '<svg class="lock" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4-4.9-1.9-8.1-5.6-8.1-10.4V5.4c3.1 0 5.8-1 8.1-3z" fill="#2fc983"/><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4z" fill="#13935a" opacity=".35"/><path d="M8.3 12.2l2.6 2.7 4.9-5.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',   // an encrypted tab: the same shield, green (1.79.3)
   lgrip: '<svg viewBox="0 0 9 14" fill="currentColor"><circle cx="2" cy="2" r="1.3"/><circle cx="7" cy="2" r="1.3"/><circle cx="2" cy="7" r="1.3"/><circle cx="7" cy="7" r="1.3"/><circle cx="2" cy="12" r="1.3"/><circle cx="7" cy="12" r="1.3"/></svg>',
@@ -120,7 +118,14 @@ const ICONS = {
   sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>',
   moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>',
 };
-const ib = (icon, label, fn, cls, disabled) => h('button', { class: 'ib ' + (cls || ''), type: 'button', title: cls === 'del' ? label + ' (hold)' : label, 'aria-label': label, html: ICONS[icon], onclick: fn, disabled, 'data-hold': cls === 'del' ? '' : null });   // (1.65.0) a delete button is held, not clicked
+const ib = (icon, label, fn, cls = '') => { const hold = /\bdel\b/.test(cls); return h('button', { class: 'ib ' + cls, type: 'button', title: hold ? label + ' (hold)' : label, 'aria-label': label, html: ICONS[icon], onclick: fn, 'data-hold': hold ? '' : null }); };   // (1.65.0) a delete button is held, not clicked
+/* (1.89.3) the … button of a category, a link and a divider: one menu instead of a row of small buttons. items() is asked when it opens. */
+const MENU_ICON = {
+  move: 'M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4', left: 'M19 12H5M11 6l-6 6 6 6', right: 'M5 12h14M13 6l6 6-6 6', line: 'M4 12h16',
+  bin: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', mup: 'M12 19V5M6 11l6-6 6 6', mdown: 'M12 5v14M6 13l6 6 6-6',
+};
+const openMenu = (at, items) => { if (window.HUB && HUB.menu) HUB.menu(at, items.filter(Boolean).map(it => ({ ...it, icon: MENU_ICON[it.icon] || it.icon }))); };
+const moreBtn = (label, items, cls = '') => { const b = h('button', { class: 'ib more ' + cls, type: 'button', title: label, 'aria-label': label, 'aria-haspopup': 'menu', 'aria-expanded': 'false', html: ICONS.more, onclick: () => openMenu(b, items(b)) }); return b; };
 const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return false; [arr[i], arr[j]] = [arr[j], arr[i]]; return true; };
 const curTab = () => S.data.tabs.find(t => t.id === S.tab) || S.data.tabs[0] || { id: '', title: '', categories: [] };
 const allCats = () => S.data.tabs.flatMap(t => t.categories);
@@ -551,7 +556,7 @@ function linkIcon(l, noWeb) {
   return box;
 }
 // If this server can't reach the site (some hosts block outgoing requests), save the favicon web service's address instead,
-// so the icon still shows and is kept. Settings > Health > Server Check explains what the host allows.
+// so the icon still shows and is kept. Settings > Health explains what the host allows.
 const fetchIcon = url => api('icon', { url: safeUrl(url) }).then(j => j.icon).catch(e => {
   if (e.status === 401 || e.status === 400) throw e;                                  // not logged in / not a fetchable address
   if (e.status === 404 && !(e.data && e.data.fallback)) throw e;                      // the server could reach the site and really found no icon
@@ -601,7 +606,7 @@ function iconSummary(n) {
   if (n.service) parts.push(`${n.service} using the favicon service`);
   if (n.none) parts.push(`${n.none} with no icon found`);
   let t = parts.join(', ') + '.';
-  if (n.service && !n.saved) t += ' Your host could not reach those sites, so the favicon service address was saved instead. See Settings > Health > Server Check.';
+  if (n.service && !n.saved) t += ' Your host could not reach those sites, so the favicon service address was saved instead. Settings > Health > Check Again shows why.';
   else if (n.none && n.reason) t += ' ' + n.reason;
   return t;
 }
@@ -643,7 +648,7 @@ function openImport() {
   if (!S.auth) return toast('Log in to import bookmarks.', true);
   importer ||= new Promise((ok, no) => {
     const s = document.createElement('script');
-    s.src = 'assets/links-import.js?v=1.88.0';
+    s.src = 'assets/links-import.js?v=1.89.14';
     s.onload = () => window.LinksImport ? ok(window.LinksImport) : no(new Error('The importer did not start.'));
     s.onerror = () => no(new Error('Could not load the importer. Check your connection and try again.'));
     document.head.append(s);
@@ -675,7 +680,7 @@ function renderTabs() {
         h('span', { class: 'tslot', 'aria-label': t.private ? (t.encrypted ? 'encrypted' : 'private') : null, title: t.private ? (t.encrypted ? 'Encrypted: locked with your passphrase' : 'Private: visible only when logged in') : null, html: t.private ? (t.encrypted ? ICONS.safe : ICONS.lock) : '' })),
       h('button', { class: 'pen', type: 'button', title: 'Edit Tab', 'aria-label': 'Edit tab ' + t.title, html: ICONS.edit, onclick: () => { if (!tabDrag.justDragged()) editTab(t); } })));
   });
-  if (S.editing) wrap.append(h('button', { class: 'tab add', type: 'button', onclick: addTab, title: tabs.length >= MAX_TABS ? `You can have up to ${MAX_TABS} tabs` : 'New tab' }, ribbon(true), 'New tab'));   // (1.79.3) still there at the limit: it says why instead of vanishing
+  if (S.editing) wrap.append(h('button', { class: 'tab add', type: 'button', onclick: addTab, title: tabs.length >= MAX_TABS ? `You can have up to ${MAX_TABS} tabs` : 'New Tab' }, ribbon(true), 'New Tab'));   // (1.79.3) still there at the limit: it says why instead of vanishing
   const act = wrap.querySelector('.tab.active');
   if (act && wrap.scrollWidth > wrap.clientWidth) act.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
@@ -723,7 +728,7 @@ function editTab(t) {
 }
 async function addCategory(col) {
   const t = curTab();
-  const n = await askName(`Add category to ${t.title}`, '', 'Add category'); if (!n) return;
+  const n = await askName(`Add Category to ${t.title}`, '', 'Add Category'); if (!n) return;
   t.categories.push({ id: uid(), title: n, links: [], col: col == null ? shortestCol(t) : col });
   persist('Category added: ' + n);
 }
@@ -758,14 +763,39 @@ function drawnCategory(t, cat, multi) {
   if (hit && hit.sig === sig) return hit.sec;
   const sec = renderCategory(t, cat, '', multi); drawnCats.set(cat, { sig, sec }); return sec;
 }
+/* (1.89.3) what the menus and buttons of edit mode do. Moving keeps the Move menu open on the same category or link, so it can go several steps. */
+const removeLink = (cat, i) => { const l = cat.links[i]; cat.links.splice(i, 1); persist(''); undoable('Link deleted: ' + (l.title || l.url), () => { cat.links.splice(Math.min(i, cat.links.length), 0, l); persist('Link restored'); }); };
+const removeDivider = (cat, i) => { cat.links.splice(i, 1); persist('Divider removed'); };
+const rowMore = (cat, i) => /** @type {HTMLElement | null} */ (document.querySelector(`#grid section.cat[data-id="${CSS.escape(cat.id)}"] li[data-i="${i}"] .more`));
+const focusOn = (items, last) => items.map(it => (it && it.label === last ? { ...it, focus: true } : it));   // the menu opens again with the same choice under your finger or key
+function rowMoves(cat, i) {
+  const go = d => { if (!move(cat.links, i, d)) return; persist('Moved'); const b = rowMore(cat, i + d); if (b && b.offsetParent) { b.focus(); openMenu(b, focusOn(rowMoves(cat, i + d), d < 0 ? 'Move Up' : 'Move Down')); } };
+  return [i > 0 && { label: 'Move Up', icon: 'mup', run: () => go(-1) }, i < cat.links.length - 1 && { label: 'Move Down', icon: 'mdown', run: () => go(1) }];
+}
+function catMenu(t, cat, at) {
+  return [
+    { label: 'Rename', icon: 'edit', run: async () => { const n = await askName('Rename Category', cat.title, 'Save'); if (n) { cat.title = n; persist('Category renamed'); } } },
+    catMoves(t, cat).length > 0 && { label: 'Move…', icon: 'move', run: () => openMenu(at, catMoves(t, cat, () => openMenu(at, catMenu(t, cat, at)))) },
+    { label: 'Add Divider', icon: 'line', run: () => { cat.links.push({ divider: true }); persist('Divider added'); } },
+    { sep: true },
+    { label: 'Hold to Delete', icon: 'bin', danger: true, hold: true, run: () => { const ci = t.categories.indexOf(cat); t.categories.splice(ci, 1); persist(''); undoable('Category deleted: ' + cat.title, () => { t.categories.splice(Math.min(ci, t.categories.length), 0, cat); persist('Category restored'); }); } }];
+}
+function catMoves(t, cat, back) {
+  const same = t.categories.filter(c => c.col === cat.col), pos = same.indexOf(cat);
+  const go = (label, fn) => () => { fn(); persist('Moved'); const b = /** @type {HTMLElement | null} */ (document.querySelector(`#grid section.cat[data-id="${CSS.escape(cat.id)}"] .cat-head .more`)); if (b) { b.scrollIntoView({ block: 'nearest', behavior: 'instant' }); b.focus(); openMenu(b, focusOn(catMoves(t, cat, () => openMenu(b, catMenu(t, cat, b))), label)); } };
+  const out = [
+    pos > 0 && { label: 'Move Up', icon: 'mup', run: go('Move Up', () => moveWithinCol(t, cat, -1)) },
+    pos < same.length - 1 && { label: 'Move Down', icon: 'mdown', run: go('Move Down', () => moveWithinCol(t, cat, 1)) },
+    cat.col > 0 && { label: 'Column on the Left', icon: 'left', run: go('Column on the Left', () => placeInCol(t, cat, cat.col - 1)) },
+    cat.col < COLS - 1 && { label: 'Column on the Right', icon: 'right', run: go('Column on the Right', () => placeInCol(t, cat, cat.col + 1)) }].filter(Boolean);
+  return back ? [{ label: 'Back', icon: 'back', run: back }, { sep: true }, ...out] : out;
+}
 function renderCategory(t, cat, q, multi) {
-  const ci = t.categories.indexOf(cat);
   let items = cat.links.map((l, i) => ({ l, i }));
   if (q) items = items.filter(({ l }) => !l.divider && ((l.title || '').toLowerCase().includes(q) || (l.url || '').toLowerCase().includes(q)
     || (l.extra || []).some(x => (x.title || '').toLowerCase().includes(q))));
   if (q && !items.length) return null;
   const count = linkCount(cat);
-  const same = t.categories.filter(c => c.col === cat.col), pos = same.indexOf(cat);
 
   const E = S.editing;   // (1.64.11) the edit controls (hidden unless editing) are only built while editing: most of the work of drawing a tab
   const head = h('div', { class: 'cat-head' },
@@ -773,14 +803,8 @@ function renderCategory(t, cat, q, multi) {
     h('h2', {}, q && multi ? h('span', { class: 'from' }, t.title + ' / ') : null, cat.title),
     h('span', { class: 'count' }, String(count)),
     !E ? null : h('div', { class: 'ctrl' },
-      ib('left', 'Move to column on the left', () => { placeInCol(t, cat, cat.col - 1); persist('Moved'); }, '', cat.col === 0),
-      ib('right', 'Move to column on the right', () => { placeInCol(t, cat, cat.col + 1); persist('Moved'); }, '', cat.col === COLS - 1),
-      ib('up', 'Move up', () => moveWithinCol(t, cat, -1) && persist('Moved'), '', pos === 0),
-      ib('down', 'Move Down', () => moveWithinCol(t, cat, 1) && persist('Moved'), '', pos === same.length - 1),
-      ib('edit', 'Rename category', async () => { const n = await askName('Rename category', cat.title, 'Save category'); if (n) { cat.title = n; persist('Category renamed'); } }),
-      ib('del', 'Delete category', () => {
-        { /* (1.65.0) held to confirm */ t.categories.splice(ci, 1); persist(''); undoable('Category deleted: ' + cat.title, () => { t.categories.splice(Math.min(ci, t.categories.length), 0, cat); persist('Category restored'); }); }
-      }, 'del')));
+      ib('plus', 'Add Link to ' + cat.title, () => openLink(cat, -1), 'addl'),
+      moreBtn('More for ' + cat.title, at => catMenu(t, cat, at))));
 
   const ul = h('ul', { class: 'links', 'data-cat': cat.id });
   const dragHandle = () => E ? h('span', { class: 'lgrip', html: ICONS.lgrip, 'aria-hidden': 'true' }) : null;
@@ -790,9 +814,8 @@ function renderCategory(t, cat, q, multi) {
     if (l.divider) {
       ul.append(li = h('li', { class: 'divider-row', 'data-i': i }, dragHandle(), h('div', { class: 'divider', role: 'separator' }),
         !E ? null : h('div', { class: 'ctrl' },
-          ib('up', 'Move divider up', () => move(cat.links, i, -1) && persist('Moved')),
-          ib('down', 'Move divider down', () => move(cat.links, i, 1) && persist('Moved')),
-          ib('del', 'Remove divider', () => { cat.links.splice(i, 1); persist('Divider removed'); }, 'del'))));
+          ib('del', 'Remove Divider', () => removeDivider(cat, i), 'del pc'),
+          moreBtn('More for This Divider', () => [...rowMoves(cat, i), { sep: true }, { label: 'Hold to Remove', icon: 'bin', danger: true, hold: true, run: () => removeDivider(cat, i) }], 'tch'))));
       if (E) li.addEventListener('pointerdown', e => startLinkDrag(e, t, cat, l, li));
       continue;
     }
@@ -802,18 +825,15 @@ function renderCategory(t, cat, q, multi) {
       (l.extra || []).map(x => h('a', { class: 'extra', href: safeUrl(x.url), target: '_blank', rel: 'noopener noreferrer', title: x.url, 'data-u': t.encrypted ? null : x.url }, x.title)),
       t.encrypted ? null : visitBadge(l.url),   // at the end of the row, so the numbers line up (1.53.8)
       !E ? null : h('div', { class: 'ctrl' },
-        ib('up', 'Move up', () => move(cat.links, i, -1) && persist('Moved')),
-        ib('down', 'Move Down', () => move(cat.links, i, 1) && persist('Moved')),
-        ib('edit', 'Edit link', () => openLink(cat, i)),
-        ib('del', 'Delete link', () => { { /* (1.65.0) held to confirm */ cat.links.splice(i, 1); persist(''); undoable('Link deleted: ' + (l.title || l.url), () => { cat.links.splice(Math.min(i, cat.links.length), 0, l); persist('Link restored'); }); } }, 'del'))));
+        ib('edit', 'Edit Link', () => openLink(cat, i), 'pc'),
+        ib('del', 'Delete Link', () => removeLink(cat, i), 'del pc'),
+        moreBtn('More for ' + (l.title || l.url), () => [{ label: 'Edit', icon: 'edit', run: () => openLink(cat, i) }, ...rowMoves(cat, i), { sep: true },
+          { label: 'Hold to Delete', icon: 'bin', danger: true, hold: true, run: () => removeLink(cat, i) }], 'tch'))));
     if (E) li.addEventListener('pointerdown', e => startLinkDrag(e, t, cat, l, li));
   }
-  if (!cat.links.length) ul.append(h('li', { class: 'empty-cat' }, S.editing ? 'No links yet. Add one below.' : 'No links yet.'));
+  if (!cat.links.length) ul.append(h('li', { class: 'empty-cat' }, S.editing ? 'No links yet. Press + to add one.' : 'No links yet.'));
 
-  const sec = h('section', { class: 'cat', 'data-id': cat.id, style: `--cat:var(--c${cat.col})` }, head, ul,
-    q || !E ? null : h('div', { class: 'cat-add' },
-      h('button', { class: 'btn', type: 'button', onclick: () => openLink(cat, -1) }, 'Add link'),
-      h('button', { class: 'btn', type: 'button', onclick: () => { cat.links.push({ divider: true }); persist('Divider added'); } }, 'Add divider')));
+  const sec = h('section', { class: 'cat', 'data-id': cat.id, style: `--cat:var(--c${cat.col})` }, head, ul);
   head.addEventListener('pointerdown', e => startDrag(e, t, cat, sec));
   return sec;
 }
@@ -856,7 +876,9 @@ function rememberOpen(/** @type {any} */ a) {
 document.addEventListener('click', e => { const tg = /** @type {Element} */ (e.target), a = tg.closest && tg.closest('.links a[data-u], .most a[data-u]'); if (a) { countVisit(a); rememberOpen(a); } });
 document.addEventListener('auxclick', e => { if (e.button !== 1) return; const tg = /** @type {Element} */ (e.target), a = tg.closest && tg.closest('.links a[data-u], .most a[data-u]'); if (a) countVisit(a); });   // the middle button opens a new tab
 
-// (1.81.0) Most Used: up to six links you opened most (never from an encrypted tab), above the page. Counted on the server even when Show Visit Counts hides the numbers; Links Settings > Show Most Used turns it off.
+/* (1.89.4) how many links Most Used shows: 5 to 10 (Links Settings > How Many to Show), 6 unless chosen */
+const mostCount = s => Math.min(10, Math.max(5, Math.round(Number(s && s.mostN)) || 6));
+// (1.81.0) Most Used: the links you opened most (never from an encrypted tab), above the page. Counted on the server even when Show Visit Counts hides the numbers; Links Settings > Show Most Used turns it off.
 function mostUsed() {
   if (!S.auth || S.q || S.editing || (S.data.settings || {}).showMost === false) return null;   // (1.82.3) it does not depend on Show Visit Counts: with the numbers hidden the strip still shows, without them
   const vis = S.visits || {}, seen = new Set(), all = [];
@@ -864,12 +886,12 @@ function mostUsed() {
     if (l.divider || !l.url || seen.has(l.url) || !(vis[l.url] | 0)) continue;
     seen.add(l.url); all.push(l);
   }
-  const top = all.sort((a, b) => (vis[b.url] | 0) - (vis[a.url] | 0)).slice(0, 6);
+  const top = all.sort((a, b) => (vis[b.url] | 0) - (vis[a.url] | 0)).slice(0, mostCount(S.data.settings));
   if (top.length < 2) return null;
   return h('div', { class: 'most' }, h('span', { class: 'ml' }, 'Most Used'), top.map(l => h('a', { href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: l.url, 'data-u': l.url },
     linkIcon(l, false), h('span', { class: 't' }, l.title), visitBadge(l.url))));
 }
-/* (1.86.20) A redraw replaces the buttons, so the one you were on (Add link, after its window closed) was gone and the focus fell to the page.
+/* (1.86.20) A redraw replaces the buttons, so the one you were on (Add Link, after its window closed) was gone and the focus fell to the page.
    It is found again in the new drawing: the same category, the same kind of control, the same name. */
 function focusKey() {
   const a = /** @type {HTMLElement|null} */ (document.activeElement), g = $('#grid');
@@ -882,7 +904,7 @@ function focusBack(k) {
   const root = k.cat ? document.querySelector(`#grid section.cat[data-id="${CSS.escape(k.cat)}"]`) : $('#grid');
   if (!root) return;
   const same = [...root.querySelectorAll(k.tag)].find(e => (e.getAttribute('aria-label') || e.textContent || '').trim() === k.name);
-  const el = /** @type {HTMLElement|null} */ (same || root.querySelector('.cat-add .btn'));
+  const el = /** @type {HTMLElement|null} */ (same || root.querySelector('.addl'));
   if (el) el.focus({ preventScroll: true });
 }
 // (1.86.20) Every Links window puts you back where you opened it from when it closes (by Enter, Save or Escape), even after a redraw
@@ -941,8 +963,8 @@ function draw() {
     }
   }
   if (later.length) fillLater(later, job, multi);
-  if (n === COLS) cols.forEach((col, i) => col.append(h('button', { class: 'col-add', type: 'button', 'aria-label': 'Add category to column ' + (i + 1), onclick: () => addCategory(i) }, 'Add category')));   // (1.86.20) which column, for a screen reader
-  else cols[0].append(h('button', { class: 'col-add', type: 'button', onclick: () => addCategory(null) }, 'Add category'));
+  if (n === COLS) cols.forEach((col, i) => col.append(h('button', { class: 'col-add', type: 'button', 'aria-label': 'Add Category to column ' + (i + 1), onclick: () => addCategory(i) }, 'Add Category')));   // (1.86.20) which column, for a screen reader
+  else cols[0].append(h('button', { class: 'col-add', type: 'button', onclick: () => addCategory(null) }, 'Add Category'));
   board.append(...cols);
 
   if (q && !shown) grid.append(h('div', { class: 'nores' }, `Nothing matches "${S.q}". Press Esc to clear the search.`));
@@ -1184,7 +1206,7 @@ const linkSet = u => { if (window.HUB && HUB.linkSet) HUB.linkSet($('#lUrl'), u)
 function openLink(cat, i) {
   const l = i >= 0 ? cat.links[i] : {};
   linkCtx = { cat, i, oldHost: host(l.url || ''), oldIcon: l.icon || '' };
-  $('#linkDlgTitle').textContent = i >= 0 ? 'Edit link' : `Add link to ${cat.title}`;
+  $('#linkDlgTitle').textContent = i >= 0 ? 'Edit Link' : `Add Link to ${cat.title}`;
   $('#lTitle').value = l.title || '';
   linkSet(l.url || '');
   $('#lIcon').value = l.icon || ''; showIconPreview();
@@ -1275,9 +1297,10 @@ HUB.settingsWindow('setDlg', { title: 'Links Settings', form: { method: 'dialog'
   { name: 'Privacy', rows: [{ std: 'hide', id: 'sPrivate' }, { title: 'Icons from Google', desc: 'Asks Google for missing icons. Google sees which sites you use.', id: 'sWebIcons', sw: 1 }] },
   { name: 'Look', rows: [
     { title: 'Show Visit Counts', desc: 'Shows how often each link was opened. Only you see it.', id: 'sVisits', sw: 1 },
-    { title: 'Page Style', desc: 'Classic is the old look. Refined adds heading bars and count pills. Panels puts each category in its own card.', id: 'sStyle', opts: [['classic', 'Classic'], ['refined', 'Refined'], ['panels', 'Panels']] },
+    { title: 'Page Style', desc: 'Refined puts each category in a box. Classic keeps plain lists. Panels adds a color line and a soft light that follows the pointer.', id: 'sStyle', opts: [['classic', 'Classic'], ['refined', 'Refined'], ['panels', 'Panels']] },
     { title: 'Show Site Address On Hover', desc: 'Shows the address beside a link when you point at it.', id: 'sHost', sw: 1 },
     { title: 'Show Most Used', desc: 'Shows the links you open most above the page, once two different links have been opened. It works even when the numbers are hidden.', id: 'sMost', sw: 1 },
+    { title: 'How Many to Show', desc: 'The number of links in Most Used, 5 to 10.', id: 'sMostN', opts: [5, 6, 7, 8, 9, 10].map(n => [String(n), String(n)]) },
     { title: 'Text Sizes', desc: 'Make the tabs, headings and links bigger or smaller.', ctl: '<button type="button" id="sTextBtn">Change</button>' },
     { std: 'editbar', id: 'sEditBar' }] }],
   after: '<div class="split" data-hub="hide"><button class="btn" type="button" id="versionsBtn">Restore Earlier Version</button></div>'
@@ -1287,7 +1310,7 @@ let draft = null, draftSaved = false;
 const openDraft = () => { draft = JSON.parse(JSON.stringify(S.data.settings || {})); draftSaved = false; };
 // (1.64.9) Saving Settings, Colors or Text Sizes redraws every link only when a setting changes what is drawn (icons from Google, visit counts,
 // Hide From Visitors). Colors, text sizes and the title are CSS variables and the browser tab's name: with 1,500 links the full redraw took about a second.
-const drawnBy = s => [!!(s && s.webIcons), (s && s.showMost) === false, !(s && s.visitCounts === false), !!(s && s.private)].join();
+const drawnBy = s => [!!(s && s.webIcons), (s && s.showMost) === false, mostCount(s), !(s && s.visitCounts === false), !!(s && s.private)].join();
 function commitDraft(dlg, msg) { const redraw = drawnBy(S.data.settings) !== drawnBy(draft); const keepV = S.data.settings && S.data.settings.vault; S.data.settings = draft; if (keepV) S.data.settings.vault = keepV; else delete S.data.settings.vault; draftSaved = true; dlg.close(); applyLook(); persist(msg, redraw); }
 ['#setDlg', '#colorDlg', '#textDlg'].forEach(id => $(id).addEventListener('close', () => { if (!draftSaved) applyLook(); }));
 
@@ -1296,9 +1319,9 @@ for (const m of ['dark', 'light']) {
   for (const [k, label] of COLOR_KEYS.filter(c => c[0] !== 'bg' && c[0] !== 'accent')) $('#' + m + (k[0] === 'c' ? 'Colors4' : 'Colors')).append(h('div', { class: 'ix-srow ix-nt' },
     h('span', { class: 'lbl' }, k === 'ribbon' ? 'Ribbon' : label),
     h('span', { class: 'cprev', 'data-p': `${m}.${k}` }, k === 'ribbon' ? '▮ Tab' : 'Category'),
+    h('button', { type: 'button', class: 'crst', 'data-rst': `${m}.${k}`, title: 'Back to the default (follows the accent)', 'aria-label': `Reset ${label}` }, '↺'),
     h('label', { class: 'swatch' }, h('input', { type: 'color', 'data-k': `${m}.${k}` }),
-      h('input', { type: 'text', 'data-k': `${m}.${k}`, maxlength: 7, 'aria-label': `${m} ${label} hex` })),
-    h('button', { type: 'button', class: 'crst', 'data-rst': `${m}.${k}`, title: 'Back to the default (follows the accent)', 'aria-label': `Reset ${label}` }, '↺')));
+      h('input', { type: 'text', 'data-k': `${m}.${k}`, maxlength: 7, 'aria-label': `${m} ${label} hex` }))));
 }
 const colorInputs = () => /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('#colorDlg input[data-k]')]);
 function fillColorInputs() {
@@ -1365,7 +1388,8 @@ function readSettingsForm() {
   draft.private = $('#sPrivate').checked;
   draft.webIcons = $('#sWebIcons').checked;
   draft.visitCounts = $('#sVisits').checked;
-  draft.style = $('#sStyle').value; draft.showHost = $('#sHost').checked; draft.showMost = $('#sMost').checked;
+  draft.style = $('#sStyle').value; draft.showHost = $('#sHost').checked; draft.showMost = $('#sMost').checked; draft.mostN = Number($('#sMostN').value) || 6;
+  $('#sMostN').closest('.ix-rc').hidden = !draft.showMost;   // (1.89.4) the number only matters while the strip shows
   applyLook(draft);
 }
 // Text Sizes lives inside Settings: close it, then open the sizes
@@ -1376,12 +1400,12 @@ $('#settingsBtn').onclick = () => {
   $('#sPrivate').checked = !!draft.private;
   $('#sWebIcons').checked = !!draft.webIcons;
   $('#sVisits').checked = draft.visitCounts !== false;
-  $('#sStyle').value = ['classic', 'panels'].includes(draft.style) ? draft.style : 'refined'; $('#sHost').checked = draft.showHost !== false; $('#sMost').checked = draft.showMost !== false;
+  $('#sStyle').value = ['classic', 'panels'].includes(draft.style) ? draft.style : 'refined'; $('#sHost').checked = draft.showHost !== false; $('#sMost').checked = draft.showMost !== false; $('#sMostN').value = String(mostCount(draft));
   readSettingsForm(); $('#setErr').textContent = '';
   $('#setDlg').showModal();
 };
 $('#sTitle').addEventListener('input', readSettingsForm);
-['#sStyle', '#sHost'].forEach(id => $(id).addEventListener('change', readSettingsForm));   // (1.81.0) the page shows the choice at once
+['#sStyle', '#sHost', '#sMost'].forEach(id => $(id).addEventListener('change', readSettingsForm));   // (1.81.0) the page shows the choice at once
 $('#setSave').onclick = e => {
   e.preventDefault(); readSettingsForm();
   if (!draft.title) delete draft.title;
@@ -1391,6 +1415,7 @@ $('#setSave').onclick = e => {
   if (draft.style === 'refined') delete draft.style;   // the usual look is not stored
   if (draft.showHost !== false) delete draft.showHost;
   if (draft.showMost !== false) delete draft.showMost;
+  if (draft.mostN === 6) delete draft.mostN;   // six is the usual number
   commitDraft($('#setDlg'), 'Settings saved');
 };
 
@@ -1465,6 +1490,13 @@ qi.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && drag) { cancelDrag(); return; }
   if (document.querySelector('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  /* (1.89.3) Alt + up or down moves the link (or divider) you are on: the same as dragging it, for the keyboard */
+  const li = S.editing && !S.q && e.altKey && /^Arrow(Up|Down)$/.test(e.key) ? /** @type {HTMLElement | null} */ (document.activeElement.closest('#grid li[data-i]')) : null;
+  if (li) {
+    e.preventDefault(); const d = e.key === 'ArrowUp' ? -1 : 1, i = +li.dataset.i, sec = /** @type {HTMLElement} */ (li.closest('section.cat')), cat = curTab().categories.find(c => c.id === sec.dataset.id);
+    if (cat && move(cat.links, i, d)) { persist('Moved'); const a = /** @type {HTMLElement | null} */ (document.querySelector(`#grid section.cat[data-id="${CSS.escape(cat.id)}"] li[data-i="${i + d}"] :is(a.main,.ib)`)); if (a) a.focus(); }
+    return;
+  }
   if (e.key === '/') { e.preventDefault(); qi.focus(); }
   const n = parseInt(e.key, 10);
   if (n >= 1 && n <= S.data.tabs.length && !e.ctrlKey && !e.metaKey && !e.altKey) location.hash = S.data.tabs[n - 1].id;

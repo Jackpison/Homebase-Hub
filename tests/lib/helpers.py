@@ -7,7 +7,7 @@ update_attack_test.py, import_test.py, app_test.py). Nothing here is part of the
   site.chunks(zip_path, name)          uploads a zip in 1 MB pieces, then update_check
   stop_all()                           ends every PHP server these helpers started
 """
-import glob, hashlib, http.cookiejar, json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.request, zipfile
+import glob, hashlib, http.cookiejar, json, os, re, shutil, subprocess, sys, time, traceback, urllib.error, urllib.request, zipfile
 
 UA = 'ghtest/1.0'
 PW = 'correct horse battery staple'
@@ -138,9 +138,9 @@ class Site(Client):
 
     def setup(self, pw=PW):
         self.get('state')
-        code = open(self.dir + '/site-data/core/SETUP-CODE.php').read()
-        code = re.search(r'([A-Z0-9]{4}(?:-[A-Z0-9]{4})+|[A-Z0-9]{8,})', code.split('?>')[-1] if '?>' in code else code.replace('<?php', '')).group(1)
-        r = self.post('setup', {'code': code, 'password': pw}); assert r.get('ok'), r
+        old = self.dir + '/site-data/core/SETUP-CODE.php'   # a release before 1.89.9 (the update tests start from one) wants the code it wrote here
+        code = re.search(r'\b[A-Z0-9]{4}-[A-Z0-9]{4}\b', open(old).read()).group(0) if os.path.isfile(old) else ''
+        r = self.post('setup', dict({'code': code} if code else {}, password=pw)); assert r.get('ok'), r
         self.csrf = r.get('csrf') or self.get('state').get('csrf', ''); assert self.csrf, r
         return r
 
@@ -225,7 +225,7 @@ def browser_login(pg, base, pw=PW, timeout=15000):
     return said or 'not logged in'
 
 
-def browser_set_passphrase(pg, base, passphrase, pw=PW, timeout=40000):
+def browser_encrypt_on(pg, base, passphrase, pw=PW, timeout=40000):
     """Sets the encryption passphrase through Settings > Security > Encryption, the way a person does. Returns '' when it is set."""
     pg.goto(base + '/web/settings/#security/encryption')
     wait_js(pg, "!!document.querySelector('#ix-en1')", 20000)
@@ -265,7 +265,15 @@ TRACK_REQUESTS = """(() => { if (window.__inflightOn) return; window.__inflightO
   XMLHttpRequest.prototype.send = function () { n++; this.addEventListener('loadend', () => { n--; }); return send.apply(this, arguments); };
   Object.defineProperty(window, '__inflight', { get: () => n }); })()"""
 SETTLED = ("document.readyState === 'complete' && (window.__inflight || 0) === 0 && document.fonts.status === 'loaded' && "
-           "document.getAnimations().every(a => a.playState !== 'running' || !isFinite(a.effect.getTiming().iterations))")
+           "document.getAnimations().every(a => a.playState !== 'running' || !isFinite(a.effect.getTiming().iterations) || a.effect.getTiming().duration > 4000)")
+
+
+def _vain(what, ms):
+    """(1.89.5) Says so when a wait ran out of time. The test may still pass (the wait was for something that no longer exists), but it
+    sat there for nothing: a renamed class cost one test a minute per run. run_parallel.py lists these lines under the results."""
+    if ms < 4000: return
+    here = [f for f in traceback.extract_stack() if os.path.basename(f.filename).endswith('_test.py')]
+    print('NOTE %s waited %g s in vain%s' % (what, ms / 1000, ' (%s line %d)' % (os.path.basename(here[-1].filename), here[-1].lineno) if here else ''), flush=True)
 
 
 WATCH_DOM = """(() => { if (!window.__mutObs) { window.__lastMut = performance.now();
@@ -283,13 +291,14 @@ def after(pg, action, quiet=250, timeout=15000):
 
 def settle(pg, timeout=10000):
     """Waits until the page has settled: loaded, no request of its own in flight (needs TRACK_REQUESTS), fonts loaded, and no
-    fade or slide still running (endless spinners do not count). True twice in a row, 150 ms apart. Returns False on timeout."""
+    fade or slide still running (endless spinners do not count, nor does anything over 4 s: that is a progress bar). True twice in a row, 150 ms apart. Returns False on timeout."""
     end = time.time() + timeout / 1000; last = False
     while time.time() < end:
         try: ok = bool(pg.evaluate(SETTLED))
         except Exception: ok = False
         if ok and last: return True
         last = ok; time.sleep(0.15)
+    _vain('settle', timeout)
     return False
 
 
@@ -322,7 +331,8 @@ def until(fn, timeout=10000, step=100):
     while True:
         try: r = fn()
         except Exception: r = None
-        if r or time.time() > end: return r
+        if r: return r
+        if time.time() > end: _vain('until', timeout); return r
         time.sleep(step / 1000)
 
 
@@ -353,14 +363,20 @@ def toasts_gone(pg, timeout=20000):
 
 
 def hold(pg, selector, ms=1150, hover=None):
-    """(1.65.0) Holds a Hold-to-Delete button down with the mouse for a little over the 0.9 s it needs (hover: something to point at first,
-    for buttons that only show on hover). Falls back to the keyboard (focus, hold Enter) when the button has no box on the screen."""
+    """(1.65.0) Holds a Hold-to-Delete button down with the mouse until it has done its work (it needs 0.9 s; a busy browser is late, so
+    1.89.5 lets go only when the button says it is finished). hover: something to point at first, for buttons that only show on hover. Falls back to the keyboard (focus, hold Enter) when the button has no box on the screen."""
     if hover: pg.hover(hover); pg.wait_for_timeout(150)
     loc = pg.locator(selector).first
+    held = lambda: pg.evaluate("!!document.querySelector('.ix-holding')")
     try: loc.scroll_into_view_if_needed(timeout=3000)
     except Exception: pass
     bb = loc.bounding_box()
     if bb and bb['width'] > 0:
-        pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); pg.mouse.down(); pg.wait_for_timeout(ms); pg.mouse.up()
+        for _ in range(3):   # a row that was still opening moves the button away from under the mouse: measure it again
+            pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); pg.mouse.down()
+            if until(held, 600, 50): break
+            pg.mouse.up(); bb = loc.bounding_box() or bb
+        else: pg.mouse.down()
+        pg.wait_for_timeout(ms); until(lambda: not held(), 3900, 50); pg.mouse.up()
     else:
         loc.focus(); pg.keyboard.down('Enter'); pg.wait_for_timeout(ms); pg.keyboard.up('Enter')

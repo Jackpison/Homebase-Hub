@@ -10,7 +10,7 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/Jackpison/Homebase-Hub/issues</Support>
   <Project>https://github.com/Jackpison/Homebase-Hub</Project>
-  <Overview>Your own start page and personal hub: links, notes, cards, tasks, encrypted files and more than 100 tools that run in your browser. One password, your data stays on your server. After the first start open the web page, click the key icon, and get the setup code from site-data/core/SETUP-CODE.php in the app's folder. Update it in the site itself: Settings, Updates (a newer image never replaces a site that is already there).</Overview>
+  <Overview>Your own start page and personal hub: links, notes, cards, tasks, encrypted files and 47 tools that run in your browser. One password, your data stays on your server. After the first start open the web page and choose your password. Update it in the site itself: Settings, Updates (a newer image never replaces a site that is already there).</Overview>
   <Category>Productivity: Tools: Cloud:</Category>
   <WebUI>http://[IP]:[PORT:80]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/Jackpison/Homebase-Hub/main/deploy/unraid/homebase-hub.xml</TemplateURL>

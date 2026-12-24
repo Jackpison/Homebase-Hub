@@ -44,7 +44,7 @@ function linkIcon(l, noWeb) {
   return box;
 }
 // If this server can't reach the site (some hosts block outgoing requests), save the favicon web service's address instead,
-// so the icon still shows and is kept. Settings > Health > Server Check explains what the host allows.
+// so the icon still shows and is kept. Settings > Health explains what the host allows.
 const fetchIcon = url => api('icon', { url: safeUrl(url) }).then(j => j.icon).catch(e => {
   if (e.status === 401 || e.status === 400) throw e;                                  // not logged in / not a fetchable address
   if (e.status === 404 && !(e.data && e.data.fallback)) throw e;                      // the server could reach the site and really found no icon
@@ -94,7 +94,7 @@ function iconSummary(n) {
   if (n.service) parts.push(`${n.service} using the favicon service`);
   if (n.none) parts.push(`${n.none} with no icon found`);
   let t = parts.join(', ') + '.';
-  if (n.service && !n.saved) t += ' Your host could not reach those sites, so the favicon service address was saved instead. See Settings > Health > Server Check.';
+  if (n.service && !n.saved) t += ' Your host could not reach those sites, so the favicon service address was saved instead. Settings > Health > Check Again shows why.';
   else if (n.none && n.reason) t += ' ' + n.reason;
   return t;
 }
@@ -136,7 +136,7 @@ function openImport() {
   if (!S.auth) return toast('Log in to import bookmarks.', true);
   importer ||= new Promise((ok, no) => {
     const s = document.createElement('script');
-    s.src = 'assets/links-import.js?v=1.88.0';
+    s.src = 'assets/links-import.js?v=1.89.14';
     s.onload = () => window.LinksImport ? ok(window.LinksImport) : no(new Error('The importer did not start.'));
     s.onerror = () => no(new Error('Could not load the importer. Check your connection and try again.'));
     document.head.append(s);

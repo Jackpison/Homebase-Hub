@@ -9,9 +9,9 @@
 <link id="fav" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='2'/%3E%3Cpath d='M2 10h20'/%3E%3C/svg%3E">
 <link id="touch" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='2'/%3E%3Cpath d='M2 10h20'/%3E%3C/svg%3E">
 <title>Cards</title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.88.0">
-<script src="../hub/core/assets/shell.js?v=1.88.0" data-app="cards"></script>
-<link rel="stylesheet" href="assets/cards.css?v=1.88.0">
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.89.14">
+<script src="../hub/core/assets/shell.js?v=1.89.14" data-app="cards"></script>
+<link rel="stylesheet" href="assets/cards.css?v=1.89.14">
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
 <link rel="manifest" href="../hub/core/api.php?action=manifest">
 <meta name="theme-color" content="#1a1a1a">
@@ -59,33 +59,25 @@
     </div>
   </div>
   <div class="lockbar" id="lockbar" hidden><p><b>Your cards are not locked yet.</b> Lock them with your encryption passphrase, so the server only holds scrambled data. Earlier copies that can be read are deleted.</p><button type="button" class="pri" id="lockBtn">Lock Cards</button></div>
+  <div class="lockbar" id="oldnote" hidden><p><b>The Information box is gone from Cards.</b> The text you had there is still saved. Copy it if you want to keep it, for example in Info.</p><button type="button" id="oncopy">Copy Text</button><button type="button" class="ghost" id="ondel" data-hold title="Hold to delete">Delete It</button></div>
   <div class="stats" id="stats" aria-live="polite"></div>
   <div class="filters" id="filters">
     <div class="frow">
-      <input id="fq" type="search" placeholder="Find a card, bank or network…" aria-label="Find a Card">
+      <input id="fq" type="search" placeholder="Find a card, bank or network" aria-label="Find a Card">
+      <div class="hs"><div class="chips" id="fchips" role="group" aria-label="Holder"></div><button type="button" class="fbtn" id="fclear" hidden>Clear</button></div>
       <div class="seg" id="fview" role="group" aria-label="Show Cards">
-        <button type="button" data-v="list" aria-pressed="true">Table</button><button type="button" data-v="holder" aria-pressed="false">By Holder</button>
+        <button type="button" data-v="list" aria-pressed="true" title="Table"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M4 14.5h16"/></svg><span>Table</span></button><button type="button" data-v="holder" aria-pressed="false" title="By Holder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6M18 14.5c2 .8 3.2 2.6 3.5 5.5"/></svg><span>By Holder</span></button><button type="button" data-v="wallet" aria-pressed="false" title="Wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h3"/></svg><span>Wallet</span></button>
       </div>
-      <button type="button" class="fbtn" id="fmore" aria-expanded="false" aria-controls="fx">More Filters</button>
-      <button type="button" class="fbtn" id="fclear" hidden>Clear</button>
+      <button type="button" class="fbtn fun" id="fmore" aria-label="Filters" title="Filters" aria-expanded="false" aria-controls="fx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/></svg><span id="fdot"></span></button>
     </div>
-    <div class="chips" id="fchips" role="group" aria-label="Holder"></div>
     <div class="fx" id="fx" hidden>
-      <select id="fbank" aria-label="Bank"></select>
-      <select id="fnet" aria-label="Network"></select>
-      <select id="fkind" aria-label="Type"><option value="">Credit and Debit</option><option>Credit</option><option>Debit</option></select>
+      <label>Bank<select id="fbank"></select></label>
+      <label>Network<select id="fnet"></select></label>
+      <label>Type<select id="fkind"><option value="">Credit and Debit</option><option>Credit</option><option>Debit</option></select></label>
+      <label>Sort<select id="sortSel"></select></label>
     </div>
   </div>
-  <div class="msort"><label>Sort By<select id="sortSel"></select></label></div>
   <div class="list" id="list"></div>
-  <section class="notes">
-    <div class="nh"><h2>Information</h2><button class="edit" id="infoEdit">Edit</button></div>
-    <div class="info" id="info"></div>
-    <div id="infoForm" hidden>
-      <textarea id="notes" placeholder="Paste links, reminders, offers, login hints…"></textarea>
-      <div class="act"><button type="button" id="infoCancel">Cancel</button><button type="button" class="pri" id="infoSave">Save</button></div>
-    </div>
-  </section>
   <span class="sync" id="sync">Loading…</span>
 </div>
 <input type="file" id="file" accept="application/json,.json" hidden>
@@ -106,7 +98,7 @@
       <label>Annual Charges (₹, 0 = Free)<input id="fee" inputmode="numeric"></label>
       <label>Expiry (MM/YYYY)<input id="expiry" inputmode="numeric" maxlength="7" placeholder="03/2033"></label>
       <label class="w">Card link (optional, leave blank for the default)<input id="url" inputmode="url" placeholder="https://…"></label>
-      <button type="button" class="w" id="attach">Attach a File From Files</button>
+      <button type="button" class="btn" id="attach">Attach a File From Files</button>
       <label class="w">Remark<input id="remark" placeholder="Optional Note"></label>
     </div>
     <datalist id="nets"><option>Visa</option><option>RuPay</option><option>Mastercard</option><option>Amex</option><option>Diners Club</option></datalist>
@@ -119,7 +111,7 @@
     <h2>Holders</h2>
     <p>The people the cards belong to. Rename one here; a holder with no cards can be deleted.</p>
     <div class="hlist" id="hlist"></div>
-    <div class="hadd"><input id="hname" maxlength="60" placeholder="New holder's name" aria-label="New holder's name"><button type="button" id="hadd">Add Holder</button></div>
+    <div class="hadd"><input id="hname" maxlength="60" placeholder="New holder's name" aria-label="New holder's name"><button type="button" class="btn" id="hadd">Add Holder</button></div>
     <p id="hmsg" role="status"></p>
     <div class="act"><button type="button" id="hcancel">Cancel</button><button type="submit" class="pri" id="hok">Save</button></div>
   </form>
@@ -152,6 +144,6 @@
   </form>
 </dialog>
 
-<script src="assets/cards.js?v=1.88.0"></script>
+<script src="assets/cards.js?v=1.89.14"></script>
 </body>
 </html>

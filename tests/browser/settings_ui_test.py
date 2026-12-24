@@ -6,7 +6,7 @@ show it locked on), the shorter Colors tab, the four Backup tabs (Files off by d
     python3 tests/browser/settings_ui_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8981)"""
 import json, os, subprocess, sys, tempfile, urllib.request
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import SEED, page_errors
+from helpers import SEED, page_errors, hold
 from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, CSP_REPORTER
 from playwright.sync_api import sync_playwright
 
@@ -281,39 +281,39 @@ try:
         pg.dispatch_event('#ix-pgc [data-pg=info] + .ix-hex', 'change')
         check('U19 Different Colors per Page: pick a page, set its own background and accent; a dot marks it', n19 == [2, True, True] and pg.evaluate("!!document.querySelector('#ix-pgc [data-v=info] .ix-pgdot')"), n19)
 
-        # ---- Backup: four tabs ----
-        pg.goto(s.base + '/web/settings/#backup'); wait_js(pg, "!!document.querySelector('#ix-exp')", 20000)
-        tabs = pg.evaluate("[...document.querySelectorAll('.ix-tabbar button')].map(b => b.textContent)")
-        check('U20 Backup & Restore has five tabs (Import since 1.72.0)', tabs == ['Back Up', 'Restore', 'Export', 'Import', 'Start Over'], tabs)
-        big = pg.evaluate("(() => { const b = document.getElementById('ix-exp'); return [b.offsetHeight >= 34, document.getElementById('ix-choose').open, [...document.querySelectorAll('[data-grp]')].map(x => x.dataset.grp), document.querySelectorAll('[data-part]:checked').length > 0]; })()")
-        check('U21 (1.79.9) one Download Backup button, and "Choose What to Include" is folded with Pages and Site switches', big[0] and big[1] is False and big[2][:2] == ['pages', 'site'], big)
+        # ---- (1.89.0) Backup & Restore is one page: am I safe, where copies go, go back in time, bring in and take out, start over ----
+        pg.goto(s.base + '/web/settings/#backup'); wait_js(pg, "!!document.querySelector('#ix-exp') && !!document.querySelector('#ix-vl .ix-tln')", 20000)
+        parts = pg.evaluate("[document.querySelectorAll('#ix-pane .ix-subt').length, [...document.querySelectorAll('#ix-pc .ix-sect')].map(e => e.firstChild.textContent.trim()), !!document.querySelector('.ix-bksafe #ix-exp'), !!document.querySelector('.ix-bksafe .ix-bkring'), [...document.querySelectorAll('.ix-bkws .ix-bkw .ix-rc-t b, .ix-bkws .ix-bkw b')].map(e => e.textContent).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3)]")
+        check('U20 (1.89.0) Backup & Restore is one page: the answer at the top with Back Up Now, then Where Copies Go (your device, Telegram, the cloud), Go Back in Time, Bring In and Take Out, and no tabs',
+              parts[0] == 0 and parts[1][:3] == ['Where Copies Go', 'Go Back in Time', 'Bring In and Take Out'] and parts[2:4] == [True, True] and parts[4] == ['Your Device', 'Telegram', 'Cloud'], parts)
+        big = pg.evaluate("(() => { const b = document.getElementById('ix-exp'); return [b.offsetHeight >= 34, document.getElementById('ix-choose').offsetParent !== null, [...document.querySelectorAll('[data-grp]')].map(x => x.dataset.grp), document.querySelectorAll('[data-part]:checked').length > 0]; })()")
+        check('U21 one Back Up Now button, and Choose Pages is folded with Pages and Site switches', big[0] and big[1] is False and big[2][:2] == ['pages', 'site'], big)
         pg.click('#ix-chbtn')
         check('U22 the Pages and Site switches are on, Files (when offered) is off', pg.is_checked('[data-grp=pages]') and pg.is_checked('[data-grp=site]') and not pg.evaluate("!!document.querySelector('[data-grp=files]:checked')"))
         pg.uncheck('[data-grp=site]')
         check('U23 turning Site off clears Settings and Telegram', not pg.evaluate("[...document.querySelectorAll('[data-part=settings],[data-part=telegram]')].some(c => c.checked)") and pg.evaluate("document.querySelector('[data-part=links]').checked"))
         pg.check('[data-grp=site]')
-        hero = pg.evaluate("(() => { const h = document.querySelector('.ix-bkhero'); return [!!h, !!h && !!h.querySelector('#ix-exp'), !!document.querySelector('.ix-bkstat'), !!document.querySelector('#ix-remind .ix-rc .ix-rc-a #ix-every')]; })()")
-        check('U21b Back Up opens with one slim backup row (Download Backup inside) and the reminder, Telegram and Cloud as one list of places, no three-box strip (1.79.9)', hero == [True, True, False, True] and pg.evaluate("!!document.querySelector('.ix-autob #ix-tgbk') && !!document.querySelector('.ix-autob #ix-remind') && document.querySelectorAll('.ix-autob > div').length >= 2"), hero)
         with pg.expect_download() as dl: pg.click('#ix-exp')
         fb = os.path.join(TMP, 'backup.json'); dl.value.save_as(fb); bk = json.load(open(fb))
-        check('U24 Download Backup saves a full backup without Files', bk.get('format') == 'site-backup' and {'links', 'info', 'cards', 'tasks', 'settings'} <= set(bk.get('parts', {})) and 'files' not in bk.get('parts', {}), list(bk.get('parts', {})))
+        check('U24 Back Up Now saves a full backup without Files', bk.get('format') == 'site-backup' and {'links', 'info', 'cards', 'tasks', 'settings'} <= set(bk.get('parts', {})) and 'files' not in bk.get('parts', {}), list(bk.get('parts', {})))
+        wait_js(pg, "/Backed Up/.test(document.querySelector('.ix-bksafe').innerText)", 10000)
+        check('U24b ...and the top of the page then says the site is backed up', 'days left' in pg.inner_text('.ix-bkring'), pg.inner_text('.ix-bksafe'))
         pg.goto(s.base + '/web/settings/#backup/export-data'); wait_js(pg, "!!document.querySelector('[data-export=links]')", 20000)
-        wait_js(pg, "!!document.querySelector('.ix-tabbar [aria-selected=true]')", 10000)   # the tab bar marks the tab a moment after its pane shows (WebKit)
-        check('U25 the old address of the Export tab still opens it', pg.evaluate("document.querySelector('.ix-tabbar [aria-selected=true]').textContent") == 'Export')
+        check('U25 the old address of the Export tab still opens Bring In and Take Out', until(lambda: pg.evaluate("(() => { const r = document.getElementById('ix-bp-files').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; })()"), 8000))
         with pg.expect_download() as dl: pg.click('[data-export=links][data-fmt=html]')
         fh = os.path.join(TMP, 'settings.html'); dl.value.save_as(fh); th = open(fh, encoding='utf-8').read()
-        check('U26 Export > Bookmarks for Other Browsers saves the bookmark file (public tabs only until Include Private Tabs is on)', 'Public &quot;Daily&quot; Link' in th and 'Hidden Bank' not in th, th[:1200])
-        bm = pg.evaluate("(() => { const b = document.querySelector('.ix-bmrow [data-export=links]'), t = document.querySelector('.ix-bmrow #ix-bmpriv'); if (!b || !t) return null; const x = b.getBoundingClientRect(), y = t.getBoundingClientRect(); return [Math.abs((x.top + x.bottom) / 2 - (y.top + y.bottom) / 2) < 30, x.left < y.left]; })()")
-        check('U26b (1.79.8) Bookmarks for Other Browsers: the download button on the left and the Include Private Tabs switch beside it, on one line', bm == [True, True], bm)
+        check('U26 Bookmark File saves the bookmark file (public tabs only until Include private tabs is on)', 'Public &quot;Daily&quot; Link' in th and 'Hidden Bank' not in th, th[:1200])
         pg.check('#ix-bmpriv')
         with pg.expect_download() as dl: pg.click('[data-export=links][data-fmt=html]')
         fh2 = os.path.join(TMP, 'settings2.html'); dl.value.save_as(fh2)
-        check('U27 ...and with Include Private Tabs on, the private tab is there too', 'Hidden Bank Login' in open(fh2, encoding='utf-8').read())
-        pg.goto(s.base + '/web/settings/#backup/restore'); wait_js(pg, "!!document.getElementById('ix-vl')", 20000)
-        # (1.69.1) the same page with a new address: wait for the Restore tab to be the open one (it read the Export tab before the switch, in CI)
-        try: wait_js(pg, "(document.querySelector('.ix-tabbar [aria-selected=true]') || {}).textContent === 'Restore' && /Earlier Versions/i.test((document.querySelector('.ix-tpane.ix-on') || {}).innerText || '')", 10000)
-        except Exception: pass
-        check('U28 Earlier Versions is part of the Restore tab', 'earlier versions' in pg.inner_text('.ix-tpane.ix-on').lower() and pg.evaluate("document.querySelector('.ix-tabbar [aria-selected=true]').textContent") == 'Restore')
+        check('U27 ...and with Include private tabs on, the private tab is there too', 'Hidden Bank Login' in open(fh2, encoding='utf-8').read())
+        # one place for any file: a backup opens the restore choices, and Cancel puts everything back
+        pg.set_input_files('#ix-imfile', fb); wait_js(pg, "!!document.querySelector('#ix-impx [data-r=links]')", 10000)
+        rs = pg.evaluate("[document.getElementById('ix-rst').offsetParent !== null, document.getElementById('ix-rsok').textContent]"); pg.click('#ix-rsno')
+        check('U28 (1.89.0) a backup dropped in the one place for files is recognised: it shows what is inside with Restore, and Cancel closes it', rs == [True, 'Restore'] and until(lambda: not pg.evaluate("!!document.getElementById('ix-rst') && document.getElementById('ix-rst').offsetParent !== null"), 5000), rs)
+        odd = os.path.join(TMP, 'odd.json'); open(odd, 'w').write('{"hello": 1}')
+        pg.set_input_files('#ix-imfile', odd); said = until(lambda: pg.evaluate("(document.getElementById('ix-imres').innerText + (document.querySelector('.ix-toast,.toast,[role=status],[role=alert]') || {innerText: ''}).innerText).trim().length > 10"), 8000)
+        check('U28b a file that is neither a backup nor a known export says so and changes nothing', said and pg.evaluate("!document.querySelector('#ix-impx [data-r]')"), pg.inner_text('#ix-imres'))
         # ---- keyboard shortcuts ----
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.tab').length > 1", 20000)
         pg.keyboard.press('?'); pg.wait_for_selector('#ix-dlg.open')
@@ -366,11 +366,62 @@ try:
               box and box.startswith('Edit ') and len(box) > 5 and esc_closed == [True, box] and kept[0] and 'Press Save' in kept[1] and pg.evaluate(FOC) == box, (box, esc_closed, kept, pg.evaluate(FOC)))
         s.php("""$f = hub_dir('links') . '/bookmarks.php'; $d = hub_jread($f) ?: ['settings' => new stdClass, 'tabs' => []]; $d['tabs'][0]['categories'][] = ['id' => 'kbcat', 'title' => 'Keyboard', 'col' => 0, 'links' => []]; hub_write_guarded($f, $d);""")
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.tab').length", 20000); pg.wait_for_load_state('networkidle')
-        gear_edit(); add = tab_to(r'^Add link$'); pg.keyboard.press('Enter'); wait_js(pg, "document.activeElement.id === 'lUrl'", 5000)
-        pg.keyboard.type('https://example.org/kb'); pg.keyboard.press('Enter'); until(lambda: pg.evaluate("!document.getElementById('linkDlg').open"), 5000); until(lambda: pg.evaluate(FOC) == 'Add link', 8000)
+        gear_edit(); add = tab_to(r'^Add Link to Keyboard$'); pg.keyboard.press('Enter'); wait_js(pg, "document.activeElement.id === 'lUrl'", 5000)
+        pg.keyboard.type('https://example.org/kb'); pg.keyboard.press('Enter'); until(lambda: pg.evaluate("!document.getElementById('linkDlg').open"), 5000); until(lambda: pg.evaluate(FOC) == 'Add Link to Keyboard', 8000)
         k_link = [add, pg.evaluate(FOC), pg.evaluate("[...document.querySelectorAll('.links li a')].some(a => a.href === 'https://example.org/kb')")]
+        # ---- (1.89.3) Links: boxes, one + and one … on each category, a link moved with Alt and the arrows, the line under the open tab ----
+        CAT = "document.querySelector('section.cat[data-id=kbcat]')"
+        rows = lambda: pg.evaluate("[...%s.querySelectorAll('.row .t')].map(x => x.textContent)" % CAT)
+        items = lambda: pg.evaluate("[...document.querySelectorAll('#ix-pop button')].map(x => x.innerText.trim())")
+        pg.click('section.cat[data-id=kbcat] .addl'); pg.wait_for_selector('#linkDlg[open]'); pg.fill('#lUrl', 'https://example.org/two'); pg.fill('#lTitle', 'Second'); pg.click('#linkSave'); until(lambda: len(rows()) == 2, 8000)
+        r0 = rows(); pg.evaluate("%s.querySelector('a.main').focus()" % CAT); pg.keyboard.press('Alt+ArrowDown'); until(lambda: rows() == r0[::-1], 5000); moved = [rows() == r0[::-1], pg.evaluate("(document.activeElement.querySelector('.t') || document.activeElement).textContent") == r0[0]]
+        check('U41 (1.89.3) Links while editing: Alt and the down arrow move the link you are on, and you stay on it', r0[1] == 'Second' and moved == [True, True], (r0, rows(), moved))
+        pg.evaluate("%s.querySelector('.cat-head .more').focus()" % CAT); pg.keyboard.press('Enter'); pg.wait_for_selector('#ix-pop'); m1 = items(); pg.keyboard.press('ArrowDown'); f1 = pg.evaluate("document.activeElement.innerText.trim()")
+        pg.keyboard.press('Escape'); back1 = [pg.evaluate("!document.getElementById('ix-pop')"), pg.evaluate(FOC)]
+        look = pg.evaluate("(() => { const c = %s, s = getComputedStyle(c); return [parseFloat(s.borderRadius), s.borderTopWidth, c.querySelectorAll('.cat-head .ib').length, !!document.querySelector('.cat-add'), [...document.querySelectorAll('#ix-pop path')].every(p => /^M/.test(p.getAttribute('d')))]; })()" % CAT)
+        check('U42 (1.89.3) a category is a box with one + and one …; its menu has Rename, Move, Add Divider and Hold to Delete, the arrow keys move in it, and Escape puts you back on the …',
+              m1 == ['Rename', 'Move…', 'Add Divider', 'Hold to Delete'] and f1 == 'Move…' and back1 == [True, 'More for Keyboard'] and look == [18, '1px', 2, False, True], (m1, f1, back1, look))
+        pg.evaluate("%s.querySelector('.cat-head .more').focus()" % CAT); pg.keyboard.press('Enter'); pg.wait_for_selector('#ix-pop')
+        pg.evaluate("(() => { const b = %s.querySelector('.cat-head .more'), n = b.cloneNode(true); window.__more = [n, b]; b.replaceWith(n); })()" % CAT); pg.keyboard.press('Escape')
+        redrawn = pg.evaluate(FOC); check('U51 (1.89.4) when the page redraws while a menu is open (a save that just finished), closing the menu still puts you on its button', redrawn == 'More for Keyboard', redrawn)
+        pg.evaluate("window.__more[0].replaceWith(window.__more[1])")
+        pg.click('section.cat[data-id=kbcat] .cat-head .more'); pg.click('#ix-pop [data-hold]'); still = pg.evaluate("!!%s" % CAT)
+        hold(pg, '#ix-pop [data-hold]'); until(lambda: pg.evaluate("!%s" % CAT), 5000); gone = pg.evaluate("!%s" % CAT)
+        pg.wait_for_selector('#ix-toast.on .ix-tact'); pg.click('#ix-toast .ix-tact'); until(lambda: pg.evaluate("!!%s" % CAT), 5000)
+        check('U43 (1.89.3) deleting a category from its menu needs a hold (a click does nothing), and Undo brings it back', still and gone and pg.evaluate("!!%s" % CAT) and len(rows()) == 2, (still, gone))
+        line = pg.evaluate("(() => { const t = document.querySelector('.tab.active'), r = t.getBoundingClientRect(), b = document.getElementById('tabs').getBoundingClientRect(), a = getComputedStyle(t, '::after'); return [a.height, r.bottom - parseFloat(a.bottom) <= b.bottom + .5]; })()")
+        check('U44 (1.89.3) the line under the open tab on Links is not cut off by the tab row', line == ['3px', True], line)
+        size = pg.viewport_size; pg.set_viewport_size({'width': 1280, 'height': 800})
+        fits = pg.evaluate("(() => { const r = document.documentElement, was = r.className, h = %s.querySelector('h2'), t = h.textContent; h.textContent = 'Social Media'; const o = ['', 'lk-panels', 'lk-classic'].flatMap(k => { r.classList.remove('lk-panels', 'lk-classic'); if (k) r.classList.add(k); return ['', '.3em'].map(w => { h.style.letterSpacing = w; return h.scrollWidth <= h.clientWidth && h.scrollHeight <= h.clientHeight + 1; }); }); r.className = was; h.style.letterSpacing = ''; h.textContent = t; return o; })()" % CAT); pg.set_viewport_size(size)
+        check('U47 (1.89.4) while editing on a 1280 px screen, "Social Media" is never cut off beside + and …, in every Page Style and with a wide font (Panels cut it to "SOCIAL …")', fits == [True] * 6, fits)
+        pg.set_viewport_size({'width': 1536, 'height': 729})
+        WIN = "(() => { const d = document.querySelector('dialog[open]'), b = d.querySelector('.ix-sb'); return [d.id, d.offsetWidth, b.scrollTop]; })()"
+        INNER = "(() => { const r = document.documentElement, o = []; for (const f of ['1', '2', '3', '4']) { r.setAttribute('data-ix-fld', f); for (const i of document.querySelectorAll('dialog[open] :is(.swatch,.ix-uf) input:not([type=color])')) { const c = getComputedStyle(i); if (parseFloat(c.borderTopWidth) || parseFloat(c.borderBottomWidth)) o.push(f + ' ' + (i.id || i.dataset.k)); } } r.removeAttribute('data-ix-fld'); return o; })()"
+        wins, boxed = [], []
+        for opener in ('#colorsBtn', '#textBtn', '#importBmBtn', '.addl'):
+            pg.evaluate("document.querySelector('%s').click()" % opener); pg.wait_for_selector('dialog[open] .ix-sb'); wins.append(pg.evaluate(WIN)); boxed += pg.evaluate(INNER)
+            pg.keyboard.press('Escape'); until(lambda: not pg.evaluate("!!document.querySelector('dialog[open]')"), 5000)
+        check('U48 (1.89.4) Colors, Text Sizes, Import and Add Link are as wide as the Settings windows (600 px) and open at their top', len(wins) == 4 and all(w[1] == 600 and w[2] == 0 for w in wins), wins)
+        check('U49 (1.89.4) a field inside its own frame (a color code, the address of a link) has no second box, with every Fields choice', boxed == [], boxed)
+        tc = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True); tp = tc.new_page(); browser_login(tp, s.base); tp.goto(s.base + '/web/links/'); wait_js(tp, "!!(window.HUB && HUB.isAdmin()) && %s" % CAT, 20000)
+        tp.evaluate("document.querySelector('[data-hub=toggle]').click()"); wait_js(tp, "document.body.classList.contains('editing') && !!%s.querySelector('.row .more')" % CAT, 10000)
+        shown = tp.evaluate("[...%s.querySelector('.row').querySelectorAll('.ib')].filter(x => x.offsetParent).map(x => x.className)" % CAT); tp.evaluate("%s.scrollIntoView({ block: 'center', behavior: 'instant' })" % CAT); tp.tap('section.cat[data-id=kbcat] .row .more'); tp.wait_for_selector('#ix-pop')
+        tm = tp.evaluate("[...document.querySelectorAll('#ix-pop button')].map(x => x.innerText.trim())"); tp.tap('#ix-pop button:has-text("Move Down")'); until(lambda: tp.evaluate("[...%s.querySelectorAll('.row .t')].map(x => x.textContent)" % CAT) == r0, 5000)
+        after = tp.evaluate("[[...%s.querySelectorAll('.row .t')].map(x => x.textContent), [...document.querySelectorAll('#ix-pop button')].map(x => x.innerText.trim())]" % CAT)
+        check('U45 (1.89.3) on a phone a link has one …, with Edit, the moves and Hold to Delete; after a move the menu is open again on the same link', len(shown) == 1 and 'more' in shown[0] and tm == ['Edit', 'Move Down', 'Hold to Delete'] and after == [r0, ['Move Up']], (shown, tm, after)); tc.close()
         s.php("""$f = hub_dir('links') . '/bookmarks.php'; $d = hub_jread($f); foreach ($d['tabs'] as &$t) $t['categories'] = array_values(array_filter($t['categories'], fn($c) => $c['id'] !== 'kbcat')); hub_write_guarded($f, $d);""")
-        check('U40 Links by keyboard: Add link, type the address, Enter: the link is added and you are back on Add link (it fell to the page before)', k_link == ['Add link', 'Add link', True], k_link)
+        check('U40 Links by keyboard: Add Link, type the address, Enter: the link is added and you are back on Add Link (it fell to the page before)', k_link == ['Add Link to Keyboard', 'Add Link to Keyboard', True], k_link)
+        pg.goto(s.base + '/web/info/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.box .meta:not([hidden])').length > 0", 20000)
+        was = pg.viewport_size; pg.set_viewport_size({'width': 1536, 'height': 600}); pg.evaluate("document.querySelector('[data-hub=toggle]').click()"); wait_js(pg, "!!document.querySelector('.box [data-r=cfg]') && document.querySelector('.box [data-r=cfg]').offsetParent !== null", 10000)
+        pg.evaluate("document.querySelector('.box [data-r=cfg]').click()"); pg.wait_for_selector('#bxdlg[open]'); bw = pg.evaluate("(() => { const d = document.querySelector('#bxdlg'), b = d.querySelector('.ix-sb'); return [d.offsetWidth, b.scrollTop, b.scrollHeight > b.clientHeight]; })()")
+        pg.keyboard.press('Escape'); until(lambda: not pg.evaluate("document.querySelector('#bxdlg').open"), 5000); pg.evaluate("document.querySelector('[data-hub=toggle]').click()"); pg.set_viewport_size(was)
+        check('U50 (1.89.4) Box Settings on Info is 600 px wide and opens at its top (it opened scrolled to the end)', bw == [600, 0, True], bw)
+        pg.evaluate("window.__cp = null; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: t => { window.__cp = t; return Promise.resolve(); } } })")
+        BOX = "[...document.querySelectorAll('.box')].find(b => b.offsetParent && b.querySelector('.info').innerText.trim() && !b.querySelector('.meta').hidden)"
+        pg.evaluate("%s.querySelector('[data-r=copy]').click()" % BOX); until(lambda: pg.evaluate("window.__cp") is not None, 5000)
+        ic = pg.evaluate("(() => { const b = %s, c = b.querySelector('[data-r=copy]'), v = x => getComputedStyle(c.querySelector(x)).display !== 'none'; return [c.innerText.trim(), c.classList.contains('ok'), v('.cd'), v('.cp'), c.getAttribute('aria-label'), !!window.__cp]; })()" % BOX)
+        t0 = pg.evaluate("%s.querySelector('.meta').textContent" % BOX); pg.evaluate("%s.querySelector('.meta').click()" % BOX); t1 = pg.evaluate("%s.querySelector('.meta').textContent" % BOX); pg.evaluate("%s.querySelector('.meta').click()" % BOX); t2 = pg.evaluate("%s.querySelector('.meta').textContent" % BOX)
+        check('U46 (1.89.3) Info: Copy is an icon that turns into a check, and a press on the time shows the whole date, another the short time', ic == ['', True, True, False, 'Copied', True] and t0 == t2 and t1 != t0 and len(t1) > 8, (ic, t0, t1, t2))
         check('U29 no page error', not errs, errs)
         b.close()
 finally:

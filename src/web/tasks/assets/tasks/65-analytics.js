@@ -89,7 +89,7 @@ function drawAnalytics(){
       '<div class="card"><h3>Coming Up, Next 30 Days</h3>'+(soon.length?'<ol class="an-soon">'+(()=>{let run=0;return soon.slice(0,12).map(x=>{run+=x.v;const dd=days(parse(x.d),today());
           return '<li data-id="'+esc(x.id)+'" tabindex="0"><span class="d num"><b>'+parse(x.d).getDate()+'</b><small>'+MONTHS[parse(x.d).getMonth()].slice(0,3)+'</small></span><span class="n"><b>'+esc(x.n)+'</b><small>'+(dd<=0?"Today or overdue":dd===1?"Tomorrow":"In "+dd+" days")+(x.cat?" · "+esc(x.cat):"")+'</small></span><span class="v num"><b>'+esc(f(x.v))+'</b><small>'+esc(f(run))+' so far</small></span></li>'}).join("")})()+'</ol>'+(soon.length>12?'<p class="note">And '+(soon.length-12)+' more.</p>':''):'<p class="note">Nothing with a price is due in the next 30 days.</p>')+'</div>'+
     '</div>'+
-    '<div class="card an-rep" id="an-rep"><div class="an-h"><h3>Repeating Costs</h3><span class="count" style="margin:0">'+esc(f(repY/12))+' a month · '+esc(f(repY))+' a year</span></div>'+
+    '<div class="card"><div class="an-h"><h3>Repeating Costs</h3><span class="count" style="margin:0">'+esc(f(repY/12))+' a month · '+esc(f(repY))+' a year</span></div>'+
       (reps.length?'<div class="an-tbl" role="table"><div class="r h" role="row"><span role="columnheader">Task</span><span role="columnheader">Repeats</span><span role="columnheader">Price</span><span role="columnheader">Per Month</span><span role="columnheader">Per Year</span><span role="columnheader">Share</span></div>'+
         reps.map(x=>'<div class="r" role="row" data-id="'+esc(x.t.id)+'" tabindex="0"><span role="cell" class="nm2"><i style="background:'+(x.t.cat?catColor(x.t.cat):"var(--mute)")+'"></i>'+esc(x.t.name)+'</span><span role="cell">'+esc(repLabel(x.t.repeat))+'</span><span role="cell" class="num">'+esc(money(x.t.price,cur))+'</span><span role="cell" class="num">'+esc(f(x.y/12))+'</span><span role="cell" class="num"><b>'+esc(f(x.y))+'</b></span><span role="cell"><span class="track" data-tt="'+esc(Math.round(x.y/repY*100)+"% of repeating costs")+'"><i style="width:'+Math.max(2,x.y/reps[0].y*100)+'%"></i></span></span></div>').join("")+'</div>'
         :'<p class="note">No active repeating tasks with a price in '+esc(cur)+'.</p>')+'</div>'+
@@ -101,13 +101,12 @@ function drawAnalytics(){
       '<div class="card"><h3>Price Changes</h3>'+(changes.length?'<ul class="top5">'+changes.slice(0,8).map(c=>'<li data-id="'+esc(c.t.id)+'" tabindex="0"><span>'+esc(c.t.name)+' <small>'+esc(f(c.a))+' → '+esc(f(c.b))+'</small></span><b class="num chg '+(c.p>0?"up":"down")+'">'+(c.p>0?"▲ +":"▼ ")+c.p+'%</b></li>').join("")+'</ul>'
         :'<p class="note">No price has changed since you last marked a task done. When a renewal costs more than last time, it shows here.</p>')+'</div>'+
     '</div><p class="note">'+(past?"Last 12 Months counts what you marked Done, at the price recorded then.":"Repeating tasks count every date in the period; overdue tasks count once, as still to pay. Days before today count what you marked Done. Paused tasks are left out.")+'</p>';
-  $("ap").onchange=e=>{V.anFocus="";setView("ap",e.target.value)};
+  $("ap").onchange=e=>setView("ap",e.target.value);
   $("yrbtn").onclick=openYear;
   const ac=$("acur");if(ac)ac.onclick=e=>{const b=/** @type {any} */ (e.target).closest("[data-c]");if(b)setView("acur",b.dataset.c)};
   box.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{clearFilters();Object.assign(V,{view:"list",cat:b.dataset.cat,cur:cur===SET.currency?"":cur});keepView();drawFilters();render()});
   box.querySelectorAll(".an-tbl .r[data-id],.an-soon li[data-id],.top5 li[data-id]").forEach(r=>{const go=()=>{const t=find(r.dataset.id);if(t)openCard(t)};r.onclick=go;r.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
   box.querySelectorAll(".col[data-month]").forEach(c=>c.onclick=()=>{V.calV="month";V.calM=c.dataset.month;V.calSel="";setView("view","cal")});
-  if(V.anFocus==="rep"){const r=$("an-rep");r.scrollIntoView({block:"start",behavior:"smooth"});r.classList.add("flash");setTimeout(()=>r.classList.remove("flash"),2200)}
 }
 /* a small tooltip for chart marks (data-tt) */
 let ttEl=null;

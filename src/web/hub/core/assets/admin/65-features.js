@@ -14,7 +14,7 @@
     { id: "links", name: "Links", c: "#22c55e", ic: 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7', url: "web/links/",
       lead: "Bookmarks in tabs and categories, with icons saved on your server. Bring yours from any browser in a minute.",
       hl: [["Import with a preview", "Pick the file, see how many links and which folders become which categories, then choose a new tab or an existing one. Links you already have are not added twice."],
-        ["Easy to undo", "A copy of Links is kept just before an import, in Settings, Backup and Restore, Earlier Versions."],
+        ["Easy to undo", "A copy of Links is kept just before an import, in Settings, Backup and Restore, Go Back in Time."],
         ["Colours and sizes", "Each tab can have its own column colours and text sizes."],
         ["Encrypted tabs", "Tabs can be encrypted with your passphrase. The keys are made in your browser."],
         ["See which links you open most", "Each link shows how often it was opened, at the end of its row. Only you see the numbers; links in encrypted tabs are never counted."],
@@ -30,12 +30,13 @@
     { id: "cards", name: "Cards", c: "#ec4899", ic: 'M3 6h18v12H3zM3 10h18', url: "web/cards/",
       lead: "Your cards in a table you can search and filter, with the yearly charges added up.",
       hl: [["One searchable table", "Search your cards, and filter by bank, network, type and holder."],
+        ["Table, By Holder or Wallet", "See your cards in a table, by person, or drawn like real cards in their bank's colour."],
         ["Yearly charges added up", "See what your cards cost you in a year."],
         ["Export to Excel", "Take a copy whenever you need one."],
         ["Sent only after login", "Card data is not sent to a browser until you are logged in."],
         ["Holders and Banks", "One window to rename or add the people your cards belong to, and one for every bank: its name, the link it opens, and how many cards."]] },
     { id: "tasks", name: "Tasks", c: "#f59e0b", ic: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9', url: "web/tasks/",
-      lead: "Add a task in plain words, set it to repeat, and let Telegram nudge you with Done, Skip and Snooze.",
+      lead: "Add a task in plain words, set it to repeat, and get a reminder on your phone when it is due.",
       hl: [["Add in plain words", "Type a name, a price and how often, like Netflix 649 monthly 5 Nov, and the task fills itself in."],
         ["Calendar and analytics", "See your tasks on a calendar, and how they add up in Analytics."],
         ["Done, Skip or Snooze on Telegram", "Handle a reminder from the message itself: snooze for 1 hour, 3 hours or until tomorrow."],
@@ -67,22 +68,21 @@
     links: [['Back Up Links', 'backup/overview'], ['Export Bookmarks', 'backup/export'], ['Import Bookmarks', 'backup/restore']],
     info: [['Back Up Info', 'backup/overview'], ['Lock Tabs', 'security/encryption']],
     cards: [['Back Up Cards', 'backup/overview'], ['Lock Cards', 'security/encryption']],
-    tasks: [['Telegram Messages', 'telegram/messages'], ['Instant Replies', 'telegram/instant-replies']],
+    tasks: [['Notifications', 'notifications'], ['Instant Replies', 'notifications/ask']],
     files: [['Encryption', 'security/encryption'], ['Back Up Files', 'backup/overview']],
     tools: [] };
   FEATS.forEach(function (f) { f.rel = REL[f.id] || []; });
   /* (1.87.0) Telegram has a card too: it is the other part that can be turned off */
-  var TG = { id: 'telegram', name: 'Telegram', c: SEC_TILE.telegram[0], ic: ICON.send, go: 'telegram',
+  var TG = { id: 'telegram', name: 'Telegram', c: SEC_TILE.telegram[0], ic: ICON.send, go: 'notifications',
     lead: 'Reminders, login alerts and backups, sent to your phone by your own bot. Answer a reminder right from the message.',
     hl: [['Reminders with buttons', 'A task that is due arrives as a message with Done, Skip and Snooze.'],
       ['Login alerts and approval', 'Hear about every login, and approve a new one with a tap.'],
       ['Backups to Telegram', 'A copy of your site sent to the chat on a schedule.'],
-      ['Instant Replies', 'Ask the bot for today\'s tasks, add one, or search Links, without opening the site.']],
-    rel: [['Telegram Setup', 'telegram/setup'], ['Telegram Messages', 'telegram/messages'], ['Instant Replies', 'telegram/instant-replies']] };
-  /* (1.79.0) Turn Off What You Don't Use: a switch for each page that can go. Off is for real: the page and what it runs stop, and Telegram's settings hide. Your data stays. */
-  var OFFS = [['telegram', 'Telegram', 'The bot, reminders, Telegram backups and login approval stop. The Telegram settings hide.'], ['tasks', 'Tasks', 'The page and its reminders stop.'], ['cards', 'Cards', 'The page stops.'],
+      ['Instant Replies', 'Ask the bot for today\'s tasks, add one, mark one done or get a backup, without opening the site.']],
+    rel: [['Telegram Setup', 'notifications/setup'], ['What You Get', 'notifications/what'], ['Instant Replies', 'notifications/ask']] };
+  /* (1.79.0) Turn Off What You Don't Use: a switch for each page that can go. Off is for real: the page and what it runs stop, and Telegram leaves Settings > Notifications. Your data stays. */
+  var OFFS = [['telegram', 'Telegram', 'The bot, reminders, Telegram backups and login approval stop. Notifications on your devices stay.'], ['tasks', 'Tasks', 'The page and its reminders stop.'], ['cards', 'Cards', 'The page stops.'],
     ['files', 'Files', 'The page and its share links stop.'], ['tools', 'Tools', 'The page stops.']];
-  function applyOff() { var off = S.off || [], b = PAGE && PAGE.querySelector('[data-sec=telegram]'); if (b) b.hidden = off.indexOf('telegram') >= 0; }
   /* (1.86.17) one save at a time: two switches flipped quickly sent two saves that could land in either order, so the older list
      won and a page came back on. Each save now waits for the one before, sends the switches as they are when it goes out,
      and only the last reply redraws the page (an earlier one would flip back a switch that was changed after it). */
@@ -98,7 +98,7 @@
         }).then(function (j) {
           if (!j.ok) { c.checked = !c.checked; er.textContent = j.error || 'Could not save.'; return; }
           if (my !== offN) return;
-          S.off = j.state.off || []; remember(S); applyOff(); redraw();
+          S.off = j.state.off || []; remember(S); decorateNav(); redraw();
           if (p.isConnected) { var y = window.scrollY; pFeatures(p); window.scrollTo(0, y); var sw = p.querySelector('[data-off="' + c.dataset.off + '"]'); if (sw) sw.focus({ preventScroll: true }); }   // (1.87.0) the card says Off and drops Open
           toast((c.checked ? '' : 'Turned off: ') + (OFFS.filter(function (o) { return o[0] === c.dataset.off; })[0] || [0, ''])[1] + (c.checked ? ' is on again.' : '.'));
         }, function () { c.checked = !c.checked; er.textContent = "Can't reach the server. Nothing was changed."; });

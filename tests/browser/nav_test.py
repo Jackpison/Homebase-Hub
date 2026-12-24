@@ -64,9 +64,7 @@ def backup_and_gear(pg, label, where):
     check('%s: Backup and the gear (Settings) are there, on screen' % label, all(ok), ok)
 
 try:
-    call('state')
-    code = re.search(r'([A-Z0-9]{4}(?:-[A-Z0-9]{4})+|[A-Z0-9]{8,})', open(D + '/site-data/core/SETUP-CODE.php').read().replace('<?php', '')).group(1)
-    check('N0 a new site can be set up', call('setup', {'code': code, 'password': PW}).get('ok'))
+    check('N0 a new site can be set up', call('setup', {'password': PW}).get('ok'))
     st0 = call('state')
     check('N0b a new site starts with the Default look (accent #ffd45c, softer black)', st0.get('accent') == '#ffd45c' and (st0.get('colors') or {}).get('dark', {}).get('bg') == '#101010', (st0.get('accent'), (st0.get('colors') or {}).get('dark')))
     subprocess.run(['php', SEED, D], capture_output=True)
@@ -191,8 +189,8 @@ try:
         # (a new site counts as backed up today, so the browser's clock is moved 3 days on)
         set_nav('top', backupEvery=1)
         ctx = ctx_for(DESK); ctx.add_init_script("(function(){var n=Date.now;Date.now=function(){return n()+3*86400000;};})()"); pg, errs = open_page(ctx)
-        due = pg.evaluate("(() => { const b = document.querySelector('#ix-bar [data-ix=backup]'); return !!b && b.classList.contains('due') && getComputedStyle(b).color; })()")
-        check('N3 the Backup icon is red while a backup is due', bool(due) and due != pg.evaluate("getComputedStyle(document.querySelector('#ix-bar [data-ix=account]')).color"), due)
+        due = pg.evaluate("(() => { const b = document.querySelector('#ix-bar [data-ix=backup]'); if (!b || !b.classList.contains('due')) return null; const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(b.querySelector('svg')).stroke; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); })()")   # the color the icon is drawn in
+        check('N3 the Backup icon is red while a backup is due', bool(due) and due[0] > 180 and max(due[1:]) < 130, due)
         pg.click('#ix-bar [data-ix=backup]')
         wait_js(pg, "location.pathname.indexOf('/web/settings/') >= 0 && !!document.querySelector('#ix-bar')")
         until(lambda: '#backup' in pg.url and not pg.evaluate("!!document.querySelector('#ix-bar [data-ix=backup].due')"), 5000); settle(pg)

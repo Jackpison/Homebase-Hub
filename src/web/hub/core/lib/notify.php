@@ -10,7 +10,8 @@ if (PHP_SAPI !== 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && @realpath($_SERV
  * See the GNU General Public License (the LICENSE file) for more details.
  */
 /**
- * Reminders on Telegram (Settings > Telegram). Not opened from a browser: used by api.php and cron.php.
+ * Reminders on Telegram (Settings > Notifications). Not opened from a browser: used by api.php and cron.php. What is due, snoozed or worth an
+ * alert is worked out here for push.php (your devices) too.
  *
  * Settings live in site-data/core/notify.php (guarded: answers 404 in a browser). The bot token never goes back to the browser.
  * What is sent, in the site's time zone (Settings > General):
@@ -29,7 +30,7 @@ function nt_load(): array {
     $d += ['on' => false, 'token' => '', 'chat' => '', 'chatName' => '', 'hour' => 9, 'tasks' => true, 'timed' => true, 'backup' => true,
            'login' => true, 'secsum' => false, 'bkEvery' => 0, 'bkLast' => 0, 'bkError' => '', 'bkEnc' => true,
            'hook' => false, 'hookKey' => '', 'hookPath' => '', 'offset' => 0, 'lastPoll' => 0,
-           'key' => '', 'url' => '', 'sent' => [], 'snooze' => [], 'lastRun' => 0, 'lastError' => '', 'lastSent' => 0];
+           'key' => '', 'url' => '', 'menu' => '', 'sent' => [], 'snooze' => [], 'lastRun' => 0, 'lastError' => '', 'lastSent' => 0];
     if (!preg_match('/^[a-f0-9]{32}$/', (string)$d['key'])) { $d['key'] = bin2hex(random_bytes(16)); nt_save($d); }
     return $d;
 }
@@ -46,7 +47,7 @@ function nt_save(array $d): bool {
 function nt_update(callable $fn): array {
     return hub_with_lock(hub_dir('core') . '/notify-data.lock', function () use ($fn): array { $d = nt_load(); $fn($d); nt_save($d); return $d; });
 }
-/** What Settings > Telegram changes (everything else is kept by the jobs themselves). */
+/** What Settings > Notifications changes (everything else is kept by the jobs themselves). */
 const NT_USER_KEYS = ['on', 'token', 'chat', 'chatName', 'hour', 'tasks', 'timed', 'backup', 'login', 'secsum', 'bkEvery', 'bkEnc', 'hook', 'hookKey', 'hookPath', 'url'];
 /** Saves only these fields of $d into the file as it is now. */
 function nt_save_keys(array $d, array $keys): array {
@@ -71,7 +72,7 @@ function nt_tg(string $token, string $method, array $params = []): array {
         $raw = @file_get_contents($url, false, stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: application/json\r\n", 'content' => $body, 'timeout' => 15, 'ignore_errors' => true]]));
         if ($raw === false) $err = 'no connection';
     }
-    if ($raw === false) return ['ok' => false, 'description' => 'Could not reach Telegram (' . $err . '). Settings > Server check shows whether your hosting can reach other websites.'];
+    if ($raw === false) return ['ok' => false, 'description' => 'Could not reach Telegram (' . $err . '). Settings > Health > Check Again tests whether your hosting can reach other websites.'];
     $j = json_decode((string)$raw, true);
     return is_array($j) ? $j : ['ok' => false, 'description' => 'Telegram gave an answer that could not be read.'];
 }
@@ -190,6 +191,13 @@ function nt_card(array $t, string $url): string {
     if ($url !== '') $m .= "\n\n" . '👉 <a href="' . nt_h($url . 'web/tasks/#task=' . $t['id']) . '">Open in Tasks</a>';
     return $m;
 }
+/** "2 Days Overdue", "Today", "Tomorrow", "In 5 Days" (a task from nt_due_lists) */
+function nt_days_text(array $t): string {
+    $n = (int)($t['days'] ?? 0);
+    if ($n < 0) return -$n . ($n === -1 ? ' Day' : ' Days') . ' Overdue';
+    if ($n === 0) return isset($t['days']) ? 'Overdue Since ' . nt_time($t['time']) : 'Today';
+    return $n === 1 ? 'Tomorrow' : 'In ' . $n . ' Days';
+}
 function nt_digest(array $d, bool $force): ?string {
     [$late, $today, $soon] = array_map(function ($l) use ($d) { return nt_unsnoozed($d, $l); }, array_slice(nt_due_lists(), 0, 3));
     if (!$late && !$today && !$soon && !$force) return null;
@@ -199,15 +207,15 @@ function nt_digest(array $d, bool $force): ?string {
     $head = function (string $icon, string $title, array $a) { $s = nt_sums($a); return "\n\n" . $icon . ' <b>' . $title . ' (' . count($a) . ')</b>' . ($s !== '' ? '  ' . nt_h($s) : ''); };
     if ($late) {
         $m .= $head('🔴', 'Overdue', $late);
-        foreach ($cut($late) as $t) $m .= "\n" . nt_line($t, $t['days'] === 0 ? 'Overdue Since ' . nt_time($t['time']) : -$t['days'] . (-$t['days'] === 1 ? ' Day' : ' Days') . ' Overdue');
+        foreach ($cut($late) as $t) $m .= "\n" . nt_line($t, nt_days_text($t));
     }
     if ($today) {
         $m .= $head('🟡', 'Due Today', $today);
-        foreach ($cut($today) as $t) $m .= "\n" . nt_line($t, 'Today');
+        foreach ($cut($today) as $t) $m .= "\n" . nt_line($t, nt_days_text($t));
     }
     if ($soon) {
         $m .= $head('🔵', 'Coming Up', $soon);
-        foreach ($cut($soon) as $t) $m .= "\n" . nt_line($t, $t['days'] === 1 ? 'Tomorrow' : 'In ' . $t['days'] . ' Days');
+        foreach ($cut($soon) as $t) $m .= "\n" . nt_line($t, nt_days_text($t));
     }
     if (!$late && !$today && !$soon) $m .= "\n\nNothing is due right now. 👍";
     elseif (($all = nt_sums(array_merge($late, $today, $soon))) !== '') $m .= "\n\n💰 <b>Total: " . nt_h($all) . '</b>';
@@ -219,9 +227,8 @@ function nt_digest(array $d, bool $force): ?string {
  * Sends whatever is due now. $force: "Send now" in Settings (digest even before the hour, even when nothing is due).
  * Returns ['ok', 'note'].
  */
-/** (1.80.8) The daily security summary: the wrong passwords of the last 24 hours (how many, from which addresses) and how many logins worked.
- *  Returns null on a quiet day (no wrong password), so nothing is sent. */
-function nt_secsum(array $d, ?int $now = null): ?string {
+/** The wrong passwords and paused logins of the last 24 hours: how many, [address => how many], and how many logins worked. */
+function nt_secsum_counts(?int $now = null): array {
     require_once __DIR__ . '/activity.php';
     $since = ($now ?? time()) - 86400; $bad = []; $ok = 0;
     foreach (hub_jread(act_file()) ?? [] as $e) {
@@ -229,16 +236,25 @@ function nt_secsum(array $d, ?int $now = null): ?string {
         if (($e['ev'] ?? '') === 'failed' || ($e['ev'] ?? '') === 'locked') $bad[(string)($e['ip'] ?? '')] = ($bad[(string)($e['ip'] ?? '')] ?? 0) + 1;
         elseif (($e['ev'] ?? '') === 'login') $ok++;
     }
+    arsort($bad);
+    return [array_sum($bad), $bad, $ok];
+}
+/** (1.80.8) The daily security summary: the wrong passwords of the last 24 hours (how many, from which addresses) and how many logins worked.
+ *  Returns null on a quiet day (no wrong password), so nothing is sent. */
+function nt_secsum(array $d, ?int $now = null): ?string {
+    [$n, $bad, $ok] = nt_secsum_counts($now);
     if (!$bad) return null;
-    arsort($bad); $n = array_sum($bad); $top = array_slice($bad, 0, 3, true); $lines = [];
+    $top = array_slice($bad, 0, 3, true); $lines = [];
     foreach ($top as $ip => $c) $lines[] = '• ' . nt_h($ip === '' ? 'unknown address' : $ip) . ': ' . $c;
     return '🔐 <b>Security Summary</b>' . "\n\n" . '<b>' . $n . '</b> wrong password' . ($n === 1 ? '' : 's') . ' or paused login' . ($n === 1 ? '' : 's') . ' in the last 24 hours, <b>' . $ok . '</b> login' . ($ok === 1 ? '' : 's') . ' that worked.' . "\n" . implode("\n", $lines) .
         ($d['url'] !== '' ? "\n\n" . '👉 <a href="' . nt_h($d['url']) . '">Open the site</a>' : '');
 }
+/** One task at one date and time: "due now" is sent once for each. */
+function nt_timed_key(array $t): string { return 't|' . $t['id'] . '|' . $t['due'] . '|' . $t['time']; }
 function nt_run(bool $force = false): array {
     $lk = @fopen(hub_dir('core') . '/notify.lock', 'c');
     if (!$lk || !flock($lk, LOCK_EX | LOCK_NB)) return ['ok' => true, 'note' => 'Already running.'];
-    try { nt_hook_follow(); } catch (Throwable $e) { }
+    try { nt_hook_follow(); nt_menu(nt_load()); } catch (Throwable $e) { }
     $d = nt_load();
     $d['lastRun'] = time();
     if ((!$d['on'] && !$force) || $d['token'] === '' || $d['chat'] === '') { nt_save_keys($d, ['lastRun']); flock($lk, LOCK_UN); fclose($lk); return ['ok' => true, 'note' => 'Reminders are off or not set up.']; }
@@ -264,7 +280,7 @@ function nt_run(bool $force = false): array {
     // 2. "due now" for tasks with a time
     if ($d['timed'] && !$force) {
         foreach (nt_due_lists()[3] as $t) {
-            $k = 't|' . $t['id'] . '|' . $t['due'] . '|' . $t['time'];
+            $k = nt_timed_key($t);
             $sn = $d['snooze'][$t['id']] ?? null;
             if (nt_snoozed($d, $t['id'])) continue;   // snoozed: wait for the time it chose
             $again = is_array($sn) && ($sn['due'] ?? '') === $t['due'] && isset($d['sent'][$k]);   // a snooze that has run out: ask again once
@@ -293,7 +309,7 @@ function nt_run(bool $force = false): array {
     }
     // 4. the backup file, every bkEvery days, at the daily hour
     if (!$force && (int)$d['bkEvery'] > 0 && $hourReached && time() - (int)$d['bkLast'] >= (int)$d['bkEvery'] * 86400 - 3 * 3600 && ($d['sent']['bkfile'] ?? '') !== $today) {
-        $d['sent']['bkfile'] = $today;   // one try a day, even if it fails (the problem shows in Settings > Telegram)
+        $d['sent']['bkfile'] = $today;   // one try a day, even if it fails (the problem shows in Settings > Notifications)
         $r = nt_backup_send($d);
         if (!empty($r['ok'])) $sent++; else $errs[] = (string)($r['description'] ?? 'Backup file not sent.');
     }
@@ -321,12 +337,9 @@ function nt_device(string $ua): string {
          (preg_match('/Mac OS X|Macintosh/', $ua) ? 'Mac' : (preg_match('/CrOS/', $ua) ? 'ChromeOS' : (preg_match('/Linux/', $ua) ? 'Linux' : ''))))));
     return $b . ($o !== '' ? ' on ' . $o : '');
 }
-/** A security alert (queued by hub_alert in boot.php). */
-function nt_security(array $c): void {
-    $d = nt_load();
-    if (!$d['login'] || $d['token'] === '' || $d['chat'] === '') return;
-    $site = (string)(hub_settings()['siteName'] ?? 'Homebase Hub');
-    $t = [
+/** What an alert is called: [emoji, title, one sentence]. */
+function nt_security_text(array $c): array {
+    return [
         'login'      => ['🔐', 'New Login', 'Someone logged in to your site.'],
         'locked'     => ['🚫', 'Logins Paused', 'Too many wrong passwords or codes. Logins from this address are paused for a while.'],
         'password'   => ['🔑', 'Password Changed', 'The website password was changed. Every other device was logged out.'],
@@ -336,6 +349,13 @@ function nt_security(array $c): void {
         'recovery'   => ['🧾', 'New Recovery Codes', 'New recovery codes were made; the old ones no longer work.'],
         'restore'    => ['♻️', 'Backup Restored', 'Data was restored from a backup file' . ($c['extra'] !== '' ? ': ' . $c['extra'] : '') . '.'],
     ][$c['what']] ?? ['ℹ️', 'Account Change', ''];
+}
+/** A security alert (queued by hub_alert in settings.php). */
+function nt_security(array $c): void {
+    $d = nt_load();
+    if (!$d['login'] || $d['token'] === '' || $d['chat'] === '') return;
+    $site = (string)(hub_settings()['siteName'] ?? 'Homebase Hub');
+    $t = nt_security_text($c);
     $m = $t[0] . ' <b>' . nt_h($t[1]) . '</b>' . "\n" . nt_h($site) . "\n\n" . nt_h($t[2]) .
          "\n\n🕒 " . nt_h(date('l, j M Y, g:i A', $c['time'])) .
          "\n🌍 " . nt_h($c['ip'] ?: 'Unknown Address') . ($c['country'] !== '' && $c['country'] !== 'XX' ? ' (' . nt_h($c['country']) . ')' : '') .
@@ -388,20 +408,24 @@ function nt_tick(): void {
     if (!$d['on'] || time() - (int)$d['lastRun'] < 600) return;   // lastRun only: polling writes the file every few seconds
     nt_run(false);
 }
-function nt_view(array $d): array {
-    return ['ok' => true, 'on' => (bool)$d['on'], 'hasToken' => $d['token'] !== '', 'tokenHint' => nt_token_hint((string)$d['token']), 'chat' => (string)$d['chat'],
-            'chatName' => (string)$d['chatName'], 'hour' => (int)$d['hour'], 'tasks' => (bool)$d['tasks'], 'timed' => (bool)$d['timed'], 'backup' => (bool)$d['backup'],
-            'lastRun' => (int)$d['lastRun'], 'lastSent' => (int)$d['lastSent'], 'cronLast' => (int)@file_get_contents(hub_dir('core') . '/cron-last.txt'), 'now' => time(), 'lastError' => (string)$d['lastError'], 'tz' => hub_tz(),
-            'login' => (bool)$d['login'], 'secsum' => (bool)$d['secsum'], 'bkEvery' => (int)$d['bkEvery'], 'bkLast' => (int)$d['bkLast'], 'bkError' => (string)$d['bkError'],
-            'bkEnc' => (bool)$d['bkEnc'], 'encReady' => (function () { require_once __DIR__ . '/backup.php'; return (bool)bk_key(); })(),
-            'encMode' => (function () { require_once __DIR__ . '/backup.php'; return bk_key_mode(); })(),
-            'hook' => (bool)$d['hook'], 'hookInfo' => $d['hook'] ? nt_hook_info($d) : null,
+/** The schedule (cron.php): when it last ran and the two ways to set it up. Shown by Settings > Notifications. */
+function nt_schedule(array $d): array {
+    return ['cronLast' => (int)@file_get_contents(hub_dir('core') . '/cron-last.txt'), 'now' => time(),
             'cronCmd' => '*/5 * * * * php ' . realpath(HUB_CORE . '/cron.php') . ' >/dev/null 2>&1',
             'cronUrl' => ($d['url'] !== '' ? $d['url'] : nt_site_url()) . 'web/hub/core/cron.php?key=' . $d['key']];
 }
+function nt_view(array $d): array {
+    return ['ok' => true, 'on' => (bool)$d['on'], 'hasToken' => $d['token'] !== '', 'tokenHint' => nt_token_hint((string)$d['token']), 'chat' => (string)$d['chat'],
+            'chatName' => (string)$d['chatName'], 'hour' => (int)$d['hour'], 'tasks' => (bool)$d['tasks'], 'timed' => (bool)$d['timed'], 'backup' => (bool)$d['backup'],
+            'lastRun' => (int)$d['lastRun'], 'lastSent' => (int)$d['lastSent'], 'lastError' => (string)$d['lastError'], 'tz' => hub_tz(),
+            'login' => (bool)$d['login'], 'secsum' => (bool)$d['secsum'], 'bkEvery' => (int)$d['bkEvery'], 'bkLast' => (int)$d['bkLast'], 'bkError' => (string)$d['bkError'],
+            'bkEnc' => (bool)$d['bkEnc'], 'encReady' => (function () { require_once __DIR__ . '/backup.php'; return (bool)bk_key(); })(),
+            'encMode' => (function () { require_once __DIR__ . '/backup.php'; return bk_key_mode(); })(),
+            'hook' => (bool)$d['hook'], 'hookInfo' => $d['hook'] ? nt_hook_info($d) : null] + nt_schedule($d);
+}
 
 /* ======================= the two-way bot ======================= */
-/* Answers only your own chat (the one in Settings > Telegram); anything from other chats is ignored.
+/* Answers only your own chat (the one in Settings > Notifications); anything from other chats is ignored.
    Instant mode: Telegram calls web/hub/core/telegram.php (a webhook). Otherwise the site asks Telegram for new messages
    when the cron job runs or a page is open (nt_poll), so replies can take a few minutes. */
 
@@ -509,6 +533,21 @@ function nt_handle_update(array $u): void {
         case '/status': nt_reply($d, nt_bot_status()); return;
     }
     nt_reply($d, "I didn't understand that. Send /help for everything I can do.");
+}
+/** The commands, in one place: Telegram lists them when you type / in your chat, and Settings > Notifications shows the same eight. */
+const NT_COMMANDS = ['today' => 'Overdue and due today, with Done buttons', 'week' => 'The next 7 days', 'next' => 'The next 10 tasks',
+    'status' => 'A quick check of the site', 'add' => 'A new task, like: /add Netflix 649 monthly 5 Nov', 'done' => 'Mark a task done, like: /done Netflix',
+    'snooze' => 'Pause its reminders, like: /snooze Netflix 2h', 'backup' => 'Send a backup file now', 'help' => 'Everything I can do'];
+/** Gives your chat (only yours) that list. Once for each chat and each list; asked again only when Telegram could not be reached. */
+function nt_menu(array $d): bool {
+    if ($d['token'] === '' || $d['chat'] === '') return false;
+    $tag = md5($d['token'] . $d['chat'] . json_encode(NT_COMMANDS));
+    if (($d['menu'] ?? '') === $tag) return false;
+    $list = []; foreach (NT_COMMANDS as $c => $t) $list[] = ['command' => $c, 'description' => $t];
+    $r = nt_tg($d['token'], 'setMyCommands', ['commands' => $list, 'scope' => ['type' => 'chat', 'chat_id' => $d['chat']]]);
+    if (empty($r['ok']) && !isset($r['error_code'])) return false;
+    nt_update(function (&$x) use ($tag) { $x['menu'] = $tag; });
+    return !empty($r['ok']);
 }
 function nt_bot_help(): string {
     return '🤖 <b>What I Can Do</b>' . "\n\n" .

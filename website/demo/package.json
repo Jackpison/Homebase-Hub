@@ -1,0 +1,11 @@
+{
+  "name": "homebase-hub-demo",
+  "private": true,
+  "description": "What the live demo on the website needs: PHP compiled for the browser (WordPress Playground, GPL-2.0-or-later). Built by scripts/make-demo.py; nothing here ships in the app.",
+  "license": "GPL-3.0-only",
+  "devDependencies": {
+    "@php-wasm/universal": "3.1.72",
+    "@php-wasm/web-8-4": "3.1.72",
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-root="{{ROOT}}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark light">
+<title>Homebase Hub: live demo</title><meta name="description" content="Try Homebase Hub in your browser, with example data. Nothing to install.">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" type="image/png" href="{{ROOT}}../brand/favicon-32.png"><link rel="stylesheet" href="{{ROOT}}demo.css">
+<script src="{{ROOT}}loader.js" defer></script>
+</head>
+<body>
+<main>
+<img src="{{ROOT}}../brand/logo-192.png" alt="" width="72" height="72">
+<h1>Homebase Hub, live demo</h1>
+<section id="wait">
+<p class="lead">Your own copy is starting in this browser, with example data.</p>
+<div id="meter" class="meter" role="progressbar" aria-label="Starting the demo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="fill"></i></div>
+<p id="step" role="status">Getting ready</p>
+<ul><li><b>Change anything.</b> No one else sees it, and nothing is sent to a server.</li><li><b>Start Over</b> any time. Your copy is deleted after a day.</li><li><b>Not in the demo:</b> Telegram, cloud backup, updates and icons from other sites. They need a real server.</li></ul>
+<noscript><p>The demo needs JavaScript.</p></noscript>
+</section>
+<section id="fail" hidden>
+<h2 id="ftitle"></h2><p id="ftext" class="lead"></p>
+<div class="btns"><button id="again" type="button" class="btn pri">Try Again</button><a class="btn" href="{{ROOT}}../screenshots/">See the Screenshots</a></div>
+</section>
+</main>
+</body>
+</html>

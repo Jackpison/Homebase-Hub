@@ -263,9 +263,7 @@ function hub_public_state(): array {
           'tz' => $s['tz'] ?? 'Asia/Kolkata', 'siteName' => $s['siteName'], 'logo' => $s['logo'], 'nav' => $s['nav'], 'theme' => $s['theme'], 'accent' => $s['accent'], 'accentPg' => (object)$s['accentPg'],
           'look' => $s['look'], 'homeBar' => $s['homeBar'], 'glass' => $s['glass'], 'glassFx' => (object)$s['glassFx'], 'ui' => (object)$s['ui'], 'barHide' => $s['barHide'], 'barRound' => $s['barRound'], 'editBar' => (object)$s['editBar'], 'font' => $s['font'], 'fontCustom' => $s['fontCustom'], 'colors' => ['dark' => (object)$s['colors']['dark'], 'light' => (object)$s['colors']['light'], 'pg' => (object)array_map(function ($a) { return (object)$a; }, $s['colors']['pg'])],
           'sizes' => (object)array_map(function ($a) { return (object)$a; }, $s['sizes']), 'pages' => $s['pages'], 'off' => $s['off']];
-    if ($o['setup']) {   // brand-new site: make sure the one-time code file exists, and say where it is
-        hub_setup_code();
-        $o['setupFile'] = hub_setup_file_hint();
+    if ($o['setup']) {   // brand-new site: its address, for a first site name
         $o['host'] = preg_replace('/^www\./i', '', preg_replace('/:\d+$/', '', (string)($_SERVER['HTTP_HOST'] ?? '')));
     }
     if ($admin) {
@@ -316,9 +314,9 @@ function hub_tz(): string { $t = (string)(hub_settings()['tz'] ?? 'Asia/Kolkata'
 date_default_timezone_set('Asia/Kolkata');
 if (!defined('HUB_TEST')) { try { date_default_timezone_set(hub_tz()); } catch (Throwable $e) {} }
 
-/* ======================= security alerts on Telegram ======================= */
+/* ======================= security alerts ======================= */
 /**
- * Queues a Telegram alert (Settings > Telegram > Messages): login, locked, password, logoutall, twostep_on,
+ * Queues an alert for your devices and Telegram (each has its own Login Alerts switch): login, locked, password, logoutall, twostep_on,
  * twostep_off, recovery, restore. Who and where are noted now; the message is sent after the page has its answer.
  */
 /** One line in the login history (Settings > Security > Devices). Never stops what it is called from. */
@@ -336,6 +334,7 @@ function hub_alert(string $what, string $extra = ''): void {
             if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request();
             elseif (function_exists('litespeed_finish_request')) @litespeed_finish_request();
             try { require_once __DIR__ . '/notify.php'; foreach ($queue as $c) nt_security($c); } catch (Throwable $e) {}
+            try { require_once __DIR__ . '/push.php'; foreach ($queue as $c) pu_security($c); } catch (Throwable $e) {}
         });
     }
     $queue[] = $ctx;

@@ -4,9 +4,9 @@
   * every design (but the WebGPU one, which needs a real GPU) draws something when it starts
   * Background > Animated Designs: Preview shows a design without saving; switching a design off and your options are kept by Save Background
   * a phone is never given the computers-only designs (their files are not even requested); Reduce Motion keeps to the designs that can stand still
-    python3 tests/browser/designs_test.py build/site-update-X.Y.Z.zip [--full]     (Chromium only: it needs WebGL; port 8988)
+    python3 tests/browser/designs_test.py build/site-update-X.Y.Z.zip [--full]     (Chromium only: it needs WebGL; port 8992)
 Every push runs the quick version (4 designs drawn, short phone and Reduce Motion loops: software-drawn designs are slow in CI); the monthly
-Weekly and monthly checks run --full (all 15 drawn, longer loops)."""
+The Monthly browser tests run --full (all 15 drawn, longer loops)."""
 import json, os, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import SEED, Site, Checks, stop_all, browser_login, wait_js, browser_name, until, page_errors, CSP_REPORTER
@@ -22,7 +22,7 @@ COLORS = """async (b64) => { const bin = atob(b64), a = new Uint8Array(bin.lengt
   const x = c.getContext('2d'); x.drawImage(bm, 0, 0, 40, 25); const d = x.getImageData(0, 0, 40, 25).data, s = new Set();
   for (let i = 0; i < d.length; i += 4) s.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); return s.size; }"""
 try:
-    s = Site(ZIP, 8988, home_theme='designs')   # a new site starts on Starter; this one is switched to the Animated Designs
+    s = Site(ZIP, 8992, home_theme='designs')   # a new site starts on Starter; this one is switched to the Animated Designs
     subprocess.run(['php', SEED, s.dir], capture_output=True)
     reg = json.load(open(os.path.join(s.dir, 'web/home/designs/designs.json')))
     site_bg = lambda: json.loads(s.php("require '%s/web/home/lib.php'; echo json_encode(load_site()['bg']);" % s.dir))

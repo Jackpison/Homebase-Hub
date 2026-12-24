@@ -24,11 +24,10 @@ jobs:
       contents: write        # push the maintenance/ branch (never main)
       pull-requests: write   # open the pull request
       actions: write         # start CI on that branch
-      issues: write          # report a failure
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '24' }
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: '8.3', extensions: 'curl, zip, mbstring' }
@@ -55,7 +54,7 @@ jobs:
           python3 scripts/release.py "$NEXT"
           python3 scripts/maintain.py notes
           python3 scripts/release.py --check
-          git add -A src CHANGELOG.md
+          git add -A src CHANGELOG.md deploy/umbrel deploy/casaos   # everything release.py changes: the store files name the version too
           git commit -m "Release $NEXT: monthly maintenance"
           echo "next=$NEXT" >> "$GITHUB_OUTPUT"
       - name: Push the branch and open the pull request
@@ -85,13 +84,25 @@ jobs:
           } > "$RUNNER_TEMP/pr.md"
           gh pr create --repo "$REPO" --base main --head "$BRANCH" --title "Update Tools libraries: $NEXT" --body-file "$RUNNER_TEMP/pr.md" || gh pr edit "$BRANCH" --repo "$REPO" --body-file "$RUNNER_TEMP/pr.md"
           gh workflow run ci.yml --repo "$REPO" --ref "$BRANCH"
-      - name: Report a failure
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          gh label create maintenance --repo "$REPO" --color 0E8A16 --description "Update Tools libraries" 2>/dev/null || true
-          printf 'The monthly maintenance could not finish on %s. Nothing was changed on main.\n\nRun: %s\n\nIf the run says "GitHub Actions is not permitted to create or approve pull requests": Settings > Actions > General > Workflow permissions > tick "Allow GitHub Actions to create and approve pull requests" > Save, then run it again.\n\nSee docs/MAINTAINING.md, section "When something fails".\n' "$(date -u +%Y-%m-%d)" "$RUN_URL" > "$RUNNER_TEMP/body.md"
-          gh issue create --repo "$REPO" --title "Update Tools libraries failed" --label maintenance --body-file "$RUNNER_TEMP/body.md"
+
+  report:
+    # Opens, updates or closes the issue of each check (scripts/ci_issue.py). Only this job may write issues.
+    name: report
+    needs: [maintain]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read   # check out the script
+      actions: read    # read this run's results and logs
+      issues: write    # open, update or close the issues
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: >-
+          python3 scripts/ci_issue.py --jobs "update the Tools libraries" --title "Update Tools libraries failed" --label maintenance
+          --say "Nothing was changed on main, and your sites are safe. What to do is in MAINTAINING.md, under When something fails."

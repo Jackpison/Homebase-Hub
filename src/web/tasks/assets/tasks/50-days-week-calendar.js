@@ -22,36 +22,36 @@ const tShort=hm=>{if(!hm)return"";const[h,m]=hm.split(":").map(Number);return(h%
 const itTip=x=>itName(x)+(itPrice(x)!=null?", "+money(itPrice(x),itCur(x)):"")+(x.t&&x.t.time?", "+t12(x.t.time):"")+(x.st==="done"?" (Done)":x.st==="late"?" (Overdue)":x.occ?" (Later Date)":"");
 const ccOf=x=>itCat(x)?catColor(itCat(x)):"var(--mute)";
 
-/* ---------- week strip above the list: one week, a click shows that day's tasks ---------- */
+/* ---------- week strip above the list: seven days, a press shows that day's tasks ---------- */
 function drawStrip(){
   const box=$("cal");box.hidden=!V.cal;$("calbtn").setAttribute("aria-pressed",String(V.cal));
   if(!V.cal)return;
-  const t0=todayS(),off=V.wk|0,from=addDays(t0,7*off),to=addDays(from,6),on=dayItems(from,to),all=[];
-  for(let i=0;i<7;i++)all.push(...(on[addDays(from,i)]||[]));
-  const open=all.filter(x=>x.st!=="done"),tot=sums(dueMap(all));
-  const label=off===0?"This Week":off===1?"Next Week":off===-1?"Last Week":fmtD(from,{day:"numeric",month:"short"})+" – "+fmtD(to,{day:"numeric",month:"short"});
-  box.innerHTML='<div class="wkh"><b>'+label+'</b><small class="num">'+(open.length?open.length+(open.length===1?" Task":" Tasks")+(tot?" · "+esc(tot):""):"Nothing due")+'</small>'+
-    (off?'<button type="button" class="btn" data-wk="0">Today</button>':'')+
-    '<button type="button" class="ib" data-wk="-1" aria-label="Previous Week">'+SVG(IC.prev,"")+'</button><button type="button" class="ib" data-wk="1" aria-label="Next Week">'+SVG(IC.next,"")+'</button>'+
-    '</div>'+
-    '<div class="wkg">'+[0,1,2,3,4,5,6].map(i=>{
-      const d=addDays(from,i),it=on[d]||[],m=compactMap(dueMap(it));
-      return '<button type="button" class="wkd'+(d===t0?" today":"")+(d<t0?" past":"")+'" data-day="'+d+'" aria-pressed="'+(V.day===d)+'" title="'+esc(fmtD(d,{weekday:"long",day:"numeric",month:"long"}))+(it.length?", "+it.length+(it.length===1?" task":" tasks"):"")+'">'+
-        '<span class="w">'+(d===t0?"Today":parse(d).toLocaleDateString("en-US",{weekday:"short"}))+'</span><span class="n"><span class="num">'+(+d.slice(8))+'</span>'+(m?'<small class="num">'+esc(m)+'</small>':'')+'</span>'+
-        it.slice(0,2).map(x=>'<span class="nl s-'+x.st+'" style="--cc:'+ccOf(x)+(x.st==="up"?";--pc:"+ccOf(x):"")+'" title="'+esc(itTip(x))+'">'+esc(itName(x))+'</span>').join("")+
-        (it.length>2?'<span class="mr">+'+(it.length-2)+' More</span>':'')+
-        (it.length?'<span class="dots">'+it.slice(0,4).map(x=>'<i class="s-'+x.st+'"'+(x.st==="up"?' style="--pc:'+ccOf(x)+'"':'')+'></i>').join("")+'</span>':'')+'</button>';
-    }).join("")+'</div>';
+  const t0=todayS(),off=V.wk|0,from=addDays(t0,7*off),to=addDays(from,6),on=dayItems(from,to),sh=/** @type {any} */ ({day:"numeric",month:"short"});
+  const had=box.contains(document.activeElement)?/** @type {any} */ (document.activeElement).dataset:null;
+  box.innerHTML=(off?'<div class="wkh"><b>'+esc(fmtD(from,sh)+" – "+fmtD(to,sh))+'</b><button type="button" class="btn" data-wk="0">Back to Today</button></div>':"")+
+    '<button type="button" class="ib wka" data-wk="-1" aria-label="Previous Week">'+SVG(IC.prev,"")+'</button>'+
+    [0,1,2,3,4,5,6].map(i=>{
+      const d=addDays(from,i),it=on[d]||[],x=it[0],col=y=>y.st==="up"?ccOf(y):"var(--pc)";
+      return '<button type="button" class="wkd'+(d===t0?" today":"")+(d<t0?" past":"")+'" data-day="'+d+'" aria-pressed="'+(V.day===d)+'" title="'+esc(fmtD(d,{weekday:"long",day:"numeric",month:"long"})+(it.length?": "+it.map(itTip).join("; "):""))+'">'+
+        '<small>'+(d===t0?"Today":parse(d).toLocaleDateString("en-US",{weekday:"short"}))+'</small><b class="num">'+(+d.slice(8))+'</b>'+
+        '<em>'+(x?'<i class="s-'+x.st+'" style="background:'+col(x)+'"></i><span class="s-'+x.st+'">'+esc(itName(x))+'</span>'+(it.length>1?'<u>+'+(it.length-1)+'</u>':""):"")+'</em>'+
+        '<span class="dots">'+it.slice(0,4).map(y=>'<i class="s-'+y.st+'" style="background:'+col(y)+'"></i>').join("")+'</span></button>';
+    }).join("")+
+    '<button type="button" class="ib wka" data-wk="1" aria-label="Next Week">'+SVG(IC.next,"")+'</button>';
+  if(had){const b=[...box.querySelectorAll("button")].find(y=>had.day?y.dataset.day===had.day:y.dataset.wk===had.wk);if(b)b.focus({preventScroll:true})}
 }
+const moveWeek=n=>{V.wk=n?(V.wk|0)+n:0;drawStrip()};
 $("cal").onclick=e=>{
-  const w=/** @type {any} */ (e.target).closest("[data-wk]");
-  if(w){V.wk=w.dataset.wk==="0"?0:(V.wk|0)+(+w.dataset.wk);drawStrip();return}
+  const w=/** @type {any} */ (e.target).closest("[data-wk]");if(w)return moveWeek(+w.dataset.wk);
   const d=/** @type {any} */ (e.target).closest("[data-day]");if(!d)return;
   V.day=V.day===d.dataset.day?"":d.dataset.day;render();
-  if(V.day)$("range").scrollIntoView({block:"nearest",behavior:"smooth"});
 };
-$("calbtn").onclick=()=>{V.cal=!V.cal;keepView();render()};
-$("vsw").onclick=e=>{const b=/** @type {any} */ (e.target).closest("[data-v]");if(b&&b.dataset.v!==V.view)setView("view",b.dataset.v)};
+/* on a touch screen a swipe over the days goes a week on or back */
+let wkx=/** @type {number[] | null} */ (null);
+$("cal").addEventListener("touchstart",e=>{const t=e.touches[0];wkx=e.touches.length===1?[t.clientX,t.clientY]:null},{passive:true});
+$("cal").addEventListener("touchend",e=>{if(!wkx)return;const t=e.changedTouches[0],dx=t.clientX-wkx[0],dy=t.clientY-wkx[1];wkx=null;if(Math.abs(dx)>45&&Math.abs(dx)>2*Math.abs(dy)){e.preventDefault();moveWeek(dx<0?1:-1)}});
+const showWeek=v=>{V.cal=v;keepView();drawFilters();render()};
+$("calbtn").onclick=()=>showWeek(!V.cal);
 
 /* ---------- Calendar: a month, a week or the whole year; the chosen day on the right ---------- */
 const calBase=()=>/^\d{4}-\d{2}$/.test(V.calM)?V.calM:todayS().slice(0,7);

@@ -5,7 +5,7 @@
                                      HUB in boot.php, every ?v= of the old version in src (not Tools' own fingerprints,
                                      not the changelog, not web/hub/docs/src), a "## X.Y.Z" changelog section and a Version Map
                                      row, both with a TODO marker for you to fill in, the copy in the root CHANGELOG.md, and
-                                     the version in the Umbrel app files (deploy/umbrel).
+                                     the version in the Umbrel and CasaOS app files (deploy/umbrel, deploy/casaos).
   python3 scripts/release.py --check   fail if HUB, the ?v= on every page, the newest changelog heading, the top Version Map
                                      row and the root CHANGELOG.md disagree, if a TODO marker is left, or if src/site-data exists.
 
@@ -25,7 +25,8 @@ SEMVER = re.compile(r'^\d+\.\d+\.\d+$')
 MARK = 'TODO'
 # app-store files that name the version (Umbrel wants the image's own version): the line, with the version as group 1
 PINS = [(os.path.join(ROOT, 'deploy', 'umbrel', 'umbrel-app.yml'), r'^version: "(\d+\.\d+\.\d+)"$'),
-        (os.path.join(ROOT, 'deploy', 'umbrel', 'docker-compose.yml'), r'^\s+image: ghcr\.io/jackpison/homebase-hub:(\d+\.\d+\.\d+)$')]
+        (os.path.join(ROOT, 'deploy', 'umbrel', 'docker-compose.yml'), r'^\s+image: ghcr\.io/jackpison/homebase-hub:(\d+\.\d+\.\d+)$'),
+        (os.path.join(ROOT, 'deploy', 'casaos', 'docker-compose.yml'), r'^  version: "(\d+\.\d+\.\d+)"$')]
 
 
 def ver(s): return tuple(int(x) for x in s.split('.'))
@@ -138,7 +139,7 @@ def bump(new):
     write(LOG, t); write(ROOT_LOG, t)
 
     r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'tools-rev.py'), '--check'], cwd=ROOT)
-    print('Version %s -> %s: HUB, ?v= in %d file(s), changelog skeleton and Version Map row (fill in the %s markers), root CHANGELOG.md, deploy/umbrel.' % (old, new, n, MARK))
+    print('Version %s -> %s: HUB, ?v= in %d file(s), changelog skeleton and Version Map row (fill in the %s markers), root CHANGELOG.md, deploy/umbrel and deploy/casaos.' % (old, new, n, MARK))
     if r.returncode != 0: sys.exit('Tools fingerprint is stale: run python3 scripts/tools-rev.py --write')
 
 

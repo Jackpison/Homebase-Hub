@@ -40,7 +40,8 @@ function health_speed(): array {
     $sd = hub_data_root(); $rows = [];
     foreach (['links' => 'Links', 'info' => 'Info', 'cards' => 'Cards', 'tasks' => 'Tasks', 'home' => 'Start Page'] as $app => $name) {
         $best = null;
-        foreach (glob($sd . '/' . $app . '/*.{php,json}', GLOB_BRACE) ?: [] as $f) if (!$best || filesize($f) > filesize($best)) $best = $f;
+        $all = array_merge(glob($sd . '/' . $app . '/*.php') ?: [], glob($sd . '/' . $app . '/*.json') ?: []);   // (1.89.9) not GLOB_BRACE: PHP on Alpine Linux has no such constant, and Health stopped there
+        foreach ($all as $f) if (!$best || filesize($f) > filesize($best)) $best = $f;
         if (!$best) { $rows[] = ['name' => $name, 'bytes' => 0, 'ms' => 0]; continue; }
         $t = microtime(true); $raw = (string)@file_get_contents($best); $d = json_decode(preg_replace('/^<\?php.*?\?>\s*/s', '', $raw), true);
         $rows[] = ['name' => $name, 'bytes' => strlen($raw), 'ms' => round((microtime(true) - $t) * 1000, 1), 'ok' => $d !== null || $raw === ''];
@@ -101,19 +102,92 @@ function health_logs(): array {
     return $out;
 }
 /**
- * (1.87.3) What Health's "Needs a Look" lists, in one place so the Settings menu's Health label and the Health page agree:
- * PHP error lines (or a log anyone can read), a backup that is due, a schedule that stopped, and leftovers from an update.
+ * What Health lists under To Fix, in one place, so the Settings menu's Health label and the Health page always say the same (1.87.3).
+ * $x: https (is the site on HTTPS), uses (does anything need the schedule), checks (the ids of server checks that failed), files (how many
+ * files on the server do not match this version). (1.89.1) HTTPS counts, and the schedule counts only when something needs it.
  */
-function health_needs(array $logs, int $leftovers, array $s, int $cron, int $now): array {
+function health_needs(array $logs, int $leftovers, array $s, int $cron, int $now, array $x = []): array {
     $lines = 0; $open = false;
     foreach ($logs as $l) { $lines += count($l['lines'] ?? []); if (($l['public'] ?? null) === true) $open = true; }
     $out = [];
+    if (!($x['https'] ?? true)) $out[] = 'https';
+    if (($x['uses'] ?? false) && $now - $cron >= 1800) $out[] = 'schedule';
     if ($lines > 0 || $open) $out[] = 'errors';
     if (hub_backup_due($s, $now)) $out[] = 'backup';
-    if ($cron > 0 && $now - $cron >= 1800) $out[] = 'schedule';
+    foreach ($x['checks'] ?? [] as $id) $out[] = 'check:' . $id;
+    if (($x['files'] ?? 0) > 0) $out[] = 'files';
     if ($leftovers > 0) $out[] = 'leftovers';
     return $out;
 }
+/** Does anything wait for the schedule (cron.php)? Telegram messages that are on, a device that gets notifications, or Cloud Backup. */
+function health_uses_schedule(array $nt): bool {
+    require_once __DIR__ . '/cloud.php';
+    $tg = !empty($nt['on']) && ($nt['token'] ?? '') !== '' && ($nt['chat'] ?? '') !== '' && !in_array('telegram', (array)(hub_settings()['off'] ?? []), true);
+    require_once __DIR__ . '/push.php';
+    return $tg || pu_on() || !empty(cl_load()['on']);
+}
+/**
+ * (1.89.1) What this server allows, without asking any other website: PHP, the folders, limits and extensions. Each check has an id, a name,
+ * ok and a note; one that can fail also has the title Health shows (bad) and, when only the host can fix it, what to ask them for (host).
+ * $write false (the Settings menu's label) looks at the folders without writing a test file into them.
+ */
+function health_checks(bool $write = true): array {
+    $c = []; $add = function (string $id, string $name, bool $ok, string $note, string $bad = '', string $host = '') use (&$c): void { $c[] = ['id' => $id, 'name' => $name, 'ok' => $ok, 'note' => $note, 'bad' => $bad, 'host' => $host]; };
+    $phpOk = version_compare(PHP_VERSION, HUB_MIN_PHP, '>='); $pn = hub_php_notice();
+    $add('php', 'PHP', $phpOk && !($pn && $pn['level'] === 'warn'), 'Version ' . PHP_VERSION . ($phpOk ? '.' : ' is older than the ' . HUB_MIN_PHP . ' this site needs; choose ' . HUB_MIN_PHP . ' or newer in your hosting PHP settings.') . ($pn ? ' ' . $pn['text'] : ''),
+        'PHP ' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . ' Is Too Old', 'switch my site to PHP 8.4 or newer');
+    $curl = function_exists('curl_init');
+    $add('curl', 'cURL (reaching other sites)', $curl, $curl ? 'Available.' : 'Missing. Link icons and titles cannot be fetched. Enable the curl extension in your hosting PHP settings.', 'cURL Is Missing on Your Server', 'turn on the PHP extension "curl" for my site');
+    $add('fopen', 'allow_url_fopen', true, ini_get('allow_url_fopen') ? 'On.' : 'Off (fine when cURL works).');
+    foreach (['data' => ['Data folder', hub_data_root()], 'icons' => ['Links icons', HUB_MEDIA . '/links/icons'], 'homeicons' => ['Start page icons', HUB_MEDIA . '/home/icons'], 'photos' => ['Start page photos', HUB_MEDIA . '/home/photos'],
+              'uploads' => ['Start page uploads', HUB_MEDIA . '/home/uploads'], 'brand' => ['Logo folder', HUB_MEDIA . '/brand']] as $id => [$n, $d]) {
+        if ($write && !is_dir($d)) @mkdir($d, 0755, true);
+        if (!$write) $ok = !is_dir($d) || is_writable($d);
+        else { $t = $d . '/.write-test-' . bin2hex(random_bytes(3)); $ok = @file_put_contents($t, 'x') !== false; if ($ok) @unlink($t); }
+        $add('write-' . $id, 'Can write: ' . $n, $ok, $ok ? 'Yes.' : 'No. In your hosting file manager set the folder permissions to 755 (or 775) and make sure it belongs to your account: ' . $d, 'The Site Cannot Save in Its ' . $n, 'let PHP write to this folder (permissions 755, owned by my account): ' . $d);
+    }
+    $gd = extension_loaded('gd');
+    $add('gd', 'GD (image resizing)', $gd, $gd ? 'Available.' : 'Missing; start page photos are saved without shrinking.', 'GD Is Missing on Your Server', 'turn on the PHP extension "gd" for my site');
+    $ml = trim((string)ini_get('memory_limit')); $mlb = $ml === '-1' ? PHP_INT_MAX : (int)$ml * (['g' => 1 << 30, 'm' => 1 << 20, 'k' => 1 << 10][strtolower(substr($ml, -1))] ?? 1);
+    $big = $mlb >= (192 << 20);
+    $add('memory', 'PHP memory limit', $big, $ml === '-1' ? 'No limit.' : $ml . ($big ? '. Plenty for shrinking big start page photos.' : '. Start page photos wider than about 4500 px are saved as they are instead of being shrunk. For all of them, choose 256M for memory_limit in your hosting PHP settings.'),
+        'PHP Has Little Memory (' . $ml . ')', 'set the PHP setting memory_limit to 256M for my site');
+    $pool = hub_jread(hub_dir('home') . '/photos.json'); $ph = hub_photo_sources_note(is_array($pool) ? $pool : null, time());
+    $add('sources', 'Start page photo sources', $ph['ok'], $ph['text'], 'Home\'s Photos Could Not Be Downloaded');
+    $ssl = function_exists('openssl_verify') && function_exists('openssl_pkey_get_public');
+    $add('openssl', 'Passkeys', $ssl, $ssl ? 'PHP\'s OpenSSL can check passkeys. They also need your site to be opened over https (or localhost).' : 'Passkeys need the OpenSSL extension in PHP, which is not on this server. Ask your host to enable it.',
+        'OpenSSL Is Missing on Your Server', 'turn on the PHP extension "openssl" for my site');
+    $add('limits', 'Upload limits', true, 'upload_max_filesize ' . ini_get('upload_max_filesize') . ', post_max_size ' . ini_get('post_max_size') . ' (a big backup import needs these to be larger than the file).');
+    return $c;
+}
+/** The connection tests: they ask other websites, so they run only when the person presses Check Again. What they found is kept for the label. */
+function health_reach_file(): string { return hub_dir('core') . '/check-reach.json'; }
+function health_reach_test(): array {
+    $c = []; $curl = function_exists('curl_init');
+    foreach (['google' => ['https://www.google.com/s2/favicons?domain=example.com&sz=64', 'Favicon service (Google)'], 'duckduckgo' => ['https://icons.duckduckgo.com/ip3/example.com.ico', 'Favicon service (DuckDuckGo)'],
+              'web' => ['https://example.com/', 'A normal website'], 'github' => ['https://api.github.com/', 'GitHub (for updates)']] as $id => [$u, $n]) {
+        $code = 0; $note = 'cURL missing';
+        if ($curl) {
+            $ch = curl_init($u);
+            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 4, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 8, CURLOPT_USERAGENT => 'Mozilla/5.0 (site check)']);
+            $b = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $err = curl_error($ch); curl_close($ch);
+            $note = $err !== '' ? $err : ($b === false ? 'no answer' : strlen((string)$b) . ' bytes');
+        }
+        // a favicon service answers 404 (with a plain icon) for a site it has no icon for, such as example.com: it was reached
+        $ok = $code >= 200 && $code < ($id === 'google' || $id === 'duckduckgo' ? 500 : 400);
+        $c[] = ['id' => 'reach-' . $id, 'name' => 'Reach: ' . $n, 'ok' => $ok, 'bad' => 'Your Server Cannot Reach ' . ['google' => 'Google\'s Icon Service', 'duckduckgo' => 'DuckDuckGo\'s Icon Service', 'web' => 'Other Websites', 'github' => 'GitHub'][$id],
+                'note' => $code ? "Answered HTTP $code ($note)." : "No connection: $note. Your host may block outgoing requests; ask them to allow outbound HTTPS." . ($id === 'github' ? ' Until then, update with a zip.' : ' Link icons then fall back to being loaded by the visitor\'s browser.'),
+                'host' => 'allow outgoing HTTPS (port 443) from my site to ' . (string)parse_url($u, PHP_URL_HOST)];
+    }
+    $r = ['at' => time(), 'checks' => $c]; hub_jput(health_reach_file(), json_encode($r, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
+    return $r;
+}
+function health_reach_last(): array {
+    $r = hub_jread(health_reach_file());
+    return is_array($r) && is_array($r['checks'] ?? null) ? ['at' => (int)($r['at'] ?? 0), 'checks' => array_values(array_filter($r['checks'], 'is_array'))] : ['at' => 0, 'checks' => []];
+}
+/** The ids of the checks that failed. */
+function health_failed(array $checks): array { return array_values(array_map(static fn(array $c): string => (string)($c['id'] ?? ''), array_filter($checks, static fn(array $c): bool => empty($c['ok'])))); }
 /** Clears an error_log inside the site folder (never anything else). */
 function health_clear_log(string $rel): bool {
     $p = @realpath(HUB_PUBLIC . '/' . $rel);
@@ -121,12 +195,12 @@ function health_clear_log(string $rel): bool {
     return @file_put_contents($p, '') !== false;
 }
 /**
- * Files left from an earlier update (the old Read Later list, an old setup-code file, older Tools asset folders) are
+ * Files left from an earlier update (the old Read Later list, the setup-code file of a site made before 1.89.9, older Tools asset folders) are
  * deleted here by themselves. Only what could not be deleted, and pages that still load an older shell, are listed.
  */
 function health_leftovers(): array {
     $issues = [];
-    $gone = array_merge([hub_dir('core') . '/SETUP-CODE.txt'], glob(hub_dir('links') . '/readlater*') ?: []);
+    $gone = array_merge([hub_dir('core') . '/SETUP-CODE.txt', hub_dir('core') . '/SETUP-CODE.php'], glob(hub_dir('links') . '/readlater*') ?: []);
     foreach ($gone as $f) if (is_file($f) && !@unlink($f)) $issues[] = str_replace(HUB_PUBLIC . '/', '', $f) . ' is left from an older version and can be deleted by hand.';
     $pages = ['Start Page' => HUB_WEB . '/home/index.php', 'Links' => HUB_WEB . '/links/index.html', 'Info' => HUB_WEB . '/info/index.html',
               'Cards' => HUB_WEB . '/cards/index.html', 'Tasks' => HUB_WEB . '/tasks/index.html', 'Files' => HUB_WEB . '/files/index.html', 'Tools' => HUB_WEB . '/tools/index.html', 'Settings' => HUB_WEB . '/settings/index.html'];
@@ -175,21 +249,22 @@ function health_check_update(?string $url = null): array {
     }
     return $u + ['url' => $d['updateUrl'], 'newer' => !empty($u['version']) && version_compare($u['version'], HUB, '>')];
 }
+/** How many files the last look (files_scan) found that do not match this version: extra, changed by hand or missing. An error log is not one of them: PHP Errors lists it. */
+function health_files_odd(): int { require_once __DIR__ . '/update.php'; $f = up_state()['files'] ?? []; return max(0, (int)($f['extra'] ?? 0) - (int)($f['logs'] ?? 0)) + (int)($f['changed'] ?? 0) + (int)($f['missing'] ?? 0); }
 function health_report(): array {
     require_once __DIR__ . '/notify.php';
     $sd = hub_data_root();
     $sec = [
-        ['Links', $sd . '/links'], ['Info', $sd . '/info'], ['Cards', $sd . '/cards'], ['Tasks', $sd . '/tasks'], ['Files', $sd . '/files'], ['Start page data', $sd . '/home'],
-        ['Site settings and logins', $sd . '/core'], ['Sessions', $sd . '/sessions'],
-        ['Start page photos', HUB_MEDIA . '/home/photos'], ['Start page uploads', HUB_MEDIA . '/home/uploads'], ['Link icons', HUB_MEDIA . '/links/icons'],
-        ['Site code', HUB_WEB],
+        ['Links', $sd . '/links', 'pages'], ['Info', $sd . '/info', 'pages'], ['Cards', $sd . '/cards', 'pages'], ['Tasks', $sd . '/tasks', 'pages'], ['Files', $sd . '/files', 'files'], ['Start page data', $sd . '/home', 'pages'],
+        ['Site settings and logins', $sd . '/core', 'core'], ['Sessions', $sd . '/sessions', 'core'],
+        ['Start page photos', HUB_MEDIA . '/home/photos', 'pictures'], ['Start page uploads', HUB_MEDIA . '/home/uploads', 'pictures'], ['Start page icons', HUB_MEDIA . '/home/icons', 'pictures'],
+        ['Link icons', HUB_MEDIA . '/links/icons', 'pictures'], ['Logo', HUB_MEDIA . '/brand', 'pictures'], ['Last version, kept for Go Back', $sd . '/updates', 'code'],
     ];
     $sizes = []; $total = 0;
-    foreach ($sec as [$name, $dir]) { $s = health_size($dir); $sizes[] = ['name' => $name, 'bytes' => $s['bytes'], 'files' => $s['files']]; }
-    // the code is the pages (web) plus the engine (core) without the media folders, which are counted on their own
-    $core = health_size(HUB_CORE); $code = &$sizes[count($sizes) - 1];
-    $code['bytes'] += $core['bytes']; $code['files'] += $core['files'];
-    foreach ([7, 8, 9] as $i) { $code['bytes'] -= $sizes[$i]['bytes']; $code['files'] -= $sizes[$i]['files']; } unset($code);
+    foreach ($sec as [$name, $dir, $group]) { $z = health_size($dir); $sizes[] = ['name' => $name, 'group' => $group, 'bytes' => $z['bytes'], 'files' => $z['files']]; }
+    // the site itself: everything under web without the media folders, counted above (the engine, web/hub/core, is inside web: before 1.89.1 it was counted twice)
+    $web = health_size(HUB_WEB); $med = health_size(HUB_MEDIA);
+    $sizes[] = ['name' => 'Site code', 'group' => 'code', 'bytes' => max(0, $web['bytes'] - $med['bytes']), 'files' => max(0, $web['files'] - $med['files'])];
     foreach ($sizes as $s) $total += $s['bytes'];
     $vers = [];
     foreach (['links' => [$sd . '/links/backups', 'bookmarks-*.php'], 'info' => [$sd . '/info/versions', '*.php'], 'cards' => [$sd . '/cards/versions', '*.php'],
@@ -198,19 +273,22 @@ function health_report(): array {
         $vers[$app] = ['count' => count($f), 'bytes' => $b];
     }
     $s = hub_settings(); $n = nt_load(); $k = bk_key(); $logs = health_logs(); $left = health_leftovers();
-    $free = function_exists('disk_free_space') ? @disk_free_space(HUB_PUBLIC) : false;
+    require_once __DIR__ . '/cleanup.php'; $local = health_checks(); $reach = health_reach_last(); $uses = health_uses_schedule($n);
     $ext = [];
     foreach (['curl', 'openssl', 'mbstring', 'gd', 'zip', 'zlib', 'intl', 'fileinfo'] as $e) $ext[$e] = extension_loaded($e);
     return [
         'version' => HUB, 'php' => PHP_VERSION, 'tz' => hub_tz(), 'server' => (string)($_SERVER['SERVER_SOFTWARE'] ?? ''),
         'limits' => ['memory' => ini_get('memory_limit'), 'upload' => ini_get('upload_max_filesize'), 'post' => ini_get('post_max_size'), 'time' => (int)ini_get('max_execution_time')],
-        'ext' => $ext, 'free' => $free === false ? null : (float)$free,
+        'ext' => $ext,
         'sizes' => $sizes, 'total' => $total, 'versions' => $vers,
         'backup' => ['last' => (int)$s['backupLast'], 'from' => hub_backup_from($s), 'every' => (int)$s['backupEvery'], 'telegram' => (int)$n['bkLast'], 'tgEvery' => (int)$n['bkEvery'], 'encrypted' => (bool)$k],
         'cron' => (int)@file_get_contents(hub_dir('core') . '/cron-last.txt'), 'reminders' => (int)$n['lastRun'],
         'bot' => ['ready' => $n['token'] !== '' && $n['chat'] !== '', 'on' => (bool)$n['on'], 'hook' => (bool)$n['hook'], 'error' => (string)$n['lastError']],
         'speed' => health_speed(), 'logs' => $logs, 'leftovers' => $left, 'update' => health_check_update(null),
-        'needs' => health_needs($logs, count($left), $s, (int)@file_get_contents(hub_dir('core') . '/cron-last.txt'), time()),
+        'https' => hub_https(), 'site' => nt_site_url(), 'uses' => $uses, 'phpNotice' => hub_php_notice(), 'checks' => array_merge($local, $reach['checks']), 'reachAt' => $reach['at'],
+        'clean' => ['keep' => CU_KEEP, 'items' => cu_scan()],
+        'needs' => health_needs($logs, count($left), $s, (int)@file_get_contents(hub_dir('core') . '/cron-last.txt'), time(),
+            ['https' => hub_https(), 'uses' => $uses, 'checks' => health_failed(array_merge($local, $reach['checks'])), 'files' => health_files_odd()]),
     ];
 }
 

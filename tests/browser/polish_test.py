@@ -8,7 +8,7 @@ the What's New light, Erase Everything, the hover glow and the edit bar. 1.67.0:
 import json, os, re, subprocess, sys, time
 from urllib.parse import urlparse
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import SEED, Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_set_passphrase, page_errors
+from helpers import SEED, Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_encrypt_on, page_errors
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
@@ -98,7 +98,7 @@ try:
         tctx = b.new_context(viewport={'width': 390, 'height': 800}, has_touch=True, is_mobile=BROWSER != 'firefox', color_scheme='dark', storage_state=ctx.storage_state())
         tp = tctx.new_page(); page_errors(tp, errs)
         tp.goto(s.base + '/web/tasks/'); wait_js(tp, "!!(window.HUB && HUB.isAdmin()) && !!document.getElementById('qadd')", 20000)
-        tp.fill('#qadd', 'Swipe me monthly 20 Nov'); tp.press('#qadd', 'Enter'); wait_js(tp, "[...document.querySelectorAll('.row[data-id]')].some(r => /Swipe me/.test(r.textContent))", 8000); tp.wait_for_timeout(500)
+        tp.click('#addp'); tp.fill('#qadd', 'Swipe me monthly 20 Nov'); tp.press('#qadd', 'Enter'); wait_js(tp, "[...document.querySelectorAll('.row[data-id]')].some(r => /Swipe me/.test(r.textContent))", 8000); tp.wait_for_timeout(500)
         def swipe(dx):
             return tp.evaluate("""dx => new Promise(res => {
               const row = [...document.querySelectorAll('.row[data-id]')].find(r => /Swipe me/.test(r.textContent)), r = row.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -139,7 +139,7 @@ try:
         check('P21 Settings > Features has View Shortcuts; right after its window closes, another section still opens (it stayed on Start Here)', pg.evaluate("!!document.getElementById('ix-exp')"))
 
         # ---- (1.65.1) Erase Everything ----
-        pg.wait_for_timeout(800); pg.click('.ix-tabbar button[data-tab=start-over]'); pg.click('#ix-rsst .ix-st-next'); pg.click('#ix-rsst .ix-st-next'); pg.wait_for_selector('#ix-rsgo', state='visible'); pg.mouse.move(5, 5); pg.wait_for_timeout(500)   # (1.69.0) a Stepper: two steps before the button (the mouse leaves the spot of Continue)
+        pg.wait_for_timeout(800); pg.click('#ix-pc [data-xo=reset]'); pg.click('#ix-rsst .ix-st-next'); pg.click('#ix-rsst .ix-st-next'); pg.wait_for_selector('#ix-rsgo', state='visible'); pg.mouse.move(5, 5); pg.wait_for_timeout(500)   # (1.69.0) a Stepper: two steps before the button (the mouse leaves the spot of Continue)
         er0 = pg.evaluate("(() => { const b = document.getElementById('ix-rsgo'); return [getComputedStyle(b.querySelector('.ix-et')).color, b.querySelector('.ix-ei').offsetWidth < b.offsetWidth / 2]; })()")
         pg.hover('#ix-rsgo'); pg.wait_for_timeout(450)
         er1 = pg.evaluate("(() => { const b = document.getElementById('ix-rsgo'); return [b.querySelector('.ix-ei').offsetWidth >= b.offsetWidth - 2, getComputedStyle(b.querySelector('.ix-et')).color]; })()")
@@ -157,8 +157,12 @@ try:
         # ---- (1.65.3) the Accent Color picker (Appearance > Colors since 1.70.0) ----
         pg.goto(s.base + '/web/settings/#colors'); wait_js(pg, "document.querySelectorAll('.ix-apk [data-c]').length === 10", 20000); pg.wait_for_timeout(400)
         n = pg.evaluate("document.querySelectorAll('.ix-apk [data-c]').length")
-        pg.hover('.ix-apk [data-c="#3b82f6"]'); pg.wait_for_timeout(700)
-        sc = pg.evaluate("[...document.querySelectorAll('.ix-apk [data-c]')].map(b => { const m = getComputedStyle(b).transform; return m === 'none' ? 1 : Math.round(parseFloat(m.split('(')[1]) * 100) / 100; })")
+        SC = "[...document.querySelectorAll('.ix-apk [data-c]')].map(b => { const m = getComputedStyle(b).transform; return m === 'none' ? 1 : Math.round(parseFloat(m.split('(')[1]) * 100) / 100; })"
+        for _ in range(3):   # a busy browser can miss the first move of the mouse: point again
+            pg.hover('.ix-apk [data-c="#3b82f6"]')
+            if until(lambda: pg.evaluate(SC)[4:9] == [1.15, 1.3, 1.5, 1.3, 1.15] and float(pg.evaluate("getComputedStyle(document.querySelector('.ix-apk [data-c=\"#3b82f6\"]'), '::before').opacity")) > .9, 3000): break
+            pg.mouse.move(5, 5)
+        sc = pg.evaluate(SC)
         bub = pg.evaluate("getComputedStyle(document.querySelector('.ix-apk [data-c=\"#3b82f6\"]'), '::before').opacity")
         check('P28 Accent Color: ten squares; the one under the mouse grows 1.5x, its neighbours 1.3x and 1.15x, and its code shows in a bubble', n == 10 and sc[6] == 1.5 and sc[5] == 1.3 and sc[7] == 1.3 and sc[4] == 1.15 and sc[8] == 1.15 and sc[0] == 1 and float(bub) > .9, (n, sc, bub))
         pg.click('.ix-apk [data-c="#3b82f6"]'); pg.mouse.move(5, 5); pg.wait_for_timeout(300)
@@ -183,8 +187,8 @@ try:
 
         # ---- (1.66.0) Telegram Setup, Updates (a step bar that is not clickable) ----
         pg.goto(s.base + '/web/settings/#telegram/setup'); wait_js(pg, "!!document.querySelector('#nt-tok')", 20000)
-        t0 = pg.evaluate("[[...document.querySelectorAll('[data-tg=bot] .ix-srow-t')].map(e => e.firstChild.textContent), document.querySelectorAll('.ix-sbar, .ix-sbnav').length, document.querySelectorAll('[data-tg=bot] .ix-rc .ix-srow .ix-pill').length, document.querySelectorAll('[data-tg=bot] .ix-rc:has(.ix-srow)').length]")
-        check('P34 Telegram Setup is one box with two numbered rows, Create Your Bot and Connect and Test, each with its state, no step bar and no Back / Next (1.78.1)', t0 == [['Create Your Bot', 'Connect and Test'], 0, 2, 1], t0)
+        t0 = pg.evaluate("[[...document.querySelectorAll('.ix-nttg .ix-srow-t')].map(e => e.firstChild.textContent.trim()), document.querySelectorAll('.ix-sbar, .ix-sbnav').length, document.querySelectorAll('.ix-nttg .ix-srow .ix-pill').length, document.querySelectorAll('.ix-nttg:has(.ix-srow)').length]")
+        check('P34 the Setup of Telegram opens in its row: two numbered steps, Create Your Bot and Connect Your Chat, each with its state, no step bar and no Back / Next (1.89.0)', t0 == [['Create Your Bot', 'Connect Your Chat'], 0, 2, 1], t0)
         pg.goto(s.base + '/web/settings/#updates'); wait_js(pg, "!!document.querySelector('.ix-sbar.locked')", 20000)
         u0 = pg.evaluate("[document.querySelectorAll('.ix-sbar.locked .ix-sbi').length, document.querySelectorAll('.ix-sbar.locked button').length, document.querySelector('.ix-sbar.locked .ix-sbi.now b').textContent]")
         check('P35 Updates: the same bar shows where an update is, with no clickable steps', u0 == [4, 0, 'Upload the Zip'], u0)
@@ -214,11 +218,11 @@ try:
         pg.evaluate("document.documentElement.dataset.theme = 'dark'"); pg.wait_for_timeout(300)
         sb = pg.evaluate("(() => { const b = document.getElementById('ix-sbox'); return [!!b.querySelector('.ix-sring'), !!b.querySelector('.ix-sglow'), !!b.querySelector('.ix-spk'), getComputedStyle(b.querySelector('.ix-fbtn'), '::before').content]; })()")
         check('P41 the search is a plain field: no shining border, glow or spark, and no turning light on its filter button (shine removed in 1.74.1)', sb[:3] == [False, False, False] and sb[3] in ('none', 'normal'), sb)
-        tr = pg.evaluate("(() => { const t = document.querySelector('#ix-bar .ix-tools'), st = getComputedStyle(t); return [t.querySelectorAll('.ix-tt').length >= 3, !!t.querySelector('.ix-tdiv') && t.querySelector('.ix-tdiv').offsetWidth === 1, parseFloat(st.borderTopLeftRadius) >= 10, [...t.querySelectorAll('[data-ix]:not([data-ix=theme]) .ix-tt svg')].every(v => getComputedStyle(v).stroke === 'rgb(255, 255, 255)'), document.documentElement.scrollWidth <= innerWidth]; })()")
-        check('P42 the right side is one rounded tray of small colour tiles with a line before Settings, and the page never scrolls sideways (1.67.0)', tr == [True, True, True, True, True], tr)
+        tr = pg.evaluate("(() => { const t = document.querySelector('#ix-bar .ix-tools'), st = getComputedStyle(t); return [t.querySelectorAll('.ix-tt').length >= 3, [...t.querySelectorAll('.ix-tt')].every(x => getComputedStyle(x).backgroundImage === 'none' && getComputedStyle(x).boxShadow === 'none'), parseFloat(st.borderTopLeftRadius) >= 10, new Set([...t.querySelectorAll('.ix-tt svg')].map(v => getComputedStyle(v).stroke)).size === t.querySelectorAll('.ix-tt').length && !!t.querySelector('#ix-bell .ix-tt') && getComputedStyle(document.querySelector('#ix-bar .ix-links .ix-pt')).backgroundImage !== 'none', document.documentElement.scrollWidth <= innerWidth]; })()")
+        check('P42 (1.89.4) the right side is one rounded tray of icons, each in its own color with no tile, the bell too; the page tabs keep their tiles, and the page never scrolls sideways', tr == [True, True, True, True, True], tr)
         pg.set_viewport_size({'width': 390, 'height': 800}); pg.wait_for_timeout(500)
         ph = pg.evaluate("[document.documentElement.scrollWidth <= innerWidth, document.querySelectorAll('#ix-bar .ix-tools .ix-tt').length > 0]")
-        check('P43 on a phone the bar still fits, the tiles stay (1.67.0)', ph == [True, True], ph)
+        check('P43 on a phone the bar still fits, the icons stay (1.67.0)', ph == [True, True], ph)
         pg.set_viewport_size({'width': 1280, 'height': 860}); pg.wait_for_timeout(300)
         # ---- (1.67.1) Home: the logo and name lead there, so the top bar leaves it out; on the start page the logo is the current page ----
         hm = pg.evaluate("(() => { const b = document.querySelector('#ix-bar .ix-brand'); return [!document.querySelector('#ix-bar .ix-links a[data-page=home]'), !!b && b.getAttribute('href') !== null, b && b.querySelector('.ix-bname').textContent.length > 0]; })()")
@@ -507,16 +511,14 @@ try:
               0.7 < wg[0] < 0.85 and 'blur(36px)' in wg[1] and wg[2] <= 0.2 and wn[0] > 0.95 and wn[2] >= 0.4, (wg, wn))
         # ---- (1.69.0) the Stepper (React Bits' Stepper, shell.js): Restore, Start Over, the passphrase, New Site Setup and the Home Tour ----
         sp = b.new_context(viewport={'width': 1280, 'height': 900}).new_page(); page_errors(sp, errs); browser_login(sp, s.base)
-        sp.goto(s.base + '/web/settings/#backup/restore'); wait_js(sp, "!!document.querySelector('#ix-rst .ix-st-bars') && !!document.querySelector('#ix-imp')", 20000)
+        sp.goto(s.base + '/web/settings/#backup/restore'); wait_js(sp, "!!document.querySelector('#ix-imfile')", 20000)
         bk = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stepper-links.json')
         open(bk, 'w').write(json.dumps({'format': 'bookmarks-backup', 'version': 2, 'data': {'settings': {}, 'tabs': [{'id': 'rs1', 'title': 'From Backup', 'categories': [{'id': 'rc1', 'title': 'Saved', 'col': 0, 'links': [{'title': 'Restored Site', 'url': 'https://restored.example.com'}]}]}]}}))
-        r0 = sp.evaluate("[document.querySelectorAll('#ix-rst .ix-st-bars i').length, document.querySelectorAll('#ix-rst .ix-st-bars i.on').length]")
-        sp.set_input_files('#ix-imp', bk); wait_js(sp, "!!document.querySelector('#ix-impx [data-r=links]') && !document.querySelector('#ix-impx').closest('.ix-st-pane').hidden", 10000)
-        r1 = sp.evaluate("[document.querySelectorAll('#ix-rst .ix-st-bars i.on').length, document.querySelector('#ix-rst .ix-st-next').textContent]")
-        sp.click('#ix-rst .ix-st-next'); until(lambda: 'From Backup' in json.dumps(s.req(s.base + '/web/links/api.php?action=get')), 15000)
+        sp.set_input_files('#ix-imfile', bk); wait_js(sp, "!!document.querySelector('#ix-impx [data-r=links]') && document.getElementById('ix-rsok').offsetParent !== null", 10000)
+        before = 'From Backup' in json.dumps(s.req(s.base + '/web/links/api.php?action=get'))
+        sp.click('#ix-rsok'); until(lambda: 'From Backup' in json.dumps(s.req(s.base + '/web/links/api.php?action=get')), 15000)
         os.remove(bk)
-        check('P66 Restore is a Stepper (bars): a backup file goes straight on to what is inside, and Restore brings it back (1.69.0)',
-              r0 == [2, 1] and r1 == [2, 'Restore'] and 'From Backup' in json.dumps(s.req(s.base + '/web/links/api.php?action=get')), (r0, r1))
+        check('P66 Restore: choosing a backup file only shows what is inside; Restore brings it back (1.89.0)', not before and 'From Backup' in json.dumps(s.req(s.base + '/web/links/api.php?action=get')), before)
         sp.wait_for_timeout(1500)   # the page reloads after a restore
         sp.goto(s.base + '/web/settings/#backup/start-over'); wait_js(sp, "!!document.querySelector('#ix-rsst .ix-st-track')", 20000)
         so = [sp.evaluate("[document.querySelectorAll('#ix-rsst .ix-st-seg').length, !!document.getElementById('ix-rsgo'), document.querySelector('#ix-rsst .ix-st-seg[data-n=\"3\"]').disabled]")]
@@ -579,11 +581,12 @@ try:
         gone = pg.evaluate("!document.getElementById('ix-nlist') && !!document.getElementById('ix-bell')")
         pg.click('#ix-bell'); pg.wait_for_selector('#ix-nlist .ix-nc')
         check('P71b (1.79.9) a press anywhere outside the messages list puts it back to the bell (the bell itself still toggles it), and the list has an Open Logs button', gone and pg.evaluate("!!document.getElementById('ix-nlist') && !!document.querySelector('#ix-nlist [data-logs]')"), gone)
+        s.php("require_once HUB_CORE . '/lib/notify.php'; nt_update(function (&$d) { $d['token'] = $d['chat'] = ''; });")
         pg.click('#ix-nlist [data-clear]')
         check('P72 Clear empties the list; the bell stays on the page (quiet, no number) so messages can be read again later (1.77.2)', pg.evaluate("!document.getElementById('ix-nlist') && !!document.getElementById('ix-bell') && !document.getElementById('ix-bell').hidden && !document.querySelector('#ix-bell b')"))
         check('P67 Start Over is a Stepper: three steps, a step ahead cannot be clicked, a done step shows a tick, Erase Everything only on the last step and it asks for ERASE (1.69.0)',
               so[0] == [3, False, True] and so[1] == [True, 'step'] and 'Type ERASE' in so[2], so)
-        why = browser_set_passphrase(sp, s.base, 'stepper passphrase 1')
+        why = browser_encrypt_on(sp, s.base, 'stepper passphrase 1')
         sp.wait_for_selector('#ix-ermk', state='visible'); sp.click('#ix-ermk')   # (1.69.0) the recovery key is made on a click (slow work)
         rc = until(lambda: sp.evaluate("(document.getElementById('ix-rcode') || {}).value || ''"), 30000)
         rk = sp.evaluate("[(document.getElementById('ix-rcode') || {}).value || '', !document.getElementById('ix-rcode').closest('.ix-st-pane').hidden]")
@@ -594,23 +597,22 @@ try:
         sp.evaluate(CLIP); sp.click('#ix-ercopy'); sp.wait_for_timeout(150)
         rf += sp.evaluate("[window.__cp === document.getElementById('ix-rcode').value, document.querySelector('#ix-ercopy .ix-uf-tip').textContent, document.getElementById('ix-ercopy').classList.contains('done')]")
         check('P70 the recovery key sits in the link field: "Key" in front, read-only, and its copy icon copies the key and says COPIED (1.69.1)', rf == ['Key', True, True, True, 'COPIED', True], rf)
-        sp.goto(s.base + '/web/settings/#telegram/setup'); wait_js(sp, "!!document.getElementById('nt-url')", 20000); sp.evaluate(CLIP)
-        sp.click('#nt-schb'); sp.wait_for_selector('#nt-url', state='visible')   # (1.77.2) the schedule lines open from a toggle
+        sp.goto(s.base + '/web/settings/#notifications/schedule'); wait_js(sp, "!!document.getElementById('nt-url')", 20000); sp.evaluate(CLIP)
+        sp.wait_for_selector('#nt-url', state='visible')   # its address opens the lines
         tg = sp.evaluate("['nt-cmd', 'nt-url'].map(id => { const i = document.getElementById(id); return [i.closest('.ix-uf').querySelector('.ix-uf-px').textContent, i.value]; })")
         sp.locator('#nt-url').locator('xpath=..').locator('.ix-uf-cp').click(); sp.wait_for_timeout(150); cp = sp.evaluate('window.__cp') or ''
-        check('P71 Telegram > Setup: the two cron lines are link fields ("Cron", "curl"); the key in the address shows as dots, and Copy gives the whole curl line with the real key (1.69.1)',
+        check('P71 Notifications > Schedule: the two cron lines are link fields ("Cron", "curl"); the key in the address shows as dots, and Copy gives the whole curl line with the real key (1.69.1)',
               tg[0][0] == 'Cron' and 'cron.php' in tg[0][1] and tg[1][0] == 'curl' and 'key=•••••' in tg[1][1] and cp.startswith('curl -s "http') and 'key=' in cp and '•' not in cp and cp.endswith('"'), (tg, len(cp)))
         draw = sp.evaluate("(() => { const b = document.querySelector('#nt-url').parentElement.querySelector('.ix-uf-cp'); const s = b.querySelector('svg'); return [b.classList.contains('done'), s.classList.contains('ix-draw'), getComputedStyle(s.querySelector('path')).animationName]; })()")
         check('P72a (1.80.7) after Copy the icon becomes a check that draws itself (and goes back to the copy icon later)', draw[0] and draw[1] and draw[2] == 'ix-draw', draw)
-        sp.goto(s.base + '/web/settings/#telegram/instant-replies'); wait_js(sp, "document.querySelectorAll('.ix-cmdc').length > 0", 20000); sp.evaluate(CLIP)
-        sp.click('.ix-cmdc >> nth=3'); wait_js(sp, "window.__cp !== null && !!document.querySelector('.ix-cmdc.ok')", 5000)
-        cm = sp.evaluate("[window.__cp, (document.querySelector('.ix-cmdc.ok em') || {}).textContent, document.querySelectorAll('button.ix-cmdc').length]")
-        al = sp.evaluate("(() => { const b = document.querySelector('.ix-cmdc.ok'), e = b.querySelector('em').getBoundingClientRect(), c = b.querySelector('code').getBoundingClientRect(); return [(e.top + e.bottom) / 2 - (c.top + c.bottom) / 2, c.right - e.right, c.height]; })()")
-        check('P72d (1.80.7) the Copy label sits in line with the command, inside its box, not on the corner', abs(al[0]) <= 4 and al[1] >= 8, al)
-        check('P71b Telegram > Instant Replies: each of the 8 commands is a button, and a click copies it (1.78.0)', cm == ['/add Netflix 649 monthly 5 Nov', 'Copied', 8], cm)
+        s.php("require_once HUB_CORE . '/lib/notify.php'; nt_update(function (&$d) { $d['token'] = '1:x'; $d['chat'] = '42'; });")   # what only the bot does shows once it is connected
+        sp.goto('about:blank'); sp.goto(s.base + '/web/settings/#notifications/ask'); sp.wait_for_selector('.ix-cmdc', state='visible'); sp.evaluate(CLIP)
+        sp.click('.ix-cmdc >> nth=4'); wait_js(sp, "window.__cp !== null && !!document.querySelector('.ix-cmdc.ok')", 5000)
+        cm = sp.evaluate("[window.__cp, document.querySelectorAll('.ix-cmdc.ok').length, document.querySelectorAll('button.ix-cmdc').length, [...document.querySelectorAll('.ix-cmds h4')].map(e => e.textContent), [...document.querySelectorAll('.ix-cmdc small')].every(e => e.textContent.length > 8)]")
+        check('P71b Notifications > What You Can Ask: the 8 commands are buttons in two groups, each says what it does, and a click copies it and shows a check (1.89.0)', cm == ['/add Netflix 649 monthly 5 Nov', 1, 8, ['See What Is Coming', 'Get Things Done'], True], cm)
         sp.goto(s.base + '/web/links/'); wait_js(sp, "document.querySelectorAll('.cat').length > 0", 20000); sp.evaluate(CLIP)
         sp.evaluate("document.querySelector('[data-hub=toggle]').click()"); sp.wait_for_selector('body.editing', timeout=10000)
-        sp.evaluate("document.querySelector('.cat .ctrl .ib[aria-label=\\'Edit link\\']').click()"); sp.wait_for_selector('#linkDlg[open]')   # its buttons show on hover
+        sp.evaluate("document.querySelector('.cat .ctrl .ib[aria-label=\\'Edit Link\\']').click()"); sp.wait_for_selector('#linkDlg[open]')   # its buttons show on hover
         lk = [sp.evaluate("[document.querySelector('#linkDlg .ix-uf-px').textContent, document.getElementById('lUrl').value]")]
         sp.fill('#lUrl', 'http://Plain.example.com/a'); lk.append(sp.evaluate("[document.querySelector('#linkDlg .ix-uf-px').textContent, document.getElementById('lUrl').value]"))
         sp.click('#linkDlg .ix-uf-px'); sp.click('#linkDlg .ix-uf-cp'); sp.wait_for_timeout(150)
@@ -620,7 +622,7 @@ try:
         saved = until(lambda: [l.get('url') for t in s.req(s.base + '/web/links/api.php?action=get').get('data', {}).get('tabs', []) for c in t.get('categories', []) for l in c.get('links', []) if l.get('title') == 'Plain'], 10000)
         check('P73 Links > Edit Link: the Address field has https:// in front (a tap gives http://), a typed http:// moves into it, another scheme hides it, Copy gives the whole address, and Save keeps the whole address (1.69.1)',
               lk[0][0] == 'https://' and lk[0][1] and not lk[0][1].startswith('http') and lk[1] == ['http://', 'Plain.example.com/a'] and lk[2] == ['https://', 'https://Plain.example.com/a', 'COPIED'] and lk[3] == 'none' and saved == ['https://Plain.example.com/a'], (lk, saved))
-        sp.evaluate("document.querySelector('.cat .ctrl .ib[aria-label=\\'Edit link\\']').click()"); sp.wait_for_selector('#linkDlg[open]')
+        sp.evaluate("document.querySelector('.cat .ctrl .ib[aria-label=\\'Edit Link\\']').click()"); sp.wait_for_selector('#linkDlg[open]')
         sp.evaluate("document.getElementById('lOptExtra').open = true")
         xs = sp.evaluate("(() => { const t = document.getElementById('lExtra'), c = getComputedStyle(t); return [c.borderRadius, c.paddingLeft, parseFloat(c.minHeight) >= 90, t.getAttribute('placeholder').split('\\n').length, document.querySelector('#lOptExtra .hint').textContent.includes('label | URL')]; })()")
         check('P74 (1.80.9) the Extra Links box looks like the other fields (rounded, padded, taller) and shows two example lines', xs[0] == '12px' and xs[1] == '13px' and xs[2] and xs[3] == 2 and xs[4], xs)
@@ -692,6 +694,23 @@ try:
         pg.check('#sVisits'); pg.evaluate("[...document.querySelectorAll('#setDlg button')].find(b => /Save/.test(b.textContent)).click()")
         until(lambda: not pg.evaluate("document.getElementById('setDlg').open"), 4000)
         check('P82b (1.82.3) Most Used still shows when Show Visit Counts is off, with no numbers on the page', bool(mu2) and mu2[0] >= 2 and mu2[1] is False and mu2[2] == 0, mu2)
+        # (1.89.4) How Many to Show: 6 unless chosen, 5 to 10
+        s.php("""$f = hub_dir('links') . '/bookmarks.php'; $d = hub_jread($f); $l = []; for ($i = 1; $i <= 12; $i++) $l[] = ['title' => 'Many ' . $i, 'url' => 'https://many' . $i . '.example/'];
+          $d['tabs'][0]['categories'][] = ['id' => 'manycat', 'title' => 'Many', 'color' => '', 'col' => 0, 'links' => $l]; hub_write_guarded($f, $d);""")
+        pg.reload(); wait_js(pg, "document.querySelectorAll('.row').length > 12", 20000)
+        many = pg.evaluate("""(async () => { const u = [...new Set([...document.querySelectorAll('.row>a.main[data-u]')].map(a => a.dataset.u))].filter(u => u.includes('many'));
+          for (const x of u) await fetch('/web/links/api.php?action=visit', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'bookmarks' }, body: JSON.stringify({ url: x }) }); return u.length; })()""")
+        pg.reload(); wait_js(pg, "document.querySelectorAll('.row').length > 0 && !!document.querySelector('.most')", 20000)
+        cnt = [pg.evaluate("document.querySelectorAll('.most a').length")]
+        for n in ('10', '5'):
+            pg.evaluate("document.getElementById('settingsBtn').click()"); pg.wait_for_selector('#setDlg[open]')
+            pg.select_option('#sMostN', n); pg.evaluate("[...document.querySelectorAll('#setDlg button')].find(b => /Save/.test(b.textContent)).click()")
+            until(lambda: not pg.evaluate("document.getElementById('setDlg').open"), 4000); cnt.append(pg.evaluate("document.querySelectorAll('.most a').length"))
+        pg.reload(); wait_js(pg, "!!document.querySelector('.most')", 20000)
+        pg.evaluate("document.getElementById('settingsBtn').click()"); pg.wait_for_selector('#setDlg[open]'); cnt += [pg.input_value('#sMostN'), pg.evaluate("document.querySelectorAll('.most a').length")]
+        pg.uncheck('#sMost'); hid = pg.evaluate("document.getElementById('sMostN').offsetParent === null"); pg.check('#sMost'); pg.keyboard.press('Escape')
+        until(lambda: not pg.evaluate("document.getElementById('setDlg').open"), 4000)
+        check('P83b (1.89.4) Most Used shows 6 links, or the 5 to 10 chosen in Links Settings (kept after a reload); the number is hidden while Show Most Used is off', cnt == [min(many, 6), min(many, 10), 5, '5', 5] and many > 6 and hid, [many, cnt, hid])
         pg.evaluate("document.getElementById('settingsBtn').click()"); pg.wait_for_selector('#setDlg[open]')
         pg.uncheck('#sMost'); pg.evaluate("[...document.querySelectorAll('#setDlg button')].find(b => /Save/.test(b.textContent)).click()")
         until(lambda: not pg.evaluate("document.getElementById('setDlg').open"), 4000)
@@ -734,22 +753,20 @@ try:
         try:
             np_ = b.new_context(viewport={'width': 1280, 'height': 860}).new_page(); page_errors(np_, errs)
             # (1.86.19) before the password exists: Home's gear says Set Up Your Site, and Settings offers that instead of a Log In with nothing to log in with
-            np_.goto(ns.base + '/'); wait_js(np_, "!!document.querySelector('[data-ix=corner][data-setup=true]')", 20000)
+            np_.goto(ns.base + '/'); wait_js(np_, "!!document.querySelector('[data-ix=corner][data-setup=true]') && !!document.querySelector('#ix-dlg.open #ix-setf')", 20000)
+            by_itself = np_.evaluate("[document.querySelectorAll('#ix-setf input').length, document.getElementById('ix-sn').value.length > 0]"); np_.click('#ix-setf [data-ix=close]')
             f1 = np_.evaluate("(() => { const b = document.querySelector('[data-ix=corner]'); return [b.textContent.trim(), b.getAttribute('aria-label')]; })()")
             np_.goto(ns.base + '/web/settings/'); wait_js(np_, "!!document.getElementById('ix-glg')", 20000)
             f2 = np_.evaluate("[document.querySelector('.ix-gcard h1').textContent, document.getElementById('ix-glg').textContent.trim()]")
             check('P69a a site with no password yet: Home\'s gear and the Settings page both say Set Up Your Site (1.86.19)', f1 == ['Set Up Your Site', 'Set Up Your Site'] and f2 == ['Set Up Your Site', 'Set Up Your Site'], (f1, f2))
             np_.goto(ns.base + '/web/links/'); wait_js(np_, "!!(window.HUB && HUB.login)", 20000)
-            np_.evaluate("() => { HUB.login(); }"); wait_js(np_, "!!document.querySelector('#ix-setst .ix-st-next')", 20000)   # a new site: Log In opens the setup
-            code = re.search(r'([A-Z0-9]{4}(?:-[A-Z0-9]{4})+|[A-Z0-9]{8,})', open(ns.dir + '/site-data/core/SETUP-CODE.php').read().split('?>')[-1]).group(1)
-            np_.click('#ix-setst .ix-st-next'); s1 = np_.inner_text('#ix-setst .ix-st-pane:not([hidden]) .ix-st-err')
-            np_.fill('#ix-sc', code); np_.click('#ix-setst .ix-st-next'); np_.fill('#ix-p1', 'short'); np_.fill('#ix-p2', 'short'); np_.click('#ix-setst .ix-st-next')
-            s2 = np_.inner_text('#ix-setst .ix-st-pane:not([hidden]) .ix-st-err')
-            np_.fill('#ix-p1', 'a good long password'); np_.fill('#ix-p2', 'a good long password'); np_.keyboard.press('Enter')   # Enter goes on too
-            wait_js(np_, "!!document.getElementById('ix-sn') && !document.getElementById('ix-sn').closest('.ix-st-pane').hidden", 5000)
-            np_.fill('#ix-sn', 'Stepper Site'); np_.click('#ix-setst .ix-st-next')
+            later = np_.evaluate("!document.querySelector('#ix-dlg.open')")
+            np_.evaluate("() => { HUB.login(); }"); np_.wait_for_selector('#ix-setf #ix-pw', timeout=20000)   # a new site: Log In opens the setup
+            np_.fill('#ix-pw', 'short'); np_.click('#ix-lg'); s2 = np_.inner_text('#ix-le')
+            np_.click('#ix-eye'); seen = np_.get_attribute('#ix-pw', 'type')
+            np_.fill('#ix-pw', 'a good long password'); np_.fill('#ix-sn', 'Simple Site'); np_.keyboard.press('Enter')
             until(lambda: ns.get('state').get('setup') is False, 15000); np_.wait_for_load_state(); np_.wait_for_timeout(1500)
-            landed = 'security/data-protection' if until(lambda: '/web/settings/' in np_.url and np_.evaluate("!!document.querySelector('#ix-encst')"), 20000) else np_.url   # (1.79.0) the box "Lock my private data next" is ticked: Settings opens at the passphrase steps
+            inside = until(lambda: np_.evaluate("!!(window.HUB && HUB.isAdmin && HUB.isAdmin())"), 15000)
             due = np_.evaluate("localStorage.getItem('hl-tour-due')")
             made = ns.php("$s = hub_settings(); echo json_encode([$s['siteMade'], $s['backupLast']]);"); bk = np_.evaluate("(() => { const b = document.querySelector('#ix-bar [data-ix=backup]'); return b ? b.classList.contains('due') : null; })()")
             made = json.loads(made or '[0, -1]')
@@ -758,8 +775,8 @@ try:
             t1 = np_.evaluate("[document.querySelectorAll('#hlTour .ix-st-dots button').length, !!document.querySelector('.hl-spot')]")
             np_.click('#hlTour .ix-st-skip'); np_.wait_for_timeout(300)
             t2 = np_.evaluate("[!!document.getElementById('hlTour'), localStorage.getItem('hl-tour'), localStorage.getItem('hl-tour-due'), !!document.querySelector('.hl-spot')]")
-            check('P69 New Site Setup is a Stepper (Code, Password, Site; each checked before going on; Enter goes on), and the first Home visit after it shows the Home Tour (four cards, the part lit up; Skip ends it for good) (1.69.0)',
-                  'code' in s1.lower() and '8 characters' in s2 and ns.get('state').get('siteName') == 'Stepper Site' and due == '1' and t1 == [4, True] and t2 == [False, '1', None, False] and 'security/data-protection' in landed, (s1, s2, due, t1, t2, landed))
+            check('P69 a new site asks for a password and a name in one window that opens by itself (Later keeps it closed in this tab; a short password is refused; the eye shows it; Enter goes on; you are logged in), and the first Home visit after it shows the Home Tour (four cards, the part lit up; Skip ends it for good) (1.89.9)',
+                  by_itself == [2, True] and later and '8 characters' in s2 and seen == 'text' and inside and ns.get('state').get('siteName') == 'Simple Site' and due == '1' and t1 == [4, True] and t2 == [False, '1', None, False], (by_itself, later, s2, seen, inside, due, t1, t2))
             np_.context.close()
         finally:
             ns.p.terminate()

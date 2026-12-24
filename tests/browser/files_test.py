@@ -6,7 +6,7 @@ and what the server is left holding (nothing readable).
 import glob, os, re, sys, tempfile, zipfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import FIX, hold, page_errors, toasts_gone
-from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_set_passphrase, browser_unlock, CSP_REPORTER
+from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_encrypt_on, browser_unlock, CSP_REPORTER
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
@@ -37,7 +37,7 @@ try:
         pg = ctx.new_page(); errs = []; page_errors(pg, errs)
         csp = []; pg.on('console', lambda m: csp.append(m.text[:160]) if m.type == 'error' and ('security policy' in m.text.lower() or 'Refused to' in m.text) else None)
         why = browser_login(pg, s.base); check('B0 logged in', not why, why)
-        why = browser_set_passphrase(pg, s.base, PP); check('B1 the encryption passphrase is set', not why, why)
+        why = browser_encrypt_on(pg, s.base, PP); check('B1 the encryption passphrase is set', not why, why)
 
         pg.goto(s.base + '/web/files/'); wait_js(pg, "window.__files && __files.state().started", 20000)
         check('B2 a new Files page says there is nothing yet, and shows the limit', 'No files yet' in pg.inner_text('#none') and '5 GB' in pg.inner_text('#usage'), pg.inner_text('#usage'))
@@ -63,6 +63,22 @@ try:
         check('B7e (1.87.1) the Settings button under Storage opens Files Settings', stt, pg.evaluate("(document.querySelector('dialog[open] h2') || {}).textContent"))
         up = pg.evaluate("[...document.querySelectorAll('#ups .uc')].map(c => c.className + '|' + c.querySelector('small').textContent)")
         check('B7c the Transfers box keeps a card for it: "Uploaded · 38 B" (1.66.0)', any('done' in u and 'Uploaded · 38 B' in u for u in up), up)
+
+        # ---- (1.89.14) messages stay above the Transfers box, and the box above a bar at the bottom ----
+        toasts_gone(pg); size0 = pg.viewport_size
+        BOXES = "(() => { const r = q => { const e = document.querySelector(q); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; }, u = r('#ups'), t = r('#ix-toast.on'), b = r('#ix-bar'); return u && t && {above: t.bottom <= u.top, top: t.top, off: innerHeight - t.bottom, bar: document.documentElement.dataset.ixNav !== 'dock' || u.bottom <= b.top}; })()"
+        room = []
+        for w, h in ((1280, 720), (390, 844), (320, 640)):
+            pg.set_viewport_size({'width': w, 'height': h}); pg.evaluate("HUB.toast('A message over the box')")
+            room.append(until(lambda: (lambda v: v and v['above'] and v['top'] >= 0 and v)(pg.evaluate(BOXES)), 4000))
+        check('B8d a message shows above the Transfers box, never over it, on a computer and on phones', all(room), room)
+        pg.evaluate("HUB.toast('A message while the bar moves')"); until(lambda: pg.evaluate("!!document.querySelector('#ix-toast.on')"), 4000)
+        pg.evaluate("document.documentElement.setAttribute('data-ix-nav', 'dock')")   # only the look: the bar's place is a setting
+        dock = until(lambda: (lambda v: v and v['above'] and v['bar'] and v)(pg.evaluate(BOXES)), 4000); pg.evaluate("document.documentElement.setAttribute('data-ix-nav', 'top')")
+        check('B8e when the bar moves to the bottom, the open Transfers box is above the bar and the message above the box', bool(dock), dock)
+        pg.set_viewport_size(size0); pg.click('[aria-label="Close Transfers"]'); pg.evaluate("HUB.toast('A message with the box closed')")
+        low = until(lambda: pg.evaluate("(() => { const t = document.querySelector('#ix-toast.on'); return !!t && Math.round(innerHeight - t.getBoundingClientRect().bottom) === 16; })()"), 4000)
+        check('B8f with the box closed, messages are back in the corner', low); toasts_gone(pg)
 
         # ---- a big file in three pieces ----
         upload(pg, 'big.bin', BIG)

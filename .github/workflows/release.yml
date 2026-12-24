@@ -1,4 +1,6 @@
 name: Release
+# A tag vX.Y.Z publishes that version: the zip and its checksum, the notes, the website, then the Docker image. About 3 minutes in all.
+# Nothing is built unless the tag matches the version in the code and every test passed on that commit.
 on:
   push:
     tags: ['v*']
@@ -11,11 +13,10 @@ jobs:
   release:
     name: build and publish the release
     runs-on: ubuntu-24.04
-    timeout-minutes: 40   # up to 20 minutes waiting for CI, then the build
+    timeout-minutes: 25   # normally under a minute; a tag made while CI still runs waits for it
     permissions:
       contents: write   # create the release and attach the zip
-      actions: write    # start the Pages workflow afterwards
-      checks: read      # read CI's results for the tagged commit
+      actions: write    # read CI's results for the tagged commit, and start the Website workflow afterwards
       id-token: write      # for the signed build note (attestation) of the zip
       attestations: write  # store that note with the repository
     steps:
@@ -25,16 +26,16 @@ jobs:
         run: |
           V=$(sed -n "s/^define('HUB', '\([^']*\)').*/\1/p" src/web/hub/core/lib/boot.php)
           if [ -z "$V" ] || [ "v$V" != "${GITHUB_REF_NAME}" ]; then
-            echo "::error title=Tag and version differ::The tag ${GITHUB_REF_NAME} does not match the version in the code (${V:-unknown}). Nothing was published. If an Update Tools libraries pull request is open, merge it first. Then delete this release and its tag on github.com and publish again with the tag v${V} or the merged version. See docs/MAINTAINING.md."
+            echo "::error title=Tag and version differ::The tag ${GITHUB_REF_NAME} does not match the version in the code (${V:-unknown}). Nothing was published. If an Update Tools libraries pull request is open, merge it first. Then delete this release and its tag on github.com and publish again with the tag v${V} or the merged version. See MAINTAINING.md."
             exit 1
           fi
           echo "Tag ${GITHUB_REF_NAME} = HUB ${V}"
-      - name: Wait for CI on this commit; refuse unless every job passed
+      - name: CI and Code scanning passed on this commit (waits while they run; refuses the release otherwise)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: python3 scripts/ci_status.py "$GITHUB_SHA" --wait 20
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        run: python3 scripts/ci_status.py "$GITHUB_SHA" --wait 15
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '24', package-manager-cache: false }   # no download cache: the release builds from a clean npm ci --ignore-scripts
       - name: Version agrees everywhere (HUB, ?v=, changelog, Version Map, root copy, no TODO)
         run: python3 scripts/release.py --check
@@ -81,7 +82,7 @@ jobs:
           - { arch: amd64, runner: ubuntu-24.04 }
           - { arch: arm64, runner: ubuntu-24.04-arm }
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions:
       contents: read       # read the release's zip
       packages: write      # push the image to GitHub's registry

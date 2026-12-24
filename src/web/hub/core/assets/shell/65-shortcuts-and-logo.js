@@ -3,7 +3,7 @@
      They never fire while you type in a field or while a window is open, and never with Ctrl, Alt or Cmd held. */
   var GOKEY = { home: 'h', links: 'l', info: 'i', cards: 'c', tasks: 't', files: 'f', tools: 'o' };
   var PAGEKEYS = {
-    home: [['E', 'Edit this page']], links: [['1 to 9', 'Open that tab'], ['/', 'Search the bookmarks']], tasks: [['N', 'New task'], ['F', 'Search tasks'], ['C', 'Switch between List and Calendar']],
+    home: [['E', 'Edit this page']], links: [['1 to 9', 'Open that tab'], ['/', 'Search the bookmarks'], ['Alt ↑ ↓', 'Move a link while editing']], tasks: [['N', 'New task'], ['F', 'Search tasks'], ['C', 'Switch between List and Calendar']],
     files: [['/', 'Search your files']], cards: [['/', 'Search the cards']]
   };
   var chordT = 0;

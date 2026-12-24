@@ -17,25 +17,30 @@ services:
       ports:
         - container: "80"
           description:
-            en_us: The web page
+            en_US: The web page
       volumes:
         - container: /var/www/html
           description:
-            en_us: The site and your data (site-data). Back this folder up.
+            en_US: The site and your data (site-data). Back this folder up.
 x-casaos:
   architectures:
     - amd64
     - arm64
+  id: io.github.jackpison.homebase-hub
+  version: "1.89.14"
   main: hub
   author: Jackpison
   developer: Jackpison
-  category: Utilities
+  category: Productivity
+  website: https://jackpison.github.io/Homebase-Hub/
+  repo: https://github.com/Jackpison/Homebase-Hub
+  support: https://github.com/Jackpison/Homebase-Hub/issues
   title:
-    en_us: Homebase Hub
+    en_US: Homebase Hub
   tagline:
-    en_us: Your own start page and personal hub
+    en_US: Your everyday apps, on your own server
   description:
-    en_us: Links, notes, cards, tasks, encrypted files and more than 100 tools that run in your browser. One password, and your data stays on your own server.
+    en_US: Links, notes, cards, tasks, encrypted files and 47 tools that run in your browser. One password, and your data stays on your own server.
   icon: https://raw.githubusercontent.com/Jackpison/Homebase-Hub/main/src/web/hub/core/assets/brand/logo-512.png
   thumbnail: https://raw.githubusercontent.com/Jackpison/Homebase-Hub/main/website/img/home-1.webp
   screenshot_link:
@@ -44,6 +49,6 @@ x-casaos:
     - https://raw.githubusercontent.com/Jackpison/Homebase-Hub/main/website/img/info.webp
   tips:
     before_install:
-      en_us: After the install open the app and click the key icon. The setup code is in the Files app, in /DATA/AppData/homebase-hub/site/site-data/core/SETUP-CODE.php.
+      en_US: Open the app right after the install and choose your password. Until then, anyone on your network who opens it can.
   index: /
   port_map: "8080"

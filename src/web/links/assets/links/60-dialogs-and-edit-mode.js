@@ -51,7 +51,7 @@ const linkSet = u => { if (window.HUB && HUB.linkSet) HUB.linkSet($('#lUrl'), u)
 function openLink(cat, i) {
   const l = i >= 0 ? cat.links[i] : {};
   linkCtx = { cat, i, oldHost: host(l.url || ''), oldIcon: l.icon || '' };
-  $('#linkDlgTitle').textContent = i >= 0 ? 'Edit link' : `Add link to ${cat.title}`;
+  $('#linkDlgTitle').textContent = i >= 0 ? 'Edit Link' : `Add Link to ${cat.title}`;
   $('#lTitle').value = l.title || '';
   linkSet(l.url || '');
   $('#lIcon').value = l.icon || ''; showIconPreview();

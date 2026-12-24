@@ -81,8 +81,11 @@ async function copyText(t){
 }
 async function copyBox(b,btn){
   const t=plain(b.notes);
-  const say=(txt,good)=>{btn.textContent=txt;btn.classList.toggle("ok",!!good);clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent="Copy";btn.classList.remove("ok")},1600)};
-  if(!t.trim()){say("Nothing to copy");return}
-  const ok=await copyText(t);say(ok?"Copied":"Copy failed",ok);
+  const tell=m=>{if(window.HUB&&HUB.toast)HUB.toast(m,true)};
+  if(!t.trim()){tell("There is nothing to copy in this box yet.");return}
+  if(!await copyText(t)){tell("Your browser didn't let the page copy. Select the text and copy it yourself.");return}
+  // (1.89.3) the icon turns into a check for a moment, and a screen reader hears "Copied"
+  btn.classList.add("ok");btn.title="Copied";btn.setAttribute("aria-label","Copied");clearTimeout(btn._t);
+  btn._t=setTimeout(()=>{btn.classList.remove("ok");btn.title="Copy";btn.setAttribute("aria-label","Copy "+(b.title||"Untitled"))},1600);
 }
 

@@ -4,7 +4,7 @@ nginx ignores .htaccess, so deploy/nginx/homebase-hub.conf repeats its rules: ev
 folder in the .htaccess files must be in it. The Docker files: the base images are pinned by digest, the image keeps the
 site in a volume, and Caddy is the only address the site trusts in compose.caddy.yaml. 1.73.1: the install script, the Proxmox
 script and the app-store packages (Unraid, CasaOS, Umbrel, YunoHost)."""
-import glob, os, re, sys
+import glob, json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 res = []
 def check(name, ok, extra=''):
@@ -71,7 +71,10 @@ check('U2 Umbrel: the app files name this version (release.py raises it), Umbrel
       and 'APP_HOST: homebase-hub_web_1' in uc and 'id: homebase-hub' in um and '${APP_DATA_DIR}/data/site:/var/www/html' in uc)
 ca = read('deploy/casaos/docker-compose.yml')
 check('U3 CasaOS: the published image for amd64 and arm64, the site in /DATA/AppData', 'image: ghcr.io/jackpison/homebase-hub:latest' in ca and '- amd64' in ca and '- arm64' in ca
-      and 'source: /DATA/AppData/$AppID/site' in ca and 'target: /var/www/html' in ca)
+      and ('\n  version: "%s"\n' % HUB) in ca and 'category: Productivity' in ca and 'source: /DATA/AppData/$AppID/site' in ca and 'target: /var/www/html' in ca)
+n_tools = len(json.load(open(os.path.join(ROOT, 'tools-src', 'src', 'tools.json'), encoding='utf-8'))['tools'])
+said = {f: re.findall(r'(\d+\+?) tools', read(f)) for f in ('deploy/umbrel/umbrel-app.yml', 'deploy/casaos/docker-compose.yml', 'deploy/unraid/homebase-hub.xml', 'deploy/yunohost/manifest.toml', 'deploy/yunohost/doc/DESCRIPTION.md')}
+check('U4 every app store text gives the real number of tools (%d)' % n_tools, all(v == [str(n_tools)] for v in said.values()), said)
 r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'make-yunohost.py'), '--check'], capture_output=True, text=True)
 check('Y1 the YunoHost nginx files are made from deploy/nginx/homebase-hub.conf and up to date', r.returncode == 0, r.stdout + r.stderr)
 yn = read('deploy/yunohost/conf/nginx.conf')

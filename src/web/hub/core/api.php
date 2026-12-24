@@ -12,7 +12,7 @@ declare(strict_types=1);
  * Hub core API (web/hub/core/api.php?action=...)
  *
  *  GET  state                       what the shared bar needs (+ settings when logged in)
- *  POST setup      {code,password}  first password (needs the code from site-data/core/SETUP-CODE.php)
+ *  POST setup      {password,siteName}  first password (1.89.9: no setup code any more; whoever opens a new site first chooses it)
  *  POST login      {password,code,trust}  code = 6-digit two-step code or a recovery code, when two-step is on;
  *                                   trust = skip the code (and the Telegram question) on this browser for 30 days
  *  POST logout
@@ -26,6 +26,8 @@ declare(strict_types=1);
  *  POST settings   {settings}
  *  GET  changelog                          the text of web/hub/docs/CHANGELOG.md, for the Changelog section in Settings
  *  GET  favicon?domain=..&sz=..            Tools > Favicon: a website's icon as a PNG (open to visitors, 60 a visitor per 10 minutes)
+ *  GET  push         Notifications on devices: this site's key, the devices and what is sent; POST push_on {sub}, push_off {id}, push_save, push_test {id},
+ *                    push_act {do,id,due} (the Done and Tomorrow buttons on a notification)
  *  GET  backup_overview                    parts, tabs and earlier versions for the Backup panel
  *  GET  backup?parts=...&links=..&info=..  downloads the backup file  (t = security token)
  *  GET  manifest     the web app manifest (public)
@@ -117,10 +119,11 @@ case 'state':
         elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
         else return;   // can't answer first on this server: the cron job does the sending
         try { require_once __DIR__ . '/lib/notify.php'; nt_tick(); } catch (Throwable $e) {}
+        try { require_once __DIR__ . '/lib/push.php'; pu_tick(); } catch (Throwable $e) {}
     });
     hub_json(200, hub_public_state());
 
-/* ---- Settings > Telegram ---- */
+/* ---- Settings > Notifications: Telegram ---- */
 case 'notify':
     need_admin(false);
     require_once __DIR__ . '/lib/notify.php';
@@ -169,7 +172,7 @@ case 'notify_today':
         $r = nt_send($d, '✅ <b>' . nt_h(hub_settings()['siteName']) . '</b>: reminders will arrive in this chat.');
         if (empty($r['ok'])) hub_json(400, ['ok' => false, 'error' => 'Telegram: ' . ($r['description'] ?? 'no answer')]);
         if (isset($b['chatName']) && $d['chatName'] === '') $d['chatName'] = mb_substr(strip_tags((string)$b['chatName']), 0, 80);
-        nt_save_keys($d, NT_USER_KEYS);
+        nt_save_keys($d, NT_USER_KEYS); nt_menu($d);
         hub_act('telegram', 'test message sent');
         hub_json(200, ['ok' => true] + nt_view($d));
     }
@@ -189,14 +192,48 @@ case 'notify_today':
     $r = nt_run(true);
     hub_json($r['ok'] ? 200 : 400, ['ok' => $r['ok'], 'note' => $r['note'], 'error' => $r['ok'] ? '' : $r['note']] + nt_view(nt_load()));
 
+/* ---- Settings > Notifications: your devices (1.89.10) ---- */
+case 'push':
+    need_admin(false);
+    require_once __DIR__ . '/lib/push.php';
+    hub_json(200, pu_view(pu_ready()));
+
+case 'push_on':     // {sub: what the browser gave}: this browser gets notifications
+case 'push_off':    // {id}: that device gets no more
+case 'push_save':   // {tasks, timed, backup, login, secsum}: what is sent (the hour is saved with notify_save, for both)
+case 'push_test':   // {id}: one test to that device
+case 'push_act':    // {do: done|tomorrow, id, due}: a button on a notification (from web/hub/share-sw.js)
+    need_post(); need_admin($action !== 'push_act');
+    if (!hub_csrf_ok()) hub_json(403, ['ok' => false, 'error' => 'Security check failed.']);   // a notification's button has no page, so no token: there the browser itself vouches for this site
+    require_once __DIR__ . '/lib/push.php';
+    $b = body(); $pid = (string)($b['id'] ?? '');
+    if ($action === 'push_act') {
+        if (!preg_match('/^[a-z0-9]{6,16}$/', $pid) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($b['due'] ?? ''))) hub_json(400, ['ok' => false, 'error' => 'That task was not understood.']);
+        hub_json(200, ['ok' => true, 'note' => ($b['do'] ?? '') === 'tomorrow' ? nt_bot_snooze($pid, (string)$b['due'], nt_snooze_until(nt_load(), 'tm')) : nt_bot_done($pid, (string)$b['due'], 'paid')]);
+    }
+    if ($action === 'push_on') {
+        if (pu_ready()['key'] === '') hub_json(400, ['ok' => false, 'error' => 'This server cannot send notifications: PHP needs the curl and openssl extensions.']);
+        $known = pu_load()['devices'];
+        $pid = pu_add((array)($b['sub'] ?? []), (string)($_SERVER['HTTP_USER_AGENT'] ?? ''), act_sid());
+        if ($pid === '') hub_json(400, ['ok' => false, 'error' => 'This browser gave an address the site cannot use.']);
+        if (!in_array($pid, array_column($known, 'id'), true) && empty($b['again'])) hub_act('push', 'on for ' . nt_device((string)($_SERVER['HTTP_USER_AGENT'] ?? '')));
+        hub_json(200, ['id' => $pid] + pu_view(pu_load()));
+    }
+    if ($action === 'push_off') { pu_drop(function ($x) use ($pid) { return $x['id'] === $pid; }); hub_act('push', 'off for one device'); }
+    if ($action === 'push_save') pu_update(function (&$d) use ($b) {
+        foreach (PU_FLAGS as $k) if (isset($b[$k])) $d[$k] = !empty($b[$k]);
+    });
+    if ($action === 'push_test') {
+        $r = pu_send(pu_msg('Notifications Work', 'Reminders and alerts will look like this.', 'web/settings/#notifications', 'test', 600, 'high'), function ($x) use ($pid) { return $x['id'] === $pid; });
+        if (!$r['sent']) hub_json(400, ['ok' => false, 'error' => $r['error'] !== '' ? $r['error'] : 'This device is no longer registered. Turn notifications on again.', 'gone' => $r['gone'] > 0] + pu_view(pu_load()));
+    }
+    hub_json(200, pu_view(pu_load()));
+
 case 'setup':
     need_post();
     if (hub_auth() !== null) hub_json(409, ['ok' => false, 'error' => 'A password is already set. Log in instead.']);
     if (hub_auth_unreadable()) hub_json(500, ['ok' => false, 'error' => hub_auth_unreadable_msg()]);   // (1.86.20) not a new site: its login file can't be read
     $b = body();
-    if (($w = hub_rate_wait()) > 0) hub_json(429, ['ok' => false, 'error' => 'Too many wrong tries. Wait a few minutes.']);
-    $code = strtoupper(preg_replace('/\s+/', '', (string)($b['code'] ?? '')));   // spaces from copy and paste don't count
-    if (!hash_equals(hub_setup_code(), $code)) { hub_rate_fail(); hub_json(401, ['ok' => false, 'error' => 'That setup code is wrong. Open ' . hub_setup_file_hint() . ' in your hosting file manager and copy the code from it.']); }
     $pw = (string)($b['password'] ?? '');
     if (strlen($pw) < HUB_MIN_PASSWORD) hub_json(400, ['ok' => false, 'error' => 'Use at least ' . HUB_MIN_PASSWORD . ' characters.']);
     $fh = @fopen(hub_auth_file(), 'x');   // fails if someone else set it a moment ago
@@ -206,8 +243,7 @@ case 'setup':
     if (fwrite($fh, $json) !== strlen($json)) { fclose($fh); @unlink(hub_auth_file()); hub_json(500, ['ok' => false, 'error' => hub_cant_write(hub_dir('core'))]); }
     fclose($fh); @chmod(hub_auth_file(), 0600);
     $GLOBALS['__hub_auth'] = $a;
-    hub_rate_clear();
-    hub_setup_done();
+    hub_rate_clear(); require_once __DIR__ . '/lib/push.php'; pu_drop(function () { return true; });   // devices of an earlier password (its file was deleted) get nothing from here on
     $nm = trim(strip_tags((string)($b['siteName'] ?? '')));
     hub_settings_update(function ($s) use ($nm, $b) { if ($nm !== '') $s['siteName'] = $nm; $s['siteMade'] = time(); return hub_new_site_look(hub_setup_defaults($s, $b)); });   // writes settings.php and Tools' config.json right away
     hub_start_session($a);
@@ -217,7 +253,7 @@ case 'login':
     need_post();
     $b = body();
     $r = hub_check_login((string)($b['password'] ?? ''), (string)($b['code'] ?? ''), !empty($b['trust']));
-    if (!$r['ok']) { if (!empty($r['setup'])) hub_setup_code(); hub_json($r['code'], ['ok' => false, 'error' => $r['error'], 'need2fa' => !empty($r['need2fa']), 'setup' => !empty($r['setup']), 'approval' => $r['approval'] ?? '', 'recovery' => !empty($r['recovery'])]); }
+    if (!$r['ok']) { hub_json($r['code'], ['ok' => false, 'error' => $r['error'], 'need2fa' => !empty($r['need2fa']), 'setup' => !empty($r['setup']), 'approval' => $r['approval'] ?? '', 'recovery' => !empty($r['recovery'])]); }
     hub_start_session(hub_auth());
     hub_json(200, ['ok' => true]);
 
@@ -332,6 +368,7 @@ case 'login_code':
 
 case 'logout':
     need_post();
+    hub_session(); require_once __DIR__ . '/lib/push.php'; pu_login_ended(act_sid());   // a logged-out device gets no more notifications (logging in again brings them back)
     hub_end_session();
     hub_json(200, ['ok' => true]);
 
@@ -353,7 +390,9 @@ case 'password':
     $a['hash'] = password_hash($pw, PASSWORD_DEFAULT);
     $a['ver'] = (int)$a['ver'] + 1;
     hub_auth_save($a);
+    require_once __DIR__ . '/lib/push.php'; $was = act_sid();
     hub_start_session($a);   // this device stays logged in
+    pu_others_ended($was, act_sid());   // and keeps its notifications; the others lose theirs
     hub_alert('password');
     $also = [];
     if ($vault) $also['vault'] = bk_info_vault_swap($vault, $prev) === '';
@@ -364,7 +403,8 @@ case 'password':
 case 'logoutall':
     need_post(); need_admin();
     $a = hub_auth(); $a['ver'] = (int)$a['ver'] + 1;
-    hub_auth_save($a); hub_start_session($a);
+    require_once __DIR__ . '/lib/push.php'; $was = act_sid();
+    hub_auth_save($a); hub_start_session($a); pu_others_ended($was, act_sid());
     hub_alert('logoutall');
     hub_json(200, ['ok' => true, 'csrf' => hub_csrf()]);
 
@@ -464,46 +504,11 @@ case 'presets':   // Tools' saved presets (1.60). GET: all of them; POST {op: ad
     [$code, $res] = pr_change(body(1));
     hub_json($code, $res);
 
-case 'diag':   // Settings > Server check
-    need_admin(false);
-    @set_time_limit(40);
-    $c = [];
-    $add = function ($name, $ok, $note) use (&$c) { $c[] = ['name' => $name, 'ok' => (bool)$ok, 'note' => $note]; };
-    $phpOk = version_compare(PHP_VERSION, HUB_MIN_PHP, '>='); $pn = hub_php_notice();
-    $add('PHP', $phpOk && !($pn && $pn['level'] === 'warn'), 'Version ' . PHP_VERSION . ($phpOk ? '.' : ' is older than the ' . HUB_MIN_PHP . ' this site needs; choose ' . HUB_MIN_PHP . ' or newer in your hosting PHP settings.') . ($pn ? ' ' . $pn['text'] : ''));
-    $hasCurl = function_exists('curl_init');
-    $add('cURL (reaching other sites)', $hasCurl, $hasCurl ? 'Available.' : 'Missing. Link icons and titles cannot be fetched. Enable the curl extension in your hosting PHP settings.');
-    $get = function ($url) use ($hasCurl) {
-        if (!$hasCurl) return [0, 'cURL missing'];
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 4, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 8,
-            CURLOPT_USERAGENT => 'Mozilla/5.0 (site check)']);
-        $b = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $err = curl_error($ch); curl_close($ch);
-        return [$code, $err !== '' ? $err : ($b === false ? 'no answer' : strlen((string)$b) . ' bytes')];
-    };
-    foreach (['https://www.google.com/s2/favicons?domain=example.com&sz=64' => 'Favicon service (Google)', 'https://icons.duckduckgo.com/ip3/example.com.ico' => 'Favicon service (DuckDuckGo)', 'https://example.com/' => 'A normal website', 'https://api.github.com/' => 'GitHub (for updates)'] as $u => $n) {
-        [$code, $note] = $get($u);
-        // a favicon service answers 404 (with a plain icon) for a site it has no icon for, such as example.com: it was reached
-        $fav = strpos($n, 'Favicon service') === 0;
-        $add('Reach: ' . $n, $fav ? ($code >= 200 && $code < 500) : ($code >= 200 && $code < 400), $code ? "Answered HTTP $code ($note)." : "No connection: $note. Your host may block outgoing requests; ask them to allow outbound HTTPS. Link icons then fall back to being loaded by the visitor's browser.");
-    }
-    $add('allow_url_fopen', true, ini_get('allow_url_fopen') ? 'On.' : 'Off (fine when cURL works).');
-    foreach (['Data folder' => hub_data_root(), 'Links icons' => HUB_MEDIA . '/links/icons', 'Start page icons' => HUB_MEDIA . '/home/icons', 'Start page photos' => HUB_MEDIA . '/home/photos',
-              'Start page uploads' => HUB_MEDIA . '/home/uploads', 'Logo folder' => HUB_MEDIA . '/brand'] as $n => $d) {
-        if (!is_dir($d)) @mkdir($d, 0755, true);
-        $t = $d . '/.write-test-' . bin2hex(random_bytes(3));
-        $ok = @file_put_contents($t, 'x') !== false; if ($ok) @unlink($t);
-        $add('Can write: ' . $n, $ok, $ok ? 'Yes.' : 'No. In your hosting file manager set the folder permissions to 755 (or 775) and make sure it belongs to your account: ' . $d);
-    }
-    $add('GD (image resizing)', extension_loaded('gd'), extension_loaded('gd') ? 'Available.' : 'Missing; start page photos are saved without shrinking.');
-    $ml = trim((string)ini_get('memory_limit')); $mlb = $ml === '-1' ? PHP_INT_MAX : (int)$ml * (['g' => 1 << 30, 'm' => 1 << 20, 'k' => 1 << 10][strtolower(substr($ml, -1))] ?? 1);
-    $add('PHP memory limit', $mlb >= (192 << 20), $ml === '-1' ? 'No limit.' : $ml . ($mlb >= (192 << 20) ? '. Plenty for shrinking big start page photos.' : '. Start page photos wider than about 4500 px are saved as they are instead of being shrunk. For all of them, choose 256M for memory_limit in your hosting PHP settings.'));
+case 'diag':   // Settings > Health, Check Again: can the server reach other websites? (1.89.1) A press only: opening Health asks nobody
+    need_post(); need_admin();
+    @set_time_limit(60);
     require_once __DIR__ . '/lib/health.php';
-    $pool = hub_jread(hub_dir('home') . '/photos.json'); $ph = hub_photo_sources_note(is_array($pool) ? $pool : null, time());
-    $add('Start page photo sources', $ph['ok'], $ph['text']);
-    $add('Passkeys', function_exists('openssl_verify') && function_exists('openssl_pkey_get_public'), function_exists('openssl_verify') ? 'PHP\'s OpenSSL can check passkeys. They also need your site to be opened over https (or localhost).' : 'Passkeys need the OpenSSL extension in PHP, which is not on this server. Ask your host to turn it on.');
-    $add('Upload limits', true, 'upload_max_filesize ' . ini_get('upload_max_filesize') . ', post_max_size ' . ini_get('post_max_size') . ' (a big backup import needs these to be larger than the file).');
-    hub_json(200, ['ok' => true, 'checks' => $c]);
+    hub_json(200, ['ok' => true] + health_reach_test());
 
 case 'backup_overview':
     need_admin(false);
@@ -598,7 +603,7 @@ case 'approval_untrust':
         hub_json(200, ['ok' => true]);
     }
     $n = nt_load();
-    if ($n['token'] === '' || $n['chat'] === '') hub_json(400, ['ok' => false, 'error' => 'Set up the Telegram bot first (Settings > Telegram).']);
+    if ($n['token'] === '' || $n['chat'] === '') hub_json(400, ['ok' => false, 'error' => 'Set up the Telegram bot first (Settings > Notifications).']);
     ap_update(function (&$d) { $d['on'] = true; });
     hub_act('approval', 'on');
     hub_json(200, ['ok' => true]);
@@ -654,7 +659,8 @@ case 'notelog_clear':   // Logs > Notifications > Clear for every device
 case 'session_revoke':   // log out one device from the list ({id}); the one you are using is "Log Out Here"
     need_post(); need_admin();
     require_once __DIR__ . '/lib/activity.php';
-    $okr = act_revoke((string)(body()['id'] ?? ''));
+    $rid = (string)(body()['id'] ?? ''); $okr = act_revoke($rid);
+    if ($okr) { require_once __DIR__ . '/lib/push.php'; pu_login_ended($rid); }
     if ($okr) hub_act('session_revoke', 'one device logged out');
     hub_json($okr ? 200 : 400, ['ok' => $okr, 'error' => $okr ? '' : 'That device cannot be logged out from here.']);
 
@@ -776,12 +782,7 @@ case 'sv_save':   // {vault, prev, password}: the browser wrapped the key with t
     if ($why !== '') hub_json(500, ['ok' => false, 'error' => hub_cant_write(hub_dir('core'))]);
     hub_json(200, ['ok' => true]);
 
-/* ---- Health > Cleanup (1.79.0): what can be let go, and letting it go ---- */
-case 'cleanup':
-    need_admin(false);
-    require_once __DIR__ . '/lib/cleanup.php';
-    hub_json(200, ['ok' => true, 'keep' => CU_KEEP, 'items' => cu_scan()]);
-
+/* ---- Health > Clean Up (1.79.0): letting go of what the site has piled up (what there is comes with 'health') ---- */
 case 'cleanup_run':
     need_post(); need_admin();
     require_once __DIR__ . '/lib/cleanup.php';
@@ -811,7 +812,7 @@ case 'health_update':
     if ($action === 'health_log_clear') { if (!health_clear_log((string)($b['file'] ?? ''))) hub_json(400, ['ok' => false, 'error' => 'That log could not be cleared.']); hub_json(200, ['ok' => true]); }
     hub_json(200, ['ok' => true, 'update' => health_check_update(isset($b['url']) ? (string)$b['url'] : null)]);
 
-/* ---- Settings > Telegram: instant replies (webhook) ---- */
+/* ---- Settings > Notifications: Telegram's instant replies (webhook) ---- */
 case 'tg_hook':
     need_post(); need_admin();
     require_once __DIR__ . '/lib/notify.php';
@@ -820,6 +821,7 @@ case 'tg_hook':
     if ($url = nt_site_url()) $d['url'] = $url;
     $r = nt_hook_set($d, !empty($b['on'])); nt_save_keys($d, NT_USER_KEYS);
     if (empty($r['ok'])) hub_json(400, ['ok' => false, 'error' => 'Telegram: ' . ($r['description'] ?? 'no answer')] + nt_view($d));
+    if ($d['hook']) nt_menu($d);
     hub_json(200, ['ok' => true] + nt_view($d));
 
 /* ---- Settings > Backup & Restore > Cloud Backup (1.77.0): an encrypted copy sent to a WebDAV folder ---- */

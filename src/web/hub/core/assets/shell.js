@@ -31,10 +31,10 @@
   window.fetch._ixHost = true;
 })();
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.88.0" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.89.14" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
- * Settings, Security, Telegram, Health (with Server Check) and Backup live in shell-admin.js, loaded the first time you open them
+ * Settings, Security, Telegram, Health and Backup live in shell-admin.js, loaded the first time you open them
  * (section 10); it uses this file's state and helpers through window.__ixShell.
  *
  *   1. before the page paints: look, nav style, theme, colors, font, text sizes
@@ -73,7 +73,7 @@
     tools: ['#f97316', '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>'],
     tasks: ['#f43f5e', '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/>']
   };
-  var TOOL_C = { theme: '#f5a524', edit: '#3b82f6', backup: '#22c55e', due: '#ef4444', account: '#71717a', login: '#f5a524', search: '#71717a' };
+  var TOOL_C = { theme: '#f5a524', bell: '#8b5cf6', backup: '#22c55e', due: '#ef4444', account: '#9aa3b2', login: '#f5a524', search: '#71717a' };
   var pageColor = function (id) { return (PAGE_TILE[id] || ['#71717a'])[0]; };
   var pageIcon = function (p) { var t = PAGE_TILE[p[0]]; return '<span class="ix-pt" aria-hidden="true">' + (t ? '<svg viewBox="0 0 24 24">' + t[1] + '</svg>' : svg(p[3])) + '</span>'; };
   var ICON = {
@@ -472,7 +472,7 @@
     if (tools) { if (b.parentNode !== tools) { var th = tools.querySelector('[data-ix="theme"]'); tools.insertBefore(b, th ? th.nextSibling : tools.firstChild); } /* (1.80.6) order: theme, alerts, backup, settings */ b.classList.add('ix-bb'); }
     else if (document.querySelector('.corner')) { var cn = document.querySelector('.corner'), eb = cn.querySelector('#editBtn'); if (b.parentNode !== cn) cn.insertBefore(b, eb); b.classList.remove('ix-bb'); b.classList.add('ix-bc'); /* (1.82.1) on Home the bell sits in the top-right buttons, between Different Background and Edit; (1.82.3) there it is the same line bell as the gear and refresh */ }
     else { if (b.parentNode !== document.body) document.body.appendChild(b); b.classList.remove('ix-bb', 'ix-bc'); }
-    b.innerHTML = svg(ICON.bell) + (n > 0 ? '<b aria-hidden="true"></b>' : ''); b.classList.toggle('ix-quiet', n <= 0); b.setAttribute('aria-label', n > 0 ? 'Alerts: ' + n + ' new' : 'Alerts you may have missed'); b.hidden = false;
+    b.innerHTML = (tools ? toolTile('bell', svg(ICON.bell)) : svg(ICON.bell)) + (n > 0 ? '<b aria-hidden="true"></b>' : ''); b.classList.toggle('ix-quiet', n <= 0); b.setAttribute('aria-label', n > 0 ? 'Alerts: ' + n + ' new' : 'Alerts you may have missed'); b.hidden = false;
   }
   /* (1.80.7) the bell rings once when a new message arrives (not when it is only redrawn) */
   function noteRing() { var b = document.getElementById('ix-bell'); if (!b) return; b.classList.remove('ix-ring'); void b.offsetWidth; b.classList.add('ix-ring'); clearTimeout(b.__r); b.__r = setTimeout(function () { b.classList.remove('ix-ring'); }, 900); }
@@ -823,8 +823,9 @@
   function sdlgFocus(d, body, x) {
     new MutationObserver(function () {
       if (!d.open || (x && document.activeElement !== x)) return;
-      var f = matchMedia('(pointer:fine)').matches && body.querySelector('input:not([type=hidden]):not([disabled]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select:not([disabled]),textarea:not([disabled])');
-      if (f && f.offsetParent) f.focus(); else { d.setAttribute('tabindex', '-1'); d.focus({ preventScroll: true }); }
+      var f = matchMedia('(pointer:fine)').matches && body.querySelector('input:not(.swatch *):not([type=hidden]):not([disabled]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=date]):not([type=time]),select:not([disabled]),textarea:not([disabled])');
+      if (f && f.offsetParent && f.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom) f.focus();   // (1.89.4) only a field in view: Box Settings opened scrolled to its end
+       else { d.setAttribute('tabindex', '-1'); d.focus({ preventScroll: true }); }
     }).observe(d, { attributes: true, attributeFilter: ['open'] });
   }
   function sdlgBuild(d) {
@@ -869,13 +870,14 @@
     [/^\s*show amounts/i, 'M5 20V10M12 20V4M19 20v-7', '76,201,240'],
     [/^\s*page style/i, 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5', '179,146,240'],
     [/site address/i, 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', '76,201,240'],
+    [/^\s*how many to show/i, 'M9 4 7 20M17 4l-2 16M4 9h16M4 15h16', '255,138,92'],   // (1.89.4) Links' Most Used
     [/most used/i, 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', '255,194,26'],
     /* (1.64.3) Encrypt first: "Encrypt All Private Tabs" has the word private and took the green lock of Hide From Visitors; now it keeps its own purple shield */
     /* (1.84.14) the rows of Import and Export: the same four tiles on every page */
     /* (1.86.15) Links' Import: the file you pick */
     [/^\s*bookmarks file/i, 'M6 3h12v18l-6-4-6 4z', '91,141,255'],
     [/^\s*import\b|^\s*upload files/i, 'M12 19V5M6 11l6-6 6 6M5 21h14', '34,197,94'],
-    [/^\s*(export|pdf|excel|spreadsheet|calendar file|text)\b/i, 'M12 4v11M7 10l5 5 5-5M5 20h14', '59,130,246'],
+    [/^\s*(export|pdf|excel|spreadsheet|calendar file|text(?! size))\b/i, 'M12 4v11M7 10l5 5 5-5M5 20h14', '59,130,246'],
     [/^\s*back up\b/i, 'M4 7h16v13H4zM4 7l2-3h12l2 3M10 12h4', '20,184,166'],
     [/^\s*earlier versions/i, 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2', '168,85,247'],
     [/encrypt|passphrase|recovery/i, 'M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6zM9.5 12.5h5v3.5h-5zM10.5 12.5v-1a1.5 1.5 0 0 1 3 0v1', '179,146,240'],
@@ -1063,7 +1065,7 @@
   function iconBtn(k, label, icon, cls, id) {
     return '<button type="button" class="ix-ib' + (cls ? ' ' + cls : '') + '"' + (id ? ' id="' + id + '"' : '') + ' data-ix="' + k + '" aria-label="' + label + '" title="' + label + '">' + icon + '</button>';
   }
-  /* (1.67.0) a button of the bar's right side: a small colour tile with a white icon (the colours in TOOL_C) */
+  /* (1.67.0) a button of the bar's right side: one icon in its own colour (TOOL_C); (1.89.4) no tile */
   function toolTile(k, icon) { return '<span class="ix-tt" style="--c:' + (TOOL_C[k] || TOOL_C.account) + '" aria-hidden="true">' + icon + '</span>'; }
   /* (1.65.0) Hold to Delete: a button with data-hold acts only after it is held for 0.9 s (a red fill runs across it); letting go early
      does nothing, and a plain click says to hold it. Works with a mouse, a finger and the keyboard (hold Enter or Space). The page's own
@@ -1153,7 +1155,7 @@
     if (!adm) return iconBtn('login', 'Log In', toolTile('login', svg(ICON.key)), 'ix-key');
     var due = backupDue();
     return '<button type="button" class="ix-ib ix-bk' + (due ? ' due' : '') + '" data-ix="backup" aria-label="' + (due ? 'Backup (a backup is due)' : 'Backup') + '" title="' +
-      (due ? 'A backup is due: open Backup' : 'Backup and Import') + '">' + toolTile(due ? 'due' : 'backup', svg(ICON.box)) + '</button><span class="ix-tdiv" aria-hidden="true"></span>' + iconBtn('account', HAS_EDIT ? 'Edit and Settings' : 'Settings', toolTile('account', svg(ICON.gear)));
+      (due ? 'A backup is due: open Backup' : 'Backup and Import') + '">' + toolTile(due ? 'due' : 'backup', svg(ICON.box)) + '</button>' + iconBtn('account', HAS_EDIT ? 'Edit and Settings' : 'Settings', toolTile('account', svg(ICON.gear)));
   }
   /* (1.67.1) The logo and the site name lead to the start page, so the top bar and the sidebar leave Home out of the page list
      (the dock has no logo: it keeps Home). On the start page the logo is the current page. Built with DOM calls, so no name is
@@ -1189,7 +1191,7 @@
         '<button type="button" class="ix-fab" data-ix="menu" aria-label="Pages and Menu" title="Pages and Menu">' + svg(ICON.menu) + '</button>';
     } else if (nav === 'dock') {
       html = '<div class="ix-pill">' + links + '<span class="ix-div" aria-hidden="true"></span><div class="ix-tools">' +
-        iconBtn('search', 'Search (press /)', svg(ICON.search), 'ix-sbtn') + edit + me + '</div></div>' +
+        iconBtn('search', 'Search (press /)', toolTile('search', svg(ICON.search)), 'ix-sbtn') + edit + me + '</div></div>' +
         '<button type="button" class="ix-fab" data-ix="sheet" aria-label="Search and Menu" title="Search and Menu">' + svg(ICON.search) + '</button>';
     } else {
       html = '<button type="button" class="ix-ib ix-menu" data-ix="menu" aria-label="Pages" title="Pages">' + svg(ICON.menu) + '</button>' + brand + links +
@@ -1369,14 +1371,26 @@
   document.addEventListener('mousemove', function (e) { if (e.clientY < 10 && H.classList.contains('ix-hide')) barHidden(false); }, { passive: true });
 
   /* ---------- 5. small popup menu (Edit) ---------- */
-  var popEl = null, popAnchor = null;
-  function closePop() { if (popEl) { popEl.remove(); popEl = null; } popAnchor = null; }
+  var popEl = null, popAnchor = null, popPage = false, popY = 0, popNth = 0;
+  function closePop() { if (popEl) { popEl.remove(); popEl = null; } if (popPage && popAnchor) popAnchor.setAttribute('aria-expanded', 'false'); popAnchor = null; popPage = false; }
+  /* (1.89.3) opts.page: a menu that belongs to a button of the page (HUB.menu). It closes when the page scrolls, and the keyboard is back on its
+     button when it closes. An item with hold: true is held down to confirm, like every delete button. The arrow keys move in every menu. */
+  function popKeys(e) {
+    var all = [].slice.call(popEl.querySelectorAll('button')), i = all.indexOf(document.activeElement), k = e.key;
+    var to = k === 'ArrowDown' ? (i + 1) % all.length : k === 'ArrowUp' ? (i < 1 ? all.length : i) - 1 : k === 'Home' ? 0 : k === 'End' ? all.length - 1 : -1;
+    if (to >= 0) { e.preventDefault(); all[to].focus(); return; }
+    if (k === 'Escape' && popPage) { e.stopPropagation(); popBack(); }
+  }
+  /* (1.89.4) a page can redraw while its menu is open (a save that just finished): the focus then goes to the new copy of the same button */
+  function popSame(a) { var l = a.getAttribute('aria-label'); return l ? [].filter.call(document.querySelectorAll('button[aria-label]'), function (b) { return b.getAttribute('aria-label') === l; }) : []; }
+  function popBack() { var a = popAnchor, n = popNth; closePop(); if (a && !a.isConnected) a = popSame(a)[n]; if (a) a.focus({ preventScroll: true }); }
   function popMenu(anchor, items, opts) {
     var again = popAnchor === anchor; closePop(); if (again) return;
-    popAnchor = anchor;
+    popAnchor = anchor; popPage = !!(opts && opts.page); popY = scrollY;
+    if (popPage) { anchor.setAttribute('aria-expanded', 'true'); popNth = Math.max(0, popSame(anchor).indexOf(anchor)); }
     popEl = document.createElement('div'); popEl.id = 'ix-pop'; popEl.setAttribute('role', 'menu');
     popEl.innerHTML = items.map(function (it, i) {
-      return it.sep ? '<hr>' : '<button type="button" role="menuitem" data-i="' + i + '"' + (it.danger ? ' class="danger"' : it.accent ? ' class="accent"' : '') + '>' +
+      return it.sep ? '<hr>' : '<button type="button" role="menuitem" data-i="' + i + '"' + (it.hold ? ' data-hold' : '') + (it.focus ? ' data-first' : '') + (it.danger ? ' class="danger"' : it.accent ? ' class="accent"' : '') + '>' +
         (it.pageIcon ? '<svg viewBox="0 0 24 24" aria-hidden="true" style="color:' + pageColor(it.pageIcon) + '">' + PAGE_TILE[it.pageIcon][1] + '</svg>' : it.icon ? (it.tint ? svg(it.icon).replace('<svg ', '<svg style="color:' + it.tint + '" ') : svg(it.icon)) : '<span class="ix-gap"></span>') + '<span class="ix-pl">' + esc(it.label) + '</span>' +
         (it.note ? '<small' + (it.warn ? ' class="warn"' : '') + '>' + esc(it.note) + '</small>' : '') + '</button>';
     }).join('');
@@ -1391,11 +1405,13 @@
     popEl.style.left = Math.max(8, Math.min(left, innerWidth - w - 8)) + 'px';
     popEl.onclick = function (e) {
       var b = e.target.closest('button[data-i]'); if (!b) return;
-      var it = items[+b.dataset.i]; closePop();
+      var it = items[+b.dataset.i]; if (popPage) popBack(); else closePop();
       if (it && it.run) { if (!/…$/.test(it.label) && it.label !== 'Back') closePanels(); it.run(); }
     };
-    var f = popEl.querySelector('button'); if (f) f.focus();
+    popEl.onkeydown = popKeys;
+    var f = popEl.querySelector('[data-first]') || popEl.querySelector('button'); if (f) f.focus({ preventScroll: true });
   }
+  window.addEventListener('scroll', function () { if (popPage && Math.abs(scrollY - popY) > 24) closePop(); }, { passive: true });
   document.addEventListener('mousedown', function (e) { if (popEl && !popEl.contains(e.target) && !(popAnchor && popAnchor.contains(e.target))) closePop(); }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePop(); });
   window.addEventListener('resize', closePop);
@@ -1462,7 +1478,7 @@
     { id: 'cards-filter', page: 'cards', sel: '#fq, #filters', title: 'Filter Your Cards', text: 'Type to filter, or use the buttons to show only some kinds. Cards can be locked with a password.' },
     { id: 'cards-lock', page: 'cards', sel: '#lockBtn', title: 'Lock Your Cards', text: 'Lock Cards with its own password. Locked data is handled in your browser only.' },
     { id: 'tasks-add', page: 'tasks', sel: '#qadd, #add', title: 'Add a Task Quickly', text: 'Type a task and press Enter. Plain words like "tomorrow" or "friday" set the date for you.' },
-    { id: 'tasks-views', page: 'tasks', sel: '#views', title: 'List, Calendar and More', text: 'Switch between the list, the calendar and the charts. You can export as CSV or a calendar file.' },
+    { id: 'tasks-views', page: 'tasks', sel: '#stats [data-view=cal]', title: 'List, Calendar and More', text: 'Switch between the list, the calendar and the charts. You can export as CSV or a calendar file.' },
     { id: 'files-up', page: 'files', sel: '#ix-bar [data-ix="edit"], #app, main', title: 'Your Files, Your Server', text: 'Upload by dragging files onto the page. A file can be shared with a link, and locked shares are encrypted in your browser.' },
     { id: 'tools-search', page: 'tools', sel: '#root', title: 'Tools That Run Here', text: 'Everything in Tools runs in your browser. Nothing you type or drop in is sent anywhere. Press / to search them.' },
     { id: 'info-boxes', page: 'info', sel: '#ix-bar [data-ix="edit"]', title: 'Boxes You Can Arrange', text: 'Each tab holds up to 12 boxes. Edit the page to size and place them, or write the tab as one document.' }
@@ -1533,9 +1549,10 @@
     /* Links: Settings */
     sWebIcons: 'Off by default. If you turn it on, link icons come from Google, so Google learns which sites you save.',
     sVisits: 'Counts clicks on each link. Visitors are counted too, but only you see the numbers.',
-    sStyle: 'The look of the link rows. Refined is calm, the others are bolder.',
+    sStyle: 'How the categories look: in boxes, as plain lists, or in panels with a color line.',
     sHost: 'Shows the address next to a link when you point at it, so you can tell similar links apart.',
     sMost: 'A strip of your most opened links above the page. It does not need the counts to be shown.',
+    sMostN: 'Six is usual. Fewer show until you have opened that many different links.',
     sTextBtn: 'Adds a button in the edit bar for the text sizes.',
     versionsBtn: 'Earlier saved copies of this page. Pick one to go back.',
     exportBtn: 'Downloads your links as a file you can keep or open in another browser.',
@@ -1585,7 +1602,7 @@
     bxrem: 'Pick a day to be reminded. Today on Home shows the box when that day comes.',
     bxhc: 'The color of this box. Use Default goes back to the color of the page.',
     sortBtn: 'Switch between your own order and the boxes you changed most recently.',
-    fmore: 'More ways to narrow the list, like bank, network and type.',
+    fmore: 'Narrow the list by bank, network or type, and sort it.',
     fclear: 'Removes every filter so all the cards show again.',
     's-range': 'Which tasks show when you open the page. Where I Left Off remembers your last choice.',
     's-sort': 'The order tasks are listed in when the page opens. Where I Left Off remembers your last choice.',
@@ -1642,7 +1659,7 @@
   var SF = { scope: 'all', tab: '' };   // where to look; names, web addresses and note text are always searched
   try { var sf0 = JSON.parse(ls.get('hub-sfilter') || '{}') || {}; ['scope', 'tab'].forEach(function (k) { if (k in sf0) SF[k] = sf0[k]; }); } catch (e) {}
   var saveSF = function () { ls.set('hub-sfilter', JSON.stringify(SF)); };
-  var SF_DEFAULT = function () { return SF.scope === 'all' && !SF.tab; };
+  if (SF.tab && SF.tab.split(':')[0] !== SF.scope) SF.tab = '';   // (1.89.4) one tab goes with Links or Info, not with Everything
 
   function plainNote(t) {
     return String(t || '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#*_`>~|]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -1715,7 +1732,7 @@
       for (var k = 0; k < w.length; k++) if (w[k].length >= 3 && (near(w[k], q) || (w[k].length > q.length && near(w[k].slice(0, q.length), q)))) return 4;
       return 9;
     };
-    var links = [], info = [], seen = {}, tabFilter = SF.tab ? SF.tab.split(':') : null;
+    var links = [], info = [], seen = {}, tabFilter = SF.tab && SF.tab.split(':')[0] === scope ? SF.tab.split(':') : null;
     if (scope === 'all' || scope === 'links') SX.links.forEach(function (l, i) {
       if (tabFilter && !(tabFilter[0] === 'links' && tabFilter[1] === l.tab)) return;
       var r = Math.min(rank(l.title), rank(l.url) + 1, rank(l.where) + 2);
@@ -1758,19 +1775,24 @@
   function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } }
   var infoHref = function (x, q) { return ROOT + 'web/info/#hub-info=' + encodeURIComponent(x.tab) + '&q=' + encodeURIComponent(q); };
 
-  function filtersHtml() {
-    var chip = function (v, l) { return '<button type="button" data-sf="scope" data-v="' + v + '" aria-pressed="' + (SF.scope === v) + '">' + l + '</button>'; };
-    var tabs = '';
-    if (SF.scope !== 'tools' && SF.scope !== 'tasks') {
-      var opts = '<option value="">Any Tab</option>';
-      if (SF.scope !== 'info' && SX.linkTabs.length) opts += '<optgroup label="Links">' + SX.linkTabs.map(function (t) { return '<option value="links:' + esc(t.id) + '"' + (SF.tab === 'links:' + t.id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</optgroup>';
-      if (SF.scope !== 'links' && SX.infoTabs.length) opts += '<optgroup label="Info">' + SX.infoTabs.map(function (t) { return '<option value="info:' + esc(t.id) + '"' + (SF.tab === 'info:' + t.id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</optgroup>';
-      tabs = '<label class="ix-fl">Only in Tab<select data-sf="tab">' + opts + '</select></label>';
-    }
-    // where to look, and (Links and Info) one tab only; names, web addresses and note text are always searched
-    return '<div class="ix-fs"><div class="ix-chips" role="group" aria-label="Search in">' + chip('all', 'Everything') + chip('links', 'Links') + chip('info', 'Info') + (S.admin ? chip('tasks', 'Tasks') : '') + chip('tools', 'Tools') +
-      (SF_DEFAULT() ? '' : '<button type="button" class="ix-reset ix-more" data-sf="reset">Reset</button>') + '</div>' +
-      (tabs ? '<div class="ix-fx">' + tabs + '</div>' : '') + '</div>';
+  /* (1.89.4) a colour tile in front of every row: the page it comes from, or what the action does. It is the site's own .ix-rt tile, so Settings > Appearance > Icons changes it too. */
+  function resTile(color, paths) { return '<span class="ix-rt" style="--c:' + color + '" aria-hidden="true"><svg viewBox="0 0 24 24">' + paths + '</svg></span>'; }
+  function pageRes(id, color) { return resTile(/^#[0-9a-f]{3,8}$/i.test(color || '') ? color : pageColor(id), PAGE_TILE[id][1]); }
+  var one = function (d) { return '<path d="' + d + '"/>'; };
+  var ACT_TILE = { theme: ['#f5a524', ICON.moon], edit: ['#3b82f6', ICON.edit], settings: ['#71717a', ICON.gear], backup: ['#22c55e', ICON.box], keys: ['#6366f1', ICON.keyboard],
+    hints: ['#ec4899', 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.6.5.8 1.1.8 1.9h6c0-.8.2-1.4.8-1.9A6 6 0 0 0 12 3z'], tour: ['#14b8a6', ICON.bookmark],
+    tips: ['#0ea5e9', 'M4 12a8 8 0 1 0 2.6-5.9M4 4.5v4h4'], logout: ['#ef4444', ICON.out] };
+  function actTile(a) {
+    if (a.page) return PAGE_TILE[a.page[0]] ? pageRes(a.page[0]) : resTile('#71717a', one(a.page[3]));
+    var t = ACT_TILE[a.k]; return resTile(t[0], one(a.k === 'theme' && themeNow() !== 'light' ? ICON.sun : t[1]));
+  }
+  /* where to look (one press), and for Links and Info one tab only; names, web addresses and note text are always searched */
+  function filtersHtml(scope) {
+    var btn = function (f, v, l, on) { return '<button type="button" data-sf="' + f + '" data-v="' + esc(v) + '" aria-pressed="' + on + '">' + esc(l) + '</button>'; };
+    var names = [['all', 'Everything'], ['links', 'Links'], ['info', 'Info'], S.admin ? ['tasks', 'Tasks'] : null, ['tools', 'Tools']].filter(Boolean);
+    var tabs = scope === 'links' ? SX.linkTabs : scope === 'info' ? SX.infoTabs : [], cur = SF.tab.split(':')[0] === scope ? SF.tab : '';
+    return '<div class="ix-fs" role="group" aria-label="Search in">' + names.map(function (n) { return btn('scope', n[0], n[1], scope === n[0]); }).join('') + '</div>' +
+      (tabs.length > 1 ? '<div class="ix-ftabs" role="group" aria-label="Only in Tab">' + btn('tab', '', 'All Tabs', !cur) + tabs.map(function (t) { return btn('tab', scope + ':' + t.id, t.name, cur === scope + ':' + t.id); }).join('') + '</div>' : '');
   }
   /* (1.82.10) Quick Actions: Ctrl+K (and the search box) also finds what you can DO, not only what you saved: go to a page, switch Light and Dark, open Edit,
      Settings or Backup, the keyboard shortcuts, turn hints and tips on or off, log out. Each is a row; a row with an address just goes there. */
@@ -1784,19 +1806,19 @@
     if (adm) out.push({ k: 'hints', t: (hintsApi.isOn() ? 'Turn Hover Hints Off' : 'Turn Hover Hints On'), s: 'Help', w: 'hints hover help tooltips explain' });
     if (adm && PAGE_TOURS[APP]) out.push({ k: 'tour', t: 'Take the ' + PAGE_TOURS[APP].name + ' Tour', s: 'Help', w: 'tour help guide welcome learn how' });
     if (adm) out.push({ k: 'tips', t: 'Show All Tips Again', s: 'Help', w: 'tips first use tour help welcome' });
-    pages().forEach(function (p) { if (p[0] !== APP) out.push({ k: 'go', t: 'Go to ' + p[1], s: 'Page', w: p[1].toLowerCase() + ' open page', href: p[2] }); });
+    pages().forEach(function (p) { if (p[0] !== APP) out.push({ k: 'go', t: 'Go to ' + p[1], s: 'Page', w: p[1].toLowerCase() + ' open page', href: p[2], page: p }); });
     if (adm) out.push({ k: 'logout', t: 'Log Out', s: 'Account', w: 'logout log out sign out leave' });
     return out;
   }
-  function actionsHtml(q, first, max) {
+  function actionsHtml(q, first, max) {   // nothing typed: two columns of buttons; typed: rows like the other results
     var ql = String(q || '').trim().toLowerCase(), words = ql ? ql.split(/\s+/) : [], list = actionList().filter(function (a) {
       var hay = a.t.toLowerCase() + ' ' + a.w; return words.every(function (w) { return hay.indexOf(w) >= 0; });
     });
     if (ql) list.sort(function (a, b) { return (a.t.toLowerCase().indexOf(ql) === 0 ? 0 : 1) - (b.t.toLowerCase().indexOf(ql) === 0 ? 0 : 1); });
     list = list.slice(0, max || 5); if (!list.length) return { html: '', n: 0 };
-    return { n: list.length, html: '<div class="ix-rh">Quick Actions</div>' + list.map(function (a, i) {
-      return '<a class="ix-r ix-act" role="option" id="ix-r' + (first + i) + '" href="' + esc(a.href || '#') + '" data-act="' + a.k + '"><i class="ix-d"></i><span class="ix-rx"><b>' + esc(a.t) + '</b><span>' + esc(a.s) + '</span></span></a>';
-    }).join('') };
+    return { n: list.length, html: '<div class="ix-rh">Quick Actions</div>' + (ql ? '' : '<div class="ix-qg">') + list.map(function (a, i) {
+      return '<a class="ix-r ix-act" role="option" id="ix-r' + (first + i) + '" href="' + esc(a.href || '#') + '" data-act="' + a.k + '">' + actTile(a) + '<span class="ix-rx"><b>' + esc(a.t) + '</b>' + (ql ? '<span>' + esc(a.s) + '</span>' : '') + '</span></a>';
+    }).join('') + (ql ? '' : '</div>') };
   }
   function runAction(k) {
     var click = function (sel) { var b = document.querySelector(sel); if (b) b.click(); };
@@ -1810,44 +1832,44 @@
   }
   function resultsHtml(p) {
     var r = searchResults(p), n = 0, h = '', q = p.q, ql = q.toLowerCase();
-    var row = function (href, ext, lead, title, sub) {
-      return '<a class="ix-r" role="option" id="ix-r' + (n++) + '" href="' + esc(href) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + lead + '<span class="ix-rx"><b>' + title + '</b><span>' + sub + '</span></span></a>';
+    var row = function (href, ext, lead, title, sub, end) {
+      return '<a class="ix-r" role="option" id="ix-r' + (n++) + '" href="' + esc(href) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + lead + '<span class="ix-rx"><b>' + title + '</b><span>' + sub + '</span></span>' + (end ? '<span class="ix-rp">' + end + '</span>' : '') + '</a>';
     };
     // (1.65.1) "?", "keys", "shortcuts", "keyboard" or "hotkeys": the list of keyboard shortcuts comes first
-    if (/^\s*\?\s*$|^keys?$|keyboard|shortcut|hotkey/i.test(q)) h += '<div class="ix-rh">Help</div>' + row('#ix-keys', false, '<i class="ix-d"></i>', 'Keyboard Shortcuts', 'Search, go to a page, edit: press ? on any page');
+    if (/^\s*\?\s*$|^keys?$|keyboard|shortcut|hotkey/i.test(q)) h += '<div class="ix-rh">Help</div>' + row('#ix-keys', false, actTile({ k: 'keys' }), 'Keyboard Shortcuts', 'Search, go to a page, edit: press ? on any page');
     if (p.scope === 'all') { var ac = actionsHtml(q, n, 4); h += ac.html; n += ac.n; }
     var head = function (name, k) { var c = r.count[k]; return '<div class="ix-rh">' + name + (c ? ' <span class="ix-rc">' + c + '</span>' : '') + '</div>'; };
     if (r.links.length) h += head('Links', 'links') + r.links.map(function (l) {
       var ic = /^icons\//.test(l.icon) ? ROOT + 'web/hub/media/links/' + l.icon : /^https?:/.test(l.icon) ? l.icon : '';
-      return row(safeHref(l.url), true, ic ? '<img src="' + esc(ic) + '" alt="" loading="lazy">' : '<i class="ix-d"></i>', snip(l.title, ql), esc(host(l.url)) + ' · ' + esc(l.where));
+      return row(safeHref(l.url), true, ic ? '<img src="' + esc(ic) + '" alt="" loading="lazy">' : pageRes('links'), snip(l.title, ql), esc(host(l.url)) + ' · ' + esc(l.where));
     }).join('');
     if (r.info.length) h += head('Info', 'info') + r.info.map(function (x) {
       var sub = x.text ? esc(x.text) + (x.body && x.body.toLowerCase().indexOf(ql) >= 0 ? ' — ' + snip(x.body, ql) : '') : (x.body ? snip(x.body, ql) : 'Tab');
-      return row(infoHref(x, q), false, '<i class="ix-d" style="' + (/^#[0-9a-f]{3,8}$/i.test(x.color || '') ? 'background:' + x.color : '') + '"></i>', snip(x.title, ql), sub);
+      return row(infoHref(x, q), false, pageRes('info', x.color), snip(x.title, ql), sub);
     }).join('');
     if (r.tasks.length) h += head('Tasks', 'tasks') + r.tasks.map(function (t) {
       var d = ''; try { d = new Date(t.due + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) {}
       var pr = ''; if (t.price != null) { try { pr = new Intl.NumberFormat(t.cur === 'INR' ? 'en-IN' : undefined, t.cur ? { style: 'currency', currency: t.cur, maximumFractionDigits: 2, minimumFractionDigits: 0 } : {}).format(t.price); } catch (e) { pr = String(t.price); } }
-      var sub = [t.status === 'done' ? 'Done' : t.status === 'paused' ? 'Paused' : 'Due ' + d, t.cat, pr].filter(Boolean).map(esc).join(' · ');
-      return row(ROOT + 'web/tasks/#task=' + encodeURIComponent(t.id), false, '<i class="ix-d"></i>', snip(t.name, ql), sub + (t.notes && t.notes.toLowerCase().indexOf(ql) >= 0 ? ' — ' + snip(t.notes, ql) : ''));
+      var sub = [t.status === 'done' ? 'Done' : t.status === 'paused' ? 'Paused' : 'Due ' + d, t.cat].filter(Boolean).map(esc).join(' · ');
+      return row(ROOT + 'web/tasks/#task=' + encodeURIComponent(t.id), false, pageRes('tasks'), snip(t.name, ql), sub + (t.notes && t.notes.toLowerCase().indexOf(ql) >= 0 ? ' — ' + snip(t.notes, ql) : ''), esc(pr));
     }).join('');
     if (r.here.length) h += head('Unlocked on This Page', 'here') + r.here.map(function (x) {
-      return row(x.href || '#', false, '<i class="ix-d"></i>', snip(x.title, ql), esc(x.where || '') + (x.text && x.text.toLowerCase().indexOf(ql) >= 0 ? ' — ' + snip(x.text, ql) : ''));
+      return row(x.href || '#', false, resTile('#22c55e', one(ICON.lock)), snip(x.title, ql), esc(x.where || '') + (x.text && x.text.toLowerCase().indexOf(ql) >= 0 ? ' — ' + snip(x.text, ql) : ''));
     }).join('');
     if (r.cards.length) h += head('Cards', 'cards') + r.cards.map(function (c) {
-      return row(ROOT + 'web/cards/#q=' + encodeURIComponent(c.name || c.bank), false, '<i class="ix-d"></i>', snip([c.bank, c.name].filter(Boolean).join(' '), ql), esc([c.net, c.owner].filter(Boolean).join(' · ')));
+      return row(ROOT + 'web/cards/#q=' + encodeURIComponent(c.name || c.bank), false, pageRes('cards'), snip([c.bank, c.name].filter(Boolean).join(' '), ql), esc([c.net, c.owner].filter(Boolean).join(' · ')));
     }).join('');
     if (r.files.length) h += head('Files', 'files') + r.files.map(function (f) {
-      return row(ROOT + 'web/files/#q=' + encodeURIComponent(f.n), false, '<i class="ix-d"></i>', snip(f.n, ql), esc(f.d ? 'In ' + f.d : 'Files'));
+      return row(ROOT + 'web/files/#q=' + encodeURIComponent(f.n), false, pageRes('files'), snip(f.n, ql), esc(f.d ? 'In ' + f.d : 'Files'));
     }).join('');
-    if (r.pad.length) h += head('Scratch Pad', 'pad') + r.pad.map(function (line) { return row(ROOT + 'web/home/#pad', false, '<i class="ix-d"></i>', snip(line, ql), 'Home'); }).join('');
+    if (r.pad.length) h += head('Scratch Pad', 'pad') + r.pad.map(function (line) { return row(ROOT + 'web/home/#pad', false, resTile(pageColor('home'), one(ICON.edit)), snip(line, ql), 'Home'); }).join('');
     if (r.settings.length) h += head('Settings', 'settings') + r.settings.map(function (x) {
-      return row(ROOT + 'web/settings/#' + x[1], false, '<i class="ix-d"></i>', snip(x[0], ql), esc(x[3] || 'Settings'));
+      return row(ROOT + 'web/settings/#' + x[1], false, actTile({ k: 'settings' }), snip(x[0], ql), esc(x[3] || 'Settings'));
     }).join('');
     // the search words are escaped (esc) before they go into the markup
-    if (p.scope === 'all' || p.scope === 'tools') h += '<div class="ix-rh">Tools</div>' + row(ROOT + 'web/tools/#/search/' + encodeURIComponent(q), false, '<i class="ix-d"></i>', 'Search Tools for “' + esc(q) + '”', 'Image, PDF and Utility Tools');   // nosemgrep: javascript.browser.security.raw-html-concat.raw-html-concat
-    if (!n) h += '<div class="ix-none">No matches. Try “Everything” or fewer options.</div>';   // nosemgrep: javascript.browser.security.raw-html-concat.raw-html-concat
-    return h;
+    if (p.scope === 'all' || p.scope === 'tools') h += '<div class="ix-rh">Tools</div>' + row(ROOT + 'web/tools/#/search/' + encodeURIComponent(q), false, pageRes('tools'), 'Search Tools for “' + esc(q) + '”', 'Image, PDF and Utility Tools');   // nosemgrep: javascript.browser.security.raw-html-concat.raw-html-concat
+    var none = n ? '' : '<div class="ix-none">No matches in ' + (p.scope === 'links' ? 'Links' : p.scope === 'info' ? 'Info' : 'Tasks') + '. <button type="button" class="ix-rclr" data-sf="scope" data-v="all">Search Everything</button></div>';
+    return h + none;
   }
 
   /* One results list for both the bar's box and the full-screen search. */
@@ -1855,6 +1877,16 @@
     var idx = -1, t = 0, token = 0, forceOpen = false;
     function items() { return panel.querySelectorAll('.ix-r'); }
     function mark(i) { var it = items(); if (!it.length) { input.removeAttribute('aria-activedescendant'); return; } idx = (i + it.length) % it.length; it.forEach(function (e, k) { e.setAttribute('aria-selected', String(k === idx)); }); it[idx].scrollIntoView({ block: 'nearest' }); input.setAttribute('aria-activedescendant', it[idx].id); }
+    // (1.89.4) Up and Down go to the row above or below as you see it: the Quick Actions stand two beside each other
+    function step(d) {
+      var it = items(), from = it[idx], best = -1, least = Infinity; if (!from) return mark(d > 0 ? 0 : -1);
+      var a = from.getBoundingClientRect();
+      it.forEach(function (e, k) {
+        var b = e.getBoundingClientRect(), gap = d > 0 ? b.top - a.bottom : a.top - b.bottom; if (e === from || gap < -4) return;
+        var far = Math.max(0, gap) * 1000 + Math.abs(b.left - a.left); if (far < least) { least = far; best = k; }
+      });
+      mark(best < 0 ? (d > 0 ? 0 : -1) : best);
+    }
     // (1.72.0) the box says what it controls; a screen reader hears how many results there are
     input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-controls', panel.id || ''); input.setAttribute('aria-expanded', 'false');
     new MutationObserver(function () { input.setAttribute('aria-expanded', String(!panel.hidden)); if (panel.hidden) input.removeAttribute('aria-activedescendant'); }).observe(panel, { attributes: true, attributeFilter: ['hidden'] });
@@ -1863,13 +1895,14 @@
       if (!p.q && !forceOpen) { panel.hidden = true; panel.innerHTML = ''; return; }
       loadSearchData().then(function () {
         if (my !== token) return;
-        var rec = p.q ? [] : recentList(), acts = p.q ? { html: '', n: 0 } : actionsHtml('', 0, 6);
-        panel.innerHTML = filtersHtml() + (p.q ? resultsHtml(p) : acts.html + (rec.length ? '<div class="ix-rh">Recent Searches <button type="button" class="ix-reset ix-rclr" data-recent-clear>Clear</button></div>' +
-            rec.map(function (x, i) { return '<a class="ix-r ix-rec" role="option" id="ix-r' + (acts.n + i) + '" href="#" data-recent="' + esc(x) + '"><i class="ix-d"></i><span class="ix-rx"><b>' + esc(x) + '</b></span></a>'; }).join('')
-          : '<div class="ix-none">Type to search links, notes, tasks, cards, files, settings and tools.</div>')) +
-          (p.q || !matchMedia('(hover:hover) and (pointer:fine)').matches ? '' : '<a class="ix-khint" href="#ix-keys"><kbd>?</kbd> Keyboard Shortcuts</a>');   // (1.65.1) so the list can be found
+        var rec = p.q ? [] : recentList(), acts = p.q ? null : actionsHtml('', rec.length, 6);
+        var recs = rec.length ? '<div class="ix-rh">Recent <button type="button" class="ix-rclr" data-recent-clear>Clear</button></div><div class="ix-recs">' + rec.map(function (x, i) {
+          return '<a class="ix-r ix-rec" role="option" id="ix-r' + i + '" href="#" data-recent="' + esc(x) + '">' + svg('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2') + '<b>' + esc(x) + '</b></a>'; }).join('') + '</div>' : '';
+        panel.innerHTML = filtersHtml(p.scope) + '<div class="ix-pb">' + (p.q ? resultsHtml(p) : recs + acts.html + (rec.length ? '' : '<div class="ix-none">Type to search links, notes, tasks, cards, files, settings and tools.</div>')) + '</div>' +
+          '<div class="ix-pf"><span><kbd>↑</kbd><kbd>↓</kbd>Move</span><span><kbd>↵</kbd>Open</span><span><kbd>Esc</kbd>Close</span><a class="ix-khint" href="#ix-keys"><kbd>?</kbd>Keyboard Shortcuts</a></div>';   // (1.65.1) so the list can be found
+        var on = panel.querySelector('.ix-ftabs [aria-pressed="true"]');
         panel.hidden = false; idx = -1; if (p.q) { mark(0); var nr = panel.querySelectorAll('a.ix-r').length; announce(nr ? nr + (nr === 1 ? ' result' : ' results') : 'No results'); }
-        if (panel.id === 'ix-sres') placePanel(input, panel);
+        placePanel(input, panel); if (on) on.parentNode.scrollLeft = on.offsetLeft - 60;   // the chosen tab stays in view
       });
     }
     panel._toggle = function () {   // the options button: open the filters even before anything is typed
@@ -1878,28 +1911,32 @@
     };
     var quiet = false;   // (1.86.19) set while Escape hands the focus back, so the box does not open the panel again
     input.addEventListener('focus', function () { if (quiet) return; loadSearchData(); if (input.value.trim()) show(); else { forceOpen = true; show(); } });   // (1.72.0) empty: the recent searches; (1.83.0) and the Quick Actions
+    var follow = function () { if (!panel.hidden) placePanel(input, panel); };   // (1.89.4) the box in the bar grows when you press it: the panel stays right under it
+    if (window.ResizeObserver) new ResizeObserver(follow).observe(input);
+    if (window.visualViewport) visualViewport.addEventListener('resize', follow);
     input.addEventListener('input', function () { clearTimeout(t); t = setTimeout(show, 60); });
     input.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown') { e.preventDefault(); mark(idx + 1); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); mark(idx - 1); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); step(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
+      else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !input.value && idx >= 0) { e.preventDefault(); mark(idx + (e.key === 'ArrowRight' ? 1 : -1)); }
       else if (e.key === 'Enter') { var it = items()[idx]; if (it) { e.preventDefault(); it.click(); } }
       else if (e.key === 'Escape') { if (input.value) { input.value = ''; show(); } else { forceOpen = false; panel.hidden = true; input.blur(); onPick && onPick(true); } }
     });
-    panel.addEventListener('mousedown', function (e) { if (!e.target.closest('select,input,label')) e.preventDefault(); });
-    /* (1.86.19) Escape inside the open panel (its filters, its Any Tab list) closes it and puts you back in the search box */
+    panel.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    /* (1.86.19) Escape inside the open panel (its filters) closes it and puts you back in the search box */
     panel.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || panel.hidden) return; e.preventDefault(); e.stopPropagation(); forceOpen = false; panel.hidden = true; quiet = true; input.focus(); quiet = false; });
     /* (1.86.20) Tab out of the search (to the page, the bar) closes the panel: it stayed open over the page, and its items came up again at the end of the page */
     document.addEventListener('focusin', function (e) {
       if (panel.hidden || e.target === input || panel.contains(e.target) || (e.target.closest && e.target.closest('#ix-sbox'))) return;
       forceOpen = false; panel.hidden = true;
     });
-    panel.addEventListener('change', function (e) { var f = e.target.getAttribute && e.target.getAttribute('data-sf'); if (!f) return; if (f === 'tab') { SF.tab = e.target.value; saveSF(); show(); } });
     panel.addEventListener('click', function (e) {
       var s = e.target.closest('[data-sf]');
       if (s && s.tagName === 'BUTTON') {
         var f = s.getAttribute('data-sf');
-        if (f === 'scope') { SF.scope = s.getAttribute('data-v'); if (SF.tab && SF.scope !== 'all' && SF.tab.split(':')[0] !== SF.scope) SF.tab = ''; }
-        else if (f === 'reset') SF = { scope: 'all', tab: '' };
+        input.value = parseQuery(input.value).q;   // a press wins over a typed "links:"
+        if (f === 'scope') { SF.scope = s.getAttribute('data-v'); SF.tab = ''; }
+        else { SF.tab = s.getAttribute('data-v'); SF.scope = SF.tab ? SF.tab.split(':')[0] : SF.scope; }
         saveSF(); forceOpen = true; show(); input.focus(); return;
       }
       if (e.target.closest('[data-recent-clear]')) { e.preventDefault(); ls.set(RECENT_KEY, null); forceOpen = true; show(); input.focus(); return; }
@@ -1916,10 +1953,14 @@
     });
   }
   function placePanel(input, panel) {
-    var r = input.getBoundingClientRect(), w = Math.min(Math.max(r.width, 420), innerWidth - 16);
-    panel.style.top = (r.bottom + 8) + 'px';
-    panel.style.left = Math.max(8, Math.min(r.left, innerWidth - 8 - w)) + 'px';
-    panel.style.width = w + 'px';
+    var r = input.getBoundingClientRect(), w = Math.min(Math.max(r.width, 420), innerWidth - 16), vv = window.visualViewport;
+    if (panel.id === 'ix-sres') {
+      panel.style.top = (r.bottom + 8) + 'px';
+      panel.style.left = Math.max(8, Math.min(r.left, innerWidth - 8 - w)) + 'px';
+      panel.style.width = w + 'px';
+    }
+    // (1.89.4) never taller than what you can see: on a phone the keyboard covers the lower half, and the last rows were under it
+    panel.style.maxHeight = Math.max(200, Math.min(640, (vv ? vv.height + vv.offsetTop : innerHeight) - r.bottom - 20)) + 'px';
   }
   var sres;
   function bindInlineSearch() {
@@ -1963,7 +2004,7 @@
      They never fire while you type in a field or while a window is open, and never with Ctrl, Alt or Cmd held. */
   var GOKEY = { home: 'h', links: 'l', info: 'i', cards: 'c', tasks: 't', files: 'f', tools: 'o' };
   var PAGEKEYS = {
-    home: [['E', 'Edit this page']], links: [['1 to 9', 'Open that tab'], ['/', 'Search the bookmarks']], tasks: [['N', 'New task'], ['F', 'Search tasks'], ['C', 'Switch between List and Calendar']],
+    home: [['E', 'Edit this page']], links: [['1 to 9', 'Open that tab'], ['/', 'Search the bookmarks'], ['Alt ↑ ↓', 'Move a link while editing']], tasks: [['N', 'New task'], ['F', 'Search tasks'], ['C', 'Switch between List and Calendar']],
     files: [['/', 'Search your files']], cards: [['/', 'Search the cards']]
   };
   var chordT = 0;
@@ -2060,28 +2101,35 @@
     if (S.admin === undefined) return refresh().then(function () { return S.admin ? undefined : S.admin === undefined ? loginBox(reason) : login(reason); });   // not known yet: ask the server first
     return loginBox(reason);
   }
+  /* The two windows that ask for the site's password (Log In, and Welcome on a new site): the logo and a line on top, and a field that can show what is typed. */
+  function lHead(html) { return '<div class="ix-lhead"><img class="ix-llogo" alt="" src="' + esc(S.logo ? ROOT + S.logo : CORE + 'assets/brand/logo-192.png') + '">' + html + '</div>'; }
+  function pwField(kind) {
+    return '<div class="ix-pwrap"><input type="password" id="ix-pw" autocomplete="' + kind + '" autofocus>' +
+      '<button type="button" class="ix-eye" id="ix-eye" aria-label="Show Password" aria-pressed="false" title="Show Password">' + svg(ICON.eye) + '</button></div>';
+  }
+  function eyeOn() {
+    $('#ix-eye').onclick = function () {
+      var on = $('#ix-pw').type === 'password';
+      $('#ix-pw').type = on ? 'text' : 'password'; this.innerHTML = svg(on ? ICON.eyeoff : ICON.eye); this.classList.remove('ix-blink'); void this.offsetWidth; this.classList.add('ix-blink');
+      this.setAttribute('aria-pressed', String(on)); this.setAttribute('aria-label', on ? 'Hide Password' : 'Show Password'); this.title = this.getAttribute('aria-label');
+      $('#ix-pw').focus();
+    };
+  }
   function loginBox(reason) {
     return new Promise(function (res, rej) {
       if (loginWait) loginWait.reject();
       loginWait = { resolve: res, reject: rej };
       if (S.setup) return setupForm();
       /* 1.53.8: the site's logo and name, a password that can be shown, one wide Log In button. Trust This Browser starts off. */
-      openDlg('<div class="ix-lhead"><img class="ix-llogo" alt="" src="' + esc(S.logo ? ROOT + S.logo : CORE + 'assets/brand/logo-192.png') + '">' +
-        '<h2>Log In to ' + esc(S.siteName || 'Homebase Hub') + '</h2><p>' + esc(reason || 'Your website password opens editing and your private pages.') + '</p></div>' +
-        '<form id="ix-lf"><label for="ix-pw">Password</label><div class="ix-pwrap"><input type="password" id="ix-pw" autocomplete="current-password" autofocus>' +
-          '<button type="button" class="ix-eye" id="ix-eye" aria-label="Show Password" aria-pressed="false" title="Show Password">' + svg(ICON.eye) + '</button></div>' +
+      openDlg(lHead('<h2>Log In to ' + esc(S.siteName || 'Homebase Hub') + '</h2><p>' + esc(reason || 'Your website password opens editing and your private pages.') + '</p>') +
+        '<form id="ix-lf"><label for="ix-pw">Password</label>' + pwField('current-password') +
         '<div id="ix-2s" hidden><label for="ix-code">Code from Your Authenticator App</label><input type="text" id="ix-code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456 or a recovery code">' +
           '<label class="ix-chk"><input type="checkbox" id="ix-ltrust"> Trust this browser for 30 days (no code here next time)</label></div>' +
         '<p class="ix-err" id="ix-le" role="alert"></p><button class="ix-btn pri ix-wide" id="ix-lg">Log In</button>' +
         (S.passkeys && window.PublicKeyCredential && window.isSecureContext ? '<div class="ix-lor" aria-hidden="true">or</div><button type="button" class="ix-btn ix-wide" id="ix-pk">' + svg(ICON.key) + ' Log In with a Passkey</button>' : '') +
         '<button type="button" class="ix-btn ix-quiet" data-ix="close">Cancel</button></form>');
       dlg.querySelector('.ix-box').classList.add('ix-login');
-      $('#ix-eye').onclick = function () {
-        var on = $('#ix-pw').type === 'password';
-        $('#ix-pw').type = on ? 'text' : 'password'; this.innerHTML = svg(on ? ICON.eyeoff : ICON.eye); this.classList.remove('ix-blink'); void this.offsetWidth; this.classList.add('ix-blink');
-        this.setAttribute('aria-pressed', String(on)); this.setAttribute('aria-label', on ? 'Hide Password' : 'Show Password'); this.title = this.getAttribute('aria-label');
-        $('#ix-pw').focus();
-      };
+      eyeOn();
       if ($('#ix-pk')) $('#ix-pk').onclick = function () {
         var pb = this; pb.disabled = true; $('#ix-le').textContent = '';
         passkeyLogin().then(function (j) {
@@ -2125,38 +2173,30 @@
     var l = host.split('.'), n = l.length >= 3 && l[l.length - 2].length <= 3 ? l[l.length - 3] : l[l.length - 2];
     return n.charAt(0).toUpperCase() + n.slice(1);
   }
-  /* (1.69.0) a new site: Code -> Password -> Site -> Done, in the Stepper (it was one long form). The server checks everything again. */
+  /* (1.89.9) A new site: one window with a password and a name, and it opens by itself (start). The look, the time zone and the
+     encryption passphrase wait in Settings. It was three steps with a code from a file. */
   function setupForm() {
     var nm = S.siteName && S.siteName !== 'My Site' ? S.siteName : guessName(S.host || '');
-    openDlg('<div class="ix-ico">' + svg(ICON.key) + '</div><h2>Welcome!</h2><div id="ix-setst"></div>' +
-      '<p class="ix-note">One password unlocks editing on every page. Later closes this box. It opens again from the key in the bar, or the gear on Home.</p>');
-    var val = function (id) { var e = document.getElementById(id); return e ? e.value : ''; }, wantLock = false;
-    stepper($('#ix-setst'), { kind: 'numbers', linear: true, complete: 'Create My Site', skip: function () { closeDlg(); }, skipText: 'Later',
-      steps: [
-        { title: 'Code', html: '<p>Open this file in your hosting file manager, copy the code inside and paste it here. This proves the site is yours:</p>' +
-            '<p><code>' + esc(S.setupFile || 'site-data/core/SETUP-CODE.php') + '</code></p>' +
-            '<label for="ix-sc">Setup Code</label><input type="text" id="ix-sc" autocomplete="off" autocapitalize="characters" placeholder="ABCD-1234">',
-          next: function (p, c) { if (!val('ix-sc').trim()) { c.err('Paste the code from the file first.'); return false; } } },
-        { title: 'Password', html: '<p>One password for editing every page.</p><label for="ix-p1">New Password (at least 8 characters)</label><input type="password" id="ix-p1" autocomplete="new-password">' +
-            '<label for="ix-p2">Type It Again</label><input type="password" id="ix-p2" autocomplete="new-password">',
-          next: function (p, c) {
-            if (val('ix-p1').length < 8) { c.err('At least 8 characters.'); return false; }
-            if (val('ix-p1') !== val('ix-p2')) { c.err("The two passwords don't match."); return false; } } },
-        { title: 'Site', html: '<label for="ix-sn">Site Name</label><input type="text" id="ix-sn" maxlength="30" value="' + esc(nm) + '">' +
-            '<label class="ix-chk"><input type="checkbox" id="ix-sen" checked> Lock my private data next (an encryption passphrase, about two minutes)</label>' +
-            '<p class="ix-note">The time zone is taken from this browser; the look follows your device (light or dark). Both can be changed in Settings.</p>',
-          next: function (p, c) {
-            var en = document.getElementById('ix-sen'); wantLock = !!(en && en.checked);   // (1.79.0) the box is read before the Stepper moves on
-            var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (x) {}
-            // a new site starts with this browser's time zone and the theme that follows the device
-            return api('setup', { code: val('ix-sc'), password: val('ix-p1'), siteName: val('ix-sn'), tz: tz, theme: 'auto' }).then(function (j) {
-              if (j.ok) { S.setup = false; return true; }
-              if (/code/i.test(j.error || '')) { setTimeout(function () { c.go(1); c.err(j.error); }, 0); return false; }   // after the Stepper has finished this try
-              throw new Error(j.error || 'Could not save.');
-            });
-          } }],
-      done: '<div class="ix-st-fin"><span class="ix-st-big">' + '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><h3>Your site is ready</h3><p>Opening it…</p></div>',
-      onDone: function () { try { localStorage.setItem('hl-tour-due', '1'); } catch (x) {} loggedIn().then(function () { if (wantLock) location.href = ROOT + 'web/settings/#security/data-protection'; else location.reload(); }); } });   // (1.69.0) the Home Tour on the first visit; (1.79.0) or the passphrase steps, when asked for
+    openDlg(lHead('<h2>Welcome!</h2><p>Choose a password to begin.</p>') +
+      '<form id="ix-setf"><label for="ix-pw">Password (at least 8 characters)</label>' + pwField('new-password') +
+      '<label for="ix-sn">Site Name</label><input type="text" id="ix-sn" maxlength="30" autocomplete="off" value="' + esc(nm) + '">' +
+      '<p class="ix-err" id="ix-le" role="alert"></p><button class="ix-btn pri ix-wide" id="ix-lg">Create My Site</button>' +
+      '<button type="button" class="ix-btn ix-quiet" data-ix="close">Later</button></form>');
+    dlg.querySelector('.ix-box').classList.add('ix-login'); eyeOn();
+    try { sessionStorage.setItem('hl-setup', '1'); } catch (x) {}   // opened once in this tab: Later means later
+    $('#ix-setf').onsubmit = function (e) {
+      e.preventDefault();
+      var b = $('#ix-lg'), er = $('#ix-le'), pw = $('#ix-pw').value, tz = ''; er.textContent = '';
+      if (pw.length < 8) { er.textContent = 'Use at least 8 characters.'; $('#ix-pw').focus(); return; }
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (x) {}   // a new site starts with this browser's time zone, and the theme that follows the device
+      b.disabled = true;
+      api('setup', { password: pw, siteName: $('#ix-sn').value, tz: tz, theme: 'auto' }).then(function (j) {
+        if (!j.ok) { b.disabled = false; er.textContent = j.error || 'Could not save.'; return; }
+        S.setup = false;
+        try { localStorage.setItem('hl-tour-due', '1'); } catch (x) {}   // (1.69.0) the Home Tour on the first visit
+        return loggedIn().then(function () { location.reload(); });
+      }).catch(function () { b.disabled = false; er.textContent = "Can't reach the server."; });
+    };
   }
   /* The password was right; the login waits for Approve in Telegram (or a two-step recovery code, when two-step is on).
      Settings > Security turns this on. */
@@ -2209,7 +2249,7 @@
       // private copies some pages keep in this browser
       ls.set('family4', null); ls.set('cards3', null); ls.set('notes4', null); ls.set('hub-recent-links', null);   // (1.72.0) Home's Recent Links
       try { sessionStorage.clear(); } catch (e) {}
-      if (window.caches) caches.delete('hub-offline').catch(function () {});   // (1.72.0) Offline Reading's copy; the switch stays on
+      if (window.caches) ['hub-offline', 'hub-pages'].forEach(function (n) { caches.delete(n).catch(function () {}); });   // (1.72.0) Offline Reading's copy; the switch stays on
       window.HubVault.devDropAll();   // the "keep unlocked on this device" keys of Links and Info
       location.reload();
     });
@@ -2320,13 +2360,13 @@
     applyColors: applyColors, applyAttrs: applyAttrs, PG_APPS: PG_APPS, CORE: CORE, ASSETS: ASSETS, COLOR_DEFAULT: COLOR_DEFAULT, setTheme: setTheme, pageList: pageList,
     applyFavicon: applyFavicon, SIZE_SPEC: SIZE_SPEC, PAGE_DEF: PAGE_DEF, FONTS: FONTS, UI_TOP: UI_TOP, COLOR_KEYS: COLOR_KEYS, when: when, previewWith: previewWith,
     previewTheme: previewTheme, restoreTheme: restoreTheme, storeTheme: storeTheme, resolveTheme: resolveTheme,
-    stepper: stepper, tips: tipsApi, hints: hintsApi, linkField: linkField, offline: function () { return offline; }, pageColor: pageColor, noteColor: noteColor, pageTile: function (id) { var x = PAGE_TILE[id]; return x ? '<svg viewBox="0 0 24 24">' + x[1] + '</svg>' : ''; } };
+    stepper: stepper, tips: tipsApi, hints: hintsApi, linkField: linkField, offline: function () { return offline; }, push: function () { return push; }, pageColor: pageColor, noteColor: noteColor, pageTile: function (id) { var x = PAGE_TILE[id]; return x ? '<svg viewBox="0 0 24 24">' + x[1] + '</svg>' : ''; } };
 
   /* ---------- (1.69.0) Stepper: a flow of a few steps in one box. Ported to plain JavaScript from React Bits' Stepper (David Haz, MIT +
      Commons Clause; credited in THIRD-PARTY.md). The current step sits on a raised tile that slides along; a finished step turns into a tick
      that draws itself; the content slides and the box grows or shrinks to the new step; Back / Continue below (Continue says the last action).
      All steps are built at once and only shown one at a time, so their fields and handlers stay as they are.
-     o = { steps: [{ title, html, enter(pane, ctl), next(pane, ctl) -> false to stay (or a promise) }], kind: 'numbers' | 'dots' | 'bars',
+     o = { steps: [{ title, html, enter(pane, ctl), next(pane, ctl) -> false to stay (or a promise) }], kind: 'numbers' | 'dots',
            linear (only back to steps already reached), complete (last button), danger (red last button), skip (a Skip button: function),
            done (html shown after the last step), onDone(ctl), frame (a glass panel around it), back, cont }
      Also: lastId, lastClass, lastHtml (the last button's id, class and inside), skipText, start (the step to open on). Returns { el, go(n), pane(n), err(text), block(n, on), fin (the done pane), step() }. */
@@ -2354,7 +2394,6 @@
     var status = function (n) { return cur > total || n < cur ? 'done' : n === cur ? 'active' : 'upcoming'; };
     var can = function (n) { return !busy && n !== cur && cur <= total && (!o.linear || n <= reached); };
     function drawHead() {
-      if (kind === 'bars') { head.innerHTML = '<div class="ix-st-bars">' + steps.map(function (st, i) { return '<i' + (cur > i ? ' class="on"' : '') + '><b></b></i>'; }).join('') + '</div>'; return; }
       if (kind === 'dots') {
         head.innerHTML = '<div class="ix-st-dots">' + steps.map(function (st, i) { var n = i + 1;
           return '<button type="button" data-n="' + n + '" data-s="' + status(n) + '" aria-label="Step ' + n + ': ' + esc(st.title) + '"' + (n === cur ? ' aria-current="step"' : '') + (can(n) ? '' : ' disabled') + '><i></i></button>'; }).join('') + '</div>';
@@ -2447,14 +2486,14 @@
       { h: 'Edit', p: 'Press Edit to add boxes, move them and make a tab private.', spot: '#editBtn' }] },
     cards: { name: 'Cards', steps: [
       { h: 'Your Cards', p: 'Your cards in one list, with the bank, the holder and the fee dates.', spot: '#list' },
-      { h: 'Find and Filter', p: 'Search, or filter by bank, network or kind.', spot: '#fq, #filters' },
+      { h: 'Find and Filter', p: 'Search, pick a holder, or press the funnel for bank, network, type and sort. Wallet draws your cards like real ones.', spot: '#fq, #filters' },
       { h: 'Holders and Banks', p: 'The page menu has Holders and Banks, so each card picks them from a list.', spot: '' },
       { h: 'Keep It Private', p: 'Lock Cards with a password. Locked data is encrypted in your browser.', spot: '#lockBtn' }] },
     tasks: { name: 'Tasks', steps: [
       { h: 'Your Tasks', p: 'Tasks with due dates, prices and repeats.', spot: '#list' },
-      { h: 'Three Views', p: 'Switch between the list, the calendar and Analytics.', spot: '#nv-list' },
-      { h: 'Add a Task', p: 'Press Add or type in Quick Add. Pick a date, and Remind Me if you like.', spot: '#add, #qadd' },
-      { h: 'Filters', p: 'Filters narrow the list by category, price or status.', spot: '#fbtn' }] },
+      { h: 'Three Views', p: 'Your lists, then Calendar, Analytics and Completed.', spot: '#stats [data-view=cal]' },
+      { h: 'Add a Task', p: 'Type a task and press Add. More Options opens the full form, with a date and Remind Me.', spot: '#qaf, #addp' },
+      { h: 'Filters', p: 'Filters narrow the list by status, price or place. Sort is next to it.', spot: '#fbtn' }] },
     files: { name: 'Files', steps: [
       { h: 'Your Files', p: 'Your starred and newest files are on top in Quick Access, then your folders and files.', spot: '#list' },
       { h: 'New', p: 'New uploads files or a folder and makes folders. You can also drop files anywhere on the page.', spot: '#newb' },
@@ -2525,15 +2564,20 @@
       drawBar(); applyFavicon(); ebarKey = ''; drawEditBar(); editBarPick(); offPage();
     }).catch(function () {});
   }
-  /* (1.61.0) Share from your phone: one small service worker (web/hub/share-sw.js) takes what the phone's Share button sends to this
+  /* (1.61.0) Share from your phone: one small service worker (web/hub/share-sw.js, which also shows this device's notifications) takes what the phone's Share button sends to this
      site (when it is added to the home screen). It is set up for you only, once you are logged in, and only on a secure address. */
   function shareWorker() {
     if (!S.admin || !('serviceWorker' in navigator) || !window.isSecureContext) return;
     navigator.serviceWorker.register(ROOT + 'web/hub/share-sw.js', { scope: ROOT + 'web/hub/' }).catch(function () {});
   }
+  /* (1.89.9) A new site asks for its password by itself, once in a tab. */
+  function welcome() {
+    var seen = null; try { seen = sessionStorage.getItem('hl-setup'); } catch (x) {}
+    if (S.setup && !seen) login().catch(function () {});
+  }
   function start() {
     drawBar(); watchFavicon(); watchEditBarPick();
-    var go = function () { refresh().then(function () { afterLoad(); openFromHash(); backupReminder(); shareWorker(); offlineStart(); }, function () { offlineStart(); }); };
+    var go = function () { refresh().then(function () { afterLoad(); openFromHash(); welcome(); backupReminder(); shareWorker(); push.start(); offlineStart(); }, function () { offlineStart(); }); };
     if (document.prerendering) document.addEventListener('prerenderingchange', go, { once: true }); else go();   // a page prepared in the background waits until you open it
     window.addEventListener('hashchange', openFromHash);
     // the Edit icon lights up while the page is in edit mode
@@ -2770,25 +2814,65 @@
   /* ---------- (1.72.0) Offline Reading: a switch per device (Settings > Overview > Start Here), off by default. On, a service worker
      (assets/offline-sw.js, served by api.php?action=sw so it may look after the whole site) keeps the pages and their last data in this
      browser, and shows them, read-only, when there is no connection. Log Out deletes the copy; switching it off deletes it and the worker. */
-  var OFF_KEY = 'hub-offline';
+  var OFF_KEY = 'hub-offline', SW_URL = /api\.php\?action=sw(&|$)/;
+  var theWorker = function (r) { var w = r.active || r.waiting || r.installing; return !!w && SW_URL.test(w.scriptURL); };
   var offline = {
     can: function () { return 'serviceWorker' in navigator && !!window.isSecureContext && !!window.caches; },
     on: function () { return ls.get(OFF_KEY) === '1'; },
     start: function () {
       if (!offline.can()) return Promise.resolve(false);
-      return navigator.serviceWorker.register(CORE + 'api.php?action=sw', { scope: ROOT }).then(function () { return true; }, function () { return false; });
+      return navigator.serviceWorker.register(CORE + 'api.php?action=sw' + (fast.want() ? '&fast=1' + (offline.on() ? '&keep=1' : '') : ''), { scope: ROOT }).then(function () { return true; }, function () { return false; });
     },
     stop: function () {
       var p = [];
       if ('serviceWorker' in navigator) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
-        return Promise.all(rs.filter(function (r) { var w = r.active || r.waiting || r.installing; return w && /api\.php\?action=sw$/.test(w.scriptURL); }).map(function (r) { return r.unregister(); }));
+        return Promise.all(rs.filter(theWorker).map(function (r) { return r.unregister(); }));
       }));
-      if (window.caches) p.push(caches.delete('hub-offline'));
+      if (window.caches) p.push(caches.delete('hub-offline'), caches.delete('hub-pages'));
       return Promise.all(p).then(function () { return true; }, function () { return false; });
     },
-    set: function (v) { ls.set(OFF_KEY, v ? '1' : null); return v ? offline.start().then(function (ok) { if (ok) offlineKeepPage(); return ok; }) : offline.stop(); },
+    set: function (v) { ls.set(OFF_KEY, v ? '1' : null); 
+      if (v) return offline.start().then(function (ok) { if (ok) offlineKeepPage(); return ok; });
+      return offline.stop().then(function (ok) { return fast.want() ? offline.start() : ok; });   // Faster Pages stays
+    },
     count: function () { return window.caches ? caches.open('hub-offline').then(function (c) { return c.keys(); }).then(function (k) { return k.length; }, function () { return 0; }) : Promise.resolve(0); }
   };
+  /* ---------- (1.89.12) Faster Pages: Chrome and Edge prepare the next page before you press its tab (speculation-rules.json); Safari and
+     Firefox can't, so there every tab waited for the server. For you, once logged in, the same worker keeps the empty page layouts on this
+     device and shows them at once (assets/offline-sw.js). No data is in them, and no switch is needed. (Newer Safari says it supports
+     speculation rules, but it only fetches the page as you press; document.prerendering tells who really prepares one.) ---------- */
+  var fast = {
+    want: function () { var c = 'serviceWorker' in navigator && navigator.serviceWorker.controller; return !!S.admin && offline.can() && !('prerendering' in document) && !(c && /\/demo\/sw\.js/.test(c.scriptURL)); },   // the live demo is one worker already
+    warm: function () {   // the pages in the bar, when this one has settled
+      navigator.serviceWorker.ready.then(function () {
+        setTimeout(function () {
+          var w = navigator.serviceWorker.controller; if (!w || !SW_URL.test(w.scriptURL)) return;
+          w.postMessage({ warm: ['links', 'info', 'cards', 'tasks', 'files', 'settings'].filter(function (p) { return (S.off || []).indexOf(p) < 0; }).map(function (p) { return new URL(ROOT + 'web/' + p + '/', location.href).href; }) });
+        }, 1200);
+      }).catch(function () {});
+    },
+    /* the server is on another version than this page: the site was updated (or went back) after the layout was kept. Fetched again, once per version. */
+    check: function (v) {
+      var mine = ((me && /[?&]v=([^&#]+)/.exec(me.src)) || [])[1], c = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (!v || !mine || v === mine || !c || !/[?&]fast=1/.test(c.scriptURL) || editing()) return;
+      try { if (sessionStorage.getItem('hub-pages-v') === v) return; sessionStorage.setItem('hub-pages-v', v); } catch (e) { return; }
+      caches.delete('hub-pages').then(function () { location.reload(); }, function () {});
+    }
+  };
+  /* ---------- (1.89.10) Notifications on this device: what every page needs. The rest is in admin/40-notifications.js. hub-push holds the id
+     the server gave this device. Logging out stops them on the server; after the next login this adds the device again by itself. */
+  var PUSH_KEY = 'hub-push';
+  var push = {
+    can: function () { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!window.isSecureContext; },
+    id: function (v) { if (v !== undefined) ls.set(PUSH_KEY, v); return ls.get(PUSH_KEY) || ''; },
+    /* once in a tab, and after logging in: is this device still on the list, under this login? (Log Out removes the device of the login that ends) */
+    start: function () {
+      if (!S.admin || !push.id() || !push.can() || Notification.permission !== 'granted') return;
+      try { if (sessionStorage.getItem(PUSH_KEY)) return; } catch (e) { return; }
+      api('push').then(function (j) { if (j.ok && j.key && j.mine !== push.id()) return adminJs().then(function (m) { return m.pushOn(j.key, true); }); }).then(function () { sessionStorage.setItem(PUSH_KEY, '1'); }).catch(function () {});   // marked when it is done: a page that reloads right after a login must not lose it
+    }
+  };
+  document.addEventListener('hub:login', function () { try { sessionStorage.removeItem(PUSH_KEY); } catch (e) {} push.start(); });
   /* no connection (the browser says so, or the worker had to show its copy): a note at the top, and editing waits (see the click guard above) */
   function offlineNote(on) {
     var was = H.classList.contains('ix-offline'); if (was === on) return;
@@ -2807,19 +2891,31 @@
   var backTimer = 0;
   addEventListener('offline', function () { offlineNote(true); });
   addEventListener('online', function () { offlineNote(false); });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.hub === 'offline') offlineNote(true); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
+    if (!e.data) return;
+    if (e.data.hub === 'offline') offlineNote(true);
+    if (e.data.hub === 'gone' && !editing()) location.reload();   // the server no longer gives this page: show what it does give
+    if (e.data.hub === 'go' && !editing() && String(e.data.to).indexOf(new URL(ROOT, location.href).href) === 0) {   // a notification was pressed: this window goes there, unless you are in the middle of editing
+      if (e.ports[0]) e.ports[0].postMessage(1);
+      var same = location.href.split('#')[0] === e.data.to.split('#')[0]; location.href = e.data.to; if (same) location.reload();
+    }
+  });
   /* the worker may have started after this page loaded (the page where it was switched on, or a slow start): hand it what the page loaded */
   function offlineKeepPage() {
     navigator.serviceWorker.ready.then(function (reg) {
       var more = (performance.getEntriesByType ? performance.getEntriesByType('resource') : []).map(function (e) { return e.name; })
         .filter(function (n) { return n.indexOf(location.origin + '/') === 0; });
-      if (reg.active) reg.active.postMessage({ keep: { page: location.href.split('#')[0], more: more } });
+      var send = function () { if (reg.active) reg.active.postMessage({ keep: { page: location.href.split('#')[0], more: more } }); };
+      if (reg.active && /[?&]fast=1$/.test(reg.active.scriptURL)) navigator.serviceWorker.addEventListener('controllerchange', send, { once: true });   // just switched on: the worker of Faster Pages is still there, the one that keeps data takes over in a moment
+      else send();
     }).catch(function () {});
   }
   function offlineStart() {
     if (navigator.onLine === false) offlineNote(true);
     if (offline.on()) offline.start().then(function (ok) { if (ok) offlineKeepPage(); });
-    else if ('serviceWorker' in navigator && navigator.serviceWorker.controller && /api\.php\?action=sw$/.test(navigator.serviceWorker.controller.scriptURL)) offline.stop();   // switched off in another tab
+    else if (fast.want()) offline.start();
+    else if (S.admin !== undefined && 'serviceWorker' in navigator && navigator.serviceWorker.controller && SW_URL.test(navigator.serviceWorker.controller.scriptURL)) offline.stop();   // switched off in another tab, or logged out
+    if (fast.want()) { fast.check(S.v); fast.warm(); }
   }
 
   /* (1.87.3) The one "this page is private" screen, for a visitor on Cards, Tasks or Files (each page had its own copy, and Files its own look). */
@@ -2834,6 +2930,7 @@
     isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, privateScreen: privateScreen, fetch: hubFetch, esc: esc, isHex: isHex, failWhy: failWhy,   // (1.86.20) one reason for a failed upload or save, on every page
     bufB64u: bufB64u, b64uBuf: b64uBuf, bookmarksHtml: bookmarksHtml,   // (1.61.0) for the passkey screens of Settings
     api: api,   // (1.60) the core API with the security token, for pages without their own (Tools' presets)
+    menu: function (anchor, items) { popMenu(anchor, items.map(function (it) { return it.icon && ICON[it.icon] ? Object.assign({}, it, { icon: ICON[it.icon] }) : it; }), { page: true }); },   // (1.89.3) the shared pop-up menu for a page's own button (Links)
     stepper: stepper,   // (1.69.0) a flow of a few steps (Links import, Files share, the Home tour)
     linkField: linkField, linkValue: linkValue, linkSet: linkSet,   // (1.69.1) the link field (Links, Files share, Settings)
     findHook: function (fn) { FIND_HOOK = typeof fn === 'function' ? fn : null; },
@@ -2862,6 +2959,12 @@
     mountSettings: function (host, hash) { return adminJs().then(function (m) { m.mount(host, hash); }); },   // the Settings page hands its element to the admin part
     tz: function () { return S.tz || 'Asia/Kolkata'; },   // the site's time zone (Settings > General)
     settingsWindow: function (d, spec) { if (spec) return settingsWindow(d, spec); d.classList.add('ix-sdlg'); sdlgBuild(d); },   // (1.86.5) with spec: drawn from plain data (40-settings-windows.js)
+    /* (1.89.2) The line at the bottom of Info, Cards and Tasks: shown only when it says something you need to know (a save that failed, offline).
+       "Saved to your server" and "Saving" stay in the page for the page's own code, but are not shown. */
+    savedLine: function (el, text) {
+      el.textContent = text;
+      el.hidden = !text || /^(Saved (to your|on the) server|Saving…|Loading…|Checking for updates…|Locked$)/.test(text);
+    },
     /* (1.65.0) Numbers roll up to their value when a page opens (about 0.6 s): the first number in each element, in its own format (Indian or
        Western digit groups, decimals, a currency sign or a unit around it). Reduce motion, or a number that is not shown: no animation. */
     countUp: function (els) {

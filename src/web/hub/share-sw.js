@@ -2,6 +2,8 @@
 // files, text or link arrive as a POST to web/hub/share-target; this service worker catches it in the browser, keeps the files in the
 // browser's own storage (Cache "hub-share", on this device only, for a day at most), and opens the Files page, which asks what to do:
 // Save to Files (locked in the browser like any upload), Open in Tools, or Discard. Nothing is sent to the server by this step.
+//
+// It also shows this device's notifications (1.89.10, Settings > Notifications): see the end of this file.
 const CACHE = 'hub-share';
 const KEEP_MS = 24 * 3600 * 1000;      // a share nobody picked up is dropped after a day
 const MAX_BYTES = 300 * 1024 * 1024;   // one share, all files together
@@ -47,4 +49,41 @@ async function take(req) {
   } catch (err) {
     return back('error');
   }
+}
+
+/* ---------- Notifications on this device ----------
+   The site sends each one encrypted for this device (lib/push.php). t title, b text, u the page it opens (inside this site), g tag: a newer
+   one with the same tag replaces the old; k {id, due} a task, which gets Done and Tomorrow where the browser shows buttons. */
+const site = (u) => { const x = new URL(String(u || ''), root); return x.href.startsWith(root.href) ? x.href : root.href; };   // never a page of another site
+self.addEventListener('push', (e) => {
+  let m = {}; try { m = e.data.json(); } catch (err) { /* nothing readable: the plain line below */ }
+  e.waitUntil(self.registration.showNotification(m.t || 'Homebase Hub', {
+    body: m.b || 'Something needs a look.', tag: m.g || 'hub', renotify: true, data: { u: site(m.u), k: m.k || null },
+    icon: new URL('web/hub/core/assets/brand/logo-192.png', root).href,
+    actions: m.k ? [{ action: 'done', title: 'Done' }, { action: 'tomorrow', title: 'Tomorrow' }] : [],
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  const d = e.notification.data || {}; e.notification.close();
+  e.waitUntil(e.action && d.k ? press(e.action, d) : openPage(d.u));
+});
+/* a button: marked on the server with this device's own login. Logged out, or no connection: the task opens instead. */
+async function press(what, d) {
+  try {
+    const r = await fetch(new URL('web/hub/core/api.php?action=push_act', root), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: what, id: d.k.id, due: d.k.due }) });
+    if (r.ok && (await r.json()).ok) return;
+  } catch (err) { /* below */ }
+  await openPage(d.u);
+}
+/* an open window of this site goes there by itself (it answers when it does); otherwise a new one opens */
+async function openPage(to) {
+  const w = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).find((c) => c.url.startsWith(root.href));
+  if (w) {
+    const took = await new Promise((res) => {
+      const ch = new MessageChannel(); ch.port1.onmessage = () => res(true); setTimeout(() => res(false), 600);
+      w.postMessage({ hub: 'go', to }, [ch.port2]);
+    });
+    if (took) return w.focus();
+  }
+  return self.clients.openWindow(to);
 }

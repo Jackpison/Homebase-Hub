@@ -27,14 +27,26 @@
   document.addEventListener('mousemove', function (e) { if (e.clientY < 10 && H.classList.contains('ix-hide')) barHidden(false); }, { passive: true });
 
   /* ---------- 5. small popup menu (Edit) ---------- */
-  var popEl = null, popAnchor = null;
-  function closePop() { if (popEl) { popEl.remove(); popEl = null; } popAnchor = null; }
+  var popEl = null, popAnchor = null, popPage = false, popY = 0, popNth = 0;
+  function closePop() { if (popEl) { popEl.remove(); popEl = null; } if (popPage && popAnchor) popAnchor.setAttribute('aria-expanded', 'false'); popAnchor = null; popPage = false; }
+  /* (1.89.3) opts.page: a menu that belongs to a button of the page (HUB.menu). It closes when the page scrolls, and the keyboard is back on its
+     button when it closes. An item with hold: true is held down to confirm, like every delete button. The arrow keys move in every menu. */
+  function popKeys(e) {
+    var all = [].slice.call(popEl.querySelectorAll('button')), i = all.indexOf(document.activeElement), k = e.key;
+    var to = k === 'ArrowDown' ? (i + 1) % all.length : k === 'ArrowUp' ? (i < 1 ? all.length : i) - 1 : k === 'Home' ? 0 : k === 'End' ? all.length - 1 : -1;
+    if (to >= 0) { e.preventDefault(); all[to].focus(); return; }
+    if (k === 'Escape' && popPage) { e.stopPropagation(); popBack(); }
+  }
+  /* (1.89.4) a page can redraw while its menu is open (a save that just finished): the focus then goes to the new copy of the same button */
+  function popSame(a) { var l = a.getAttribute('aria-label'); return l ? [].filter.call(document.querySelectorAll('button[aria-label]'), function (b) { return b.getAttribute('aria-label') === l; }) : []; }
+  function popBack() { var a = popAnchor, n = popNth; closePop(); if (a && !a.isConnected) a = popSame(a)[n]; if (a) a.focus({ preventScroll: true }); }
   function popMenu(anchor, items, opts) {
     var again = popAnchor === anchor; closePop(); if (again) return;
-    popAnchor = anchor;
+    popAnchor = anchor; popPage = !!(opts && opts.page); popY = scrollY;
+    if (popPage) { anchor.setAttribute('aria-expanded', 'true'); popNth = Math.max(0, popSame(anchor).indexOf(anchor)); }
     popEl = document.createElement('div'); popEl.id = 'ix-pop'; popEl.setAttribute('role', 'menu');
     popEl.innerHTML = items.map(function (it, i) {
-      return it.sep ? '<hr>' : '<button type="button" role="menuitem" data-i="' + i + '"' + (it.danger ? ' class="danger"' : it.accent ? ' class="accent"' : '') + '>' +
+      return it.sep ? '<hr>' : '<button type="button" role="menuitem" data-i="' + i + '"' + (it.hold ? ' data-hold' : '') + (it.focus ? ' data-first' : '') + (it.danger ? ' class="danger"' : it.accent ? ' class="accent"' : '') + '>' +
         (it.pageIcon ? '<svg viewBox="0 0 24 24" aria-hidden="true" style="color:' + pageColor(it.pageIcon) + '">' + PAGE_TILE[it.pageIcon][1] + '</svg>' : it.icon ? (it.tint ? svg(it.icon).replace('<svg ', '<svg style="color:' + it.tint + '" ') : svg(it.icon)) : '<span class="ix-gap"></span>') + '<span class="ix-pl">' + esc(it.label) + '</span>' +
         (it.note ? '<small' + (it.warn ? ' class="warn"' : '') + '>' + esc(it.note) + '</small>' : '') + '</button>';
     }).join('');
@@ -49,11 +61,13 @@
     popEl.style.left = Math.max(8, Math.min(left, innerWidth - w - 8)) + 'px';
     popEl.onclick = function (e) {
       var b = e.target.closest('button[data-i]'); if (!b) return;
-      var it = items[+b.dataset.i]; closePop();
+      var it = items[+b.dataset.i]; if (popPage) popBack(); else closePop();
       if (it && it.run) { if (!/…$/.test(it.label) && it.label !== 'Back') closePanels(); it.run(); }
     };
-    var f = popEl.querySelector('button'); if (f) f.focus();
+    popEl.onkeydown = popKeys;
+    var f = popEl.querySelector('[data-first]') || popEl.querySelector('button'); if (f) f.focus({ preventScroll: true });
   }
+  window.addEventListener('scroll', function () { if (popPage && Math.abs(scrollY - popY) > 24) closePop(); }, { passive: true });
   document.addEventListener('mousedown', function (e) { if (popEl && !popEl.contains(e.target) && !(popAnchor && popAnchor.contains(e.target))) closePop(); }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePop(); });
   window.addEventListener('resize', closePop);

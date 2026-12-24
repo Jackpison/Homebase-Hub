@@ -16,15 +16,18 @@ ZIP = sys.argv[1]; check = Checks()
 if browser_name() != 'chromium':
     print('skipped: the throttling is Chromium\'s'); sys.exit(0)
 # page: (path, wait-for, first-paint limit ms, loaded limit ms, KB gzip limit)
+# (1.89.12) Links 123 -> 125, Files 127 -> 129 KB: Faster Pages (1 KB in shell.js on every page), which saves Safari and Firefox the wait for each page
+# (1.89.10) Home 254 -> 257 KB: Settings > Notifications (about 2.7 KB) is in the Settings script, which Home fetches ahead once it is idle; 0.3 KB on every page
 # (1.87.1) Home 250 -> 254, Links 120 -> 122 and Cards 104 -> 106 KB: the new icon looks (Glass, Neon, the polished ones and the hover lift) and the new
 # search box are in the styles every page loads (about 1 KB gzip)
 # (1.87.0) Files 124 -> 126 KB: each file type and place in Files has its own coloured tile (about 1 KB of styles)
 # (1.86.17) Cards 102 -> 104 KB and Files 122 -> 124 KB: the shared row icons now cover every row of Home's Widgets and Background windows (about 1 KB, in the code every page loads)
 # (1.86.5) Cards 100 -> 102 KB and Files 120 -> 122 KB: both sat exactly on their limit, and the shared settings-window builder adds about 0.6 KB to every page
-PAGES = [('Home', '/', None, 3500, 10000, 254),   # loaded includes the background picture over the slow network
-         ('Links', '/web/links/', "document.querySelectorAll('#grid a').length > 0 || document.querySelector('.tab')", 3500, 6500, 122),
-         ('Info', '/web/info/', "document.querySelectorAll('.box, .tab').length > 0", 3500, 6500, 130), ('Cards', '/web/cards/', None, 3500, 6500, 106),
-         ('Tasks', '/web/tasks/', None, 3500, 6500, 140), ('Files', '/web/files/', "window.__files && __files.state().started", 3500, 6500, 126),
+# (1.89.4) Links 122 -> 123 and Files 126 -> 127 KB: the shared window fixes and How Many to Show (about half a KB); Cards 106 -> 108 KB: the new search panel (about 1 KB on every page)
+PAGES = [('Home', '/', None, 3500, 10000, 257),   # loaded includes the background picture over the slow network
+         ('Links', '/web/links/', "document.querySelectorAll('#grid a').length > 0 || document.querySelector('.tab')", 3500, 6500, 125),
+         ('Info', '/web/info/', "document.querySelectorAll('.box, .tab').length > 0", 3500, 6500, 130), ('Cards', '/web/cards/', None, 3500, 6500, 108),
+         ('Tasks', '/web/tasks/', None, 3500, 6500, 140), ('Files', '/web/files/', "window.__files && __files.state().started", 3500, 6500, 129),
          ('Settings', '/web/settings/#overview', "document.querySelector('#ix-pc, #ix-page')", 4000, 7500, 300)]
 try:
     s = Site(ZIP, 8983)
@@ -132,7 +135,7 @@ try:
         check('V22 Links: going back to a tab shows the same drawn categories (nothing drawn again)', sp.evaluate("[...document.querySelectorAll('.cat')].every((c, i) => c === window.__s[i])"))
         sp.keyboard.press('e'); sp.wait_for_selector('#ix-ebar:not([hidden])', timeout=10000); wait_js(sp, "document.body.classList.contains('editing')", 5000)
         sp.evaluate("window.__s = [...document.querySelectorAll('.cat')]")
-        sp.evaluate("document.querySelector('.cat[data-id=a0] li.row .ctrl [aria-label=\"Move Down\"]').click()")   # move the first link down
+        sp.evaluate("document.querySelector('.cat[data-id=a0] li.row a.main').focus()"); sp.keyboard.press('Alt+ArrowDown')   # move the first link down (1.89.3: by keyboard; the arrows are in the … menu)
         wait_js(sp, "document.querySelector('.cat[data-id=a0] li.row .t').textContent === 'A link 0 1'", 5000)
         same = sp.evaluate("[...document.querySelectorAll('.cat')].map((c, i) => c === window.__s[i])")
         check('V23 Links: moving a link redraws only its own category, and the move shows', same[0] is False and all(same[1:]), same)
@@ -140,8 +143,8 @@ try:
         big = [{'id': 'tc', 'title': 'Many', 'categories': [{'id': 'm%d' % c, 'title': 'M %d' % c, 'col': c % 4, 'links': [{'title': 'M link %d %d' % (c, l), 'url': 'https://m%d-%d.example.com' % (c, l)} for l in range(6)]} for c in range(32)]}]
         s.req(s.base + '/web/links/api.php?action=save', json.dumps({'data': {'tabs': big}}).encode(), 'POST', hdr)
         sp.goto(s.base + '/web/links/?big=1#tc'); wait_js(sp, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.cat').length === 32", 30000)
-        check('V24 Links: not editing, no edit buttons are built (they were hidden anyway)', sp.evaluate("document.querySelectorAll('.cat .ctrl, .cat .lgrip, .cat-add').length") == 0)
-        sp.keyboard.press('e'); wait_js(sp, "document.body.classList.contains('editing') && document.querySelectorAll('.cat-add').length === 32", 10000)
+        check('V24 Links: not editing, no edit buttons are built (they were hidden anyway)', sp.evaluate("document.querySelectorAll('.cat .ctrl, .cat .lgrip, .cat .addl').length") == 0)
+        sp.keyboard.press('e'); wait_js(sp, "document.body.classList.contains('editing') && document.querySelectorAll('.addl').length === 32", 10000)
         check('V25 ...and while editing every category has them', sp.evaluate("document.querySelectorAll('.cat-head .ctrl').length === 32 && document.querySelectorAll('.row .ctrl').length === 32 * 6"))
         fp = b.new_context(viewport={'width': 1300, 'height': 800}).new_page(); browser_login(fp, s.base)
         # count the categories at the moment the board first appears (before the next frame)

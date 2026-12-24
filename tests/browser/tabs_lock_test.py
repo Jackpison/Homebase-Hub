@@ -5,7 +5,7 @@ server is left holding (no readable copy, earlier versions included).
 import glob, json, os, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import SEED, hold, page_errors
-from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_set_passphrase, CSP_REPORTER
+from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_encrypt_on, CSP_REPORTER
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
@@ -38,7 +38,7 @@ try:
         pg.goto(s.base + '/web/links/'); wait_js(pg, "document.querySelectorAll('.tab').length > 1", 20000)
         pg.evaluate("document.getElementById('settingsBtn').click()")
         check('T2 before a passphrase, Links Settings has no "Encrypt All" row', pg.is_hidden('#sEncRow'))
-        why = browser_set_passphrase(pg, s.base, PP); check('T3 the passphrase is set', not why, why)
+        why = browser_encrypt_on(pg, s.base, PP); check('T3 the passphrase is set', not why, why)
 
         # ---- Links ----
         pg.goto(s.base + '/web/links/'); wait_js(pg, "document.querySelectorAll('.tab').length > 1", 20000)

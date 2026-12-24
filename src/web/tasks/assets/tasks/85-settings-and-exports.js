@@ -64,7 +64,7 @@ $("xics").onclick=()=>{
   snack(n?"Calendar File With "+n+(n===1?" Task. ":" Tasks. ")+"Open it on your phone or computer to add the reminders.":"No Active Tasks to Export.");
 };
 $("xprint").onclick=()=>{if(V.view==="an")setView("view","list");setTimeout(()=>window.print(),100)};
-$("add").onclick=$("addh").onclick=()=>openEditor();
+$("add").onclick=$("addh").onclick=newTask;
 
 /* keyboard: N adds a task, F searches the tasks, C switches between List and Calendar */
 document.addEventListener("keydown",e=>{
@@ -73,7 +73,7 @@ document.addEventListener("keydown",e=>{
   const t=/** @type {any} */ (e.target);if(t.closest&&t.closest("input,textarea,select,[contenteditable]"))return;
   e.preventDefault();
   if(k==="n")openEditor();
-  else if(k==="f"){$("q").focus();$("q").select()}
+  else if(k==="f"){findBox(true);$("q").focus();$("q").select()}
   else if(V.view==="list"||V.view==="cal")setView("view",V.view==="cal"?"list":"cal");
 });
 /* minute by minute: when a task's status changes (a time passes, a new day starts), the page redraws */

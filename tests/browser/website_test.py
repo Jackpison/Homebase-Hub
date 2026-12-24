@@ -70,18 +70,19 @@ def target(page_rel, href):
     return path, u.fragment
 
 
-pages = sorted(os.path.relpath(os.path.join(d, 'index.html'), SITE) for d, _, f in os.walk(SITE) if 'index.html' in f)
+pages = sorted(os.path.relpath(os.path.join(d, 'index.html'), SITE) for d, _, f in os.walk(SITE) if 'index.html' in f and os.path.relpath(d, SITE).split(os.sep)[0] != 'demo')   # the live demo is the app itself: demo_test.py
 pages.append('404.html')
 parsed = {r: parse(r) for r in pages}
 
 # ---------- A. the files ----------
-broken, anchors, policy, basics, alts = [], [], [], [], []
+broken, anchors, policy, basics, alts, demos = [], [], [], [], [], set()
 for rel, p in parsed.items():
     for tag, href in p.refs:
         if href.endswith('.pdf') and 'Homebase-Hub-Guide' in href and not os.path.isfile(os.path.join(SITE, 'Homebase-Hub-Guide.pdf')): continue   # the guide is only built without --no-guide
         t = target(rel, href) if rel != '404.html' else (target('', href) if not href.startswith(BASE) else (href[len(BASE):] or 'index.html', ''))
         if t is None: continue
         f, frag = t
+        if f == 'demo/index.html': demos.add(rel); continue   # made by scripts/make-demo.py from the release zip
         if f.endswith('/') or os.path.isdir(os.path.join(SITE, f)): f = f.rstrip('/') + '/index.html'
         if not os.path.isfile(os.path.join(SITE, f)): broken.append('%s -> %s' % (rel, href)); continue
         if frag and f.endswith('.html'):
@@ -95,6 +96,7 @@ for rel, p in parsed.items():
         if not p.meta.get('canonical', '').startswith(BASE): basics.append(rel + ': canonical')
     alts += ['%s: %s' % (rel, i.get('src')) for i in p.imgs if 'alt' not in i]
 check('W1 %d pages, and every link, image, script and style they use exists' % len(pages), not broken, broken[:5])
+check('W1b the front page and every footer lead to the live demo', len(demos) >= len(pages) - 1, sorted(set(pages) - demos))
 check('W2 every #anchor a link points at exists on its page', not anchors, anchors[:5])
 check('W3 the security policy holds: no inline style or script, no event handlers, nothing from other sites', not policy, policy[:5])
 check('W4 every page has a title, a 50 to 200 character description, one h1 and a canonical address', not basics, basics[:5])
@@ -111,6 +113,7 @@ for m in re.finditer(r'https://jackpison\.github\.io/Homebase-Hub/([^\s)"\'<>]*)
     f = (path + 'index.html') if path == '' or path.endswith('/') else path
     if f.endswith('.pdf'):
         if os.path.isfile(os.path.join(SITE, f)) or True: continue   # the guide PDF is only built without --no-guide
+    if path == 'demo/': continue
     if not os.path.isfile(os.path.join(SITE, f)): rb.append(m.group(0)); continue
     if frag and frag not in parsed.get(f, parse(f)).ids: rb.append(m.group(0))
 check('W8 every link from the README to this website still works (pages and #anchors)', not rb, rb[:5])
@@ -170,34 +173,16 @@ try:
         pg.click('.lp-vsw button[data-v=p]'); until(lambda: pg.is_visible('.lp-dev'), 3000)
         check('W17 Phone swaps the browser for a phone with its own tabs, and Desktop swaps back', pg.is_visible('.lp-dev') and not pg.is_visible('.lp-frame') and pg.locator('.lp-ptabs .lp-tab').count() == 8, pg.is_visible('.lp-frame'))
         pg.click('.lp-vsw button[data-v=d]'); until(lambda: pg.is_visible('.lp-frame'), 3000)
-        steps = lambda: pg.evaluate("[...document.querySelectorAll('.lp-step')].filter(s => s.classList.contains('on')).map(s => s.id)")
-        pic = lambda: pg.evaluate("[...document.querySelectorAll('.lp-stick .lp-shots img')].filter(i => i.classList.contains('on')).map(i => i.getAttribute('src'))")
-        top = pg.evaluate("document.querySelector('.lp-story').getBoundingClientRect().top + window.scrollY")
-        pg.evaluate("document.documentElement.style.scrollBehavior = 'auto'")
-        pg.evaluate("window.scrollTo(0, %d)" % (top + 3 * 0.55 * 900 + 10)); until(lambda: steps() == ['p-cards'], 3000)
-        check('W18 scrolling the tour changes the text and the picture together (Cards: its text, and its picture)', steps() == ['p-cards'] and len(pic()) == 1 and 'cards' in pic()[0], (steps(), pic()))
-        pg.goto(B + '/#p-info'); settle(pg); until(lambda: steps() == ['p-info'], 3000)
-        check('W19 a link like /#p-info (used by the README) opens the tour at that page', steps() == ['p-info'] and 'info' in pic()[0], (steps(), pic()))
+        box = lambda: pg.evaluate("(() => { const r = document.getElementById('p-info').getBoundingClientRect(); return r.top > 60 && r.top < 500 })()")
+        pg.goto(B + '/#p-info'); settle(pg)
+        check('W19 a link like /#p-info shows that page\'s box on Home, below the bar', until(box, 3000), pg.evaluate("document.getElementById('p-info').getBoundingClientRect().top"))
         c2.close()
         c2 = ctx(java_script_enabled=False); pg = c2.new_page(); pg.goto(B + '/')   # no script runs: the loaded page is final
-        shown = pg.evaluate("[...document.querySelectorAll('.lp-step .lp-pic')].filter(p => p.offsetParent !== null).length")
-        check('W21 with scripts off the whole tour is still there (all 7 pages with their pictures, no tabs)', shown == 7 and not pg.is_visible('.lp-tabs') and not pg.is_visible('.lp-vsw'), shown); c2.close()
+        shown = pg.evaluate("[...document.querySelectorAll('#pages .bx')].filter(b => getComputedStyle(b).opacity === '1' && b.querySelector('img').getBoundingClientRect().height > 40).length")
+        check('W21 with scripts off all seven pages are there with their pictures, and no buttons that need a script', shown == 7 and not pg.is_visible('.lp-tabs') and not pg.is_visible('.lp-vsw'), shown); c2.close()
         pg = ctx().new_page(); pg.goto(B + '/features/links/'); settle(pg); n = pg.evaluate("document.querySelectorAll('.hot').length")
         check('W20 the numbered dots are on the pictures of a feature page (%d)' % n, n >= 3, n); pg.context.close()
 
-        # the two-minute video: the third choice beside Desktop and Phone on Home, and on Screenshots, with a poster and nothing downloaded until it is played
-        for path, tag in (('/', 'Home'), ('/screenshots/', 'Screenshots')):
-            c6 = ctx(); pg = c6.new_page(); asked = []
-            pg.on('response', lambda rs: asked.append(rs.url) if '/video/tour.' in rs.url and rs.status > 0 else None)   # a real answer only: WebKit reports the video at load with status 0 and nothing reaches the server
-            pg.goto(B + path); settle(pg)
-            if path == '/':
-                pg.click('.lp-vsw [data-v=v]'); shown = pg.evaluate("(() => { const r = document.querySelector('.lp-vbox video').getBoundingClientRect(); return r.width > 300 && !document.querySelector('.lp-frame').offsetParent })()")
-                check('W61 the Video choice replaces the browser picture with the video', shown, shown)
-            v = pg.evaluate("(() => { const v = document.querySelector('video'); return v && {pre: v.preload, poster: !!v.poster, name: !!v.getAttribute('aria-label'), src: [...v.querySelectorAll('source')].map(s => s.getAttribute('type'))}; })()")
-            quiet = not asked
-            pg.evaluate("document.querySelector('video').play().catch(() => {})")
-            played = until(lambda: any('/video/tour.' in u for u in asked), 5000)
-            check('W58 %s: the video has a poster, a name and two formats, and nothing is downloaded until it is played' % tag, bool(v) and v['pre'] == 'none' and v['poster'] and v['name'] and v['src'] == ['video/webm', 'video/mp4'] and quiet and played, (v, quiet, played)); c6.close()
         # the little phone beside the browser follows the page that is showing, for all seven pages (Cards and Files had no phone picture)
         c4 = ctx(); pg = c4.new_page(); pg.goto(B + '/'); settle(pg)
         want = ['m-home', 'm-links', 'm-info', 'm-cards', 'm-tasks', 'm-files', 'm-tools']; got = []
@@ -205,10 +190,14 @@ try:
             pg.click('.lp-frame .lp-tab >> nth=%d' % n)
             got.append(until(lambda: k in (pg.get_attribute('.lp-phone img', 'src') or ''), 3000))
         check('W56 the little phone shows the same page as the browser, for all seven pages', all(got), got); c4.close()
-        # the four "What changes" cards on Home each show their screenshot (a rule once hid every picture), and the doc pages open with a breadcrumb
-        c7 = ctx(); pg = c7.new_page(); pg.goto(B + '/'); settle(pg)
-        pics = pg.evaluate("[...document.querySelectorAll('#changes .lp-bx .lp-pic img')].map(i => { const r = i.getBoundingClientRect(); return r.width > 100 && r.height > 40 })")
-        check('W59 every "What changes" card shows its picture', len(pics) == 4 and all(pics), pics)
+        # every close-up on Home is filled by its picture (no empty strip at the right or the bottom), on a computer, a tablet and a phone; the doc pages open with a breadcrumb
+        gaps = []
+        for w in (1360, 1100, 820, 390, 320):
+            c7 = ctx(width=w); pg = c7.new_page(); pg.goto(B + '/'); settle(pg)
+            gaps += [(w, x) for x in pg.evaluate("[...document.querySelectorAll('.bx-p')].filter(p => { const a = p.getBoundingClientRect(), b = p.querySelector('img').getBoundingClientRect(); return b.right < a.right - 1 || b.bottom < a.bottom - 1 || b.left > a.left + 2 || b.top > a.top + 2 }).map(p => p.className)")]
+            c7.close()
+        check('W59 every close-up on Home is filled by its picture at every width', not gaps, gaps[:6])
+        c7 = ctx(); pg = c7.new_page()
         crumbs = []
         for n in ('install.html', 'guide.html', 'security.html', 'about.html', 'features/'):
             pg.goto(B + '/' + n); settle(pg); crumbs.append(pg.evaluate("(document.querySelector('.crumb') || {}).textContent"))
@@ -227,6 +216,36 @@ try:
         until(lambda: pg.evaluate("document.querySelector('#install .card:nth-child(3)').classList.contains('lp-on')"), 4000)
         lay = pg.evaluate("(() => { const L = s => document.querySelector(s).getBoundingClientRect(); return {h2: L('#install h2').left - L('#install .eyebrow').left, pad: getComputedStyle(document.querySelector('#install h2')).paddingLeft, c: [1, 2, 3].map(n => Math.round(L('#install .card:nth-child(' + n + ')').width))}; })()")
         check('W55 a revealed section keeps its layout: the heading lines up with its label and the three cards are one width', lay['h2'] == 0 and lay['pad'] == '0px' and len(set(lay['c'])) == 1, lay); c3.close()
+
+        # a picture with a light copy shows it in light mode, on every page that has one (only Home did it once)
+        c2 = ctx('light'); pg = c2.new_page(); dark = []
+        for u in ('/', '/telegram/'):
+            pg.goto(B + u); settle(pg); dark += pg.evaluate("[...document.querySelectorAll('img[data-light]')].filter(i => i.getAttribute('src') !== i.dataset.light).map(i => i.getAttribute('src'))")
+        check('W63 pictures with a light copy show it in light mode, on Home and on Telegram', not dark, dark[:4]); c2.close()
+
+        # the short video: on Home and on Screenshots, with a poster, and nothing is downloaded until it is played
+        for path, tag in (('/', 'Home'), ('/screenshots/', 'Screenshots')):
+            c6 = ctx(); pg = c6.new_page(); asked = []
+            pg.on('request', lambda rq, asked=asked: asked.append(rq.url) if '/video/tour.' in rq.url else None)
+            pg.goto(B + path); settle(pg)
+            v = pg.evaluate("(() => { const v = document.querySelector('video'); return v && {pre: v.preload, poster: !!v.poster, name: !!v.getAttribute('aria-label'), src: [...v.querySelectorAll('source')].map(s => s.getAttribute('type'))}; })()")
+            quiet = not asked; pg.evaluate("void document.querySelector('video').play().catch(() => {})")
+            played = until(lambda: pg.evaluate("document.querySelector('video').currentTime > 0"), 10000)
+            check('W58 %s: the video has a poster, a name and two formats, is downloaded only when it is played, and plays' % tag, bool(v) and v['pre'] == 'none' and v['poster'] and v['name'] and v['src'] == ['video/mp4', 'video/webm'] and quiet and bool(asked) and played, (v, quiet, played)); c6.close()
+
+        # GitHub and Sponsor are in the header, and the menu stays on one line with it, down to the width where the menu button takes over
+        spon = []
+        for w in (1360, 1100, 1001):
+            c2 = ctx(width=w); pg = c2.new_page(); pg.goto(B + '/'); settle(pg)
+            spon.append(pg.evaluate("(() => { const a = [...document.querySelectorAll('.menu a')].map(x => Math.round(x.getBoundingClientRect().top + x.getBoundingClientRect().height / 2)), s = document.querySelector('.acts .spon'), g = document.querySelector('.acts .ghb'); return !!s && !!g && s.offsetParent !== null && g.offsetParent !== null && Math.abs(s.getBoundingClientRect().top - g.getBoundingClientRect().top) < 2 && document.querySelector('.menu').getBoundingClientRect().right < g.getBoundingClientRect().left && Math.max(...a) - Math.min(...a) < 3 && document.querySelector('.brand').getBoundingClientRect().height < 45 && document.documentElement.scrollWidth <= innerWidth })()")); c2.close()
+        check('W65 GitHub and Sponsor are buttons in the header, on one line with the menu at every width it shows', all(spon), spon)
+
+        # the tagline is two whole lines, on a computer and on the smallest phone
+        tl = []
+        for w in (1360, 1101, 768, 390, 320):
+            c2 = ctx(width=w); pg = c2.new_page(); pg.goto(B + '/'); settle(pg)
+            tl.append(pg.evaluate("new Set([...document.querySelectorAll('.hero h1 .lp-w')].map(x => Math.round(x.getBoundingClientRect().top))).size === 2 && document.querySelector('.top .brand').getBoundingClientRect().right + 6 <= [...document.querySelectorAll('.menu, .acts')].find(x => x.offsetParent).getBoundingClientRect().left && document.documentElement.scrollWidth <= innerWidth")); c2.close()
+        check('W66 the tagline takes exactly two lines at every width, and the site name never touches what is next to it', all(tl), tl)
 
         # the example Telegram chat
         c2 = ctx(); pg = c2.new_page(); pg.goto(B + '/telegram/'); settle(pg)
@@ -257,6 +276,7 @@ try:
         c2 = ctx('dark', 390); pg = c2.new_page(); pg.goto(B + '/'); settle(pg)
         check('W33 on a phone the pill menu is replaced by a menu button', not pg.is_visible('.menu') and pg.is_visible('.mm summary'))
         pg.click('.mm summary'); until(lambda: pg.is_visible('.mm nav a[href$="install/"]'), 3000); check('W34 the menu opens with the main pages', pg.is_visible('.mm nav a[href$="install/"]') and pg.is_visible('.mm nav a[href$="telegram/"]'))
+        check('W64 Sponsor is in the phone menu and in the footer', pg.is_visible('.mm nav a[href*="/sponsors/"]') and pg.locator('.foot a[href*="/sponsors/"]').count() == 2)
         pg.goto(B + '/phone/'); settle(pg); pg.click('#t-android'); until(lambda: pg.is_visible('#p-android'), 3000)
         check('W35 On your phone: choosing Android shows the Android steps only', pg.is_visible('#p-android') and not pg.is_visible('#p-ios') and 'Chrome' in pg.inner_text('#p-android')); c2.close()
 
@@ -293,36 +313,15 @@ try:
         stale = [r for r in pages if not r.startswith('changelog') and re.search(r'\b(36 tools|166 looks)\b', open(os.path.join(SITE, r), encoding='utf-8').read())]
         check('W43 no page (apart from the changelog, which is history) still gives the old numbers (36 tools, 166 looks)', not stale, stale)
 
-        # the floating shapes in the top sections
-        c2 = ctx('dark', 1280); pg = c2.new_page(); pg.goto(B + '/'); settle(pg)
-        pics = pg.evaluate("[...document.querySelectorAll('.hero .sh > i')].map(i => getComputedStyle(i).backgroundImage.replace(/^url\\(\"?|\"?\\)$/g, ''))")
-        ok = [pg.request.get(u).status == 200 and 'svg' in pg.request.get(u).headers.get('content-type', '') for u in pics]
-        check('W44 Home has its four floating shapes and every shape picture loads', len(pics) == 4 and all(ok), pics)
-        # the text itself (each line of it) and the buttons, outside the app picture on the right
-        TXT = ("(() => { const out = [], w = document.createTreeWalker(document.querySelector('.hero .in'), NodeFilter.SHOW_TEXT); let n;"
-               " while ((n = w.nextNode())) { if (!n.textContent.trim() || n.parentElement.closest('.hart')) continue; const r = document.createRange(); r.selectNodeContents(n); out.push(...r.getClientRects()); }"
-               " document.querySelectorAll('.hero .in :is(.btn, .chipbtn)').forEach(e => { if (!e.closest('.hart')) out.push(e.getBoundingClientRect()); }); return out.filter(r => r.width && r.height); })()")
-        SH = "[...document.querySelectorAll('.hero .sh')].map(e => e.getBoundingClientRect()).filter(r => r.width && getComputedStyle(document.querySelector('.shapes')).display != 'none')"
-        cover = []
-        for width in (1280, 1600):
-            pg.set_viewport_size({'width': width, 'height': 900})
+        # the band of colour along the top: the same design in dark and light, on every page, with no picture of its own
+        look = {}
+        for th in ('dark', 'light'):
+            c2 = ctx(th, 1280); pg = c2.new_page(); look[th] = []
             for u in URLS:
                 pg.goto(B + u); settle(pg)
-                if not pg.query_selector('.hero .shapes'): continue
-                hit = pg.evaluate("(([t, s]) => t.some(a => s.some(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)))([%s, %s])" % (TXT, SH))
-                if hit: cover.append('%s at %d' % (u, width))
-        check('W45 no floating shape sits behind any text in a top section (every page, 1280 and 1600 wide)', not cover, cover[:4])
-        pg.set_viewport_size({'width': 1000, 'height': 900}); pg.goto(B + '/'); settle(pg)
-        check('W46 below 1100 wide, where the text spans the page, the shapes are hidden', pg.evaluate("getComputedStyle(document.querySelector('.shapes')).display") == 'none')
-        pg.set_viewport_size({'width': 1280, 'height': 900}); pg.goto(B + '/'); settle(pg)
-        before = pg.evaluate("document.querySelector('.s-right').style.transform")
-        pg.mouse.move(300, 300); pg.mouse.move(900, 500, steps=12); until(lambda: pg.evaluate("document.querySelector('.glowm').classList.contains('on')"), 3000); pg.wait_for_timeout(400)
-        after = pg.evaluate("document.querySelector('.s-right').style.transform")
-        check('W47 moving the mouse over the top section shows the glow and shifts the shapes a little', pg.evaluate("document.querySelector('.glowm').classList.contains('on')") and after != before, (before, after)); c2.close()
-        c2 = ctx('dark', 1280, reduced_motion='reduce'); pg = c2.new_page(); pg.goto(B + '/'); settle(pg)
-        anim = pg.evaluate("[...document.querySelectorAll('.sh > i')].map(i => getComputedStyle(i).animationName)")
-        pg.mouse.move(300, 300); pg.mouse.move(900, 500, steps=12); pg.wait_for_timeout(300)
-        check('W48 with reduced motion the shapes stay still and nothing follows the mouse', all(a == 'none' for a in anim) and not pg.evaluate("document.querySelector('.sh').style.transform"), anim); c2.close()
+                look[th].append(pg.evaluate("(() => { const b = document.querySelector('.bgfx'), c = getComputedStyle(b), r = b.getBoundingClientRect(); return [r.width, r.height, c.backgroundImage.split('radial-gradient').length - 1, /url/.test(c.backgroundImage), getComputedStyle(b, '::after').backgroundSize, [...document.querySelectorAll('h1 .grad')].map(g => g.offsetWidth)] })()"))
+            c2.close()
+        check('W44 the top of every page has the same background design in dark and in light', look['dark'] == look['light'] and all(x[2] == 4 and not x[3] for x in look['dark']), [u for u, a, b in zip(URLS, look['dark'], look['light']) if a != b][:4])
 
         # 1.62: the seventh page, Files, and the new pictures
         pg = ctx().new_page(); pg.goto(B + '/features/files/'); pg.wait_for_timeout(600)

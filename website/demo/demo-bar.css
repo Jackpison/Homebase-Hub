@@ -1,0 +1,19 @@
+/* The Demo button. Everything sits under #hh-demo, and the app gets only some room at the end of a long page. */
+#hh-demo{position:fixed;left:14px;bottom:14px;z-index:2147483000;font:600 14px/1.45 system-ui,sans-serif;color:#f4f2ec}
+#hh-demo *{box-sizing:border-box}
+#hh-demo .hh-pill{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:1px solid #ffffff2e;border-radius:20px;background:#17161bee;color:inherit;font:inherit;cursor:pointer;box-shadow:0 6px 20px #0005}
+#hh-demo .hh-pill i{width:8px;height:8px;border-radius:8px;background:#ffc21a}
+#hh-demo #hh-pop{position:absolute;left:0;bottom:46px;width:min(300px,calc(100vw - 28px));padding:16px;border:1px solid #ffffff2e;border-radius:16px;background:#17161b;box-shadow:0 16px 44px #0008}
+#hh-demo #hh-pop[hidden]{display:none}
+#hh-demo b{font-size:15px}
+#hh-demo p{margin:6px 0 0;color:#c4c1b9;font-weight:500}
+#hh-demo code{padding:1px 6px;border-radius:6px;background:#ffffff1c;color:#fff;font:600 13px ui-monospace,monospace;user-select:all}
+#hh-demo .hh-act{display:flex;gap:8px;margin:14px 0 12px}
+#hh-demo .hh-act>*{flex:1;display:grid;place-items:center;min-height:38px;padding:0 10px;border:1px solid #ffffff2e;border-radius:11px;background:none;color:inherit;font:inherit;text-decoration:none;white-space:nowrap;cursor:pointer}
+#hh-demo .hh-act .hh-pri{background:#ffc21a;border-color:#ffc21a;color:#1b1400}
+#hh-demo .hh-back{color:#ffd45c;text-decoration:none}
+#hh-demo :is(button,a):focus-visible{outline:2px solid #ffc21a;outline-offset:2px}
+body.hh-room::after{content:"";display:block;height:60px}
+/* the side lists of Tasks, Tools and Settings scroll on their own: the same room at their end */
+@media (min-width:900px){body :is(aside#side,nav.tnav,aside.ix-snav){padding-bottom:64px}}
+@media print{#hh-demo{display:none}}

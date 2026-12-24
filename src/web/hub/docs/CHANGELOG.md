@@ -17,6 +17,21 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.14 | Files: messages no longer cover the Transfers panel. |
+| 1.89.13 | One Notifications page for your devices and Telegram, with one hour for both. |
+| 1.89.12 | Faster pages in Safari and Firefox |
+| 1.89.11 | Windows on an iPhone stay below the clock, date boxes fit, and Tasks Settings is tidier on a phone |
+| 1.89.10 | Phone Notifications: due tasks and login alerts on your phone or computer, without another app |
+| 1.89.9 | A new site asks for a password in one window (no setup code); Health works on Alpine Linux |
+| 1.89.8 | Tidying behind the scenes: the security scan reads every file it should, and says so when it cannot |
+| 1.89.7 | Links in Info keep their whole address, and the security scan no longer passes when it found something |
+| 1.89.6 | The Docker image moves to PHP 8.6, and newer tools behind the checks |
+| 1.89.5 | Home's Today shows a new task at once in Safari, a Cards fix for phones in Firefox, newer libraries in Tools, and faster checks behind every release |
+| 1.89.4 | A new search panel, one width and one style for every window, matching icons on the right of the bar, and a choice of how many links Most Used shows |
+| 1.89.3 | Links in boxes with one menu each, and quieter buttons on Info |
+| 1.89.2 | Tasks and Cards rebuilt: clearer lists, one add box, a slim summary and a Wallet view |
+| 1.89.1 | Health is one page that says what to fix, and always agrees with the menu |
+| 1.89.0 | Telegram and Backup & Restore are one page each, and the bot lists its commands in your chat |
 | 1.88.0 | Updates and Changelog as one timeline; a new Files page with Quick Access; drop a file in Tools to see what fits; a clearer Settings menu |
 | 1.87.2 | Look choices back to lists, a lighter shared style sheet, safer message tiles |
 | 1.87.1 | Icon looks as a picker, with Glass and Neon; General and Logs rebuilt; a calmer search box; Settings in Files |
@@ -237,6 +252,249 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.89.14
+
+### Files: nothing covers the Transfers panel
+- Messages like "Uploaded" now show above the Transfers panel instead of over it, on computers and phones. When the panel closes, they are back in the corner.
+- With the bar at the bottom, the Transfers panel and the file details on a phone stay above the bar.
+
+---
+
+## 1.89.13
+
+### One Notifications page
+- Settings > Phone Notifications and Settings > Telegram are now one page: Settings > Notifications.
+- What You Get lists each kind once, with a switch for your devices and one for Telegram, so you see at a glance what goes where.
+- The daily messages have one hour for both. If Telegram was set up, its hour stays; otherwise the hour of your devices does.
+- Everything from the Telegram page is there: Setup, the switch that pauses its messages, Instant Replies, Digest Now, the backup file and the commands you can send. The schedule and its command are shown once, for both.
+- Your devices, your bot and every switch stay as they were, and old links open the right part of the new page.
+
+## 1.89.12
+
+### Faster pages on iPhone
+- Links, Info, Cards, Tasks, Files and Settings open sooner in Safari and Firefox. Chrome and Edge already prepared the next page ahead; these two could not, so every tab waited for the server.
+- While you are logged in, the browser keeps the empty page layouts on the device and shows them at once. Your data still comes from your server each time, and none of it is in the kept layouts.
+- It works by itself, with no switch, and needs https. An update replaces the kept layouts, and Log Out deletes them. Offline Reading works as before.
+
+## 1.89.11
+
+### Windows on a phone
+
+- **Fixed: windows slid under the clock.** On an iPhone with the site on the home screen, tall windows on every page now stay below the clock and above the line at the bottom.
+- **Fixed: date and time boxes** stuck out of their box and were too tall on an iPhone. This was in Tasks, Info's Box Settings and Home's Widgets.
+- **Settings windows on a phone:** a list now sits under its words at full width, so the words are no longer squeezed into many short lines. This is on every page.
+- **Tasks:** the space between all fields is the same, Not Set, Online and Offline are centered, and the Calendar Link buttons look like the other buttons.
+
+## 1.89.10
+
+### Phone Notifications
+
+- **New in Settings: Phone Notifications.** Your site can now send reminders and alerts straight to your phone or computer, without another app. Open the page on the device and press **Turn On**.
+- **Every Day**, at the hour you choose: the Daily Digest of what is due, a Backup Reminder and a Security Summary.
+- **Straight Away:** Due Now when the time of a task comes, and Login Alerts. On Android and computers, Due Now has **Done** and **Tomorrow** buttons. Pressing a notification opens the task.
+- **On an iPhone or iPad** you need iOS 16.4 or newer, with the site on the home screen. The page shows the steps.
+- **What it needs:** HTTPS, and the same schedule (cron job) Telegram uses. The page shows the command.
+- **Private:** it is off until you turn it on. Each notification is encrypted for one device, so the service that delivers it (Apple, Google, Mozilla or Microsoft) can't read it. Log Out stops them on that device, and a new password stops them on every other device.
+- **Telegram stays as it was.** Use either one, or both. A task you hold until tomorrow is quiet in both.
+
+---
+
+## 1.89.9
+
+### A simpler start
+- **No setup code any more.** A new site opens one window: choose a password and a site name, and you are in. Before, you had to find a code in a file on your hosting.
+- **The window opens by itself** on a new site. Later closes it, and the gear brings it back.
+- **Set your password right after the upload.** Until then, whoever opens the site first can choose it. The same goes for a site whose password you reset by deleting its login file.
+
+### Fixed
+- **Health did not open on some servers** (Alpine Linux and others whose PHP misses one file search feature). It works there now.
+
+### App stores
+- The files for Umbrel, CasaOS, Unraid and YunoHost follow what each store asks for today.
+
+## 1.89.8
+
+### Behind the Scenes
+
+- **Security scan:** CodeQL tripped over eight files that are only pieces of bigger scripts, and GitHub showed a warning. It skips the pieces now and reads the finished scripts, as before.
+- **A file the scan cannot read** now fails the check and is named there.
+- Nothing changes in how the site looks or works.
+
+---
+
+## 1.89.7
+
+### Info
+
+- **Links with == or ~~ in them** (share links often end in ==) opened the wrong address and showed bits of code in the note. They work now.
+- **A link can be highlighted or struck through:** ==https://example.com== opens the right address.
+
+### Behind the Scenes
+
+- **Security scan:** a finding by CodeQL, one of the two scanners, now fails the check and is named there. Before, it only showed on GitHub's Security page. The two open ones were harmless and are gone.
+
+---
+
+## 1.89.6
+
+### Installing on Your Own Server
+
+- **Docker:** the image now uses PHP 8.6 (it was 8.5). That PHP image no longer includes mbstring, a part the site needs, so ours adds it. Your files and settings stay as they are when you change to the new image.
+
+### Behind the Scenes
+
+- **Newer tools behind the checks:** Playwright, ESLint and GitHub's own build steps.
+- **Security scan:** it sometimes stopped on a harmless line in Search. That line is written differently now. Search works as before.
+
+---
+
+## 1.89.5
+
+### Home
+
+- **Today, on an iPhone and in Safari:** a task you just added in Quick Add was saved, but did not always show in the list. It shows at once now.
+
+### Cards
+
+- **Filters on a phone:** in Firefox, the Sort list ran past the edge of the screen. It fits now.
+
+### Tools
+
+- **Libraries updated** (each within its own major version, so nothing should change in how Tools work):
+  - @noble/hashes 2.4.0 → 2.5.1
+  - fflate 0.8.3 → 0.8.4
+  - libheif-js 1.23.5 → 1.23.7
+
+### Installing on Your Own Server
+
+- **Install scripts:** the check for Ubuntu's firewall, and two checks in the Proxmox script, could now and then give the wrong answer on a busy machine. They no longer can.
+
+### Behind the Scenes
+
+- **Faster checks:** the tests that run on every change were split, and finish sooner. No test was dropped.
+- **Releases:** a release now waits only for the tests of its own version. A monthly test in another browser can no longer stop or delay it.
+- **Problems found by the monthly and weekly checks** each get one issue on GitHub that names what failed and closes by itself once fixed.
+
+---
+
+## 1.89.4
+
+### The bar
+- The icons on the right (theme, alerts, Backup, Settings) are one set: each in its own color with a soft fill, no tiles. Two were plain and two were tiles before. The page tabs keep their tiles.
+- The dots for a new alert and a backup that is due sit on their icon.
+- On a narrower window, Search no longer touches Ctrl.
+
+### Search
+- A new panel: where to look is one row of buttons at the top, recent searches are small buttons you press once, and Quick Actions stand in two columns with their own icons.
+- Every result has its icon: the link's own, or the colored tile of the page it comes from. A task shows its price on the right.
+- Choose Links or Info and its tabs appear as buttons, so you can search in one tab. This replaces the Only in Tab list. If nothing matches, Search Everything is one press away.
+- The arrow keys move the way you see it, also between the two columns. A line at the bottom shows the keys.
+- The panel stays right under the search box while the box grows, and on a phone it ends above the keyboard.
+
+### Windows, on every page
+- Every window is 600 px wide. Links' Colors, Import and Add Link were much wider, and Info's Box Settings was narrower. Small ones like Unlock stay small, and Home's Widgets and Background are narrower too.
+- A color code and a link's address have one box around them, not a second box inside, with every Fields choice.
+- Import: the four steps no longer stick to the top of their box, and the empty space under Continue is gone.
+- Add Link and Edit Card: a label sits close to its field. Icon and Extra Links have room and the same solid icons as everywhere.
+- Box Settings opens at its top. It could open scrolled to the end.
+- A thin scroll bar in the window's own color. On Home it was white.
+- Buttons follow your Buttons choice in the windows of Info and Cards too, and Attach a File From Files on Cards looks like a button.
+- Add Task has no extra lines above its headings, and Column Order on Cards has plain rows.
+- Text Sizes has its own icon, and a switch that is off is easier to see.
+- On a phone, titles line up with the boxes below them, sliders are wider and a color sits beside its name.
+
+### Links
+- New: Links Settings > How Many to Show sets how many links Most Used shows, 5 to 10. It was always 6.
+- While editing, a long category name goes onto a second line instead of being cut off.
+- Closing a … menu always puts the keyboard back on its button, also when the page saved in the meantime.
+- Import: the yellow lines above and below the preview are gone.
+
+## 1.89.3
+
+### Links
+- Each category sits in its own box. Prefer the plain lists? Links Settings > Page Style > Classic. Panels stays as it was.
+- While editing, a category has one + to add a link and one ... menu with Rename, Move, Add Divider and Hold to Delete. The Add Link and Add Divider buttons under every category are gone.
+- On a computer, a pencil and a bin show when you point at a link. On a phone, each link has one ... menu instead of four small buttons.
+- After a move, the menu stays open on the same choice, so you can move something several steps.
+- By keyboard, Alt and the up or down arrow move the link you are on.
+
+### Info
+- Copy, Edit and Box Settings are small icons at the right end of the title. Copy turns into a check when it worked.
+- The colored stripe across the top of a box is now a small bar beside its title.
+- On a phone the time is short, like "Today". Press it to see the full date.
+
+### Fixed
+- On a computer, the line under the open tab on Links was cut off and never showed.
+
+---
+
+## 1.89.2
+
+### Tasks
+- Each thing is in one place: your lists, then Calendar, Analytics and Completed, then your categories, all in the side list. The second row of tabs is gone.
+- The number beside a list is the number of tasks you see when you open it. This Week and This Month include what is overdue.
+- One add box: type a task and press Add, or press More Options for the full form with your words already in it.
+- The week is slimmer, and each group of tasks has its own box. Sort and Filters are small buttons at the top. Online and Offline are in Filters.
+- On a phone your first task is much higher up, and search and add open from buttons.
+
+### Cards
+- One slim summary: your cards, their total limit, the yearly charges, and the card that expires soon.
+- Search, holders, views and filters are on one line (two on a phone). Sort is inside Filters.
+- A small picture of the card on every row, with one colour for each bank. Press a row to open the card.
+- Wallet, a new view: each card drawn like a real one.
+- The Information box is gone. If you had text in it, Cards offers to copy it, and keeps it until you delete it.
+
+### Fixed
+- "Saved to your server" no longer shows at the bottom of Info, Cards and Tasks. The line appears only when something needs you, like a save that failed.
+- In the Add Task form, the arrow of a list sat under its words.
+
+## 1.89.1
+
+### Health
+
+- Settings > Health is one page instead of three tabs. The top says **Everything Is Fine**, or how many things there are to fix, and the label in the menu always says the same.
+- **To Fix** shows only what is wrong, each with the button that helps. When only your host can fix it, **Copy Message for Host** gives you the words to send.
+- A site without HTTPS is on that list, with the steps to turn it on. Before, the menu said "No HTTPS" while the page said nothing needed a look.
+- The schedule counts only when something needs it: Telegram messages or Cloud Backup.
+- **Your Site** has one row each for your version, backups, schedule, speed and PHP errors. Press a row to see its details.
+- **Space** shows what fills your site in one bar, with what can go in stripes. **Clean Up** lets it all go with one held button, or one kind at a time.
+- **Your Server** sums up the checks in one line. Open it to see them all.
+- Opening Health no longer contacts other websites. **Check Again** tests the connections, and Health remembers the result.
+
+### Fixed
+
+- The space your site uses was too high: the site's own engine was counted twice.
+- General said "Nothing needs you right now" while Health had something to fix. It now says so and opens Health.
+- Typing "changelog" in Search Settings stopped the search.
+- Files that do not match your version are now counted on Health, where they are listed, and no longer on Updates.
+
+---
+
+## 1.89.0
+
+### Telegram
+
+- Settings > Telegram is one page instead of four tabs. Messages are grouped by when they arrive: Every Day (the hour is on the heading), Straight Away, and You Can Also Ask.
+- Problems show at the top, and only when there are any. Setup folds away once your bot works.
+- **Instant Replies** shows the eight commands in two groups, See What Is Coming and Get Things Done, each with what it does. Press one to copy it.
+- Type `/` in your chat and Telegram now lists the commands for you. Your site sends the list once, for your own chat only.
+
+### Backup & Restore
+
+- One page instead of five tabs. The top says whether your site is backed up and how many days are left, with **Back Up Now**.
+- **Where Copies Go**: your device, Telegram and the cloud, side by side.
+- **Go Back in Time**: the earlier versions of every page and your last full backup on one timeline, newest first.
+- **Bring In and Take Out**: one place for any file. Drop a backup or an export from another app; it is recognised, and you see what is inside before anything changes.
+- Old links to the tabs still open the right part.
+
+### Fixed
+
+- Telegram Setup said every 10 minutes for a command that runs every 5.
+- Features said the bot can search Links. It cannot.
+- On a phone, a switch stays at the end of its row in every section, and the Cloud Backup fields no longer run past the edge.
 
 ---
 

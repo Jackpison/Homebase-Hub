@@ -138,7 +138,7 @@ a2enconf homebase-hub-servername >/dev/null
 apache2ctl configtest >/dev/null 2>&1 || { apache2ctl configtest || true; die "Apache refused the settings (above)"; }
 if [ -d /run/systemd/system ]; then systemctl enable apache2 >/dev/null 2>&1 || true; systemctl restart apache2
 else service apache2 restart >/dev/null; fi
-if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q '^Status: active'; then ufw allow 'Apache Full' >/dev/null; fi
+if command -v ufw >/dev/null; then case "$(ufw status 2>/dev/null)" in *'Status: active'*) ufw allow 'Apache Full' >/dev/null ;; esac; fi
 
 URL="http://${DOMAIN:-$(hostname -I 2>/dev/null | awk '{print $1}')}"
 if [ "$HTTPS" = 1 ]; then
@@ -151,6 +151,5 @@ if [ "$HTTPS" = 1 ]; then
 fi
 
 say "Done"
-echo "Open $URL and click the key icon. Then get the setup code with:"
-echo "  sudo cat $DIR/site-data/core/SETUP-CODE.php"
+echo "Open $URL now and choose your password. Until then, whoever opens it first can."
 echo "Updates: in the site, Settings > Updates."

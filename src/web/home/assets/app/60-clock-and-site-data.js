@@ -89,9 +89,12 @@ async function siteJSON(url, body, opts = {}){
 const wShowNow = () => { if (!WCFG) return false; let d = null; try { d = localStorage.getItem('hl-wshow'); } catch {} return d === '1' ? true : d === '0' ? false : !!WCFG.show && !matchMedia('(max-width:640px)').matches; };
 const wGridOn = () => { try { return localStorage.getItem('hl-wgrid') === '1'; } catch { return false; } };   // this device only
 const wOn = id => wShowNow() && WCFG.list.some(w => w.id === id && w.on);
+let tasksN = 0;
 async function loadTasks(){
-  try { const j = await siteJSON('../tasks/api.php'); WD.tasks = j.auth ? j.tasks : []; WD.set = j.settings || {}; WD.tasksErr = ''; }
-  catch (e){ WD.tasksErr = e.message; }
+  const n = ++tasksN;
+  try { const j = await siteJSON('../tasks/api.php'); if (n !== tasksN) return;   // (1.89.5) asked again since: an older answer never replaces a newer one
+    WD.tasks = j.auth ? j.tasks : []; WD.set = j.settings || {}; WD.tasksErr = ''; }
+  catch (e){ if (n !== tasksN) return; WD.tasksErr = e.message; }
   renderWidgets();
   // (1.72.0) today's events from the calendars you follow in Tasks (read-only)
   try { const s = await siteJSON('../tasks/api.php?action=subs'); const t = siteToday(), cals = Object.fromEntries((s.cals || []).map(c => [c.id, c]));

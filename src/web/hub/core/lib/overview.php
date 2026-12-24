@@ -43,21 +43,23 @@ function hub_overview(): array {
     $up = up_state(); $st = up_status();
     $tg = ['ready' => $n['token'] !== '' && $n['chat'] !== '', 'cronLast' => (int)@file_get_contents(hub_dir('core') . '/cron-last.txt'), 'lastSent' => (int)$n['lastSent'], 'on' => (bool)$n['on'], 'hour' => (int)$n['hour'],
            'bkEvery' => (int)$n['bkEvery'], 'bkLast' => (int)$n['bkLast'], 'bkError' => (string)($n['bkError'] ?? ''), 'lastError' => (string)($n['lastError'] ?? ''), 'hook' => (bool)$n['hook']];
+    require_once __DIR__ . '/health.php';
+    $needs = health_needs(health_logs(), count(health_leftovers()), $s, $tg['cronLast'], $now, ['https' => hub_https(), 'uses' => health_uses_schedule($n),
+        'checks' => health_failed(array_merge(health_checks(false), health_reach_last()['checks'])), 'files' => health_files_odd()]);
+    // what General and Home's status widget list. 'need': the thing on Health's list this line is about, so General can add what is not here yet (1.89.1)
     $alerts = [];
-    if ($tg['ready'] && $tg['cronLast'] && $now - $tg['cronLast'] > 1800) $alerts[] = ['level' => 'warn', 'go' => 'telegram', 'text' => 'Telegram\'s schedule (the cron job) has not run for ' . max(1, (int)round(($now - $tg['cronLast']) / 3600)) . ' hours, so no messages go out.'];
-    if ($tg['bkError'] !== '') $alerts[] = ['level' => 'warn', 'go' => 'telegram', 'text' => 'The last backup to Telegram failed: ' . $tg['bkError']];
+    if (in_array('schedule', $needs, true)) $alerts[] = ['level' => 'warn', 'go' => 'notifications/schedule', 'need' => 'schedule', 'text' => ($tg['cronLast'] ? 'The schedule (the cron job) has not run for ' . max(1, (int)round(($now - $tg['cronLast']) / 3600)) . ' hours' : 'The schedule (the cron job) is not set up') . ', so no messages or automatic backups go out.'];
+    if ($tg['bkError'] !== '') $alerts[] = ['level' => 'warn', 'go' => 'backup', 'text' => 'The last backup to Telegram failed: ' . $tg['bkError']];
     $last = (int)$s['backupLast']; $every = (int)$s['backupEvery'];
-    if (hub_backup_due($s, $now)) $alerts[] = ['level' => 'info', 'go' => 'backup', 'text' => $last ? 'A backup is due (your last full one was ' . (int)round(($now - $last) / 86400) . ' days ago).' : 'You have not made a full backup yet.'];
-    $f = $up['files'] ?? null;
-    if ($f && ($f['extra'] > 0 || $f['changed'] > 0)) $alerts[] = ['level' => $f['extra'] > 0 ? 'warn' : 'info', 'go' => 'files', 'text' => ($f['extra'] > 0 ? $f['extra'] . ' file' . ($f['extra'] > 1 ? 's are' : ' is') . ' not part of this version of the site. ' : '') . ($f['changed'] > 0 ? $f['changed'] . ' file' . ($f['changed'] > 1 ? 's were' : ' was') . ' changed by hand.' : '')];
+    if (hub_backup_due($s, $now)) $alerts[] = ['level' => 'info', 'go' => 'backup', 'need' => 'backup', 'text' => $last ? 'A backup is due (your last full one was ' . (int)round(($now - $last) / 86400) . ' days ago).' : 'You have not made a full backup yet.'];
+    $f = $up['files'] ?? null; if ($f) $f['extra'] = max(0, $f['extra'] - (int)($f['logs'] ?? 0));   // an error log is on Health as PHP errors, not here
+    if ($f && ($f['extra'] > 0 || $f['changed'] > 0)) $alerts[] = ['level' => $f['extra'] > 0 ? 'warn' : 'info', 'go' => 'files', 'need' => 'files', 'text' => ($f['extra'] > 0 ? $f['extra'] . ' file' . ($f['extra'] > 1 ? 's are' : ' is') . ' not part of this version of the site. ' : '') . ($f['changed'] > 0 ? $f['changed'] . ' file' . ($f['changed'] > 1 ? 's were' : ' was') . ' changed by hand.' : '')];
     if (!empty($up['staged'])) $alerts[] = ['level' => 'info', 'go' => 'updates', 'text' => 'An update (' . $up['staged']['version'] . ') is checked and waiting for you to apply it.'];
-    $pn = hub_php_notice(); if ($pn) $alerts[] = ['level' => $pn['level'], 'go' => 'check', 'text' => $pn['text']];
+    $pn = hub_php_notice(); if ($pn) $alerts[] = ['level' => $pn['level'], 'go' => 'health/php', 'need' => 'check:php', 'text' => $pn['text']];
     require_once __DIR__ . '/ghupdate.php'; $gh = gh_info();
     if ($gh['newer'] && empty($up['staged'])) $alerts[] = ['level' => 'info', 'go' => 'updates', 'text' => 'Version ' . $gh['latest']['version'] . ' is available on GitHub.'];
-    require_once __DIR__ . '/health.php';
-    $needs = health_needs(health_logs(), count(health_leftovers()), $s, $tg['cronLast'], $now);
     return ['ok' => true, 'version' => HUB, 'needs' => $needs, 'php' => PHP_VERSION, 'https' => hub_https(), 'siteName' => $s['siteName'], 'logo' => $s['logo'] !== '', 'tz' => $s['tz'],
-            'protect' => $prot, 'telegram' => $tg,
+            'protect' => $prot, 'telegram' => $tg, 'push' => ['devices' => pu_on() ? count(pu_load()['devices']) : 0],
             'backup' => ['last' => $last, 'every' => $every, 'enc' => hub_pp_on(), 'tg' => $tg['bkEvery']],
             'update' => ['newer' => $gh['newer'] ? $gh['latest']['version'] : null, 'last' => $up['last'] ?? null, 'staged' => $up['staged'] ?? null, 'hasManifest' => $st['hasManifest'], 'unwritable' => $st['unwritable'], 'previous' => $st['previous']],
             'files' => $f, 'alerts' => $alerts];

@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 concurrency:
   group: scan-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}   # never on main: the release asks for this result too
 permissions:
   contents: read
 jobs:
@@ -30,13 +30,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
           build-mode: none
           config-file: ./.github/codeql/codeql-config.yml
-      - uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        id: analyze
         with: { category: '/language:${{ matrix.language }}' }
+      # CodeQL itself only shows what it found under Security and leaves the job green: an alert stayed open there from 1.89.1 to 1.89.6
+      - name: Fail when CodeQL found something, and say what
+        env: { SARIF: '${{ steps.analyze.outputs.sarif-output }}' }
+        run: python3 scripts/ci_codeql.py "$SARIF"
 
   semgrep:
     name: Semgrep (PHP and JavaScript)
@@ -51,6 +56,7 @@ jobs:
         run: |
           python3 -m venv /tmp/sg
           /tmp/sg/bin/pip install -q semgrep==1.183.0
-          # --timeout 60: the default (5 s a rule) gave up on shell-admin.js, so two rules never checked it (1.67.1)
-          /tmp/sg/bin/semgrep scan --metrics=off --disable-version-check --error --timeout 60 --config p/php --config p/javascript \
+          # --timeout 0, no limit for a rule on one file: with 60 seconds (1.67.1) a slow machine skipped a rule on shell.js without saying so,
+          # so the same code passed or failed by luck (1.89.5). The whole scan takes about a minute.
+          /tmp/sg/bin/semgrep scan --metrics=off --disable-version-check --error --timeout 0 --config p/php --config p/javascript \
             --exclude node_modules --exclude src/web/tools --exclude build --exclude website .

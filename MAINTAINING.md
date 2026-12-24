@@ -8,15 +8,13 @@ For changing the code itself, read `AGENTS.md`.
 
 | When | What | What you see |
 |---|---|---|
-| Every push and pull request | **CI** tests everything: PHP 8.3, 8.4 and 8.5, the updater, hostile update files, Apache, nginx, the Docker image, the secret check, and every page in Chromium. A push runs the light set; a release commit (version and changelog together) runs the whole set. The run's summary page says what ran and why. | A green tick or a red cross on the commit. |
-| Every Monday | **Weekly and monthly checks** (security and next PHP): (1) asks whether any library has a known security problem; (2) tries the next PHP version, still in development, so a break shows up months before hosts offer it. | An issue labelled `security` or `php`, only when something is wrong. |
-| Every Monday (Weekly and monthly checks) | **WebKit** (every iPhone browser uses it): runs the page and tools tests in WebKit. | An issue labelled `browsers`, only when something is wrong. |
-| Every Monday (Weekly and monthly checks) | The security and next-PHP jobs run on `ubuntu-latest` on purpose; every other workflow is pinned to `ubuntu-24.04`. When GitHub moves `ubuntu-latest` to a new system and something breaks, that job fails first and opens an issue, so you can test and change the pin before CI itself is affected. | An issue labelled `security` or `php`, only when something is wrong. |
-| Every Monday | **Weekly and monthly checks** (full-ci): starts the whole CI on `main`: everything a push skips (the update and hostile-zip tests, Apache, nginx, Docker, the install scripts, and the tools and more halves of the browser tests). A push runs only the light set. There is no daily run. | A red run in the Actions tab (CI), only when something is wrong. |
-| The 1st of every month | **Weekly and monthly checks** (Firefox and the Animated Designs in full): runs the page tests in Firefox (CI covers Chromium; WebKit runs on Mondays). | An issue labelled `browsers`, only when something is wrong. |
+| Every push and pull request | **CI**: lint, unit tests, the checks of the repository (secrets, dead code, versions), the build on every supported PHP, and the main browser tests in Chromium. Under 5 minutes. **Code scanning** looks for security problems in the code. | A green tick or a red cross on the commit. The run's summary page says what ran, and names each test that failed. |
+| Every Monday | **CI**, in full: also every other browser test, the updater, hostile update files, Apache, nginx, the Docker image and the install scripts. | A red run in the Actions tab, only when something is wrong. |
+| Every Monday | **Weekly checks**: (1) asks whether any library has a known security problem; (2) tries the next PHP version, still in development, so a break shows up months before hosts offer it. Both run on GitHub's newest system on purpose, so a problem with it shows here before CI meets it. | An issue labelled `security` or `php`, only when something is wrong. |
+| The 1st of every month | **Monthly browser tests**: the same browser tests in WebKit (every iPhone browser uses it) and in Firefox, and all the Animated Designs. | An issue labelled `browsers`, only when something is wrong. |
 | The 3rd of every month | **Update Tools libraries**: updates the libraries inside Tools (within their major version), rebuilds Tools, raises the version by one, writes the changelog, and opens a pull request. | A pull request "Update Tools libraries: X.Y.Z", or nothing when all is current. |
 | Monthly | **Dependabot** proposes updates for GitHub's own build steps, the build tools, the test tools, the Docker images (PHP and Caddy) (one pull request per kind, versions at least 7 days old), and new major versions of Tools' libraries. Security fixes come at once. | Pull requests from Dependabot. |
-| 15 November | **Weekly and monthly checks** (PHP reminder): update the PHP support dates. | An issue "Check the PHP support dates". |
+| 15 November | **Weekly checks** (PHP reminder): update the PHP support dates. | An issue "Check the PHP support dates". |
 | Daily, on each site (if switched on) | **Settings › Updates** checks GitHub for a new version. | "A new version is ready" in Settings. |
 
 ## The monthly routine (about 5 minutes)
@@ -38,8 +36,10 @@ When there is no maintenance pull request, everything was already current. Nothi
 
 ## When something fails
 
+The calendar checks open one issue each. It names the tests that failed, and it closes by itself when the check passes again. They never hold back a release.
+
 - **A maintenance or Dependabot pull request has a red check:** do not merge it. Leave a comment if you like, then close it. Next month tries again with newer versions, which often fixes it. If it keeps failing, it needs a person or an AI: give them this file, `AGENTS.md` and the link to the failed check.
-- **An issue "Update Tools libraries failed":** nothing reached `main`, and your sites are safe. Run it again later: **Actions › Update Tools libraries › Run workflow**. (The other calendar checks are under **Actions › Weekly and monthly checks › Run workflow**, where you choose which one.) If it fails again, hand it over as above.
+- **An issue "Update Tools libraries failed":** nothing reached `main`, and your sites are safe. Run it again later: **Actions › Update Tools libraries › Run workflow**. (The other calendar checks are under **Actions › Weekly checks** and **Monthly browser tests**, each with **Run workflow**, where you choose which one.) If it fails again, hand it over as above.
 - **…and the failed run says "GitHub Actions is not permitted to create or approve pull requests":** the update worked, but GitHub would not let it open the pull request. Turn it on once: **Settings › Actions › General › Workflow permissions**, tick **Allow GitHub Actions to create and approve pull requests**, **Save**. Then **Run workflow** again and close the issue.
 - **CI's "web servers" job failed in the install-script step:** usually Ubuntu's or Debian's package servers were slow. Re-run it; if it fails twice, hand it over.
 - **The release's job "build the Docker image (amd64 or arm64)" or "publish the Docker image" failed:** the release and its zip are fine, and web hosts update as usual. Open the failed run and press **Re-run failed jobs**. If it fails again, hand it over.
@@ -49,14 +49,28 @@ When there is no maintenance pull request, everything was already current. Nothi
 
 ## The app stores (Unraid, CasaOS, Umbrel, YunoHost)
 
-The ready files are in `deploy/`, and people can use them from there. A listing in each store's own catalogue is a pull request or form to that project, which only you can send, and which they review:
+The ready files are in `deploy/`, and people can use them from there. A listing in each store's own catalogue is a pull request or form to that project, which only you can send, and which they review. After a release, `python3 scripts/make-stores.py` makes the folders the stores ask for in `build/stores`:
 
-- **Unraid:** Community Apps lists templates from a repository you register on the Unraid forum (`deploy/unraid/homebase-hub.xml`).
-- **CasaOS:** a pull request to github.com/IceWhaleTech/CasaOS-AppStore with `deploy/casaos/docker-compose.yml` as `Apps/HomebaseHub/docker-compose.yml`.
-- **Umbrel:** a pull request to github.com/getumbrel/umbrel-apps with the two files of `deploy/umbrel` in a folder `homebase-hub`, gallery pictures, and the image pinned by its digest (`ghcr.io/jackpison/homebase-hub:X.Y.Z@sha256:...`, shown on the package page). `release.py` keeps the version in these files up to date.
-- **YunoHost:** ask in the YunoHost forum to add `deploy/yunohost` to their apps catalogue (they usually move it into a `homebasehub_ynh` repository of their own).
+- **Unraid:** make a public repository named `unraid-templates` with the content of `build/stores/unraid`, then fill in the form at ca.unraid.net/submit/new.
+- **CasaOS:** a pull request to github.com/IceWhaleTech/CasaOS-AppStore that adds `build/stores/casaos/Apps/HomebaseHub`.
+- **Umbrel:** a pull request to github.com/getumbrel/umbrel-apps that adds `build/stores/umbrel/homebase-hub` (the image is pinned by its digest).
+- **YunoHost:** suggest the app at apps.yunohost.org/wishlist/add. Their catalogue wants a `homebasehub_ynh` repository of its own that someone looks after; `deploy/yunohost` is the start of it.
 
 Each store then updates on its own schedule; the site itself always updates in Settings, Updates.
+
+### Where each one stands
+
+Change a line here and in the README's App Stores table when something moves: submitted, a question from the reviewer, listed.
+
+| Where | Status | Link |
+|---|---|---|
+| CasaOS / ZimaOS | In review, sent 24 December 2026 (1.89.13) | https://github.com/IceWhaleTech/CasaOS-AppStore/pull/1252 |
+| Unraid | Approved 24 December 2026, not seen in their list yet; the files are in github.com/Jackpison/unraid-templates | https://ca.unraid.net/submissions |
+| Umbrel | Folder ready, not submitted | |
+| YunoHost | Not suggested yet | https://apps.yunohost.org/wishlist |
+| selfh.st (app directory) | Not submitted | https://selfh.st/submit |
+| AlternativeTo | Not submitted | https://alternativeto.net |
+| awesome-selfhosted | From 22 February 2027 (needs a first release older than 4 months) | https://github.com/awesome-selfhosted/awesome-selfhosted-data |
 
 ## Things only a person can decide
 

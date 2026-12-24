@@ -9,7 +9,7 @@ FOLDERS
     hub/             the site's own engine, your pictures and these notes
       core/          the engine shared by every page
         api.php cron.php telegram.php   the only PHP files a browser calls: site API, schedule, Telegram replies
-        lib/         PHP that other files load: boot (which loads auth, fetch, settings), backup, cleanup, cloud, notify, approval, health, update, ghupdate, overview, activity, notelog, passkey, vault, presets (blocked from the web)
+        lib/         PHP that other files load: boot (which loads auth, fetch, settings), backup, cleanup, cloud, notify, push, approval, health, update, ghupdate, overview, activity, notelog, passkey, vault, presets (blocked from the web)
         assets/      what every page loads: shell.js, shell.css, shell-admin.js, vendor/ (PDF, Excel and QR libraries)
         manifest.json  every file of this release with its fingerprint (made when the release is built; Updates uses it)
       media/         YOUR OWN FILES: brand (the site logo), home/photos, home/uploads, home/icons (start page) and links/icons
@@ -22,7 +22,7 @@ FOLDERS
     settings/        the Settings page (a small shell: hub/core/assets/shell-admin.js draws everything in it)
     tools/           browser tools
   site-data/         PRIVATE DATA, created automatically inside the same site folder:
-    core/            password hash, settings, SETUP-CODE.php (only before setup)
+    core/            password hash, settings, login history
     updates/         an update being checked, and the saved version you can go back to (its PHP files are kept as .stored so
                      nothing in site-data can ever run as a script; its state files are guarded .php like all data)
     links/ info/ cards/ tasks/ files/ home/    each page's data and its earlier versions (Files keeps its locked pieces here too)
@@ -39,8 +39,8 @@ and remember to copy that folder when you move the site.
 WHAT IT NEEDS
 -------------
 Web hosting with PHP 8.3 or newer (with the curl and zip extensions for updates from GitHub) and a file manager or FTP.
-The PHP version is chosen in your hosting panel (in cPanel: MultiPHP Manager). Settings > Overview tells you when the PHP your site
-runs on stops getting security fixes, and Settings > Health > Server Check shows its version. An update that needs a newer PHP than
+The PHP version is chosen in your hosting panel (in cPanel: MultiPHP Manager). Settings > Health shows the version your site
+runs on, and says when it stops getting security fixes. An update that needs a newer PHP than
 your server has is refused with a clear message, and nothing changes.
 
 KEEPING IT SAFE
@@ -53,12 +53,9 @@ KEEPING IT SAFE
 SET UP ON ANY DOMAIN
 --------------------
 1. In your hosting file manager open the domain's folder, upload site-update.zip and extract it.
-2. Open the domain in a browser and click the key icon (top right). The "Welcome!" box opens.
-3. In the file manager open  <site folder>/site-data/core/SETUP-CODE.php  (the box shows the exact path) and view it:
-   the code is on the line starting "SETUP CODE:". It is a .php file only so that a browser gets a 404 for it.
-   If the folder is not there yet, reload the file manager.
-4. Copy the code into the box, enter a site name and a password, then press "Create my site".
-   You are logged in, and the code file deletes itself.
+2. Open the domain in a browser. The "Welcome!" window opens by itself.
+3. Choose a password and a site name, then press "Create My Site". You are logged in.
+   Do this right after the upload: until a password is set, whoever opens the site first can choose it.
 Nothing else needs configuring. Each domain keeps its own site-data folder, so domains never share data.
 
 
@@ -66,8 +63,7 @@ DOCKER OR YOUR OWN SERVER (VPS)
 -------------------------------
 - Docker: each release is also an image, ghcr.io/jackpison/homebase-hub (PHP and Apache, for PCs, servers and Raspberry Pi).
   The ready files are in deploy/docker on GitHub: compose.yaml (port 8080), or compose.caddy.yaml with its Caddyfile for HTTPS.
-  The first start copies the site into a volume; update from Settings > Updates as on any host. Setup code:
-  docker compose exec hub cat site-data/core/SETUP-CODE.php
+  The first start copies the site into a volume; update from Settings > Updates as on any host.
 - A fresh VPS with Ubuntu 24.04 or Debian 13: deploy/vps/install.sh sets up Apache, PHP, the newest release (its SHA-256
   checked) and HTTPS: sudo bash install.sh hub.example.com (or --lan on a home network, without HTTPS).
 - Proxmox VE: deploy/proxmox/homebase-hub-lxc.sh, run on the host, makes a small container and runs install.sh in it.
@@ -89,7 +85,7 @@ afterwards. If it cannot answer, the saved version comes back by itself, and "Go
 Never touched: site-data (all your data), web/hub/media (pictures and logo), web/hub/core/config.php, and the Tools settings (made from yours).
 From 1.38.0 Settings > Updates can also fetch the update from GitHub: "Check Now" looks for a newer release, "Download and Check" downloads it, compares its size and SHA-256 with the list the project publishes, and runs the same checks as an uploaded zip. Nothing changes until you type your password. The daily check is off by default; while it is off the site never contacts GitHub unless you press Check Now.
 The very first time (when the site does not have this tab yet), upload and extract the zip with the File Manager, as below;
-after that the site can update itself. Settings > Health > Server Check (Files That Do Not Belong) compares the server with the version's file list
+after that the site can update itself. Settings > Health (Files on Your Server) compares the server with the version's file list
 (web/hub/core/manifest.json) and shows files that do not belong, which you can delete from there.
 By hand, if you ever need to: upload and extract the new zip over the site folder. Everything in site-data is left alone.
 Every update zip contains web/hub/docs/CHANGELOG.md with the full history, so you can see what each version changed.
@@ -116,7 +112,7 @@ and Tools (rename, reorder or hide them in Settings > Appearance > Bar).
   Links > Import Bookmarks reads the .html file any browser exports (Chrome, Edge, Firefox, Brave, Opera, Safari) in your
   browser, shows a preview, and adds the links to a new tab (private if you like) or one of your tabs. Folders become
   categories, links you already have are not added twice, and only web links are kept. Undo: Settings > Backup & Restore >
-  Earlier Versions (a copy of Links is kept just before the import).
+  Go Back in Time (a copy of Links is kept just before the import).
   Tools has its own sections: Tools, Recent, Favourites, one per category, Organise and Settings. Tools > Settings > Layout
   shows them as a side menu on the left (the default; it can shrink to icons) or as tabs on top. Phones always get tabs.
   Tools > Organise: star favourites, drag tools to reorder them or move them to another section, reorder sections, hide tools.
@@ -141,11 +137,11 @@ and Tools (rename, reorder or hide them in Settings > Appearance > Bar).
   site still starts with the Starter photos, and Online Photos stays. Switch a design off to leave it out, press Preview to see it (nothing is saved until Save Background),
   Options changes its colours and speed. Hyperspeed and Aero Shards are for computers only. With Reduce Motion on only the designs that can
   stand still are used. The files keep the React Bits licence (MIT + Commons Clause), not the GPL: see THIRD-PARTY.md.
-- Settings is a page of its own (web/settings/, the gear in the bar). A menu on the left: Overview, then three groups: Web Setting (General;
-  Appearance: Look, Bar, Colors, Presets, Glass), Data Setting (Security, Telegram, Backup & Restore) and System Setting
-  (Health, Updates with the Changelog). A search box at the top of the menu jumps to any setting (press /). Overview › Start Here walks through the protection steps in order (Guided Setup), with Install on Your Phone and Keyboard Shortcuts below. Overview comes first: how things stand and what to look at next. Security, Telegram and Backup &
-  Restore are tabs, one part on screen at a time; every tab has a link (settings/#security/encryption). On a phone the menu is shown
-  first and each section opens with a back button.
+- Settings is a page of its own (web/settings/, the gear in the bar). A menu on the left in four groups: Your Site (General,
+  Appearance, Features), Keep Safe (Security, Backup & Restore), Messages (Notifications, Logs) and Upkeep (Updates, Health). A label
+  beside a name says how it stands. A search box at the top of the menu jumps to any setting (press /). Old addresses still open the
+  right part (settings/#security/encryption, settings/#backup/restore). On a phone the menu is shown first and each section opens
+  with a back button.
   General and Appearance preview live and are kept with Save Settings (a bar at the bottom appears while something is unsaved;
   Discard puts the saved look back). The other sections save each change straight away.
 - Settings > Appearance > Colors: one mode at a time (Dark or Light), in groups: Menu Bar (bar background, tabs and icons), Page
@@ -160,22 +156,44 @@ and Tools (rename, reorder or hide them in Settings > Appearance > Bar).
 - Offline Reading (Settings > Overview > Start Here, a switch per device, off by default; needs https): a service worker
   (web/hub/core/api.php?action=sw) keeps the pages and their last data on that device, so Home, Links, Info, Cards and Tasks
   open without a connection, read-only, with an "Offline" note. Log Out deletes the copy; switching it off deletes it and the worker.
+- Faster Pages (Safari and Firefox, while you are logged in; needs https): the same worker keeps the empty layouts of Links,
+  Info, Cards, Tasks, Files and Settings on the device, so a page opens at once and your data loads into it from the server.
+  None of your data is in them. Log Out deletes them, and an update replaces them.
 - Start page without the bar (Settings > Appearance > Bar): a gear button in its corner opens editing, the other
   sections and Settings once you are logged in.
 
 
+NOTIFICATIONS
+-------------
+Settings > Notifications sends reminders and alerts to your phone and computer, to your own Telegram bot, or both. What You Get
+lists each kind once, with a switch for your devices and one for Telegram.
+- Devices: open that page on the device and press Turn On. Each device is turned on by itself; Devices lists the others, with Remove.
+- An iPhone or iPad needs iOS 16.4 or newer and the site on its home screen (Safari > Share > Add to Home Screen). Open the site
+  from that icon and press Turn On there. Your site needs HTTPS.
+- What can be sent: the Daily Digest, a Backup Reminder and a Security Summary at the hour you choose; Due Now and Login Alerts
+  straight away. On Android and computers a Due Now notification has Done and Tomorrow buttons.
+- They need the schedule (one cron job for both) to arrive on time. The page shows the command.
+- On a device, each one is encrypted for that device, then goes through its browser's own service (Apple, Google, Mozilla or Microsoft),
+  which can not read it. Log Out stops them on that device; a new password stops them on every other device.
+- Telegram: Set Up connects your bot in two steps. Its switch pauses what it sends; it still answers you. Only in Telegram holds
+  Instant Replies, Digest Now, the backup file and the commands you can send it.
+
+
 BACKUP
 ------
-Settings > Backup & Restore (the Backup icon in the bar opens it too) has four tabs:
-- Back Up: when the last full backup was, the reminder interval, Send Backups to Telegram (how often, Send Backup Now), Cloud Backup (an encrypted copy sent to a WebDAV folder: Nextcloud, ownCloud, Synology, a Storage Box; address, user name, password, folder, how often, how many copies to keep, Test Connection, Back Up Now), the parts to include, and
-  Download Backup (one file for everything, locked with your passphrase when you have set one).
-- Restore: drop or choose a backup file (.json or .json.gz). Choose "Replace everything" or "Add or update these tabs only". What is
-  there now is kept as an earlier version first. Earlier Versions (click to open) lists every page's saved versions, with Restore.
-- Export: Links, Cards or Tasks as CSV or JSON, and Bookmarks for Other Browsers (the standard bookmark file).
-- Import (1.72.0): another app's export, read in the browser and shown first with ticks: a calendar (.ics) or Todoist (CSV) to
-  Tasks; Google Keep (Takeout .zip), Notion (Markdown .zip) or notes (.txt, .md, .html) to Info as a new tab; Raindrop (CSV),
-  Pocket or browser bookmarks (.html) to Links as a new tab; a spreadsheet of cards (CSV, its columns matched) to Cards. What is
-  already there is not added twice, and the page offers Undo.
+Settings > Backup & Restore (the Backup icon in the bar opens it too) is one page:
+- At the top: whether your site is backed up and how many days are left. Back Up Now downloads one file for everything (locked
+  with your passphrase when you have set one); Choose Pages picks what goes in.
+- Where Copies Go: your device (and how often to remind you), your Telegram chat (how often, Send Now), and the cloud: an
+  encrypted copy sent to a WebDAV folder (Nextcloud, ownCloud, Synology, a Storage Box) or an S3 bucket (Amazon S3, Cloudflare
+  R2, Backblaze B2, MinIO), with how often, how many copies to keep, Test Connection and Restore From Cloud.
+- Go Back in Time: every page's saved versions on one timeline, each with Restore. What is there now is kept first.
+- Bring In and Take Out: one place for any file. A backup (.json or .json.gz) opens the choices: replace everything, or add or
+  update some tabs only. An export from another app is read in the browser and shown first with ticks: a calendar (.ics) or
+  Todoist (CSV) to Tasks; Google Keep (Takeout .zip), Notion (Markdown .zip) or notes (.txt, .md, .html) to Info as a new tab;
+  Raindrop (CSV), Pocket or browser bookmarks (.html) to Links as a new tab; a spreadsheet of cards (CSV, its columns matched)
+  to Cards. What is already there is not added twice, and the page offers Undo. Beside it: Links, Cards or Tasks as CSV or JSON,
+  and Bookmark File (the standard file other browsers read).
 - Start Over: erases everything except your password and two-step login (it asks you to type ERASE and your password).
 Moving the site: copy the whole site folder (data included), or export a backup and import it on the new site.
 Keep backup files off the server.
@@ -184,9 +202,7 @@ Keep backup files off the server.
 FORGOT THE PASSWORD
 -------------------
 1. In your hosting file manager delete  site-data/core/auth.php
-2. Open the site and click the key icon. It asks for a setup code.
-3. The code is in  site-data/core/SETUP-CODE.php  (only someone with access to your hosting files can read it).
-   Enter it with a new password. The file deletes itself afterwards.
+2. Open the site right away and choose a new password (until you do, whoever opens it can). Your data stays.
 The app's 6-digit code is turned off by this; turn it on again in Settings > Security > Second Step.
 Encrypted tabs and backup files are locked with your encryption PASSPHRASE, not the login password, so a reset does not
 touch them. Only data still locked the older way (with the website password) needs the old password: unlock it once, then set a
@@ -212,7 +228,7 @@ Log in with a recovery code instead of the 6-digit code. No codes left? Follow "
 
 LINK ICONS DON'T LOAD?
 ----------------------
-Settings > Server check tests whether your hosting can reach other websites and write to the icon folders.
+Settings > Health shows whether your hosting can write to the icon folders; Check Again there tests whether it can reach other websites.
 If outgoing requests are blocked, Links saves the favicon web service's address instead, so icons still show.
 
 
@@ -236,12 +252,14 @@ SECURITY, IN SHORT
 HOW THE CODE FITS TOGETHER (for later changes)
 ----------------------------------------------
 web/hub/core/lib/boot.php        data folder, the one login, sessions, settings, time zone, login alerts (every api.php requires it)
-web/hub/core/api.php             the site API: login, settings, logo, backup, Telegram, Health and its server check
+web/hub/core/api.php             the site API: login, settings, logo, backup, Telegram, Health and its connection tests
 web/hub/core/lib/backup.php      what goes into and comes out of a backup file (and opens an encrypted one to test it)
 web/hub/core/lib/cloud.php       Cloud Backup: the encrypted copy sent to a WebDAV folder, with the address checks and the clean-up of old copies
 web/hub/core/lib/notify.php      Telegram: digest, Due Now, backup reminder, login alerts, backup files, and the two-way bot
+web/hub/core/lib/push.php        Notifications: the devices, the encryption and what is sent (site-data/core/push.php)
+web/hub/share-sw.js              the service worker behind Share from the phone; it also shows the notifications of your devices
 web/hub/core/telegram.php        Telegram's instant replies (webhook), checked with a secret
-web/hub/core/cron.php            the schedule: bot messages, calendars, reminders, backups (the cron job in Settings > Telegram)
+web/hub/core/cron.php            the schedule: bot messages, calendars, reminders, backups (the cron job in Settings > Notifications)
 web/hub/core/lib/activity.php    login history and the list of logged-in devices (Settings > Security > Devices)
 web/hub/core/lib/approval.php    approve logins in Telegram (fallbacks: a two-step recovery code; delete site-data/core/login-approval.php)
 web/hub/core/lib/health.php      Health (Settings > Health): disk use, speed, backups and Test a Restore, PHP errors, updates
@@ -249,7 +267,7 @@ web/hub/core/lib/ghupdate.php    Updates from GitHub: check (latest.json, API fa
 web/hub/core/lib/update.php      Updates: reads the zip (plain PHP), checks it, saves the current version, swaps files, rolls back, compares files
 web/hub/core/lib/overview.php    Settings > Overview: where things stand, from what is already saved
 web/hub/core/assets/shell.js     on every page: the bar, search, theme, login, page contract (numbered sections inside)
-web/hub/core/assets/shell-admin.js  the Settings page: menu, Overview, tabs, General, Appearance, Security, Telegram, Backup, Updates, Health; loaded only on that page
+web/hub/core/assets/shell-admin.js  the Settings page: menu, Overview, tabs, General, Appearance, Security, Notifications, Backup, Updates, Health; loaded only on that page
 web/hub/core/assets/shell.css    the bar, dialogs and the Settings page, plus the PAGE CONTRACT rules
 web/<page>/assets/       each page's own <page>.css and <page>.js, loaded as ?v=<version> and cached for a year
 web/tasks/lib.php        Tasks data rules (shared with backup.php); web/tasks/api.php is its API
@@ -290,5 +308,5 @@ RULES FOR CHANGING THE CODE
 5. Include files (lib.php, web/hub/core/lib/*.php, config.php) start with the guard line that answers 404 if one is opened directly.
 6. Do not leave an API action that nothing calls: it is attack surface.
 7. Every change to what a release contains needs its file list rewritten (web/hub/core/manifest.json): the release is built, not hand-zipped.
-8. Settings screens: a new long section should be a set of folded parts (details.ix-acc); the page turns them into tabs by itself.
+8. Settings screens: build a section from boxes of the one row (rowCard); a row can open its details under it.
 

@@ -47,13 +47,13 @@ if [ ! -f "$INSTALLER" ]; then
   INSTALLER=$TMP/install.sh
   curl -fsSL -o "$INSTALLER" "https://raw.githubusercontent.com/$REPO/main/deploy/vps/install.sh"
 fi
-head -1 "$INSTALLER" | grep -q bash || die "the installer did not download"
+case "$(head -1 "$INSTALLER")" in *bash*) ;; *) die "the installer did not download" ;; esac
 
 echo "== Finding the Debian 13 template"
 pveam update >/dev/null || true
 T=$(pveam available --section system | awk '{print $2}' | grep -E '^debian-13-standard_[0-9.-]+_amd64\.tar\.(zst|xz|gz)$' | sort -V | tail -1 || true)
 [ -n "$T" ] || die "no Debian 13 template is offered (pveam available --section system)"
-pveam list "$TSTORE" | grep -q "/$T" || pveam download "$TSTORE" "$T"
+case "$(pveam list "$TSTORE")" in *"/$T"*) ;; *) pveam download "$TSTORE" "$T" ;; esac
 
 echo "== Making container $ID"
 pct create "$ID" "$TSTORE:vztmpl/$T" --hostname homebase-hub --ostype debian --unprivileged 1 --features nesting=1 \
@@ -73,4 +73,4 @@ else pct exec "$ID" -- bash /root/homebase-hub-install.sh --lan; fi
 IP=$(pct exec "$ID" -- hostname -I | awk '{print $1}')
 echo
 echo "Container $ID is ready at http://$IP (it starts with the host)."
-echo "The setup code: pct exec $ID -- cat /var/www/homebase-hub/site-data/core/SETUP-CODE.php"
+echo "Open it now and choose your password. Until then, whoever opens it first can."

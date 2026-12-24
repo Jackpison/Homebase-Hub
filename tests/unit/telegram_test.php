@@ -111,6 +111,22 @@ $n = count(calls()); nt_run(false);
 t('the reminders run (cron, or the site being open) does it', count($hooks($n)) === 1 && nt_load()['hookPath'] === NT_HOOK_PATH);
 nt_update(function (&$d) { $d['hook'] = false; $d['url'] = ''; });
 
+// (1.89.0) the list Telegram shows when you type / in the chat: sent once, for your chat only, and again after another chat is connected
+$menus = function (int $n) { return array_values(array_filter(since($n), function ($c) { return $c['method'] === 'setMyCommands'; })); };
+nt_update(function (&$d) { $d['menu'] = ''; });
+$n = count(calls()); nt_run(false); $m = $menus($n);
+t('the reminders run gives Telegram the list of commands, for your own chat', count($m) === 1 && ($m[0]['p']['scope'] ?? []) === ['type' => 'chat', 'chat_id' => (string)nt_load()['chat']]
+    && array_column($m[0]['p']['commands'] ?? [], 'command') === array_keys(NT_COMMANDS), json_encode($m));
+$n = count(calls()); nt_run(false);
+t('...only once', !$menus($n) && nt_menu(nt_load()) === false);
+$old = nt_load()['chat']; nt_update(function (&$d) { $d['chat'] = '77'; });
+$n = count(calls()); nt_menu(nt_load());
+t('...and again for another chat', count($menus($n)) === 1);
+nt_update(function (&$d) use ($old) { $d['chat'] = $old; });
+$src = (string)file_get_contents(HUB_WEB . '/hub/core/lib/notify.php'); $js = (string)file_get_contents(HUB_WEB . '/hub/core/assets/shell-admin.js');
+$left = array_filter(array_keys(NT_COMMANDS), function ($c) use ($src, $js) { return strpos($src, "'/$c'") === false || strpos(nt_bot_help(), "/$c ") === false && $c !== 'help' || ($c !== 'help' && !preg_match('~\[\'/' . $c . '[ \']~', $js)); });
+t('every command in the list is one the bot answers, is in /help, and is shown in Settings > Telegram; Telegram takes each description', !$left && max(array_map('mb_strlen', NT_COMMANDS)) <= 256, json_encode($left));
+
 // 1.61.5: Send Today's Tasks Now
 $dg = nt_digest(nt_load(), true);
 t('Send Today\'s Tasks: the forced daily list is a message even when nothing is due, and Telegram accepts its markup', is_string($dg) && $dg !== '' && html_ok($dg), (string)$dg);

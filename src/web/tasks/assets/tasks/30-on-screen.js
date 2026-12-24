@@ -105,16 +105,13 @@ function rowHtml(r){
 function render(){
   if(!loaded)return;
   $("vlist").hidden=V.view!=="list";$("vcal").hidden=V.view!=="cal";$("van").hidden=V.view!=="an";$("vdone").hidden=V.view!=="done";
-  $("vsw").hidden=V.view!=="list"&&V.view!=="cal";
-  $("qaf").style.visibility=V.view==="list"||V.view==="cal"?"":"hidden";   // Analytics and Completed add nothing
-  document.querySelectorAll("#views button").forEach((/** @type {HTMLElement} */ b)=>b.setAttribute("aria-pressed",String(b.dataset.view===V.view)));
-  document.querySelectorAll("#vsw button").forEach((/** @type {HTMLElement} */ b)=>b.setAttribute("aria-pressed",String(b.dataset.v===V.view)));
+  $("app").dataset.view=V.view;   // the style sheet shows the buttons and the add box a view can use (Analytics and Completed add nothing)
   drawStats();hideTip();
   if(V.view!=="list")drawHead([]);
   if(V.view==="cal")return drawCalView();
   if(V.view==="an")return drawAnalytics();
   if(V.view==="done")return drawDone();
-  drawStrip();drawRanges();drawChips();
+  drawStrip();drawChips();
   const rows=rowsNow(),list=$("list");drawHead(rows);
   if(!T.some(t=>t.status!=="done")){
     list.innerHTML='<div class="empty"><h2>No Tasks Yet</h2><p>Add renewals, bills, subscriptions and anything else with a date. The one due next is always at the top.</p><button type="button" class="btn pri" data-a="new">'+SVG("M12 5v14M5 12h14")+'Add Your First Task</button></div>';
@@ -131,7 +128,7 @@ function render(){
   else if(V.group!=="none")keys.sort((a,b)=>a==="~"?1:b==="~"?-1:V.sort==="due-"&&(V.group==="month"||V.group==="year")?b.localeCompare(a):a.localeCompare(b,undefined,{numeric:true}));
   list.innerHTML=keys.map(k=>{
     const g=groups.get(k),m={};g.forEach(r=>addTo(m,r.t,r.t.price||0));const sm=sums(m),shut=COLL.has(k);
-    return (V.group==="none"?"":'<h2 class="gh gk-'+(V.group==="smart"?k[0]:"x")+(shut?" closed":"")+'" data-g="'+esc(k)+'" role="button" tabindex="0" aria-expanded="'+!shut+'">'+SVG("M6 9l6 6 6-6","")+'<span>'+esc(groupName(k))+'</span><small class="num">'+g.length+(sm&&SET.stats!==false?" · "+esc(sm):"")+'</small></h2>')+(shut?"":g.map(rowHtml).join(""));
+    return (V.group==="none"?"":'<h2 class="gh gk-'+(V.group==="smart"?k[0]:"x")+(shut?" closed":"")+'" data-g="'+esc(k)+'" role="button" tabindex="0" aria-expanded="'+!shut+'"><span>'+esc(groupName(k))+'</span>'+SVG("M6 9l6 6 6-6","")+'<small class="num">'+g.length+(sm&&SET.stats!==false?" · "+esc(sm):"")+'</small></h2>')+(shut?"":'<div class="tbx">'+g.map(rowHtml).join("")+'</div>');
   }).join("");
   const m={};rows.forEach(r=>addTo(m,r.t,r.t.price||0));
   $("count").textContent=rows.length+(rows.length===1?" Task":" Tasks")+(sums(m)?", "+sums(m)+" in Total":"");

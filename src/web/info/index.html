@@ -7,14 +7,14 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Information</title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.88.0">
-<link rel="stylesheet" href="../hub/core/assets/tabs.css?v=1.88.0">
-<script src="../hub/core/assets/shell.js?v=1.88.0" data-app="info"></script>
-<script src="../hub/core/assets/tabs.js?v=1.88.0"></script>
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.89.14">
+<link rel="stylesheet" href="../hub/core/assets/tabs.css?v=1.89.14">
+<script src="../hub/core/assets/shell.js?v=1.89.14" data-app="info"></script>
+<script src="../hub/core/assets/tabs.js?v=1.89.14"></script>
 <link rel="icon" id="favIcon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M8 13h8M8 17h8'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" id="touchIcon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M8 13h8M8 17h8'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/info.css?v=1.88.0">
-<script src="assets/info-boot.js?v=1.88.0"></script>
+<link rel="stylesheet" href="assets/info.css?v=1.89.14">
+<script src="assets/info-boot.js?v=1.89.14"></script>
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
 <link rel="manifest" href="../hub/core/api.php?action=manifest">
 <meta name="theme-color" content="#1a1a1a">
@@ -64,7 +64,7 @@
 
 <template id="boxTpl">
   <section class="box">
-    <div class="nh"><h2 class="title"></h2><span class="chips"></span><button type="button" class="edit" data-r="copy">Copy</button><button type="button" class="edit" data-r="edit">Edit</button><button type="button" class="edit cfg" data-r="cfg" title="Box Settings" aria-label="Box Settings"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 12h3M13 12h7M4 17h10M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button><span class="meta"></span></div>
+    <div class="nh"><div class="nt"><h2 class="title"></h2><span class="chips"></span></div><button type="button" class="meta" data-r="when"></button><button type="button" class="nb" data-r="copy" title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="cp" d="M9 9h11v11H9zM5 15H4V4h11v1"/><path class="cd" d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><button type="button" class="nb pen" data-r="edit" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></svg></button><button type="button" class="nb cfg" data-r="cfg" title="Box Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h2M12 17h8"/><circle cx="16" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg></button></div>
     <div class="info rt"></div>
     <div class="form" hidden>
       <input class="tin" maxlength="80" aria-label="Box Title">
@@ -122,7 +122,7 @@
   </form>
 </dialog>
 
-<dialog id="bxdlg" class="ix-sdlg">
+<dialog id="bxdlg" class="ix-sdlg ix-pset">
   <form id="bxform">
     <h2>Box Settings</h2>
     <p class="hint" id="bxname"></p>
@@ -152,6 +152,6 @@
 </dialog>
 
 
-<script src="assets/info.js?v=1.88.0"></script>
+<script src="assets/info.js?v=1.89.14"></script>
 </body>
 </html>

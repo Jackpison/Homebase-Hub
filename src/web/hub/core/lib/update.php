@@ -461,7 +461,7 @@ function up_scan(): array {
     $other = []; foreach (scandir($root) ?: [] as $n) if (!in_array($n, ['.', '..', 'web', 'site-data', 'index.php'], true) && !preg_match('/^(error_log|php_errorlog)(\.\d+)?$/', $n)) $other[] = $n;
     sort($missing); sort($other);
     $r = ['ok' => true, 'version' => $man['version'], 'running' => HUB, 'matched' => $matched, 'changed' => $changed, 'missing' => $missing, 'extra' => $extra, 'other' => array_slice($other, 0, 40), 'at' => time(), 'ms' => (int)round((microtime(true) - $t0) * 1000)];
-    $s = up_state(); $s['files'] = ['at' => $r['at'], 'extra' => count($extra), 'changed' => count($changed), 'missing' => count($missing)]; up_state_save($s);
+    $s = up_state(); $s['files'] = ['at' => $r['at'], 'extra' => count($extra), 'changed' => count($changed), 'missing' => count($missing), 'logs' => count(array_filter($extra, static fn(array $e): bool => $e['tag'] === 'Error log'))]; up_state_save($s);
     return $r;
 }
 

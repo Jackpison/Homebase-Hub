@@ -324,7 +324,7 @@
       const done = $('#impDone'); done.textContent = ''; done.hidden = false;
       done.append(el('p', { text: plural(added, 'link') + ' added to ' + (target.title || 'the tab') + '. ' + there + ' ' + (there === 1 ? 'was' : 'were') + ' already there. ' + skipped + ' ' + (skipped === 1 ? 'was' : 'were') + ' skipped.' }));
       if (cut) done.append(el('p', { text: cut + ' of the skipped links did not fit: Links saves at most 3 MB. Import the rest into another tab, or remove links you no longer need.' }));
-      done.append(el('p', { text: 'Their icons: choose Fetch Icons in the same menu. To undo the import: Settings › Backup & Restore › Earlier Versions (a copy of Links was kept just before).' }));
+      done.append(el('p', { text: 'Their icons: choose Fetch Icons in the same menu. To undo the import: Settings › Backup & Restore › Go Back in Time (a copy of Links was kept just before).' }));
       $('#impClose').textContent = 'Close';
       BM.toast(plural(added, 'link') + ' imported');
       return true;

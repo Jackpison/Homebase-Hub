@@ -5,7 +5,7 @@ card, a browser that has not unlocked, the CSV export of locked cards, and Remov
 import csv, glob, json, os, re, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import SEED, PW, hold, page_errors
-from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_set_passphrase, browser_unlock, CSP_REPORTER
+from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_encrypt_on, browser_unlock, CSP_REPORTER
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
@@ -41,7 +41,7 @@ try:
         why = browser_login(pg, s.base); check('L1 logged in', not why, why)
         pg.goto(s.base + '/web/cards/'); wait_js(pg, "document.querySelectorAll('#list .row, #list tr').length > 0 || document.querySelector('#list').children.length > 0", 20000)
         check('L2 before a passphrase there is no offer to lock', pg.is_hidden('#lockbar'))
-        why = browser_set_passphrase(pg, s.base, PP); check('L3 the passphrase is set', not why, why)
+        why = browser_encrypt_on(pg, s.base, PP); check('L3 the passphrase is set', not why, why)
 
         pg.goto(s.base + '/web/cards/'); wait_js(pg, "document.querySelector('#list').children.length > 0", 20000)
         until(lambda: pg.is_visible('#lockbar'), 8000)

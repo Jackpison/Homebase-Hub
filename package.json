@@ -3,11 +3,15 @@
   "private": true,
   "description": "Build and test tools only. Nothing here is part of the site or ships in the update zip.",
   "license": "GPL-3.0-only",
+  "scripts": {
+    "lint": "eslint src tools-src website/demo",
+    "types": "tsc -p tests/types/tsconfig.json && tsc -p tests/types/tsconfig.links.json && tsc -p tests/types/tsconfig.home.json && tsc -p tests/types/tsconfig.cards.json && tsc -p tests/types/tsconfig.tasks.json && tsc -p tests/types/tsconfig.info.json"
+  },
   "devDependencies": {
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",
-    "eslint": "10.15.0",
-    "globals": "17.14.0",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
     "ogl": "1.0.11",
     "three": "0.187.0",
     "typescript": "6.0.3",

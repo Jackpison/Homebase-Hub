@@ -78,6 +78,10 @@ def main(argv):
         if summary:
             with open(summary, 'a') as f:
                 f.write('### Failed tests\n\n' + ''.join('- **%s**: `%s`\n' % (ti, ' | '.join(w.strip() for w in why)[:300].replace('`', "'")) for ti, why in failed) + '\n')
+    vain = [(r[0], l.strip()[5:]) for r in results for l in r[2].splitlines() if re.match(r'NOTE (until|settle) ', l)]
+    if vain:   # helpers.py says so when a wait ran out: nothing failed, but it cost those seconds and proved nothing
+        print('\nWAITS THAT RAN OUT (wait for something that comes, or take the wait out):', flush=True)
+        for ti, l in vain[:20]: print('  %s: %s' % (ti, l[:300]), flush=True)
     if flaky and summary:
         with open(summary, 'a') as f:
             f.write('### Passed only on a second try (flaky: fix the test)\n\n' + ''.join('- **%s**: %s\n' % (t, '; '.join(x[:200] for x in fl) or 'crashed') for t, fl in flaky) + '\n')

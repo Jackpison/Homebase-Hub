@@ -2,7 +2,7 @@
      Commons Clause; credited in THIRD-PARTY.md). The current step sits on a raised tile that slides along; a finished step turns into a tick
      that draws itself; the content slides and the box grows or shrinks to the new step; Back / Continue below (Continue says the last action).
      All steps are built at once and only shown one at a time, so their fields and handlers stay as they are.
-     o = { steps: [{ title, html, enter(pane, ctl), next(pane, ctl) -> false to stay (or a promise) }], kind: 'numbers' | 'dots' | 'bars',
+     o = { steps: [{ title, html, enter(pane, ctl), next(pane, ctl) -> false to stay (or a promise) }], kind: 'numbers' | 'dots',
            linear (only back to steps already reached), complete (last button), danger (red last button), skip (a Skip button: function),
            done (html shown after the last step), onDone(ctl), frame (a glass panel around it), back, cont }
      Also: lastId, lastClass, lastHtml (the last button's id, class and inside), skipText, start (the step to open on). Returns { el, go(n), pane(n), err(text), block(n, on), fin (the done pane), step() }. */
@@ -30,7 +30,6 @@
     var status = function (n) { return cur > total || n < cur ? 'done' : n === cur ? 'active' : 'upcoming'; };
     var can = function (n) { return !busy && n !== cur && cur <= total && (!o.linear || n <= reached); };
     function drawHead() {
-      if (kind === 'bars') { head.innerHTML = '<div class="ix-st-bars">' + steps.map(function (st, i) { return '<i' + (cur > i ? ' class="on"' : '') + '><b></b></i>'; }).join('') + '</div>'; return; }
       if (kind === 'dots') {
         head.innerHTML = '<div class="ix-st-dots">' + steps.map(function (st, i) { var n = i + 1;
           return '<button type="button" data-n="' + n + '" data-s="' + status(n) + '" aria-label="Step ' + n + ': ' + esc(st.title) + '"' + (n === cur ? ' aria-current="step"' : '') + (can(n) ? '' : ' disabled') + '><i></i></button>'; }).join('') + '</div>';

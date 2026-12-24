@@ -179,7 +179,7 @@ function openWith(){
   if(SET.cal)V.cal=SET.cal==="on";
   applyLook();
 }
-function applyLook(){$("app").classList.toggle("nostats",SET.stats===false);document.title=SET.title||"Tasks"}   // (1.84.14) Page Title, as on the other pages
+function applyLook(){document.title=SET.title||"Tasks"}   // (1.84.14) Page Title, as on the other pages
 async function load(){
   // (1.72.0) instant: this tab's last copy shows at once while the fresh list loads
   const HB=window.HUB,sn=HB&&HB.snap?HB.snap.get("tasks"):null;
@@ -213,7 +213,7 @@ function takeImport(){
 /* Saving: the whole list goes to the server. `ver` counts changes made here, so an answer for an older list never
    replaces changes made while it was on its way. */
 let saveT=null,saving=false,again=false,ver=0;
-function setStatus(m){$("status").textContent=m}
+function setStatus(m){HUB.savedLine($("status"),m)}
 function save(){ver++;clearTimeout(saveT);setStatus("Saving…");saveT=setTimeout(push,350)}
 async function push(){
   if(saving){again=true;return}
@@ -340,16 +340,13 @@ function rowHtml(r){
 function render(){
   if(!loaded)return;
   $("vlist").hidden=V.view!=="list";$("vcal").hidden=V.view!=="cal";$("van").hidden=V.view!=="an";$("vdone").hidden=V.view!=="done";
-  $("vsw").hidden=V.view!=="list"&&V.view!=="cal";
-  $("qaf").style.visibility=V.view==="list"||V.view==="cal"?"":"hidden";   // Analytics and Completed add nothing
-  document.querySelectorAll("#views button").forEach((/** @type {HTMLElement} */ b)=>b.setAttribute("aria-pressed",String(b.dataset.view===V.view)));
-  document.querySelectorAll("#vsw button").forEach((/** @type {HTMLElement} */ b)=>b.setAttribute("aria-pressed",String(b.dataset.v===V.view)));
+  $("app").dataset.view=V.view;   // the style sheet shows the buttons and the add box a view can use (Analytics and Completed add nothing)
   drawStats();hideTip();
   if(V.view!=="list")drawHead([]);
   if(V.view==="cal")return drawCalView();
   if(V.view==="an")return drawAnalytics();
   if(V.view==="done")return drawDone();
-  drawStrip();drawRanges();drawChips();
+  drawStrip();drawChips();
   const rows=rowsNow(),list=$("list");drawHead(rows);
   if(!T.some(t=>t.status!=="done")){
     list.innerHTML='<div class="empty"><h2>No Tasks Yet</h2><p>Add renewals, bills, subscriptions and anything else with a date. The one due next is always at the top.</p><button type="button" class="btn pri" data-a="new">'+SVG("M12 5v14M5 12h14")+'Add Your First Task</button></div>';
@@ -366,69 +363,61 @@ function render(){
   else if(V.group!=="none")keys.sort((a,b)=>a==="~"?1:b==="~"?-1:V.sort==="due-"&&(V.group==="month"||V.group==="year")?b.localeCompare(a):a.localeCompare(b,undefined,{numeric:true}));
   list.innerHTML=keys.map(k=>{
     const g=groups.get(k),m={};g.forEach(r=>addTo(m,r.t,r.t.price||0));const sm=sums(m),shut=COLL.has(k);
-    return (V.group==="none"?"":'<h2 class="gh gk-'+(V.group==="smart"?k[0]:"x")+(shut?" closed":"")+'" data-g="'+esc(k)+'" role="button" tabindex="0" aria-expanded="'+!shut+'">'+SVG("M6 9l6 6 6-6","")+'<span>'+esc(groupName(k))+'</span><small class="num">'+g.length+(sm&&SET.stats!==false?" · "+esc(sm):"")+'</small></h2>')+(shut?"":g.map(rowHtml).join(""));
+    return (V.group==="none"?"":'<h2 class="gh gk-'+(V.group==="smart"?k[0]:"x")+(shut?" closed":"")+'" data-g="'+esc(k)+'" role="button" tabindex="0" aria-expanded="'+!shut+'"><span>'+esc(groupName(k))+'</span>'+SVG("M6 9l6 6 6-6","")+'<small class="num">'+g.length+(sm&&SET.stats!==false?" · "+esc(sm):"")+'</small></h2>')+(shut?"":'<div class="tbx">'+g.map(rowHtml).join("")+'</div>');
   }).join("");
   const m={};rows.forEach(r=>addTo(m,r.t,r.t.price||0));
   $("count").textContent=rows.length+(rows.length===1?" Task":" Tasks")+(sums(m)?", "+sums(m)+" in Total":"");
 }
 
-/* ---------- summary strip ---------- */
-/* ---------- side panel: smart lists and spending ---------- */
-const TI={today:"M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M12 14v3",late:"M12 8v5M12 17h.01M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
-  week:"M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01",month:"M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01",
-  all:"M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01",paused:"M8 5v14M16 5v14"};
-function drawStats(){
-  const t0=todayS(),we=weekEnd(t0),me=monthEnd(t0),ye=addDays(t0,364);
-  /** @type {any} */
-  const s={late:[0,{}],today:[0,{}],week:[0,{}],month:[0,{}],year:[0,{}],paused:[0,{}]},mon={};let all=0;
+/* ---------- side panel: lists, views and categories ---------- */
+const TI={today:"M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
+  late:"M12 8v5M12 17h.01M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
+  week:"M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M8 15h8",month:"M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01",
+  all:"M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01",paused:"M8 5v14M16 5v14",
+  cal:"M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",an:"M4 20V10M10 20V4M16 20v-7M22 20H2",done:"M5 12.5l4.5 4.5L19 7.5"};
+/* what each list shows. Its number and opening it use the same choice, so the number is always what you see. */
+const LISTS={all:()=>({range:"all",st:"",year:"",month:"",cat:"",rep:"",cur:"",price:"",where:"",q:"",day:""}),
+  today:()=>({range:"all",st:"",cat:"",day:todayS()}),late:()=>({range:"all",st:"late",cat:"",day:""}),
+  week:()=>({range:"week",st:"",cat:"",day:""}),month:()=>({range:"month",st:"",cat:"",day:""}),paused:()=>({range:"all",st:"paused",cat:"",day:""})};
+const NOCAT="-";
+function rowsWith(o){const was=V;V={...V,...o};try{return rowsFor(V.range)}finally{V=was}}
+/** everything due in the next 12 months (an overdue task counts once) */
+function yearAhead(){
+  const t0=todayS(),m={};
   for(const t of T){
-    if(t.status==="done")continue;all++;const p=t.price||0;
-    if(t.status==="paused"){s.paused[0]++;addTo(s.paused[1],t,p);continue}
-    const st=stateOf(t);
-    if(st==="late"){s.late[0]++;addTo(s.late[1],t,p);s.year[0]++;addTo(s.year[1],t,p)}
-    for(const d of dates(t,t0,ye)){
-      if(d===t.due&&st==="late")continue;
-      s.year[0]++;addTo(s.year[1],t,p);
-      if(d===t0){s.today[0]++;addTo(s.today[1],t,p)}
-      if(d<=me){s.month[0]++;addTo(s.month[1],t,p)}
-      if(d<=we){s.week[0]++;addTo(s.week[1],t,p)}
-    }
-    if(t.repeat.unit!=="none")addTo(mon,t,p*perYear(t.repeat)/12);
+    if(t.status!=="active"||!t.price)continue;
+    const late=stateOf(t)==="late",n=dates(t,t0,addDays(t0,364)).filter(d=>!(late&&d===t.due)).length+Number(late);
+    if(n)addTo(m,t,t.price*n);
   }
-  for(const c in mon)mon[c]=Math.round(mon[c]);
-  const lv=V.view==="list",plain=lv&&!V.st&&!V.day&&!V.cat;
-  const row=(k,label,n,map,on)=>{const l=sumList(map);
-    return '<button type="button" class="srow k-'+k+(n?"":" zero")+'" data-s="'+k+'" aria-pressed="'+on+'" title="'+esc(label+": "+n+(l.length?", "+l.join(" + "):""))+'"><i class="ico">'+SVG(TI[k],"")+'</i>'+
-      '<span class="sl">'+label+'</span>'+(k!=="all"&&n&&l[0]?'<em class="tmoney num">'+esc(l[0])+(l.length>1?" +":"")+'</em>':'')+'<b class="n num">'+n+'</b></button>'};
-  const lm=sumList(mon),ly=sumList(s.year[1]);
-  const money2=(k,label,icon,val,on,tip)=>'<button type="button" class="srow spend2 k-'+k+(val?"":" zero")+'" data-s="'+k+'" aria-pressed="'+on+'" title="'+esc(tip)+'"><i class="ico">'+SVG(icon,"")+'</i><span class="sl">'+label+'</span><b class="v num">'+esc(val||"None")+'</b></button>';
-  $("stats").innerHTML='<h3 class="slh"><span>Smart Lists</span></h3>'+
-    row("all","Tasks",all,{},plain&&V.range==="all"&&!V.year&&!V.month)+
-    row("today","Today",s.today[0],s.today[1],lv&&V.day===t0)+
-    row("late","Overdue",s.late[0],s.late[1],lv&&V.st==="late")+
-    row("week","This Week",s.week[0],s.week[1],plain&&V.range==="week")+
-    row("month","This Month",s.month[0],s.month[1],plain&&V.range==="month")+
-    row("paused","Paused",s.paused[0],s.paused[1],lv&&V.st==="paused")+
-    (SET.stats!==false?'<h3 class="slh spend2"><span>Spending</span></h3>'+
-      money2("year","Next 12 Months","M4 20V10M10 20V4M16 20v-7M22 20H2",ly.length?ly[0]+(ly.length>1?" +":""):"",V.view==="an"&&V.ap==="n365"&&V.anFocus!=="rep","Everything due in the next 12 months. Opens Analytics.")+
-      money2("rep","Repeating","M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3",lm.length?lm[0]+" / Mo":"",V.view==="an"&&V.anFocus==="rep","Repeating tasks, averaged per month. Opens their list in Analytics."):"");
-  // counts beside Tasks and Completed (done this month)
-  const ms=t0.slice(0,7),dm=LOG.filter(e=>tsDay(e.t).startsWith(ms)).length;
-  $("nv-list").textContent=all||"";$("nv-done").textContent=dm||"";
-  $("nv-done").title=dm?dm+" this month":"";
+  return sumList(m);
+}
+function drawStats(){
+  const box=$("stats"),lv=V.view==="list",had=box.contains(document.activeElement)?/** @type {any} */ (document.activeElement).dataset:null;
+  const on={today:V.day===todayS(),late:V.st==="late",paused:V.st==="paused"},plain=!V.st&&!V.day&&!V.cat;
+  on.week=plain&&V.range==="week";on.month=plain&&V.range==="month";on.all=plain&&V.range==="all"&&!V.year&&!V.month;
+  const row=(attr,k,label,end,pressed,zero)=>'<button type="button" class="srow k-'+k+(zero?" zero":"")+'" '+attr+' aria-pressed="'+!!pressed+'"><i class="ico">'+SVG(TI[k],"")+'</i><span class="sl">'+label+'</span>'+end+'</button>';
+  const list=(k,label)=>{const n=rowsWith(LISTS[k]()).length;return row('data-s="'+k+'"',k,label,'<b class="n num">'+n+'</b>',lv&&on[k],!n)};
+  const view=(k,label,end)=>row('data-view="'+k+'"',k,label,end,V.view===k,false);
+  const ly=SET.stats!==false?yearAhead():[],ms=todayS().slice(0,7),dm=LOG.filter(e=>tsDay(e.t).startsWith(ms)).length;   // done this month
+  const every={},shown={};
+  for(const t of T)if(t.status!=="done")every[t.cat||NOCAT]=(every[t.cat||NOCAT]||0)+1;
+  rowsWith({range:"all",st:"",day:"",cat:""}).forEach(r=>{shown[r.t.cat||NOCAT]=(shown[r.t.cat||NOCAT]||0)+1});
+  const cats=Object.keys(every).filter(c=>c!==NOCAT).sort((a,b)=>every[b]-every[a]||a.localeCompare(b));
+  if(cats.length&&every[NOCAT])cats.push(NOCAT);
+  box.innerHTML=list("all","Tasks")+list("today","Today")+list("late","Overdue")+list("week","This Week")+list("month","This Month")+list("paused","Paused")+
+    '<h2 class="slh">Views</h2>'+view("cal","Calendar","")+view("an","Analytics",ly.length?'<em class="num" title="Due in the next 12 months">'+esc(ly[0])+(ly.length>1?" +":"")+' a year</em>':"")+
+    view("done","Completed",dm?'<em class="num">'+dm+' this month</em>':"")+
+    (cats.length?'<h2 class="slh">Categories</h2>'+cats.map(c=>'<button type="button" class="srow crw'+(shown[c]?"":" zero")+'" data-c="'+esc(c)+'" aria-pressed="'+(lv&&V.cat===c)+'"><i class="cdot"'+(c===NOCAT?"":' style="--cc:'+catColor(c)+'"')+'></i><span class="sl">'+(c===NOCAT?"No Category":esc(c))+'</span><b class="n num">'+(shown[c]||0)+'</b></button>').join(""):"");
+  const bs=[...box.querySelectorAll("button")];
+  if(had){const b=bs.find(x=>x.dataset.s===had.s&&x.dataset.view===had.view&&x.dataset.c===had.c);if(b)b.focus({preventScroll:true})}
+  const cur=bs.find(x=>x.getAttribute("aria-pressed")==="true");   // on a phone the lists are one row to swipe: the open one stays in view
+  if(cur&&box.scrollWidth>box.clientWidth+1){const r=cur.getBoundingClientRect(),w=box.getBoundingClientRect();if(r.left<w.left)box.scrollLeft-=w.left-r.left+10;else if(r.right>w.right-10)box.scrollLeft+=r.right-w.right+10}
 }
 $("stats").onclick=e=>{
-  const b=/** @type {any} */ (e.target).closest("[data-s]");if(!b)return;const k=b.dataset.s,t0=todayS();
-  if(k==="year")Object.assign(V,{view:"an",ap:"n365",anFocus:""});
-  else if(k==="rep"){Object.assign(V,{view:"an",anFocus:"rep"});keepView();drawFilters();render();return}
-  else{
-    Object.assign(V,{view:"list",cat:""});
-    if(k==="today")Object.assign(V,{range:"all",st:"",day:V.day===t0?"":t0});
-    else if(k==="late")Object.assign(V,{range:"all",day:"",st:V.st==="late"?"":"late"});
-    else if(k==="paused")Object.assign(V,{range:"all",day:"",st:V.st==="paused"?"":"paused"});
-    else if(k==="week"||k==="month")Object.assign(V,{st:"",day:"",range:V.range===k?"all":k});
-    else if(k==="all")clearFilters();
-  }
+  const b=/** @type {any} */ (e.target).closest("button");if(!b)return;const{s,view,c}=b.dataset,again=b.getAttribute("aria-pressed")==="true"&&s!=="all";
+  if(view)V.view=view;
+  else if(c)Object.assign(V,{view:"list",range:"all",st:"",day:"",cat:again?"":c});
+  else Object.assign(V,LISTS[s](),{view:"list"},again?{range:"all",st:"",day:""}:{});   // the open list pressed again: back to Tasks
   keepView();drawFilters();render();
 };
 /* the big title above the list follows what is selected */
@@ -445,7 +434,7 @@ function drawHead(rows){
   else if(V.range!=="all"){k=V.range;title={week:"This Week",month:"This Month",year:"This Year"}[V.range]}
   const h=$("ttl");h.textContent=title;h.dataset.k=k;
   if(V.view==="cal")return;   // drawCalView writes the line under the title
-  if(V.view!=="list"){$("tsub").textContent="";return}
+  if(V.view!=="list"){$("tsub").textContent=V.view==="an"?"What your tasks cost, and when":"What you marked done or skipped";return}
   const m={};rows.forEach(r=>addTo(m,r.t,r.t.price||0));
   $("tsub").textContent=rows.length+(rows.length===1?" Task":" Tasks")+(sums(m)&&SET.stats!==false?" · "+sums(m):"");
 }
@@ -527,36 +516,36 @@ const tShort=hm=>{if(!hm)return"";const[h,m]=hm.split(":").map(Number);return(h%
 const itTip=x=>itName(x)+(itPrice(x)!=null?", "+money(itPrice(x),itCur(x)):"")+(x.t&&x.t.time?", "+t12(x.t.time):"")+(x.st==="done"?" (Done)":x.st==="late"?" (Overdue)":x.occ?" (Later Date)":"");
 const ccOf=x=>itCat(x)?catColor(itCat(x)):"var(--mute)";
 
-/* ---------- week strip above the list: one week, a click shows that day's tasks ---------- */
+/* ---------- week strip above the list: seven days, a press shows that day's tasks ---------- */
 function drawStrip(){
   const box=$("cal");box.hidden=!V.cal;$("calbtn").setAttribute("aria-pressed",String(V.cal));
   if(!V.cal)return;
-  const t0=todayS(),off=V.wk|0,from=addDays(t0,7*off),to=addDays(from,6),on=dayItems(from,to),all=[];
-  for(let i=0;i<7;i++)all.push(...(on[addDays(from,i)]||[]));
-  const open=all.filter(x=>x.st!=="done"),tot=sums(dueMap(all));
-  const label=off===0?"This Week":off===1?"Next Week":off===-1?"Last Week":fmtD(from,{day:"numeric",month:"short"})+" – "+fmtD(to,{day:"numeric",month:"short"});
-  box.innerHTML='<div class="wkh"><b>'+label+'</b><small class="num">'+(open.length?open.length+(open.length===1?" Task":" Tasks")+(tot?" · "+esc(tot):""):"Nothing due")+'</small>'+
-    (off?'<button type="button" class="btn" data-wk="0">Today</button>':'')+
-    '<button type="button" class="ib" data-wk="-1" aria-label="Previous Week">'+SVG(IC.prev,"")+'</button><button type="button" class="ib" data-wk="1" aria-label="Next Week">'+SVG(IC.next,"")+'</button>'+
-    '</div>'+
-    '<div class="wkg">'+[0,1,2,3,4,5,6].map(i=>{
-      const d=addDays(from,i),it=on[d]||[],m=compactMap(dueMap(it));
-      return '<button type="button" class="wkd'+(d===t0?" today":"")+(d<t0?" past":"")+'" data-day="'+d+'" aria-pressed="'+(V.day===d)+'" title="'+esc(fmtD(d,{weekday:"long",day:"numeric",month:"long"}))+(it.length?", "+it.length+(it.length===1?" task":" tasks"):"")+'">'+
-        '<span class="w">'+(d===t0?"Today":parse(d).toLocaleDateString("en-US",{weekday:"short"}))+'</span><span class="n"><span class="num">'+(+d.slice(8))+'</span>'+(m?'<small class="num">'+esc(m)+'</small>':'')+'</span>'+
-        it.slice(0,2).map(x=>'<span class="nl s-'+x.st+'" style="--cc:'+ccOf(x)+(x.st==="up"?";--pc:"+ccOf(x):"")+'" title="'+esc(itTip(x))+'">'+esc(itName(x))+'</span>').join("")+
-        (it.length>2?'<span class="mr">+'+(it.length-2)+' More</span>':'')+
-        (it.length?'<span class="dots">'+it.slice(0,4).map(x=>'<i class="s-'+x.st+'"'+(x.st==="up"?' style="--pc:'+ccOf(x)+'"':'')+'></i>').join("")+'</span>':'')+'</button>';
-    }).join("")+'</div>';
+  const t0=todayS(),off=V.wk|0,from=addDays(t0,7*off),to=addDays(from,6),on=dayItems(from,to),sh=/** @type {any} */ ({day:"numeric",month:"short"});
+  const had=box.contains(document.activeElement)?/** @type {any} */ (document.activeElement).dataset:null;
+  box.innerHTML=(off?'<div class="wkh"><b>'+esc(fmtD(from,sh)+" – "+fmtD(to,sh))+'</b><button type="button" class="btn" data-wk="0">Back to Today</button></div>':"")+
+    '<button type="button" class="ib wka" data-wk="-1" aria-label="Previous Week">'+SVG(IC.prev,"")+'</button>'+
+    [0,1,2,3,4,5,6].map(i=>{
+      const d=addDays(from,i),it=on[d]||[],x=it[0],col=y=>y.st==="up"?ccOf(y):"var(--pc)";
+      return '<button type="button" class="wkd'+(d===t0?" today":"")+(d<t0?" past":"")+'" data-day="'+d+'" aria-pressed="'+(V.day===d)+'" title="'+esc(fmtD(d,{weekday:"long",day:"numeric",month:"long"})+(it.length?": "+it.map(itTip).join("; "):""))+'">'+
+        '<small>'+(d===t0?"Today":parse(d).toLocaleDateString("en-US",{weekday:"short"}))+'</small><b class="num">'+(+d.slice(8))+'</b>'+
+        '<em>'+(x?'<i class="s-'+x.st+'" style="background:'+col(x)+'"></i><span class="s-'+x.st+'">'+esc(itName(x))+'</span>'+(it.length>1?'<u>+'+(it.length-1)+'</u>':""):"")+'</em>'+
+        '<span class="dots">'+it.slice(0,4).map(y=>'<i class="s-'+y.st+'" style="background:'+col(y)+'"></i>').join("")+'</span></button>';
+    }).join("")+
+    '<button type="button" class="ib wka" data-wk="1" aria-label="Next Week">'+SVG(IC.next,"")+'</button>';
+  if(had){const b=[...box.querySelectorAll("button")].find(y=>had.day?y.dataset.day===had.day:y.dataset.wk===had.wk);if(b)b.focus({preventScroll:true})}
 }
+const moveWeek=n=>{V.wk=n?(V.wk|0)+n:0;drawStrip()};
 $("cal").onclick=e=>{
-  const w=/** @type {any} */ (e.target).closest("[data-wk]");
-  if(w){V.wk=w.dataset.wk==="0"?0:(V.wk|0)+(+w.dataset.wk);drawStrip();return}
+  const w=/** @type {any} */ (e.target).closest("[data-wk]");if(w)return moveWeek(+w.dataset.wk);
   const d=/** @type {any} */ (e.target).closest("[data-day]");if(!d)return;
   V.day=V.day===d.dataset.day?"":d.dataset.day;render();
-  if(V.day)$("range").scrollIntoView({block:"nearest",behavior:"smooth"});
 };
-$("calbtn").onclick=()=>{V.cal=!V.cal;keepView();render()};
-$("vsw").onclick=e=>{const b=/** @type {any} */ (e.target).closest("[data-v]");if(b&&b.dataset.v!==V.view)setView("view",b.dataset.v)};
+/* on a touch screen a swipe over the days goes a week on or back */
+let wkx=/** @type {number[] | null} */ (null);
+$("cal").addEventListener("touchstart",e=>{const t=e.touches[0];wkx=e.touches.length===1?[t.clientX,t.clientY]:null},{passive:true});
+$("cal").addEventListener("touchend",e=>{if(!wkx)return;const t=e.changedTouches[0],dx=t.clientX-wkx[0],dy=t.clientY-wkx[1];wkx=null;if(Math.abs(dx)>45&&Math.abs(dx)>2*Math.abs(dy)){e.preventDefault();moveWeek(dx<0?1:-1)}});
+const showWeek=v=>{V.cal=v;keepView();drawFilters();render()};
+$("calbtn").onclick=()=>showWeek(!V.cal);
 
 /* ---------- Calendar: a month, a week or the whole year; the chosen day on the right ---------- */
 const calBase=()=>/^\d{4}-\d{2}$/.test(V.calM)?V.calM:todayS().slice(0,7);
@@ -566,7 +555,7 @@ HUB.settingsWindow("sdlg",{title:"Tasks Settings",form:{id:"sform",method:"dialo
     {title:"Default Currency",desc:"For tasks without their own.",id:"s-cur",opts:[]},
     {title:"Due Soon",desc:"A task's own Remind Me comes first.",id:"s-soon",opts:[["0","Only on the Day"],["1","1 Day Before"],["3","3 Days Before"],["7","1 Week Before"],["14","2 Weeks Before"],["30","1 Month Before"]]}]},
   {name:"Privacy",rows:[{std:"always",id:"s-onlyme",page:"Tasks"}]},
-  {name:"Look",rows:[{title:"Show Amounts",desc:"Totals and the spending card in the side panel.",id:"s-stats",sw:1},
+  {name:"Look",rows:[{title:"Show Amounts",desc:"Totals above the list, and a year's spending beside Analytics.",id:"s-stats",sw:1},
     {title:"Week Starts On",desc:"For the calendar and This Week.",id:"s-week",seg:1,opts:[["sun","Sunday"],["mon","Monday"]]},
     {title:"Dates",desc:"How a date is written.",id:"s-dates",seg:1,opts:[["in","16 Oct 2026"],["us","Oct 16, 2026"]]},
     {std:"editbar",id:"s-editbar"}]},
@@ -577,7 +566,7 @@ HUB.settingsWindow("sdlg",{title:"Tasks Settings",form:{id:"sform",method:"dialo
     {title:"Week Strip",desc:"The row of days above the list.",id:"s-cal",seg:1,opts:[["","Where I Left Off"],["on","Shown"],["off","Hidden"]]}]},
   {name:"Calendars",rows:[{title:"Calendar Link",desc:"A secret link for Google, Apple or Outlook.",id:"s-calon",sw:1},
     '<div id="s-calbox" hidden><label class="fl">Your Link<input id="s-calurl" readonly aria-label="Calendar link" autocomplete="off" spellcheck="false"></label>'
-    +'<div class="df2"><a class="btn" id="s-calgoogle" target="_blank" rel="noopener noreferrer">Add to Google Calendar</a><a class="btn" id="s-calapple">Add to Apple or Outlook</a></div>'
+    +'<div class="fl">Add It To<div class="df2"><a class="btn" id="s-calgoogle" target="_blank" rel="noopener noreferrer">Google Calendar</a><a class="btn" id="s-calapple">Apple or Outlook</a></div></div>'
     +'<div class="df2"><button type="button" class="btn" id="s-calcopy">Copy Link</button><button type="button" class="btn" id="s-calnew">Make a New Link</button></div>'
     +'<p class="hint">Anyone with the link sees your task names. A new link ends the old one.</p></div>',
     {title:"Calendars You Follow",rt:"calendar",desc:"Another calendar's events, read-only: Google (its secret address in iCal format), Apple (a public link), Outlook, a school or a team. Fetched now and every 6 hours."},
@@ -766,11 +755,7 @@ $("vcal").addEventListener("drop",e=>{
   withUndo('"'+t.name+'" Moved to '+fmtD(to)+".",()=>{t.due=to;t.day=+to.slice(8,10);t.updated=now()});
 });
 
-/* ---------- range tabs, filter chips, filters ---------- */
-const RANGES=[["all","Tasks"],["week","This Week"],["month","This Month"],["year","This Year"]];
-function drawRanges(){
-  $("range").innerHTML=RANGES.map(r=>'<button type="button" data-r="'+r[0]+'" aria-pressed="'+(V.range===r[0]&&!V.day)+'">'+r[1]+'<small class="num">'+rowsFor(r[0]).length+'</small></button>').join("");
-}
+/* ---------- filter chips, filters ---------- */
 function drawChips(){
   const c=[];
   if(V.day)c.push(["day",fmtD(V.day,{weekday:"short",day:"numeric",month:"short"})]);
@@ -785,8 +770,9 @@ function drawChips(){
   if(V.q.trim())c.push(["q","“"+V.q.trim()+"”"]);
   $("chips").innerHTML=c.map(x=>'<button type="button" class="chip" data-rm="'+x[0]+'" aria-label="Remove filter: '+esc(x[1])+'">'+esc(x[1])+SVG(IC.x,"")+'</button>').join("")+
     (c.length>1?'<button type="button" class="clear" data-rm="*">Clear All</button>':"");
-  const n=["st","year","month","cat","rep","cur","price"].filter(k=>V[k]).length+Number(V.group!=="smart");
-  $("fdot").textContent=n?" ("+n+")":"";
+  const n=["st","year","month","cat","rep","cur","price","where"].filter(k=>V[k]).length+Number(V.range==="year")+Number(V.group!=="smart");
+  $("fdot").textContent=n?String(n):"";$("fbtn").setAttribute("aria-label",n?"Filters, "+n+" on":"Filters");
+  $("sortw").classList.toggle("on",V.sort!=="due");
 }
 function drawFilters(){
   const years=new Set(),y0=today().getFullYear();
@@ -801,18 +787,21 @@ function drawFilters(){
   $("fcur").innerHTML='<option value="">Any Currency</option>'+curs.map(c=>'<option'+(V.cur===c?" selected":"")+'>'+c+'</option>').join("");
   const SUGG=["Subscription","Insurance","Bill","Domain","Hosting","Card Fee","Tax","Loan","Rent","Health","Vehicle","Membership","Warranty","Document"];
   $("cats").innerHTML=[...new Set([...cats,...SUGG])].map(c=>'<option value="'+esc(c)+'">').join("");
-  $("fst").value=V.st;$("frep").value=V.rep;$("fprice").value=V.price;$("fsort").value=V.sort;$("fgroup").value=V.group;$("q").value=V.q;$("qx").hidden=!V.q;
-  document.querySelectorAll("#where button").forEach((/** @type {HTMLElement} */ b)=>b.setAttribute("aria-pressed",String(b.dataset.w===V.where)));
+  $("fst").value=V.st;$("frep").value=V.rep;$("fprice").value=V.price;$("fsort").value=$("fsort2").value=V.sort;$("frange").value=V.range;$("fwhere").value=V.where;$("fwk").value=V.cal?"1":"";$("fgroup").value=V.group;$("q").value=V.q;$("qx").hidden=!V.q;if(V.q)findBox(true);
 }
 function setView(k,v){V[k]=v;keepView();drawFilters();render()}
-$("views").onclick=e=>{const b=/** @type {any} */ (e.target).closest("[data-view]");if(b){V.anFocus="";setView("view",b.dataset.view)}};
-$("range").onclick=e=>{const b=/** @type {any} */ (e.target).closest("[data-r]");if(b){V.day="";setView("range",b.dataset.r)}};
-$("where").onclick=e=>{const b=/** @type {any} */ (e.target).closest("[data-w]");if(b)setView("where",b.dataset.w)};
+$("fsort2").innerHTML=$("fsort").innerHTML;   // on a phone Sort and Week Strip are in Filters
+/* on a phone the search box and the add box open from their buttons */
+const pop1=(cls,btn,on)=>{$("app").classList.toggle(cls,on);$(btn).setAttribute("aria-expanded",String(on))};
+const findBox=on=>pop1("finding","sbtn",on);
+$("sbtn").onclick=()=>{const on=!$("app").classList.contains("finding");findBox(on);if(on)$("q").focus();else if(V.q)$("qx").click()};
+$("addp").onclick=()=>{const on=!$("app").classList.contains("adding");pop1("adding","addp",on);if(on)$("qadd").focus()};
 $("q").oninput=e=>{V.q=e.target.value;$("qx").hidden=!V.q;render()};
-$("qx").onclick=()=>{V.q="";$("q").value="";$("qx").hidden=true;render();$("q").focus()};
-[["fst","st"],["fyear","year"],["fmonth","month"],["fcat","cat"],["frep","rep"],["fcur","cur"],["fprice","price"],["fsort","sort"],["fgroup","group"]].forEach(([id,k])=>$(id).onchange=e=>setView(k,e.target.value));
+$("qx").onclick=()=>{V.q="";$("q").value="";$("qx").hidden=true;render();if(document.activeElement===$("qx")||$("app").classList.contains("finding"))$("q").focus()};
+[["fst","st"],["fyear","year"],["fmonth","month"],["fcat","cat"],["frep","rep"],["fcur","cur"],["fprice","price"],["fwhere","where"],["fsort","sort"],["fsort2","sort"],["fgroup","group"]].forEach(([id,k])=>$(id).onchange=e=>setView(k,e.target.value));
+$("frange").onchange=e=>{V.day="";setView("range",e.target.value)};$("fwk").onchange=e=>showWeek(!!e.target.value);
 $("fbtn").onclick=()=>{const f=$("filters"),open=f.hidden;f.hidden=!open;$("fbtn").setAttribute("aria-expanded",String(open))};
-const clearFilters=()=>Object.assign(V,{range:"all",st:"",year:"",month:"",cat:"",rep:"",cur:"",price:"",where:"",q:"",day:""});
+const clearFilters=()=>Object.assign(V,LISTS.all());
 $("chips").onclick=e=>{
   const b=/** @type {any} */ (e.target).closest("[data-rm]");if(!b)return;
   if(b.dataset.rm==="*")clearFilters();else V[b.dataset.rm]="";
@@ -971,7 +960,7 @@ function drawAnalytics(){
       '<div class="card"><h3>Coming Up, Next 30 Days</h3>'+(soon.length?'<ol class="an-soon">'+(()=>{let run=0;return soon.slice(0,12).map(x=>{run+=x.v;const dd=days(parse(x.d),today());
           return '<li data-id="'+esc(x.id)+'" tabindex="0"><span class="d num"><b>'+parse(x.d).getDate()+'</b><small>'+MONTHS[parse(x.d).getMonth()].slice(0,3)+'</small></span><span class="n"><b>'+esc(x.n)+'</b><small>'+(dd<=0?"Today or overdue":dd===1?"Tomorrow":"In "+dd+" days")+(x.cat?" · "+esc(x.cat):"")+'</small></span><span class="v num"><b>'+esc(f(x.v))+'</b><small>'+esc(f(run))+' so far</small></span></li>'}).join("")})()+'</ol>'+(soon.length>12?'<p class="note">And '+(soon.length-12)+' more.</p>':''):'<p class="note">Nothing with a price is due in the next 30 days.</p>')+'</div>'+
     '</div>'+
-    '<div class="card an-rep" id="an-rep"><div class="an-h"><h3>Repeating Costs</h3><span class="count" style="margin:0">'+esc(f(repY/12))+' a month · '+esc(f(repY))+' a year</span></div>'+
+    '<div class="card"><div class="an-h"><h3>Repeating Costs</h3><span class="count" style="margin:0">'+esc(f(repY/12))+' a month · '+esc(f(repY))+' a year</span></div>'+
       (reps.length?'<div class="an-tbl" role="table"><div class="r h" role="row"><span role="columnheader">Task</span><span role="columnheader">Repeats</span><span role="columnheader">Price</span><span role="columnheader">Per Month</span><span role="columnheader">Per Year</span><span role="columnheader">Share</span></div>'+
         reps.map(x=>'<div class="r" role="row" data-id="'+esc(x.t.id)+'" tabindex="0"><span role="cell" class="nm2"><i style="background:'+(x.t.cat?catColor(x.t.cat):"var(--mute)")+'"></i>'+esc(x.t.name)+'</span><span role="cell">'+esc(repLabel(x.t.repeat))+'</span><span role="cell" class="num">'+esc(money(x.t.price,cur))+'</span><span role="cell" class="num">'+esc(f(x.y/12))+'</span><span role="cell" class="num"><b>'+esc(f(x.y))+'</b></span><span role="cell"><span class="track" data-tt="'+esc(Math.round(x.y/repY*100)+"% of repeating costs")+'"><i style="width:'+Math.max(2,x.y/reps[0].y*100)+'%"></i></span></span></div>').join("")+'</div>'
         :'<p class="note">No active repeating tasks with a price in '+esc(cur)+'.</p>')+'</div>'+
@@ -983,13 +972,12 @@ function drawAnalytics(){
       '<div class="card"><h3>Price Changes</h3>'+(changes.length?'<ul class="top5">'+changes.slice(0,8).map(c=>'<li data-id="'+esc(c.t.id)+'" tabindex="0"><span>'+esc(c.t.name)+' <small>'+esc(f(c.a))+' → '+esc(f(c.b))+'</small></span><b class="num chg '+(c.p>0?"up":"down")+'">'+(c.p>0?"▲ +":"▼ ")+c.p+'%</b></li>').join("")+'</ul>'
         :'<p class="note">No price has changed since you last marked a task done. When a renewal costs more than last time, it shows here.</p>')+'</div>'+
     '</div><p class="note">'+(past?"Last 12 Months counts what you marked Done, at the price recorded then.":"Repeating tasks count every date in the period; overdue tasks count once, as still to pay. Days before today count what you marked Done. Paused tasks are left out.")+'</p>';
-  $("ap").onchange=e=>{V.anFocus="";setView("ap",e.target.value)};
+  $("ap").onchange=e=>setView("ap",e.target.value);
   $("yrbtn").onclick=openYear;
   const ac=$("acur");if(ac)ac.onclick=e=>{const b=/** @type {any} */ (e.target).closest("[data-c]");if(b)setView("acur",b.dataset.c)};
   box.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{clearFilters();Object.assign(V,{view:"list",cat:b.dataset.cat,cur:cur===SET.currency?"":cur});keepView();drawFilters();render()});
   box.querySelectorAll(".an-tbl .r[data-id],.an-soon li[data-id],.top5 li[data-id]").forEach(r=>{const go=()=>{const t=find(r.dataset.id);if(t)openCard(t)};r.onclick=go;r.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
   box.querySelectorAll(".col[data-month]").forEach(c=>c.onclick=()=>{V.calV="month";V.calM=c.dataset.month;V.calSel="";setView("view","cal")});
-  if(V.anFocus==="rep"){const r=$("an-rep");r.scrollIntoView({block:"start",behavior:"smooth"});r.classList.add("flash");setTimeout(()=>r.classList.remove("flash"),2200)}
 }
 /* a small tooltip for chart marks (data-tt) */
 let ttEl=null;
@@ -1288,7 +1276,7 @@ $("e-mode").onclick=e=>{const b=/** @type {any} */ (e.target).closest("[data-m]"
 function openEditor(t,copy,day){
   editing=t&&!copy?t:null;
   const x=t||{name:"",due:day||(V.view==="cal"&&V.calSel)||V.day||todayS(),time:"",repeat:{n:1,unit:"none"},price:null,cur:"",mode:"",cat:"",remind:-1,url:"",notes:""};
-  $("dlgt").textContent=editing?"Edit Task":copy?"Copy of Task":"Add Task";
+  $("dlgt").textContent=editing?"Edit Task":copy===true?"Copy of Task":"Add Task";
   $("e-name").value=x.name;$("e-due").value=x.due;$("e-time").value=x.time||"";
   const xr=/** @type {any} */ (x.repeat),plain=!xr.wd&&!xr.on;
   const key=xr.unit==="none"?"none":xr.unit==="week"&&xr.n===1&&(xr.wd||[]).join()==="1,2,3,4,5"&&!xr.on?"wkday":xr.unit==="month"&&xr.n===1&&xr.on==="last"?"mlast":plain?xr.unit+":"+xr.n:"custom";
@@ -1305,6 +1293,11 @@ function openEditor(t,copy,day){
   $("e-del").hidden=!editing;
   previewNext();$("dlg").showModal();$("e-name").focus();
 }
+/* Add Task and More Options: words already typed in the add box fill the form (the box is emptied once the task is saved) */
+function newTask(){
+  const s=$("qadd").value.trim();if(!s)return openEditor();
+  openEditor({mode:"",cat:V.cat&&V.cat!==NOCAT?V.cat:"",remind:-1,url:"",notes:"",...parseQuick(s,V.view==="cal"?V.calSel||todayS():"")},"typed");
+}
 $("form").onsubmit=e=>{
   e.preventDefault();
   const name=$("e-name").value.trim(),due=$("e-due").value,url=$("e-url").value.trim();
@@ -1320,7 +1313,7 @@ $("form").onsubmit=e=>{
     Object.assign(editing,data);$("dlg").close();snack('"'+name+'" Saved.');
   }else{
     const t={id:uid(),...data,day:+due.slice(8,10),pay:"",auto:false,status:"active",created:now(),doneAt:0,history:[]};
-    T.push(t);$("dlg").close();
+    T.push(t);$("dlg").close();$("qadd").value="";
     snack('"'+name+'" Added'+(rowsNow().some(r=>r.t===t)?".":", but Hidden by Your Filters."));
   }
   touch();
@@ -1410,7 +1403,7 @@ $("xics").onclick=()=>{
   snack(n?"Calendar File With "+n+(n===1?" Task. ":" Tasks. ")+"Open it on your phone or computer to add the reminders.":"No Active Tasks to Export.");
 };
 $("xprint").onclick=()=>{if(V.view==="an")setView("view","list");setTimeout(()=>window.print(),100)};
-$("add").onclick=$("addh").onclick=()=>openEditor();
+$("add").onclick=$("addh").onclick=newTask;
 
 /* keyboard: N adds a task, F searches the tasks, C switches between List and Calendar */
 document.addEventListener("keydown",e=>{
@@ -1419,7 +1412,7 @@ document.addEventListener("keydown",e=>{
   const t=/** @type {any} */ (e.target);if(t.closest&&t.closest("input,textarea,select,[contenteditable]"))return;
   e.preventDefault();
   if(k==="n")openEditor();
-  else if(k==="f"){$("q").focus();$("q").select()}
+  else if(k==="f"){findBox(true);$("q").focus();$("q").select()}
   else if(V.view==="list"||V.view==="cal")setView("view",V.view==="cal"?"list":"cal");
 });
 /* minute by minute: when a task's status changes (a time passes, a new day starts), the page redraws */

@@ -57,24 +57,31 @@ try:
         body = json.dumps({**view, 'ok': True, 'note': 'Backup sent. Check Telegram.', 'backupLast': 1893456000})
         pg.route('**/api.php?action=notify_backup*', lambda route: route.fulfill(status=200, content_type='application/json', body=body))
         open_backups(); pg.click('#ix-tgbknow')
-        until(lambda: 240000 in (pg.evaluate('window.__waits') or []) and pg.evaluate("(() => { const b = document.querySelector('#ix-tgbknow'); return !!b && !b.disabled && b.textContent === 'Send Backup Now'; })()"), 5000)   # the answer has been handled: S5 and S6 read it
+        until(lambda: 240000 in (pg.evaluate('window.__waits') or []) and pg.evaluate("(() => { const b = document.querySelector('#ix-tgbknow'); return !!b && !b.disabled && b.textContent === 'Send Now'; })()"), 5000)   # the answer has been handled: S5 and S6 read it
         waits = pg.evaluate('window.__waits')
         check('S5 Send Backup Now waits up to 4 minutes for the site (the usual 30 seconds is too short for a big backup)', 240000 in waits, waits)
-        check('S6 ...and when it is done the button is back to "Send Backup Now" and ready', pg.evaluate("(() => { const b = document.querySelector('#ix-tgbknow'); return !!b && !b.disabled && b.textContent === 'Send Backup Now'; })()"))
+        check('S6 ...and when it is done the button is back to "Send Now" and ready', pg.evaluate("(() => { const b = document.querySelector('#ix-tgbknow'); return !!b && !b.disabled && b.textContent === 'Send Now'; })()"))
         # no answer at all (the connection drops): the button must not stay stuck
         pg.unroute('**/api.php?action=notify_backup*'); pg.route('**/api.php?action=notify_backup*', lambda route: route.abort('connectionreset'))
         open_backups(); pg.click('#ix-tgbknow'); wait_js(pg, "((document.getElementById('ix-toast') || {}).textContent || '').includes('did not answer in time')", 20000)   # the helper retries a dropped connection twice first
         state = pg.evaluate("(() => { const b = document.querySelector('#ix-tgbknow'); return [!!b, b && !b.disabled, b && b.textContent, (document.getElementById('ix-toast') || {}).textContent.includes('look there before you try again')]; })()")
-        check('S7 with no answer, the button is free again, and a message says the backup may still arrive in Telegram', state == [True, True, 'Send Backup Now', True], state)
-        # (1.70.0) Telegram no longer has a Backups tab: its Backups card opens Backup & Restore; Send Today's Tasks is in Messages
-        pg.goto(s.base + '/web/settings/#telegram'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-tabbar [role=tab]').length >= 4", 20000)
-        ttabs = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-tabbar [role=tab]')].map(e => e.textContent)")
-        today = pg.evaluate("(() => { const b = document.getElementById('nt-today'); return b ? b.closest('.ix-tpane').dataset.tab : ''; })()")
-        trow = pg.evaluate("(() => { const c = id => { const e = document.getElementById(id); return e ? e.closest('.ix-rc-a') : null; }; const h = c('nt-hour'), t = c('nt-today'); return [!!h && !!h.querySelector('#nt-now'), !!t]; })()")   # (1.86.12) rows: the controls sit on the right of the row
-        check('S7c (1.79.8) Telegram: Delivery Time (hour and Send Now) and Send Today\'s Tasks are slim rows', trow == [True, True], trow)
-        pg.click('#ix-pc .ix-tile[data-go="bk"]'); wait_js(pg, "!!document.querySelector('#ix-tgbk')", 10000)
-        check("S7b Telegram's tabs are Status, Setup, Messages and Instant Replies; Send Today's Tasks is in Messages; the Backups card opens Backup & Restore",
-              ttabs == ['Status', 'Setup', 'Messages', 'Instant Replies'] and today == 'messages' and pg.evaluate(h2x) == 'Backup & Restore', (ttabs, today, pg.evaluate(h2x)))
+        check('S7 with no answer, the button is free again, and a message says the backup may still arrive in Telegram', state == [True, True, 'Send Now', True], state)
+        # (1.89.13) Phone Notifications and Telegram are one page: where they go, one list of what you get with a switch for each place, what only the bot does, the schedule
+        pg.goto(s.base + '/web/settings/#notifications'); wait_js(pg, "!!document.querySelector('#nt-hour')", 20000)
+        tp = pg.evaluate("""(() => { const has = q => !!document.querySelector(q), keys = a => [...document.querySelectorAll('.ix-ntr [data-' + a + ']')].map(c => c.dataset[a]);
+            return [has('#ix-pane .ix-subt'), [...document.querySelectorAll('#ix-pc .ix-sect, .ix-ntm h3, .ix-ntm h4')].map(e => e.textContent), keys('u'), keys('k'), document.querySelectorAll('#nt-hour, #pu-hour').length,
+              ['.ix-nttg #nt-test', '.ix-nttg input[data-k=on]', '#nt-today', '#nt-hook', '#nt-bk', '#nt-x-ask', '#nt-x-sch'].every(has), document.querySelector('.ix-nttg .ix-rc-x').hidden]; })()""")
+        kinds = ['tasks', 'backup', 'secsum', 'timed', 'login']
+        check('S7c (1.89.13) Notifications is one page: Where They Go, What You Get (each kind once, with a switch for the devices and one for Telegram, one hour), Only in Telegram, How It Works; the bot is there with its pause switch, and its setup is folded',
+              tp == [False, ['Where They Go', 'What You Get', 'Every Day', 'Straight Away', 'Only in Telegram', 'How It Works'], kinds, kinds, 1, True, True], tp)
+        was = s.get('notify').get('secsum'); pg.click('[data-k=secsum]'); until(lambda: s.get('notify').get('secsum') != was, 8000)
+        wait_js(pg, "document.activeElement && document.activeElement.dataset.k === 'secsum' && document.querySelector('[data-k=secsum]').checked === %s" % ('false' if was else 'true'), 8000)
+        check('S7d a switch saves at once, and the keyboard stays on it after the page is drawn again', s.get('notify').get('secsum') != was)
+        pg.click('[data-xo=setup]'); up = pg.evaluate("[!document.querySelector('.ix-nttg .ix-rc-x').hidden, document.querySelectorAll('.ix-nttg .ix-srow').length, document.querySelector('[data-xo=setup]').textContent]")
+        pg.keyboard.press('Escape'); up.append(pg.evaluate("[document.querySelector('.ix-nttg .ix-rc-x').hidden, document.activeElement.dataset.xo]"))
+        check('S7e Setup opens in place with its two steps, and Escape closes it and goes back to its button', up == [True, 2, 'Close', [True, 'setup']], up)
+        pg.click('#nt-bk'); wait_js(pg, "!!document.querySelector('#ix-tgbk')", 10000)
+        check('S7b its Backup File row opens Backup & Restore', pg.evaluate(h2x) == 'Backup & Restore', pg.evaluate(h2x))
         # (1.86.0) Security > Second Step: one choice; the app is set up from it and turned off again with the website password
         pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('[data-seg=ss] [aria-pressed=true]')", 20000)
         ss0 = pg.evaluate("document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v")
@@ -93,28 +100,20 @@ try:
         off = [s.get('state').get('twoStep'), until(lambda: pg.evaluate("document.querySelector('[data-seg=ss] [aria-pressed=true]').dataset.v === 'off'"), 5000)]
         check('S19 (1.86.0) Second Step: Telegram Tap asks only for the website password to turn the tap on; Authenticator App is set up from the choice (scan, code, recovery codes) and shows as on; a wrong password keeps it; Off with the password turns it off',
               ss0 == 'off' and 'turns on the Telegram tap' in tg_msg and on == ['Second Step: Authenticator App', True, True] and kept is True and off == [False, True], (ss0, tg_msg, on, kept, off))
-        pg.goto(s.base + '/web/settings/#telegram/overview'); wait_js(pg, "document.querySelectorAll('#ix-pc .ix-tile').length >= 4", 15000)
-        until(lambda: pg.evaluate("""[...document.querySelectorAll('#ix-pc .ix-tile')].filter(t => t.getBoundingClientRect().width > 0).every(t => {
-            const r = t.getBoundingClientRect(), i = t.querySelector('.ix-tile-i').getBoundingClientRect();
-            return i.top >= r.top - 1 && i.bottom <= r.bottom + 1 && r.height >= 90; })"""), 3000)
-        bad = pg.evaluate("""[...document.querySelectorAll('#ix-pc .ix-tile')].filter(t => t.getBoundingClientRect().width > 0).map(t => {
-            const r = t.getBoundingClientRect(), i = t.querySelector('.ix-tile-i').getBoundingClientRect();
-            return i.top >= r.top - 1 && i.bottom <= r.bottom + 1 && r.height >= 80 ? '' : t.textContent.slice(0, 30); }).filter(Boolean)""")
-        check('S20 Telegram > Status: every card holds its icon and text', not bad, bad)
         # the Settings menu of 1.48.5: Web Setting, Data Setting, System Setting (Health first); 1.70.0: the Changelog is part of Updates
         pg.goto(s.base + '/web/settings/#overview'); wait_js(pg, "document.querySelectorAll('#ix-page .ix-snav [data-sec]').length > 0", 20000)
         menu = pg.evaluate("[...document.querySelectorAll('#ix-page .ix-snav [data-sec] span')].map(e => e.textContent)")
         groups = pg.evaluate("[...document.querySelectorAll('#ix-page .ix-snav .ix-sgl')].map(e => e.textContent)")
-        check('S9 (1.87.3) the Settings menu: Your Site (General, Appearance, Features), Keep Safe (Security, Backup & Restore), Messages (Telegram, Logs), Upkeep (Updates, Health)',
-              menu == ['General', 'Appearance', 'Features', 'Security', 'Backup & Restore', 'Telegram', 'Logs', 'Updates', 'Health'] and groups == ['Your Site', 'Keep Safe', 'Messages', 'Upkeep'], (menu, groups))
+        check('S9 (1.87.3) the Settings menu: Your Site (General, Appearance, Features), Keep Safe (Security, Backup & Restore), Messages (Notifications, Logs), Upkeep (Updates, Health)',
+              menu == ['General', 'Appearance', 'Features', 'Security', 'Backup & Restore', 'Notifications', 'Logs', 'Updates', 'Health'] and groups == ['Your Site', 'Keep Safe', 'Messages', 'Upkeep'], (menu, groups))
         wait_js(pg, "!!document.querySelector('[data-pill=features]').textContent", 15000)
         pills = pg.evaluate("Object.fromEntries([...document.querySelectorAll('#ix-page .ix-snav [data-pill]')].map(e => [e.dataset.pill, e.textContent]))")
         import re as _re
         ok = (pills['general'] == '' and pills['features'] == '7 of 7 On'
               and (pills['logs'] == '' or bool(_re.fullmatch(r'\d+ Problems?', pills['logs'])))
-              and (pills['health'] in ('All Fine', 'No HTTPS') or bool(_re.fullmatch(r'\d+ to Look At', pills['health']))))
+              and (pills['health'] == 'All Fine' or bool(_re.fullmatch(r'\d+ to Fix', pills['health']))))
         words = [w for v in pills.values() for w in v.split() if w[:1].isalpha() and w not in ('of', 'to', 'at', 'h', 'min', 'ago', 'day', 'days')]
-        check('S9b (1.87.3) menu labels: Features "7 of 7 On", General none, Health from Needs a Look, Backup "… ago", all Title Case', ok and all(w[0].isupper() for w in words)
+        check('S9b (1.87.3) menu labels: Features "7 of 7 On", General none, Health from To Fix, Backup "… ago", all Title Case', ok and all(w[0].isupper() for w in words)
               and (pills['backup'] in ('Never', 'Just Now') or pills['backup'].endswith(' ago')), pills)
         pg.evaluate("localStorage.setItem('hub-logs-seen', '0'); localStorage.setItem('hub-notelog', JSON.stringify([{id:'s9a',m:'Could not save.',b:true,ts:Date.now()},{id:'s9b',m:'Saved.',b:false,ts:Date.now()},{id:'s9c',m:'Upload refused.',b:true,ts:Date.now()}]))")
         pg.reload(); wait_js(pg, "!!document.querySelector('[data-pill=features]').textContent", 20000)
@@ -130,12 +129,24 @@ try:
         sel = "(document.querySelector('#ix-pane .ix-subt [aria-selected=true]') || {}).textContent"
         h2 = "(document.querySelector('#ix-pane .ix-ph h2') || {}).textContent"
         sub = "[...document.querySelectorAll('#ix-pane .ix-subseg [aria-selected=true]')].map(e => e.textContent).join('')"
-        places = [('#files', 'Health', 'Server Check'), ('#health', 'Health', 'Overview'), ('#domains', 'Health', 'Overview'), ('#check', 'Health', 'Server Check'),
-                  ('#look', 'Appearance', 'Style'), ('#themes', 'Appearance', 'Style'),
-                  ('#colors', 'Appearance', 'Style'), ('#glass', 'Appearance', 'Glass'), ('#nav', 'Appearance', 'Bar and Tabs'), ('#pages', 'Appearance', 'Bar and Tabs'), ('#controls', 'Appearance', 'Controls'), ('#logs', 'Logs', 'Notifications'),
-                  ('#telegram/backups', 'Backup & Restore', 'Back Up')]
+        places = [('#look', 'Appearance', 'Style'), ('#themes', 'Appearance', 'Style'),
+                  ('#colors', 'Appearance', 'Style'), ('#glass', 'Appearance', 'Glass'), ('#nav', 'Appearance', 'Bar and Tabs'), ('#pages', 'Appearance', 'Bar and Tabs'), ('#controls', 'Appearance', 'Controls'), ('#logs', 'Logs', 'Notifications')]
         bad = [h for h, t, u in places if not at(h, h2 + " === %s && %s === %s" % (json.dumps(t), sel, json.dumps(u)))]
-        check('S10 every address opens its section and tab (#pages and #nav open Appearance > Bar and Tabs, #themes and #colors open Style (1.87.0), #domains Health, #setup General; 1.70.0: #files opens Server Check, #telegram/backups Backup & Restore)', not bad, bad)
+        check('S10 every address opens its section and tab (#pages and #nav open Appearance > Bar and Tabs, #themes and #colors open Style (1.87.0), #setup General)', not bad, bad)
+        # (1.89.1) Health is one page: Server Check, Cleanup and the files list are parts of it, and an address opens its part (the details showing)
+        hp = [h for h, e in (('#check', 'server'), ('#cleanup', 'clean'), ('#files', 'files'), ('#health/backups', 'backups'), ('#domains', ''))
+              if not (at(h, h2 + " === 'Health' && !!document.querySelector('#ix-hsafe')") and (not e or until(lambda: pg.evaluate("(() => { const r = document.querySelector('#ix-hr-%s'); return !r.querySelector('.ix-rc-x').hidden && r.querySelector('[data-hx]').getAttribute('aria-expanded') === 'true' && r.getBoundingClientRect().top < innerHeight; })()" % e), 8000)))]
+        check('S10p (1.89.1) Health has no tabs, and #check, #cleanup, #files and #domains open it with the right part showing', not hp and pg.evaluate("document.querySelectorAll('#ix-pane .ix-subt').length") == 0, hp)
+        ss = []
+        for q_, want in (('changelog', 'updates'), ('https', 'health/https'), ('clean up', 'health/clean')):   # (1.89.1) "changelog" used to stop the search with an error
+            pg.fill('#ix-ss', q_); pg.press('#ix-ss', 'Enter'); ss.append(until(lambda: pg.evaluate('location.hash').startswith('#' + want.split('/')[0]) and pg.evaluate(h2) == {'updates': 'Updates'}.get(want, 'Health'), 8000))
+        lost = pg.evaluate("window.__ixShell.impl.searchIndex().filter(x => !/ › /.test(x[3])).map(x => x[0])")
+        check('S10q (1.89.1) Search Settings opens Changelog, HTTPS and Clean Up, and every setting it knows leads to a section that exists', all(ss) and not lost, (ss, lost))
+        # (1.89.0) Notifications (1.89.13, for Phone Notifications and Telegram) and Backup & Restore are one page each: the old addresses open them at the part that holds it now
+        op = [h for h, t, e in (('#telegram/backups', 'Backup & Restore', '#ix-tgbk'), ('#telegram/messages', 'Notifications', '#ix-nt-what'), ('#telegram/instant-replies', 'Notifications', '#ix-nt-ask'), ('#telegram/setup', 'Notifications', '#nt-tok'), ('#push/schedule', 'Notifications', '#nt-cmd'), ('#push', 'Notifications', '#ix-nt-where'), ('#backup/restore', 'Backup & Restore', '#ix-bp-time'),
+              ('#backup/import', 'Backup & Restore', '#ix-bp-files'), ('#backup/export', 'Backup & Restore', '#ix-bp-files'), ('#backup/start-over', 'Backup & Restore', '#ix-rsst'))
+              if not (at(h, h2 + " === %s && !!document.querySelector('%s')" % (json.dumps(t), e)) and until(lambda: pg.evaluate("(() => { const r = document.querySelector('%s').getBoundingClientRect(); return r.height > 0 && r.top < innerHeight; })()" % e), 8000))]
+        check('S10i (1.89.0) Notifications and Backup & Restore have no tabs, and their old addresses open the right part', not op and pg.evaluate("document.querySelectorAll('#ix-pane .ix-subt').length") == 0, op)
         # (1.86.0) no tabs: the old addresses open Security and scroll to the part that holds them now
         sp = [(h, part) for h, part in (('#security/login-approval', 'login'), ('#security/telegram-login-approval', 'login'), ('#security/passkeys', 'login'), ('#security/encryption', 'data'), ('#security/data-protection', 'data'), ('#security/trusted-browsers', 'dev'))]
         bad_s = [h for h, part in sp if not (at(h, h2 + " === 'Security' && !!document.querySelector('#ix-sp-%s')" % part) and until(lambda: pg.evaluate("document.getElementById('ix-sp-%s').getBoundingClientRect().top < innerHeight" % part), 8000))]
@@ -166,9 +177,23 @@ try:
         until(lambda: pg.evaluate("document.querySelectorAll('#ix-gl .ix-hc').length === 4"), 8000)
         gl = pg.evaluate("[[...document.querySelectorAll('#ix-gl .ix-hc small')].map(e => e.textContent), !!document.querySelector('#ix-gl .ix-sect')]")
         check('S10m (1.80.8) General has the Overview: Last Backup, Last Login, Security and Version, then Needs You', gl[0] == ['Last Backup', 'Last Login', 'Security', 'Version'] and gl[1], gl)
-        ok = at('#health', "document.querySelectorAll('#ix-pc .ix-hc').length >= 6")
-        hf = pg.evaluate("[!!document.querySelector('#ix-pc .ix-sect'), (document.querySelector('#ix-pc .ix-sect') || {}).textContent, document.querySelectorAll('#ix-pc .ix-hfix').length]")
-        check('S10n (1.80.8) Health starts with Needs a Look: a line for each warning (or one that says all is fine), each with what its button will do', ok and hf[0] and hf[1].startswith('Needs a Look') and hf[2] >= 1, hf)
+        nd = pg.evaluate("[[...document.querySelectorAll('#ix-gl .ix-fix')].map(e => e.textContent), document.querySelector('[data-pill=health]').textContent]")
+        check('S10v (1.89.1) General never says nothing needs you while Health has something to fix', (nd[1] == 'All Fine') == any('Nothing needs you' in x for x in nd[0]) and nd[1] != 'All Fine' and any('Health has' in x for x in nd[0]), nd)
+        asked = []; pg.on('request', lambda r: asked.append(r.url) if 'action=diag' in r.url else None)
+        ok = at('#health', "!!document.querySelector('#ix-hsafe')")
+        HF = "[document.querySelector('.ix-snav [data-pill=health]').textContent, document.querySelector('#ix-hsafe .ix-bksafe-t b').textContent, document.querySelectorAll('#ix-pc .ix-hfix').length, [...document.querySelectorAll('#ix-pc > .ix-sect')].map(x => x.textContent), !!document.querySelector('#ix-hf-https')]"
+        hf = pg.evaluate(HF); n_ = hf[2]
+        check('S10n (1.89.1) Health answers first: the ring, the menu label and the To Fix list agree, and a site without HTTPS has it on that list',
+              ok and n_ >= 1 and hf[0] == '%d to Fix' % n_ and hf[1] == ('1 Thing to Fix' if n_ == 1 else '%d Things to Fix' % n_) and hf[3] == ['To Fix', 'Your Site', 'Space', 'Your Server'] and hf[4], hf)
+        pg.click('#ix-hf-https [data-xo]'); pg.wait_for_selector('#ix-hf-https [data-host]')
+        cp = pg.evaluate("[document.querySelector('#ix-hf-https [data-host]').dataset.host, document.querySelectorAll('#ix-hf-https .ix-hsteps li').length]")
+        pg.click('#ix-hr-speed .ix-rc-t'); op_ = pg.evaluate("!document.querySelector('#ix-hr-speed .ix-rc-x').hidden")
+        pg.focus('#ix-hr-speed [data-hx]'); pg.keyboard.press('Escape'); op_ = [op_, pg.evaluate("[document.querySelector('#ix-hr-speed .ix-rc-x').hidden, document.activeElement.dataset.hx]")]
+        check('S10r (1.89.1) Show Me How gives the steps and a message for the host; pressing a row opens its details and Escape closes them, back on its arrow', cp[0].startswith('Hello,') and s.base in cp[0] and cp[1] == 3 and op_ == [True, [True, 'speed']], (cp, op_))
+        quiet = not asked and 'Press Check Again' in pg.inner_text('#ix-hr-server .ix-rc-t')
+        pg.click('#ix-hagain'); tested = until(lambda: 'Connections tested' in (pg.evaluate("(document.querySelector('#ix-hr-server .ix-rc-t') || {}).textContent") or ''), 45000)
+        check('S10t (1.89.1) opening Health asks no other website; Check Again tests the connections and remembers when', quiet and tested and len(asked) == 1 and pg.evaluate("document.querySelectorAll('#ix-hr-server .ix-chkrow').length") == 18, (quiet, tested, len(asked)))
+        s.php("@unlink(hub_jpath(hub_dir('core') . '/check-reach.json'));")
         os.makedirs(os.path.join(s.dir, 'web', 'links'), exist_ok=True)
         open(os.path.join(s.dir, 'web', 'links', 'error_log'), 'w').write('\n'.join(['[16-Nov-2026 10:0%d:00 UTC] PHP Warning:  Undefined variable $x in /a.php on line 5' % (i % 10) for i in range(12)] + ['[16-Nov-2026 10:30:00 UTC] PHP Notice:  once in /b.php on line 9']) + '\n')
         ok = at('#logerr', "!!document.querySelector('#ix-pc .ix-log pre')")
@@ -330,26 +355,27 @@ try:
         pg.click('#ix-fm-files .ix-frel [data-rel="security/encryption"]')
         wait_js(pg, h2 + " === 'Security'", 8000)
         check('S14g What It Does lists a page\'s related settings and a button opens them (Files: Encryption in Security)', rel == ['security/encryption', 'backup/overview'] and pg.evaluate(h2) == 'Security' and until(lambda: pg.evaluate("document.getElementById('ix-sp-data').getBoundingClientRect().top < innerHeight"), 8000), (rel, pg.evaluate(h2)))   # (1.86.0) at Lock Private Data
-        ok = at('#check', "!!document.querySelector('#ix-pc .ix-scbox .ix-checks') && !!document.querySelector('#ix-pc #ix-fnb') && !!document.querySelector('#ix-pc .ix-fls .ix-chgs, #ix-pc .ix-fls .ix-status')")
-        check('S14d Health > Server Check ends with Files That Do Not Belong', ok)
-        # (1.79.0) Health > Cleanup: earlier versions beyond the newest three can be cleaned with a held button; the page's own data stays
+        ok = at('#check', "document.querySelectorAll('#ix-hr-server .ix-checks .ix-chkrow').length >= 14 && !!document.querySelector('#ix-pc .ix-fls .ix-chgs, #ix-pc .ix-fls .ix-status')")
+        check('S14d Health lists the server checks and compares the files on the server', ok)
+        # (1.79.0) Health > Clean Up: earlier versions beyond the newest three can be cleaned with a held button; the page's own data stays
         s.php("$d = hub_data_root() . '/info/versions'; @mkdir($d, 0755, true); for ($i = 1; $i <= 6; $i++) { $f = \"$d/cu$i.php\"; file_put_contents($f, '<?php // x'); touch($f, time() - (7 - $i) * 100); }")
         ok = at('#cleanup', "!!document.querySelector('#ix-cl-versions [data-cl]:not([disabled])')")
-        kinds = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-rc-t > b')].map(e => e.textContent)")
+        kinds = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-hcl span > b')].map(e => e.textContent)")
         hold(pg, '#ix-cl-versions [data-cl]')
-        done = until(lambda: pg.evaluate("document.querySelector('#ix-cl-versions [data-cl]').disabled && /Nothing to clean/.test(document.querySelector('#ix-cl-versions').textContent)"), 12000)
+        done = until(lambda: pg.evaluate("!document.querySelector('#ix-cl-versions [data-cl]') && /Nothing$/.test(document.querySelector('#ix-cl-versions').textContent)"), 12000)
         left = s.php("echo count(glob(hub_data_root() . '/info/versions/cu*.php'));").strip()
-        check('S14e Health > Cleanup lists four kinds; holding Clean on Earlier Versions removes all but the newest three (1.79.0)', ok and kinds == ['Earlier Versions', 'Unused Start Page Photos', 'Old Logins', 'Error Logs'] and done and left == '3', (ok, kinds, done, left))
-        # (1.79.0) Features: turning Cards and Telegram off is for real (the page says so, its api refuses, Telegram leaves the menu); on again brings it back
+        check('S14e Health > Clean Up lists four kinds; holding Clean on Earlier Versions removes all but the newest three (1.79.0)', ok and kinds == ['Earlier Versions', 'Unused Start Page Photos', 'Old Logins', 'Error Logs'] and done and left == '3', (ok, kinds, done, left))
+        # (1.79.0) Features: turning Cards and Telegram off is for real (the page says so, its api refuses, Telegram leaves Notifications); on again brings it back
         ok = at('#features', "!!document.querySelector('[data-off=cards]') && document.querySelectorAll('[data-off]').length === 5")
         pg.evaluate("document.querySelector('[data-off=cards]').click()"); pg.evaluate("document.querySelector('[data-off=telegram]').click()")
         saved = until(lambda: s.php("echo json_encode(hub_settings()['off']);").strip() == '["telegram","cards"]', 10000)
-        menu_hidden = until(lambda: pg.evaluate("document.querySelector('[data-sec=telegram]').hidden"), 5000)
+        at('#notifications', "!!document.querySelector('.ix-nttg')")   # (1.89.13) the page stays for the devices; Telegram's own part goes
+        tg_gone = pg.evaluate("[document.querySelectorAll('.ix-ntm [data-k]').length, document.querySelectorAll('.ix-ntm [data-u]').length, !!document.querySelector('#nt-feat'), !!document.querySelector('#ix-nt-ask')]") == [0, 5, True, False]
         pg.goto(s.base + '/web/cards/'); notice = until(lambda: pg.evaluate("!!document.querySelector('#ix-offp') && document.querySelector('#ix-offp h1').textContent === 'Cards is turned off'"), 10000)
         api_off = pg.evaluate("fetch('/web/cards/api.php?action=load').then(r => r.status)")
         s.php("hub_settings_update(function ($x) { $x['off'] = []; return $x; });")
         pg.goto(s.base + '/web/cards/'); back = until(lambda: pg.evaluate("!document.querySelector('#ix-offp') && !!document.querySelector('#list')"), 10000)
-        check('S14f Settings > Features switches turn Cards and Telegram off for real, and on again brings them back (1.79.0)', ok and saved and menu_hidden and notice and api_off == 403 and back, (ok, saved, menu_hidden, notice, api_off, back))
+        check('S14f Settings > Features switches turn Cards and Telegram off for real, and on again brings them back (1.79.0)', ok and saved and tg_gone and notice and api_off == 403 and back, (ok, saved, tg_gone, notice, api_off, back))
         # (1.86.17) two switches flipped quickly: the first save is held back (a slow server), so without one save at a time the second
         # reached the server first and the older list won (Telegram came back on); now both stay off, on the server and on screen
         ok = at('#features', "document.querySelectorAll('[data-off]').length === 5")
@@ -359,7 +385,7 @@ try:
         pg.evaluate("document.querySelector('[data-off=cards]').click()"); pg.evaluate("document.querySelector('[data-off=telegram]').click()")
         done = until(lambda: pg.evaluate("window.__offDone >= 2"), 15000)
         both = s.php("echo json_encode(hub_settings()['off']);").strip()
-        screen = until(lambda: pg.evaluate("[document.querySelector('[data-off=cards]').checked, document.querySelector('[data-off=telegram]').checked, document.querySelector('[data-sec=telegram]').hidden]") == [False, False, True], 5000)
+        screen = until(lambda: pg.evaluate("[document.querySelector('[data-off=cards]').checked, document.querySelector('[data-off=telegram]').checked]") == [False, False], 5000)
         s.php("hub_settings_update(function ($x) { $x['off'] = []; return $x; });")
         check('S14h (1.86.17) two Features switches flipped quickly while the server is slow both stay off (one save at a time; the older list never wins)',
               ok and done and both == '["telegram","cards"]' and screen, (ok, done, both, screen))
@@ -384,7 +410,7 @@ try:
         s.post('settings', {'settings': {'font': 'default', 'accent': '#ffc21a'}})
         # the site search: where to look, and one tab; no field checkboxes or "Whole Words Only"
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.querySelector('#ix-q')", 15000)
-        pg.click('#ix-sbox .ix-fbtn'); wait_js(pg, "!!document.querySelector('#ix-sres .ix-chips')", 10000)
+        pg.click('#ix-sbox .ix-fbtn'); wait_js(pg, "!!document.querySelector('#ix-sres .ix-fs')", 10000)
         txt = pg.inner_text('#ix-sres')
         check('S17 the search panel keeps "search in" and has no field checkboxes or Whole Words Only', 'Everything' in txt and 'Whole Words' not in txt and not pg.evaluate("!!document.querySelector('#ix-sres input[type=checkbox]')"), txt[:200])
         check('S8 no page error', not errs, errs)

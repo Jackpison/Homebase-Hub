@@ -59,4 +59,6 @@ t('the manifest makes the site a share target, inside the site\'s own scope and 
 t('it takes files, a title, text and a link', ($stg['params']['files'][0]['name'] ?? '') === 'files' && array_keys($stg['params']) === ['title', 'text', 'url', 'files']);
 $sw = (string)file_get_contents($site . '/web/hub/share-sw.js');
 t('the share worker only answers a POST to share-target and lets every other request go to the network', str_contains($sw, "r.method !== 'POST'") && str_contains($sw, "endsWith('/web/hub/share-target')") && substr_count($sw, 'respondWith') === 1);
-t('the share worker sends nothing to a server (no fetch of its own)', !preg_match('/\bfetch\s*\(/', $sw));
+[$share, $notes] = explode('---------- Notifications on this device ----------', $sw) + ['', ''];
+t('the share part of the worker sends nothing to a server (no fetch of its own)', $notes !== '' && !preg_match('/\bfetch\s*\(/', $share));
+t('its notifications part asks one address only, on this site: the buttons', substr_count($notes, 'fetch(') === 1 && str_contains($notes, "fetch(new URL('web/hub/core/api.php?action=push_act', root)"));

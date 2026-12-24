@@ -74,22 +74,29 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .boxes{flex:1;min-height:0}
 /* Boxes sit in a 12-column grid: a box is half the width unless it is set to a third, two thirds or the full width. Notebook cards is the look. */
 .bxs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(14px,1.8vw,26px);align-content:start}
-.box{grid-column:span 6;display:flex;flex-direction:column;min-width:0;background:var(--box);border:1px solid var(--line);border-top:4px solid var(--tc,var(--line));border-radius:18px;padding:14px 16px 16px;box-shadow:0 10px 28px rgba(0,0,0,.22);content-visibility:auto;contain-intrinsic-size:auto 420px}
+.box{grid-column:span 6;display:flex;flex-direction:column;min-width:0;background:var(--box);border:1px solid var(--line);border-radius:18px;padding:0 16px 14px;box-shadow:0 10px 28px rgba(0,0,0,.22);content-visibility:auto;contain-intrinsic-size:auto 420px}
 :root[data-theme="light"] .box{box-shadow:0 6px 20px rgba(0,0,0,.08)}
 .box[data-w="third"]{grid-column:span 4}.box[data-w="half"]{grid-column:span 6}.box[data-w="twothirds"]{grid-column:span 8}.box[data-w="full"]{grid-column:1/-1}
-.box .nh{margin-bottom:6px}.box .nh h2{font-size:calc(var(--ix-s-head,20px) * 1.05)}
 .box[data-h="short"] .info{min-height:36px}.box[data-h="tall"] .info{min-height:340px}.box[data-h="xtall"] .info{min-height:560px}
-.addbox{grid-column:1/-1;font:inherit;font-weight:700;color:var(--mute);background:transparent;border:2px dashed var(--border);border-radius:18px;padding:18px;cursor:pointer}
+.addbox{grid-column:1/-1;font:inherit;font-weight:700;color:var(--mute);background:transparent;border:1px dashed var(--border);border-radius:18px;padding:18px;cursor:pointer}
 .addbox:hover{color:var(--fg);border-color:var(--fg)}
 .addbox{order:100000}   /* (1.86.17) after every box: the boxes are put in order with order 0, 1, 2…, so with no order of its own the tile came right after the first box */
 body:not(.editing) .addbox{display:none}
-.edit.cfg{display:inline-grid;place-items:center;padding:5px 8px}
-.nh{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin-bottom:10px;min-height:32px}
-.nh h2{font-size:var(--ix-s-head,20px);margin:0 4px 0 0;overflow-wrap:anywhere;color:var(--hc,inherit)}
-.edit.ok{color:var(--ok);border-color:var(--ok-line)}
-.nh .meta{color:var(--mute);font-size:12px;margin-left:auto;text-align:right;white-space:nowrap}
-.edit{background:none;border:1px solid var(--border);color:var(--fg);border-radius:8px;font:inherit;font-size:13px;padding:5px 10px;cursor:pointer;flex:none}
-.edit:hover{border-color:var(--fg)}
+/* (1.89.3) a box's heading, like a category's on Links: a small bar in the tab's color, the title, then the time and the icons at the right end */
+.nh{display:flex;align-items:center;gap:4px;margin:0 -16px 8px;padding:8px 10px 8px 16px;border-bottom:1px solid var(--line);min-height:52px}
+.nt{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;flex:1;min-width:0}
+.nh h2{position:relative;padding-left:12px;font-size:calc(var(--ix-s-head,20px) * 1.05);line-height:1.3;margin:0;min-width:0;overflow-wrap:anywhere;color:var(--hc,inherit)}
+.nh h2::before{content:"";position:absolute;left:0;top:.2em;width:4px;height:.95em;border-radius:2px;background:var(--tc,var(--line))}
+.nh .meta{flex:none;color:var(--mute);background:none;border:0;border-radius:8px;padding:6px;font:inherit;font-size:12.5px;white-space:nowrap;cursor:pointer}
+.nh .meta:hover{color:var(--fg)}
+.nb{flex:none;width:34px;height:34px;display:grid;place-items:center;padding:0;border:0;border-radius:9px;background:none;color:var(--mute);cursor:pointer}
+.nb svg{width:18px;height:18px}
+.nb:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 9%,transparent)}
+.nb.pen{color:var(--ix-accent-tx,var(--fg));background:color-mix(in srgb,var(--ix-accent,var(--fg)) 14%,transparent)}
+.nb.pen:hover{background:color-mix(in srgb,var(--ix-accent,var(--fg)) 25%,transparent)}
+.nb .cd,.nb.ok .cp{display:none}
+.nb.ok{color:var(--ok)}.nb.ok .cd{display:inline}
+@media (max-width:640px){.nb{width:38px;height:38px}.nh .meta .hr{display:none}body.editing .nh .meta{display:none}}
 .info{flex:1;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;background:transparent;border:0;border-radius:0;padding:6px 2px 4px;min-height:72px;font-size:var(--ix-s-text,16px)}
 .info a{color:var(--link)}
 .info b{font-weight:700}
@@ -135,13 +142,11 @@ body.editing .wrap{padding-bottom:110px}
 .closed{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:60px 20px;background:var(--box);border:1px solid var(--line);border-radius:14px}
 .closed svg{width:40px;height:40px;color:var(--mute)}
 .closed h2{margin:6px 0 0;font-size:20px}.closed p{margin:0 0 10px;color:var(--mute)}
-#setdlg,#bkdlg{width:min(520px,calc(100% - 28px))}
 #setdlg h3,#bkdlg h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:20px 0 8px}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
 .act.start{justify-content:flex-start;flex-wrap:wrap;margin-top:10px}
 #bxdlg .bxhcctl button{font:inherit;font-size:13px;font-weight:700;border-radius:10px;padding:8px 12px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--fg)}
 #bxdlg .bxhcctl button:disabled{opacity:.4;cursor:default}
-#vlist{display:flex;flex-direction:column;gap:6px;max-height:min(50vh,420px);overflow-y:auto;margin-top:12px}
 
 .tab.add{line-height:1}
 .f select{background:var(--field);color:var(--fg);border:1px solid var(--border);border-radius:10px;padding:10px;font:inherit;font-size:15px}
@@ -196,7 +201,7 @@ dialog::backdrop{background:var(--ix-win-dim)}
 dialog h2{margin:0 0 14px;font-size:20px}
 dialog p{color:var(--mute);margin:0 0 6px}
 .f{display:grid;grid-template-columns:1fr;gap:12px}
-.f label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
+.f label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
 .f input{background:var(--field);color:var(--fg);border:1px solid var(--border);border-radius:10px;padding:10px;font:inherit;font-size:15px;width:100%}
 #setmsg,#kmsg,#ulmsg{color:var(--err);min-height:1.3em}
 #printArea{display:none}
@@ -219,7 +224,6 @@ dialog p{color:var(--mute);margin:0 0 6px}
   #printArea h1{font-size:20px;margin:0 0 2px}
   #printArea h2{font-size:15px;margin:18px 0 6px}
   #printArea p{margin:0 0 12px;font-size:11px;color:#444}
-  #printArea .pinfo{white-space:pre-wrap;word-break:break-word;font-size:12px}
   #printArea h3{font-size:13px;margin:12px 0 4px}
   #printArea .c-red{color:#c62828}#printArea .c-orange{color:#d9650b}#printArea .c-yellow{color:#a67c00}#printArea .c-green{color:#2e7d32}#printArea .c-blue{color:#1e5bd8}#printArea .c-purple{color:#6a3fc4}#printArea .c-grey{color:#666}
   #printArea a{color:#1e5bd8}
@@ -242,11 +246,11 @@ dialog p{color:var(--mute);margin:0 0 6px}
 .outline button.on{color:var(--fg);font-weight:700;border-left-color:var(--tc,var(--fg));background:color-mix(in srgb,var(--tc,var(--fg)) 10%,transparent)}
 .boxes[data-lay="doc"] .box{grid-column:1/-1;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:0 0 30px;margin:0 0 30px}
 .boxes[data-lay="doc"] .box[data-w="third"]{grid-column:span 4}.boxes[data-lay="doc"] .box[data-w="half"]{grid-column:span 6}.boxes[data-lay="doc"] .box[data-w="twothirds"]{grid-column:span 8}.boxes[data-lay="doc"] .box[data-w="full"]{grid-column:1/-1}
-.boxes[data-lay="doc"] .nh{margin-bottom:12px}
-.boxes[data-lay="doc"] .nh h2{letter-spacing:-.015em}
+.boxes[data-lay="doc"] .nh{margin:0 0 8px;padding:0;border:0}
 .boxes[data-lay="doc"] .info{padding:0;min-height:0;line-height:1.75;font-size:1.04em}
 .boxes[data-lay="doc"] .box[data-h="short"] .info{min-height:36px}.boxes[data-lay="doc"] .box[data-h="tall"] .info{min-height:340px}.boxes[data-lay="doc"] .box[data-h="xtall"] .info{min-height:560px}
-.boxes[data-lay="doc"] .nh h2{font-size:calc(var(--ix-s-head,20px) * 1.45)}
+.boxes[data-lay="doc"] .nh h2{letter-spacing:-.015em;padding:0;font-size:calc(var(--ix-s-head,20px) * 1.45)}
+.boxes[data-lay="doc"] .nh h2::before{display:none}
 .boxes.lockd .outline{display:none!important}
 @media (max-width:820px){
   .boxes[data-lay="doc"]{grid-template-columns:minmax(0,1fr)}
@@ -259,7 +263,6 @@ dialog p{color:var(--mute);margin:0 0 6px}
 /* The layout picker in Edit Tab */
 
 /* The Box Settings dialog */
-#bxdlg{width:min(480px,calc(100% - 28px))}
 .opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .opt{font:inherit;font-size:13px;font-weight:700;background:var(--field);color:var(--fg);border:1px solid var(--border);border-radius:10px;padding:8px 12px;cursor:pointer}
 .opt:hover{border-color:var(--fg)}
@@ -277,6 +280,7 @@ body.editing .tabi:not(.on) .tab:not(.add){padding-right:0}
 .tab.add:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}
 /* (1.79.3) a box's own headline color, in its Box Settings window */
 #bxdlg .bxhcctl{display:flex;align-items:center;gap:8px}
+#bxdlg .bxhcctl input[type=color]::-webkit-color-swatch-wrapper{padding:0}#bxdlg .bxhcctl input[type=color]::-webkit-color-swatch{border:0;border-radius:7px}
 #bxdlg .bxhcctl input[type=color]{width:46px;height:38px;padding:3px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer}
 #bxdlg #bxhcdef:disabled{display:none}
 #bxdlg .bxsw{display:flex;gap:9px;flex-wrap:wrap}
