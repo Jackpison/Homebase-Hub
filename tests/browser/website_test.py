@@ -32,6 +32,7 @@ class Page(html.parser.HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.ids, self.refs, self.imgs, self.bad, self.h1, self.title, self.meta, self._t = set(), [], [], [], 0, '', {}, None
+        self._ld, self.data = False, ''
     def handle_starttag(self, tag, a):
         a = dict(a)
         if 'id' in a: self.ids.add(a['id'])
@@ -45,7 +46,8 @@ class Page(html.parser.HTMLParser):
         if tag == 'img': self.imgs.append(a)
         if 'style' in a: self.bad.append('style attribute on <%s>' % tag)
         if tag == 'style': self.bad.append('<style> element')
-        if tag == 'script' and 'src' not in a: self.bad.append('inline <script>')
+        self._ld = tag == 'script' and a.get('type') == 'application/ld+json'   # data for search engines: a browser never runs it
+        if tag == 'script' and 'src' not in a and not self._ld: self.bad.append('inline <script>')
         for k in a:
             if k.startswith('on'): self.bad.append('%s on <%s>' % (k, tag))
         if tag in ('img', 'script', 'link', 'iframe', 'video', 'audio', 'source', 'object', 'embed'):
@@ -53,6 +55,7 @@ class Page(html.parser.HTMLParser):
                 if re.match(r'^(https?:)?//', a.get(k, '')) and not (tag == 'link' and a.get('rel') == 'canonical'): self.bad.append('%s from another site: %s' % (tag, a[k][:60]))
     def handle_data(self, d):
         if self._t is not None: self._t += d
+        if self._ld: self.data += d
     def handle_endtag(self, tag):
         if tag == 'title': self.title, self._t = self._t.strip(), None
 
@@ -101,9 +104,20 @@ check('W2 every #anchor a link points at exists on its page', not anchors, ancho
 check('W3 the security policy holds: no inline style or script, no event handlers, nothing from other sites', not policy, policy[:5])
 check('W4 every page has a title, a 50 to 200 character description, one h1 and a canonical address', not basics, basics[:5])
 check('W5 every image has an alt attribute', not alts, alts[:5])
+titles, descs = [parsed[r].title for r in pages], [parsed[r].meta.get('description', '') for r in pages]
+long = [r for r in pages if len(parsed[r].title) > 62 or len(parsed[r].meta.get('description', '')) > 165]
+check('W4b search engines get a title and a description of its own for every page, short enough to be shown whole', len(set(titles)) == len(pages) and len(set(d for r, d in zip(pages, descs) if r != '404.html')) == len(pages) - 1 and not long, long[:4])
+kinds, wrong = set(), []
+for r in pages:
+    try: g = json.loads(parsed[r].data)['@graph'] if parsed[r].data else []
+    except ValueError: g = []
+    kinds |= {x['@type'] for x in g}
+    if not g and r != '404.html': wrong.append(r)
+    if any('aggregateRating' in x or 'review' in x for x in g): wrong.append(r + ': a rating that nobody gave')
+check('W4c every page says what it is as data (JSON-LD), without invented ratings', kinds == {'SoftwareApplication', 'VideoObject', 'BreadcrumbList'} and not wrong, [sorted(kinds), wrong[:4]])
 sm = re.findall(r'<loc>([^<]+)</loc>', open(os.path.join(SITE, 'sitemap.xml')).read())
 miss = [u for u in sm if not os.path.isfile(os.path.join(SITE, (u[len(BASE):] + 'index.html') if u.endswith('/') or u == BASE else u[len(BASE):]))]
-check('W6 the sitemap lists %d pages and each exists' % len(sm), len(sm) >= 15 and not miss, miss[:3])
+check('W6 the sitemap lists %d pages, each once, and each exists' % len(sm), len(sm) >= 15 and len(set(sm)) == len(sm) and not miss, miss[:3])
 old = [s for s in ('install', 'guide', 'security', 'changelog', 'about') if not os.path.isfile(os.path.join(SITE, s + '.html'))]
 check('W7 the old addresses (install.html and the others) still forward to the new ones', not old, old)
 rd = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()

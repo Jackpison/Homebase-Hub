@@ -285,8 +285,7 @@ def home():
 <div class="cards">{ways}</div><div class="btns"><a class="btn pri" href="install.html">Full Install Steps</a><a class="btn" href="guide.html">Read the Guide</a></div></div></section>
 <section class="s lp-final"><div class="in"><h2>Own the one page you open every day.</h2><p class="intro">Free and open source. Version {{{{VER}}}} is out now.</p>
 <div class="btns"><a class="btn pri lg" href="{LATEST}">{I('download')}Download Homebase Hub</a><a class="btn lg" href="demo/">Try the Live Demo{I('arrow')}</a></div></div></section>"""
-    return dict(slug='index', title='Homebase Hub: a self-hosted start page, bookmarks, notes and tasks', cls='',
-                desc='Homebase Hub is a self-hosted start page with bookmarks, notes, cards, tasks and %d browser tools. One login, private, on your own server. Free and open source.' % NT, body=body)
+    return dict(slug='index', title=SEO['index'][0], cls='', desc=SEO['index'][1], body=body)
 
 
 def tour_video():
@@ -295,6 +294,26 @@ def tour_video():
             '<source src="video/tour.mp4" type="video/mp4"><source src="video/tour.webm" type="video/webm">Your browser cannot play this video. <a href="video/tour.mp4">Download it</a> instead.</video>'
             '<figcaption>The real app with example data. The video has captions and no sound.</figcaption>'
             '<details class="lp-vd"><summary>What the video shows</summary><p>Home with its clock and widgets; one search across links, tasks and tools; adding a task by typing it; Cards as a wallet; a new picture in Files; making a QR code in Tools; and the site on a phone with a notification.</p></details></figure>')
+
+
+# What a search engine shows for each page: the title (up to 60 characters) and the line under it (up to 160). They say what the page is in the
+# words people search with, and only what is true. The third part is the small label above the heading of a feature page.
+SEO = {
+    'index': ('Homebase Hub: Self-Hosted Start Page, Bookmarks and Tasks', 'Free, open-source start page and personal dashboard for your own server: bookmarks, notes, tasks, encrypted files and %d browser tools. No database.' % NT),
+    'features': ('Features of a Self-Hosted Personal Dashboard | Homebase Hub', 'Seven pages behind one login: start page, bookmark manager, notes, cards, tasks, encrypted files and browser tools, all on your own server.'),
+    'features/home': ('Self-Hosted Start Page with Widgets | Homebase Hub', 'Your own browser start page: a clock, widgets for your day, and photos or animated backgrounds. Free, open source and on your own server.', 'Self-hosted start page'),
+    'features/links': ('Self-Hosted Bookmark Manager | Homebase Hub', 'Keep bookmarks in tabs and categories on your own server. Import from Chrome, Firefox, Safari or Edge, with saved icons and encrypted tabs.', 'Self-hosted bookmark manager'),
+    'features/info': ('Self-Hosted Notes App with Encrypted Tabs | Homebase Hub', 'Private notes on your own server: boxes in tabs, or one document with an outline. Search them, encrypt a tab, and export as PDF or text.', 'Self-hosted notes'),
+    'features/cards': ('Private Credit Card Tracker: Limits and Fees | Homebase Hub', 'Track bank and credit cards in one private table: limits, yearly charges and expiry dates. Encrypted in your browser, with Excel export.', 'Private card tracker'),
+    'features/tasks': ('Self-Hosted Task Manager with Reminders | Homebase Hub', 'Bills, renewals and chores that repeat, with a calendar and reminders on your phone or in Telegram. Runs on your own server.', 'Self-hosted task manager'),
+    'features/files': ('Self-Hosted Encrypted File Storage | Homebase Hub', 'Store files on your own server, encrypted in your browser before they are sent. Folders, previews, Trash, and share links that end when you say.', 'Encrypted file storage'),
+    'features/tools': ('%d Private Browser Tools for Images and PDFs | Homebase Hub' % NT, 'Resize and convert images, merge and sign PDFs, make QR codes and invoices. %d self-hosted tools that work in your browser and upload nothing.' % NT, 'Self-hosted browser tools'),
+    'screenshots': ('Screenshots of the App and Its Settings | Homebase Hub', 'See the self-hosted start page, bookmarks, notes, cards, tasks, files, tools and settings of Homebase Hub, in dark and light, and on a phone.'),
+    'telegram': ('Telegram Task Reminders and Backups | Homebase Hub', 'Get a daily digest, task reminders with Done, Skip and Snooze buttons, and backups in your own Telegram chat, sent by your own server.'),
+    'phone': ('Install on iPhone, Android or a Computer | Homebase Hub', 'Add your self-hosted start page to the home screen of an iPhone, an Android phone or a computer. It opens like an app, with notifications.'),
+    'tools': ('Tool Finder: %d Image, PDF and Everyday Tools | Homebase Hub' % NT, 'Find the right tool: image resizer and converter, PDF merge and sign, QR codes, calculators, invoices and more. All %d run in your browser.' % NT),
+    'faq': ('FAQ: Hosting, Docker, Updates and Privacy | Homebase Hub', 'Answers about running Homebase Hub: shared hosting and cPanel, Docker and Unraid, updates, encryption, bookmarks, notifications and moving host.'),
+}
 
 
 def features_hub():
@@ -307,7 +326,7 @@ def features_hub():
 <div class="in"><div class="crumb"><a href="index.html">Home</a> / <b>Features</b></div><h1>Seven pages. <span class="grad">One home.</span></h1><p class="lead">Each page does one job and has its own colour. They share the same bar, login, backup and Settings. Pick one to see what it does.</p></div></section>
 <section class="in"><div class="cards c2">{cards}</div></section>
 <section class="s"><div class="in"><span class="eyebrow">And around them</span><h2>Everything else.</h2><div class="cards c4">{extra}</div></div></section>{band()}'''
-    return dict(slug='features', title='Features: Homebase Hub', cls='', desc='The seven pages of Homebase Hub: Home, Links, Info, Cards, Tasks, Files and Tools, and what each one does for your everyday life.', body=body)
+    return dict(slug='features', title=SEO['features'][0], cls='', desc=SEO['features'][1], body=body)
 
 
 def feature(f):
@@ -318,8 +337,9 @@ def feature(f):
     stats = ''.join('<div class="stat"><b>%s</b><span>%s</span></div>' % (e(b), e(t)) for b, t in f['facts'])
     problems = problem_cards([(f['ac'], b, a, ic, '') for b, a, ic in f['problems']])
     details = ''.join('<div class="card %s"><div class="ico">%s</div><h3>%s</h3><p>%s</p></div>' % (f['ac'], I(ic), e(t), e(p)) for ic, t, p in f['details'])
+    seo = SEO['features/' + f['id']]
     body = f'''<section class="hero fh">
-<div class="in hgrid"><div class="hcopy"><div class="crumb"><a href="features/">Features</a> / <b>{e(f['name'])}</b></div><h1>{grad(f['h1'])}</h1><p class="lead">{e(f['lead'])}</p>
+<div class="in hgrid"><div class="hcopy"><div class="crumb"><a href="features/">Features</a> / <b>{e(f['name'])}</b></div><span class="pill">{e(seo[2])}</span><h1>{grad(f['h1'])}</h1><p class="lead">{e(f['lead'])}</p>
 <div class="cta"><a class="btn pri lg" href="{LATEST}">{I('download')}Get Homebase Hub</a><a class="btn lg" href="screenshots/#p-{f['id']}">See its screenshots{I('arrow')}</a></div></div>
 <div class="hart">{frame(s, w, h, alt, f['url'], True)}{chips}</div></div></section>
 <section class="stats n4"><div class="in">{stats}</div></section>
@@ -328,7 +348,7 @@ def feature(f):
 <div class="side">{''.join('<div class="pt"><span class="n">%d</span><div><b>%s</b><span>%s</span></div></div>' % (n + 1, e(t), e(d)) for n, (t, d) in enumerate(f['tour']))}</div></div></div></section>
 <section class="s"><div class="in"><span class="eyebrow">Details we are proud of</span><h2>Small things, done properly.</h2><div class="cards c2">{details}</div></div></section>
 <section class="s"><div class="in"><div class="pager"><a href="features/{prev['id']}/"><span><small>Previous</small>{e(prev['name'])}</span>{I('arrow')}</a><a href="features/{nxt['id']}/"><span class="nx"><small>Next</small>{e(nxt['name'])}</span>{I('arrow')}</a></div></div></section>{band()}'''
-    return dict(slug='features/' + f['id'], title='%s: Homebase Hub' % f['name'], cls=f['ac'], desc=f['lead'], body=body)
+    return dict(slug='features/' + f['id'], title=seo[0], cls=f['ac'], desc=seo[1], body=body)
 
 
 def telegram():
@@ -349,7 +369,7 @@ def telegram():
 <section class="s a-tg"><div class="in"><span class="eyebrow">Commands</span><h2>Type it, and it is done.</h2><div class="cmdt"><table><tr><th>Command</th><th>What it does</th></tr>{rows}</table></div></div></section>
 <section class="s a-tg"><div class="in tg"><div><span class="eyebrow">Set up</span><h2>Two short steps.</h2><p class="intro">Settings, Notifications walks you through making a bot and connecting your chat. It takes a few minutes, and the page shows which step is next.</p></div>
 <div class="frame">{lp_img('s-notifications', 's-notifications-light', 'Settings, Notifications: your devices and your bot, and what each of them gets', 1440, 900)}</div></div></section>{band()}'''
-    return dict(slug='telegram', title='Telegram: Homebase Hub', cls='a-tg', desc='Homebase Hub can send a daily digest, Due Now reminders with Done, Skip and Snooze buttons, and backups to your own Telegram chat.', body=body)
+    return dict(slug='telegram', title=SEO['telegram'][0], cls='a-tg', desc=SEO['telegram'][1], body=body)
 
 
 def phone():
@@ -372,7 +392,7 @@ def phone():
 <div class="hart"><div class="phones"><img src="img/m-links.webp" alt="Links on a phone" width="390" height="844" loading="lazy"><img src="img/m-info.webp" alt="Info on a phone" width="390" height="844" loading="lazy"><img src="img/m-tasks.webp" alt="Tasks on a phone" width="390" height="844" loading="lazy"></div></div></div></section>
 <section class="s a-home"><div class="in"><span class="eyebrow">What you get</span><h2>Like an app, still your site.</h2><div class="cards c4">{perks}</div>
 <p class="intro mt">The same steps are in Settings, Features, where an Install button also appears when your browser offers one. It works in a sub-folder too.</p></div></section>{band()}'''
-    return dict(slug='phone', title='On your phone: Homebase Hub', cls='a-home', desc='Add Homebase Hub to the home screen of an iPhone, an Android phone or a computer and it opens like an app, with its own icon.', body=body)
+    return dict(slug='phone', title=SEO['phone'][0], cls='a-home', desc=SEO['phone'][1], body=body)
 
 
 def tools_page():
@@ -389,10 +409,14 @@ def tools_page():
 <section class="in a-tools"><div class="finder"><label class="sr" for="tf-q">Search the tools</label><input class="search" id="tf-q" type="search" placeholder="Try pdf, emi, invoice, qr, resize" autocomplete="off">
 <div class="cats" role="group" aria-label="Filter by section">{chips}</div><p class="count" id="tf-count" role="status" aria-live="polite">{len(tools)} tools</p>
 <div class="tgrid">{cards}</div><p class="none" id="tf-none" hidden>No tool matches that. Try a shorter word.</p></div></section>{band()}'''
-    return dict(slug='tools', title='Tool finder: Homebase Hub', cls='a-tools', desc='All %d browser tools in Homebase Hub: images, photos, PDF, calculators, documents and utilities. Search by name or by what you want to do.' % len(tools), body=body)
+    return dict(slug='tools', title=SEO['tools'][0], cls='a-tools', desc=SEO['tools'][1], body=body)
 
 
 FAQ = [
+    ('What is Homebase Hub?', 'A free, open-source start page and personal dashboard that runs on your own server. It keeps your bookmarks, notes, cards, tasks and files, and adds %d browser tools, behind one login. It is made for one person.' % NT),
+    ('Does it run on shared hosting with cPanel?', 'Yes. Upload one zip in the file manager, extract it and open your domain. No command line and no database.'),
+    ('Can I run it with Docker, on Unraid or on a Raspberry Pi?', 'Yes. The Docker image runs on PCs, servers and a Raspberry Pi. On Unraid it is in Community Applications: search for Homebase-Hub in the Apps tab. The install page also has steps for a VPS, Proxmox, Synology, TrueNAS, CasaOS and Umbrel.'),
+    ('How is it different from Homepage, Homarr or Heimdall?', 'Those are dashboards for opening the services on your server, and some also show their status. Homebase Hub is for your own things: bookmarks, notes, tasks, cards and files. It does not monitor containers. You can add your services to Links and use both.'),
     ('Do I need a database?', 'No. Everything is kept as files in site-data, which is closed to browsers.'),
     ('What kind of hosting do I need?', 'Any hosting with PHP 8.3 or newer and a file manager (or FTP). HTTPS is recommended. Settings tells you when your PHP is about to stop getting security fixes.'),
     ('Can I put it in a sub-folder?', 'Yes. Upload it to a folder such as /hub/ and it works the same, including installing it on a phone.'),
@@ -418,7 +442,7 @@ def faq():
     body = f'''<div class="page"><h1>Questions and answers</h1><p class="lead">Short answers about hosting, updates, privacy and more. Search to narrow them down.</p>
 <label class="sr" for="faq-q">Search the questions</label><input class="search" id="faq-q" type="search" placeholder="Try update, password, hosting" autocomplete="off"><p class="count mt1" id="faq-count" role="status" aria-live="polite">{len(FAQ)} answers</p>
 <div class="faq">{items}</div><p class="none" id="faq-none" hidden>No answer matches that. Ask on <a href="https://t.me/Jackpison">Telegram</a>.</p></div>'''
-    return dict(slug='faq', title='Questions and answers: Homebase Hub', cls='', desc='Answers about hosting, updates, privacy, bookmarks, Telegram and more for Homebase Hub.', body=body, wide=True)
+    return dict(slug='faq', title=SEO['faq'][0], cls='', desc=SEO['faq'][1], body=body, wide=True)
 
 
 
@@ -515,7 +539,6 @@ def screenshots():
                          % (' tall' if h > w else '', f, lt, img(f, w, h, cap), e(cap), ' <span class="lt">Light too</span>' if light else ''))
             body += '<h3 class="gh">%s</h3><div class="gallery%s">%s</div>' % (e(title), ' phones-g' if pid == 'phone' else '', figs)
         panels += '<section class="gpanel %s" id="p-%s" role="tabpanel" aria-labelledby="t-%s"><h2 class="sr-h">%s</h2>%s</section>' % (ac, pid, pid, e(name), body)
-    n = len(gallery_pics())
     body = ('<section class="hero sm"><div class="in"><div class="crumb"><b>Screenshots</b></div>'
             '<h1>Every page, <span class="grad">and its settings.</span></h1><p class="lead">The real site with example data: the highlights of each page, then the windows where you change it. Click a picture to see it full size.</p>'
             '<div class="gtheme" role="group" aria-label="Show the pictures in"><button type="button" class="chipbtn" data-theme-shots="dark" aria-pressed="true">Dark</button>'
@@ -525,7 +548,7 @@ def screenshots():
             '<dialog id="lb" class="lb" aria-label="Picture"><button type="button" class="lbx" aria-label="Close">%s</button><img alt=""><p></p>'
             '<button type="button" class="lbp" aria-label="Previous picture">%s</button><button type="button" class="lbn" aria-label="Next picture">%s</button></dialog>%s'
             % (tabs, panels, I('x'), I('left'), I('arrow'), band()))
-    return dict(slug='screenshots', title='Screenshots: Homebase Hub', cls='', desc='Screenshots of every page of Homebase Hub and its settings: Home, Links, Info, Cards, Tasks, Tools, Settings and the phone app (%d pictures).' % n, body=body)
+    return dict(slug='screenshots', title=SEO['screenshots'][0], cls='', desc=SEO['screenshots'][1], body=body)
 
 def all_pages():
     return [home(), features_hub()] + [feature(f) for f in FEATURES] + [screenshots(), telegram(), phone(), tools_page(), faq()]
