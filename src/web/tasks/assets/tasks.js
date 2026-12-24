@@ -215,6 +215,7 @@ function takeImport(){
 let saveT=null,saving=false,again=false,ver=0;
 function setStatus(m){HUB.savedLine($("status"),m)}
 function save(){ver++;clearTimeout(saveT);setStatus("Saving…");saveT=setTimeout(push,350)}
+document.addEventListener("hub:retry",()=>{setStatus("Saving…");push()});   // (1.89.15) a save the host's firewall blocked, sent again when you come back (00-head.js)
 async function push(){
   if(saving){again=true;return}
   saving=true;

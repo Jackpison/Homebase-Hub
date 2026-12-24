@@ -16,6 +16,7 @@ ZIP = sys.argv[1]; check = Checks()
 if browser_name() != 'chromium':
     print('skipped: the throttling is Chromium\'s'); sys.exit(0)
 # page: (path, wait-for, first-paint limit ms, loaded limit ms, KB gzip limit)
+# (1.89.15) Home 257 -> 258, Info 130 -> 131 KB: what a host's firewall blocked, and sending a blocked save again (0.8 KB in shell.js on every page; both sat on their limit)
 # (1.89.12) Links 123 -> 125, Files 127 -> 129 KB: Faster Pages (1 KB in shell.js on every page), which saves Safari and Firefox the wait for each page
 # (1.89.10) Home 254 -> 257 KB: Settings > Notifications (about 2.7 KB) is in the Settings script, which Home fetches ahead once it is idle; 0.3 KB on every page
 # (1.87.1) Home 250 -> 254, Links 120 -> 122 and Cards 104 -> 106 KB: the new icon looks (Glass, Neon, the polished ones and the hover lift) and the new
@@ -24,9 +25,9 @@ if browser_name() != 'chromium':
 # (1.86.17) Cards 102 -> 104 KB and Files 122 -> 124 KB: the shared row icons now cover every row of Home's Widgets and Background windows (about 1 KB, in the code every page loads)
 # (1.86.5) Cards 100 -> 102 KB and Files 120 -> 122 KB: both sat exactly on their limit, and the shared settings-window builder adds about 0.6 KB to every page
 # (1.89.4) Links 122 -> 123 and Files 126 -> 127 KB: the shared window fixes and How Many to Show (about half a KB); Cards 106 -> 108 KB: the new search panel (about 1 KB on every page)
-PAGES = [('Home', '/', None, 3500, 10000, 257),   # loaded includes the background picture over the slow network
+PAGES = [('Home', '/', None, 3500, 10000, 258),   # loaded includes the background picture over the slow network
          ('Links', '/web/links/', "document.querySelectorAll('#grid a').length > 0 || document.querySelector('.tab')", 3500, 6500, 125),
-         ('Info', '/web/info/', "document.querySelectorAll('.box, .tab').length > 0", 3500, 6500, 130), ('Cards', '/web/cards/', None, 3500, 6500, 108),
+         ('Info', '/web/info/', "document.querySelectorAll('.box, .tab').length > 0", 3500, 6500, 131), ('Cards', '/web/cards/', None, 3500, 6500, 108),
          ('Tasks', '/web/tasks/', None, 3500, 6500, 140), ('Files', '/web/files/', "window.__files && __files.state().started", 3500, 6500, 129),
          ('Settings', '/web/settings/#overview', "document.querySelector('#ix-pc, #ix-page')", 4000, 7500, 300)]
 try:
@@ -93,8 +94,8 @@ try:
         ep.goto(s.base + '/web/info/'); wait_js(ep, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.box').length > 0", 30000)
         ep.route('**/api.php*', lambda route: route.fulfill(status=403, content_type='text/html', body='<html><body><center><h1>403 Forbidden</h1></center><hr><center>openresty</center></body></html>') if route.request.method == 'POST' and 'save_page' in (route.request.post_data or '') else route.continue_())
         ep.evaluate("[...document.querySelectorAll('[data-hub=item]')].find(e => e.getAttribute('data-hub-label') === 'Info Settings').click()"); ep.wait_for_selector('#setdlg[open]')
-        ep.fill('#gin', 'Blocked title'); ep.click('#setsave'); wait_js(ep, "/web host.s firewall answered/.test(document.body.innerText)", 8000)
-        check('V15 a host firewall 403 (not our JSON) says so, and does not ask for the password', ep.evaluate("/web host.s firewall answered/.test(document.body.innerText) && !(document.getElementById('ix-dlg') && document.getElementById('ix-dlg').classList.contains('open'))"))
+        ep.fill('#gin', 'Blocked title'); ep.click('#setsave'); wait_js(ep, "/web host.s firewall blocked a save/.test(document.body.innerText)", 8000)
+        check('V15 a host firewall 403 (not our JSON) says so, and does not ask for the password', ep.evaluate("/web host.s firewall blocked a save/.test(document.body.innerText) && !(document.getElementById('ix-dlg') && document.getElementById('ix-dlg').classList.contains('open'))"))
         wait_js(ep, "document.getElementById('setdlg').open", 5000)
         check('V16 ...and the Settings window comes back with the text still in it', ep.evaluate("document.getElementById('setdlg').open && document.getElementById('gin').value === 'Blocked title'"), ep.evaluate("document.getElementById('gin').value"))
         # a CAPTCHA page from the host (status 200, html): said once, and sending pauses so the host's count does not climb (1.64.8)
@@ -104,8 +105,30 @@ try:
         cp_.route('**/api.php*', lambda route: (hits.append(1), route.fulfill(status=200, content_type='text/html', body='<html><body>Please solve the CAPTCHA to continue</body></html>')) if route.request.method == 'POST' else route.continue_())
         r1 = cp_.evaluate("fetch('api.php', {method: 'POST', body: '{}'}).then(r => r.status)"); n1 = len(hits)
         r2 = cp_.evaluate("fetch('api.php', {method: 'POST', body: '{}'}).then(r => r.status)"); r3 = cp_.evaluate("fetch('api.php?action=get').then(r => r.status)")
-        check('V17 a CAPTCHA page from the host is told apart, and answered as "could not reach"', r1 == 503 and n1 == 1 and cp_.evaluate("/CAPTCHA if it asks/.test(document.body.innerText)"), (r1, n1))
+        wait_js(cp_, "!!document.querySelector('#ix-toast .ix-tact')", 5000); cp_.click('#ix-toast .ix-tact')
+        more = cp_.evaluate("(document.querySelector('#ix-toast .ix-nmore') || {}).textContent || ''")
+        check('V17 a CAPTCHA page from the host is told apart, and answered as "could not reach"; Details says what to do', r1 == 503 and n1 == 1 and 'solve the CAPTCHA if it asks' in more and 'code 200, CAPTCHA' in more, (r1, n1, more))
         check('V18 ...and the next requests are not sent at all for a minute (so the host does not count more)', r2 == 503 and r3 == 503 and len(hits) == 1, (r2, r3, len(hits)))
+        # (1.89.15) the message and the log say what was blocked; a blocked save of Links, Tasks or Cards is sent again when you come back, and leaving asks first
+        see = "Object.defineProperty(document,'hidden',{get:()=>window.__h,configurable:true});window.__h=true;document.dispatchEvent(new Event('visibilitychange'));window.__h=false;document.dispatchEvent(new Event('visibilitychange'))"
+        leave = "!window.dispatchEvent(new Event('beforeunload', {cancelable: true}))"
+        note = "(JSON.parse(localStorage.getItem('hub-notelog') || '[]').filter(n => /firewall/.test(n.m)).pop() || {}).d || ''"
+        for app, ready, change, key in (('links', '!!document.querySelector(".tabs, nav")', "document.getElementById('settingsBtn').click(); document.getElementById('sTitle').value = 'Blocked once'; document.getElementById('setSave').click()", 'links/save'), ('tasks', 'typeof save === "function"', 'save()', 'tasks/save'), ('cards', 'typeof persist === "function"', 'persist()', 'cards')):
+            wp = b.new_context(viewport={'width': 1300, 'height': 800}).new_page(); browser_login(wp, s.base)
+            wp.goto(s.base + f'/web/{app}/'); wait_js(wp, '!!(window.HUB && HUB.isAdmin()) && ' + ready, 30000); wp.wait_for_timeout(300)
+            block, sent = [True], []
+            def answer(route, _req, block=block, sent=sent, app=app):   # (Playwright hands the request over as the second value)
+                if route.request.method == 'POST' and f'/web/{app}/' in route.request.url:
+                    sent.append(1)
+                    if block[0]: route.fulfill(status=403, content_type='text/html', headers={'server': 'LiteSpeed'}, body='<html><title>Imunify360</title>Access denied</html>'); return
+                route.continue_()
+            wp.route('**/api.php*', answer)
+            wp.evaluate(change); wait_js(wp, "/blocked a save/.test((document.getElementById('ix-toast') || {}).innerText || '')", 8000); wp.wait_for_timeout(1800)
+            n1, d1, l1 = len(sent), wp.evaluate(note), wp.evaluate(leave)
+            check(f'V18b {app}: the log says what was blocked, by whom and with which code', d1.startswith(f'Blocked: saving {key}, code 403, Imunify360') and len(d1) <= 200, d1)
+            check(f'V18c {app}: a blocked save is asked about before you leave, only one request reached the host, and one message says it', l1 is True and n1 == 1 and wp.evaluate("document.querySelectorAll('#ix-toast .ix-nc.bad').length") == 1, (l1, n1))
+            block[0] = False; wp.evaluate(see); wait_js(wp, "!/blocked a save/.test((document.getElementById('ix-toast') || {}).innerText || '')", 8000)
+            check(f'V18d {app}: coming back to the page sends the save again, and the message goes', len(sent) == 2 and wp.evaluate(leave) is False, len(sent))
         # Save Settings does not redraw every link or card when only the look or the title changed (1.64.9)
         sp = b.new_context(viewport={'width': 1300, 'height': 800}).new_page(); browser_login(sp, s.base)
         hdr = {'Content-Type': 'application/json', 'X-Hub-CSRF': s.csrf, 'X-Requested-With': 'bookmarks'}

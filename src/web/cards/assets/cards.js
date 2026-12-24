@@ -71,6 +71,7 @@ function persist(){
     }catch(e){setStatus(e&&e.why?e.why+" Kept in this browser.":"Server save failed. Kept in this browser.")}
   },300);
 }
+document.addEventListener("hub:retry",()=>persist());   // (1.89.15) a save the host's firewall blocked, sent again when you come back (00-head.js)
 // Visitors (and logged-out browsers) see only this. The server sends no card data until you log in.
 function privateScreen(j){
   try{localStorage.removeItem("family4");localStorage.removeItem("cards3");localStorage.removeItem("notes4")}catch(e){}

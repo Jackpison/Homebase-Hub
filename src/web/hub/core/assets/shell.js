@@ -8,27 +8,50 @@
  */
 /* (1.64.6, 1.64.8) A web host's firewall can answer a request with its own page (a plain "403 Forbidden", or a CAPTCHA) before Homebase Hub sees it.
    Our own answers from api.php are always JSON (or a file), never a web page. So when api.php answers with a web page, the host spoke, not the site:
-   say so, keep the change in the browser, hand the page a "could not reach the server" answer (nothing is logged out or lost), and PAUSE sending for a
-   minute. Some hosts count every request a blocked visitor makes (one host blacklists the address after 101), so piling on makes it worse. */
+   say so, hand the page a "could not reach the server" answer (nothing is logged out), and PAUSE sending for a minute. Some hosts count every
+   request a blocked visitor makes (one host blacklists the address after 101), so piling on makes it worse.
+   (1.89.15) The message says which request it was (Settings > Logs keeps it), so you and your host can find the cause. A blocked save of Links,
+   Tasks or Cards lives only in the open page: leaving asks first, and coming back to the page sends it again once (the event hub:retry). */
 (function () {
-  var f = window.fetch, said = 0, pausedUntil = 0; if (!f || f._ixHost) return;
+  var f = window.fetch, pausedUntil = 0, lost = false; if (!f || f._ixHost) return;
   var API = /\/api\.php(\?|$)/, held = function () { return new Response('', { status: 503, statusText: 'Blocked by the host' }); };
-  window.fetch = function (input) {
-    var url = '', own = false;
-    try { url = new URL(typeof input === 'string' ? input : (input && input.url) || '', location.href); own = url.origin === location.origin && API.test(url.pathname + url.search); } catch (e) { /* not a plain address */ }
-    if (own && Date.now() < pausedUntil) return Promise.resolve(held());
+  /* what a request was for: its page and its action, never what was in it. The small ones are no change of yours: nothing is lost with them. */
+  var SMALL = /^(visit|notelog_add|state|push|seen|refill|log(in|out)|pk_login\w*)$/;
+  function about(url, input, init) {
+    var page = (/.*\/web\/([a-z]+)\//.exec(url.pathname) || [])[1] || 'home', body = init && init.body;
+    var act = (url.searchParams.get('action') || (typeof body === 'string' && (/"action"\s*:\s*"(\w{1,30})"/.exec(body.slice(0, 400)) || [])[1]) || '').replace(/\W/g, '').slice(0, 30);
+    var save = !/^get$/i.test((init && init.method) || input.method || 'get') && !SMALL.test(act);
+    return { save: save, whole: save && /^(links|tasks|cards)$/.test(page) && (!act || act === 'save'), text: (save ? 'saving ' : act === 'visit' ? 'counting an opened link, ' : 'loading ') + page + (act ? '/' + act : '') };
+  }
+  function say(w, r, body) {
+    var cf = r.headers.get('cf-mitigated'), who = cf ? 'Cloudflare' : (/imunify360|mod_?security|bitninja|sucuri|wordfence/i.exec(body) || [])[0], srv = r.headers.get('server') || '';
+    if (!who && !/cloudflare/i.test(srv)) who = srv.replace(/[^\w ./-]/g, '').slice(0, 24);
+    var line = 'Blocked: ' + w.text + ', code ' + r.status + (/captcha/i.test(body) ? ', CAPTCHA' : '') + (who ? ', ' + who : '') + '. Open the site in a new tab, solve the CAPTCHA if it asks, then ' + (w.save ? 'come back to this page.' : 'reload this page.');
+    if (window.HUB && HUB.toast) HUB.toast((cf ? 'Cloudflare' : 'Your web host\'s firewall') + ' blocked a ' + (w.save ? 'save. Keep this page open.' : 'request. Nothing was lost.'), true, true,
+      { label: 'Details', more: line + ' Nothing is sent for a minute. If it keeps happening, give your host the time and this line: both are in Settings > Logs.' }, line);
+  }
+  window.fetch = function (input, init) {
+    var url = null, own = false, w = null;
+    try { url = new URL(typeof input === 'string' ? input : (input && input.url) || String(input || ''), location.href); own = url.origin === location.origin && API.test(url.pathname + url.search); if (own) w = about(url, input, init); } catch (e) { /* not a plain address */ }
+    if (own && w && Date.now() < pausedUntil) { if (w.whole) lost = true; return Promise.resolve(held()); }
     return f.apply(this, arguments).then(function (r) {
       try {
-        if (own && (r.status === 403 || r.status === 200 || r.status === 429 || r.status === 503) && /html/i.test(r.headers.get('content-type') || '') && !/json/i.test(r.headers.get('content-type') || '')) {
-          pausedUntil = Date.now() + 60000;
-          if (Date.now() - said > 20000 && window.HUB && HUB.toast) { said = Date.now(); HUB.toast('Your web host\'s firewall answered instead of the site (a block or a CAPTCHA). It did not come from Homebase Hub, and you are still logged in. Your change is kept in this browser. Open this site in a new tab, solve the CAPTCHA if it asks, then reload. Sending is paused for a minute so it does not make the block worse.', true, true); }
+        var type = r.headers.get('content-type') || '';
+        if (own && w && [200, 403, 406, 429, 503].indexOf(r.status) >= 0 && /html/i.test(type) && !/json/i.test(type)) {
+          var first = Date.now() >= pausedUntil; pausedUntil = Date.now() + 60000; if (w.whole) lost = true;
+          if (first) r.text().then(function (t) { say(w, r, t.slice(0, 40000)); }, function () { say(w, r, ''); });
           return held();
+        }
+        if (own && w && w.whole && r.ok && lost) {   // saved after all: the message has nothing left to say
+          lost = false; [].forEach.call(document.querySelectorAll('#ix-toast .ix-nc'), function (c) { if (/blocked a save/.test(c.dataset.msg || '')) c.querySelector('.ix-nx').click(); });
         }
       } catch (e) { /* leave the answer as it is */ }
       return r;
     });
   };
   window.fetch._ixHost = true;
+  document.addEventListener('visibilitychange', function () { if (!lost || document.hidden) return; pausedUntil = 0; document.dispatchEvent(new CustomEvent('hub:retry')); });
+  window.addEventListener('beforeunload', function (e) { if (lost) { e.preventDefault(); e.returnValue = ''; } });
 })();
 /* Hub shell. Loaded first in the <head> of every page:
  *   <script src="../hub/core/assets/shell.js?v=1.89.14" data-app="links"></script>
@@ -380,7 +403,8 @@
   /* (1.75.0) The one place every message of the site appears: cards in the bottom right corner, newest at the bottom, each with a tile, the message,
      where it came from and when. A message that goes away on its own is still kept in the list behind the bell (this tab's last 30), so
      nothing is missed when it was not looked at. Hovering a card keeps it; the cross closes it. toast() keeps its old form, so every page
-     and every pane calls it the same way. bad: a problem (red, stays longer); sticky: stays until closed; act: {label, run} adds a button, such as Undo. */
+     and every pane calls it the same way. bad: a problem (red, stays longer); sticky: stays until closed; act: {label, run} adds a button, such as Undo; act: {label, more}
+     opens the rest of the message in the card. */
   var NOTE_MAX = 4, NOTE_KEEP = 30, noteHist = [], noteSeen = 0, noteNew = 0;   // noteNew: messages since the list was last opened (the history is capped, so its length cannot count them)
   try { noteHist = JSON.parse(sessionStorage.getItem('ix-notes') || '[]').filter(function (n) { return n && typeof n.m === 'string'; }).slice(-NOTE_KEEP); noteSeen = +sessionStorage.getItem('ix-notes-seen') || 0; noteNew = +sessionStorage.getItem('ix-notes-new') || 0; } catch (e) {}
   var NOTE_SRC = { home: 'Home', links: 'Links', info: 'Info', cards: 'Cards', tasks: 'Tasks', files: 'Files', tools: 'Tools', settings: 'Settings' };
@@ -524,6 +548,7 @@
   function toast(msg, bad, sticky, act, detail) {
     msg = String(msg == null ? '' : msg); if (!msg) return;
     var t = document.getElementById('ix-toast');
+    if (bad && t && /^The site could not take it/.test(msg) && t.querySelector('[data-msg*="blocked a save"]')) return;   // the firewall's card says it already
     if (!t) { t = document.createElement('div'); t.id = 'ix-toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); }
     // a page's open modal <dialog> is drawn above everything: the messages go inside it so they can be seen
     var host = [].slice.call(document.querySelectorAll('dialog[open]')).pop() || document.body;
@@ -531,21 +556,24 @@
     var list = document.getElementById('ix-nlist'); if (list) list.remove();
     var same = [].filter.call(t.children, function (c) { return c.dataset.msg === msg; })[0];   // the same message again: one card, kept longer
     if (same) { clearTimeout(+same.dataset.tm); same.remove(); }
-    else {
+    if (!same || Date.now() - +same.dataset.at > 55000) {   // (1.89.15) a card that stays on screen does not hide that it happened again later
       var wh = noteWhere(), e = { id: noteNewId(), m: msg, b: !!bad, k: noteKind(msg, bad, act), s: NOTE_SRC[APP] || 'Homebase Hub', a: APP, ts: Date.now(), p: wh.p, w: wh.w, d: detail ? String(detail).slice(0, 200) : '' };
       noteHist.push(e); noteHist = noteHist.slice(-NOTE_KEEP); noteNew++; noteSave(); noteBell(); noteRing();   // (1.80.5) the bell shows its dot at once, even while the message is still on screen
       if (!NOTE_HINT.test(msg)) noteLogAdd(e);   // (1.78.0) a hint ("Hold the button down to confirm.") is shown, but it is not something that got done: it stays out of Settings > Logs
     }
     var c = document.createElement('div'), kind = noteKind(msg, bad, act);
-    c.className = 'ix-nc' + (bad ? ' bad' : ''); c.dataset.msg = msg; c.style.setProperty('--pc', noteColor({ a: APP }));
+    c.className = 'ix-nc' + (bad ? ' bad' : ''); c.dataset.msg = msg; c.dataset.at = String(Date.now()); c.style.setProperty('--pc', noteColor({ a: APP }));
     c.innerHTML = noteTile(kind) + '<div class="ix-nb"><div class="ix-nm"></div><small>' + esc(noteWhere().p) + ' · now</small></div><button type="button" class="ix-nx" aria-label="Close message">×</button>';
     c.querySelector('.ix-nm').textContent = msg;
     var gone = function () { clearTimeout(+c.dataset.tm); c.classList.remove('in'); setTimeout(function () { flip(t, function () { c.remove(); }); if (!t.querySelector('.ix-nc')) { t.classList.remove('on'); } noteBell(); }, 160); };
     var arm = function (ms) { clearTimeout(+c.dataset.tm); if (!sticky) c.dataset.tm = String(setTimeout(gone, ms)); };
     if (act && act.label) {
       var ab = document.createElement('button'); ab.type = 'button'; ab.className = 'ix-tact'; ab.textContent = act.label;
-      ab.onclick = function () { gone(); act.run(); };
-      c.insertBefore(ab, c.querySelector('.ix-nx'));
+      ab.onclick = function () {
+        if (!act.more) { gone(); act.run(); return; }
+        var o = document.createElement('p'); o.className = 'ix-nmore'; o.tabIndex = -1; o.textContent = act.more; ab.replaceWith(o); o.focus();
+      };
+      if (act.more) c.querySelector('.ix-nb').appendChild(ab); else c.insertBefore(ab, c.querySelector('.ix-nx'));
     }
     c.querySelector('.ix-nx').onclick = function () { gone(); };   // (1.80.5) closing a message does not clear the bell's dot: opening the list does
     c.addEventListener('pointerenter', function () { clearTimeout(+c.dataset.tm); });

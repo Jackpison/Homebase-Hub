@@ -1044,6 +1044,7 @@ html[data-ix-nav="dock"] #ix-toast,html[data-ix-nav="dock"] #ix-bell{bottom:max(
 .ix-ntl svg{width:19px;height:19px;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .ix-nb{flex:1;min-width:0}
 .ix-nm{font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ix-nmore{margin:8px 0 2px;font-size:13px;line-height:1.45;outline:0;overflow-wrap:anywhere}.ix-nb .ix-tact{margin-top:8px}
 .ix-nx{flex:none;width:26px;height:26px;border:0;border-radius:8px;background:none;color:var(--ix-mu);font-size:18px;line-height:1;cursor:pointer}
 .ix-nx:hover{background:var(--ix-s3);color:var(--ix-tx)}
 .ix-nc .ix-tact{flex:none;border:0;border-radius:9px;background:var(--ix-s3);color:var(--ix-accent,#ffc21a);font:700 13px var(--ix-font);padding:7px 12px;cursor:pointer}
