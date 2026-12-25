@@ -98,6 +98,11 @@ other = ''.join(open(f, encoding='utf-8').read() for f in FILES if not f.endswit
 check('W23 the release gives the zip a signed build note (attestation), in a step that cannot stop the release, and no other workflow can write attestations (the website needs id-token for its own deploy)',
       re.search(r'attest-build-provenance@[0-9a-f]{40}[^\n]*\n\s+with:\s*\n\s+subject-path: build/site-update-\*\.zip', rel) and re.search(r'continue-on-error: true\n\s+uses: actions/attest-build-provenance', rel)
       and 'id-token: write' in rel and 'attestations: write' in rel and 'attestations' not in other)
+notes = read('scripts', 'release-notes.py')
+extra = rel.split('Add the PDF guide to the release', 1)[-1].split('\n  docker:', 1)[0]
+check('W29 a release carries compose.yaml and install.sh next to the zip, then the PDF guide in a step that cannot stop it, and the notes say which file is for whom',
+      rel.count('deploy/docker/compose.yaml deploy/vps/install.sh') == 2 and 'continue-on-error: true' in extra and 'Homebase-Hub-Guide.pdf --clobber' in extra
+      and all('`%s`' % f in notes for f in ('site-update-X.Y.Z.zip', 'compose.yaml', 'install.sh', 'Homebase-Hub-Guide.pdf', 'site-update-X.Y.Z.zip.sha256')))
 check('W28 the PDF guides are made with the package versions the tests use', "grep -E '^(reportlab|pillow)==' tests/requirements.txt" in pages and len(re.findall(r'^(?:reportlab|pillow)==\d', read('tests', 'requirements.txt'), re.M)) == 2)
 
 # ---- the calendar ----
