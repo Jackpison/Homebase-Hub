@@ -6,9 +6,10 @@ Checks: the first start copies the site into the volume; every PHP extension Hea
 protect it (tests/server/apache_test.py runs against the container); setup and login work; an update and Go Back work inside
 the container, and its self-check reaches the site although the outside port differs; a new container on the same volume keeps
 the updated site and the data; HUB_TRUSTED_PROXY is the only way a forwarded HTTPS is believed; a volume with other files
-is refused; compose.caddy.yaml gives HTTPS; a folder of the host works like a volume (Unraid, CasaOS, Umbrel), and the CasaOS file
+is refused; a newer image updates the site when it starts, not after a Go Back, not when it is turned off, and a version that does
+not answer is taken back; compose.caddy.yaml gives HTTPS; a folder of the host works like a volume (Unraid, CasaOS, Umbrel), and the CasaOS file
 starts the site."""
-import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
+import hashlib, json, os, shutil, subprocess, sys, tempfile, time, urllib.request, urllib.error, zipfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
 from helpers import Checks, Client, PW, UA, mutate_zip, zip_version
 
@@ -18,17 +19,17 @@ CURV = zip_version(CUR); _p = CURV.split('.'); NEXTV = '%s.%s.%d' % (_p[0], _p[1
 NEW = mutate_zip(CUR, tempfile.mkdtemp() + '/next.zip', version=NEXTV)
 HERE = os.path.dirname(os.path.abspath(__file__))
 check = Checks()
-names, vols, binds = [], [], []
+names, vols, binds, imgs = [], [], [], []
 
 def sh(*a, ok=True):
     r = subprocess.run(list(a), capture_output=True, text=True)
     if ok and r.returncode: raise RuntimeError('%s: %s' % (' '.join(a), r.stderr[-400:]))
     return r
-def start(name, port, vol, env=()):
+def start(name, port, vol, env=(), img=None):
     sh('docker', 'rm', '-f', name, ok=False)
     args = ['docker', 'run', '-d', '--name', name, '-p', '127.0.0.1:%d:80' % port, '-v', vol + ':/var/www/html']
     for e in env: args += ['-e', e]
-    sh(*args, IMG); names.append(name)
+    sh(*args, img or IMG); names.append(name)
     base = 'http://127.0.0.1:%d' % port
     for _ in range(100):
         try: urllib.request.urlopen(base + '/web/hub/core/assets/speculation-rules.json', timeout=2); break
@@ -38,6 +39,21 @@ def volume(name):
     sh('docker', 'volume', 'rm', '-f', name, ok=False); sh('docker', 'volume', 'create', name); vols.append(name); return name
 def inside(name, *cmd): return sh('docker', 'exec', name, *cmd, ok=False).stdout
 def client(base): return Client(base, base + '/web/hub/core/api.php')
+def image_with(tag, zp):
+    """The tested image with another site inside, as the next release's image would be."""
+    d = tempfile.mkdtemp(); shutil.copy(zp, d + '/site.zip')
+    open(d + '/Dockerfile', 'w').write('FROM %s\nCOPY site.zip /usr/src/homebase-hub/site.zip\n' % IMG)
+    sh('docker', 'build', '-q', '-t', tag, d); imgs.append(tag); return tag
+def broken(src, dst):
+    """A whole and readable release whose site does not answer once it is in place."""
+    zin = zipfile.ZipFile(src); items = {i.filename: zin.read(i.filename) for i in zin.infolist()}
+    man = json.loads(items['web/hub/core/manifest.json']); n = 'web/hub/core/api.php'
+    items[n] = b"<?php\ndeclare(strict_types=1);\nthrow new RuntimeException('does not start');\n"
+    man['files'][n] = hashlib.sha256(items[n]).hexdigest(); items['web/hub/core/manifest.json'] = json.dumps(man).encode()
+    with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as z:
+        for k, d in items.items(): z.writestr(k, d)
+    return dst
+def said(name): r = sh('docker', 'logs', name, ok=False); return r.stdout + r.stderr
 def version(base): return client(base).get('state').get('v')
 def chunks(c, zp, name):
     raw = open(zp, 'rb').read(); n = max(1, -(-len(raw) // 1048576)); i_d = os.urandom(8).hex()
@@ -82,6 +98,25 @@ try:
     c = client(B); c.login()
     r = c.post('update_apply', {'password': PW, 'back': True}); time.sleep(0.5)
     check('D9 Go Back works after that', r.get('ok') and version(B) == CURV, (r, version(B)))
+
+    # a newer image updates the site when it starts (1.89.17), the way Unraid, Umbrel and docker compose pull do it
+    IMG2 = image_with('homebase-hub:testnext', NEW)
+    IMG3 = image_with('homebase-hub:testbroken', broken(mutate_zip(CUR, tempfile.mkdtemp() + '/b.zip', version='%s.%s.%d' % (_p[0], _p[1], int(_p[2]) + 2)), tempfile.mkdtemp() + '/broken.zip'))
+    v3 = volume('hubtest-image'); B3 = start('hubimg', 8404, v3)
+    c = client(B3); c.get('state'); c.post('setup', {'password': PW})
+    inside('hubimg', 'sh', '-c', 'echo kept > /var/www/html/site-data/mine.txt; mkdir -p /var/www/html/web/hub/media && echo pic > /var/www/html/web/hub/media/mine.png; chown -R www-data:www-data /var/www/html')
+    start('hubimg', 8404, v3, env=['HUB_IMAGE_UPDATES=off'], img=IMG2)
+    check('D17 HUB_IMAGE_UPDATES=off: a newer image leaves the site as it is', version(B3) == CURV and 'updating' not in said('hubimg'), (version(B3), said('hubimg')[:300]))
+    start('hubimg', 8404, v3, img=IMG3)
+    check('D18 an image whose site does not answer: the version you had comes back by itself, and the site opens', version(B3) == CURV and 'the version you had is back' in said('hubimg') and client(B3).login().get('ok'), (version(B3), said('hubimg')[:400]))
+    start('hubimg', 8404, v3, img=IMG2)
+    mine = inside('hubimg', 'sh', '-c', 'cat /var/www/html/site-data/mine.txt /var/www/html/web/hub/media/mine.png').split()
+    check('D19 a newer image updates the site; the password, your data and your pictures stay', version(B3) == NEXTV and 'updated to ' + NEXTV in said('hubimg') and client(B3).login().get('ok') and mine == ['kept', 'pic'], (version(B3), said('hubimg')[:400], mine))
+    others = inside('hubimg', 'sh', '-c', 'find /var/www/html ! -user www-data | head -3; pgrep -fa "[p]hp -S" || true').strip()
+    check('D20 ...every file still belongs to the web server, and the small server for the look afterwards is gone', others == '', others)
+    c = client(B3); c.login(); r = c.post('update_apply', {'password': PW, 'back': True}); time.sleep(0.5)
+    back = version(B3); start('hubimg', 8404, v3, img=IMG2)
+    check('D21 after Go Back, a restart with the same image does not bring the newer version again', r.get('ok') and back == CURV and version(B3) == CURV and 'went back' in said('hubimg'), (r, back, version(B3), said('hubimg')[:300]))
 
     # HTTPS through a proxy: believed only from addresses listed in HUB_TRUSTED_PROXY
     def secure_cookie(base, proto):
@@ -170,6 +205,7 @@ try:
     subprocess.run(dcc + ['down'], capture_output=True, env=dict(os.environ, AppID='homebase-hub'))
 finally:
     for n in names: subprocess.run(['docker', 'rm', '-f', n], capture_output=True) if n != '__compose__' else None
+    for i in imgs: subprocess.run(['docker', 'rmi', '-f', i], capture_output=True)
     for v in vols: subprocess.run(['docker', 'volume', 'rm', '-f', v], capture_output=True)
     for b in binds:   # the container made these files as www-data: remove them through Docker
         subprocess.run(['docker', 'run', '--rm', '-v', b + ':/x', '--entrypoint', 'sh', IMG, '-c', 'rm -rf /x/* /x/.[!.]*'], capture_output=True)

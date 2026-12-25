@@ -1,5 +1,5 @@
 # Homebase Hub for CasaOS (and ZimaOS). In CasaOS: App Store, Custom Install, Import, and paste this file.
-# The site and your data live in /DATA/AppData/homebase-hub/site. Update it in the site: Settings, Updates.
+# The site and your data live in /DATA/AppData/homebase-hub/site. Update it in the site (Settings, Updates) or with a newer image.
 name: homebase-hub
 services:
   hub:
@@ -27,7 +27,7 @@ x-casaos:
     - amd64
     - arm64
   id: io.github.jackpison.homebase-hub
-  version: "1.89.16"
+  version: "1.89.17"
   main: hub
   author: Jackpison
   developer: Jackpison

@@ -62,7 +62,10 @@ Nothing else needs configuring. Each domain keeps its own site-data folder, so d
 DOCKER OR YOUR OWN SERVER (VPS)
 -------------------------------
 - Docker: each release is also an image, ghcr.io/jackpison/homebase-hub (PHP and Apache, for PCs, servers and Raspberry Pi).
-  The ready files are in deploy/docker on GitHub: compose.yaml (port 8080), or compose.caddy.yaml with its Caddyfile for HTTPS.
+  The ready files are in deploy/docker on GitHub: compose.yaml (port 8080), compose.caddy.yaml with its Caddyfile for HTTPS with
+  your own domain, or compose.tailscale.yaml for HTTPS at home without a domain. Windows and Mac: compose.yaml with Docker Desktop.
+  A newer image updates the site when it starts: the version you have is saved first, your data stays, and Go Back works.
+  HUB_IMAGE_UPDATES=off leaves updates to Settings > Updates.
   The first start copies the site into a volume; update from Settings > Updates as on any host.
 - A fresh VPS with Ubuntu 24.04 or Debian 13: deploy/vps/install.sh sets up Apache, PHP, the newest release (its SHA-256
   checked) and HTTPS: sudo bash install.sh hub.example.com (or --lan on a home network, without HTTPS).

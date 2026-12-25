@@ -37,6 +37,14 @@ check('D2 ...and that PHP is one the site supports', m and tuple(map(int, m.grou
 check('D3 the site lives in a volume, and the image reads .htaccess (AllowOverride All)', 'VOLUME /var/www/html' in docker and 'AllowOverride All' in read('deploy/docker/apache.conf'))
 ent = read('deploy/docker/entrypoint.sh')
 check('D4 the first start never overwrites a site or other files that are already in the volume', '! -f "$SITE/index.php"' in ent and 'unzip -q -n' in ent and 'exit 1' in ent)
+ups = read('deploy/docker/update-site.php')
+check('D4b a newer image updates the site with the site\'s own updater, as the web server\'s user, not after a Go Back, and HUB_IMAGE_UPDATES=off stops it',
+      '"${HUB_IMAGE_UPDATES:-on}" != off' in ent and 'setpriv --reuid=www-data' in ent and 'COPY update-site.php' in docker
+      and all(x in ups for x in ("up_check(", "up_apply(false, true)", "=== 'back'", "PHP_SAPI !== 'cli'", "tcp://127.0.0.1:0")))
+ts = read('deploy/docker/compose.tailscale.yaml')
+tip = re.search(r'ipv4_address:\s*([\d.]+)', ts); ttp = re.search(r'HUB_TRUSTED_PROXY:\s*"([^"]+)"', ts)
+check('D5b compose.tailscale.yaml trusts Tailscale\'s own address only, its image is pinned by digest, and no key is in it',
+      tip and ttp and ttp.group(1) == tip.group(1) and re.search(r'image: tailscale/tailscale:v[\d.]+@sha256:[0-9a-f]{64}', ts) and 'TS_AUTHKEY: "${TS_AUTHKEY:?' in ts and not re.search(r'tskey-auth-\w', ts))
 cad = read('deploy/docker/compose.caddy.yaml')
 ip = re.search(r'ipv4_address:\s*([\d.]+)', cad); tp = re.search(r'HUB_TRUSTED_PROXY:\s*"([^"]+)"', cad)
 check('D5 compose.caddy.yaml trusts Caddy\'s own address only, not a whole network', ip and tp and tp.group(1) == ip.group(1), (ip and ip.group(1), tp and tp.group(1)))
