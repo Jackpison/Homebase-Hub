@@ -3254,7 +3254,7 @@
         bx.innerHTML = '<div class="ix-bkh"><b>' + (test ? 'Test a Backup' : 'Restore From a Backup') + '</b><span class="ix-mu">' + esc(f.name) + '</span></div><div id="ix-impx"></div><div id="ix-tstr" aria-live="polite"></div>' +
           '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-rsok" hidden>Restore</button><button type="button" class="ix-btn" id="ix-rstst" hidden>Test First</button><button type="button" class="ix-btn" id="ix-rsno">' + (test ? 'Close' : 'Cancel') + '</button></div>';
         var q = bx.querySelector('#ix-impx'), okb = bx.querySelector('#ix-rsok'), tsb = bx.querySelector('#ix-rstst');
-        var run = function () { tsb.disabled = true; return testBackup(q.__file, bx.querySelector('#ix-tstr')).then(function () { tsb.disabled = false; }); };
+        var run = function () { tsb.disabled = true; return testBackup(q.__file, bx.querySelector('#ix-tstr')).then(function () { tsb.disabled = false; bx.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }); };
         q.__ready = function () { if (test) { q.innerHTML = ''; run(); } else { okb.hidden = tsb.hidden = false; } };
         tsb.onclick = run;
         bx.querySelector('#ix-rsno').onclick = function () { bx.hidden = true; bx.innerHTML = ''; p.querySelector(test ? '#ix-bktest' : '#ix-imfile').focus(); };

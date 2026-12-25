@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.18 | Test a Backup; HTTPS on Unraid with its Tailscale switch; a smaller download |
 | 1.89.17 | A newer Docker image updates the site by itself, HTTPS at home without a domain through Tailscale, and steps for Windows and Mac |
 | 1.89.16 | Tools load without https, a currency choice in Cards, clearer words about card numbers and Files |
 | 1.89.15 | When your host's firewall blocks something, the site says what it was, and a blocked save is sent again. |
@@ -255,6 +256,22 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.89.18
+
+### Test a Backup
+- **Settings > Backup & Restore has a Test a Backup button.** It opens a backup file, says what is in each part, and names any part that is damaged. Nothing on your site is changed.
+- Before a restore, **Test First** does the same check. Copies in Cloud Backup have a **Test** button too.
+
+### HTTPS on Unraid
+- Unraid 7's own Tailscale switch now works with Homebase Hub: it gives your site a private `https://` address, which Files, encryption, passkeys and phone notifications need. The steps are on the Install page.
+- **Security:** with that switch, Tailscale's private key could be stored inside the website's folder, where a browser on your network could read it. The Docker image no longer serves hidden folders. If you used the switch before, update the container, then remove the machine in Tailscale's admin page and approve it again, so it gets a new key.
+
+### Smaller and Fixed
+- The download is about 2 MB smaller (19 MB). Background Remover's model takes half the space, with the same result.
+- Home's clock shows `00:23` instead of `0:23` when your browser uses 24-hour time. World Clock too.
 
 ---
 
