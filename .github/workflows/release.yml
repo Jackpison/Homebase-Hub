@@ -58,16 +58,27 @@ jobs:
           python3 scripts/release-notes.py "${GITHUB_REF_NAME}" > /tmp/notes.md
           # A release made on github.com's "Draft a new release" page already exists by now: fill it in instead of failing.
           if gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1; then
-            gh release upload "${GITHUB_REF_NAME}" build/site-update-*.zip build/site-update-*.zip.sha256 --clobber
+            gh release upload "${GITHUB_REF_NAME}" build/site-update-*.zip build/site-update-*.zip.sha256 deploy/docker/compose.yaml deploy/vps/install.sh --clobber
             gh release edit "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --notes-file /tmp/notes.md
           else
-            gh release create "${GITHUB_REF_NAME}" build/site-update-*.zip build/site-update-*.zip.sha256 \
+            gh release create "${GITHUB_REF_NAME}" build/site-update-*.zip build/site-update-*.zip.sha256 deploy/docker/compose.yaml deploy/vps/install.sh \
               --title "${GITHUB_REF_NAME}" --notes-file /tmp/notes.md
           fi
       - name: Publish latest.json and the website
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run pages.yml --ref main
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        continue-on-error: true
+        with: { python-version: '3.12' }
+      - name: Add the PDF guide to the release (last, and a failure here never stops a release)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep -E '^(reportlab|pillow)==' tests/requirements.txt > /tmp/guide.txt && pip install -q -r /tmp/guide.txt
+          python3 scripts/make-guide.py build/Homebase-Hub-Guide.pdf
+          gh release upload "${GITHUB_REF_NAME}" build/Homebase-Hub-Guide.pdf --clobber
 
   docker:
     # After the release: the Docker image (deploy/docker) with exactly the released zip inside, for PCs and servers (amd64)

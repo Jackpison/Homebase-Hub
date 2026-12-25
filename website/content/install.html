@@ -17,8 +17,7 @@
 <h2 id="docker">Docker</h2>
 <p>Each release is also a Docker image, for PCs, servers and Raspberry Pi: <code>ghcr.io/jackpison/homebase-hub</code>. It holds PHP and Apache, so the site's own protection works exactly as on a web host.</p>
 <ol class="num"><li>Download <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/docker/compose.yaml">compose.yaml</a> into an empty folder and run <code>docker compose up -d</code> there.</li>
-<li>Open <code>http://your-server:8080</code> and click the key icon.</li>
-<li>Open the address and choose a password, as in First install.</li></ol>
+<li>Open <code>http://your-server:8080</code> and choose a password, as in First install.</li></ol>
 <p><b>With HTTPS:</b> passkeys, offline reading and installing on a phone need HTTPS. Point your domain at the server, download <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/docker/compose.caddy.yaml">compose.caddy.yaml</a> and the <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/docker/Caddyfile">Caddyfile</a> into one folder, and run <code>HUB_DOMAIN=hub.example.com docker compose -f compose.caddy.yaml up -d</code>. Caddy gets the certificate by itself.</p>
 <p>The first start copies the site into a volume, where your data lives too. Update from Settings, Updates, as on any host: a newer image never replaces a site that is already there. Keep the volume (do not use <code>docker compose down -v</code>), and export a backup now and then.</p>
 <h2 id="vps">On a VPS</h2>
