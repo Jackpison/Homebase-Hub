@@ -79,7 +79,7 @@ function zoneNow(z){
   const d = new Date();
   try {
     const diff = tzOffset(z.tz, d) + d.getTimezoneOffset(), a = Math.abs(diff);
-    return { name:zoneName(z), time:d.toLocaleTimeString([], { timeZone:z.tz, hour:'numeric', minute:'2-digit' }), day:d.toLocaleDateString([], { timeZone:z.tz, weekday:'short' }),
+    return { name:zoneName(z), time:timeOf(d, { timeZone:z.tz }), day:d.toLocaleDateString([], { timeZone:z.tz, weekday:'short' }),
              off: diff === 0 ? 'Same time as you' : `${Math.floor(a / 60)}h${a % 60 ? ' ' + (a % 60) + 'm' : ''} ${diff > 0 ? 'ahead' : 'behind'}` };
   } catch { return { name:zoneName(z), time:'—', day:'', off:'Unknown time zone' }; }
 }

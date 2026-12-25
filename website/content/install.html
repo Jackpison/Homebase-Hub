@@ -18,7 +18,15 @@
 <li>Open <code>http://your-unraid:8080</code> and choose a password.</li></ol>
 <p>The site and your data go to <code>/mnt/user/appdata/homebase-hub</code>: back that folder up.</p>
 <p><b>Without the Apps tab:</b> download <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/unraid/homebase-hub.xml">homebase-hub.xml</a> into <code>/boot/config/plugins/dockerMan/templates-user/</code> (as <code>my-homebase-hub.xml</code>), then on the Docker tab choose <b>Add Container</b> and pick it.</p>
-<p><b>With HTTPS</b>, which Files, encryption and phone notifications need: put a reverse proxy from the Apps tab in front, such as Nginx Proxy Manager or SWAG, and enter its address as <b>Trusted proxy</b> in the container's settings.</p>
+<h3 id="unraid-https">HTTPS on Unraid</h3>
+<p>Files, encryption, passkeys and phone notifications need HTTPS. Unraid 7 can do it with <a href="https://tailscale.com">Tailscale</a>, a private network between your own devices that is free for personal use. No port is opened on your router. Update the container first, so it is 1.89.18 or newer.</p>
+<ol class="num"><li>Make a Tailscale account and install Tailscale on your phone and computer. In its admin page open <b>DNS</b>, turn on <b>MagicDNS</b> and choose <b>Enable HTTPS</b>.</li>
+<li>On Unraid's <b>Docker</b> tab, click the Homebase Hub icon, choose <b>Edit</b> and turn on <b>Use Tailscale</b>.</li>
+<li>Type a <b>Tailscale Hostname</b> such as <code>hub</code>, and set <b>Tailscale Serve</b> to <b>Serve</b>. Not Funnel: that opens the site to the whole internet.</li>
+<li>Turn on <b>Tailscale Show Advanced Settings</b> and check that <b>Tailscale State Directory</b> is <code>/var/www/html/site-data/.tailscale_state</code>. Type it if it is empty.</li>
+<li>Press <b>Apply</b>, open the container's <b>Logs</b>, and follow the link after <b>To authenticate, visit</b>. The site starts once you have approved it.</li>
+<li>Open <code>https://hub.your-tailnet.ts.net</code> (Tailscale's admin page shows the full name).</li></ol>
+<p>Your phone needs Tailscale switched on to open that address. The machine's name is listed in the public record of certificates. Do you already have a reverse proxy, such as Nginx Proxy Manager or SWAG? Use that instead, and enter its address as <b>Trusted proxy</b> in the container's settings.</p>
 </section>
 <section class="way" role="tabpanel" id="docker" aria-labelledby="t-docker">
 <h2>With Docker</h2>

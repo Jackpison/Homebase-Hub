@@ -75,6 +75,9 @@ cfg = {c.get('Target'): c for c in x.findall('Config')}
 check('U1 Unraid: the published image, port 80 inside, the site in a folder of its own, no proxy trusted unless set',
       x.findtext('Repository') == 'ghcr.io/jackpison/homebase-hub:latest' and cfg.get('80') is not None and cfg['80'].get('Type') == 'Port'
       and cfg.get('/var/www/html') is not None and cfg['/var/www/html'].get('Type') == 'Path' and not (cfg.get('HUB_TRUSTED_PROXY').text or '').strip())
+check('U1b Unraid\'s Tailscale switch: its key folder is in site-data (closed), the image serves no hidden folder, and Serve\'s local address is trusted only when Serve is on',
+      x.findtext('TailscaleStateDir') == '/var/www/html/site-data/.tailscale_state' and '<DirectoryMatch "^/var/www/html/(.*/)?\\.' in read('deploy/docker/apache.conf')
+      and 'if [ -n "${TAILSCALE_SERVE_PORT:-}" ]' in read('deploy/docker/entrypoint.sh') and 'site-data/.tailscale_state' in read('website/content/install.html'))
 um, uc = read('deploy/umbrel/umbrel-app.yml'), read('deploy/umbrel/docker-compose.yml')
 check('U2 Umbrel: the app files name this version (release.py raises it), Umbrel\'s login is not added in front, the data is in the app\'s folder',
       ('version: "%s"' % HUB) in um and ('ghcr.io/jackpison/homebase-hub:%s\n' % HUB) in uc and 'PROXY_AUTH_ADD: "false"' in uc

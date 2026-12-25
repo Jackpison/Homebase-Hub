@@ -47,14 +47,13 @@ function bk_home_pad_file(): string { return hub_dir('home') . '/pad.json'; }   
 /** What the Backup panel shows: each part, its size, and the tabs you can pick. */
 function bk_overview(): array {
     $l = bk_links_data(); $i = bk_info_data(); $c = bk_cards_data(); $h = bk_home_data(); $tk = bk_tasks_data();
-    $links = 0; foreach ($l['tabs'] ?? [] as $t) foreach ($t['categories'] ?? [] as $cat) foreach ($cat['links'] ?? [] as $x) if (empty($x['divider'])) $links++;
     return [
         'links' => ['tabs' => array_map(function ($t) { return ['id' => (string)($t['id'] ?? ''), 'name' => (string)($t['title'] ?? ''), 'private' => !empty($t['private']), 'enc' => !empty($t['enc'])]; }, $l['tabs'] ?? []),
-                    'summary' => count($l['tabs'] ?? []) . ' tabs, ' . $links . ' links', 'size' => @filesize(bk_links_file()) ?: 0],
+                    'summary' => bk_sum_links($l), 'size' => @filesize(bk_links_file()) ?: 0],
         'info'  => ['tabs' => array_map(function ($t) { return ['id' => (string)($t['id'] ?? ''), 'name' => (string)($t['name'] ?? ''), 'private' => !empty($t['private']), 'enc' => !empty($t['enc'])]; }, $i['tabs'] ?? []),
-                    'summary' => count($i['tabs'] ?? []) . ' tabs', 'size' => @filesize(hub_jpath(bk_info_file())) ?: 0],
-        'cards' => ['summary' => is_string($c['enc'] ?? null) ? 'locked with your passphrase (the server can not count them)' : count($c['cards'] ?? []) . ' cards, ' . count($c['people'] ?? []) . ' holders', 'size' => @filesize(hub_jpath(bk_cards_file())) ?: 0],
-        'tasks' => ['summary' => count($tk['tasks'] ?? []) . ' tasks', 'size' => @filesize(hub_jpath(bk_tasks_file())) ?: 0],
+                    'summary' => bk_sum_info($i), 'size' => @filesize(hub_jpath(bk_info_file())) ?: 0],
+        'cards' => ['summary' => bk_sum_cards($c), 'size' => @filesize(hub_jpath(bk_cards_file())) ?: 0],
+        'tasks' => ['summary' => bk_sum_tasks($tk), 'size' => @filesize(hub_jpath(bk_tasks_file())) ?: 0],
         'home'  => ['summary' => $h ? 'widgets, Scratch Pad, settings, background sources' : 'not set up yet', 'size' => @filesize(hub_jpath(bk_home_file())) ?: 0],
         'settings' => ['summary' => 'site name, logo, look and colors, navigation, pages, Tools branding'],
         'telegram' => (function () { require_once __DIR__ . '/notify.php'; $n = nt_load();
@@ -65,6 +64,18 @@ function bk_overview(): array {
             return ['summary' => $n . ' saved ' . ($n === 1 ? 'preset' : 'presets'), 'size' => @filesize(hub_jpath(pr_file())) ?: 0]; })(),
     ];
 }
+
+/* What a part holds, in a few words: the same words for the site itself (the overview) and for a backup file (Test a Backup). */
+function bk_n(int $n, string $one, string $many = ''): string { return $n . ' ' . ($n === 1 ? $one : ($many ?: $one . 's')); }
+function bk_sum_links(array $l): string {
+    $n = 0; foreach ((array)($l['tabs'] ?? []) as $t) foreach ((array)($t['categories'] ?? []) as $cat) foreach ((array)($cat['links'] ?? []) as $x) if (empty($x['divider'])) $n++;
+    return bk_n(count((array)($l['tabs'] ?? [])), 'tab') . ', ' . bk_n($n, 'link');
+}
+function bk_sum_info(array $i): string { return bk_n(count((array)($i['tabs'] ?? [])), 'tab'); }
+function bk_sum_cards(array $c): string {
+    return is_string($c['enc'] ?? null) ? 'locked with your passphrase (the server can not count them)' : bk_n(count((array)($c['cards'] ?? [])), 'card') . ', ' . bk_n(count((array)($c['people'] ?? [])), 'holder');
+}
+function bk_sum_tasks(array $t): string { return bk_n(count((array)($t['tasks'] ?? [])), 'task'); }
 
 /* ---------- export ---------- */
 
@@ -159,8 +170,8 @@ function bk_files_export(): array {
     }
     return ['items' => array_values(array_filter($d['items'], fn($i) => empty($i['up']))), 'shares' => (object)$d['shares'], 'settings' => $d['settings'], 'kid' => (string)(sv_get()['kid'] ?? ''), 'blobs' => (object)$blobs];
 }
-/** Puts Files back from a backup: the whole of Files is replaced. Every item, share and piece is checked first. */
-function bk_files_import(array $f): void {
+/** The Files part of a backup, checked piece by piece: [items, pieces]. Throws when something is damaged or missing. */
+function bk_files_check(array $f): array {
     require_once HUB_WEB . '/files/lib.php';
     $items = []; foreach ((array)($f['items'] ?? []) as $i) { $c = fl_item_clean($i); if ($c && empty($c['up'])) $items[$c['id']] = $c; }
     $pieces = [];
@@ -175,6 +186,11 @@ function bk_files_import(array $f): void {
         $sum = 0; for ($n = 0; $n < $i['c']; $n++) { if (!isset($pieces[$i['id'] . '_' . $n])) throw new Exception('A file in this backup is missing a piece, so Files was not restored.'); $sum += strlen($pieces[$i['id'] . '_' . $n]); }
         if ($sum !== $i['z']) throw new Exception('A file in this backup does not match its size, so Files was not restored.');
     }
+    return [$items, $pieces];
+}
+/** Puts Files back from a backup: the whole of Files is replaced. Every item, share and piece is checked first. */
+function bk_files_import(array $f): void {
+    [$items, $pieces] = bk_files_check($f);
     $shares = []; foreach ((array)($f['shares'] ?? []) as $tok => $s) if (fl_token_ok($tok) && is_array($s) && isset($items[$s['id'] ?? '']) && fl_enc_ok($s['sm'] ?? null, 1200)) $shares[$tok] = ['id' => $s['id'], 'exp' => max(0, (int)($s['exp'] ?? 0)), 'at' => max(0, (int)($s['at'] ?? 0)), 'sm' => $s['sm']];
     $r = fl_modify(function (array &$d) use ($items, $shares, $pieces, $f) {
         fl_purge($d, array_keys($d['items']));
@@ -190,20 +206,76 @@ function bk_files_import(array $f): void {
  * a site with a different key refuses, so nothing is restored that could never be opened.
  */
 function bk_sitevault_for(array $parts, array $pick): void {
+    $why = bk_sitevault_problem($parts, $pick);
+    if ($why !== '') throw new Exception($why . ' Nothing was restored.');
+    if (sv_get() === null && bk_locked_kids($parts, $pick) && sv_swap($parts['sitevault'], '') !== '') throw new Exception('Could not save the key from the backup. Nothing was restored.');
+}
+/** The ids of the keys the locked parts of a backup were locked with. */
+function bk_locked_kids(array $parts, array $pick): array {
     $kids = [];
     if (!empty($pick['cards']) && is_array($parts['cards'] ?? null) && is_string($parts['cards']['enc'] ?? null)) $kids[] = (string)($parts['cards']['kid'] ?? '');
     if (!empty($pick['tools']) && is_array($parts['tools'] ?? null) && !empty($parts['tools']['locked'])) $kids[] = (string)($parts['tools']['kid'] ?? '');
     if (!empty($pick['files']) && is_array($parts['files'] ?? null) && !empty($parts['files']['items'])) $kids[] = (string)($parts['files']['kid'] ?? '');
-    if (!$kids) return;
-    $cur = sv_get(); $fv = $parts['sitevault'] ?? null;
-    if ($cur === null) {
-        if (!is_array($fv) || !hub_norm_vault($fv)) throw new Exception('This file holds locked data, but not the key that opens it. Nothing was restored.');
-        if (sv_swap($fv, '') !== '') throw new Exception('Could not save the key from the backup. Nothing was restored.');
-        return;
-    }
-    foreach ($kids as $kid) if ($kid !== '' && ($cur['kid'] ?? '') !== '' && $kid !== $cur['kid'])
-        throw new Exception('This file was locked with another key than this site uses, so it would never open. Restore it into a new site, or use Start Over first. Nothing was restored.');
+    return $kids;
 }
+/** Why the locked parts of a backup could not be opened on this site; '' when they can, or when nothing in it is locked. */
+function bk_sitevault_problem(array $parts, array $pick): string {
+    $kids = bk_locked_kids($parts, $pick); if (!$kids) return '';
+    $cur = sv_get(); $fv = $parts['sitevault'] ?? null;
+    if ($cur === null) return is_array($fv) && hub_norm_vault($fv) ? '' : 'This file holds locked data, but not the key that opens it.';
+    foreach ($kids as $kid) if ($kid !== '' && ($cur['kid'] ?? '') !== '' && $kid !== $cur['kid'])
+        return 'This file was locked with another key than this site uses, so it would never open. Restore it into a new site, or use Start Over first.';
+    return '';
+}
+
+/**
+ * Test a Backup (1.89.18): opens every part the way a restore would and says what is in it. It changes nothing.
+ * Returns a list of ['part' => id, 'ok' => bool, 'text' => what is in it, or what is wrong].
+ */
+function bk_test(array $parts): array {
+    $out = []; $bad = 'This part is damaged and could not be restored.';
+    $add = function (string $p, bool $ok, string $text) use (&$out): void { $out[] = ['part' => $p, 'ok' => $ok, 'text' => $text]; };
+    $enc = fn(array $tabs): int => count(array_filter($tabs, fn($t) => is_array($t) && is_string($t['enc'] ?? null)));
+    $tabs = function (string $p, $list, $vault, string $sum) use ($add, $enc, $bad): void {   // Links and Info: tabs, some of them encrypted
+        if (!is_array($list) || array_filter($list, fn($t) => !is_array($t))) { $add($p, false, $bad); return; }
+        if (count($list) > 20) { $add($p, false, 'It has ' . count($list) . ' tabs; the most is 20.'); return; }
+        $n = $enc($list);
+        if ($n && !hub_norm_vault($vault)) { $add($p, false, $sum . '. ' . bk_n($n, 'encrypted tab') . ', but not the key that opens ' . ($n === 1 ? 'it' : 'them') . '.'); return; }
+        $add($p, true, $sum . ($n ? ', ' . $n . ' encrypted' : ''));
+    };
+    foreach (array_merge(BK_PARTS, BK_OPTIONAL) as $p) {
+        if (!array_key_exists($p, $parts)) continue;
+        $d = $parts[$p];
+        if (!is_array($d)) { $add($p, false, $bad); continue; }
+        $locked = bk_sitevault_problem($parts, [$p => true]);
+        if ($locked !== '') { $add($p, false, $locked); continue; }
+        if ($p === 'links') { $l = $d['data'] ?? null; $tabs($p, $l['tabs'] ?? null, $l['settings']['vault'] ?? null, is_array($l) ? bk_sum_links($l) : ''); }
+        elseif ($p === 'info') $tabs($p, $d['tabs'] ?? null, $d['page']['vault'] ?? null, bk_sum_info($d));
+        elseif ($p === 'cards') $add($p, $ok = is_string($d['enc'] ?? null) ? bk_cards_enc_ok($d['enc']) : is_array($d['cards'] ?? null), $ok ? (isset($d['enc']) ? 'Locked with your passphrase, so they are not counted' : bk_sum_cards($d)) : $bad);
+        elseif ($p === 'tasks') {
+            if (!is_array($d['tasks'] ?? null)) { $add($p, false, $bad); continue; }
+            require_once HUB_WEB . '/tasks/lib.php';
+            $kept = count(tasks_clean(['tasks' => $d['tasks'], 'log' => $d['log'] ?? null, 'settings' => $d['settings'] ?? []])['tasks']); $lost = count($d['tasks']) - $kept;
+            $add($p, $lost === 0, $lost ? bk_n($lost, 'task') . ' of ' . count($d['tasks']) . ' could not be read.' : bk_sum_tasks($d));
+        }
+        elseif ($p === 'home') $add($p, is_array($d['site'] ?? null), is_array($d['site'] ?? null) ? 'Widgets, background' . (trim((string)($d['pad'] ?? '')) !== '' ? ', Scratch Pad' : '') : $bad);
+        elseif ($p === 'settings') $add($p, isset($d['siteName']), isset($d['siteName']) ? 'Site name, look and colors, navigation' . (!empty($d['logoData']) ? ', logo' : '') : $bad);
+        elseif ($p === 'telegram') $add($p, true, !empty($d['tokenLeftOut']) ? 'Your choices. The bot token is left out of a file that is not locked, so you would connect the bot again' : 'Your choices' . (!empty($d['token']) ? ' and the bot token' : ''));
+        elseif ($p === 'tools') {
+            require_once __DIR__ . '/presets.php'; $ok = is_array($d['kinds'] ?? null);
+            $add($p, $ok, $ok ? bk_n(array_sum(array_map('count', pr_clean($d)['kinds'])), 'saved preset') : $bad);
+        }
+        elseif ($p === 'files') {
+            if (!is_array($d['items'] ?? null)) { $add($p, false, $bad); continue; }
+            try { $n = count(array_filter(bk_files_check($d)[0], fn($i) => $i['t'] === 'f')); $add($p, true, bk_n($n, 'file') . ', every piece is there'); }
+            catch (Exception $e) { $add($p, false, $e->getMessage()); }
+        }
+    }
+    return $out;
+}
+
+/** Locked Cards: the right shape and not too long. */
+function bk_cards_enc_ok(string $e): bool { return strlen($e) <= 1600000 && preg_match('~^enc1:[A-Za-z0-9+/=]{20,}$~', $e) === 1; }
 
 function bk_import(array $parts, array $pick, string $mode = 'replace'): array {
     bk_sitevault_for($parts, $pick);
@@ -269,7 +341,7 @@ function bk_import(array $parts, array $pick, string $mode = 'replace'): array {
     }
     if (!empty($pick['cards']) && is_array($parts['cards'] ?? null) && is_string($parts['cards']['enc'] ?? null)) {   // locked Cards (1.61.0): kept as they are; bk_sitevault_for already matched the key
         $c = $parts['cards'];
-        if (strlen($c['enc']) > 1600000 || !preg_match('~^enc1:[A-Za-z0-9+/=]{20,}$~', $c['enc'])) throw new Exception('The Cards part of this file is damaged.');
+        if (!bk_cards_enc_ok($c['enc'])) throw new Exception('The Cards part of this file is damaged.');
         $keep = ['enc' => $c['enc'], 'kid' => is_string($c['kid'] ?? null) && preg_match('/^[a-f0-9]{16}$/', $c['kid']) ? $c['kid'] : '', 'title' => mb_substr(is_string($c['title'] ?? null) ? $c['title'] : '', 0, 60), 'saved' => time()];
         if (is_file(hub_jpath(bk_cards_file()))) @copy(hub_jpath(bk_cards_file()), hub_dir('cards') . '/cards.before-restore.php');
         if (!hub_jput(bk_cards_file(), json_encode($keep, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE))) throw new Exception('Could not save Cards.');

@@ -203,6 +203,22 @@ try:
     mounted = inside(cid, 'sh', '-c', 'test -f /var/www/html/index.php && echo yes').strip() if cid else ''
     check('D16 the CasaOS file is a valid compose file, and it starts the site', cfg.returncode == 0 and up.returncode == 0 and ok and mounted == 'yes', (cfg.stderr[-300:], up.stderr[-300:], mounted))
     subprocess.run(dcc + ['down'], capture_output=True, env=dict(os.environ, AppID='homebase-hub'))
+    # Unraid's Tailscale switch: its script makes a state folder (a private key) before the first start, and Serve reaches the site from localhost
+    st = tempfile.mkdtemp(prefix='hub-unraid-'); binds.append(st)
+    for d in ('.tailscale_state', 'site-data/.tailscale_state'):
+        os.makedirs(os.path.join(st, d)); open(os.path.join(st, d, 'tailscaled.state'), 'w').write('KEY')
+    Bt = start('hubts', 8405, st, env=('TAILSCALE_SERVE_PORT=80',))
+    def code(p):
+        try: return urllib.request.urlopen(Bt + p, timeout=5).status
+        except urllib.error.HTTPError as e: return e.code
+    got = [code('/' + d + '/tailscaled.state') for d in ('.tailscale_state', 'site-data/.tailscale_state')]
+    own = inside('hubts', 'stat', '-c', '%U %a', '/var/www/html/.tailscale_state', '/var/www/html/site-data/.tailscale_state').split()
+    check('D22 a Tailscale state folder does not stop the first start, is never served and belongs to root only', code('/web/hub/core/api.php?action=state') == 200 and got == [403, 403] and own == ['root', '700'] * 2, (got, own))
+    inside('hubts', 'sh', '-c', "echo '<?php require __DIR__ . \"/web/hub/core/lib/boot.php\"; echo hub_https() ? \"yes\" : \"no\";' > /var/www/html/probe.php")
+    ask = lambda h: inside('hubts', 'php', '-r', 'echo file_get_contents("http://%s/probe.php", false, stream_context_create(["http" => ["header" => "X-Forwarded-Proto: https"]]));' % h).strip()
+    out = urllib.request.urlopen(urllib.request.Request(Bt + '/probe.php', headers={'X-Forwarded-Proto': 'https'}), timeout=5).read().decode()
+    got = (ask('127.0.0.1'), ask('[::1]'), out)
+    check('D23 with Serve on, HTTPS that Tailscale brings from inside the container counts; the same header from outside does not', got[0] == 'yes' and got[1] in ('yes', '') and got[2] == 'no', got)   # '' where Docker has no IPv6
 finally:
     for n in names: subprocess.run(['docker', 'rm', '-f', n], capture_output=True) if n != '__compose__' else None
     for i in imgs: subprocess.run(['docker', 'rmi', '-f', i], capture_output=True)
