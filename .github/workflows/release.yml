@@ -56,12 +56,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/release-notes.py "${GITHUB_REF_NAME}" > /tmp/notes.md
+          # file#name: the name after # is only what the release page shows. The files keep their own names: every site looks for
+          # site-update-X.Y.Z.zip and its .sha256 when it updates, and Docker looks for compose.yaml.
+          V=${GITHUB_REF_NAME#v}
+          FILES=(
+            "build/site-update-$V.zip#Homebase-Hub-$V (web hosting, zip)"
+            "build/site-update-$V.zip.sha256#Homebase-Hub-$V (zip checksum)"
+            "deploy/docker/compose.yaml#Homebase-Hub (Docker, compose.yaml)"
+            "deploy/vps/install.sh#Homebase-Hub (Ubuntu or Debian, install.sh)"
+          )
           # A release made on github.com's "Draft a new release" page already exists by now: fill it in instead of failing.
           if gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1; then
-            gh release upload "${GITHUB_REF_NAME}" build/site-update-*.zip build/site-update-*.zip.sha256 deploy/docker/compose.yaml deploy/vps/install.sh --clobber
+            gh release upload "${GITHUB_REF_NAME}" "${FILES[@]}" --clobber
             gh release edit "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --notes-file /tmp/notes.md
           else
-            gh release create "${GITHUB_REF_NAME}" build/site-update-*.zip build/site-update-*.zip.sha256 deploy/docker/compose.yaml deploy/vps/install.sh \
+            gh release create "${GITHUB_REF_NAME}" "${FILES[@]}" \
               --title "${GITHUB_REF_NAME}" --notes-file /tmp/notes.md
           fi
       - name: Publish latest.json and the website
@@ -78,7 +87,7 @@ jobs:
         run: |
           grep -E '^(reportlab|pillow)==' tests/requirements.txt > /tmp/guide.txt && pip install -q -r /tmp/guide.txt
           python3 scripts/make-guide.py build/Homebase-Hub-Guide.pdf
-          gh release upload "${GITHUB_REF_NAME}" build/Homebase-Hub-Guide.pdf --clobber
+          gh release upload "${GITHUB_REF_NAME}" "build/Homebase-Hub-Guide.pdf#Homebase-Hub-Guide (PDF)" --clobber
 
   docker:
     # After the release: the Docker image (deploy/docker) with exactly the released zip inside, for PCs and servers (amd64)

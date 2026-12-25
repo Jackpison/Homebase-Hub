@@ -7,7 +7,7 @@ FILES = '''---
 ### Downloads
 
 - **Already running Homebase Hub:** no download needed. Open *Settings > Updates* in your site.
-- **Web hosting (cPanel and others):** `site-update-X.Y.Z.zip`, upload it to your domain's folder, extract it there and open your domain.
+- **Web hosting (cPanel and others):** *Homebase-Hub-X.Y.Z (web hosting, zip)*, which downloads as `site-update-X.Y.Z.zip`. Upload it to your domain's folder, extract it there and open your domain.
 - **Docker, on a server or Raspberry Pi:** `compose.yaml`, put it in an empty folder, run `docker compose up -d` there and open `http://your-server:8080`. Already running it? `docker compose pull && docker compose up -d`.
 - **Windows or Mac:** the same `compose.yaml` with Docker Desktop, then open `http://localhost:8080`.
 - **A fresh server with Ubuntu 24.04+ or Debian 13+:** `install.sh`, read it, then run `sudo bash install.sh hub.example.com` with your domain, or `sudo bash install.sh --lan` on a home network.

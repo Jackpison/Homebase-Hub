@@ -100,8 +100,8 @@ check('W23 the release gives the zip a signed build note (attestation), in a ste
       and 'id-token: write' in rel and 'attestations: write' in rel and 'attestations' not in other)
 notes = read('scripts', 'release-notes.py')
 extra = rel.split('Add the PDF guide to the release', 1)[-1].split('\n  docker:', 1)[0]
-check('W29 a release carries compose.yaml and install.sh next to the zip, then the PDF guide in a step that cannot stop it, and the notes say which file is for whom',
-      rel.count('deploy/docker/compose.yaml deploy/vps/install.sh') == 2 and 'continue-on-error: true' in extra and 'Homebase-Hub-Guide.pdf --clobber' in extra
+check('W29 a release carries compose.yaml and install.sh next to the zip, then the PDF guide in a step that cannot stop it, the notes say which file is for whom, and the list shows a name while each file keeps its own (sites look for site-update-X.Y.Z.zip)',
+      rel.count('"${FILES[@]}"') == 2 and all('"%s#Homebase-Hub' % f in rel for f in ('build/site-update-$V.zip', 'build/site-update-$V.zip.sha256', 'deploy/docker/compose.yaml', 'deploy/vps/install.sh')) and 'continue-on-error: true' in extra and 'Homebase-Hub-Guide.pdf#Homebase-Hub-Guide (PDF)" --clobber' in extra
       and all('`%s`' % f in notes for f in ('site-update-X.Y.Z.zip', 'compose.yaml', 'install.sh', 'Homebase-Hub-Guide.pdf', 'site-update-X.Y.Z.zip.sha256')))
 check('W28 the PDF guides are made with the package versions the tests use', "grep -E '^(reportlab|pillow)==' tests/requirements.txt" in pages and len(re.findall(r'^(?:reportlab|pillow)==\d', read('tests', 'requirements.txt'), re.M)) == 2)
 
