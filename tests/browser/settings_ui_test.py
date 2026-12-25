@@ -103,8 +103,8 @@ try:
         c = pg.evaluate("(() => { const e = document.getElementById('tonlyme'); return [e.className, e.textContent, !!e.closest('#tdlg.ix-pset')]; })()")
         # (1.86.5) Cards Settings is drawn from one shared description: the page holds an empty dialog, the shared builder fills it
         src = pg.evaluate("fetch(location.pathname).then(r => r.text()).then(t => /<dialog id=\"tdlg\"[^>]*><\\/dialog>/.test(t))")
-        cw = pg.evaluate("[[...document.querySelectorAll('#tdlg h2,#tdlg h3')].map(h => h.textContent), document.querySelectorAll('#tdlg .ix-grp').length, ['ttl','sTour','tonlyme','tcols','tsizes','teditbar','tcancel','tsave'].every(i => document.getElementById(i) && document.getElementById(i).closest('#tdlg')), document.querySelectorAll('#tdlg .ix-rt').length, document.querySelector('label[for=ttl]') !== null]")
-        check('U17c (1.86.5) Cards Settings comes from the shared builder: empty in the page, then General, Privacy and Look, every field in place', src and cw[0][1:] == ['General', 'Privacy', 'Look'] and cw[1] == 3 and cw[2] and cw[3] == 6 and cw[4], (src, cw))
+        cw = pg.evaluate("[[...document.querySelectorAll('#tdlg h2,#tdlg h3')].map(h => h.textContent), document.querySelectorAll('#tdlg .ix-grp').length, ['ttl','tcur','sTour','tonlyme','tcols','tsizes','teditbar','tcancel','tsave'].every(i => document.getElementById(i) && document.getElementById(i).closest('#tdlg')), document.querySelectorAll('#tdlg .ix-rt').length, document.querySelector('label[for=ttl]') !== null]")
+        check('U17c (1.86.5) Cards Settings comes from the shared builder: empty in the page, then General, Privacy and Look, every field in place', src and cw[0][1:] == ['General', 'Privacy', 'Look'] and cw[1] == 3 and cw[2] and cw[3] == 7 and cw[4], (src, cw))
         pg.fill('#ttl', 'My Cards Spec'); pg.click('#tsave')
         until(lambda: not pg.evaluate("document.getElementById('tdlg').open"), 5000)
         wait_js(pg, "document.getElementById('sync').textContent.indexOf('Saved to your server') === 0", 8000)

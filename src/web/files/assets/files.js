@@ -422,6 +422,7 @@ function drawList() {
       : tab === "starred" ? [h("b", { text: "Nothing starred yet" }), "Pick a file and press Star to keep it here."]
       : tab === "shared" ? [h("b", { text: "No share links yet" }), "Pick a file and press Share to make a link."]
       : tab === "recent" ? [h("b", { text: "No files yet" }), "Your newest files show up here."]
+      : !window.isSecureContext ? [h("b", { text: "Files needs an https address" }), "Your browser locks every file before it is sent, and browsers only do that over https. The other pages work without it."]   // (1.89.16) said before someone picks a file
       : [h("b", { text: cwd ? "This folder is empty" : "No files yet" }), h("span", { class: "zsub" }, "Drag files here, or use the buttons below.", h("br"), "Everything is locked in your browser before it is sent."), h("div", { class: "zbtns" }, h("button", { type: "button", class: "btn pri", text: cwd ? "Upload Files" : "Upload Your First File", onclick: () => $("pick").click() }), h("button", { type: "button", class: "btn", text: "New Folder", onclick: () => mkdir() }))]).filter(Boolean));
   }
   bulk(); usage(); details();

@@ -9,9 +9,9 @@
 <link id="fav" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='2'/%3E%3Cpath d='M2 10h20'/%3E%3C/svg%3E">
 <link id="touch" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='2'/%3E%3Cpath d='M2 10h20'/%3E%3C/svg%3E">
 <title>Cards</title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.89.15">
-<script src="../hub/core/assets/shell.js?v=1.89.15" data-app="cards"></script>
-<link rel="stylesheet" href="assets/cards.css?v=1.89.15">
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.89.16">
+<script src="../hub/core/assets/shell.js?v=1.89.16" data-app="cards"></script>
+<link rel="stylesheet" href="assets/cards.css?v=1.89.16">
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
 <link rel="manifest" href="../hub/core/api.php?action=manifest">
 <meta name="theme-color" content="#1a1a1a">
@@ -86,16 +86,17 @@
 <dialog id="dlg" class="ix-sdlg">
   <form method="dialog" id="form">
     <h2 id="dt">Edit Card</h2>
+    <p class="hint">A list of the cards you have. Never save a card number, CVV or PIN here.</p>
     <div class="f">
       <label>Bank<input id="bank" required></label>
       <label>Card Name<input id="name" required></label>
       <label>Network<input id="network" list="nets"></label>
       <label>Variant<input id="variant" placeholder="e.g. Signature"></label>
-      <label>Limit (₹)<input id="limit" inputmode="numeric"></label>
+      <label><span>Limit (<span class="cur">₹</span>)</span><input id="limit" inputmode="numeric"></label>
       <label>Holder<select id="owner"></select></label>
       <label>Type<select id="kind"><option>Credit</option><option>Debit</option></select></label>
       <label>Base<select id="type"><option>LTF</option><option>FD</option><option>Paid</option><option>NA</option></select></label>
-      <label>Annual Charges (₹, 0 = Free)<input id="fee" inputmode="numeric"></label>
+      <label><span>Annual Charges (<span class="cur">₹</span>, 0 = Free)</span><input id="fee" inputmode="numeric"></label>
       <label>Expiry (MM/YYYY)<input id="expiry" inputmode="numeric" maxlength="7" placeholder="03/2033"></label>
       <label class="w">Card link (optional, leave blank for the default)<input id="url" inputmode="url" placeholder="https://…"></label>
       <button type="button" class="btn" id="attach">Attach a File From Files</button>
@@ -144,6 +145,6 @@
   </form>
 </dialog>
 
-<script src="assets/cards.js?v=1.89.15"></script>
+<script src="assets/cards.js?v=1.89.16"></script>
 </body>
 </html>

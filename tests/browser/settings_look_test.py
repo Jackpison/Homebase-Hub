@@ -154,11 +154,11 @@ try:
         for f in ('0', '2', '4'):
             pg.evaluate("document.documentElement.setAttribute('data-ix-foc', '%s')" % f); pg.click('dialog[open] #ttl')
             one[f] = pg.evaluate("(() => { const a = getComputedStyle(document.activeElement); return [a.outlineStyle, a.outlineOffset, a.boxShadow]; })()")
-        pg.keyboard.press('Tab')
+        pg.keyboard.press('Tab'); pg.keyboard.press('Tab')   # past the Currency list, to Take the Tour
         gap = pg.evaluate("(() => { const a = getComputedStyle(document.activeElement), t = document.createElement('i'); t.style.color = 'var(--ix-accent)'; document.body.append(t); const c = getComputedStyle(t).color; t.remove(); return [document.activeElement.tagName, a.boxShadow.includes(c)]; })()")
         pg.keyboard.press('Escape')
         check('L14e a text box has one Focus Ring line on its edge with Classic, Bold and Double; Double on a button is one band in the accent colour, with no dark gap',
-              all(v == ['solid', '-1px', 'none'] for v in one.values()) and gap[1] is True, (one, gap))
+              all(v == ['solid', '-1px', 'none'] for v in one.values()) and gap == ['BUTTON', True], (one, gap))
         pg.goto(s.base + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('#ix-sf')", 20000)
         check('L15 a tab that saves at once (Security) has no Save bar', until(lambda: pg.evaluate("document.getElementById('ix-sf').hidden"), 4000))
         # (1.86.0, 1.86.1) Security in three parts, no tabs: each part one box of rows, its status a pill at the end of its heading

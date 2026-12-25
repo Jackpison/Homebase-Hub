@@ -361,8 +361,8 @@ with page_site(__doc__, 8195) as k:
     cp.click('#ix-ebar [data-tip="Holders"]'); until(lambda: cp.evaluate("document.getElementById('hdlg').open"), 5000); cp.focus('#hlist input')
     ring = cp.evaluate("(() => { const s = getComputedStyle(document.querySelector('#hlist input')); return [s.outlineStyle, s.borderColor, parseFloat(s.outlineOffset) || 0] })()"); cp.click('#hcancel')
     cctx.close()
-    check('P61 Cards Settings looks like Links and Info: General (Page Title), Privacy (Hide From Visitors, Always On since 1.84.14), then Look with Column Order, Text Sizes and Edit Bar (buttons)',
-          cs == [['General', 'Privacy', 'Look'], [['Page Title', 'INPUT'], ['Cards Tour', 'BUTTON'], ['Hide From Visitors', 'SPAN'], ['Column Order', 'BUTTON'], ['Text Sizes', 'BUTTON'], ['Edit Bar', 'DIV']]], cs)
+    check('P61 Cards Settings looks like Links and Info: General (Page Title, Currency), Privacy (Hide From Visitors, Always On since 1.84.14), then Look with Column Order, Text Sizes and Edit Bar (buttons)',
+          cs == [['General', 'Privacy', 'Look'], [['Page Title', 'INPUT'], ['Currency', 'SELECT'], ['Cards Tour', 'BUTTON'], ['Hide From Visitors', 'SPAN'], ['Column Order', 'BUTTON'], ['Text Sizes', 'BUTTON'], ['Edit Bar', 'DIV']]], cs)
     check('P62 Cards: Banks has its own icon (not Add Card\'s) and one window like Holders: every bank with its cards, a rename moves the cards, a link is kept, a wrong link is refused, Cancel changes nothing; a holder\'s name box gets one line on its own edge, never a ring cut off by the list',
           idict.get('Banks') and idict.get('Banks') != idict.get('Add Card') and brows and all(x[1].endswith('card') or x[1].endswith('cards') for x in brows) and kept
           and badlink[0] and 'https://' in badlink[1] and 'Lakeside Bank' in renamed and old not in renamed and link and (ring[0] == 'none' or ring[2] <= 0) and not cerr, (icons, brows, kept, badlink, link, ring, cerr))

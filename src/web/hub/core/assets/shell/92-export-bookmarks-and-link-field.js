@@ -74,10 +74,16 @@
   function legacyCopy(text) {
     var a = document.createElement('textarea'), ok = false, was = document.activeElement;
     a.value = text; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0';
-    document.body.appendChild(a); a.select(); try { a.setSelectionRange(0, text.length); } catch (e) {}
+    ([].slice.call(document.querySelectorAll('dialog[open]')).pop() || document.body).appendChild(a); a.select();   // (1.89.16) inside an open window: the page behind it takes no focus try { a.setSelectionRange(0, text.length); } catch (e) {}
     try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     a.remove(); if (was && was.focus) try { was.focus({ preventScroll: true }); } catch (e) {}
     return ok;
+  }
+  /* (1.89.16) the one way to copy text, for every page and Tools (HUB.copy): the answer is true when it worked. At a plain http address the
+     browser has no clipboard for a page, and the older command does it. */
+  function copyText(text) {
+    var old = function () { return legacyCopy(text); };
+    try { return (navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { return true; }, old); } catch (x) { return Promise.resolve(old()); }
   }
   document.addEventListener('input', function (e) { var t = e.target; if (t && t.tagName === 'INPUT' && ufOf(t)) ufSplit(t); });
   document.addEventListener('click', function (e) {
@@ -88,13 +94,11 @@
     if (b.classList.contains('ix-uf-open')) { var u = linkValue(inp); if (/^https?:\/\//i.test(u)) window.open(u, '_blank', 'noopener'); else toast('Type the address first.'); return; }
     var text = b.hasAttribute('data-copy') ? b.getAttribute('data-copy') : linkValue(inp);
     if (!text) return;
-    // (1.72.0) where the browser has no clipboard here (a page opened over plain http), the older copy command usually still works;
-    // only when that fails too is the text selected, with a note that fits the device
-    var fail = function () {
-      if (legacyCopy(text)) { ufCopied(b, true); return; }
+    // only when copying fails is the text selected, with a note that fits the device
+    copyText(text).then(function (ok) {
+      if (ok) { ufCopied(b, true); return; }
       if (inp) { inp.focus(); inp.select(); }
       toast(matchMedia('(pointer: coarse)').matches ? 'Selected: tap and hold, then Copy.' : 'Selected: press Ctrl+C (Cmd+C on a Mac) to copy.');
-    };
-    try { (navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { ufCopied(b, true); }, fail); } catch (x) { fail(); }
+    });
   });
 

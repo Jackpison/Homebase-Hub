@@ -18,16 +18,16 @@ import run_parallel   # noqa: E402
 # Each group is one job in CI, and the jobs run side by side: keep them about equally long, and under 3 minutes of tests.
 # A push runs PUSH; Monday and a run started by hand run every group.
 GROUPS = {
-    'pages': ['pages', 'nav', 'import', 'app', 'search', 'inert', 'settings'],
+    'pages': ['pages', 'nav', 'import', 'app', 'search', 'inert', 'settings', 'plain_http'],
     'home': ['home', 'a11y', 'settings_ui'],
-    'settings': ['settings_look', 'polish', 'windows', 'updates', 'tasks_more', 'tabs_kit'],
+    'settings': ['settings_look', 'polish', 'windows', 'updates', 'tasks_more', 'tabs_kit', 'cards_money'],
     'files': ['files', 'lock', 'tabs_lock', 'encrypt', 'passkey', 'share', 'push', 'offline', 'speed'],
     'tools': ['tools', 'website', 'importer', 'demo'],
     'designs': ['designs'],
 }
 PUSH = ['pages', 'home']
 ALONE = {'speed', 'designs'}   # after the others, with the machine to itself: speed measures time, the designs are drawn by software
-CHROMIUM = {'app', 'settings', 'inert', 'passkey', 'share', 'push', 'offline', 'speed', 'designs'}   # these need something only Chromium offers to a test
+CHROMIUM = {'app', 'plain_http', 'settings', 'inert', 'passkey', 'share', 'push', 'offline', 'speed', 'designs'}   # these need something only Chromium offers to a test
 
 
 def command(name, zip_path, browser, extra=()):

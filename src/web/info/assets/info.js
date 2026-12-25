@@ -707,13 +707,7 @@ function loadTheirs(b){
 }
 
 /* copy: copies the box text without formatting marks (code stays exactly as typed) */
-async function copyText(t){
-  try{await navigator.clipboard.writeText(t);return true}
-  catch(e){ // older browsers, or pages not served over https
-    const x=document.createElement("textarea");x.value=t;x.setAttribute("readonly","");x.style.cssText="position:fixed;opacity:0;top:0";
-    document.body.appendChild(x);x.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}x.remove();return ok;
-  }
-}
+const copyText=t=>HUB.copy(t);
 async function copyBox(b,btn){
   const t=plain(b.notes);
   const tell=m=>{if(window.HUB&&HUB.toast)HUB.toast(m,true)};

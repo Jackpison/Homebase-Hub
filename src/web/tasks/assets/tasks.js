@@ -149,7 +149,7 @@ function whenText(st,date,t){
 function catColor(c){let h=0;for(const ch of String(c).toLowerCase())h=(h*31+ch.codePointAt(0))>>>0;return"var(--c"+(h%8)+")"}
 
 /* ---------- money: every task can have its own currency ---------- */
-const CURS=[["INR","Indian Rupee (₹)"],["USD","US Dollar ($)"],["EUR","Euro (€)"],["GBP","British Pound (£)"],["AED","UAE Dirham"],["SGD","Singapore Dollar"],["AUD","Australian Dollar"],["CAD","Canadian Dollar"],["JPY","Japanese Yen (¥)"],["CHF","Swiss Franc"],["CNY","Chinese Yuan"],["THB","Thai Baht"],["MYR","Malaysian Ringgit"],["SAR","Saudi Riyal"],["NZD","New Zealand Dollar"]];
+const CURS=HUB.currencies();   // the shell's list, the same as in Cards
 const curOf=t=>t.cur||SET.currency||"";
 const NF={};
 function money(v,cur){
@@ -1359,7 +1359,7 @@ async function calSet(body){
 }
 $("s-calon").onchange=()=>calSet({on:$("s-calon").checked});
 $("s-calnew").onclick=()=>{if(confirm("Make a new link? The old link stops working, so calendars using it need the new one."))calSet({renew:true})};
-$("s-calcopy").onclick=async()=>{try{await navigator.clipboard.writeText($("s-calurl").value);snack("Link copied.")}catch{$("s-calurl").select();snack("Press Ctrl+C to copy the link.")}};
+$("s-calcopy").onclick=async()=>{if(await HUB.copy($("s-calurl").value))snack("Link copied.");else{$("s-calurl").select();snack("Press Ctrl+C to copy the link.")}};
 $("sform").onsubmit=e=>{e.preventDefault();SET={...SET,currency:$("s-cur").value,soon:+$("s-soon").value,start:$("s-start").value,range:$("s-range").value,sort:$("s-sort").value,cal:$("s-cal").value,
   week:$("s-week").value,dates:$("s-dates").value,stats:$("s-stats").checked,title:$("s-title").value.trim().slice(0,60)};applyLook();render();for(const k in NF)delete NF[k];$("sdlg").close();touch();snack("Settings Saved.")};
 
