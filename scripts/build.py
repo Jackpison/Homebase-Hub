@@ -97,7 +97,7 @@ def main():
     # zip
     name = f'site-update-{ver}.zip'
     zp = os.path.join(OUT, name)
-    with zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for d in sorted(KEEP_DIRS):
             zi = zipfile.ZipInfo(d); zi.external_attr = (0o40755 << 16) | 0x10   # a folder anyone can open (unzip used 0600 before)
             z.writestr(zi, '')

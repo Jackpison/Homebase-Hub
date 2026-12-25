@@ -245,7 +245,7 @@
         msg(r.copies.length + (r.copies.length === 1 ? ' copy' : ' copies') + ' found, newest first. Pick the one to restore.');
         out.innerHTML = r.copies.map(function (k) {
           return '<div class="ix-ver"><span class="ix-tag">' + esc(k.date) + '</span><span>' + esc(k.name) + ' <small>' + (k.size ? Math.max(1, Math.round(k.size / 1024)) + ' KB' : '') + '</small></span>' +
-            '<button type="button" class="ix-btn" data-cn="' + esc(k.name) + '">Use This Copy</button></div>'; }).join('');
+            '<button type="button" class="ix-btn" data-cn="' + esc(k.name) + '" data-ct="1" aria-label="Test ' + esc(k.name) + '">Test</button><button type="button" class="ix-btn" data-cn="' + esc(k.name) + '">Use This Copy</button></div>'; }).join('');
         out.querySelectorAll('[data-cn]').forEach(function (u) {
           u.onclick = function () {
             var n = u.dataset.cn; busy(u, 'Fetching…', true);
@@ -255,7 +255,7 @@
             }).then(function (blob) {
               busy(u, '', false);
               if (!p.__pickFile) throw new Error('The restore steps are not ready. Reload the page and try again.');
-              p.__pickFile(new File([blob], n, { type: 'application/json' }));
+              p.__pickFile(new File([blob], n, { type: 'application/json' }), !!u.dataset.ct);
               toast('Copy fetched. Enter your passphrase to open it.');
             }).catch(function (e) { busy(u, '', false); msg(e.message || 'The copy could not be fetched.', true); });
           };
@@ -289,6 +289,7 @@
             (last ? 'Last full backup <span title="' + esc(when(last)) + '">' + esc(ago(last)) + '</span>. ' : 'One file brings back your pages and settings, on this server or any other. ') +
             (enc.set ? 'Backups are locked with your ' + lockedBy + '. ' : 'Backups are <b>not locked</b>. ') + '<a href="#" id="ix-encgo2">' + (enc.set ? 'Change' : 'Set a Passphrase') + '</a></span></div>' +
           '<div class="ix-bksafe-a"><button type="button" class="ix-btn" id="ix-chbtn" aria-expanded="false" aria-controls="ix-choose">Choose Pages</button>' +
+          '<button type="button" class="ix-btn" id="ix-bktest">Test a Backup</button><input type="file" id="ix-bktf" accept=".json,.gz,application/json,application/gzip" aria-label="Backup file to test" hidden>' +
           '<button type="button" class="ix-btn pri" id="ix-exp">' + svg(ICON.down) + 'Back Up Now</button></div></div>' +
         '<div class="ix-autob" id="ix-choose" hidden><div class="ix-bkh"><b>What Goes In</b><span class="ix-mu" id="ix-bksum"></span></div>' +
           [['pages', 'Pages', 'Links, Info, Cards, Tasks, Home and Tools presets.'], ['site', 'Site', 'Your settings, Telegram and what your notifications send.']].concat(parts.files ? [['files', 'Files', 'The files you keep on the Files page. Can be big, so it is off unless you want it.']] : []).map(function (g) {
@@ -423,6 +424,9 @@
           });
         }).catch(function (e) { toast(e.message || 'Backup failed.'); }).finally(function () { btn.disabled = false; });
       };
+      var tf = p.querySelector('#ix-bktf');
+      p.querySelector('#ix-bktest').onclick = function () { tf.click(); };
+      tf.onchange = function () { var f = tf.files[0]; tf.value = ''; if (f) p.__pickFile(f, true); };
       p.querySelector('#ix-encgo2').onclick = function (e) { e.preventDefault(); go('security'); };
       p.querySelector('#ix-every').onchange = function (e) {
         S.backupEvery = +e.target.value;
@@ -430,14 +434,16 @@
       };
       /* (1.89.0) a backup file, from the drop zone or from the cloud: importFile() lists what is in it (or asks for the passphrase of a
          locked one first), and Restore shows once there is something to restore */
-      p.__pickFile = function (f) {
+      p.__pickFile = function (f, test) {
         var bx = p.querySelector('#ix-rst'); p.querySelector('#ix-imres').innerHTML = '';
         bx.hidden = false;
-        bx.innerHTML = '<div class="ix-bkh"><b>Restore From a Backup</b><span class="ix-mu">' + esc(f.name) + '</span></div><div id="ix-impx"></div>' +
-          '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-rsok" hidden>Restore</button><button type="button" class="ix-btn" id="ix-rsno">Cancel</button></div>';
-        var q = bx.querySelector('#ix-impx'), okb = bx.querySelector('#ix-rsok');
-        q.__ready = function () { okb.hidden = false; };
-        bx.querySelector('#ix-rsno').onclick = function () { bx.hidden = true; bx.innerHTML = ''; p.querySelector('#ix-imfile').focus(); };
+        bx.innerHTML = '<div class="ix-bkh"><b>' + (test ? 'Test a Backup' : 'Restore From a Backup') + '</b><span class="ix-mu">' + esc(f.name) + '</span></div><div id="ix-impx"></div><div id="ix-tstr" aria-live="polite"></div>' +
+          '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-rsok" hidden>Restore</button><button type="button" class="ix-btn" id="ix-rstst" hidden>Test First</button><button type="button" class="ix-btn" id="ix-rsno">' + (test ? 'Close' : 'Cancel') + '</button></div>';
+        var q = bx.querySelector('#ix-impx'), okb = bx.querySelector('#ix-rsok'), tsb = bx.querySelector('#ix-rstst');
+        var run = function () { tsb.disabled = true; return testBackup(q.__file, bx.querySelector('#ix-tstr')).then(function () { tsb.disabled = false; bx.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }); };
+        q.__ready = function () { if (test) { q.innerHTML = ''; run(); } else { okb.hidden = tsb.hidden = false; } };
+        tsb.onclick = run;
+        bx.querySelector('#ix-rsno').onclick = function () { bx.hidden = true; bx.innerHTML = ''; p.querySelector(test ? '#ix-bktest' : '#ix-imfile').focus(); };
         okb.onclick = function () {
           var go2 = q.__restore(); if (!go2) return;
           okb.disabled = true; okb.textContent = 'Restoring…';
@@ -505,6 +511,20 @@
     if (j.format === 'tasks-export' && Array.isArray(j.tasks)) return { tasks: j };
     return {};
   }
+  /* Test a Backup (1.89.18): the server opens every part the way a restore would and says what is in it; nothing is changed */
+  function testBackup(j, out) {
+    out.innerHTML = spinRow('Testing every part…');
+    return api('backup_test', { backup: j }, 'POST', { timeout: 120000 }).then(function (r) {
+      if (!r.ok) { out.innerHTML = '<p class="ix-err">' + esc(saveFail(r, 'The test did not run.')) + '</p>'; return; }
+      var bad = r.result.filter(function (x) { return !x.ok; }).length, have = r.result.map(function (x) { return x.part; });
+      var left = Object.keys(NAMES).filter(function (k) { return have.indexOf(k) < 0; }).map(function (k) { return NAMES[k]; });
+      out.innerHTML = '<div class="ix-checks">' + checkRow(bad ? 'warn' : 'ok', bad ? '!' : '✓', bad ? plural(bad, 'Part Has', 'Parts Have') + ' a Problem' : 'This Backup Works', (j.created ? 'Made ' + esc(new Date(j.created).toLocaleString()) + '. ' : '') + 'Nothing on your site was changed.') +
+        r.result.map(function (x) {
+          var now = r.now[x.part] || '', cnt = x.ok && /^\d/.test(x.text) && /^\d/.test(now) && x.part !== 'files' && x.text.indexOf(now) !== 0;
+          return checkRow(x.ok ? 'ok' : 'warn', x.ok ? '✓' : '!', NAMES[x.part], esc(x.text) + (/\.$/.test(x.text) ? '' : '.') + (cnt ? ' Your site has ' + esc(now) + ' now.' : '')); }).join('') + '</div>' +
+        (left.length ? '<p class="ix-note">Not in this file: ' + left.join(', ') + '.</p>' : '');
+    }, function () { out.innerHTML = '<p class="ix-err">The server did not answer. The file may be too large for it.</p>'; });
+  }
   function importFile(file, box) {
     if (!file) return;
     // .json.gz (big backups sent to Telegram): unpacked in the browser first
@@ -538,6 +558,7 @@
           toast('Restored: ' + k.restored.join(', ') + '. Reloading…'); setTimeout(function () { location.reload(); }, 1100); return true;
         }, function () { box.querySelector('#ix-re').textContent = 'The file may be too large for this server.'; return false; });
       };
+      box.__file = j;
       if (box.__ready) box.__ready();
     };
     r.readAsText(file);

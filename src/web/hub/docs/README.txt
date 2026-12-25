@@ -49,6 +49,7 @@ KEEPING IT SAFE
 - PHP is the one thing to watch: each version gets security fixes for about four years. Keep your hosting on a supported PHP.
 - Install new versions of Homebase Hub when they come out (Settings > Updates). Each release says what changed.
 - Back up now and then (Settings > Backup and Restore), and keep the file somewhere other than your server.
+  Test a Backup there opens a backup file, says what is in it and names any damaged part. It changes nothing.
 
 SET UP ON ANY DOMAIN
 --------------------

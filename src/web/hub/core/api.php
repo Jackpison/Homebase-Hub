@@ -552,6 +552,12 @@ case 'restore':
     hub_alert('restore', implode(', ', $done));
     hub_json(200, ['ok' => true, 'restored' => $done]);
 
+case 'backup_test':   // Test a Backup (1.89.18): the file is sent the way a restore sends it, every part is opened, nothing is changed
+    need_post(); need_admin();
+    $parts = bk_normalize(body(40)['backup'] ?? null);
+    if (!$parts) hub_json(400, ['ok' => false, 'error' => "This file isn't a site, Links, Info or Cards backup."]);
+    hub_json(200, ['ok' => true, 'result' => bk_test($parts), 'now' => array_map(static fn(array $p): string => (string)($p['summary'] ?? ''), bk_overview())]);
+
 case 'version_restore':
     need_post(); need_admin();
     $b = body(); $app = (string)($b['app'] ?? ''); $id = basename((string)($b['id'] ?? ''));

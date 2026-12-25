@@ -54,6 +54,10 @@ const dLong = s => dFull(dParse(s));
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
 /* ---------- the clock ---------- */
+/* a time the way this browser writes it; a 24-hour clock always has two digits for the hour (00:23, not 0:23) */
+const H24 = (() => { try { return new Intl.DateTimeFormat([], { hour:'numeric' }).resolvedOptions().hour12 === false; } catch { return false; } })();
+/** @type {(d: Date, more?: Intl.DateTimeFormatOptions) => string} */
+const timeOf = (d, more) => d.toLocaleTimeString([], { minute:'2-digit', ...(H24 ? { hour:'2-digit', hourCycle:'h23' } : { hour:'numeric' }), ...more });
 let clockT = 0, secT = 0;
 function renderClock(){
   clearTimeout(clockT);
@@ -66,11 +70,11 @@ function renderClock(){
   if (!on) return;
   const now = new Date(), h = now.getHours();
   $('#greet').textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Good night';
-  $('#time').textContent = now.toLocaleTimeString([], { hour:'numeric', minute:'2-digit', second:'2-digit' });   // (1.79.9) with seconds
+  $('#time').textContent = timeOf(now, { second:'2-digit' });   // (1.79.9) with seconds
   $('#date').textContent = dFull(now);
   clockT = setTimeout(() => (WCFG ? renderWidgets(true) : renderClock()), 60500 - now.getSeconds() * 1000 - now.getMilliseconds());
   clearInterval(secT);
-  secT = setInterval(() => { if (document.hidden) return; $('#time').textContent = new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit', second:'2-digit' }); }, 1000);
+  secT = setInterval(() => { if (document.hidden) return; $('#time').textContent = timeOf(new Date(), { second:'2-digit' }); }, 1000);
 }
 
 /* ---------- reading this site's data ---------- */

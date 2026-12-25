@@ -15,10 +15,11 @@
   <WebUI>http://[IP]:[PORT:80]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/Jackpison/Homebase-Hub/main/deploy/unraid/homebase-hub.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/Jackpison/Homebase-Hub/main/src/web/hub/core/assets/brand/logo-512.png</Icon>
+  <TailscaleStateDir>/var/www/html/site-data/.tailscale_state</TailscaleStateDir>
   <ExtraParams/>
   <PostArgs/>
   <Requires/>
-  <Config Name="Web port" Target="80" Default="8080" Mode="tcp" Description="The port you open the site on. For HTTPS (passkeys, phone install) put a reverse proxy such as Nginx Proxy Manager or SWAG in front." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Web port" Target="80" Default="8080" Mode="tcp" Description="The port you open the site on. For HTTPS (Files, encryption, passkeys, phone notifications) turn on Use Tailscale with Serve, or put a reverse proxy such as Nginx Proxy Manager or SWAG in front." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
   <Config Name="Site and data" Target="/var/www/html" Default="/mnt/user/appdata/homebase-hub" Mode="rw" Description="The site and your data (site-data). The first start copies the site in when the folder is empty. Back this folder up." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/homebase-hub</Config>
   <Config Name="Trusted proxy" Target="HUB_TRUSTED_PROXY" Default="" Mode="" Description="Only with a reverse proxy in front: its address (for example 172.17.0.1), so the site sees each visitor's address and HTTPS. Leave empty otherwise." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Updates from the image" Target="HUB_IMAGE_UPDATES" Default="on|off" Mode="" Description="on: updating this container also updates the site. off: the site is updated only in Settings, Updates." Type="Variable" Display="advanced" Required="false" Mask="false">on</Config>
