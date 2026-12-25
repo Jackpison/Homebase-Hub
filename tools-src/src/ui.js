@@ -110,8 +110,8 @@ export function toast(msg, bad = false) {
 }
 
 export async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); toast('Copied'); }
-  catch (e) { toast('Copying is not allowed here. Select the text and copy it yourself.', true); }
+  const ok = await window.HUB.copy(text);   // the shell's, which also works at a plain http address
+  toast(ok ? 'Copied' : 'Copying is not allowed here. Select the text and copy it yourself.', !ok);
 }
 
 export function bytes(n) {

@@ -6,7 +6,7 @@ page's policy from its own .htaccess, as Apache sends it.
     python3 tests/browser/plain_http_test.py build/site-update-X.Y.Z.zip   (ports 8994 and 8996)"""
 import http.client, http.server, os, re, sys, threading
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import Site, Checks, browser_login, browser_name, wait_js
+from helpers import Site, Checks, browser_login, browser_name, page_errors, until, wait_js
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
@@ -45,7 +45,7 @@ try:
         ctx = b.new_context(viewport={'width': 1300, 'height': 850}); pg = ctx.new_page(); why = browser_login(pg, B)
         check('PH1 logging in works at a plain http address, which the browser does not count as secure', why == '' and pg.evaluate('isSecureContext') is False, why)
         bad = []
-        ctx.on('requestfailed', lambda r: bad.append('failed: %s %s' % (r.url[-60:], r.failure))); pg.on('pageerror', lambda e: bad.append(str(e)[:160]))
+        ctx.on('requestfailed', lambda r: bad.append('failed: %s %s' % (r.url[-60:], r.failure))); page_errors(pg, bad)
         for app in ('tools', 'links', 'info', 'cards', 'tasks', 'files', 'settings', 'home'):
             bad.clear(); there = True
             try:
@@ -57,6 +57,31 @@ try:
         check('PH4 Files says at once that it needs https there, and offers no upload that cannot work', 'needs an https address' in t and 'Upload' not in t, t[:200])
         pg.goto(B + '/web/tools/#/tool/qr-generator'); wait_js(pg, "!!document.querySelector('main textarea, main input')", 10000)
         check('PH3 a tool opens there too', pg.evaluate("!!document.querySelector('main textarea, main input')"))
+
+        # copying: a page has no clipboard there, so an older way does it (the text is pasted into a box to see what arrived)
+        def pasted():
+            pp = ctx.new_page(); pp.goto(B + '/web/tools/#/tool/json-formatter'); wait_js(pp, "!!document.querySelector('main textarea')", 10000)
+            pp.click('main textarea'); pp.keyboard.press('Control+V'); t = pp.evaluate("document.querySelector('main textarea').value"); pp.close(); return t
+        pg.goto(B + '/web/tools/#/tool/number-to-words'); wait_js(pg, "!!document.querySelector('main input')", 10000); pg.fill('main input', '42')
+        pg.get_by_role('button', name='Copy', exact=True).click(); pg.wait_for_selector('.toast'); said = pg.evaluate("document.querySelector('.toast').textContent"); t = pasted()
+        check('PH5 Copy in a tool copies there', said == 'Copied' and 'forty' in t.lower(), (said, t[:80]))
+        pg.goto(B + '/web/tasks/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.readyState === 'complete'", 15000)
+        pg.evaluate("document.getElementById('sdlg').showModal()"); ok = pg.evaluate("HUB.copy('from an open window')"); t = pasted()
+        check('PH6 copying from inside an open window works too', ok is True and t == 'from an open window', (ok, t[:80]))
+        pg.goto(B + '/web/tools/#/tool/recorder'); wait_js(pg, "/https address/.test(document.querySelector('main').innerText)", 10000)
+        check('PH7 the recorder says it needs https, and offers no button that cannot work', pg.get_by_role('button', name='Start Recording').count() == 0)
+        pg.goto(B + '/web/settings/#security'); wait_js(pg, "!!document.querySelector('.ix-encs')", 15000); t = pg.evaluate("document.querySelector('.ix-encs').innerText")
+        check('PH9 Lock Private Data says it needs https before anything is typed', 'needs an https address' in t and pg.locator('[data-xo=enc]').count() == 0, t[:250])
+        # a change made before the page has heard from the server
+        pg.goto('about:blank'); held = []; go = []
+        pg.route('**/api.php?action=state', lambda route: route.continue_() if go else held.append(route))
+        pg.goto(B + '/web/cards/', wait_until='domcontentloaded'); wait_js(pg, '!!(window.HUB && HUB.fetch)', 10000); until(lambda: held or pg.evaluate('0'), 10000)
+        early = pg.evaluate("""() => { const e = HUB.state().admin === undefined; window.__st = null;
+          HUB.fetch('/web/cards/api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cards: [], people: ['Early'], notes: '', banks: {}, settings: {} }) }).then(r => { window.__st = r.status; });
+          return e; }""")
+        go.append(1); [r.continue_() for r in held]
+        wait_js(pg, 'window.__st !== null', 15000); st = pg.evaluate('window.__st')
+        check('PH8 a change made before the login state arrived waits for it, instead of being refused', early is True and held and st == 200, (early, len(held), st))
         b.close()
 finally: s.stop()
 sys.exit(check.done())

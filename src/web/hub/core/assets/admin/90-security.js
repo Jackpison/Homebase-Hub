@@ -23,7 +23,7 @@
       var ss = secondState(), dataOn = encOn() && st.rec, key = ss + (dataOn ? 1 : 0);
       if (st.ovKey !== undefined && st.ovKey !== key) ovFresh();   // the count in the header and the menu follows a change
       st.ovKey = key;
-      p.querySelector('#ix-sov').innerHTML = S.https ? '' : '<div class="ix-checks ix-secw">' + checkRow('warn', '!', 'This Page Is Not Using HTTPS', 'Turn on SSL with your host, and "Always Use HTTPS" in Cloudflare if you use it. Passkeys and locked data need HTTPS.') + '</div>';
+      p.querySelector('#ix-sov').innerHTML = S.https ? '' : '<div class="ix-checks ix-secw">' + checkRow('warn', '!', 'This Page Is Not Using HTTPS', 'Turn on SSL with your host. On a home server, put a reverse proxy with a certificate in front, such as Caddy or Nginx Proxy Manager. Files, locked data and passkeys need it.') + '</div>';
       var pill = function (id, txt, cls) { var e = p.querySelector('[data-sp="' + id + '"]'); if (e) { e.textContent = txt; e.className = 'ix-secp ix-pill ' + cls; } };
       pill('login', ss === 'off' ? 'Second Step Off' : 'Second Step: ' + STEP2[ss], ss === 'off' ? 'warn' : 'good');
       pill('data', dataOn ? 'Locked' : encOn() ? 'Recovery Key Missing' : 'Not Locked', dataOn ? 'good' : 'warn');
@@ -233,8 +233,8 @@
       var older = (!on && (st.vault || st.lvault || bk.set)) ? ' Some locked data still uses an older key; setting the passphrase moves it all.' : '';
       var recOk = st.rec && !st.recGap, html;
       if (!on) {
-        html = rowCard({ cls: 'ix-encs', ic: ICON.lock, title: 'Lock Private Data', desc: 'One passphrase locks your Files, Cards and saved presets, the encrypted tabs in Info and Links, and your backup files. Only you can unlock them, even if someone copies your server.' + older,
-          act: '<button type="button" class="ix-btn pri" data-xo="enc">Set a Passphrase</button>', hide: true, body: '<div id="ix-encst"></div><p class="ix-err" id="ix-ee"></p>' });
+        html = rowCard({ cls: 'ix-encs', ic: ICON.lock, title: 'Lock Private Data', desc: 'One passphrase locks your Files, Cards and saved presets, the encrypted tabs in Info and Links, and your backup files. Only you can unlock them, even if someone copies your server.' + older + (window.HubVault.ok() ? '' : ' It needs an https address.'),   // (1.89.16) said first, not after three steps
+          act: window.HubVault.ok() ? '<button type="button" class="ix-btn pri" data-xo="enc">Set a Passphrase</button>' : '', hide: true, body: '<div id="ix-encst"></div><p class="ix-err" id="ix-ee"></p>' });
       } else {
         html = rowCard({ cls: 'ix-encs', ic: ICON.lock, title: 'Your Private Data Is Locked', desc: what + '. To lock a tab: edit it, then choose Encrypted Tab.' }) +
           '<div id="ix-rec">' + rowCard({ cls: recOk ? '' : 'warn', ic: ICON.box, title: 'Recovery Key', desc: recOk ? 'Created. A spare way in if you ever forget the passphrase: it opens your locked data and lets you set a new passphrase.' : st.recGap ? 'Your recovery key is older than Files and Cards, so it does not open them. Make a new one.' : 'Missing. Without one, a forgotten passphrase means your locked data is lost.',
@@ -686,7 +686,7 @@
     d.innerHTML = rowCard({ ic: ICON.key, title: 'Recovery Codes', desc: 'Each code works once, if you don\'t have your phone. Save them somewhere safe now: they won\'t be shown again.',
       body: '<div class="ix-codes">' + codes.map(function (c) { return '<span class="ix-mono">' + esc(c) + '</span>'; }).join('') + '</div>' +
       '<div class="ix-row"><button type="button" class="ix-btn">' + svg(ICON.copy) + 'Copy Codes</button></div>' });
-    d.querySelector('button').onclick = function () { navigator.clipboard && navigator.clipboard.writeText(codes.join('\n')).then(function () { toast('Copied.'); }); };
+    d.querySelector('button').onclick = function () { copyText(codes.join('\n'), function (ok) { toast(ok ? 'Copied.' : 'The browser did not allow copying. Select the codes and copy them yourself.', !ok); }); };
     box.appendChild(d);
   }
   function qr(el, text) {

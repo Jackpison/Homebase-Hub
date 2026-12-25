@@ -261,7 +261,9 @@ Nothing to migrate by hand unless an entry says so.
 
 ### On a home server without https
 - Tools stayed empty at a plain http address, like http://tower.local on Unraid or CasaOS. It loads now.
-- Files says at once that it needs an https address, instead of only after you pick a file. The other pages work without it.
+- Every Copy button in Tools works there. So do Copy Codes for your login's recovery codes, and the calendar link in Tasks.
+- A change made in the first moment, before the page had loaded your login, could be refused there. It waits now. An import into Info could be lost this way.
+- Files, Lock Private Data and the screen and voice recorder say at once that they need an https address. The other pages and tools work without it.
 
 ### Cards
 - **Cards Settings > Currency:** choose from 32 currencies. It changes the amounts on the page and in the Excel and PDF exports; the numbers stay as they are.

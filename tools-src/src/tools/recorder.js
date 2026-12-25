@@ -55,7 +55,8 @@ export default function (root) {
   const mode = seg('', [['screen', 'Screen'], ['voice', 'Voice']], canScreen ? 'screen' : 'voice', () => show());
   function show() {
     time.textContent = '00:00';
-    if (mode.value === 'screen') area.replaceChildren(canScreen ? h('div', {}, time, qual.el, mic.el, sysAudio.el, go, h('p', { class: 'hint', text: 'The browser asks what to share: a tab, a window or the whole screen. Sound from a tab works best in Chrome and Edge.' }))
+    if (!window.isSecureContext) area.replaceChildren(note('Recording needs an https address: browsers share the screen and the microphone only there.'));
+    else if (mode.value === 'screen') area.replaceChildren(canScreen ? h('div', {}, time, qual.el, mic.el, sysAudio.el, go, h('p', { class: 'hint', text: 'The browser asks what to share: a tab, a window or the whole screen. Sound from a tab works best in Chrome and Edge.' }))
       : note('Recording the screen needs a computer: phone and tablet browsers do not offer it. Voice recording works here.'));
     else area.replaceChildren(canMic ? h('div', {}, time, meter, go, h('p', { class: 'hint', text: 'The browser asks to use the microphone the first time.' })) : note('This browser cannot use a microphone here.'));
   }

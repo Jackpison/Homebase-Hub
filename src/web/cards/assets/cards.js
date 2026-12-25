@@ -640,7 +640,7 @@ $("iform").addEventListener("submit",()=>{
 });
 
 /* (1.89.2) Cards had an Information box for loose text. It is gone; text saved in it stays in the data until its owner copies or deletes it. */
-$("oncopy").onclick=async()=>{try{await navigator.clipboard.writeText(NOTES);HUB.toast("Text copied. Paste it where you want to keep it.")}catch(e){HUB.toast("The browser did not allow copying.",true)}};
+$("oncopy").onclick=async()=>{const ok=await HUB.copy(NOTES);HUB.toast(ok?"Text copied. Paste it where you want to keep it.":"The browser did not allow copying.",!ok)};
 $("ondel").onclick=()=>guard(()=>{
   const was=NOTES,set=t=>{NOTES=t;persist();$("oldnote").hidden=!t};
   set("");HUB.undo("Old Information text deleted.",()=>set(was));

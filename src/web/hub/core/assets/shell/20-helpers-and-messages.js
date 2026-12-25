@@ -4,7 +4,9 @@
   function hubFetch(url, opts, o) {
     o = o || {}; opts = opts || {};
     var tries = o.retries == null ? 2 : o.retries, timeout = o.timeout || 30000, method = (opts.method || 'GET').toUpperCase();
-    /* changes on this site carry the login's security token, so the server can tell them from requests made by other websites */
+    /* changes on this site carry the login's security token, so the server can tell them from requests made by other websites.
+       (1.89.16) A change made before the page heard from the server has no token yet and was refused: it waits for that answer. */
+    if (method !== 'GET' && method !== 'HEAD' && !S.csrf && S.admin === undefined && !o.asked && sameSite(url)) return refresh().then(function () { return hubFetch(url, opts, Object.assign({}, o, { asked: true })); });
     var base = Object.assign({}, opts);
     if (method !== 'GET' && method !== 'HEAD' && S.csrf && sameSite(url)) {
       if (typeof Headers !== 'undefined' && base.headers instanceof Headers) { base.headers = new Headers(base.headers); if (!base.headers.has('X-Hub-CSRF')) base.headers.set('X-Hub-CSRF', S.csrf); }

@@ -174,6 +174,7 @@
       var n = null; try { n = new Intl.DisplayNames(['en'], { type: 'currency' }); } catch (e) {}
       return 'INR USD EUR GBP AED AUD BRL CAD CHF CNY CZK DKK HKD HUF IDR ILS JPY KRW MXN MYR NOK NZD PHP PLN SAR SEK SGD THB TRY TWD VND ZAR'.split(' ').map(function (c) { return [c, (n ? n.of(c) + ' ' : '') + '(' + c + ')']; });
     },
+    copy: copyText,
     savedLine: function (el, text) {
       el.textContent = text;
       el.hidden = !text || /^(Saved (to your|on the) server|Saving…|Loading…|Checking for updates…|Locked$)/.test(text);

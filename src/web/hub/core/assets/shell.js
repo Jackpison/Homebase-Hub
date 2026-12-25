@@ -340,7 +340,9 @@
   function hubFetch(url, opts, o) {
     o = o || {}; opts = opts || {};
     var tries = o.retries == null ? 2 : o.retries, timeout = o.timeout || 30000, method = (opts.method || 'GET').toUpperCase();
-    /* changes on this site carry the login's security token, so the server can tell them from requests made by other websites */
+    /* changes on this site carry the login's security token, so the server can tell them from requests made by other websites.
+       (1.89.16) A change made before the page heard from the server has no token yet and was refused: it waits for that answer. */
+    if (method !== 'GET' && method !== 'HEAD' && !S.csrf && S.admin === undefined && !o.asked && sameSite(url)) return refresh().then(function () { return hubFetch(url, opts, Object.assign({}, o, { asked: true })); });
     var base = Object.assign({}, opts);
     if (method !== 'GET' && method !== 'HEAD' && S.csrf && sameSite(url)) {
       if (typeof Headers !== 'undefined' && base.headers instanceof Headers) { base.headers = new Headers(base.headers); if (!base.headers.has('X-Hub-CSRF')) base.headers.set('X-Hub-CSRF', S.csrf); }
@@ -2383,7 +2385,7 @@
 
 
   /* what shell-admin.js may use (it holds this same S object, so it always sees the current state) */
-  window.__ixShell = { S: S, esc: esc, toast: toast, failWhy: failWhy, noteLog: noteLogGet, noteLogSync: noteLogSync, noteLogClear: noteLogClear, noteTile: noteTile, noteKind: noteKind, noteLabel: function (k) { return NOTE_LABEL[k] || 'Done'; }, legacyCopy: legacyCopy, api: api, ICON: ICON, dollar: $, svg: svg, row: hubRow, drawBar: drawBar, redraw: function () { lastBar = ''; drawBar(); },
+  window.__ixShell = { S: S, esc: esc, toast: toast, failWhy: failWhy, noteLog: noteLogGet, noteLogSync: noteLogSync, noteLogClear: noteLogClear, noteTile: noteTile, noteKind: noteKind, noteLabel: function (k) { return NOTE_LABEL[k] || 'Done'; }, copyText: copyText, api: api, ICON: ICON, dollar: $, svg: svg, row: hubRow, drawBar: drawBar, redraw: function () { lastBar = ''; drawBar(); },
     remember: remember, applySizes: applySizes, APP: APP, openDlg: openDlg, closeDlg: closeDlg, login: login, ROOT: ROOT, applyFont: applyFont,
     applyColors: applyColors, applyAttrs: applyAttrs, PG_APPS: PG_APPS, CORE: CORE, ASSETS: ASSETS, COLOR_DEFAULT: COLOR_DEFAULT, setTheme: setTheme, pageList: pageList,
     applyFavicon: applyFavicon, SIZE_SPEC: SIZE_SPEC, PAGE_DEF: PAGE_DEF, FONTS: FONTS, UI_TOP: UI_TOP, COLOR_KEYS: COLOR_KEYS, when: when, previewWith: previewWith,
@@ -2794,10 +2796,16 @@
   function legacyCopy(text) {
     var a = document.createElement('textarea'), ok = false, was = document.activeElement;
     a.value = text; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0';
-    document.body.appendChild(a); a.select(); try { a.setSelectionRange(0, text.length); } catch (e) {}
+    ([].slice.call(document.querySelectorAll('dialog[open]')).pop() || document.body).appendChild(a); a.select();   // (1.89.16) inside an open window: the page behind it takes no focus try { a.setSelectionRange(0, text.length); } catch (e) {}
     try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     a.remove(); if (was && was.focus) try { was.focus({ preventScroll: true }); } catch (e) {}
     return ok;
+  }
+  /* (1.89.16) the one way to copy text, for every page and Tools (HUB.copy): the answer is true when it worked. At a plain http address the
+     browser has no clipboard for a page, and the older command does it. */
+  function copyText(text) {
+    var old = function () { return legacyCopy(text); };
+    try { return (navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { return true; }, old); } catch (x) { return Promise.resolve(old()); }
   }
   document.addEventListener('input', function (e) { var t = e.target; if (t && t.tagName === 'INPUT' && ufOf(t)) ufSplit(t); });
   document.addEventListener('click', function (e) {
@@ -2808,14 +2816,12 @@
     if (b.classList.contains('ix-uf-open')) { var u = linkValue(inp); if (/^https?:\/\//i.test(u)) window.open(u, '_blank', 'noopener'); else toast('Type the address first.'); return; }
     var text = b.hasAttribute('data-copy') ? b.getAttribute('data-copy') : linkValue(inp);
     if (!text) return;
-    // (1.72.0) where the browser has no clipboard here (a page opened over plain http), the older copy command usually still works;
-    // only when that fails too is the text selected, with a note that fits the device
-    var fail = function () {
-      if (legacyCopy(text)) { ufCopied(b, true); return; }
+    // only when copying fails is the text selected, with a note that fits the device
+    copyText(text).then(function (ok) {
+      if (ok) { ufCopied(b, true); return; }
       if (inp) { inp.focus(); inp.select(); }
       toast(matchMedia('(pointer: coarse)').matches ? 'Selected: tap and hold, then Copy.' : 'Selected: press Ctrl+C (Cmd+C on a Mac) to copy.');
-    };
-    try { (navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { ufCopied(b, true); }, fail); } catch (x) { fail(); }
+    });
   });
 
   /* ---------- (1.72.0) Instant pages: each page keeps the last data it got from the server in this browser tab (sessionStorage), and
@@ -2994,6 +3000,7 @@
       var n = null; try { n = new Intl.DisplayNames(['en'], { type: 'currency' }); } catch (e) {}
       return 'INR USD EUR GBP AED AUD BRL CAD CHF CNY CZK DKK HKD HUF IDR ILS JPY KRW MXN MYR NOK NZD PHP PLN SAR SEK SGD THB TRY TWD VND ZAR'.split(' ').map(function (c) { return [c, (n ? n.of(c) + ' ' : '') + '(' + c + ')']; });
     },
+    copy: copyText,
     savedLine: function (el, text) {
       el.textContent = text;
       el.hidden = !text || /^(Saved (to your|on the) server|Saving…|Loading…|Checking for updates…|Locked$)/.test(text);

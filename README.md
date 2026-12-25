@@ -61,7 +61,7 @@ Start page, bookmarks, notes, cards, tasks, files and browser tools behind one l
 | 🏠&nbsp;**[Home](https://jackpison.github.io/Homebase-Hub/features/home/)** | A self-hosted start page with a clock, widgets, and photos or animated backgrounds |
 | 🔖&nbsp;**[Links](https://jackpison.github.io/Homebase-Hub/features/links/)** | A bookmark manager with tabs and categories. Import from any browser, icons saved on your server, encrypted tabs |
 | 📝&nbsp;**[Info](https://jackpison.github.io/Homebase-Hub/features/info/)** | Notes in boxes, or one document with an outline. Export as PDF or text |
-| 💳&nbsp;**[Cards](https://jackpison.github.io/Homebase-Hub/features/cards/)** | Your bank cards as a table or a wallet, with limits, yearly charges and expiry dates. Export to Excel |
+| 💳&nbsp;**[Cards](https://jackpison.github.io/Homebase-Hub/features/cards/)** | Your bank cards as a table or a wallet, with limits, yearly charges and expiry dates in your currency. No place for card numbers. Export to Excel |
 | ✅&nbsp;**[Tasks](https://jackpison.github.io/Homebase-Hub/features/tasks/)** | Bills, renewals and chores that repeat, with a calendar, analytics and a calendar link for Google, Apple or Outlook |
 | 📁&nbsp;**[Files](https://jackpison.github.io/Homebase-Hub/features/files/)** | Encrypted file storage, locked in your browser before upload. Folders, preview, Trash, and share links that end when you say |
 | 🧰&nbsp;**[Tools](https://jackpison.github.io/Homebase-Hub/features/tools/)** | 47 tools for images, photos, PDFs, documents, calculations and more. Drop a file to see what can use it. Nothing is uploaded |
@@ -114,7 +114,7 @@ Every picture is the running app with example data. Dark is the default, and lig
 |---|---|
 | **Hosting** | PHP 8.3 or newer (tested on 8.3 to 8.6), or Docker |
 | **Access** | A file manager or FTP |
-| **HTTPS** | Recommended |
+| **HTTPS** | Recommended. Files, encryption, passkeys, phone notifications and offline reading need it; the rest also works at a plain `http://` address at home |
 | **Database** | None |
 
 ### Quick start
@@ -198,7 +198,7 @@ Optional. Set it up in **Settings > Notifications** and your site can message yo
 | Area | What it does |
 |---|---|
 | 🔑&nbsp;**Login** | One bcrypt password, optional two-step login with recovery codes, trusted browsers and a device list. Logins pause after five wrong tries. |
-| 🔐&nbsp;**Encryption** | Cards, Files, presets, private tabs and backups are locked in your browser with one passphrase and a recovery key. The server never sees the key. Tasks stay readable. |
+| 🔐&nbsp;**Encryption** | Set a passphrase, and Cards, Files, presets, private tabs and backups are locked in your browser (needs HTTPS). A recovery key opens them too. The server never sees the key. Tasks stay readable. |
 | 🪪&nbsp;**Passkeys** | Log in with a fingerprint, face or PIN. No two-step code needed. |
 | 🚪&nbsp;**Closed data** | Data files answer 404 to a browser, even on hosts where `.htaccess` is ignored. |
 | ♻️&nbsp;**Safe updates** | They come only from this project's GitHub releases, are compared with the release's SHA-256 checksum and fully checked before anything changes, and need your password. |
