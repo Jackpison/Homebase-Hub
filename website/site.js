@@ -24,15 +24,20 @@
         if (n < 0) return; ev.preventDefault(); show(tabs[(n + tabs.length) % tabs.length], true);
       });
     });
-    function fromHash() {
-      var h = location.hash.slice(1), t = tabs.filter(function (x) { return x.getAttribute('aria-controls') === h; })[0];
-      if (t) { show(t); return true; } return false;
+    function fromHash() {   /* #docker opens that tab, and #proxmox the tab it is in; then it is scrolled to */
+      var el = location.hash.length > 1 && d.getElementById(location.hash.slice(1)); if (!el) return false;
+      var t = tabs.filter(function (x) { var p = d.getElementById(x.getAttribute('aria-controls')); return p && p.contains(el); })[0];
+      if (!t) return false;
+      show(t); setTimeout(function () { el.scrollIntoView(); }, 60); return true;
     }
-    var opened = fromHash();
-    if (!opened) show(tabs.filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0] || tabs[0]);
-    else { var el = d.getElementById(location.hash.slice(1)); if (el) setTimeout(function () { el.scrollIntoView(); }, 60); }
+    if (!fromHash()) show(tabs.filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0] || tabs[0]);
     window.addEventListener('hashchange', fromHash);
   });
+
+  /* A link to a folded part (#home-https on the Install page) unfolds it. */
+  var unfold = function () { var el = location.hash.length > 1 && d.getElementById(location.hash.slice(1)); if (el && el.tagName === 'DETAILS') { el.open = true; el.scrollIntoView(); } };
+  unfold(); window.addEventListener('hashchange', unfold);
+  all('a[href^="#"]').forEach(function (a) { a.addEventListener('click', function () { if (a.getAttribute('href') === location.hash) unfold(); }); });
 
   /* Example Telegram chat: tap a command, see a made-up reply. */
   var chat = d.getElementById('chat');
