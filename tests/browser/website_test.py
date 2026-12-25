@@ -212,6 +212,17 @@ try:
             c7.close()
         check('W59 every close-up on Home is filled by its picture at every width', not gaps, gaps[:6])
         c7 = ctx(); pg = c7.new_page()
+        # Install: pick your system, see only its steps; links into a tab or a folded part open it; without JavaScript everything is there
+        way = "[...document.querySelectorAll('.way')].filter(x => x.offsetParent).map(x => x.id).join()"
+        pg.goto(B + '/install/'); settle(pg); w0 = pg.evaluate(way); pg.click('#t-unraid'); w1 = pg.evaluate(way); pg.keyboard.press('ArrowRight'); w2 = pg.evaluate(way)
+        check('W80 Install shows one system at a time, by click and by arrow key', (w0, w1, w2) == ('hosting', 'unraid', 'docker'), (w0, w1, w2))
+        pg.click('#docker a[href="#home-https"]'); op = until(lambda: pg.evaluate("document.getElementById('home-https').open"), 3000)
+        got = []
+        for h, want in (('proxmox', 'vps'), ('yunohost', 'vps'), ('nas', 'nas'), ('pc', 'pc')):
+            pg.goto('about:blank'); pg.goto(B + '/install/#' + h); settle(pg); got.append(pg.evaluate(way) == want)
+        check('W81 ...a link to HTTPS at home unfolds it, and the old links to a section still open the right system', op and all(got), (op, got))
+        nj = b.new_context(java_script_enabled=False); np = nj.new_page(); np.goto(B + '/install/')
+        check('W82 ...and without JavaScript every system is on the page', all(np.is_visible('#' + x + ' h2') for x in ('hosting', 'unraid', 'docker', 'nas', 'pc', 'vps')) and not np.is_visible('.tabs')); nj.close()
         crumbs = []
         for n in ('install.html', 'guide.html', 'security.html', 'about.html', 'features/'):
             pg.goto(B + '/' + n); settle(pg); crumbs.append(pg.evaluate("(document.querySelector('.crumb') || {}).textContent"))

@@ -1,72 +1,95 @@
 <!--title:Install-->
 <div class="crumb"><a href="index.html">Home</a> / <b>Install</b></div>
-<h1>Install Homebase Hub</h1><p class="lead">You need a web host with PHP 8.3 or newer and a file manager (or FTP). HTTPS is recommended. On your own server you can also use <a href="#docker">Docker</a> (also on <a href="#pc">Windows or a Mac</a>, and <a href="#home-https">at home with HTTPS</a>), a <a href="#vps">VPS</a>, <a href="#proxmox">Proxmox</a>, a <a href="#nas">NAS or home server</a> (Synology, TrueNAS, Unraid, CasaOS, Umbrel) or <a href="#yunohost">YunoHost</a>.</p>
-<h2>First install</h2>
+<h1>Install Homebase Hub</h1><p class="lead">Pick where it will run, and follow only those steps. It takes about five minutes.</p>
+<div class="tabs ways" role="tablist" aria-label="Where it will run"><button class="tab" type="button" role="tab" id="t-hosting" aria-controls="hosting" aria-selected="true">{{i:globe}}<span><b>Web hosting</b><small>cPanel, FTP, any PHP host</small></span></button><button class="tab" type="button" role="tab" id="t-unraid" aria-controls="unraid" aria-selected="false">{{i:home}}<span><b>Unraid</b><small>In the Apps tab</small></span></button><button class="tab" type="button" role="tab" id="t-docker" aria-controls="docker" aria-selected="false">{{i:box}}<span><b>Docker</b><small>Server or Raspberry Pi</small></span></button><button class="tab" type="button" role="tab" id="t-nas" aria-controls="nas" aria-selected="false">{{i:folder}}<span><b>NAS</b><small>Synology, TrueNAS, CasaOS</small></span></button><button class="tab" type="button" role="tab" id="t-pc" aria-controls="pc" aria-selected="false">{{i:laptop}}<span><b>Windows or Mac</b><small>With Docker Desktop</small></span></button><button class="tab" type="button" role="tab" id="t-vps" aria-controls="vps" aria-selected="false">{{i:server}}<span><b>Own server</b><small>Ubuntu, Debian, Proxmox</small></span></button></div>
+<section class="way" role="tabpanel" id="hosting" aria-labelledby="t-hosting">
+<h2>On web hosting</h2>
+<p>You need PHP 8.3 or newer and a file manager (or FTP). Turn on HTTPS with your host if it is not on yet.</p>
 <ol class="num"><li>Download <code>site-update-X.Y.Z.zip</code> from the <a href="https://github.com/Jackpison/Homebase-Hub/releases/latest">latest release</a>.</li>
 <li>In your hosting file manager open the folder of your domain (for example <code>public_html</code>), upload the zip and extract it there.</li>
 <li>Open your domain in a browser. A welcome window opens: choose a password and a site name, and press <b>Create My Site</b>.</li></ol>
 <p class="note">Do this right after the upload. Until a password is set, whoever opens the site first can choose it.</p>
 <p class="note">Never delete <code>site-data</code>. It holds all your data, and updates never touch it.</p>
-<h2>Updating later</h2>
-<p>Open Settings, then Updates.</p>
-<ul><li><b>From GitHub:</b> press Check Now. If a newer version exists, press Download and Check. Review what will change, type your website password, and apply. The daily check is off by default.</li>
-<li><b>By zip:</b> upload the new zip in the same tab.</li></ul>
-<p>Before anything is replaced the site saves the version it has, and afterwards it looks at itself. If it cannot answer, the saved version comes back by itself. Go Back does the same on request.</p>
-<p><b>A site on 1.49 or older</b> (before the folder layout of 1.50): update to 1.59.1 first, then to the newest version. From 1.60 the updater no longer installs, or goes back to, versions from before 1.50.</p>
-<figure><img src="img/s-updates.webp" alt="Settings, Updates, with every version on one timeline" width="1440" height="900" loading="lazy"><figcaption>Settings, Updates: check GitHub, or upload a zip.</figcaption></figure>
-<h2 id="docker">Docker</h2>
+</section>
+<section class="way" role="tabpanel" id="unraid" aria-labelledby="t-unraid">
+<h2>On Unraid</h2>
+<ol class="num"><li>Open the <b>Apps</b> tab and search for <b>Homebase-Hub</b> (<a href="https://ca.unraid.net/apps/homebase-hub-14n8nfn1whou47">its page</a>).</li>
+<li>Press <b>Install</b>, then <b>Apply</b>. Port 8080 is fine unless another app uses it.</li>
+<li>Open <code>http://your-unraid:8080</code> and choose a password.</li></ol>
+<p>The site and your data go to <code>/mnt/user/appdata/homebase-hub</code>: back that folder up.</p>
+<p><b>Without the Apps tab:</b> download <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/unraid/homebase-hub.xml">homebase-hub.xml</a> into <code>/boot/config/plugins/dockerMan/templates-user/</code> (as <code>my-homebase-hub.xml</code>), then on the Docker tab choose <b>Add Container</b> and pick it.</p>
+<p><b>With HTTPS</b>, which Files, encryption and phone notifications need: put a reverse proxy from the Apps tab in front, such as Nginx Proxy Manager or SWAG, and enter its address as <b>Trusted proxy</b> in the container's settings.</p>
+</section>
+<section class="way" role="tabpanel" id="docker" aria-labelledby="t-docker">
+<h2>With Docker</h2>
 <p>Each release is also a Docker image, for PCs, servers and Raspberry Pi: <code>ghcr.io/jackpison/homebase-hub</code>. It holds PHP and Apache, so the site's own protection works exactly as on a web host.</p>
 <ol class="num"><li>Download <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/docker/compose.yaml">compose.yaml</a> into an empty folder and run <code>docker compose up -d</code> there.</li>
-<li>Open <code>http://your-server:8080</code> and choose a password, as in First install.</li></ol>
-<p><b>With HTTPS:</b> passkeys, offline reading and installing on a phone need HTTPS. Point your domain at the server, download <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/docker/compose.caddy.yaml">compose.caddy.yaml</a> and the <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/docker/Caddyfile">Caddyfile</a> into one folder, and run <code>HUB_DOMAIN=hub.example.com docker compose -f compose.caddy.yaml up -d</code>. Caddy gets the certificate by itself.</p>
+<li>Open <code>http://your-server:8080</code> and choose a password.</li></ol>
 <p>The first start copies the site into a volume, where your data lives too. Keep the volume (do not use <code>docker compose down -v</code>), and export a backup now and then.</p>
-<p><b>Updating with Docker:</b> use Settings, Updates, or start a newer image: <code>docker compose pull &amp;&amp; docker compose up -d</code>. The new version is checked, the one you have is saved, and your data stays. If the site does not answer afterwards, the old version comes back by itself. After a Go Back, the same image does not update it again. To update only in Settings, set <code>HUB_IMAGE_UPDATES</code> to <code>off</code>. This works with images from 1.89.17 on.</p>
-<h2 id="home-https">HTTPS at home, without a domain</h2>
-<p>Files, encryption, passkeys and phone notifications need HTTPS. <a href="https://tailscale.com" rel="noopener">Tailscale</a> is a private network between your own devices, free for personal use. It gives your site an <code>https://</code> address that only those devices can open, and you open no port on your router.</p>
-<ol class="num"><li>Make a Tailscale account and install Tailscale on your phone and computer.</li>
-<li>In its admin page open <b>DNS</b>, turn on <b>MagicDNS</b> and choose <b>Enable HTTPS</b>. Then open <b>Settings, Keys</b> and generate an auth key.</li>
-<li>Download <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/docker/compose.tailscale.yaml">compose.tailscale.yaml</a> into an empty folder. Next to it, make a file named <code>.env</code> with one line: <code>TS_AUTHKEY=</code> and your key. Keep that file private.</li>
-<li>Run <code>docker compose -f compose.tailscale.yaml up -d</code> there.</li>
-<li>Open <code>https://hub.your-tailnet.ts.net</code> (the admin page shows the full name) and choose a password. In the admin page, open the menu of the machine <b>hub</b> and choose <b>Disable key expiry</b>, so it stays signed in.</li></ol>
-<p>Your phone needs Tailscale switched on to open the site. The machine's name, not what is on the site, is listed in the public record of certificates.</p>
-<h2 id="pc">On Windows or a Mac</h2>
+<p>Next: <a href="#home-https">HTTPS at home</a>, which Files, encryption and phone notifications need.</p>
+</section>
+<section class="way" role="tabpanel" id="nas" aria-labelledby="t-nas">
+<h2>On a NAS or home server</h2>
+<p>All of these run the same Docker image. The site and your data live in one folder: back it up.</p>
+<ul>
+<li><b>Synology</b> (DSM 7.2 or newer): install <b>Container Manager</b>, make a folder such as <code>docker/homebase-hub</code> in File Station, then in Container Manager choose <b>Project, Create</b>, pick that folder and paste <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/docker/compose.yaml">compose.yaml</a>. Open <code>http://your-nas:8080</code>. For HTTPS, use DSM's own reverse proxy (Control Panel, Login Portal, Advanced) and set <code>HUB_TRUSTED_PROXY</code> to the address the container sees it from.</li>
+<li><b>TrueNAS SCALE</b> (24.10 or newer): <b>Apps, Discover Apps, Custom App</b>. Image <code>ghcr.io/jackpison/homebase-hub</code>, tag <code>latest</code>, container port 80 published on 8080, and a storage entry mounted at <code>/var/www/html</code> (a dataset of its own). Or <b>Install via YAML</b> with <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/docker/compose.yaml">compose.yaml</a>.</li>
+<li><b>CasaOS and ZimaOS</b>: in the App Store choose <b>Custom Install</b>, then <b>Import</b>, and paste <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/casaos/docker-compose.yml">this file</a>.</li>
+<li><b>umbrelOS</b>: the app files are in <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/umbrel">deploy/umbrel</a>, for a Community App Store until it is in Umbrel's own store.</li>
+</ul>
+<p>Next: <a href="#home-https">HTTPS at home</a>, which Files, encryption and phone notifications need.</p>
+</section>
+<section class="way" role="tabpanel" id="pc" aria-labelledby="t-pc">
+<h2>On Windows or a Mac</h2>
 <p>The same Docker image runs on your own computer with Docker Desktop. The site is there while the computer is on.</p>
 <ol class="num"><li>Install <a href="https://www.docker.com/products/docker-desktop/" rel="noopener">Docker Desktop</a> and start it.</li>
 <li>Make a folder such as <code>homebase-hub</code> and save <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/docker/compose.yaml">compose.yaml</a> in it.</li>
 <li>Open a terminal in that folder (Windows: right-click it, <b>Open in Terminal</b>. Mac: right-click it, <b>Services, New Terminal at Folder</b>) and run <code>docker compose up -d</code>.</li>
 <li>Open <code>http://localhost:8080</code> and choose a password.</li>
 <li>To have it back after a restart, turn on <b>Start Docker Desktop when you sign in</b> in Docker Desktop's settings.</li></ol>
-<p>On that computer everything works, encryption included, because browsers trust <code>localhost</code>. For your phone, use the HTTPS steps above.</p>
-<h2 id="vps">On a VPS</h2>
-<p><b>The quick way:</b> on a fresh server with Ubuntu 24.04 or Debian 13 (or newer), point your domain at it, then:</p>
+<p>On that computer everything works, encryption included, because browsers trust <code>localhost</code>. For your phone, see <a href="#home-https">HTTPS at home</a>.</p>
+</section>
+<section class="way" role="tabpanel" id="vps" aria-labelledby="t-vps">
+<h2>On your own server</h2>
+<p>On a fresh server with Ubuntu 24.04 or Debian 13 (or newer), point your domain at it, then:</p>
 <ol class="num"><li>Download it: <code>curl -fsSLO https://raw.githubusercontent.com/Jackpison/Homebase-Hub/main/deploy/vps/install.sh</code></li><li>Read it first: <code>less install.sh</code></li><li>Run it: <code>sudo bash install.sh hub.example.com</code></li></ol>
 <p>It installs Apache and PHP, downloads the newest release and checks it against its SHA-256, sets up the site's Apache settings, and gets an HTTPS certificate from Let's Encrypt. Without a domain, on a home network, use <code>sudo bash install.sh --lan</code> (no HTTPS). It never replaces a site that is already there. <code>--help</code> lists the options.</p>
-<p><b>By hand</b>, using Apache:</p>
+<div class="faq"><details><summary>By hand, with Apache or nginx</summary><p>Using Apache:</p>
 <ol class="num"><li>Install Apache and PHP: <code>sudo apt install apache2 libapache2-mod-php php-curl php-gd php-intl php-mbstring php-zip unzip</code>, then <code>sudo a2enmod headers rewrite mime deflate</code>.</li>
 <li>Download <code>site-update-X.Y.Z.zip</code> and its <code>.sha256</code> file from the <a href="https://github.com/Jackpison/Homebase-Hub/releases/latest">latest release</a> and check it: <code>sha256sum -c site-update-X.Y.Z.zip.sha256</code> must say OK.</li>
 <li>Extract it: <code>sudo mkdir -p /var/www/homebase-hub &amp;&amp; sudo unzip site-update-X.Y.Z.zip -d /var/www/homebase-hub &amp;&amp; sudo chown -R www-data:www-data /var/www/homebase-hub</code>. The web server must own the files, so Settings, Updates can replace them.</li>
 <li>Copy <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/apache/homebase-hub.conf">homebase-hub.conf</a> to <code>/etc/apache2/sites-available/</code>, put in your domain, and run <code>sudo a2ensite homebase-hub &amp;&amp; sudo systemctl reload apache2</code>.</li>
 <li>HTTPS: <code>sudo apt install certbot python3-certbot-apache &amp;&amp; sudo certbot --apache -d hub.example.com</code>.</li>
 <li>Open your domain and choose a password.</li></ol>
-<p><b>nginx instead of Apache:</b> nginx ignores the site's <code>.htaccess</code> files, so it needs <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/nginx/homebase-hub.conf">homebase-hub.conf for nginx</a>, which keeps <code>site-data</code> closed and sends the same security headers. Install <code>nginx php-fpm</code> and the same PHP packages, and use <code>certbot --nginx</code>. Without that file your data folder would be open to anyone.</p>
-<p><b>Behind your own proxy</b> (Caddy, nginx, Traefik or a load balancer in front of the site): set <code>HUB_TRUSTED_PROXY</code> to the proxy's address, so the site sees each visitor's address and HTTPS. Only the addresses you list are believed.</p>
+<p><b>nginx instead of Apache:</b> nginx ignores the site's <code>.htaccess</code> files, so it needs <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/nginx/homebase-hub.conf">homebase-hub.conf for nginx</a>, which keeps <code>site-data</code> closed and sends the same security headers. Install <code>nginx php-fpm</code> and the same PHP packages, and use <code>certbot --nginx</code>. Without that file your data folder would be open to anyone.</p></details></div>
 <h2 id="proxmox">On Proxmox VE</h2>
 <p>In the Proxmox web page, open your node's <b>Shell</b>, then:</p>
 <ol class="num"><li>Download it: <code>curl -fsSLO https://raw.githubusercontent.com/Jackpison/Homebase-Hub/main/deploy/proxmox/homebase-hub-lxc.sh</code></li><li>Read it first: <code>less homebase-hub-lxc.sh</code></li><li>Run it: <code>bash homebase-hub-lxc.sh</code></li></ol>
 <p>It makes a small unprivileged Debian 13 container that starts with the host, and runs the install script above inside it. It ends with the container's address. With a domain that points at the container: <code>--domain hub.example.com</code> (HTTPS included). <code>--help</code> lists the options (container number, storage, network bridge, memory, disk).</p>
-<h2 id="nas">On a NAS or home server</h2>
-<p>All of these run the same Docker image. The site and your data live in one folder: back it up. Update from Settings, Updates, or by updating the app in your NAS.</p>
-<ul>
-<li><b>Synology</b> (DSM 7.2 or newer): install <b>Container Manager</b>, make a folder such as <code>docker/homebase-hub</code> in File Station, then in Container Manager choose <b>Project, Create</b>, pick that folder and paste <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/docker/compose.yaml">compose.yaml</a>. Open <code>http://your-nas:8080</code>. For HTTPS, use DSM's own reverse proxy (Control Panel, Login Portal, Advanced) and set <code>HUB_TRUSTED_PROXY</code> to the address the container sees it from.</li>
-<li><b>TrueNAS SCALE</b> (24.10 or newer): <b>Apps, Discover Apps, Custom App</b>. Image <code>ghcr.io/jackpison/homebase-hub</code>, tag <code>latest</code>, container port 80 published on 8080, and a storage entry mounted at <code>/var/www/html</code> (a dataset of its own). Or <b>Install via YAML</b> with <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/docker/compose.yaml">compose.yaml</a>.</li>
-<li><b>Unraid</b>: search for <b>Homebase-Hub</b> in the <b>Apps</b> tab (<a href="https://ca.unraid.net/apps/homebase-hub-14n8nfn1whou47">its page</a>) and press <b>Install</b>. Without the Apps tab: download <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/unraid/homebase-hub.xml">homebase-hub.xml</a> into <code>/boot/config/plugins/dockerMan/templates-user/</code> (as <code>my-homebase-hub.xml</code>), then on the Docker tab choose <b>Add Container</b> and pick it. The site goes to <code>/mnt/user/appdata/homebase-hub</code>.</li>
-<li><b>CasaOS and ZimaOS</b>: in the App Store choose <b>Custom Install</b>, then <b>Import</b>, and paste <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/casaos/docker-compose.yml">this file</a>.</li>
-<li><b>umbrelOS</b>: the app files are in <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/umbrel">deploy/umbrel</a>, for a Community App Store until it is in Umbrel's own store.</li>
-</ul>
 <h2 id="yunohost">On YunoHost</h2>
 <p>The site needs a domain or subdomain of its own (such as <code>hub.example.com</code>). Add it in YunoHost, then run as root on the server:</p>
 <p><code>yunohost app install https://github.com/Jackpison/Homebase-Hub/tree/main/deploy/yunohost</code></p>
 <p>It installs the newest release (its SHA-256 checked) and keeps your data in <code>/home/yunohost.app/homebasehub</code>, outside the site. Update the site in Settings, Updates; an upgrade of the YunoHost package only renews the web server settings.</p>
-<h2>Keeping it safe</h2><p>The site needs no regular work. The one thing to watch is the PHP version on your hosting: each version gets security fixes for about four years. Homebase Hub needs PHP 8.3 or newer, and Settings tells you when yours is about to stop getting fixes. An update that needs a newer PHP than your server has is refused, and nothing changes.</p>
-<h2>Moving or copying the site</h2><p>Copy the whole site folder, data included, or export a backup and import it on the new site.</p>
-<h2>Forgot the password</h2><p>Delete <code>site-data/core/auth.php</code> in your file manager, then open the site right away and choose a new password. Your data stays.</p>
+</section>
+<h2>Good to know</h2>
+<div class="faq">
+<details id="home-https"><summary>HTTPS at home, for your phone and encryption</summary><p>Files, encryption, passkeys and phone notifications need HTTPS. <a href="https://tailscale.com" rel="noopener">Tailscale</a> is a private network between your own devices, free for personal use. It gives your site an <code>https://</code> address that only those devices can open, and you open no port on your router.</p>
+<ol class="num"><li>Make a Tailscale account and install Tailscale on your phone and computer.</li>
+<li>In its admin page open <b>DNS</b>, turn on <b>MagicDNS</b> and choose <b>Enable HTTPS</b>. Then open <b>Settings, Keys</b> and generate an auth key.</li>
+<li>Download <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/docker/compose.tailscale.yaml">compose.tailscale.yaml</a> into an empty folder. Next to it, make a file named <code>.env</code> with one line: <code>TS_AUTHKEY=</code> and your key. Keep that file private.</li>
+<li>Run <code>docker compose -f compose.tailscale.yaml up -d</code> there.</li>
+<li>Open <code>https://hub.your-tailnet.ts.net</code> (the admin page shows the full name) and choose a password. In the admin page, open the menu of the machine <b>hub</b> and choose <b>Disable key expiry</b>, so it stays signed in.</li></ol>
+<p>Your phone needs Tailscale switched on to open the site. The machine's name, not what is on the site, is listed in the public record of certificates.</p>
+<p><b>With your own domain:</b> point it at the server, download <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/docker/compose.caddy.yaml">compose.caddy.yaml</a> and the <a href="https://github.com/Jackpison/Homebase-Hub/blob/main/deploy/docker/Caddyfile">Caddyfile</a> into one folder, and run <code>HUB_DOMAIN=hub.example.com docker compose -f compose.caddy.yaml up -d</code>. Caddy gets the certificate by itself.</p>
+<p><b>Behind your own proxy</b> (Caddy, nginx, Traefik or a load balancer in front of the site): set <code>HUB_TRUSTED_PROXY</code> to the proxy's address, so the site sees each visitor's address and HTTPS. Only the addresses you list are believed.</p></details>
+<details id="updating"><summary>Updating later</summary><p>Open Settings, then Updates.</p>
+<ul><li><b>From GitHub:</b> press Check Now. If a newer version exists, press Download and Check. Review what will change, type your website password, and apply. The daily check is off by default.</li>
+<li><b>By zip:</b> upload the new zip in the same tab.</li></ul>
+<p>Before anything is replaced the site saves the version it has, and afterwards it looks at itself. If it cannot answer, the saved version comes back by itself. Go Back does the same on request.</p>
+<p><b>A site on 1.49 or older</b> (before the folder layout of 1.50): update to 1.59.1 first, then to the newest version. From 1.60 the updater no longer installs, or goes back to, versions from before 1.50.</p>
+<figure><img src="img/s-updates.webp" alt="Settings, Updates, with every version on one timeline" width="1440" height="900" loading="lazy"><figcaption>Settings, Updates: check GitHub, or upload a zip.</figcaption></figure>
+<p><b>Updating with Docker:</b> use Settings, Updates, or start a newer image: <code>docker compose pull &amp;&amp; docker compose up -d</code>. The new version is checked, the one you have is saved, and your data stays. If the site does not answer afterwards, the old version comes back by itself. After a Go Back, the same image does not update it again. To update only in Settings, set <code>HUB_IMAGE_UPDATES</code> to <code>off</code>. This works with images from 1.89.17 on.</p></details>
+<details><summary>Keeping it safe</summary><p>The site needs no regular work. The one thing to watch is the PHP version on your hosting: each version gets security fixes for about four years. Homebase Hub needs PHP 8.3 or newer, and Settings tells you when yours is about to stop getting fixes. An update that needs a newer PHP than your server has is refused, and nothing changes.</p></details>
+<details><summary>Moving or copying the site</summary><p>Copy the whole site folder, data included, or export a backup and import it on the new site.</p></details>
+<details><summary>Forgot the password</summary><p>Delete <code>site-data/core/auth.php</code> in your file manager, then open the site right away and choose a new password. Your data stays.</p></details>
+</div>
