@@ -19,6 +19,8 @@ for p, t in hts.items():
         want.add((name, val, os.path.relpath(p, ROOT)))
 missing = [(n, f) for n, v, f in want if '"' + v + '"' not in nginx]
 check('N1 every Content-Security-Policy and Permissions-Policy in the .htaccess files is in the nginx file, word for word', want and not missing, missing)
+up = [os.path.relpath(p, ROOT) for p, t in hts.items() if re.search(r'^\s*Header.*upgrade-insecure-requests', t, re.M)] + ([] if 'upgrade-insecure-requests' not in nginx else ['nginx'])
+check('N1b no page asks for its own files over https on its own: on a home server at a plain http address nothing would load (1.89.16)', not up, up)
 closed = [d for d in ('/site-data/', '/web/hub/docs/', '/web/hub/core/lib/') if 'location ^~ %s' % d not in nginx]
 check('N2 nginx closes site-data, the docs and the engine\'s code', not closed, closed)
 check('N3 nginx never runs a script in the pictures folder', re.search(r'location \^~ /web/hub/media/ \{[^}]*php\[0-9\]\?', nginx, re.S) and 'phtml' in nginx)

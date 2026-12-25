@@ -86,16 +86,17 @@
 <dialog id="dlg" class="ix-sdlg">
   <form method="dialog" id="form">
     <h2 id="dt">Edit Card</h2>
+    <p class="hint">A list of the cards you have. Never save a card number, CVV or PIN here.</p>
     <div class="f">
       <label>Bank<input id="bank" required></label>
       <label>Card Name<input id="name" required></label>
       <label>Network<input id="network" list="nets"></label>
       <label>Variant<input id="variant" placeholder="e.g. Signature"></label>
-      <label>Limit (₹)<input id="limit" inputmode="numeric"></label>
+      <label><span>Limit (<span class="cur">₹</span>)</span><input id="limit" inputmode="numeric"></label>
       <label>Holder<select id="owner"></select></label>
       <label>Type<select id="kind"><option>Credit</option><option>Debit</option></select></label>
       <label>Base<select id="type"><option>LTF</option><option>FD</option><option>Paid</option><option>NA</option></select></label>
-      <label>Annual Charges (₹, 0 = Free)<input id="fee" inputmode="numeric"></label>
+      <label><span>Annual Charges (<span class="cur">₹</span>, 0 = Free)</span><input id="fee" inputmode="numeric"></label>
       <label>Expiry (MM/YYYY)<input id="expiry" inputmode="numeric" maxlength="7" placeholder="03/2033"></label>
       <label class="w">Card link (optional, leave blank for the default)<input id="url" inputmode="url" placeholder="https://…"></label>
       <button type="button" class="btn" id="attach">Attach a File From Files</button>

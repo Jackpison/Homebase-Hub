@@ -149,7 +149,7 @@ function whenText(st,date,t){
 function catColor(c){let h=0;for(const ch of String(c).toLowerCase())h=(h*31+ch.codePointAt(0))>>>0;return"var(--c"+(h%8)+")"}
 
 /* ---------- money: every task can have its own currency ---------- */
-const CURS=[["INR","Indian Rupee (₹)"],["USD","US Dollar ($)"],["EUR","Euro (€)"],["GBP","British Pound (£)"],["AED","UAE Dirham"],["SGD","Singapore Dollar"],["AUD","Australian Dollar"],["CAD","Canadian Dollar"],["JPY","Japanese Yen (¥)"],["CHF","Swiss Franc"],["CNY","Chinese Yuan"],["THB","Thai Baht"],["MYR","Malaysian Ringgit"],["SAR","Saudi Riyal"],["NZD","New Zealand Dollar"]];
+const CURS=HUB.currencies();   // the shell's list, the same as in Cards
 const curOf=t=>t.cur||SET.currency||"";
 const NF={};
 function money(v,cur){

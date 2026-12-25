@@ -13,13 +13,24 @@ let sort={k:null,d:1},B={},pw="",D=[],P=[],NOTES="",active="All",editing=null,se
 /** @type {(id: string) => any} */   // (any: the page knows which element each id is)
 const $=id=>document.getElementById(id);
 const dlg=$("dlg"),hdlg=$("hdlg"),idlg=$("idlg");
-const INR=new Intl.NumberFormat("en-IN"),inr=n=>"₹"+INR.format(Number(n));   // (1.64.11) one number formatter, not a new one for every amount
+/* (1.89.16) one currency for the page (Cards Settings). Cards saved before this choice are in rupees; an empty page starts with the currency of
+   this browser's country. One number formatter, not a new one for every amount (1.64.11). */
+let CUR="INR",NF=null,SYM="₹";
+const homeCur=()=>{const r=(/-([A-Z]{2})\b/.exec(navigator.language||"")||[])[1]||"";
+  return/^(AT|BE|CY|DE|EE|ES|FI|FR|GR|HR|IE|IT|LT|LU|LV|MT|NL|PT|SI|SK)$/.test(r)?"EUR":r&&(HUB.currencies().find(c=>c[0].startsWith(r))||[])[0]||"USD"};   // a currency's code starts with its country's
+function setCur(c){
+  CUR=/^[A-Z]{3}$/.test(c||"")?c:"USD";
+  try{NF=new Intl.NumberFormat(CUR==="INR"?"en-IN":"en-US",{style:"currency",currency:CUR,maximumFractionDigits:0})}catch(e){CUR="USD";NF=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0})}
+  SYM=(NF.formatToParts(1).find(p=>p.type==="currency")||{value:CUR}).value;
+  document.querySelectorAll(".cur").forEach(e=>{e.textContent=SYM});
+}
+const money=n=>(NF||(setCur(CUR),NF)).format(Number(n));
 const esc=HUB.esc;   // the shell's HTML escaper (shell.js, loaded first)
 const normExp=v=>{v=String(v||"").trim();if(!v)return"";const m=/^(\d{1,2})\s*[\/\-.]\s*(\d{4})$/.exec(v)||/^(\d{2})(\d{4})$/.exec(v);if(!m||+m[1]<1||+m[1]>12)return null;return String(+m[1]).padStart(2,"0")+"/"+m[2]};
 const expKey=e=>{const m=/^(\d{2})\/(\d{4})$/.exec(e||"");return m?+m[2]*100+ +m[1]:null};
-const feeTxt=c=>c.fee===0?"Free":c.fee?inr(c.fee)+"/yr":"—";
+const feeTxt=c=>c.fee===0?"Free":c.fee?money(c.fee)+"/yr":"—";
 const num=v=>{const n=parseInt(String(v).replace(/[^0-9]/g,""),10);return isNaN(n)?null:n};
-const snap=()=>({cards:D,people:P,notes:NOTES,banks:B,settings:ST});
+const snap=()=>({cards:D,people:P,notes:NOTES,banks:B,settings:{...ST,currency:CUR}});
 const setStatus=t=>HUB.savedLine($("sync"),t);
 
 function apply(s){
@@ -28,6 +39,7 @@ function apply(s){
   NOTES=typeof s.notes==="string"?s.notes:"";
   B=s.banks&&typeof s.banks==="object"&&!Array.isArray(s.banks)?{...s.banks}:{};
   ST=s.settings&&typeof s.settings==="object"&&!Array.isArray(s.settings)?{...s.settings}:{};
+  setCur(ST.currency||(D.length?"INR":homeCur()));
   applySettings();
   $("oldnote").hidden=!NOTES.trim();
 }
@@ -261,7 +273,7 @@ const totals=l=>({n:l.length,debit:l.filter(c=>c.kind==="Debit").length,limit:l.
   soon:l.filter(c=>expState(c)==="soon").length,past:l.filter(c=>expState(c)==="past").length});
 const plural=(n,one,many)=>n+" "+(n===1?one:many);
 const dot=o=>`<i class="dot" style="background:${holderColor(o)}" aria-hidden="true"></i>`;
-const feeCell=c=>c.fee?`<span class="warn">${inr(c.fee)}/yr</span>`:c.fee===0?"Free":"—";
+const feeCell=c=>c.fee?`<span class="warn">${money(c.fee)}/yr</span>`:c.fee===0?"Free":"—";
 const expCell=c=>{const st=expState(c);return !c.expiry?"—":st==="past"?`<span class="bad" title="Expired">${esc(c.expiry)}, expired</span>`:st==="soon"?`<span class="warn" title="Expires soon">${esc(c.expiry)}</span>`:esc(c.expiry)};
 const pills=c=>{const net=[c.network,c.variant].filter(Boolean).join(" ");
   return (net?`<span class="net"${c.network?` style="color:${netColor(c.network)}"`:""}>${esc(net)}</span>`:"")+(c.type&&c.type!=="NA"?`<span class="pill">${esc(c.type)}</span>`:"")+((c.kind||"Credit")==="Debit"?'<span class="pill">Debit</span>':"")};
@@ -277,7 +289,7 @@ function rowHtml(c){
     <span class="pic" style="--b:${face(c)}" aria-hidden="true"></span>
     <div class="cn"><b>${linkTo(cardUrl(c),c.name)}</b><small>${linkTo(bankUrl(c),c.bank)}<span class="ho"> · ${dot(c.owner)}${esc(c.owner)}</span>${rem}</small></div>
     <div class="co">${dot(c.owner)}${esc(c.owner)}</div>
-    <div class="num cl">${c.limit?inr(c.limit):`<span class="wide">—</span><span class="slim">${noLimit(c)}</span>`}</div>
+    <div class="num cl">${c.limit?money(c.limit):`<span class="wide">—</span><span class="slim">${noLimit(c)}</span>`}</div>
     <div class="num cf">${fee}</div>
     <div class="ce">${exp}</div>
     <div class="cd">${pills(c)}</div>
@@ -291,7 +303,7 @@ function walletHtml(c){
     <span class="wt"><span>${esc(c.bank)}</span><span>${esc([c.network,c.variant].filter(Boolean).join(" "))}</span></span>
     <span class="wc"><i aria-hidden="true"></i>${c.type&&c.type!=="NA"?`<em>${esc(c.type)}</em>`:""}${(c.kind||"Credit")==="Debit"?"<em>Debit</em>":""}</span>
     <span class="wn">${esc(c.name)}</span>
-    <span class="wf">${part("Limit",c.limit?inr(c.limit):"—")}${part("Charges",esc(feeTxt(c)))}${part(st==="past"?"Expired":st==="soon"?"Expires Soon":"Expires",esc(c.expiry)||"—")}${part("Holder",esc(c.owner))}</span>
+    <span class="wf">${part("Limit",c.limit?money(c.limit):"—")}${part("Charges",esc(feeTxt(c)))}${part(st==="past"?"Expired":st==="soon"?"Expires Soon":"Expires",esc(c.expiry)||"—")}${part("Holder",esc(c.owner))}</span>
   </button>`;
 }
 /* the four facts above the cards */
@@ -301,8 +313,8 @@ function factsHtml(list){
   const t=totals(list),withFee=list.filter(c=>c.fee).length,near=list.filter(c=>expState(c)===(t.past?"past":"soon")).sort((a,b)=>Number(expKey(a.expiry))-Number(expKey(b.expiry)));
   const one=(k,big,small)=>`<div class="stat s-${k}"><span class="ix-rt" style="--c:${k==="exp"&&t.past?"#dc2626":FACTS[k][0]}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${FACTS[k][1]}"/></svg></span><span class="st"><b>${big}</b><small>${small}</small></span></div>`;
   const who=near.length?esc(near[0].name)+", "+esc(near[0].expiry)+(near.length>1?` and ${near.length-1} more`:""):`Next ${SOON_MONTHS} months`;
-  return one("cards",plural(t.n,"Card","Cards"),`${t.n-t.debit} credit, ${t.debit} debit`)+one("limit",inr(t.limit),"Total limit")+
-    one("fee",inr(t.fee)+" a Year",withFee?`${withFee} with a fee, ${t.n-withFee} free`:"Every card is free")+
+  return one("cards",plural(t.n,"Card","Cards"),`${t.n-t.debit} credit, ${t.debit} debit`)+one("limit",money(t.limit),"Total limit")+
+    one("fee",money(t.fee)+" a Year",withFee?`${withFee} with a fee, ${t.n-withFee} free`:"Every card is free")+
     one("exp",t.past?t.past+" Expired":t.soon?t.soon+' Expiring<span class="wide"> Soon</span>':"None Expiring",who);
 }
 const ROW_BATCH=60;let cardJob=0,statsRolled=false;   // rows drawn per frame; a newer drawing stops an older one that is still adding rows
@@ -329,7 +341,7 @@ function render(){
   const g=grouped();
   $("list").classList.toggle("grouped",g);$("list").classList.toggle("wallet",vw==="wallet"&&list.length>0);
   const head=vw==="wallet"?"":`<div class="row head"><span></span>`+HEADS.map(([k,l,c])=>`<span class="h-${k||"d"}${c?" "+c:""}">${k?`<button class="sh" data-k="${k}" data-on="${sort.k===k?1:0}" aria-label="Sort by ${l}">${l}${sort.k===k?(sort.d===1?" ▲":" ▼"):""}</button>`:l}</span>`).join("")+`<span></span></div>`;
-  if(!list.length){$("list").innerHTML=`<div class="empty">${hasF()?"No cards match these filters. Press Clear to show them all.":`<b>No cards yet</b><span>Add the cards you carry, with their fees and dates.</span><button type="button" class="btn pri" id="firstcard">Add Your First Card</button>`}</div>`;{const b=$("firstcard");if(b)b.onclick=()=>guard(()=>{P.length?openCard(null):openHolders()})}return}
+  if(!list.length){$("list").innerHTML=`<div class="empty">${hasF()?"No cards match these filters. Press Clear to show them all.":`<b>No cards yet</b><span>Add the cards you carry, with their fees and dates. Never the card number, CVV or PIN.</span><button type="button" class="btn pri" id="firstcard">Add Your First Card</button>`}</div>`;{const b=$("firstcard");if(b)b.onclick=()=>guard(()=>{P.length?openCard(null):openHolders()})}return}
   if(!g){   // (1.64.11) a long list shows its first rows at once and adds the rest over the next frames
     const el=$("list"),rows=list.map(vw==="wallet"?walletHtml:rowHtml),job=cardJob;
     el.innerHTML=head+rows.slice(0,ROW_BATCH).join("");
@@ -341,7 +353,7 @@ function render(){
     const l=list.filter(c=>c.owner===o);if(!l.length)return"";
     const s=totals(l),open=!FOLD.includes(o);
     return `<section class="grp"><button type="button" class="gh" data-fold="${esc(o)}" aria-expanded="${open}"><span class="gn">${dot(o)}${esc(o)}</span>`+
-      `<span>${plural(s.n,"card","cards")}</span><span>${inr(s.limit)} limit</span><span>${inr(s.fee)} a year</span>`+
+      `<span>${plural(s.n,"card","cards")}</span><span>${money(s.limit)} limit</span><span>${money(s.fee)} a year</span>`+
       (s.soon?`<span class="warn">${s.soon} expiring soon</span>`:"")+(s.past?`<span class="bad">${s.past} expired</span>`:"")+`<i class="chev2" aria-hidden="true"></i></button>`+
       (open?l.map(rowHtml).join(""):"")+`</section>`;
   }).join("");
@@ -471,7 +483,7 @@ const curList=()=>view();
 const stamp=()=>new Date().toISOString().slice(0,10);
 const slug=()=>(active==="All"?"all":active).toLowerCase().replace(/[^a-z0-9]+/g,"-");
 const EXV={bank:c=>c.bank,name:c=>c.name,network:c=>c.network,variant:c=>c.variant,limit:c=>c.limit??"",owner:c=>c.owner,kind:c=>c.kind||"Credit",type:c=>c.type,fee:c=>c.fee===0?"Free":(c.fee??""),expiry:c=>c.expiry||"",remark:c=>c.remark};
-const PV={bank:c=>esc(c.bank),name:c=>esc(c.name),network:c=>esc(c.network),variant:c=>esc(c.variant),limit:c=>c.limit?inr(c.limit):"—",owner:c=>esc(c.owner),kind:c=>esc(c.kind||"Credit"),type:c=>esc(c.type),fee:c=>feeTxt(c),expiry:c=>esc(c.expiry)||"—",remark:c=>esc(c.remark)};
+const PV={bank:c=>esc(c.bank),name:c=>esc(c.name),network:c=>esc(c.network),variant:c=>esc(c.variant),limit:c=>c.limit?money(c.limit):"—",owner:c=>esc(c.owner),kind:c=>esc(c.kind||"Credit"),type:c=>esc(c.type),fee:c=>feeTxt(c),expiry:c=>esc(c.expiry)||"—",remark:c=>esc(c.remark)};
 const XW={bank:14,name:24,network:13,variant:12,limit:12,owner:12,kind:9,type:9,fee:11,expiry:10,remark:32};
 function saveBlob(blob,name){
   const l=document.createElement("a");l.href=URL.createObjectURL(blob);l.download=name;
@@ -515,7 +527,7 @@ const XL=(()=>{
     ["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
     ["xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${esc(s.name).slice(0,31)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`],
     ["xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
-    ["xl/styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;₹&quot;#,##0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ["xl/styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;${esc(SYM)}&quot;#,##0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
     ...sheets.map((s,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheetXml(s)])]);
   return{book};
 })();
@@ -532,7 +544,7 @@ function exportPdf(){
   const l=curList(),order=colOrder(),total=l.reduce((s,c)=>s+(c.limit||0),0),yearly=l.reduce((s,c)=>s+(c.fee||0),0);
   const who=active==="All"?"All holders":active;
   const tr=l.map(c=>`<tr>${order.map(k=>`<td>${PV[k](c)}</td>`).join("")}</tr>`).join("");
-  const tot=order.map((k,i)=>`<td>${k==="limit"?(total?inr(total):"—"):k==="fee"?inr(yearly):(i===0?"Totals":"")}</td>`).join("");
+  const tot=order.map((k,i)=>`<td>${k==="limit"?(total?money(total):"—"):k==="fee"?money(yearly):(i===0?"Totals":"")}</td>`).join("");
   $("printArea").innerHTML=`<h1>${esc(pageTitle())}</h1><p>${esc(who)}, ${l.length} cards, ${stamp()}</p>
     <table><thead><tr>${order.map(k=>`<th>${defOf(k).l}</th>`).join("")}</tr></thead><tbody>${tr}<tr class="tot">${tot}</tr></tbody></table>`;
   window.print();
@@ -586,14 +598,14 @@ $("osave").onclick=()=>{ST.order=[...wo];persist();render();odlg.close()};
 
 /* Cards Settings (1.86.5): drawn by the shell from these parts and rows, the same way as every page's settings window */
 HUB.settingsWindow("tdlg",{title:"Cards Settings",foot:{cancel:"tcancel",save:"tsave"},parts:[
-  {name:"General",rows:[{std:"title",id:"ttl"},{std:"tour",id:"sTour",page:"Cards",desc:"A short look at your cards, filters, holders and Lock."}]},
+  {name:"General",rows:[{std:"title",id:"ttl"},{title:"Currency",desc:"For limits and yearly charges. The amounts stay as they are.",id:"tcur",opts:HUB.currencies()},{std:"tour",id:"sTour",page:"Cards",desc:"A short look at your cards, filters, holders and Lock."}]},
   {name:"Privacy",rows:[{std:"always",id:"tonlyme",page:"Cards"}]},
   {name:"Look",rows:[
     {title:"Column Order",desc:"Which columns the Excel and PDF exports have, and in what order.",ctl:'<button type="button" id="tcols">Change</button>'},
     {std:"sizes",id:"tsizes",desc:"Make the card titles, boxes and text bigger or smaller."},
     {std:"editbar",id:"teditbar"}]}]});
 const tdlg=$("tdlg");
-function openTitle(){$("ttl").value=pageTitle();tdlg.showModal()}
+function openTitle(){$("ttl").value=pageTitle();$("tcur").value=CUR;tdlg.showModal()}
 $("tcancel").onclick=()=>tdlg.close();
 $("tsizes").onclick=()=>tdlg.close();   // the shell then opens Text Sizes (data-hub-action="sizes")
 $("tcols").onclick=()=>{tdlg.close();guard(openOrder)};
@@ -601,7 +613,8 @@ $("tsave").onclick=()=>{
   const t=$("ttl").value.trim();
   ST.title=(t&&t!==DEF_TITLE)?t:"";
   delete ST.icon;   // page icons are gone: one logo for the whole site
-  persist();applySettings();tdlg.close();   // (1.64.9) only the title changed: no need to redraw every card
+  const c=$("tcur").value,redraw=c!==CUR;if(redraw)setCur(c);
+  persist();applySettings();if(redraw)render();tdlg.close();   // (1.64.9) only the title changed: no need to redraw every card
 };
 
 /* login: the site's one login box */

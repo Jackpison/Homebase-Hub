@@ -2989,6 +2989,11 @@
     settingsWindow: function (d, spec) { if (spec) return settingsWindow(d, spec); d.classList.add('ix-sdlg'); sdlgBuild(d); },   // (1.86.5) with spec: drawn from plain data (40-settings-windows.js)
     /* (1.89.2) The line at the bottom of Info, Cards and Tasks: shown only when it says something you need to know (a save that failed, offline).
        "Saved to your server" and "Saving" stay in the page for the page's own code, but are not shown. */
+    /* (1.89.16) the currencies Cards and Tasks offer, [code, name]; the browser knows the names */
+    currencies: function () {
+      var n = null; try { n = new Intl.DisplayNames(['en'], { type: 'currency' }); } catch (e) {}
+      return 'INR USD EUR GBP AED AUD BRL CAD CHF CNY CZK DKK HKD HUF IDR ILS JPY KRW MXN MYR NOK NZD PHP PLN SAR SEK SGD THB TRY TWD VND ZAR'.split(' ').map(function (c) { return [c, (n ? n.of(c) + ' ' : '') + '(' + c + ')']; });
+    },
     savedLine: function (el, text) {
       el.textContent = text;
       el.hidden = !text || /^(Saved (to your|on the) server|Saving…|Loading…|Checking for updates…|Locked$)/.test(text);
