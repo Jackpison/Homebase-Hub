@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.16 | Tools load without https, a currency choice in Cards, clearer words about card numbers and Files |
 | 1.89.15 | When your host's firewall blocks something, the site says what it was, and a blocked save is sent again. |
 | 1.89.14 | Files: messages no longer cover the Transfers panel. |
 | 1.89.13 | One Notifications page for your devices and Telegram, with one hour for both. |
@@ -253,6 +254,23 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.89.16
+
+### On a home server without https
+- Tools stayed empty at a plain http address, like http://tower.local on Unraid or CasaOS. It loads now.
+- Files says at once that it needs an https address, instead of only after you pick a file. The other pages work without it.
+
+### Cards
+- **Cards Settings > Currency:** choose from 32 currencies. It changes the amounts on the page and in the Excel and PDF exports; the numbers stay as they are.
+- Your existing cards stay in rupees. A new, empty page starts with the currency of your browser's country.
+- The page says it is a list of the cards you have, and never a place for a card number, CVV or PIN.
+- The Add Your First Card button looks like the other buttons.
+
+### Tasks
+- The currency list is the same as in Cards, with more to choose from.
 
 ---
 

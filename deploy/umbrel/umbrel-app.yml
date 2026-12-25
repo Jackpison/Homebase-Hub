@@ -8,7 +8,7 @@ storage:
   dataRoot: data
 category: files
 name: Homebase Hub
-version: "1.89.15"
+version: "1.89.16"
 tagline: Your everyday apps, on your own server
 description: >-
   Links, notes, cards, tasks, encrypted files and 47 tools that run in your browser.
