@@ -1,0 +1,52 @@
+# Homebase Hub at home with HTTPS, without a domain and without opening a port: through Tailscale, a private network between
+# your own devices (free for personal use). Only devices signed in to your Tailscale account can open the https address.
+#   1. Make an account at tailscale.com and install Tailscale on your phone and computer.
+#   2. In its admin page: DNS > turn on MagicDNS, then Enable HTTPS. Settings > Keys > Generate auth key.
+#   3. Next to this file make a file named .env with one line:   TS_AUTHKEY=tskey-auth-...   (keep it private)
+#   4. docker compose -f compose.tailscale.yaml up -d
+# Then open https://hub.YOUR-TAILNET.ts.net (the admin page shows the full name). In the admin page, open the machine's menu and
+# choose Disable key expiry, or it signs out after some months. The name, not the content, is listed in the public record of
+# certificates; HUB_NAME in .env changes it.
+services:
+  hub:
+    image: ${HUB_IMAGE:-ghcr.io/jackpison/homebase-hub:latest}
+    restart: unless-stopped
+    ports:
+      - "8080:80"   # also at http://YOUR-SERVER:8080 on your home network, without HTTPS. Remove both lines to turn that off
+    volumes:
+      - hub-site:/var/www/html
+    environment:
+      # Tailscale's own fixed address (below): the site believes only it about each visitor's address and HTTPS
+      HUB_TRUSTED_PROXY: "172.30.78.10"
+    networks:
+      - hub
+  tailscale:
+    image: tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+    restart: unless-stopped
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        cat > /tmp/serve.json <<'JSON'
+        {"TCP": {"443": {"HTTPS": true}}, "Web": {"$${TS_CERT_DOMAIN}:443": {"Handlers": {"/": {"Proxy": "http://hub:80"}}}}}
+        JSON
+        exec /usr/local/bin/containerboot
+    environment:
+      TS_AUTHKEY: "${TS_AUTHKEY:?Put TS_AUTHKEY=tskey-auth-... in a file named .env next to this one}"
+      TS_HOSTNAME: "${HUB_NAME:-hub}"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_AUTH_ONCE: "true"
+      TS_SERVE_CONFIG: /tmp/serve.json
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+    networks:
+      hub:
+        ipv4_address: 172.30.78.10
+networks:
+  hub:
+    ipam:
+      config:
+        - subnet: 172.30.78.0/24
+volumes:
+  hub-site:
+  tailscale-state:

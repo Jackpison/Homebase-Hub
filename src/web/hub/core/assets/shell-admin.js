@@ -2138,7 +2138,7 @@
       var ss = secondState(), dataOn = encOn() && st.rec, key = ss + (dataOn ? 1 : 0);
       if (st.ovKey !== undefined && st.ovKey !== key) ovFresh();   // the count in the header and the menu follows a change
       st.ovKey = key;
-      p.querySelector('#ix-sov').innerHTML = S.https ? '' : '<div class="ix-checks ix-secw">' + checkRow('warn', '!', 'This Page Is Not Using HTTPS', 'Turn on SSL with your host. On a home server, put a reverse proxy with a certificate in front, such as Caddy or Nginx Proxy Manager. Files, locked data and passkeys need it.') + '</div>';
+      p.querySelector('#ix-sov').innerHTML = S.https ? '' : '<div class="ix-checks ix-secw">' + checkRow('warn', '!', 'This Page Is Not Using HTTPS', 'Turn on SSL with your host. On a home server without a domain, Tailscale gives it a private https address (the Install page on the website has the steps). With a domain, use a reverse proxy such as Caddy or Nginx Proxy Manager. Files, locked data and passkeys need it.') + '</div>';
       var pill = function (id, txt, cls) { var e = p.querySelector('[data-sp="' + id + '"]'); if (e) { e.textContent = txt; e.className = 'ix-secp ix-pill ' + cls; } };
       pill('login', ss === 'off' ? 'Second Step Off' : 'Second Step: ' + STEP2[ss], ss === 'off' ? 'warn' : 'good');
       pill('data', dataOn ? 'Locked' : encOn() ? 'Recovery Key Missing' : 'Not Locked', dataOn ? 'good' : 'warn');
@@ -3413,7 +3413,7 @@
       var FIX = {
         https: function (k) { return fix(k, ICON.lock, 'Your Site Is Not on HTTPS', 'What you type and see can be read on the way.', '<button type="button" class="ix-btn pri" data-xo="https" data-xc="Close">Show Me How</button>',
           '<ol class="ix-hsteps"><li>In your hosting panel, find <b>SSL</b> or <b>Let\'s Encrypt</b> and turn it on for your site. It is free with most hosts. In cPanel it is called <b>SSL/TLS Status</b>.</li><li>Open your site with <b>https://</b> in front and log in there.</li><li>Come back here and press <b>Check Again</b>.</li></ol>' +
-          '<div class="ix-row">' + hostBtn('turn on HTTPS (a free SSL certificate) for my site and send visitors from http to https') + '</div><p class="ix-note">Only at home, on your own network? Then this matters less, but Files, locked data, passkeys and phone notifications need HTTPS. A reverse proxy with a certificate gives you that, such as Caddy or Nginx Proxy Manager.</p>'); },
+          '<div class="ix-row">' + hostBtn('turn on HTTPS (a free SSL certificate) for my site and send visitors from http to https') + '</div><p class="ix-note">Only at home, on your own network? Then this matters less, but Files, locked data, passkeys and phone notifications need HTTPS. Without a domain, Tailscale gives your site a private https address (the Install page on the website has the steps). With a domain, use a reverse proxy such as Caddy or Nginx Proxy Manager.</p>'); },
         schedule: function (k) { return fix(k, ICON.clock, h.cron ? 'The Schedule Stopped ' + esc(titleAgo(now - h.cron)) : 'The Schedule Is Not Set Up', 'Reminders and automatic backups wait for it.', '<button type="button" class="ix-btn pri" data-go="notifications/schedule">Show the Command</button>'); },
         errors: function (k) {
           var at = Math.max.apply(null, h.logs.map(function (l) { return l.lines.length || l.public === true ? l.at : 0; }));

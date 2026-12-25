@@ -1,7 +1,7 @@
 # Homebase Hub in Docker: PHP with Apache, so the site's own .htaccess rules protect it exactly as on a web host.
 # The release workflow builds this with that version's site-update zip copied in as site.zip (see README.md here).
 # The first start copies the site into /var/www/html, a volume: from then on Settings > Updates and Go Back work
-# as on any host, and a newer image never overwrites a site that is already there.
+# as on any host, and a newer image updates the site when it starts (update-site.php; HUB_IMAGE_UPDATES=off turns that off).
 FROM php:8.6.0-apache-trixie@sha256:17e914da4f48db2a395f3a9e69206cd311b2d8dfdebc802477a31a69a246ecff
 
 # the PHP extensions Health looks for that the base image does not have: gd (pictures), zip (updates, backups), intl,
@@ -32,6 +32,7 @@ COPY apache.conf /etc/apache2/conf-available/homebase-hub.conf
 RUN a2enconf homebase-hub > /dev/null && apache2ctl configtest
 
 COPY site.zip /usr/src/homebase-hub/site.zip
+COPY update-site.php /usr/local/lib/homebase-hub/update-site.php
 COPY entrypoint.sh /usr/local/bin/homebase-entrypoint
 RUN chmod 755 /usr/local/bin/homebase-entrypoint && unzip -l /usr/src/homebase-hub/site.zip index.php > /dev/null
 
@@ -42,7 +43,7 @@ LABEL org.opencontainers.image.title="Homebase Hub" \
 
 VOLUME /var/www/html
 EXPOSE 80
-HEALTHCHECK --interval=1m --timeout=10s --start-period=20s \
+HEALTHCHECK --interval=1m --timeout=10s --start-period=2m \
   CMD php -r 'exit(@file_get_contents("http://127.0.0.1/web/hub/core/assets/speculation-rules.json") === false ? 1 : 0);'
 ENTRYPOINT ["homebase-entrypoint"]
 CMD ["apache2-foreground"]

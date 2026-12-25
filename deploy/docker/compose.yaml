@@ -1,7 +1,10 @@
 # Homebase Hub with Docker Compose.
 #   docker compose up -d        then open http://YOUR-SERVER:8080 and follow the setup steps
-# The site and your data live in the volume "hub-site". Update from Settings › Updates, as on any host.
-# Passkeys, offline reading and phone installs need HTTPS: use compose.caddy.yaml for that, or your own proxy (below).
+# The site and your data live in the volume "hub-site". Update from Settings › Updates, or with a newer image:
+#   docker compose pull && docker compose up -d
+# (it saves the version you have first and never touches your data; HUB_IMAGE_UPDATES: "off" below turns this off).
+# Files, encryption, passkeys and phone notifications need HTTPS: compose.tailscale.yaml at home, without a domain,
+# compose.caddy.yaml with your own domain, or your own proxy (below).
 services:
   hub:
     image: ${HUB_IMAGE:-ghcr.io/jackpison/homebase-hub:latest}
@@ -14,5 +17,6 @@ services:
     # sees each visitor's address and HTTPS. Leave it out otherwise; a visitor could then fake both.
     # environment:
     #   HUB_TRUSTED_PROXY: "172.17.0.1"
+    #   HUB_IMAGE_UPDATES: "off"
 volumes:
   hub-site:
