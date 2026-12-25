@@ -1,6 +1,7 @@
 *
 !Dockerfile
 !entrypoint.sh
+!update-site.php
 !php.ini
 !apache.conf
 !site.zip
