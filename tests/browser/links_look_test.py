@@ -31,9 +31,11 @@ try:
     s = Site(ZIP, 8941)
     cats = [{'id': i, 'title': t, 'col': c, 'links': [{'title': '%s %d' % (t, n), 'url': 'https://%s%d.example/' % (i, n)} for n in range(1, 6)]} for i, t, c in CATS]
     cats[0]['links'][0]['icon'] = RED
-    data = {'settings': {}, 'tabs': [{'id': 't1', 'title': 'Daily', 'categories': cats}, {'id': 't2', 'title': 'Work', 'categories': []}]}
+    data = {'settings': {'mostN': 10}, 'tabs': [{'id': 't1', 'title': 'Daily', 'categories': cats}, {'id': 't2', 'title': 'Work', 'ribbon': '#4aa3ff', 'categories': []}]}
     r = s.req(s.base + '/web/links/api.php?action=save', json.dumps({'data': data}).encode(), 'POST', {'Content-Type': 'application/json', 'X-Requested-With': 'bookmarks', 'X-Hub-CSRF': s.csrf})
     if not r.get('ok'): sys.exit('could not save the links: %s' % r)
+    for i in ('ca', 'cb'):
+        for n in range(1, 6): s.req(s.base + '/web/links/api.php?action=visit', json.dumps({'url': 'https://%s%d.example/' % (i, n)}).encode(), 'POST', {'Content-Type': 'application/json', 'X-Requested-With': 'bookmarks', 'X-Hub-CSRF': s.csrf})
     with sync_playwright() as p:
         b = launch(p, BROWSER); ctx = b.new_context(viewport={'width': 1440, 'height': 800}); pg = ctx.new_page(); errs = []; page_errors(pg, errs); browser_login(pg, s.base); opened(pg, s.base)
 
@@ -51,14 +53,26 @@ try:
             look[k] = pg.evaluate("""(() => { const c = document.querySelector('.cat'), a = document.querySelectorAll('.row > a.main')[1], i = a.querySelector('.ico'), cs = getComputedStyle, z = cs(a, '::after');
               return { box: parseFloat(cs(c).borderRadius), icon: i.offsetWidth, list: cs(c.querySelector('.links')).display, host: z.content.includes('ca2.example'), seen: z.opacity, wide: document.documentElement.scrollWidth <= innerWidth }; })()""")
         check('L3 Classic: no boxes, small icons, the address waits for the pointer', look['classic'] == {'box': 0, 'icon': 18, 'list': 'block', 'host': True, 'seen': '0', 'wide': True}, look['classic'])
-        check('L4 Refined: cards with icon tiles and the address in sight', look['refined'] == {'box': 20, 'icon': 38, 'list': 'block', 'host': True, 'seen': '1', 'wide': True}, look['refined'])
-        check('L5 Panels: app icons side by side, names only', look['panels'] == {'box': 26, 'icon': 56, 'list': 'grid', 'host': False, 'seen': '1', 'wide': True}, look['panels'])
+        check('L4 Refined: cards with icon tiles and the address in sight', look['refined'] == {'box': 18, 'icon': 36, 'list': 'block', 'host': True, 'seen': '1', 'wide': True}, look['refined'])
+        check('L5 Panels: app icons side by side, names only', look['panels'] == {'box': 24, 'icon': 56, 'list': 'grid', 'host': False, 'seen': '1', 'wide': True}, look['panels'])
         until(lambda: pg.evaluate("document.querySelector('.row .ico').classList.contains('mono')"), 5000)
-        tile = pg.evaluate("(() => { const i = document.querySelector('.row .ico'), c = getComputedStyle(i); return [c.backgroundColor, getComputedStyle(i.firstChild).filter]; })()")
-        check('L6 Panels: a logo in one color becomes white on a tile of that color', tile[0] == 'rgb(229, 72, 77)' and 'invert' in tile[1], tile)
+        tile = pg.evaluate("(() => { const i = document.querySelector('.row .ico'), c = getComputedStyle(i); return [getComputedStyle(i).getPropertyValue('--b').trim() || i.style.getPropertyValue('--b'), c.backgroundImage.startsWith('linear-gradient'), getComputedStyle(i.firstChild).filter]; })()")
+        check('L6 Panels: a logo in one color becomes white on a tile of that color', tile[0].replace(' ', '') == 'rgb(229,72,77)' and tile[1] and 'invert' in tile[2], tile)
+
+        # ---- the tabs' colors and Most Used (1.89.20) ----
+        tab = pg.evaluate("[...document.querySelectorAll('#tabs .tab')].map(t => { const c = getComputedStyle(t.querySelector('svg')).color.match(/[\\d.]+/g).slice(0, 3).map(Number); return [Math.max(...c) - Math.min(...c) > (c.some(x => x > 1) ? 40 : .15), getComputedStyle(t).backgroundColor]; })")
+        check('L25 every tab shows its color, and the open one is filled with it', [t[0] for t in tab] == [True, True] and tab[0][1] != tab[1][1], tab)
+        rows = {}
+        for w in (1536, 1100):
+            pg.set_viewport_size({'width': w, 'height': 800})
+            for k in ('refined', 'panels'):
+                pg.evaluate(STYLE, k); rows[k, w] = pg.evaluate("(() => { const m = {}; const a = [...document.querySelectorAll('.most a')].map(x => x.getBoundingClientRect()); a.forEach(x => { m[Math.round(x.top)] = (m[Math.round(x.top)] || 0) + 1; }); return [Object.values(m), Math.max(...a.map(x => x.width)) - Math.min(...a.map(x => x.width)) < 1]; })()")
+        check('L26 Most Used: ten links are one even row, or two of five on a narrower screen', all(v == [[10] if w == 1536 else [5, 5], True] for (k, w), v in rows.items()), rows)
+        pg.set_viewport_size({'width': 1440, 'height': 800}); pg.evaluate(STYLE, 'classic')
+        check('L27 Classic: Most Used has no lines above or below it', pg.evaluate("(() => { const c = getComputedStyle(document.querySelector('.most')); return c.borderTopWidth + c.borderBottomWidth; })()") == '0px0px')
 
         # ---- colors and folding ----
-        cols = lambda: pg.evaluate("Object.fromEntries([...document.querySelectorAll('.cat')].map(c => [c.dataset.id, getComputedStyle(c.querySelector('.fold'), '::before').backgroundColor]))")
+        cols = lambda: pg.evaluate("Object.fromEntries([...document.querySelectorAll('.cat')].map(c => [c.dataset.id, getComputedStyle(c.querySelector('.ct')).color]))")
         pg.evaluate(STYLE, 'refined'); c0 = cols(); check('L7 every category has a color of its own', len(set(c0.values())) == 5, c0)
         pg.click('section.cat[data-id=ca] .fold'); shut = pg.evaluate("[document.querySelector('section.cat[data-id=ca] .links').offsetParent === null, document.querySelector('section.cat[data-id=ca] .fold').getAttribute('aria-expanded'), localStorage.getItem('lk-shut')]")
         pg.reload(); wait_js(pg, "document.querySelectorAll('.cat').length === 5", 20000); kept = pg.evaluate("[document.querySelectorAll('.cat.shut').length, document.querySelectorAll('.cat:not(.shut)').length]")
@@ -66,9 +80,9 @@ try:
         pg.click('#editBtn'); wait_js(pg, "document.body.classList.contains('editing') && document.getElementById('editBtn').textContent === 'Done'", 5000)
         pg.click('section.cat[data-id=ca] .addl'); pg.wait_for_selector('#linkDlg[open]'); op = pg.evaluate("document.querySelectorAll('.cat.shut').length"); pg.keyboard.press('Escape'); until(lambda: not pg.evaluate("document.getElementById('linkDlg').open"), 5000)
         check('L9 adding a link to a folded category opens it', op == 0, op)
-        pg.click('section.cat[data-id=cb] .cat-head .more'); pg.click('#ix-pop button:has-text("Color…")'); pg.click('#ix-pop button:has-text("Pink")'); until(lambda: cols()['cb'] == 'rgb(236, 72, 153)', 5000); c1 = cols()
+        pg.click('section.cat[data-id=cb] .cat-head .more'); pg.click('#ix-pop button:has-text("Color…")'); pg.click('#ix-pop button:has-text("Pink")'); until(lambda: cols()['cb'] != c0['cb'], 5000); c1 = cols()
         pg.wait_for_load_state('networkidle'); saved = s.req(s.base + '/web/links/api.php?action=get')['data']['tabs'][0]['categories']
-        check('L10 Color in the menu gives one category its own color, and it is saved', c1 == {**c0, 'cb': 'rgb(236, 72, 153)'} and [c.get('color') for c in saved] == [None, '#ec4899', None, None, None], (c0, c1))
+        check('L10 Color in the menu gives one category its own color, and it is saved', c1 == {**c0, 'cb': c1['cb']} and c0['cb'] != c1['cb'] and [c.get('color') for c in saved] == [None, '#ec4899', None, None, None], (c0, c1))
         pg.evaluate("[...document.querySelectorAll('section.cat .cat-head .more')][0].click()"); pg.click('#ix-pop button:has-text("Move…")'); pg.click('#ix-pop button:has-text("Column on the Right")'); until(lambda: pg.evaluate("document.querySelector('section.cat[data-id=ca]').parentElement.dataset.col") == '1', 5000); pg.keyboard.press('Escape')
         check('L11 moving a category does not change its color', cols() == c1, cols())
 

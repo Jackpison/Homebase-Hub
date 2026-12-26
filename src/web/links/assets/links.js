@@ -689,7 +689,7 @@ function openImport() {
   if (!S.auth) return toast('Log in to import bookmarks.', true);
   importer ||= new Promise((ok, no) => {
     const s = document.createElement('script');
-    s.src = 'assets/links-import.js?v=1.89.19';
+    s.src = 'assets/links-import.js?v=1.89.20';
     s.onload = () => window.LinksImport ? ok(window.LinksImport) : no(new Error('The importer did not start.'));
     s.onerror = () => no(new Error('Could not load the importer. Check your connection and try again.'));
     document.head.append(s);
@@ -874,7 +874,7 @@ function renderCategory(t, cat, q, multi) {
     }
     ul.append(li = h('li', { class: 'row', 'data-i': i }, dragHandle(),
       h('a', { class: 'main', href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: l.url, 'data-host': hostOf(l.url), 'data-u': t.encrypted ? null : l.url },
-        linkIcon(l, t.encrypted), h('span', { class: 't' }, l.title)),
+        linkIcon(l, t.encrypted), h('span', { class: /\S{9}/.test(l.title) ? 't long' : 't' }, l.title)),
       (l.extra || []).map(x => h('a', { class: 'extra', href: safeUrl(x.url), target: '_blank', rel: 'noopener noreferrer', title: x.url, 'data-u': t.encrypted ? null : x.url }, x.title)),
       t.encrypted ? null : visitBadge(l.url),   // at the end of the row, so the numbers line up (1.53.8)
       !E ? null : h('div', { class: 'ctrl' },
@@ -941,7 +941,7 @@ function mostUsed() {
   }
   const top = all.sort((a, b) => (vis[b.url] | 0) - (vis[a.url] | 0)).slice(0, mostCount(S.data.settings));
   if (top.length < 2) return null;
-  return h('div', { class: 'most' }, h('span', { class: 'ml' }, 'Most Used'), top.map(l => h('a', { href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: `${l.title}\n${l.url}`, 'data-u': l.url },
+  return h('div', { class: 'most', style: '--n:' + top.length }, h('span', { class: 'ml' }, 'Most Used'), top.map(l => h('a', { href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: `${l.title}\n${l.url}`, 'data-u': l.url },
     linkIcon(l, false), h('span', { class: 't' }, l.title), visitBadge(l.url))));
 }
 /* (1.86.20) A redraw replaces the buttons, so the one you were on (Add Link, after its window closed) was gone and the focus fell to the page.

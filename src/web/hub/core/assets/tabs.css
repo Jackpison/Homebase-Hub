@@ -10,14 +10,15 @@
    (currentColor and the accent), so the window looks right on both. */
 body.dragtabs,body.dragtabs *{cursor:grabbing!important}
 /* (1.89.19) The header of Links and Info: the tabs, then the page's search and Edit. One look for both; each page only says its colors (--tk-…) and the size of
-   the names (--tk-size). --tc is a tab's own color, which its icon wears while the tab is open. */
+   the names (--tk-size). --tc is a tab's own color: its icon wears it, in full while the tab is open. */
 .hubt-head{display:flex;align-items:center;gap:14px}
 .tabs{display:flex;align-items:center;gap:4px;flex:1 1 auto;flex-wrap:wrap;min-width:0;padding:3px;margin:-3px;overflow-y:hidden;overscroll-behavior-y:none}   /* it scrolls sideways only: on an iPhone it also bounced up and down */
 .tab{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 15px;border-radius:12px;font:inherit;font-weight:600;font-size:var(--tk-size);color:var(--tk-mute);background:none;border:0;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
 .tab svg{width:18px;height:18px;flex:none}
+.tab:not(.add)>svg{color:color-mix(in srgb,var(--tc,var(--ribbon)) 72%,var(--tk-bg))}
 .tab small{font-size:.82em;font-weight:600;opacity:.85;font-variant-numeric:tabular-nums}
 .tab:hover{background:var(--tk-hover);color:var(--tk-fg)}
-.tab[aria-selected="true"]{color:var(--tk-fg);background:var(--tk-bg);box-shadow:inset 0 0 0 1px var(--tk-line2)}
+.tab[aria-selected="true"]{color:var(--tk-fg);background:color-mix(in srgb,var(--tc,var(--ribbon)) 13%,var(--tk-bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc,var(--ribbon)) 42%,var(--tk-line))}
 .tab[aria-selected="true"]>svg{color:var(--tc,var(--ribbon))}
 .tab.drop-target{color:var(--tk-fg);outline:1.5px dashed var(--tk-accent);outline-offset:1px}
 .tab.add{border:1px dashed var(--tk-line2)}
