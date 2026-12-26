@@ -553,7 +553,7 @@ try:
         tg = pg.evaluate("getComputedStyle(document.querySelector('#tabs')).columnGap")
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.querySelector('#tabs .tab')", 20000)
         tg2 = pg.evaluate("getComputedStyle(document.querySelector('#tabs')).columnGap")
-        check('P71f (1.89.19) the tab names in Info sit 24 px apart; the tabs of Links are buttons with their own room, 4 px apart', tg == '24px' and tg2 == '4px', [tg, tg2])
+        check('P71f (1.89.19) the tabs of Links and Info are buttons with their own room, 4 px apart', tg == '4px' and tg2 == '4px', [tg, tg2])
         pg.goto(s.base + '/web/cards/'); wait_js(pg, "!!document.getElementById('fav')", 20000)
         dl = pg.evaluate("(() => { document.documentElement.setAttribute('data-theme', 'light'); const d = document.createElement('i'); d.className = 'dot'; document.body.appendChild(d); const a = getComputedStyle(d).getPropertyValue('--tl').trim(); document.documentElement.setAttribute('data-theme', 'dark'); const b = getComputedStyle(d).getPropertyValue('--tl').trim(); d.remove(); return [a, b]; })()")
         check('P71g (1.80.7) in light mode the Cards holder dots are as bright as in dark mode (52% light, not the 26% text shade)', dl[0] == '52%' and dl[1] != '52%', dl)

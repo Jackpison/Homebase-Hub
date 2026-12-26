@@ -12,6 +12,11 @@ if len(sys.argv) < 2: sys.exit(__doc__)
 BROWSER = browser_name(); ZIP = sys.argv[1]; check = Checks()
 
 
+HEAD = """(() => { const q = s => document.querySelector(s), cs = (e, ks) => { const c = getComputedStyle(e); return ks.map(k => c[k]); }, on = q('#tabs .tab[aria-selected=true]'), off = q('#tabs .tab[aria-selected=false]');
+  const box = ['height', 'fontSize', 'fontWeight', 'borderRadius', 'textTransform', 'paddingLeft'];
+  return [cs(on, box), cs(off, box), cs(on.querySelector('svg'), ['width', 'height']), cs(on.querySelector('small'), ['fontSize']), cs(q('#q'), ['height', 'width', 'fontSize', 'borderRadius']), cs(q('#editBtn'), ['height', 'borderRadius', 'fontWeight']), q('#q').offsetParent !== null, q('#editBtn').offsetParent !== null, getComputedStyle(on).boxShadow.includes('inset'), getComputedStyle(off).boxShadow]; })()"""
+
+
 def links_tabs(s):
     doc = json.loads(open(s.dir + '/site-data/links/bookmarks.php').read().split('\n', 1)[1])
     return doc['tabs']
@@ -58,6 +63,7 @@ try:
 
         # ---------------- Links ----------------
         pg.goto(s.base + '/web/links/'); wait_js(pg, "document.querySelectorAll('#tabs .tab').length >= 3", 20000)
+        links_head = pg.evaluate(HEAD)
         edit_on()
         check('K1 Links: every tab has its pencil, and the arrow buttons are gone', pg.evaluate("document.querySelectorAll('#tabs .tabi .pen').length") == 3
               and pg.evaluate("document.querySelectorAll('#tabs .tab-ctrl, #tabs [aria-label*=\"Move tab\"]').length") == 0)
@@ -92,6 +98,11 @@ try:
 
         # ---------------- Info ----------------
         pg.goto(s.base + '/web/info/'); wait_js(pg, "document.querySelectorAll('#tabs .tab:not(.add)').length >= 2", 20000)
+        info_head = pg.evaluate(HEAD); counts = pg.evaluate("[...document.querySelectorAll('#tabs .tab small')].map(x => +x.textContent)")
+        check('K9b (1.89.19) Links and Info draw the same header: tabs, search and Edit', info_head == links_head and info_head[6:9] == [True, True, True], (links_head, info_head))
+        check('K9c each Info tab shows how many boxes it has', counts == [len(t['boxes']) for t in info_tabs(s)], counts)
+        pg.fill('#q', 'e'); pg.wait_for_selector('#sres .sr'); wide = pg.viewport_size; pg.set_viewport_size({'width': 390, 'height': 800}); r = pg.evaluate("(() => { const r = document.getElementById('sres').getBoundingClientRect(); return [r.left >= 0, r.right <= innerWidth, document.documentElement.scrollWidth <= innerWidth]; })()")
+        check('K9d phone: the results of the page search stay on the screen', r == [True] * 3, r); pg.set_viewport_size(wide); pg.fill('#q', ''); pg.keyboard.press('Escape')
         edit_on()
         names0 = order('#tabs .tabi .tab')
         pg.evaluate("document.querySelectorAll('#tabs .pen')[0].click()"); pg.wait_for_selector('#hubTabDlg[open]')
@@ -149,8 +160,6 @@ try:
         pg.evaluate("var c = document.getElementById('htColor'); c.value = '#3b82f6'; c.dispatchEvent(new Event('input', {bubbles: true}))")
         check('K22 ...and Use Default shows beside the color once one is set', pg.evaluate("!!document.getElementById('htColorDef').offsetParent"))
         pg.keyboard.press('Escape'); until(lambda: not pg.evaluate("document.getElementById('hubTabDlg').open"), 5000)
-        div = pg.evaluate("(() => { var t = document.querySelectorAll('#tabs > .tabi'); return t.length < 2 ? '' : getComputedStyle(t[1], '::before').width + '|' + getComputedStyle(t[1], '::before').content; })()")
-        check('K23 Info: a grey divider sits between one tab and the next', div == '1px|""', div)
         # (1.82.6) pin a box and give it a reminder in Box Settings; a pinned box leads its tab, a due reminder shows as a chip and in Home's Today; Recently Edited First sorts
         pg.evaluate("document.querySelectorAll('#tabs .tab:not(.add)')[0].click()")
         until(lambda: pg.evaluate("document.querySelectorAll('.boxes:not([hidden]) .box').length") >= 2, 5000)

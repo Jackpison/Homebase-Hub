@@ -135,7 +135,7 @@
   }
   /* Text sizes per page (Info, Cards): the page's own CSS reads --ix-s-<key>; Links keeps its own sizes inside its data. */
   var SIZE_SPEC = {
-    info: [['tab', 'Tabs', 14, 34, 20], ['head', 'Box Titles', 14, 36, 20], ['text', 'Box Text', 12, 30, 16]],
+    info: [['tab', 'Tabs', 14, 34, 16], ['head', 'Box Titles', 14, 36, 20], ['text', 'Box Text', 12, 30, 16]],
     cards: [['title', 'Page Title', 22, 60, 40], ['box', 'Summary Boxes', 16, 44, 24], ['text', 'Table Text', 12, 26, 16]]
   };
   function applySizes(st, only) {

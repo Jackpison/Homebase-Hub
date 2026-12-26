@@ -27,19 +27,23 @@
 <div class="wrap">
   <div class="top">
     <h1 data-hub="hide"><span id="ptitle">Information</span></h1>
-    <div class="search" role="search" data-hub="hide">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Search All Tabs" autocomplete="off" spellcheck="false" aria-label="Search All Tabs" aria-controls="sres" aria-expanded="false" aria-autocomplete="list">
-      <kbd>/</kbd>
-      <button type="button" class="sclear" id="qclear" aria-label="Clear Search" title="Clear Search" hidden>&times;</button>
-      <div class="sres" id="sres" role="listbox" hidden></div>
-    </div>
     <div class="menus">
       <button class="mbtn" id="sortBtn" type="button" data-hub="hide" aria-pressed="false">Sort: Tab Order</button>
       <button class="mbtn themebtn" id="themeBtn" type="button" data-hub="hide"></button>
-      <button class="mbtn" id="editBtn" type="button" data-hub="toggle">Edit</button>
     </div>
   </div>
+  <header class="hubt-head">
+    <div class="tabs" role="tablist" id="tabs" aria-label="Info Tabs"></div>
+    <div class="hubt-act">
+      <div class="search" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>
+        <input id="q" type="search" role="combobox" placeholder="Search Info" autocomplete="off" spellcheck="false" aria-label="Search All Tabs" aria-controls="sres" aria-expanded="false" aria-autocomplete="list">
+        <button type="button" class="sclear" id="qclear" aria-label="Clear Search" title="Clear Search" hidden>&times;</button>
+        <div class="sres" id="sres" role="listbox" hidden></div>
+      </div>
+      <button class="btn" id="editBtn" type="button" data-hub="toggle" data-hub-show aria-pressed="false">Edit</button>
+    </div>
+  </header>
   <div class="ebar" id="ebar" data-hub-ebar data-hub-hint="Editing: drag tabs to reorder them (on a phone, press and hold first). The pencil on a tab renames it, changes its color or makes it private." hidden>
     <div class="eacts">
       <button type="button" data-e="colors" data-hub="hide">Colors</button>
@@ -49,7 +53,6 @@
       <button type="button" data-e="done" class="pri" data-hub="done">Done</button>
     </div>
   </div>
-  <div class="tabs" role="tablist" id="tabs"></div>
   <div class="closed" id="closed" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
     <h2 id="closedT">This Page Is Private</h2>

@@ -8,7 +8,7 @@
  */
 :root{
   --font:"Trebuchet MS","Lucida Grande","Lucida Sans Unicode","Lucida Sans",Tahoma,system-ui,sans-serif;
-  --danger:#e07a6b; --on-accent:#1a1a1a; --fs-tab:16px; --fs-cat:15px; --tab-case:none; --fs-link:15px;
+  --danger:#e07a6b; --on-accent:#1a1a1a; --fs-tab:16px; --fs-cat:15px; --fs-link:15px;
 }
 :root[data-theme="dark"]{
   --bg:#1a1a1a; --accent:#d9a85b; --ribbon:#d9a85b;
@@ -26,6 +26,7 @@
   --line:color-mix(in srgb,var(--bg) 88%,var(--text));
   --line2:color-mix(in srgb,var(--bg) 82%,var(--text));
   --panel:color-mix(in srgb,var(--bg) 95%,var(--text));
+  --tk-fg:var(--text); --tk-mute:var(--muted); --tk-bg:var(--raise); --tk-hover:var(--hover); --tk-line:var(--line); --tk-line2:var(--line2); --tk-accent:var(--accent); --tk-ink:var(--on-accent); --tk-size:var(--fs-tab);   /* what tabs.css draws the header with */
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -37,33 +38,8 @@ a{color:inherit;text-decoration:none}
 button,input,textarea,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-/* Header: the tabs, then search and Edit */
-header{display:flex;align-items:center;gap:14px;max-width:1500px;margin:0 auto;padding:22px 32px 8px}
-.tabs{display:flex;align-items:center;gap:4px;flex:1 1 auto;flex-wrap:wrap;min-width:0;padding:3px;margin:-3px}
-.tab{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 15px;border-radius:12px;font-weight:600;font-size:var(--fs-tab);color:var(--muted);background:none;border:0;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
-.tab svg{width:18px;height:18px;flex:none}
-.tab small{font-size:.82em;font-weight:600;opacity:.85;font-variant-numeric:tabular-nums}
-.tab:hover{background:var(--hover);color:var(--text)}
-.tab.active{color:var(--text);background:var(--raise);box-shadow:inset 0 0 0 1px var(--line2)}
-.tab.active>svg{color:var(--tab-ribbon,var(--ribbon))}
-.tab.drop-target{color:var(--text);outline:1.5px dashed var(--accent);outline-offset:1px}
-.tab.add{border:1px dashed var(--line2)}
-.tab .tslot{display:inline-grid;place-items:center;flex:none;width:16px;height:20px;margin-left:-2px}
-.tab .tslot svg{width:16px;height:16px;display:block}
-.tab .tslot:empty{display:none}
-.tabi{position:relative;flex:none;display:flex;align-items:center}
-.tabi .pen{display:none;place-items:center;width:32px;height:32px;margin-left:2px;padding:0;border:0;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
-.tabi .pen:hover,.tabi .pen:focus-visible{background:var(--hover);color:var(--text)}
-.tabi .pen svg{width:15px;height:15px}
-body.editing .tabi.on .pen{display:grid}
-body.editing .tabi .tab:not(.add){cursor:grab;touch-action:pan-x;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
-.tools{flex:none;display:flex;gap:10px;align-items:center}
-.tools .btn{height:42px;padding:0 16px;border-radius:12px;font-weight:600}
-.search{position:relative}
-.search svg{position:absolute;left:13px;top:12px;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;color:var(--muted);pointer-events:none}
-.search input{width:280px;height:42px;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:0 14px 0 40px;font-size:16px;outline:none}
-.search input::placeholder{color:var(--muted);opacity:1}
-.search input:focus{border-color:var(--accent)}
+/* Header: the tabs, then search and Edit (their look is in tabs.css, shared with Info) */
+header{max-width:1500px;margin:0 auto;padding:22px 32px 8px}
 .btn{background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:8px 13px;cursor:pointer;font-weight:500;white-space:nowrap}
 .btn:hover{border-color:var(--line2);background:var(--hover)}
 .btn:disabled{opacity:.5;cursor:default}
@@ -228,18 +204,11 @@ body.is-locked .search{display:none}
 @media (prefers-reduced-motion:reduce){.skel i{animation:none}}
 
 @media (max-width:700px){
-  header{flex-wrap:wrap;padding:14px 14px 6px;gap:10px}
-  .tabs{flex:none;flex-wrap:nowrap;overflow-x:auto;width:calc(100% + 6px);scrollbar-width:none}
-  .tabs::-webkit-scrollbar{display:none}
-  .tab{min-height:44px;padding:0 13px}
-  .tools{width:100%}
-  .tools .btn,.search input{height:44px}
-  .search{flex:1}.search input{width:100%}
-  .search svg{top:13px}
+  header{padding:14px 14px 6px}
   main{padding:6px 14px 140px}
   .chev{opacity:1}
 }
-@media (prefers-reduced-motion:reduce){.tab,.tip,.chev,.ico,.most a,.lk-panels .cat::after{transition:none}.ghost{transform:none}}
+@media (prefers-reduced-motion:reduce){.tip,.chev,.ico,.most a,.lk-panels .cat::after{transition:none}.ghost{transform:none}}
 
 /* Import Bookmarks (links-import.js) */
 #impDlg .imp-prev:empty{display:none}
