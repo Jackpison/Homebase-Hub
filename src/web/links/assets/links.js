@@ -185,11 +185,12 @@ function normalize(d, allowEmpty) {
   for (const k of ['dark', 'light', 'sizes']) if (k in settings && !isObj(settings[k])) delete settings[k];
   if (!Array.isArray(d.tabs)) d = { tabs: [{ id: 'main', title: 'Bookmarks', categories: Array.isArray(d.categories) ? d.categories : [] }] };
   d = { settings, tabs: d.tabs };
-  d.tabs.forEach(t => {
-    t.id ||= uid(); t.title ||= 'Untitled';
+  // links brought in without ids get the same ones on every load: a category's color and whether it is folded go by its id
+  d.tabs.forEach((t, ti) => {
+    t.id ||= 't' + ti; t.title ||= 'Untitled';
     t.categories = Array.isArray(t.categories) ? t.categories : [];
-    t.categories.forEach(c => {
-      c.id ||= uid(); c.links = Array.isArray(c.links) ? c.links : [];
+    t.categories.forEach((c, ci) => {
+      c.id ||= t.id + '-' + ci; c.links = Array.isArray(c.links) ? c.links : [];
       if (c.col != null) c.col = Math.min(COLS - 1, Math.max(0, parseInt(c.col, 10) || 0));
     });
     // give old categories a column, balancing column heights

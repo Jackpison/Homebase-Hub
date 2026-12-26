@@ -107,6 +107,13 @@ try:
 
         # ---- a visitor ----
         ctx = b.new_context(viewport={'width': 1200, 'height': 700}); pg = ctx.new_page(); pg.goto(s.base + '/web/links/'); wait_js(pg, "document.querySelectorAll('.board .row').length >= 20", 20000)
-        check('L23 a visitor has the search but no Edit button', pg.is_visible('#q') and not pg.is_visible('#editBtn')); ctx.close(); b.close()
+        check('L23 a visitor has the search but no Edit button', pg.is_visible('#q') and not pg.is_visible('#editBtn'))
+        raw = {'tabs': [{'title': t, 'categories': [{'title': c, 'links': [{'title': c, 'url': 'https://%s.example/' % c}]} for c in cs]} for t, cs in (('A', 'xyw'), ('B', 'z'))]}
+        s.req(s.base + '/web/links/api.php?action=save', data=json.dumps({'data': raw}).encode(), method='POST', hdr={'Content-Type': 'application/json', 'X-Requested-With': 'bookmarks', 'X-Hub-CSRF': s.csrf})
+        seen = []
+        for _ in range(2):
+            pg.goto(s.base + '/web/links/'); wait_js(pg, "document.querySelectorAll('.board .row').length === 3", 20000)
+            seen.append(pg.evaluate("[...document.querySelectorAll('section.cat')].map(c => [c.dataset.id, c.style.getPropertyValue('--cat')])"))
+        check('L24 (1.89.19) links brought in without ids keep the same ones on every load, so colors and folding stay', seen[0] == seen[1] and len({x[0] for x in seen[0]}) == 3, seen); ctx.close(); b.close()
 finally: stop_all()
 sys.exit(check.done())

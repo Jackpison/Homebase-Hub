@@ -469,10 +469,11 @@ try:
         pg.wait_for_selector('#bxdlg[open]'); pg.click('#bxdel')
         until(lambda: victim not in names(), 5000)
         got = until(lambda: pg.evaluate("!!document.querySelector('#ix-toast.on .ix-tact')"), 5000)
+        said = pg.evaluate("[...document.querySelectorAll('#ix-toast .ix-nc')].filter(c => /deleted/i.test(c.textContent)).length")   # (1.89.19) one message, not two
         pg.wait_for_timeout(800); pg.click('#ix-toast .ix-tact'); until(lambda: names() == n0, 5000); pg.wait_for_timeout(1500)
         pg.reload(); wait_js(pg, "document.querySelectorAll('.box').length > 0", 20000); pg.wait_for_timeout(800)
         text1 = pg.evaluate("(n => { const b = [...document.querySelectorAll('.box')].find(b => b.querySelector('.nh h2').textContent.trim() === n); return b ? b.querySelector('.info').innerText : null; })", victim)
-        check('L34 Info: a deleted box offers Undo, and Undo puts it back in its place with its text, saved (still there after a reload)', got and names() == n0 and text1 == text0 and len(text0) > 3, (got, n0, names(), text0, text1))
+        check('L34 Info: a deleted box offers Undo in one message, and Undo puts it back in its place with its text, saved (still there after a reload)', got and said == 1 and names() == n0 and text1 == text0 and len(text0) > 3, (got, said, n0, names(), text0, text1))
 
         tabs = lambda: pg.evaluate("[...document.querySelectorAll('.tabi .tab')].filter(t => !t.classList.contains('add')).map(t => t.textContent.trim())")
         t0 = tabs(); vt = t0[-1]

@@ -2,22 +2,22 @@
 // Saves the box list of one tab: [{id or null for a new box, w, h}] in the order wanted. done(before) gets the ids that existed before.
 /* (1.80.6) what a box change did, said in a message: added, removed, or just moved or resized */
 function boxSaid(t,before,list){const now=new Set(list.map(e=>e.id)),added=list.filter(e=>!before.has(e.id)).length,gone=[...before].filter(id=>!now.has(id)).length;HUB.toast(added?"Box added to "+t.name+".":gone?(gone===1?"Box deleted from ":gone+" boxes deleted from ")+t.name+".":"Boxes updated in "+t.name+".")}
-async function saveBoxList(t,list,say,done){
+async function saveBoxList(t,list,say,done,quiet=false){   // quiet: the caller shows its own message, with Undo
   const before=new Set(t.boxes.map(b=>b.id));
   if(!server){
     const pt=plainTabs(),x=pt.find(y=>y.id===t.id);
     x.boxes=list.map(e=>{const o=x.boxes.find(b=>b.id===e.id);return o?{...o,w:e.w,h:e.h,hc:e.hc!=null?e.hc:o.hc,pin:e.pin!=null?e.pin:o.pin,rem:e.rem!=null?e.rem:o.rem}:{id:e.restore&&e.id?e.id:rid(),title:e.restore?e.restore.title:"",notes:e.restore?e.restore.notes:"",rev:0,saved:0,w:e.w,h:e.h,hc:e.hc||"",pin:!!(e.restore&&e.restore.pin),rem:e.restore?okRem(e.restore.rem):""}});
-    mergeTabs({rev:REV+1,tabs:pt});boxSaid(t,before,list);if(done)done(before);return;
+    mergeTabs({rev:REV+1,tabs:pt});if(!quiet)boxSaid(t,before,list);if(done)done(before);return;
   }
   try{
     const r=await api({action:"save_boxes",tab:t.id,boxes:list,rev:REV});
-    if(r.status===403){dropAuth();setStatus(savedMsg());renderTabs();guard(()=>saveBoxList(t,list,say,done));return}
+    if(r.status===403){dropAuth();setStatus(savedMsg());renderTabs();guard(()=>saveBoxList(t,list,say,done,quiet));return}
     if(r.status===409){const j=await r.json();if(j.data)mergeTabs(j.data);say("This tab was changed on another device. The latest version is shown now, so please make your change again.");return}
     if(r.status===422){say("This box can't be put back here any more.");return}
     if(!r.ok)throw await failErr(r);
     const j=await r.json(),keep=new Set(j.data.tabs.flatMap(x=>x.boxes.map(b=>x.id+"-"+b.id)));
     t.boxes.forEach(b=>{if(!keep.has(b.key))dSet(b,null)});   // the text of a removed box is gone, so its unsaved draft goes too
-    mergeTabs(j.data);setStatus(savedMsg());boxSaid(t,before,list);if(done)done(before);
+    mergeTabs(j.data);setStatus(savedMsg());if(!quiet)boxSaid(t,before,list);if(done)done(before);
   }catch(e){say(whyOr(e,"Couldn't reach the server, so nothing was changed.","Nothing was changed."))}
 }
 function addBox(t){
@@ -67,7 +67,7 @@ function bxList(remove){
 }
 $("bxdel").onclick=()=>{
   const t=BX.t,gone=rawBox(BX.b,t.enc),at=t.boxes.indexOf(BX.b),what=t.enc?"":": "+(BX.b.title||"Box");
-  saveBoxList(t,bxList(true),x=>$("bxmsg").textContent=x,()=>{bxdlg.close();if(window.HUB&&HUB.undo)HUB.undo("Box deleted"+what+" (in "+(t.name||"Tab")+").",()=>undoBox(t.id,gone,at))});
+  saveBoxList(t,bxList(true),x=>$("bxmsg").textContent=x,()=>{bxdlg.close();if(window.HUB&&HUB.undo)HUB.undo("Box deleted"+what+" (in "+(t.name||"Tab")+").",()=>undoBox(t.id,gone,at))},!!(window.HUB&&HUB.undo));
 };
 // (1.62.0) Undo after a delete: what the server sent is kept for 7 seconds (a locked tab's text stays locked) and sent back as "restore"
 const rawBox=(b,enc)=>({id:b.id,w:b.w,h:b.h,hc:b.hc||"",pin:!!b.pin,rem:b.rem||"",title:enc?b.ct:b.title,notes:enc?b.cn:b.notes});

@@ -287,6 +287,7 @@ Nothing to migrate by hand unless an entry says so.
 - **Tasks:** a task added just before you left the page could be lost. It is saved at once now, and small changes on every page finish saving when you leave.
 - **Behind your own HTTPS proxy:** Health said the site was not on HTTPS. It now says the proxy is not listed, and shows the setting to add. Passkeys need it too.
 - **Docker:** on a drive that doesn't keep file owners (exFAT, NTFS, some network shares) the first start stopped halfway. The site now runs if the drive allows it, or the container's log says what is wrong.
+- **Info:** deleting a box showed two messages. It shows one, with **Undo**.
 
 ---
 
