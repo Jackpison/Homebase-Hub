@@ -251,6 +251,7 @@ function bk_test(array $parts): array {
         if ($locked !== '') { $add($p, false, $locked); continue; }
         if ($p === 'links') { $l = $d['data'] ?? null; $tabs($p, $l['tabs'] ?? null, $l['settings']['vault'] ?? null, is_array($l) ? bk_sum_links($l) : ''); }
         elseif ($p === 'info') $tabs($p, $d['tabs'] ?? null, $d['page']['vault'] ?? null, bk_sum_info($d));
+        elseif ($p === 'cards' && $d === []) $add($p, true, 'No cards yet');   // (1.89.19) a site where Cards was never used
         elseif ($p === 'cards') $add($p, $ok = is_string($d['enc'] ?? null) ? bk_cards_enc_ok($d['enc']) : is_array($d['cards'] ?? null), $ok ? (isset($d['enc']) ? 'Locked with your passphrase, so they are not counted' : bk_sum_cards($d)) : $bad);
         elseif ($p === 'tasks') {
             if (!is_array($d['tasks'] ?? null)) { $add($p, false, $bad); continue; }

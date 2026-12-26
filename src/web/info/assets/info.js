@@ -688,7 +688,7 @@ async function save(b,force){
     const j=await r.json();
     busy.delete(b.key);
     intake(b,j.box,tabOfBox(b).enc);
-    dSet(b,null);keepLocal();renderBox(b);setStatus(savedMsg());HUB.toast("Box saved: "+(b.title||"Untitled"));   // (1.80.6) Info names what it did, like the other pages
+    dSet(b,null);keepLocal();renderBox(b);setStatus(savedMsg());HUB.toast("Box saved"+(tabOfBox(b).enc?"":": "+(b.title||"Untitled")));   // (1.89.19) never the title from an encrypted tab: messages are kept on the server, in Logs
   }catch(err){
     back(whyOr(err,"Couldn't reach the server. Your text is kept in this browser; try Save again.","Your text is kept in this browser; try Save again."));
     setStatus("Not saved to the server.");

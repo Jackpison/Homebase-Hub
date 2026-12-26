@@ -67,7 +67,7 @@
       return '<div class="ix-ntd">' + u.devices.map(function (d) {
         var me = isMine(d);
         return '<div><span><b>' + esc(d.name) + '</b><small>' + (me ? 'This device. ' : '') + 'Added ' + esc(ago(d.added)) + '. ' + (d.last ? 'Last notification ' + esc(ago(d.last)) + '.' : 'Nothing sent yet.') + '</small></span>' +
-          (me ? btn('pu-off', 'Turn Off') : '<button type="button" data-hold class="ix-btn" data-rm="' + esc(d.id) + '" aria-label="Remove ' + esc(d.name) + '">Remove</button>') + '</div>';
+          (me ? btn('pu-off', 'Turn Off') : '<button type="button" class="ix-btn" data-rm="' + esc(d.id) + '" aria-label="Remove ' + esc(d.name) + '">Remove</button>') + '</div>';
       }).join('') + '</div>';
     }
     function setup() {
@@ -117,7 +117,7 @@
         '<div class="ix-autob ix-ntm' + (off ? ' one' : '') + (tg && !n.on ? ' paused' : '') + '" id="ix-nt-what"><div class="ix-ntr ix-nth"><h3>What You Get</h3>' + col('#8b5cf6', ICON.device, 'Devices') + (off ? '' : col(SEC_TILE.telegram[0], ICON.send, 'Telegram')) + '</div>' +
           '<div class="ix-ntg"><h4>Every Day</h4>' + hourSel('nt-hour', u.hour, 'When the daily notifications go out') + '<small>' + esc(String(n.tz).replace(/_/g, ' ')) + ' time</small></div>' +
           kind('tasks', ICON.check, '#f43f5e', 'Daily Digest', 'What is overdue, due today and coming up.') +
-          kind('backup', ICON.archive, '#f97316', 'Backup Reminder', 'Only when a backup is due.') +
+          kind('backup', ICON.archive, '#f97316', 'Backup Reminder', 'When a backup is due, or Cloud Backup fails.') +
           kind('secsum', ICON.shield, '#22c55e', 'Security Summary', 'Only after a day with wrong passwords.') +
           '<div class="ix-ntg"><h4>Straight Away</h4></div>' +
           kind('timed', ICON.clock, '#8b5cf6', 'Due Now', 'When the time of a task comes.') +

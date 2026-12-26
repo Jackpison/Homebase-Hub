@@ -191,6 +191,8 @@ Settings > Backup & Restore (the Backup icon in the bar opens it too) is one pag
 - Where Copies Go: your device (and how often to remind you), your Telegram chat (how often, Send Now), and the cloud: an
   encrypted copy sent to a WebDAV folder (Nextcloud, ownCloud, Synology, a Storage Box) or an S3 bucket (Amazon S3, Cloudflare
   R2, Backblaze B2, MinIO), with how often, how many copies to keep, Test Connection and Restore From Cloud.
+  Each new copy is fetched back and opened to see that it works (Test Each New Copy turns that off). A failed or damaged copy is
+  told where your Backup Reminder goes, and the last good copies stay.
 - Go Back in Time: every page's saved versions on one timeline, each with Restore. What is there now is kept first.
 - Bring In and Take Out: one place for any file. A backup (.json or .json.gz) opens the choices: replace everything, or add or
   update some tabs only. An export from another app is read in the browser and shown first with ticks: a calendar (.ics) or

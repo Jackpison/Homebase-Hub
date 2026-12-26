@@ -59,7 +59,7 @@
     </div>
   </div>
   <div class="lockbar" id="lockbar" hidden><p><b>Your cards are not locked yet.</b> Lock them with your encryption passphrase, so the server only holds scrambled data. Earlier copies that can be read are deleted.</p><button type="button" class="pri" id="lockBtn">Lock Cards</button></div>
-  <div class="lockbar" id="oldnote" hidden><p><b>The Information box is gone from Cards.</b> The text you had there is still saved. Copy it if you want to keep it, for example in Info.</p><button type="button" id="oncopy">Copy Text</button><button type="button" class="ghost" id="ondel" data-hold title="Hold to delete">Delete It</button></div>
+  <div class="lockbar" id="oldnote" hidden><p><b>The Information box is gone from Cards.</b> The text you had there is still saved. Copy it if you want to keep it, for example in Info.</p><button type="button" id="oncopy">Copy Text</button><button type="button" class="ghost" id="ondel">Delete It</button></div>
   <div class="stats" id="stats" aria-live="polite"></div>
   <div class="filters" id="filters">
     <div class="frow">
@@ -103,7 +103,7 @@
       <label class="w">Remark<input id="remark" placeholder="Optional Note"></label>
     </div>
     <datalist id="nets"><option>Visa</option><option>RuPay</option><option>Mastercard</option><option>Amex</option><option>Diners Club</option></datalist>
-    <div class="act"><button type="button" id="del" class="danger" data-hold title="Hold to delete">Delete</button><button type="button" id="cancel">Cancel</button><button type="submit" class="pri" id="saveBtn">Save Changes</button></div>
+    <div class="act"><button type="button" id="del" class="danger">Delete</button><button type="button" id="cancel">Cancel</button><button type="submit" class="pri" id="saveBtn">Save Changes</button></div>
   </form>
 </dialog>
 

@@ -4,7 +4,7 @@ card, a browser that has not unlocked, the CSV export of locked cards, and Remov
     python3 tests/browser/lock_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8977)"""
 import csv, glob, json, os, re, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import SEED, PW, hold, page_errors
+from helpers import SEED, PW, page_errors
 from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_encrypt_on, browser_unlock, CSP_REPORTER
 from playwright.sync_api import sync_playwright
 
@@ -122,7 +122,7 @@ try:
         # ---- Remove Passphrase turns the cards back into plain cards ----
         pg.goto(s.base + '/web/settings/#security/encryption'); wait_js(pg, "!!document.querySelector('#ix-erm')", 20000); pg.evaluate("(k => { const b = document.querySelector('[data-xo=' + k + ']'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); })('rm')");   # (1.86.1) the Remove Encryption row opens in place
         wait_js(pg, "!!document.querySelector('#ix-erm') && !document.querySelector('#ix-erm').closest('[hidden]')", 20000)
-        pg.fill('#ix-ecur', PP); pg.fill('#ix-epw', PW); t0 = time.time(); hold(pg, '#ix-erm')
+        pg.fill('#ix-ecur', PP); pg.fill('#ix-epw', PW); t0 = time.time(); pg.click('#ix-erm')
         # (1.86.14) Firefox on CI is slow at this (every card and preset is decrypted in the browser): wait for the server or a message, not a guess
         until(lambda: s.get('sv_get').get('pp') is False or pg.evaluate("((document.getElementById('ix-ee') || {}).textContent || '').replace('Decrypting…', '')") > '', 120000, 300)
         rmsg = pg.evaluate("[(document.getElementById('ix-ee') || {}).textContent || '', (document.getElementById('ix-erm') || {}).textContent || '(gone)']"); rsec = round(time.time() - t0)

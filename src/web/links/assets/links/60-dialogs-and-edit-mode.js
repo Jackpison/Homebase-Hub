@@ -126,11 +126,11 @@ $('#linkSave').onclick = e => {
   if (i >= 0 && target === cat) cat.links[i] = link;
   else { if (i >= 0) cat.links.splice(i, 1); target.links.push(link); }
   $('#linkDlg').close();
-  persist(i >= 0 ? 'Link saved' : 'Link added');
+  persist(said(tabOf(target), i >= 0 ? 'Link saved' : 'Link added', title || link.url));
   titleSeq++; // the dialog is closed; any title still on its way is handled here instead
   if (waitTitle) fetchTitle(link.url).then(t => { if (link.title === title) { link.title = t; persist('Name updated from the page title'); } }).catch(() => {});
   if (!link.icon && isWeb(link.url)) {
-    fetchIcon(link.url).then(ic => { link.icon = ic; persist('Icon saved'); })
+    fetchIcon(link.url).then(ic => { link.icon = ic; persist(said(tabOf(target), 'Icon saved', nameOf(link))); })
       .catch(() => { link.noIcon = true; persist(null); });
   }
 };

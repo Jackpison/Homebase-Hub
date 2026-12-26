@@ -670,7 +670,7 @@
       rowCard({ cls: 'ix-mpbox', ic: ICON.layers, k: '#8b5cf6', title: 'My Presets', desc: nMine ? nMine + ' saved. Save the look you have now as one more.' : 'Save the look you have now to use again later.',
         act: '<button type="button" class="ix-btn" id="ix-mpopen" aria-expanded="' + mpOpen + '">Save This Look</button>',
         body: '<div class="ix-row ix-mpform"' + (mpOpen ? '' : ' hidden') + '><input type="text" id="ix-mpn" maxlength="30" placeholder="Name This Look" aria-label="Name for this look"><button type="button" class="ix-btn pri" id="ix-mps">Save</button><button type="button" class="ix-btn" id="ix-mpc">Cancel</button></div>' +
-          (S.myPresets || []).map(function (mp, i) { return '<div class="ix-dev"><span class="ix-dev-i" style="background:' + esc(mp.a || '#888') + '"></span><div class="ix-dev-b"><b>' + esc(mp.n) + '</b></div><button type="button" class="ix-btn danger" data-hold title="Hold to delete" data-mpd="' + i + '">Delete</button></div>'; }).join('') +
+          (S.myPresets || []).map(function (mp, i) { return '<div class="ix-dev"><span class="ix-dev-i" style="background:' + esc(mp.a || '#888') + '"></span><div class="ix-dev-b"><b>' + esc(mp.n) + '</b></div><button type="button" class="ix-btn danger" data-mpd="' + i + '">Delete</button></div>'; }).join('') +
           '<div class="ix-row ix-mpio"><button type="button" class="ix-btn" id="ix-mpx">' + svg(ICON.down) + 'Export</button><label class="ix-btn" for="ix-mpf">' + svg(ICON.upload) + 'Import</label><input type="file" id="ix-mpf" accept=".json,application/json" hidden><span class="ix-note">A file with your presets, to keep or to open on another site.</span></div>' +
           '<p class="ix-err" id="ix-mpe"></p>' }) + '</div>' +
       '<div class="ix-sect" id="ix-colors">Fine-Tune Colors<span class="ix-secp ix-pill">' + mode + ' Mode</span></div>' +
@@ -738,7 +738,8 @@
       saveMine(mine.slice(-40)).then(function () { toast('Saved as "' + name + '".'); mpOpen = false; again(); }, function (e) { mpe.textContent = e.message; });
     };
     a.querySelectorAll('[data-mpd]').forEach(function (b) { b.onclick = function () {
-      saveMine((S.myPresets || []).filter(function (x, i) { return i !== +b.dataset.mpd; })).then(function () { toast('Deleted.'); again(); }, function (e) { mpe.textContent = e.message; }); }; });
+      var was = (S.myPresets || []).slice();
+      saveMine(was.filter(function (x, i) { return i !== +b.dataset.mpd; })).then(function () { again(); HUB.undo('Preset deleted: ' + was[+b.dataset.mpd].n, function () { saveMine(was).then(again, function (e) { toast(e.message, true); }); }); }, function (e) { mpe.textContent = e.message; }); }; });
     a.querySelector('#ix-mpx').onclick = function () {
       if (!(S.myPresets || []).length) { mpe.textContent = 'You have no presets of your own to export yet.'; return; }
       download('my-presets-' + new Date().toISOString().slice(0, 10) + '.json', 'application/json', JSON.stringify({ type: 'site-presets', version: 1, presets: S.myPresets }, null, 2)); mpe.textContent = '';
@@ -1343,7 +1344,7 @@
       return '<div class="ix-ntd">' + u.devices.map(function (d) {
         var me = isMine(d);
         return '<div><span><b>' + esc(d.name) + '</b><small>' + (me ? 'This device. ' : '') + 'Added ' + esc(ago(d.added)) + '. ' + (d.last ? 'Last notification ' + esc(ago(d.last)) + '.' : 'Nothing sent yet.') + '</small></span>' +
-          (me ? btn('pu-off', 'Turn Off') : '<button type="button" data-hold class="ix-btn" data-rm="' + esc(d.id) + '" aria-label="Remove ' + esc(d.name) + '">Remove</button>') + '</div>';
+          (me ? btn('pu-off', 'Turn Off') : '<button type="button" class="ix-btn" data-rm="' + esc(d.id) + '" aria-label="Remove ' + esc(d.name) + '">Remove</button>') + '</div>';
       }).join('') + '</div>';
     }
     function setup() {
@@ -1393,7 +1394,7 @@
         '<div class="ix-autob ix-ntm' + (off ? ' one' : '') + (tg && !n.on ? ' paused' : '') + '" id="ix-nt-what"><div class="ix-ntr ix-nth"><h3>What You Get</h3>' + col('#8b5cf6', ICON.device, 'Devices') + (off ? '' : col(SEC_TILE.telegram[0], ICON.send, 'Telegram')) + '</div>' +
           '<div class="ix-ntg"><h4>Every Day</h4>' + hourSel('nt-hour', u.hour, 'When the daily notifications go out') + '<small>' + esc(String(n.tz).replace(/_/g, ' ')) + ' time</small></div>' +
           kind('tasks', ICON.check, '#f43f5e', 'Daily Digest', 'What is overdue, due today and coming up.') +
-          kind('backup', ICON.archive, '#f97316', 'Backup Reminder', 'Only when a backup is due.') +
+          kind('backup', ICON.archive, '#f97316', 'Backup Reminder', 'When a backup is due, or Cloud Backup fails.') +
           kind('secsum', ICON.shield, '#22c55e', 'Security Summary', 'Only after a day with wrong passwords.') +
           '<div class="ix-ntg"><h4>Straight Away</h4></div>' +
           kind('timed', ICON.clock, '#8b5cf6', 'Due Now', 'When the time of a task comes.') +
@@ -1903,7 +1904,7 @@
   function upBack(prev, e, i) {
     return '<div class="ix-tln saved">' + upBox('back', rowCard({ plain: true, title: '<span class="ix-cl-v">' + esc(prev.version) + '</span><span class="ix-cl-d">' + (e ? mdInline(e.summary || e.label || '') : '') + '</span>',
       act: upPill('Saved', 'warn') + '<button type="button" class="ix-btn" data-xo="back">Go Back</button>' + (e ? '<button type="button" class="ix-upar" aria-expanded="false" aria-label="What Changed in ' + esc(prev.version) + '"></button>' : ''), hide: true,
-      body: '<p class="ix-note">Saved ' + esc(ago(prev.at)) + ' (' + size(prev.bytes) + '), before the last update. Going back does not change your data.</p><div class="ix-apl"><label for="ix-bpw">Website Password</label><div class="ix-row"><input type="password" id="ix-bpw" autocomplete="current-password" style="max-width:340px"><button type="button" data-hold class="ix-btn" id="ix-ubk">Go Back to ' + esc(prev.version) + '</button></div></div><p class="ix-err" id="ix-be"></p>' }) +
+      body: '<p class="ix-note">Saved ' + esc(ago(prev.at)) + ' (' + size(prev.bytes) + '), before the last update. Going back does not change your data.</p><div class="ix-apl"><label for="ix-bpw">Website Password</label><div class="ix-row"><input type="password" id="ix-bpw" autocomplete="current-password" style="max-width:340px"><button type="button" class="ix-btn" id="ix-ubk">Go Back to ' + esc(prev.version) + '</button></div></div><p class="ix-err" id="ix-be"></p>' }) +
       (e ? '<details class="ix-cl ix-clin" data-i="' + i + '"><summary>What Changed in ' + esc(prev.version) + '</summary><div class="ix-cl-b ix-md"></div></details>' : '')) + '</div>';
   }
   function upDaily(g) {
@@ -2027,7 +2028,7 @@
       (ex.length || j.changed.length || j.missing.length ? '<div class="ix-autob ix-secb">' +   // (1.86.13) the same rows as every other Settings tab
         (ex.length ? rowCard({ ic: ICON.file, title: 'Extra Files', desc: 'Not part of any version of the site. You see the list first and nothing goes until you confirm with your password.',
           act: '<span class="ix-mu"><a href="#" id="ix-fall">Select All</a> · <a href="#" id="ix-fnone">None</a></span>',
-          body: '<div class="ix-frl">' + list + '</div><div class="ix-apl"><label for="ix-fpw">Website Password</label><div class="ix-row"><input type="password" id="ix-fpw" autocomplete="current-password" style="max-width:340px"><button type="button" data-hold class="ix-btn danger" id="ix-fdel">Delete Selected</button></div></div><p class="ix-err" id="ix-fe"></p>' }) : '') +
+          body: '<div class="ix-frl">' + list + '</div><div class="ix-apl"><label for="ix-fpw">Website Password</label><div class="ix-row"><input type="password" id="ix-fpw" autocomplete="current-password" style="max-width:340px"><button type="button" class="ix-btn danger" id="ix-fdel">Delete Selected</button></div></div><p class="ix-err" id="ix-fe"></p>' }) : '') +
         (j.changed.length ? rowCard({ ic: ICON.edit, title: 'Changed by Hand', desc: 'These differ from what version ' + esc(j.version) + ' ships. If you did not change them yourself, apply the same version again from Updates to put them back.',
           body: '<div class="ix-frl">' + j.changed.map(function (c) { return '<div class="ix-fr"><span class="ix-frp"><code>' + esc(c.path) + '</code></span><span class="ix-mu ix-frs">' + size(c.size) + '</span></div>'; }).join('') + '</div>' }) : '') +
         (j.missing.length ? rowCard({ ic: ICON.search, title: 'Missing', desc: 'These belong to this version but are not on your server. Apply the same version again from Updates to bring them back.',
@@ -2211,7 +2212,7 @@
       var when1 = function (t) { return t ? K.when(t) : 'never'; };
       var list = keys.length ? '<div class="ix-devs">' + keys.map(function (k) {
         return '<div class="ix-dev"><span class="ix-dev-i" aria-hidden="true">' + svg(ICON.key) + '</span><div class="ix-dev-b"><b>' + esc(k.name) + '</b><small>Added ' + esc(when1(k.at)) + ' · Last used ' + esc(when1(k.last)) + '</small></div>' +
-          '<button type="button" class="ix-btn" data-pkren="' + esc(k.id) + '">Rename</button><button type="button" data-hold class="ix-btn danger" data-pkdel="' + esc(k.id) + '">Remove</button></div>'; }).join('') + '</div>'
+          '<button type="button" class="ix-btn" data-pkren="' + esc(k.id) + '">Rename</button><button type="button" class="ix-btn danger" data-pkdel="' + esc(k.id) + '">Remove</button></div>'; }).join('') + '</div>'
         : '<p class="ix-note">No passkey yet. Add one here, on this device or with a security key.</p>';
       /* (1.86.0) one row in Login: what passkeys are and how many you have; Manage opens your passkeys and Add a Passkey under it */
       var n = keys.length ? keys.length + (keys.length === 1 ? ' passkey' : ' passkeys') + '. ' : '';
@@ -2356,7 +2357,7 @@
             act: '<button type="button" class="ix-btn' + (recOk ? '' : ' pri') + '" data-xo="rec">' + (st.rec ? 'Make a New One' : 'Create Recovery Key') + '</button>', hide: true,
             body: '<p class="ix-note">Keep it somewhere safe (print it, or put it in a password manager): anyone who has it can open your locked data.</p><div class="ix-frm">' + fd('ix-rpp', 'Your Passphrase', 'off') + fd('ix-rpw', 'Website Password', 'current-password') + '</div>' +
               '<div class="ix-fact"><p class="ix-err" id="ix-re"></p><button type="button" class="ix-btn pri" id="ix-rmk">' + (st.rec ? 'Make a New Recovery Key' : 'Create Recovery Key') + '</button>' +
-              (st.rec ? '<button type="button" data-hold class="ix-btn danger" id="ix-rdel">Remove Recovery Key</button>' : '') + '</div><div id="ix-rshow"></div>' }) + '</div>' +
+              (st.rec ? '<button type="button" class="ix-btn danger" id="ix-rdel">Remove Recovery Key</button>' : '') + '</div><div id="ix-rshow"></div>' }) + '</div>' +
           rowCard({ ic: ICON.key, title: 'Change Passphrase', desc: 'Your locked data is not touched. New backups use the new passphrase; older backup files keep opening with the old one.',
             act: '<button type="button" class="ix-btn" data-xo="chg">Change</button>', hide: true,
             body: '<div class="ix-frm">' + fd('ix-ccur', 'Current Passphrase or Recovery Key', 'off') + fd('ix-cpw', 'Website Password', 'current-password') + fd('ix-cn1', 'New Passphrase', 'new-password') + fd('ix-cn2', 'Type It Again', 'new-password') + '</div>' +
@@ -2367,7 +2368,7 @@
             act: '<button type="button" class="ix-btn danger" data-xo="rm">Remove</button>', hide: true,
             body: '<div class="ix-frm">' + fd('ix-ecur', 'Your Passphrase', 'off') + fd('ix-epw', 'Website Password', 'current-password') + '</div>' +
               fd('ix-eold', 'Earlier Passphrase', 'off', 'The one your existing locked tabs use now.', 'ix-eoldw') +
-              '<div class="ix-fact"><p class="ix-err" id="ix-ee"></p><button type="button" data-hold class="ix-btn danger" id="ix-erm">Remove Passphrase</button></div>' }) + '</form>';
+              '<div class="ix-fact"><p class="ix-err" id="ix-ee"></p><button type="button" class="ix-btn danger" id="ix-erm">Remove Passphrase</button></div>' }) + '</form>';
       }
       b.innerHTML = html; bindRows(b, st.open);
       var er = b.querySelector('#ix-ee'), val = function (id) { var x = b.querySelector(id); return x ? x.value : ''; };
@@ -2489,8 +2490,8 @@
         var others = j.sessions.filter(function (x) { return !x.me; }).length, n = j.sessions.length;
         var ev = j.events.filter(function (e) { return LOGSEC[e.ev]; }).map(actRow);   // only the security events here; everything else is in Logs > Activity
         b.innerHTML = rowCard({ ic: ICON.users, title: n + (n === 1 ? ' Login' : ' Logins') + (t.length ? ' · ' + t.length + ' Trusted' : ''),
-            desc: others ? 'Lost a phone or used a shared computer? End every other login in one press (hold the button).' : 'You are logged in on this device only.' + (t.length ? '' : ' Tick "Trust this browser" when you log in to skip the second step there for 30 days.'),
-            act: '<button type="button" class="ix-btn danger" data-ix="logout">Log Out Here</button><button type="button" class="ix-btn pri" id="ix-lo" data-hold' + (others ? '' : ' disabled') + '>Log Out Other Devices</button>' }) +
+            desc: others ? 'Lost a phone or used a shared computer? End every other login in one press.' : 'You are logged in on this device only.' + (t.length ? '' : ' Tick "Trust this browser" when you log in to skip the second step there for 30 days.'),
+            act: '<button type="button" class="ix-btn danger" data-ix="logout">Log Out Here</button><button type="button" class="ix-btn pri" id="ix-lo"' + (others ? '' : ' disabled') + '>Log Out Other Devices</button>' }) +
           (rows.length ? '<div class="ix-devs">' + rows.join('') + '</div>' : '') +
           rowCard({ cls: 'ix-quiet', ic: ICON.info, title: 'Recent Activity', desc: ev.length ? 'Logins, wrong passwords and security changes: the last ' + Math.min(ev.length, 20) + '.' : 'Logins, wrong passwords and security changes appear here.',
             act: (t.length > 1 ? '<button type="button" class="ix-btn danger" data-untrust="-1">Stop Trusting All</button>' : '') + (ev.length ? '<button type="button" class="ix-btn" data-xo="act" data-xc="Close">Show</button>' : ''), hide: true,
@@ -2980,13 +2981,14 @@
     var every = [[1, 'Daily'], [3, 'Every 3 Days'], [7, 'Weekly']], keeps = [7, 14, 30, 60, 90], s3 = c.type === 's3';
     var set = !!(c.url && c.user && c.hasPass), evLabel = (every.filter(function (e) { return e[0] === c.every; })[0] || every[0])[1], host = String(c.url || '').replace(/^https?:\/\//, '').replace(/\/+$/, '');
     // folded: one line says where it goes and how often; opened and set up: the same facts as a short list with Edit; not set up yet: the form itself
-    var line = set ? (s3 ? 'S3 bucket ' + (c.bucket || host) : 'WebDAV ' + host) + ', keeps ' + c.keep + '. ' + (c.last ? 'Last copy ' + ago(c.last) + '.' : 'No copy sent yet.')
+    var line = set ? (s3 ? 'S3 bucket ' + (c.bucket || host) : 'WebDAV ' + host) + ', keeps ' + c.keep + '. ' + (c.last ? 'Last copy ' + ago(c.last) + (c.tested === 'ok' ? ', tested' : '') + '.' : 'No copy sent yet.')
       : 'A locked copy in a WebDAV folder or an S3 bucket, sent by itself.';
     var kv = function (k, v) { return '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>'; };
     var sum = set ? '<dl class="ix-clsum">' + kv('Send To', s3 ? 'S3 Bucket' : 'WebDAV') + kv('Address', host) + (s3 ? kv('Bucket', (c.bucket || '') + (c.region ? ' (' + c.region + ')' : '')) : '') + kv('Folder', c.dir || '') + kv('Copy', evLabel + ', keep ' + c.keep + ' copies') + kv('Schedule', c.on ? 'On' : 'Off') + '</dl>' : '';
     var status = c.error ? '<p class="ix-note"><span class="ix-err">Last problem: ' + esc(c.error) + '</span></p>'
-      : c.last ? '<p class="ix-note">Last copy: ' + esc(when(c.last)) + ' · ' + esc(c.lastName) + ' (' + Math.max(1, Math.round(c.lastSize / 1024)) + ' KB).' + (c.note ? ' ' + esc(c.note) : '') + '</p>' : '<p class="ix-note">No copy sent yet.</p>';
-    return '<div id="ix-cloud"' + (clOpen ? ' class="open"' : '') + '>' + placeCard(ICON.cloud, '#6366f1', 'Cloud', set ? (c.error ? 'Last Try Failed' : c.on ? evLabel : 'Schedule Off') : 'Off', set ? (c.error ? 'warn' : c.on ? 'good' : '') : '', esc(line),
+      : c.last ? '<p class="ix-note">Last copy: ' + esc(when(c.last)) + ' · ' + esc(c.lastName) + ' (' + Math.max(1, Math.round(c.lastSize / 1024)) + ' KB).' + (c.note ? ' ' + esc(c.note) : '') + '</p>' +
+        (c.testNote ? '<div class="ix-checks" id="ix-cltested">' + checkRow(c.tested === 'ok' ? 'ok' : 'warn', c.tested === 'ok' ? '✓' : '!', c.tested === 'ok' ? 'This Copy Works' : c.tested === 'part' ? 'This Copy Has a Problem' : 'Not Tested', esc(c.testNote)) + '</div>' : '') : '<p class="ix-note">No copy sent yet.</p>';
+    return '<div id="ix-cloud"' + (clOpen ? ' class="open"' : '') + '>' + placeCard(ICON.cloud, '#6366f1', 'Cloud', set ? (c.error ? 'Last Try Failed' : c.tested === 'part' ? 'Has a Problem' : c.on ? evLabel : 'Schedule Off') : 'Off', set ? (c.error || c.tested === 'part' ? 'warn' : c.on ? 'good' : '') : '', esc(line),
         '<button type="button" class="ix-btn' + (set ? '' : ' pri') + '" id="ix-clexp" aria-expanded="' + (clOpen ? 'true' : 'false') + '" aria-controls="ix-clbody">' + (clOpen ? 'Close' : set ? 'Details' : 'Set Up') + '</button>') +
       '<div class="ix-rc-x ix-clbody" id="ix-clbody">' +
       '<p class="ix-note">An encrypted copy of the whole site, sent to a WebDAV folder (Nextcloud, ownCloud, Synology, a Storage Box) or to an S3 bucket (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO). ' +
@@ -3008,6 +3010,7 @@
       '<div class="ix-row"><label class="ix-lab" for="ix-clevery">Copy</label><select id="ix-clevery" aria-label="How often">' + every.map(function (e) { return '<option value="' + e[0] + '"' + (c.every === e[0] ? ' selected' : '') + '>' + e[1] + '</option>'; }).join('') + '</select>' +
         '<span class="ix-clk"><label class="ix-lab" for="ix-clkeep">Keep</label><select id="ix-clkeep" aria-label="How many copies to keep">' + keeps.map(function (k) { return '<option value="' + k + '"' + (c.keep === k ? ' selected' : '') + '>' + k + ' copies</option>'; }).join('') + '</select></span></div>' +
       '<label class="ix-tg"><span>Send Copies on a Schedule<small>One try a day. Older copies this feature made are removed after a new one arrives; nothing else in the folder is touched.</small></span><input type="checkbox" id="ix-clon"' + (c.on ? ' checked' : '') + '></label>' +
+      '<label class="ix-tg"><span>Test Each New Copy<small>Fetches the copy back, checks that it is the file that was sent, and opens it. It downloads as much as was sent.</small></span><input type="checkbox" id="ix-clcheck"' + (c.check ? ' checked' : '') + '></label>' +
       '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-clsave">Save</button></div></div>' +
       status +
       '<div class="ix-row">' + (set ? '<button type="button" class="ix-btn" id="ix-cledit" aria-expanded="false">Edit</button>' : '') + '<button type="button" class="ix-btn" id="ix-cltest">Test Connection</button><button type="button" class="ix-btn" id="ix-clnow">' + svg(ICON.box) + 'Back Up Now</button><button type="button" class="ix-btn" id="ix-clrestore">Restore From Cloud</button>' + (set ? '<button type="button" data-hold class="ix-btn danger" id="ix-clclear" title="Hold to disconnect">Hold to Disconnect</button>' : '') + '</div>' +
@@ -3020,7 +3023,7 @@
     var body = function () {
       var s3 = isS3();
       return { type: s3 ? 's3' : 'webdav', url: (s3 ? q('#ix-cls3url') : q('#ix-clurl')).value.trim(), user: (s3 ? q('#ix-clak') : q('#ix-cluser')).value.trim(), pass: (s3 ? q('#ix-clsk') : q('#ix-clpass')).value,
-        region: q('#ix-clregion').value.trim(), bucket: q('#ix-clbucket').value.trim(), dir: q('#ix-cldir').value.trim(), every: +q('#ix-clevery').value, keep: +q('#ix-clkeep').value, on: q('#ix-clon').checked };
+        region: q('#ix-clregion').value.trim(), bucket: q('#ix-clbucket').value.trim(), dir: q('#ix-cldir').value.trim(), every: +q('#ix-clevery').value, keep: +q('#ix-clkeep').value, on: q('#ix-clon').checked, check: q('#ix-clcheck').checked };
     };
     var ex = q('#ix-clexp'), ed = q('#ix-cledit');
     ex.onclick = function () { clOpen = !box.classList.contains('open'); box.classList.toggle('open', clOpen); ex.setAttribute('aria-expanded', clOpen ? 'true' : 'false'); ex.textContent = clOpen ? 'Close' : (c.url && c.user && c.hasPass) ? 'Details' : 'Set Up'; };
@@ -3058,7 +3061,7 @@
         if (!r.copies.length) { msg('No copies of this kind are in that folder yet.'); return; }
         msg(r.copies.length + (r.copies.length === 1 ? ' copy' : ' copies') + ' found, newest first. Pick the one to restore.');
         out.innerHTML = r.copies.map(function (k) {
-          return '<div class="ix-ver"><span class="ix-tag">' + esc(k.date) + '</span><span>' + esc(k.name) + ' <small>' + (k.size ? Math.max(1, Math.round(k.size / 1024)) + ' KB' : '') + '</small></span>' +
+          return '<div class="ix-ver"><span class="ix-tag">' + esc(k.date) + '</span><span>' + esc(k.name) + ' <small>' + (k.size ? Math.max(1, Math.round(k.size / 1024)) + ' KB' : '') + (c.tested === 'ok' && k.name === c.lastName ? ', tested' : '') + '</small></span>' +
             '<button type="button" class="ix-btn" data-cn="' + esc(k.name) + '" data-ct="1" aria-label="Test ' + esc(k.name) + '">Test</button><button type="button" class="ix-btn" data-cn="' + esc(k.name) + '">Use This Copy</button></div>'; }).join('');
         out.querySelectorAll('[data-cn]').forEach(function (u) {
           u.onclick = function () {
@@ -3427,7 +3430,7 @@
       var errLines = h.logs.reduce(function (n, l) { return n + l.lines.length; }, 0), openLogs = h.logs.filter(function (l) { return l.public === true; }), clearable = h.logs.filter(function (l) { return l.clear && l.size; });
       var logBody = h.logs.map(function (l) {
         return (l.public === true ? '<div class="ix-status"><span>!</span><span><b>' + esc(l.file) + ' can be opened by anyone on the internet.</b> Error logs can show file paths. Add this to the <code>.htaccess</code> in your site\'s main folder: <code>&lt;FilesMatch "^error_log(\\.[0-9]+)?$"&gt; Require all denied &lt;/FilesMatch&gt;</code></span></div>' : '') +
-          '<div class="ix-log"><div class="ix-row" style="justify-content:space-between"><b>' + esc(l.file) + '</b><span class="ix-mu">' + size(l.size) + ', ' + esc(when(l.at)) + '</span>' + (l.clear && l.size ? '<button type="button" data-hold class="ix-btn" data-clr="' + esc(l.file) + '">Hold to Clear</button>' : '') + '</div><pre>' + (l.lines.length ? esc(l.lines.slice(-40).join('\n')) : '(empty)') + '</pre></div>'; }).join('');
+          '<div class="ix-log"><div class="ix-row" style="justify-content:space-between"><b>' + esc(l.file) + '</b><span class="ix-mu">' + size(l.size) + ', ' + esc(when(l.at)) + '</span>' + (l.clear && l.size ? '<button type="button" class="ix-btn" data-clr="' + esc(l.file) + '">Clear</button>' : '') + '</div><pre>' + (l.lines.length ? esc(l.lines.slice(-40).join('\n')) : '(empty)') + '</pre></div>'; }).join('');
       /* ---- To Fix: one row for each thing, with the button that helps; what only the host can do comes with a message to send them ---- */
       var hostBtn = function (ask) { return '<button type="button" class="ix-btn" data-host="' + esc('Hello,\n\nCould you please ' + ask + '?\n\nMy site: ' + (h.site || location.origin) + '\n\nThank you.') + '">Copy Message for Host</button>'; };
       var fix = function (key, ic, title, desc, act, body) { return rowCard({ id: 'ix-hf-' + key.replace(':', '-'), cls: 'ix-hfix warn', ic: ic, title: title, desc: desc, act: act, body: body, hide: true }); };
@@ -3439,7 +3442,7 @@
         errors: function (k) {
           var at = Math.max.apply(null, h.logs.map(function (l) { return l.lines.length || l.public === true ? l.at : 0; }));
           return fix(k, ICON.warn, errLines ? plural(errLines, 'PHP Error Line') : 'An Error Log Is Public', (openLogs.length ? 'Anyone on the internet can open ' + plural(openLogs.length, 'log') + '. ' : '') + 'The newest is from ' + esc(ago(at)) + '.',
-            '<button type="button" class="ix-btn" data-xo="errors" data-xc="Close">Read Them</button>' + (clearable.length ? '<button type="button" data-hold class="ix-btn" data-fixlogs>Hold to Clear</button>' : ''), logBody); },
+            '<button type="button" class="ix-btn" data-xo="errors" data-xc="Close">Read Them</button>' + (clearable.length ? '<button type="button" class="ix-btn" data-fixlogs>Clear</button>' : ''), logBody); },
         backup: function (k) { return fix(k, ICON.box, bk.last ? 'A Backup Is Due' : 'No Backup Yet', bk.last ? 'Your last full one was ' + esc(ago(bk.last)) + '.' : 'Download one, so you can always go back.', '<button type="button" class="ix-btn pri" data-go="backup">Back Up Now</button>'); },
         files: function (k) { return fix(k, ICON.file, plural(odd, 'File Does Not Match', 'Files Do Not Match'), [extra.length ? extra.length + ' extra' : '', f.changed.length ? f.changed.length + ' changed by hand' : '', f.missing.length ? f.missing.length + ' missing' : ''].filter(Boolean).join(', ') + ', compared with version ' + esc(f.version) + '.',
           '<button type="button" class="ix-btn pri" data-xo="files" data-xc="Close">Review</button>', '<div class="ix-fls"></div>'); },
@@ -3483,9 +3486,9 @@
           '<div class="ix-hsp-b" role="img" aria-label="' + esc(parts.map(function (x) { return x[0] + ' ' + size(x[2]); }).join(', ')) + '">' + parts.map(function (x) { return '<i style="background:' + x[1] + ';flex-grow:' + (x[2] / all * 100).toFixed(2) + '"></i>'; }).join('') + (can ? '<i class="go" style="flex-grow:' + (can / all * 100).toFixed(2) + '"></i>' : '') + '</div>' +
           '<div class="ix-hsp-l">' + parts.map(function (x) { return '<span><i style="background:' + x[1] + '"></i>' + x[0] + ' <b>' + esc(size(x[2])) + '</b></span>'; }).join('') + (can ? '<span><i class="go"></i>Can Go <b>' + esc(size(can)) + '</b></span>' : '') + '</div></div>' +
         factRow('clean', { k: cans.length ? '#f59e0b' : '#22c55e', ic: cans.length ? ICON.layers : ICON.check, title: cans.length ? 'Clean Up ' + esc(size(can)) : 'Nothing to Clean Up',
-          desc: cans.length ? esc(cap(cans.map(function (c) { return c[3]; }).join(', '))) + '. Nothing you made.' : 'The site is tidy.', btn: cans.length ? '<button type="button" class="ix-btn" data-hold id="ix-clall">Hold to Clean</button>' : '',
+          desc: cans.length ? esc(cap(cans.map(function (c) { return c[3]; }).join(', '))) + '. Nothing you made.' : 'The site is tidy.', btn: cans.length ? '<button type="button" class="ix-btn" id="ix-clall">Clean</button>' : '',
           body: CLEAN.map(function (c) { var i = items[c[0]]; return '<div class="ix-hcl" id="ix-cl-' + c[0] + '"><span><b>' + c[1] + '</b><small>' + c[2](h.clean.keep) + '</small></span><em>' + (i.count ? esc(size(i.bytes)) + '<small>' + plural(i.count, 'file') + '</small>' : 'Nothing') + '</em>' +
-            (i.count ? '<button type="button" class="ix-btn" data-hold data-cl="' + c[0] + '">' + (c[0] === 'logs' ? 'Hold to Empty' : 'Hold to Clean') + '</button>' : '') + '</div>'; }).join('') }) +
+            (i.count ? '<button type="button" class="ix-btn" data-cl="' + c[0] + '">' + (c[0] === 'logs' ? 'Empty' : 'Clean') + '</button>' : '') + '</div>'; }).join('') }) +
         factRow('space', { k: '#0ea5e9', ic: ICON.grid, title: 'What Takes the Space', desc: 'Every part of your site, with its size.', val: plural(h.sizes.reduce(function (a, x) { return a + x.files; }, 0), 'File'),
           body: h.sizes.filter(function (x) { return x.bytes; }).sort(function (a, b) { return b.bytes - a.bytes; }).map(function (x) { return hRow(esc(x.name), esc(size(x.bytes)), plural(x.files, 'file'), Math.max(1, x.bytes / maxB * 100)); }).join('') +
             (h.sizes.some(function (x) { return !x.bytes; }) ? '<p class="ix-note">Empty: ' + h.sizes.filter(function (x) { return !x.bytes; }).map(function (x) { return esc(x.name); }).join(', ') + '.</p>' : '') });
@@ -3635,8 +3638,8 @@
           '<button type="button" class="ix-btn" id="ix-lgclr"' + (all.length ? '' : ' disabled') + '>Clear</button>', [full.length + (full.length === 1 ? ' message' : ' messages')]) +
         (list.length ? '<div class="ix-lg">' + list.map(function (n) {
           var d = LOGDAY(n.ts), head = d !== day ? '<div class="ix-sect">' + esc(d) + ' · ' + perDay[d] + '</div>' : ''; day = d;
-          return head + '<div class="ix-lgr" style="--pc:' + K.noteColor(n) + '">' + K.noteTile(n.k && ICON && K.noteKind ? n.k : n.b ? 'bad' : 'ok') + '<div class="ix-lgt"><b></b><i class="ix-lgd"></i></div><div class="ix-lgm"><small>' + esc(n.p || n.s || '') + (n.w ? ' · ' + esc(n.w) : '') + (n.dev ? ' · ' + esc(n.dev) : '')
-          + '</small><small>' + esc(new Date(n.ts).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })) + '</small></div><span class="ix-lgk' + (n.b ? ' bad' : '') + '">' + esc(K.noteLabel(n.k || (n.b ? 'bad' : 'ok'))) + '</span></div>'; }).join('') + '</div>'
+          return head + '<div class="ix-lgr" style="--pc:' + K.noteColor(n) + '">' + K.noteTile(n) + '<div class="ix-lgt"><b></b><i class="ix-lgd"></i></div><div class="ix-lgm"><small>' + esc(n.p || n.s || '') + (n.w ? ' · ' + esc(n.w) : '') + (n.dev ? ' · ' + esc(n.dev) : '')
+          + '</small><small>' + esc(new Date(n.ts).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })) + '</small></div><span class="ix-lgk' + (n.b ? ' bad' : '') + '">' + esc(K.noteLabel(n)) + '</span></div>'; }).join('') + '</div>'
           : '<div class="ix-empty"><b>' + (only ? 'No Problems' : all.length ? 'No Matches' : 'Nothing Yet') + '</b><p>' + (only ? 'Nothing has gone wrong on this device.' : all.length ? 'Try a different search or time.' : 'Messages appear here as the site shows them.') + '</p></div>') + lgPager(full.length, f.pg);
       [].forEach.call(p.querySelectorAll('.ix-lgr .ix-lgt b'), function (b, i) { b.textContent = list[i].m; });
       [].forEach.call(p.querySelectorAll('.ix-lgr .ix-lgd'), function (d, i) { if (list[i].d) d.textContent = list[i].d; else d.remove(); });

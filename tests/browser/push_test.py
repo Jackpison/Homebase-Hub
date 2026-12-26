@@ -114,10 +114,9 @@ try:
         check('PN11 a switch and the hour save straight away (one hour for the devices and Telegram), and the keyboard stays on the control',
               ok and s.get('notify')['hour'] == 7 and s.get('push')['secsum'] is True and until(lambda: pg.evaluate("document.activeElement.dataset.u") == 'secsum', 5000), (s.get('push')['secsum'], s.get('push')['hour'], pg.evaluate("document.activeElement.outerHTML.slice(0, 80)")))
         s.php("define('HUB_TEST_PUBLIC', ['127.0.0.1:8126']); require_once HUB_CORE . '/lib/push.php'; pu_add(['endpoint' => 'http://127.0.0.1:8126/other', 'keys' => %s], 'Mozilla/5.0 (Linux; Android 15) Chrome/140.0 Mobile Safari/537.36', 'other-login-0000');" % ("json_decode('%s', true)" % json.dumps({'p256dh': KEYS['p256dh'], 'auth': KEYS['auth']})))
-        page(); pg.click('#nt-x-dev'); two = pg.evaluate("[...document.querySelectorAll('[data-rm]')].map(x => x.getAttribute('aria-label'))"); r = pg.locator('[data-rm]').bounding_box()
-        pg.click('[data-rm]'); still = len(devices()) == 2
-        pg.mouse.move(r['x'] + 20, r['y'] + 15); pg.mouse.down(); gone = until(lambda: len(devices()) == 1, 6000); pg.mouse.up()
-        check('PN12 another device is listed by name; Remove needs holding, and takes only that one', two == ['Remove Chrome on Android'] and still and gone and pg.evaluate(TITLE) == 'Your Devices', (two, still, gone))
+        page(); pg.click('#nt-x-dev'); two = pg.evaluate("[...document.querySelectorAll('[data-rm]')].map(x => x.getAttribute('aria-label'))"); both = len(devices()) == 2
+        pg.click('[data-rm]'); gone = until(lambda: len(devices()) == 1, 6000)
+        check('PN12 another device is listed by name; Remove is one press (1.89.19), and takes only that one', two == ['Remove Chrome on Android'] and both and gone and pg.evaluate(TITLE) == 'Your Devices', (two, both, gone))
         answer[0] = 503; pg.click('#pu-test'); said = until(lambda: pg.evaluate("[...document.querySelectorAll('.ix-toast,#ix-toast')].map(t => t.textContent).join(' ')").find('503') >= 0, 8000)
         check('PN13 a push service that refuses is said in words, and the device stays', said and len(devices()) == 1, devices())
         answer[0] = 410; pg.click('#pu-test'); back = until(lambda: pg.evaluate(TITLE) == 'Get Notifications on This Device', 8000); answer[0] = 201

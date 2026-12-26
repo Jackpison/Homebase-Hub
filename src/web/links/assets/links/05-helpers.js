@@ -69,6 +69,9 @@ document.addEventListener('pointerdown', hideTip);
 
 const toast = (msg, bad, sticky) => { if (window.HUB) HUB.toast(msg, bad, sticky); };   // the site's one message box (shell.js)
 // (1.61.9) after a delete: the message offers Undo for 7 seconds, which puts it back where it was and saves again
+/* (1.89.19) What a message says about something in a tab. Messages are kept in Settings > Logs on the server, so nothing in an encrypted tab is ever named. */
+const said = (t, what, name) => what + (name && t && !t.encrypted ? ': ' + name : '');
+const nameOf = l => (l.divider ? '' : l.title || l.url);
 const undoable = (msg, undo) => { if (window.HUB) HUB.undo(msg, undo); };
 const RIBBON = '<path d="M3 0h14a2 2 0 0 1 2 2v19.2a.6.6 0 0 1-.95.49L10 16.5l-8.05 5.19A.6.6 0 0 1 1 21.2V2a2 2 0 0 1 2-2z"/>';
 const ribbon = outline => h('span', { 'aria-hidden': 'true', html:
@@ -85,7 +88,7 @@ const ICONS = {
   sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>',
   moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>',
 };
-const ib = (icon, label, fn, cls = '') => { const hold = /\bdel\b/.test(cls); return h('button', { class: 'ib ' + cls, type: 'button', title: hold ? label + ' (hold)' : label, 'aria-label': label, html: ICONS[icon], onclick: fn, 'data-hold': hold ? '' : null }); };   // (1.65.0) a delete button is held, not clicked
+const ib = (icon, label, fn, cls = '') => h('button', { class: 'ib ' + cls, type: 'button', title: label, 'aria-label': label, html: ICONS[icon], onclick: fn });
 /* (1.89.3) the … button of a category, a link and a divider: one menu instead of a row of small buttons. items() is asked when it opens. */
 const MENU_ICON = {
   move: 'M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4', left: 'M19 12H5M11 6l-6 6 6 6', right: 'M5 12h14M13 6l6 6-6 6', line: 'M4 12h16',

@@ -166,13 +166,14 @@
     var every = [[1, 'Daily'], [3, 'Every 3 Days'], [7, 'Weekly']], keeps = [7, 14, 30, 60, 90], s3 = c.type === 's3';
     var set = !!(c.url && c.user && c.hasPass), evLabel = (every.filter(function (e) { return e[0] === c.every; })[0] || every[0])[1], host = String(c.url || '').replace(/^https?:\/\//, '').replace(/\/+$/, '');
     // folded: one line says where it goes and how often; opened and set up: the same facts as a short list with Edit; not set up yet: the form itself
-    var line = set ? (s3 ? 'S3 bucket ' + (c.bucket || host) : 'WebDAV ' + host) + ', keeps ' + c.keep + '. ' + (c.last ? 'Last copy ' + ago(c.last) + '.' : 'No copy sent yet.')
+    var line = set ? (s3 ? 'S3 bucket ' + (c.bucket || host) : 'WebDAV ' + host) + ', keeps ' + c.keep + '. ' + (c.last ? 'Last copy ' + ago(c.last) + (c.tested === 'ok' ? ', tested' : '') + '.' : 'No copy sent yet.')
       : 'A locked copy in a WebDAV folder or an S3 bucket, sent by itself.';
     var kv = function (k, v) { return '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>'; };
     var sum = set ? '<dl class="ix-clsum">' + kv('Send To', s3 ? 'S3 Bucket' : 'WebDAV') + kv('Address', host) + (s3 ? kv('Bucket', (c.bucket || '') + (c.region ? ' (' + c.region + ')' : '')) : '') + kv('Folder', c.dir || '') + kv('Copy', evLabel + ', keep ' + c.keep + ' copies') + kv('Schedule', c.on ? 'On' : 'Off') + '</dl>' : '';
     var status = c.error ? '<p class="ix-note"><span class="ix-err">Last problem: ' + esc(c.error) + '</span></p>'
-      : c.last ? '<p class="ix-note">Last copy: ' + esc(when(c.last)) + ' · ' + esc(c.lastName) + ' (' + Math.max(1, Math.round(c.lastSize / 1024)) + ' KB).' + (c.note ? ' ' + esc(c.note) : '') + '</p>' : '<p class="ix-note">No copy sent yet.</p>';
-    return '<div id="ix-cloud"' + (clOpen ? ' class="open"' : '') + '>' + placeCard(ICON.cloud, '#6366f1', 'Cloud', set ? (c.error ? 'Last Try Failed' : c.on ? evLabel : 'Schedule Off') : 'Off', set ? (c.error ? 'warn' : c.on ? 'good' : '') : '', esc(line),
+      : c.last ? '<p class="ix-note">Last copy: ' + esc(when(c.last)) + ' · ' + esc(c.lastName) + ' (' + Math.max(1, Math.round(c.lastSize / 1024)) + ' KB).' + (c.note ? ' ' + esc(c.note) : '') + '</p>' +
+        (c.testNote ? '<div class="ix-checks" id="ix-cltested">' + checkRow(c.tested === 'ok' ? 'ok' : 'warn', c.tested === 'ok' ? '✓' : '!', c.tested === 'ok' ? 'This Copy Works' : c.tested === 'part' ? 'This Copy Has a Problem' : 'Not Tested', esc(c.testNote)) + '</div>' : '') : '<p class="ix-note">No copy sent yet.</p>';
+    return '<div id="ix-cloud"' + (clOpen ? ' class="open"' : '') + '>' + placeCard(ICON.cloud, '#6366f1', 'Cloud', set ? (c.error ? 'Last Try Failed' : c.tested === 'part' ? 'Has a Problem' : c.on ? evLabel : 'Schedule Off') : 'Off', set ? (c.error || c.tested === 'part' ? 'warn' : c.on ? 'good' : '') : '', esc(line),
         '<button type="button" class="ix-btn' + (set ? '' : ' pri') + '" id="ix-clexp" aria-expanded="' + (clOpen ? 'true' : 'false') + '" aria-controls="ix-clbody">' + (clOpen ? 'Close' : set ? 'Details' : 'Set Up') + '</button>') +
       '<div class="ix-rc-x ix-clbody" id="ix-clbody">' +
       '<p class="ix-note">An encrypted copy of the whole site, sent to a WebDAV folder (Nextcloud, ownCloud, Synology, a Storage Box) or to an S3 bucket (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO). ' +
@@ -194,6 +195,7 @@
       '<div class="ix-row"><label class="ix-lab" for="ix-clevery">Copy</label><select id="ix-clevery" aria-label="How often">' + every.map(function (e) { return '<option value="' + e[0] + '"' + (c.every === e[0] ? ' selected' : '') + '>' + e[1] + '</option>'; }).join('') + '</select>' +
         '<span class="ix-clk"><label class="ix-lab" for="ix-clkeep">Keep</label><select id="ix-clkeep" aria-label="How many copies to keep">' + keeps.map(function (k) { return '<option value="' + k + '"' + (c.keep === k ? ' selected' : '') + '>' + k + ' copies</option>'; }).join('') + '</select></span></div>' +
       '<label class="ix-tg"><span>Send Copies on a Schedule<small>One try a day. Older copies this feature made are removed after a new one arrives; nothing else in the folder is touched.</small></span><input type="checkbox" id="ix-clon"' + (c.on ? ' checked' : '') + '></label>' +
+      '<label class="ix-tg"><span>Test Each New Copy<small>Fetches the copy back, checks that it is the file that was sent, and opens it. It downloads as much as was sent.</small></span><input type="checkbox" id="ix-clcheck"' + (c.check ? ' checked' : '') + '></label>' +
       '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-clsave">Save</button></div></div>' +
       status +
       '<div class="ix-row">' + (set ? '<button type="button" class="ix-btn" id="ix-cledit" aria-expanded="false">Edit</button>' : '') + '<button type="button" class="ix-btn" id="ix-cltest">Test Connection</button><button type="button" class="ix-btn" id="ix-clnow">' + svg(ICON.box) + 'Back Up Now</button><button type="button" class="ix-btn" id="ix-clrestore">Restore From Cloud</button>' + (set ? '<button type="button" data-hold class="ix-btn danger" id="ix-clclear" title="Hold to disconnect">Hold to Disconnect</button>' : '') + '</div>' +
@@ -206,7 +208,7 @@
     var body = function () {
       var s3 = isS3();
       return { type: s3 ? 's3' : 'webdav', url: (s3 ? q('#ix-cls3url') : q('#ix-clurl')).value.trim(), user: (s3 ? q('#ix-clak') : q('#ix-cluser')).value.trim(), pass: (s3 ? q('#ix-clsk') : q('#ix-clpass')).value,
-        region: q('#ix-clregion').value.trim(), bucket: q('#ix-clbucket').value.trim(), dir: q('#ix-cldir').value.trim(), every: +q('#ix-clevery').value, keep: +q('#ix-clkeep').value, on: q('#ix-clon').checked };
+        region: q('#ix-clregion').value.trim(), bucket: q('#ix-clbucket').value.trim(), dir: q('#ix-cldir').value.trim(), every: +q('#ix-clevery').value, keep: +q('#ix-clkeep').value, on: q('#ix-clon').checked, check: q('#ix-clcheck').checked };
     };
     var ex = q('#ix-clexp'), ed = q('#ix-cledit');
     ex.onclick = function () { clOpen = !box.classList.contains('open'); box.classList.toggle('open', clOpen); ex.setAttribute('aria-expanded', clOpen ? 'true' : 'false'); ex.textContent = clOpen ? 'Close' : (c.url && c.user && c.hasPass) ? 'Details' : 'Set Up'; };
@@ -244,7 +246,7 @@
         if (!r.copies.length) { msg('No copies of this kind are in that folder yet.'); return; }
         msg(r.copies.length + (r.copies.length === 1 ? ' copy' : ' copies') + ' found, newest first. Pick the one to restore.');
         out.innerHTML = r.copies.map(function (k) {
-          return '<div class="ix-ver"><span class="ix-tag">' + esc(k.date) + '</span><span>' + esc(k.name) + ' <small>' + (k.size ? Math.max(1, Math.round(k.size / 1024)) + ' KB' : '') + '</small></span>' +
+          return '<div class="ix-ver"><span class="ix-tag">' + esc(k.date) + '</span><span>' + esc(k.name) + ' <small>' + (k.size ? Math.max(1, Math.round(k.size / 1024)) + ' KB' : '') + (c.tested === 'ok' && k.name === c.lastName ? ', tested' : '') + '</small></span>' +
             '<button type="button" class="ix-btn" data-cn="' + esc(k.name) + '" data-ct="1" aria-label="Test ' + esc(k.name) + '">Test</button><button type="button" class="ix-btn" data-cn="' + esc(k.name) + '">Use This Copy</button></div>'; }).join('');
         out.querySelectorAll('[data-cn]').forEach(function (u) {
           u.onclick = function () {

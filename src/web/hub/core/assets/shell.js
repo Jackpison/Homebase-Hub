@@ -415,8 +415,10 @@
     del: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6', box: 'M21 8v13H3V8M1 3h22v5H1zM10 12h4', send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z',
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1', lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', sync: 'M21 12a9 9 0 0 1-15.5 6.3L3 16M3 12a9 9 0 0 1 15.5-6.3L21 8M3 21v-5h5M21 3v5h-5', plus: 'M12 5v14M5 12h14' };
   var NOTE_HINT = /^Hold the button down to confirm\.?$/;
+  function noteHead(msg) { return String(msg).split(': ')[0].toLowerCase(); }   // (1.89.19) what happened, without the name after it: a link called "Backup" is not a backup
   function noteKind(msg, bad, act) {
-    if (bad) return 'bad'; if (act) return 'act'; var m = String(msg).toLowerCase();
+    if (bad) return 'bad'; if (act) return 'act'; var m = noteHead(msg);
+    if (/^moved to (?!the trash)|^(link|category|tab|divider) moved/.test(m)) return 'ok';
     if (/trash|delet|remov|erase|cleared/.test(m)) return 'del';
     if (/telegram|test message|message sent|sent to/.test(m)) return 'send';
     if (/backup|backed up|download|export/.test(m)) return 'box';
@@ -428,6 +430,19 @@
   }
   /* (1.79.3) a richer record: what kind of thing it was, where on the site it happened (page, tab, open window) and a detail line when the page gives one */
   var NOTE_LABEL = { ok: 'Done', bad: 'Problem', act: 'Can be undone', del: 'Deleted', box: 'Backup', send: 'Sent', copy: 'Copied', lock: 'Security', sync: 'Updated', plus: 'Added' };
+  /* (1.89.19) How a message looks: the colour and label say what was done, the icon says to what (a link, a category, a tab, a task...). Read from its words,
+     so older lines get it too. */
+  var NOTE_DID = { move: ['Moved', 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'], edit: ['Renamed', 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4'], save: ['Saved', 'M5 12l5 5 9-10'] };
+  var NOTE_WHAT = [[/\bdividers?\b/, 'M3 12h18M8 6h8M8 18h8'], [/\b(categor(y|ies)|folders?)\b/, 'M3 6h6l2 3h10v10H3z'], [/\b(icons?|logo|backgrounds?|picture)\b/, 'M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15 8.5h.01'],
+    [/\btabs?\b/, 'M3 19V6h7l2 4h9v9zM14 6h3M19 6h2'], [/\b(links?|bookmarks?)\b/, 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.3-1.3'],
+    [/\b(settings?|theme|colors?|text sizes)\b/, 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4'], [/\b(tasks?|reminders?)\b/, 'M4 4h16v16H4zM8 12l3 3 5-6'], [/\bcards?\b/, 'M3 5h18v14H3zM3 10h18M7 15h4'],
+    [/\b(box(es)?|notes?|scratch pad)\b/, 'M6 3h9l4 4v14H6zM9 12h6M9 16h6'], [/\bfiles?\b/, 'M6 3h8l5 5v13H6zM14 3v5h5'], [/\b(widgets?|layouts?|presets?)\b/, 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z']];
+  function noteLook(n) {
+    var k = Object.prototype.hasOwnProperty.call(NOTE_ICON, n.k || '') ? n.k : n.b ? 'bad' : 'ok', m = noteHead(n.m || ''), l = NOTE_LABEL[k], i = NOTE_ICON[k], w = null;
+    if (k === 'ok') { k = /\bmoved\b/.test(m) ? 'move' : /\brenamed\b/.test(m) ? 'edit' : /\bsaved\b/.test(m) ? 'save' : 'ok'; if (NOTE_DID[k]) { l = NOTE_DID[k][0]; i = NOTE_DID[k][1]; } }
+    if (/^(ok|save|plus|del|act)$/.test(k)) NOTE_WHAT.some(function (x) { return x[0].test(m) && (w = x[1]); });
+    return { k: k, l: l, i: w || i };
+  }
   function noteWhere() {
     var tab = document.querySelector('.tabi.on .tab, .tab.active, .tab[aria-selected="true"]'), dl = [].slice.call(document.querySelectorAll('dialog[open]')).pop(), h = dl && dl.querySelector('h3, h2');
     var t = tab && (tab.querySelector('span:not(.tslot):not(.lk)') || tab).textContent.trim().slice(0, 40), w = h && h.textContent.trim().slice(0, 40);
@@ -486,7 +501,7 @@
   /* (1.79.9) every message wears the colour of the page (or Settings) it came from, so the source can be guessed at a glance */
   function noteColor(n) { var a = n.a; if (!a) Object.keys(NOTE_SRC).forEach(function (k) { if (String(n.s) === NOTE_SRC[k]) a = k; }); return a === 'settings' || !PAGE_TILE[a] ? '#8b5cf6' : pageColor(a); }
   function noteP(p) { return String(p).replace(/^(.+) › \1$/i, '$1'); }   // (1.84.5) older lines said "Links › Links"
-  function noteTile(kind) { if (!Object.prototype.hasOwnProperty.call(NOTE_ICON, kind)) kind = 'ok'; return '<span class="ix-ntl ix-ic ' + kind + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + NOTE_ICON[kind] + '"/></svg></span>'; }
+  function noteTile(n) { var o = noteLook(n); return '<span class="ix-ntl ix-ic ' + o.k + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + o.i + '"/></svg></span>'; }
   function noteBell() {
     var b = document.getElementById('ix-bell'), n = noteNew, box = document.getElementById('ix-toast'), live = box && box.querySelector('.ix-nc');
     var tools = document.querySelector('#ix-bar .ix-tools');   // (1.79.12) with the bar showing, the bell sits in it next to the theme button; without a bar it floats in the corner
@@ -517,7 +532,7 @@
     l.innerHTML = '<div class="ix-nlh"><b>Alerts</b><span>' + (noteHist.length ? (fresh ? '<em>' + fresh + ' new</em>' : noteHist.length + ' recent') : '') + '</span><button type="button" class="ix-nlx" aria-label="Close">×</button>' + '<div class="ix-nla"><button type="button" class="ix-nlc" ' + (noteHist.length ? '' : 'hidden ') + 'data-clear>' + svg(NOTE_ICON.del) + 'Clear</button><button type="button" class="ix-nlc ix-nlq" data-logs>' + svg('M4 6h16M4 12h16M4 18h10') + 'Logs</button><button type="button" class="ix-nlc ix-nlq" data-keys>' + svg('M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8') + 'Shortcuts</button></div></div><div class="ix-nlb">' + (noteHist.length ? '' : '<div class="ix-nle"><i>' + svg(ICON.bell) + '</i><b>You\'re all caught up</b><span>Saves, backups and other messages show up here. Older ones stay in Logs.</span></div>') +
       noteHist.slice().reverse().map(function (n, i) {
         var head = fresh && i === 0 ? '<div class="ix-nlg">New</div>' : fresh && i === fresh ? '<div class="ix-nlg">Earlier</div>' : '';
-        return head + '<div class="ix-nc' + (n.b ? ' bad' : '') + (i < fresh ? ' new' : '') + '" style="--pc:' + noteColor(n) + '">' + noteTile(n.k && NOTE_ICON[n.k] ? n.k : n.b ? 'bad' : 'ok') + '<div class="ix-nb"><div class="ix-nm"></div><small><i class="ix-ns" aria-hidden="true"></i>' + esc(noteP(n.p || n.s)) + ' · ' + esc(noteAgo(n.ts)) + '</small></div></div>'; }).join('') + '</div>';
+        return head + '<div class="ix-nc' + (n.b ? ' bad' : '') + (i < fresh ? ' new' : '') + '" style="--pc:' + noteColor(n) + '">' + noteTile(n) + '<div class="ix-nb"><div class="ix-nm"></div><small><i class="ix-ns" aria-hidden="true"></i>' + esc(noteP(n.p || n.s)) + ' · ' + esc(noteAgo(n.ts)) + '</small></div></div>'; }).join('') + '</div>';
     [].forEach.call(l.querySelectorAll('.ix-nm'), function (m, i) { m.textContent = noteHist[noteHist.length - 1 - i].m; });
     var bell = document.getElementById('ix-bell'); if (bell && bell.classList.contains('ix-bb') && NAV() === 'top') l.classList.add('ix-under');   // under the bar, at the right
     document.body.appendChild(l);
@@ -565,7 +580,7 @@
     }
     var c = document.createElement('div'), kind = noteKind(msg, bad, act);
     c.className = 'ix-nc' + (bad ? ' bad' : ''); c.dataset.msg = msg; c.dataset.at = String(Date.now()); c.style.setProperty('--pc', noteColor({ a: APP }));
-    c.innerHTML = noteTile(kind) + '<div class="ix-nb"><div class="ix-nm"></div><small>' + esc(noteWhere().p) + ' · now</small></div><button type="button" class="ix-nx" aria-label="Close message">×</button>';
+    c.innerHTML = noteTile({ m: msg, b: bad, k: kind }) + '<div class="ix-nb"><div class="ix-nm"></div><small>' + esc(noteWhere().p) + ' · now</small></div><button type="button" class="ix-nx" aria-label="Close message">×</button>';
     c.querySelector('.ix-nm').textContent = msg;
     var gone = function () { clearTimeout(+c.dataset.tm); c.classList.remove('in'); setTimeout(function () { flip(t, function () { c.remove(); }); if (!t.querySelector('.ix-nc')) { t.classList.remove('on'); } noteBell(); }, 160); };
     var arm = function (ms) { clearTimeout(+c.dataset.tm); if (!sticky) c.dataset.tm = String(setTimeout(gone, ms)); };
@@ -1097,7 +1112,8 @@
   }
   /* (1.67.0) a button of the bar's right side: one icon in its own colour (TOOL_C); (1.89.4) no tile */
   function toolTile(k, icon) { return '<span class="ix-tt" style="--c:' + (TOOL_C[k] || TOOL_C.account) + '" aria-hidden="true">' + icon + '</span>'; }
-  /* (1.65.0) Hold to Delete: a button with data-hold acts only after it is held for 0.9 s (a red fill runs across it); letting go early
+  /* (1.65.0; 1.89.19: only for what Undo can't bring back in one press: Delete Tab, Delete Forever, Disconnect Cloud Backup, Remove the bot, Restore an
+     earlier version. Everything else is one press, with Undo or your password) A button with data-hold acts only after it is held for 0.9 s (a red fill runs across it); letting go early
      does nothing, and a plain click says to hold it. Works with a mouse, a finger and the keyboard (hold Enter or Space). The page's own
      click handler runs once the hold is complete, so each page keeps its own delete and Undo. */
   var HOLD_MS = 900, holding = null;
@@ -1404,7 +1420,7 @@
   var popEl = null, popAnchor = null, popPage = false, popY = 0, popNth = 0;
   function closePop() { if (popEl) { popEl.remove(); popEl = null; } if (popPage && popAnchor) popAnchor.setAttribute('aria-expanded', 'false'); popAnchor = null; popPage = false; }
   /* (1.89.3) opts.page: a menu that belongs to a button of the page (HUB.menu). It closes when the page scrolls, and the keyboard is back on its
-     button when it closes. An item with hold: true is held down to confirm, like every delete button. The arrow keys move in every menu. */
+     button when it closes. The arrow keys move in every menu. */
   function popKeys(e) {
     var all = [].slice.call(popEl.querySelectorAll('button')), i = all.indexOf(document.activeElement), k = e.key;
     var to = k === 'ArrowDown' ? (i + 1) % all.length : k === 'ArrowUp' ? (i < 1 ? all.length : i) - 1 : k === 'Home' ? 0 : k === 'End' ? all.length - 1 : -1;
@@ -1420,7 +1436,7 @@
     if (popPage) { anchor.setAttribute('aria-expanded', 'true'); popNth = Math.max(0, popSame(anchor).indexOf(anchor)); }
     popEl = document.createElement('div'); popEl.id = 'ix-pop'; popEl.setAttribute('role', 'menu');
     popEl.innerHTML = items.map(function (it, i) {
-      return it.sep ? '<hr>' : '<button type="button" role="menuitem" data-i="' + i + '"' + (it.hold ? ' data-hold' : '') + (it.focus ? ' data-first' : '') + (it.danger ? ' class="danger"' : it.accent ? ' class="accent"' : '') + '>' +
+      return it.sep ? '<hr>' : '<button type="button" role="menuitem" data-i="' + i + '"' + (it.focus ? ' data-first' : '') + (it.danger ? ' class="danger"' : it.accent ? ' class="accent"' : '') + '>' +
         (it.pageIcon ? '<svg viewBox="0 0 24 24" aria-hidden="true" style="color:' + pageColor(it.pageIcon) + '">' + PAGE_TILE[it.pageIcon][1] + '</svg>' : it.icon ? (it.tint ? svg(it.icon).replace('<svg ', '<svg style="color:' + it.tint + '" ') : svg(it.icon)) : '<span class="ix-gap"></span>') + '<span class="ix-pl">' + esc(it.label) + '</span>' +
         (it.note ? '<small' + (it.warn ? ' class="warn"' : '') + '>' + esc(it.note) + '</small>' : '') + '</button>';
     }).join('');
@@ -2385,7 +2401,7 @@
 
 
   /* what shell-admin.js may use (it holds this same S object, so it always sees the current state) */
-  window.__ixShell = { S: S, esc: esc, toast: toast, failWhy: failWhy, noteLog: noteLogGet, noteLogSync: noteLogSync, noteLogClear: noteLogClear, noteTile: noteTile, noteKind: noteKind, noteLabel: function (k) { return NOTE_LABEL[k] || 'Done'; }, copyText: copyText, api: api, ICON: ICON, dollar: $, svg: svg, row: hubRow, drawBar: drawBar, redraw: function () { lastBar = ''; drawBar(); },
+  window.__ixShell = { S: S, esc: esc, toast: toast, failWhy: failWhy, noteLog: noteLogGet, noteLogSync: noteLogSync, noteLogClear: noteLogClear, noteTile: noteTile, noteLabel: function (n) { return noteLook(n).l; }, copyText: copyText, api: api, ICON: ICON, dollar: $, svg: svg, row: hubRow, drawBar: drawBar, redraw: function () { lastBar = ''; drawBar(); },
     remember: remember, applySizes: applySizes, APP: APP, openDlg: openDlg, closeDlg: closeDlg, login: login, ROOT: ROOT, applyFont: applyFont,
     applyColors: applyColors, applyAttrs: applyAttrs, PG_APPS: PG_APPS, CORE: CORE, ASSETS: ASSETS, COLOR_DEFAULT: COLOR_DEFAULT, setTheme: setTheme, pageList: pageList,
     applyFavicon: applyFavicon, SIZE_SPEC: SIZE_SPEC, PAGE_DEF: PAGE_DEF, FONTS: FONTS, UI_TOP: UI_TOP, COLOR_KEYS: COLOR_KEYS, when: when, previewWith: previewWith,

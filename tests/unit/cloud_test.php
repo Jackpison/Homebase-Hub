@@ -58,6 +58,38 @@ $d = cl_load(); $d['keep'] = 2; cl_save($d); cl_run();
 $left = array_values(array_diff(scandir("$root/data/Backups"), ['.', '..']));
 t('only the newest 2 own copies are kept; other files in the folder are never touched', in_array($name, $left, true) && in_array("$slug-backup-2020-10-03.enc.json", $left, true) && !in_array("$slug-backup-2020-10-01.enc.json", $left, true) && !in_array("$slug-backup-2020-10-02.enc.json", $left, true)
   && in_array('holiday.jpg', $left, true) && in_array("$slug-backup-2020-10-09.json", $left, true), json_encode($left));
+// ---- each new copy is tested (1.89.19) ----
+$old = "$root/data/Backups/$slug-backup-2020-10-01.enc.json";
+$c = cl_load();
+t('a new copy is fetched back and opened, and the answer is kept for the page', $c['check'] && $c['tested'] === 'ok' && strpos($c['testNote'], 'every part') !== false && cl_view($c)['tested'] === 'ok', json_encode($c['testNote']));
+
+t('the test itself: right for the file that was sent, wrong for any other, and nothing is left behind', cl_check(cl_load(), ['Backups'], $name, hash_file('sha256', $file))[0] === 'ok' && cl_check(cl_load(), ['Backups'], $name, str_repeat('0', 64))[0] === 'bad'
+  && cl_check(cl_load(), ['Backups'], "$slug-backup-1999-01-01.enc.json", '')[0] === 'bad' && !glob(hub_dir('core') . '/cloud-check-*'));
+file_put_contents($old, 'old'); file_put_contents("$root/.damage", '1');
+$d = cl_load(); $d['last'] = 1000; $d['lastName'] = 'before'; $d['keep'] = 1; cl_save($d); hub_settings_update(function ($s) { $s['backupLast'] = 5; return $s; });
+$r = cl_run(); $c = cl_load();
+t('a damaged copy counts as a failed backup: it is said, the last good one stays the last, and no older copy is removed', !$r['ok'] && strpos($c['error'], 'arrived damaged') !== false && $c['last'] === 1000 && $c['lastName'] === 'before' && $c['tested'] === ''
+  && is_file($old) && (int)hub_settings()['backupLast'] === 5, json_encode([$r, $c]));
+$d = cl_load(); $d['check'] = false; cl_save($d); file_put_contents("$root/.log", '');
+$r = cl_run();
+t('turned off, nothing is fetched back', $r['ok'] && strpos((string)file_get_contents("$root/.log"), 'GET ') === false && cl_load()['tested'] === '' && cl_load()['error'] === '');
+unlink("$root/.damage"); file_put_contents("$root/.noread", '1'); $d = cl_load(); $d['check'] = true; $d['keep'] = 2; cl_save($d);
+$r = cl_run();
+t('a key that may not read: the backup still counts, and it says the copy was not tested', $r['ok'] && cl_load()['tested'] === 'skip' && strpos($r['message'], 'could not be fetched back') !== false, json_encode($r));
+unlink("$root/.noread");
+$bad = ['format' => 'site-backup', 'parts' => ['links' => json_decode((string)json_encode(bk_export(['links' => true], true)), true)['parts']['links'] ?? [], 'cards' => ['cards' => 'x']]];
+$enc = bk_encrypt((string)json_encode($bad)); $odd = "$slug-backup-2020-11-01.enc.json"; file_put_contents("$root/data/Backups/$odd", $enc);
+$k = cl_check(cl_load(), ['Backups'], $odd, hash('sha256', $enc));
+t('a copy that arrived whole but holds a part that cannot be read names that part', $k[0] === 'part' && strpos($k[1], 'Cards') !== false, json_encode($k));
+@unlink("$root/data/Backups/$odd"); cl_run();
+// said once, where the Backup Reminder goes
+$tell = function (string $err): array {   // a scheduled run against a server that damages the copy; what the alert would say is read from the queue of calls
+    global $root; file_put_contents("$root/.damage", '1'); $d = cl_load(); $d['on'] = true; $d['error'] = $err; $d['last'] = 0; $d['tried'] = ''; cl_save($d);
+    $r = (int)date('G') < 2 ? ['ok' => false] : cl_tick(); unlink("$root/.damage"); return (array)$r;
+};
+t('the schedule reports a damaged copy as a failure (and works with no device and no bot)', $tell('')['ok'] === false);
+$d = cl_load(); $d['on'] = false; $d['error'] = ''; cl_save($d); cl_run();
+
 // ---- Restore from Cloud (1.79.5), WebDAV ----
 [$ok, $why, $copies] = cl_copies();
 t('Restore lists the copies of the folder with date and size, newest first (WebDAV)', $ok && ($copies[0]['name'] ?? '') === $name && ($copies[0]['date'] ?? '') === $day && ($copies[0]['size'] ?? -1) === filesize($file) && !in_array('holiday.jpg', array_column($copies, 'name'), true), json_encode([$ok, $why, $copies]));

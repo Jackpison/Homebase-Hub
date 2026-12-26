@@ -6,7 +6,7 @@ show it locked on), the shorter Colors tab, the four Backup tabs (Files off by d
     python3 tests/browser/settings_ui_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8981)"""
 import json, os, subprocess, sys, tempfile, urllib.request
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import SEED, page_errors, hold
+from helpers import SEED, page_errors
 from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, CSP_REPORTER
 from playwright.sync_api import sync_playwright
 
@@ -390,16 +390,16 @@ try:
         pg.evaluate("%s.querySelector('.cat-head .more').focus()" % CAT); pg.keyboard.press('Enter'); pg.wait_for_selector('#ix-pop'); m1 = items(); pg.keyboard.press('ArrowDown'); f1 = pg.evaluate("document.activeElement.innerText.trim()")
         pg.keyboard.press('Escape'); back1 = [pg.evaluate("!document.getElementById('ix-pop')"), pg.evaluate(FOC)]
         look = pg.evaluate("(() => { const c = %s, s = getComputedStyle(c); return [parseFloat(s.borderRadius), s.borderTopWidth, c.querySelectorAll('.cat-head .ib').length, !!document.querySelector('.cat-add'), [...document.querySelectorAll('#ix-pop path')].every(p => /^M/.test(p.getAttribute('d')))]; })()" % CAT)
-        check('U42 (1.89.3) a category is a box with one + and one …; its menu has Rename, Move, Add Divider and Hold to Delete, the arrow keys move in it, and Escape puts you back on the …',
-              m1 == ['Rename', 'Move…', 'Add Divider', 'Hold to Delete'] and f1 == 'Move…' and back1 == [True, 'More for Keyboard'] and look == [18, '1px', 2, False, True], (m1, f1, back1, look))
+        check('U42 (1.89.3) a category is a box with one + and one …; its menu has Rename, Move, Add Divider and Delete, the arrow keys move in it, and Escape puts you back on the …',
+              m1 == ['Rename', 'Move…', 'Add Divider', 'Delete'] and f1 == 'Move…' and back1 == [True, 'More for Keyboard'] and look == [18, '1px', 2, False, True], (m1, f1, back1, look))
         pg.evaluate("%s.querySelector('.cat-head .more').focus()" % CAT); pg.keyboard.press('Enter'); pg.wait_for_selector('#ix-pop')
         pg.evaluate("(() => { const b = %s.querySelector('.cat-head .more'), n = b.cloneNode(true); window.__more = [n, b]; b.replaceWith(n); })()" % CAT); pg.keyboard.press('Escape')
         redrawn = pg.evaluate(FOC); check('U51 (1.89.4) when the page redraws while a menu is open (a save that just finished), closing the menu still puts you on its button', redrawn == 'More for Keyboard', redrawn)
         pg.evaluate("window.__more[0].replaceWith(window.__more[1])")
-        pg.click('section.cat[data-id=kbcat] .cat-head .more'); pg.click('#ix-pop [data-hold]'); still = pg.evaluate("!!%s" % CAT)
-        hold(pg, '#ix-pop [data-hold]'); until(lambda: pg.evaluate("!%s" % CAT), 5000); gone = pg.evaluate("!%s" % CAT)
+        pg.click('section.cat[data-id=kbcat] .cat-head .more'); still = pg.evaluate("!!%s" % CAT)
+        pg.click('#ix-pop .danger'); until(lambda: pg.evaluate("!%s" % CAT), 5000); gone = pg.evaluate("!%s" % CAT)
         pg.wait_for_selector('#ix-toast.on .ix-tact'); pg.click('#ix-toast .ix-tact'); until(lambda: pg.evaluate("!!%s" % CAT), 5000)
-        check('U43 (1.89.3) deleting a category from its menu needs a hold (a click does nothing), and Undo brings it back', still and gone and pg.evaluate("!!%s" % CAT) and len(rows()) == 2, (still, gone))
+        check('U43 (1.89.3) deleting a category from its menu is one press, and Undo brings it back', still and gone and pg.evaluate("!!%s" % CAT) and len(rows()) == 2, (still, gone))
         line = pg.evaluate("(() => { const t = document.querySelector('.tab.active'), r = t.getBoundingClientRect(), b = document.getElementById('tabs').getBoundingClientRect(), a = getComputedStyle(t, '::after'); return [a.height, r.bottom - parseFloat(a.bottom) <= b.bottom + .5]; })()")
         check('U44 (1.89.3) the line under the open tab on Links is not cut off by the tab row', line == ['3px', True], line)
         size = pg.viewport_size; pg.set_viewport_size({'width': 1280, 'height': 800})
@@ -419,7 +419,7 @@ try:
         shown = tp.evaluate("[...%s.querySelector('.row').querySelectorAll('.ib')].filter(x => x.offsetParent).map(x => x.className)" % CAT); tp.evaluate("%s.scrollIntoView({ block: 'center', behavior: 'instant' })" % CAT); tp.tap('section.cat[data-id=kbcat] .row .more'); tp.wait_for_selector('#ix-pop')
         tm = tp.evaluate("[...document.querySelectorAll('#ix-pop button')].map(x => x.innerText.trim())"); tp.tap('#ix-pop button:has-text("Move Down")'); until(lambda: tp.evaluate("[...%s.querySelectorAll('.row .t')].map(x => x.textContent)" % CAT) == r0, 5000)
         after = tp.evaluate("[[...%s.querySelectorAll('.row .t')].map(x => x.textContent), [...document.querySelectorAll('#ix-pop button')].map(x => x.innerText.trim())]" % CAT)
-        check('U45 (1.89.3) on a phone a link has one …, with Edit, the moves and Hold to Delete; after a move the menu is open again on the same link', len(shown) == 1 and 'more' in shown[0] and tm == ['Edit', 'Move Down', 'Hold to Delete'] and after == [r0, ['Move Up']], (shown, tm, after)); tc.close()
+        check('U45 (1.89.3) on a phone a link has one …, with Edit, the moves and Delete; after a move the menu is open again on the same link', len(shown) == 1 and 'more' in shown[0] and tm == ['Edit', 'Move Down', 'Delete'] and after == [r0, ['Move Up']], (shown, tm, after)); tc.close()
         s.php("""$f = hub_dir('links') . '/bookmarks.php'; $d = hub_jread($f); foreach ($d['tabs'] as &$t) $t['categories'] = array_values(array_filter($t['categories'], fn($c) => $c['id'] !== 'kbcat')); hub_write_guarded($f, $d);""")
         check('U40 Links by keyboard: Add Link, type the address, Enter: the link is added and you are back on Add Link (it fell to the page before)', k_link == ['Add Link to Keyboard', 'Add Link to Keyboard', True], k_link)
         pg.goto(s.base + '/web/info/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && document.querySelectorAll('.box .meta:not([hidden])').length > 0", 20000)

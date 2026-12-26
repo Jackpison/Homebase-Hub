@@ -774,8 +774,6 @@ label.ix-srow,label.ix-rcw{cursor:pointer}
 [data-hold]::before{content:"";position:absolute;z-index:-1;inset:0;background:rgba(229,72,77,.85);transform:scaleX(0);transform-origin:left center;pointer-events:none}
 [data-hold].ix-holding::before{transform:scaleX(1);transition:transform .9s linear}
 [data-hold].ix-holding{color:#fff!important}
-.ib[data-hold]::before,.ix-ib[data-hold]::before{border-radius:50%;transform:scale(0);transform-origin:center}
-.ib[data-hold].ix-holding::before,.ix-ib[data-hold].ix-holding::before{transform:scale(1)}
 @media (prefers-reduced-motion:reduce){[data-hold].ix-holding::before{transition:transform .5s linear}}
 
 /* ---------- (1.65.1) Erase Everything: adapted from Uiverse.io by cssbuttons-io, "stupid-impala-51" (https://uiverse.io/cssbuttons-io/stupid-impala-51, MIT) -----
@@ -1040,7 +1038,7 @@ html[data-ix-nav="dock"] #ix-toast,html[data-ix-nav="dock"] #ix-bell{bottom:max(
 #ix-nlist .ix-nc{opacity:1;transform:none}
 /* (1.87.1) message tiles are solid like every other icon tile (.ix-ic), in the colour of what happened, and follow the Icons setting */
 .ix-ntl{--tc:#22c55e;flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center}
-.ix-ntl.bad{--tc:#ef4444}.ix-ntl.act{--tc:#818cf8}.ix-ntl.del{--tc:#f97316}.ix-ntl.box{--tc:#3b82f6}.ix-ntl.send{--tc:#0ea5e9}.ix-ntl.copy{--tc:#a78bfa}.ix-ntl.lock{--tc:#f59e0b}.ix-ntl.sync{--tc:#14b8a6}.ix-ntl.plus{--tc:#22c55e}
+.ix-ntl.bad{--tc:#ef4444}.ix-ntl.act{--tc:#818cf8}.ix-ntl.del{--tc:#f97316}.ix-ntl.box{--tc:#8b5cf6}.ix-ntl.save{--tc:#3b82f6}.ix-ntl.move{--tc:#06b6d4}.ix-ntl.edit{--tc:#ec4899}.ix-ntl.send{--tc:#0ea5e9}.ix-ntl.copy{--tc:#a78bfa}.ix-ntl.lock{--tc:#f59e0b}.ix-ntl.sync{--tc:#14b8a6}.ix-ntl.plus{--tc:#22c55e}
 .ix-ntl svg{width:19px;height:19px;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .ix-nb{flex:1;min-width:0}
 .ix-nm{font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}

@@ -5,7 +5,7 @@ zip chosen with Choose a Zip goes through the same review and applies too.
     python3 tests/browser/updates_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8991, stand-in 8124)"""
 import hashlib, http.server, json, os, socketserver, sys, tempfile, threading
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import PW, Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, hold, page_errors, mutate_zip, zip_version
+from helpers import PW, Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, page_errors, mutate_zip, zip_version
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
@@ -69,7 +69,7 @@ try:
         still_in()
         updates("!!document.querySelector('[data-xo=back]')")
         bk = pg.evaluate("[...document.querySelectorAll('.ix-tln')].slice(0, 3).map(n => n.classList.contains('saved') ? n.querySelector('.ix-cl-v').textContent + n.querySelector('.ix-pill').textContent : '')")
-        pg.click('[data-xo=back]'); pg.fill('#ix-bpw', PW); hold(pg, '#ix-ubk')
+        pg.click('[data-xo=back]'); pg.fill('#ix-bpw', PW); pg.click('#ix-ubk')
         wait_js(pg, "/Now on version/.test(document.getElementById('ix-be').textContent)", 90000)
         check('U4 Go Back says which version is saved and returns to it with the website password', CURV + 'Saved' in bk and s.version() == CURV, (bk, s.version()))
 

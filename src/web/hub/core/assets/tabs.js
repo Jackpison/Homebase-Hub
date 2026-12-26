@@ -187,7 +187,8 @@
   function encUI() {
     var c = cur.cfg, enc = $('htEnc'), priv = $('htPriv');
     enc.disabled = !!c.encWhy;
-    if (enc.checked) { priv.checked = true; priv.disabled = true; } else priv.disabled = !!c.privWhy;
+    if (enc.checked) { priv.checked = true; if (document.activeElement === priv) enc.focus(); priv.disabled = true; }   // (1.89.19) never switch off the control the keyboard is on: the next key would be lost
+    else priv.disabled = !!c.privWhy;
     $('htPrivNote').textContent = c.privWhy || 'Blue shield. Only visible when you are logged in. Visitors never receive this tab.';
     prevUI();
     $('htEncNote').textContent = c.encWhy || (enc.checked ? (c.encOnNote || 'Locked in this browser with your encryption passphrase before it is saved. The server, earlier versions and backups only hold scrambled text. The tab name stays readable.') : (c.encOffNote || 'Lock it with your encryption passphrase. The tab name stays readable.'));

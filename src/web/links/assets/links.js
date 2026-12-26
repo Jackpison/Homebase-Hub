@@ -102,6 +102,9 @@ document.addEventListener('pointerdown', hideTip);
 
 const toast = (msg, bad, sticky) => { if (window.HUB) HUB.toast(msg, bad, sticky); };   // the site's one message box (shell.js)
 // (1.61.9) after a delete: the message offers Undo for 7 seconds, which puts it back where it was and saves again
+/* (1.89.19) What a message says about something in a tab. Messages are kept in Settings > Logs on the server, so nothing in an encrypted tab is ever named. */
+const said = (t, what, name) => what + (name && t && !t.encrypted ? ': ' + name : '');
+const nameOf = l => (l.divider ? '' : l.title || l.url);
 const undoable = (msg, undo) => { if (window.HUB) HUB.undo(msg, undo); };
 const RIBBON = '<path d="M3 0h14a2 2 0 0 1 2 2v19.2a.6.6 0 0 1-.95.49L10 16.5l-8.05 5.19A.6.6 0 0 1 1 21.2V2a2 2 0 0 1 2-2z"/>';
 const ribbon = outline => h('span', { 'aria-hidden': 'true', html:
@@ -118,7 +121,7 @@ const ICONS = {
   sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>',
   moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>',
 };
-const ib = (icon, label, fn, cls = '') => { const hold = /\bdel\b/.test(cls); return h('button', { class: 'ib ' + cls, type: 'button', title: hold ? label + ' (hold)' : label, 'aria-label': label, html: ICONS[icon], onclick: fn, 'data-hold': hold ? '' : null }); };   // (1.65.0) a delete button is held, not clicked
+const ib = (icon, label, fn, cls = '') => h('button', { class: 'ib ' + cls, type: 'button', title: label, 'aria-label': label, html: ICONS[icon], onclick: fn });
 /* (1.89.3) the … button of a category, a link and a divider: one menu instead of a row of small buttons. items() is asked when it opens. */
 const MENU_ICON = {
   move: 'M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4', left: 'M19 12H5M11 6l-6 6 6 6', right: 'M5 12h14M13 6l6 6-6 6', line: 'M4 12h16',
@@ -665,7 +668,7 @@ function visibleCols() { return innerWidth >= 1100 ? 4 : innerWidth >= 700 ? 2 :
 const tabDrag = HubTabs.drag($('#tabs'), { enabled: () => S.editing, onDrop(order, focusId) {
   const by = new Map(S.data.tabs.map(x => [x.id, x]));
   S.data.tabs.splice(0, S.data.tabs.length, ...order.map(id => by.get(id)).filter(Boolean));
-  persist('Moved'); if (focusId) { const a = /** @type {HTMLElement | null} */ (document.querySelector(`#tabs .tab[data-tab="${CSS.escape(focusId)}"]`)); if (a) a.focus(); }
+  persist('Tabs moved'); if (focusId) { const a = /** @type {HTMLElement | null} */ (document.querySelector(`#tabs .tab[data-tab="${CSS.escape(focusId)}"]`)); if (a) a.focus(); }
 } });
 $('#tabs').addEventListener('dragstart', e => { if (S.editing) e.preventDefault(); });   // a tab is a link: the browser must not drag it as one
 // The icon of a tab: the one chosen for it (Edit Tab), else the ribbon.
@@ -731,7 +734,7 @@ async function addCategory(col) {
   const t = curTab();
   const n = await askName(`Add Category to ${t.title}`, '', 'Add Category'); if (!n) return;
   t.categories.push({ id: uid(), title: n, links: [], col: col == null ? shortestCol(t) : col });
-  persist('Category added: ' + n);
+  persist(said(t, 'Category added', n));
 }
 
 /* (1.64.10) A category's drawn section is kept and used again while nothing it shows has changed: its links (and which objects they are, since
@@ -765,25 +768,27 @@ function drawnCategory(t, cat, multi) {
   const sec = renderCategory(t, cat, '', multi); drawnCats.set(cat, { sig, sec }); return sec;
 }
 /* (1.89.3) what the menus and buttons of edit mode do. Moving keeps the Move menu open on the same category or link, so it can go several steps. */
-const removeLink = (cat, i) => { const l = cat.links[i]; cat.links.splice(i, 1); persist(''); undoable('Link deleted: ' + (l.title || l.url), () => { cat.links.splice(Math.min(i, cat.links.length), 0, l); persist('Link restored'); }); };
-const removeDivider = (cat, i) => { cat.links.splice(i, 1); persist('Divider removed'); };
+const tabOf = cat => S.data.tabs.find(t => t.categories.includes(cat));
+const movedMsg = (cat, l) => said(tabOf(cat), l.divider ? 'Divider moved' : 'Link moved', nameOf(l));
+const removeLink = (cat, i) => { const l = cat.links[i]; cat.links.splice(i, 1); persist(''); undoable(said(tabOf(cat), 'Link deleted', nameOf(l)), () => { cat.links.splice(Math.min(i, cat.links.length), 0, l); persist('Link restored'); }); };
+const removeDivider = (cat, i) => { const d = cat.links.splice(i, 1)[0]; persist(''); undoable('Divider removed', () => { cat.links.splice(Math.min(i, cat.links.length), 0, d); persist('Divider is back'); }); };
 const rowMore = (cat, i) => /** @type {HTMLElement | null} */ (document.querySelector(`#grid section.cat[data-id="${CSS.escape(cat.id)}"] li[data-i="${i}"] .more`));
 const focusOn = (items, last) => items.map(it => (it && it.label === last ? { ...it, focus: true } : it));   // the menu opens again with the same choice under your finger or key
 function rowMoves(cat, i) {
-  const go = d => { if (!move(cat.links, i, d)) return; persist('Moved'); const b = rowMore(cat, i + d); if (b && b.offsetParent) { b.focus(); openMenu(b, focusOn(rowMoves(cat, i + d), d < 0 ? 'Move Up' : 'Move Down')); } };
+  const go = d => { if (!move(cat.links, i, d)) return; persist(movedMsg(cat, cat.links[i + d])); const b = rowMore(cat, i + d); if (b && b.offsetParent) { b.focus(); openMenu(b, focusOn(rowMoves(cat, i + d), d < 0 ? 'Move Up' : 'Move Down')); } };
   return [i > 0 && { label: 'Move Up', icon: 'mup', run: () => go(-1) }, i < cat.links.length - 1 && { label: 'Move Down', icon: 'mdown', run: () => go(1) }];
 }
 function catMenu(t, cat, at) {
   return [
-    { label: 'Rename', icon: 'edit', run: async () => { const n = await askName('Rename Category', cat.title, 'Save'); if (n) { cat.title = n; persist('Category renamed'); } } },
+    { label: 'Rename', icon: 'edit', run: async () => { const n = await askName('Rename Category', cat.title, 'Save'); if (n) { cat.title = n; persist(said(t, 'Category renamed', n)); } } },
     catMoves(t, cat).length > 0 && { label: 'Move…', icon: 'move', run: () => openMenu(at, catMoves(t, cat, () => openMenu(at, catMenu(t, cat, at)))) },
     { label: 'Add Divider', icon: 'line', run: () => { cat.links.push({ divider: true }); persist('Divider added'); } },
     { sep: true },
-    { label: 'Hold to Delete', icon: 'bin', danger: true, hold: true, run: () => { const ci = t.categories.indexOf(cat); t.categories.splice(ci, 1); persist(''); undoable('Category deleted: ' + cat.title, () => { t.categories.splice(Math.min(ci, t.categories.length), 0, cat); persist('Category restored'); }); } }];
+    { label: 'Delete', icon: 'bin', danger: true, run: () => { const ci = t.categories.indexOf(cat); t.categories.splice(ci, 1); persist(''); undoable(said(t, 'Category deleted', cat.title), () => { t.categories.splice(Math.min(ci, t.categories.length), 0, cat); persist('Category restored'); }); } }];
 }
 function catMoves(t, cat, back) {
   const same = t.categories.filter(c => c.col === cat.col), pos = same.indexOf(cat);
-  const go = (label, fn) => () => { fn(); persist('Moved'); const b = /** @type {HTMLElement | null} */ (document.querySelector(`#grid section.cat[data-id="${CSS.escape(cat.id)}"] .cat-head .more`)); if (b) { b.scrollIntoView({ block: 'nearest', behavior: 'instant' }); b.focus(); openMenu(b, focusOn(catMoves(t, cat, () => openMenu(b, catMenu(t, cat, b))), label)); } };
+  const go = (label, fn) => () => { fn(); persist(said(t, 'Category moved', cat.title)); const b = /** @type {HTMLElement | null} */ (document.querySelector(`#grid section.cat[data-id="${CSS.escape(cat.id)}"] .cat-head .more`)); if (b) { b.scrollIntoView({ block: 'nearest', behavior: 'instant' }); b.focus(); openMenu(b, focusOn(catMoves(t, cat, () => openMenu(b, catMenu(t, cat, b))), label)); } };
   const out = [
     pos > 0 && { label: 'Move Up', icon: 'mup', run: go('Move Up', () => moveWithinCol(t, cat, -1)) },
     pos < same.length - 1 && { label: 'Move Down', icon: 'mdown', run: go('Move Down', () => moveWithinCol(t, cat, 1)) },
@@ -816,7 +821,7 @@ function renderCategory(t, cat, q, multi) {
       ul.append(li = h('li', { class: 'divider-row', 'data-i': i }, dragHandle(), h('div', { class: 'divider', role: 'separator' }),
         !E ? null : h('div', { class: 'ctrl' },
           ib('del', 'Remove Divider', () => removeDivider(cat, i), 'del pc'),
-          moreBtn('More for This Divider', () => [...rowMoves(cat, i), { sep: true }, { label: 'Hold to Remove', icon: 'bin', danger: true, hold: true, run: () => removeDivider(cat, i) }], 'tch'))));
+          moreBtn('More for This Divider', () => [...rowMoves(cat, i), { sep: true }, { label: 'Remove', icon: 'bin', danger: true, run: () => removeDivider(cat, i) }], 'tch'))));
       if (E) li.addEventListener('pointerdown', e => startLinkDrag(e, t, cat, l, li));
       continue;
     }
@@ -829,7 +834,7 @@ function renderCategory(t, cat, q, multi) {
         ib('edit', 'Edit Link', () => openLink(cat, i), 'pc'),
         ib('del', 'Delete Link', () => removeLink(cat, i), 'del pc'),
         moreBtn('More for ' + (l.title || l.url), () => [{ label: 'Edit', icon: 'edit', run: () => openLink(cat, i) }, ...rowMoves(cat, i), { sep: true },
-          { label: 'Hold to Delete', icon: 'bin', danger: true, hold: true, run: () => removeLink(cat, i) }], 'tch'))));
+          { label: 'Delete', icon: 'bin', danger: true, run: () => removeLink(cat, i) }], 'tch'))));
     if (E) li.addEventListener('pointerdown', e => startLinkDrag(e, t, cat, l, li));
   }
   if (!cat.links.length) ul.append(h('li', { class: 'empty-cat' }, S.editing ? 'No links yet. Press + to add one.' : 'No links yet.'));
@@ -1113,9 +1118,9 @@ function endDrag() {
   placeInCol(target, d.cat, col, beforeId);
   if (target !== d.t) {
     S.tab = target.id; history.replaceState(null, '', '#' + target.id);
-    persist(`Moved to ${target.title}`);
+    persist(said(target.encrypted ? target : d.t, 'Category moved', d.cat.title + ' to ' + target.title));
   } else if (before === sig(d.t)) render();
-  else persist('Moved');
+  else persist(said(d.t, 'Category moved', d.cat.title));
 }
 function cancelDrag() { cleanupDrag(); drag = null; render(); }
 // A drag that started on a link must not also open it
@@ -1149,7 +1154,7 @@ function dropLink(d) {
   target.links.splice(idx, 0, d.link);
   const tTab = S.data.tabs.find(t => t.categories.includes(target));
   if (tTab && tTab.id !== S.tab) { S.tab = tTab.id; history.replaceState(null, '', '#' + tTab.id); }
-  persist(target === from ? 'Moved' : `Moved to ${target.title}`);
+  persist(target === from ? movedMsg(from, d.link) : said(tTab && tTab.encrypted ? tTab : d.t, d.link.divider ? 'Divider moved' : 'Link moved', (nameOf(d.link) || 'divider') + ' to ' + target.title));
 }
 // stop the browser's own link/image dragging while editing
 document.addEventListener('dragstart', e => { if (S.editing) e.preventDefault(); });
@@ -1282,11 +1287,11 @@ $('#linkSave').onclick = e => {
   if (i >= 0 && target === cat) cat.links[i] = link;
   else { if (i >= 0) cat.links.splice(i, 1); target.links.push(link); }
   $('#linkDlg').close();
-  persist(i >= 0 ? 'Link saved' : 'Link added');
+  persist(said(tabOf(target), i >= 0 ? 'Link saved' : 'Link added', title || link.url));
   titleSeq++; // the dialog is closed; any title still on its way is handled here instead
   if (waitTitle) fetchTitle(link.url).then(t => { if (link.title === title) { link.title = t; persist('Name updated from the page title'); } }).catch(() => {});
   if (!link.icon && isWeb(link.url)) {
-    fetchIcon(link.url).then(ic => { link.icon = ic; persist('Icon saved'); })
+    fetchIcon(link.url).then(ic => { link.icon = ic; persist(said(tabOf(target), 'Icon saved', nameOf(link))); })
       .catch(() => { link.noIcon = true; persist(null); });
   }
 };
@@ -1495,7 +1500,7 @@ document.addEventListener('keydown', e => {
   const li = S.editing && !S.q && e.altKey && /^Arrow(Up|Down)$/.test(e.key) ? /** @type {HTMLElement | null} */ (document.activeElement.closest('#grid li[data-i]')) : null;
   if (li) {
     e.preventDefault(); const d = e.key === 'ArrowUp' ? -1 : 1, i = +li.dataset.i, sec = /** @type {HTMLElement} */ (li.closest('section.cat')), cat = curTab().categories.find(c => c.id === sec.dataset.id);
-    if (cat && move(cat.links, i, d)) { persist('Moved'); const a = /** @type {HTMLElement | null} */ (document.querySelector(`#grid section.cat[data-id="${CSS.escape(cat.id)}"] li[data-i="${i + d}"] :is(a.main,.ib)`)); if (a) a.focus(); }
+    if (cat && move(cat.links, i, d)) { persist(movedMsg(cat, cat.links[i + d])); const a = /** @type {HTMLElement | null} */ (document.querySelector(`#grid section.cat[data-id="${CSS.escape(cat.id)}"] li[data-i="${i + d}"] :is(a.main,.ib)`)); if (a) a.focus(); }
     return;
   }
   if (e.key === '/') { e.preventDefault(); qi.focus(); }

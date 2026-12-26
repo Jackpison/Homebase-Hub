@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The touches of 1.65.0 and 1.65.1, each on a real page: the on/off switches (white track, metal knob) everywhere, the theme button in the bar,
-the tooltip on icon-only buttons, the button hover, the loader, Hold to Delete (a click never deletes, a hold does, also by keyboard),
+the tooltip on icon-only buttons, the button hover, the loader, one press with Undo for deleting, and Hold for the few that need it (also by keyboard),
 swipe in Tasks (touch), the count-up numbers in Cards, and the Presets screen with Surprise Me (a new readable mix each time).
 1.65.1: the logged-out Settings card, the login window, search results at full width, Keyboard Shortcuts in search and in Settings > General,
 the What's New light, Erase Everything, the hover glow and the edit bar. 1.67.0: the bar's colour tiles, line, search border and tray.
@@ -8,7 +8,7 @@ the What's New light, Erase Everything, the hover glow and the edit bar. 1.67.0:
 import json, os, re, subprocess, sys, time
 from urllib.parse import urlparse
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import SEED, Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_encrypt_on, page_errors
+from helpers import hold, SEED, Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_encrypt_on, page_errors
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
@@ -61,21 +61,21 @@ try:
         sweep = pg.evaluate("(() => { const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = 'Test'; document.body.appendChild(b); const a = getComputedStyle(b, '::before'), o = getComputedStyle(b, '::after'); const r = [a.content, a.transform !== 'none', o.content]; b.remove(); return r; })()")
         check('P5 main buttons carry the left-to-right fill sweep (waiting off to the left until hovered, 1.80.6), and the old diagonal fill is gone', sweep[0] in ('""', "''") and sweep[1] and sweep[2] == 'none', sweep)
 
-        # ---- Hold to Delete (Links: the delete button of a link) ----
-        pg.keyboard.press('e'); wait_js(pg, "document.body.classList.contains('editing') && !!document.querySelector('.row [data-hold]')", 10000)
-        n0 = pg.evaluate("document.querySelectorAll('.cat .row').length")
-        pg.evaluate("document.querySelector('.row [data-hold]').click()"); pg.wait_for_timeout(400)
-        check('P6 a plain click on a delete button deletes nothing and says to hold it', pg.evaluate("document.querySelectorAll('.cat .row').length") == n0 and 'Hold the button' in pg.evaluate("(document.getElementById('ix-toast') || {}).textContent || ''"))
-        pg.hover('.cat .row >> nth=0'); pg.wait_for_timeout(200); btn = pg.query_selector('.row [data-hold]'); bb = btn.bounding_box()
-        pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); pg.mouse.down(); pg.wait_for_timeout(300); pg.mouse.up(); pg.wait_for_timeout(900)
-        check('P7 letting go before the fill ends deletes nothing', pg.evaluate("document.querySelectorAll('.cat .row').length") == n0)
-        pg.hover('.cat .row >> nth=0'); pg.wait_for_timeout(200); btn = pg.query_selector('.row [data-hold]'); bb = btn.bounding_box()
-        pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); pg.mouse.down(); pg.wait_for_timeout(1200); pg.mouse.up()
-        until(lambda: pg.evaluate("document.querySelectorAll('.cat .row').length") == n0 - 1, 5000)
-        check('P8 holding it for about a second deletes (with Undo as before)', pg.evaluate("document.querySelectorAll('.cat .row').length") == n0 - 1)
-        pg.focus('.row [data-hold]'); pg.keyboard.down('Enter'); pg.wait_for_timeout(1200); pg.keyboard.up('Enter')
-        until(lambda: pg.evaluate("document.querySelectorAll('.cat .row').length") == n0 - 2, 5000)
-        check('P9 holding Enter on it works the same (keyboard)', pg.evaluate("document.querySelectorAll('.cat .row').length") == n0 - 2)
+        # ---- deleting: one press with Undo (1.89.19), and Hold for the few that can't be taken back easily ----
+        pg.keyboard.press('e'); wait_js(pg, "document.body.classList.contains('editing') && !!document.querySelector('.row .ib.del')", 10000)
+        rows = lambda: pg.evaluate("document.querySelectorAll('.cat .row').length"); n0 = rows()
+        drop = lambda: (pg.hover('.cat .row >> nth=0'), pg.click('.cat .row .ib.del >> nth=0'))
+        drop(); one = until(lambda: rows() == n0 - 1, 5000); wait_js(pg, "!!document.querySelector('#ix-toast.on .ix-tact')", 5000); pg.click('#ix-toast .ix-tact')
+        check('P6 (1.89.19) one press deletes a link, and Undo brings it back', one and until(lambda: rows() == n0, 5000), (n0, rows()))
+        held = """(() => { const b = document.createElement('button'); b.id = 'hx'; b.textContent = 'Hold Me'; b.setAttribute('data-hold', ''); b.style.cssText = 'position:fixed;left:200px;top:400px;width:160px;height:50px;z-index:99999';
+          window.__h = 0; b.onclick = () => { window.__h++; }; document.body.appendChild(b); })()"""
+        pg.evaluate(held); pg.click('#hx'); short = pg.evaluate('window.__h')
+        check('P7 a short press on a button that must be held does nothing and says to hold it', short == 0 and until(lambda: 'Hold the button' in pg.evaluate("(document.getElementById('ix-toast') || {}).textContent || ''"), 5000), short)
+        hold(pg, '#hx'); check('P8 holding it does it, once', pg.evaluate('window.__h') == 1, pg.evaluate('window.__h'))
+        pg.focus('#hx'); pg.keyboard.down('Enter'); key = until(lambda: pg.evaluate('window.__h') == 2, 4000); pg.keyboard.up('Enter')
+        check('P9 holding Enter works the same (keyboard)', key and pg.evaluate('window.__h') == 2); pg.evaluate("document.getElementById('hx').remove()")
+        few = pg.evaluate("[...document.querySelectorAll('[data-hold]')].map(x => x.id)"); check('P9b (1.89.19) on Links only Delete Tab must be held', all(x == 'htDel' for x in few), few)
+        for _ in range(2): n = rows(); drop(); until(lambda n=n: rows() == n - 1, 5000)
         bar = pg.evaluate("[...document.querySelectorAll('#ix-ebar .ix-eb:not(.ix-ebdone)')].map(x => x.dataset.c)")
         pg.hover('#ix-ebar .ix-eb >> nth=0'); wait_js(pg, "!!document.querySelector('#ix-ebtip.eb')", 3000)
         check('P25 the edit bar: round buttons coloured by what they do, and a light name bubble above on hover (1.65.1)', bar and all(c in ('accent', 'red', 'green', 'blue', 'violet') for c in bar), bar)

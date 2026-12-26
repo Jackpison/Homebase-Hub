@@ -195,8 +195,8 @@ try:
             frames: rows.filter(r => getComputedStyle(r).borderTopLeftRadius !== '0px').length }; })()""")
         dv['near'] = until(lambda: pg.evaluate("document.getElementById('ix-sp-dev').getBoundingClientRect().top") < 900, 5000)   # the page scrolls smoothly
         pg.unroute(lambda u: u.endswith('action=approval'))
-        check('L16c (1.86.1) Devices is one box: the summary row (held Log Out Other Devices, Log Out Here), this device once with its Trusted badge, a trusted phone not logged in on its own row, Stop Trusting All, Recent Activity closed; #security/devices scrolls to it',
-              '2 Trusted' in dv['sum'] and dv['hold'] and dv['here'] and dv['rows'] == [[me, True, True, True], ['Safari on iPhone', False, True, True]] and dv['away'] and dv['all'] and dv['act'] and dv['frames'] == 0 and dv['near'], dv)
+        check('L16c (1.86.1) Devices is one box: the summary row (Log Out Other Devices in one press, Log Out Here), this device once with its Trusted badge, a trusted phone not logged in on its own row, Stop Trusting All, Recent Activity closed; #security/devices scrolls to it',
+              '2 Trusted' in dv['sum'] and not dv['hold'] and dv['here'] and dv['rows'] == [[me, True, True, True], ['Safari on iPhone', False, True, True]] and dv['away'] and dv['all'] and dv['act'] and dv['frames'] == 0 and dv['near'], dv)
         pg.evaluate('scrollTo(0, 0)')   # the bar hides while you scroll down (the click below waits for it)
         red = pg.evaluate("(() => { const b = document.querySelector('#ix-page .ix-snav .ix-scard .ix-out'); if (!b) return null; const c = getComputedStyle(b).color, e = document.createElement('i'); e.style.color = getComputedStyle(document.getElementById('ix-page')).getPropertyValue('--ix-err'); document.body.append(e); const r = getComputedStyle(e).color; e.remove(); return [c, r]; })()")
         check('L16d (1.79.9) the Log Out icon in the Settings menu is red', red is not None and red[0] == red[1], red)
@@ -303,7 +303,7 @@ try:
         pg.click('#ix-mpopen'); wait_js(pg, "document.getElementById('ix-mpn').offsetParent !== null", 5000)
         pg.fill('#ix-mpn', 'Test Look'); pg.click('#ix-mps')
         th.append(until(lambda: pg.evaluate(mpdesc).find('1 saved') >= 0 and pg.evaluate("document.querySelectorAll('.ix-mpbox .ix-dev').length === 1"), 8000))
-        hold(pg, '.ix-mpbox [data-mpd="0"]')
+        pg.click('.ix-mpbox [data-mpd="0"]')
         th.append(until(lambda: pg.evaluate(mpdesc).find('saved') < 0 and pg.evaluate("!document.querySelector('.ix-mpbox .ix-dev')"), 8000))
         check('L30b (1.87.0) Style shows eight presets to pick from; My Presets keeps its form closed until Save This Look, saves a look as a row and deletes it again',
               th == [8, True, True, True, True], th)
@@ -383,6 +383,10 @@ try:
         sw = pg.evaluate("[document.getElementById('ix-clpass').placeholder, document.getElementById('ix-clsk').placeholder]")
         check('L30h changing the kind of cloud without a new password drops the saved secret (a key for one kind of server is never sent to the other)', sw == ['', ''], sw)
         pg.fill('#ix-clpass', 'pw-for-the-test'); pg.click('#ix-clsave'); wait_js(pg, "!!document.querySelector('#ix-cloud .ix-clsum') && !!document.getElementById('ix-clclear')", 15000)
+        s.php("require_once HUB_CORE . '/lib/cloud.php'; $c = cl_load(); $c['last'] = time() - 60; $c['lastName'] = 'site-backup-2026-12-26.enc.json'; $c['lastSize'] = 1000; $c['tested'] = 'ok'; $c['testNote'] = 'It opens, and every part in it can be read.'; cl_save($c);")
+        pg.reload(wait_until='domcontentloaded'); wait_js(pg, "!!document.getElementById('ix-clexp')", 20000); pg.click('#ix-clexp'); wait_js(pg, "!!document.getElementById('ix-cltested') && document.getElementById('ix-cltested').offsetParent !== null", 8000)
+        tst = pg.evaluate("[document.getElementById('ix-cltested').innerText.replace(/\\s+/g, ' '), document.getElementById('ix-clcheck').checked]")
+        check('L30p (1.89.19) the Cloud card says whether the last copy was tested, and Test Each New Copy is on from the start', 'This Copy Works' in tst[0] and 'every part' in tst[0] and tst[1] is True, tst)
         check('L30m a set-up card has a Disconnect button that must be held', pg.evaluate("(() => { const b = document.getElementById('ix-clclear'); return !!b && b.hasAttribute('data-hold') && b.offsetParent !== null; })()"))
         def press_hold(ms):   # a held press is a duration on purpose: mouse down, keep it for ms inside the page, mouse up
             pg.locator('#ix-clclear').scroll_into_view_if_needed(); bb = pg.locator('#ix-clclear').bounding_box()
@@ -439,7 +443,7 @@ try:
         pg.keyboard.press('e'); wait_js(pg, "!!document.querySelector('[aria-label=\"Delete Link\"]')", 10000)   # (1.64.11) the edit buttons exist only while editing, as for a person
         titles = lambda: pg.evaluate("[...document.querySelectorAll('.cat a')].map(a => a.textContent.trim()).filter(Boolean)")
         before = titles()
-        hold(pg, '[aria-label="Delete Link"]', hover='.cat .row >> nth=0')
+        pg.hover('.cat .row >> nth=0'); pg.click('[aria-label="Delete Link"] >> nth=0')
         got = until(lambda: pg.evaluate("(() => { const t = document.getElementById('ix-toast'); return !!(t && t.classList.contains('on') && t.querySelector('.ix-tact')); })()"), 5000)
         gone = len(titles()) == len(before) - 1
         pg.wait_for_timeout(800); pg.click('#ix-toast .ix-tact')
@@ -450,7 +454,7 @@ try:
         pg.goto(s.base + '/web/cards/'); pg.wait_for_selector('#list .row.item', timeout=15000)
         rows = lambda: pg.evaluate("document.querySelectorAll('#list .row.item').length")
         n0 = rows(); pg.click('#list .row.item[data-id] .cn small'); until(lambda: pg.evaluate("document.getElementById('dlg').open"), 5000)
-        hold(pg, '#del'); until(lambda: rows() == n0 - 1, 5000)
+        pg.click('#del'); until(lambda: rows() == n0 - 1, 5000)
         got = until(lambda: pg.evaluate("!!document.querySelector('#ix-toast.on .ix-tact')"), 5000)
         pg.wait_for_timeout(800); pg.click('#ix-toast .ix-tact'); until(lambda: rows() == n0, 5000); pg.wait_for_timeout(1500)
         pg.reload(); pg.wait_for_selector('#list .row.item', timeout=15000)
@@ -462,7 +466,7 @@ try:
         n0 = names(); victim = n0[1]
         text0 = pg.evaluate("(n => [...document.querySelectorAll('.box')].find(b => b.querySelector('.nh h2').textContent.trim() === n).querySelector('.info').innerText)", victim)
         pg.evaluate("(n => [...document.querySelectorAll('.box')].find(b => b.querySelector('.nh h2').textContent.trim() === n).querySelector('[data-r=cfg]').click())", victim)
-        pg.wait_for_selector('#bxdlg[open]'); hold(pg, '#bxdel')
+        pg.wait_for_selector('#bxdlg[open]'); pg.click('#bxdel')
         until(lambda: victim not in names(), 5000)
         got = until(lambda: pg.evaluate("!!document.querySelector('#ix-toast.on .ix-tact')"), 5000)
         pg.wait_for_timeout(800); pg.click('#ix-toast .ix-tact'); until(lambda: names() == n0, 5000); pg.wait_for_timeout(1500)

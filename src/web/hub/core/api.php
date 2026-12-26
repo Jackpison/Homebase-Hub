@@ -860,6 +860,7 @@ case 'cloud_save':
     $d['on'] = !empty($b['on']) && $d['url'] !== '' && $d['user'] !== '' && $d['pass'] !== '' && ($type !== 's3' || $d['bucket'] !== '');
     $d['every'] = in_array((int)($b['every'] ?? $d['every']), [1, 3, 7], true) ? (int)($b['every'] ?? $d['every']) : 1;
     $d['keep'] = max(1, min(CL_KEEP_MAX, (int)($b['keep'] ?? $d['keep'])));
+    $d['check'] = (bool)($b['check'] ?? $d['check']);
     if (!cl_save($d)) hub_json(500, ['ok' => false, 'error' => hub_cant_write(hub_dir('core'))]);
     hub_json(200, cl_view($d));
 

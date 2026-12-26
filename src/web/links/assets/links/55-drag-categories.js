@@ -130,9 +130,9 @@ function endDrag() {
   placeInCol(target, d.cat, col, beforeId);
   if (target !== d.t) {
     S.tab = target.id; history.replaceState(null, '', '#' + target.id);
-    persist(`Moved to ${target.title}`);
+    persist(said(target.encrypted ? target : d.t, 'Category moved', d.cat.title + ' to ' + target.title));
   } else if (before === sig(d.t)) render();
-  else persist('Moved');
+  else persist(said(d.t, 'Category moved', d.cat.title));
 }
 function cancelDrag() { cleanupDrag(); drag = null; render(); }
 // A drag that started on a link must not also open it
@@ -166,7 +166,7 @@ function dropLink(d) {
   target.links.splice(idx, 0, d.link);
   const tTab = S.data.tabs.find(t => t.categories.includes(target));
   if (tTab && tTab.id !== S.tab) { S.tab = tTab.id; history.replaceState(null, '', '#' + tTab.id); }
-  persist(target === from ? 'Moved' : `Moved to ${target.title}`);
+  persist(target === from ? movedMsg(from, d.link) : said(tTab && tTab.encrypted ? tTab : d.t, d.link.divider ? 'Divider moved' : 'Link moved', (nameOf(d.link) || 'divider') + ' to ' + target.title));
 }
 // stop the browser's own link/image dragging while editing
 document.addEventListener('dragstart', e => { if (S.editing) e.preventDefault(); });

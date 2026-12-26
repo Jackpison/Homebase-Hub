@@ -5,7 +5,7 @@ function visibleCols() { return innerWidth >= 1100 ? 4 : innerWidth >= 700 ? 2 :
 const tabDrag = HubTabs.drag($('#tabs'), { enabled: () => S.editing, onDrop(order, focusId) {
   const by = new Map(S.data.tabs.map(x => [x.id, x]));
   S.data.tabs.splice(0, S.data.tabs.length, ...order.map(id => by.get(id)).filter(Boolean));
-  persist('Moved'); if (focusId) { const a = /** @type {HTMLElement | null} */ (document.querySelector(`#tabs .tab[data-tab="${CSS.escape(focusId)}"]`)); if (a) a.focus(); }
+  persist('Tabs moved'); if (focusId) { const a = /** @type {HTMLElement | null} */ (document.querySelector(`#tabs .tab[data-tab="${CSS.escape(focusId)}"]`)); if (a) a.focus(); }
 } });
 $('#tabs').addEventListener('dragstart', e => { if (S.editing) e.preventDefault(); });   // a tab is a link: the browser must not drag it as one
 // The icon of a tab: the one chosen for it (Edit Tab), else the ribbon.
@@ -71,7 +71,7 @@ async function addCategory(col) {
   const t = curTab();
   const n = await askName(`Add Category to ${t.title}`, '', 'Add Category'); if (!n) return;
   t.categories.push({ id: uid(), title: n, links: [], col: col == null ? shortestCol(t) : col });
-  persist('Category added: ' + n);
+  persist(said(t, 'Category added', n));
 }
 
 /* (1.64.10) A category's drawn section is kept and used again while nothing it shows has changed: its links (and which objects they are, since
@@ -105,25 +105,27 @@ function drawnCategory(t, cat, multi) {
   const sec = renderCategory(t, cat, '', multi); drawnCats.set(cat, { sig, sec }); return sec;
 }
 /* (1.89.3) what the menus and buttons of edit mode do. Moving keeps the Move menu open on the same category or link, so it can go several steps. */
-const removeLink = (cat, i) => { const l = cat.links[i]; cat.links.splice(i, 1); persist(''); undoable('Link deleted: ' + (l.title || l.url), () => { cat.links.splice(Math.min(i, cat.links.length), 0, l); persist('Link restored'); }); };
-const removeDivider = (cat, i) => { cat.links.splice(i, 1); persist('Divider removed'); };
+const tabOf = cat => S.data.tabs.find(t => t.categories.includes(cat));
+const movedMsg = (cat, l) => said(tabOf(cat), l.divider ? 'Divider moved' : 'Link moved', nameOf(l));
+const removeLink = (cat, i) => { const l = cat.links[i]; cat.links.splice(i, 1); persist(''); undoable(said(tabOf(cat), 'Link deleted', nameOf(l)), () => { cat.links.splice(Math.min(i, cat.links.length), 0, l); persist('Link restored'); }); };
+const removeDivider = (cat, i) => { const d = cat.links.splice(i, 1)[0]; persist(''); undoable('Divider removed', () => { cat.links.splice(Math.min(i, cat.links.length), 0, d); persist('Divider is back'); }); };
 const rowMore = (cat, i) => /** @type {HTMLElement | null} */ (document.querySelector(`#grid section.cat[data-id="${CSS.escape(cat.id)}"] li[data-i="${i}"] .more`));
 const focusOn = (items, last) => items.map(it => (it && it.label === last ? { ...it, focus: true } : it));   // the menu opens again with the same choice under your finger or key
 function rowMoves(cat, i) {
-  const go = d => { if (!move(cat.links, i, d)) return; persist('Moved'); const b = rowMore(cat, i + d); if (b && b.offsetParent) { b.focus(); openMenu(b, focusOn(rowMoves(cat, i + d), d < 0 ? 'Move Up' : 'Move Down')); } };
+  const go = d => { if (!move(cat.links, i, d)) return; persist(movedMsg(cat, cat.links[i + d])); const b = rowMore(cat, i + d); if (b && b.offsetParent) { b.focus(); openMenu(b, focusOn(rowMoves(cat, i + d), d < 0 ? 'Move Up' : 'Move Down')); } };
   return [i > 0 && { label: 'Move Up', icon: 'mup', run: () => go(-1) }, i < cat.links.length - 1 && { label: 'Move Down', icon: 'mdown', run: () => go(1) }];
 }
 function catMenu(t, cat, at) {
   return [
-    { label: 'Rename', icon: 'edit', run: async () => { const n = await askName('Rename Category', cat.title, 'Save'); if (n) { cat.title = n; persist('Category renamed'); } } },
+    { label: 'Rename', icon: 'edit', run: async () => { const n = await askName('Rename Category', cat.title, 'Save'); if (n) { cat.title = n; persist(said(t, 'Category renamed', n)); } } },
     catMoves(t, cat).length > 0 && { label: 'Move…', icon: 'move', run: () => openMenu(at, catMoves(t, cat, () => openMenu(at, catMenu(t, cat, at)))) },
     { label: 'Add Divider', icon: 'line', run: () => { cat.links.push({ divider: true }); persist('Divider added'); } },
     { sep: true },
-    { label: 'Hold to Delete', icon: 'bin', danger: true, hold: true, run: () => { const ci = t.categories.indexOf(cat); t.categories.splice(ci, 1); persist(''); undoable('Category deleted: ' + cat.title, () => { t.categories.splice(Math.min(ci, t.categories.length), 0, cat); persist('Category restored'); }); } }];
+    { label: 'Delete', icon: 'bin', danger: true, run: () => { const ci = t.categories.indexOf(cat); t.categories.splice(ci, 1); persist(''); undoable(said(t, 'Category deleted', cat.title), () => { t.categories.splice(Math.min(ci, t.categories.length), 0, cat); persist('Category restored'); }); } }];
 }
 function catMoves(t, cat, back) {
   const same = t.categories.filter(c => c.col === cat.col), pos = same.indexOf(cat);
-  const go = (label, fn) => () => { fn(); persist('Moved'); const b = /** @type {HTMLElement | null} */ (document.querySelector(`#grid section.cat[data-id="${CSS.escape(cat.id)}"] .cat-head .more`)); if (b) { b.scrollIntoView({ block: 'nearest', behavior: 'instant' }); b.focus(); openMenu(b, focusOn(catMoves(t, cat, () => openMenu(b, catMenu(t, cat, b))), label)); } };
+  const go = (label, fn) => () => { fn(); persist(said(t, 'Category moved', cat.title)); const b = /** @type {HTMLElement | null} */ (document.querySelector(`#grid section.cat[data-id="${CSS.escape(cat.id)}"] .cat-head .more`)); if (b) { b.scrollIntoView({ block: 'nearest', behavior: 'instant' }); b.focus(); openMenu(b, focusOn(catMoves(t, cat, () => openMenu(b, catMenu(t, cat, b))), label)); } };
   const out = [
     pos > 0 && { label: 'Move Up', icon: 'mup', run: go('Move Up', () => moveWithinCol(t, cat, -1)) },
     pos < same.length - 1 && { label: 'Move Down', icon: 'mdown', run: go('Move Down', () => moveWithinCol(t, cat, 1)) },
@@ -156,7 +158,7 @@ function renderCategory(t, cat, q, multi) {
       ul.append(li = h('li', { class: 'divider-row', 'data-i': i }, dragHandle(), h('div', { class: 'divider', role: 'separator' }),
         !E ? null : h('div', { class: 'ctrl' },
           ib('del', 'Remove Divider', () => removeDivider(cat, i), 'del pc'),
-          moreBtn('More for This Divider', () => [...rowMoves(cat, i), { sep: true }, { label: 'Hold to Remove', icon: 'bin', danger: true, hold: true, run: () => removeDivider(cat, i) }], 'tch'))));
+          moreBtn('More for This Divider', () => [...rowMoves(cat, i), { sep: true }, { label: 'Remove', icon: 'bin', danger: true, run: () => removeDivider(cat, i) }], 'tch'))));
       if (E) li.addEventListener('pointerdown', e => startLinkDrag(e, t, cat, l, li));
       continue;
     }
@@ -169,7 +171,7 @@ function renderCategory(t, cat, q, multi) {
         ib('edit', 'Edit Link', () => openLink(cat, i), 'pc'),
         ib('del', 'Delete Link', () => removeLink(cat, i), 'del pc'),
         moreBtn('More for ' + (l.title || l.url), () => [{ label: 'Edit', icon: 'edit', run: () => openLink(cat, i) }, ...rowMoves(cat, i), { sep: true },
-          { label: 'Hold to Delete', icon: 'bin', danger: true, hold: true, run: () => removeLink(cat, i) }], 'tch'))));
+          { label: 'Delete', icon: 'bin', danger: true, run: () => removeLink(cat, i) }], 'tch'))));
     if (E) li.addEventListener('pointerdown', e => startLinkDrag(e, t, cat, l, li));
   }
   if (!cat.links.length) ul.append(h('li', { class: 'empty-cat' }, S.editing ? 'No links yet. Press + to add one.' : 'No links yet.'));

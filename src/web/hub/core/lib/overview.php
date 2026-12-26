@@ -50,6 +50,7 @@ function hub_overview(): array {
     $alerts = [];
     if (in_array('schedule', $needs, true)) $alerts[] = ['level' => 'warn', 'go' => 'notifications/schedule', 'need' => 'schedule', 'text' => ($tg['cronLast'] ? 'The schedule (the cron job) has not run for ' . max(1, (int)round(($now - $tg['cronLast']) / 3600)) . ' hours' : 'The schedule (the cron job) is not set up') . ', so no messages or automatic backups go out.'];
     if ($tg['bkError'] !== '') $alerts[] = ['level' => 'warn', 'go' => 'backup', 'text' => 'The last backup to Telegram failed: ' . $tg['bkError']];
+    require_once __DIR__ . '/cloud.php'; $cl = cl_load(); if ($cl['on'] && ($cl['error'] !== '' || $cl['tested'] === 'part')) $alerts[] = ['level' => 'warn', 'go' => 'backup', 'text' => 'Cloud Backup: ' . ($cl['error'] !== '' ? $cl['error'] : $cl['testNote'])];
     $last = (int)$s['backupLast']; $every = (int)$s['backupEvery'];
     if (hub_backup_due($s, $now)) $alerts[] = ['level' => 'info', 'go' => 'backup', 'need' => 'backup', 'text' => $last ? 'A backup is due (your last full one was ' . (int)round(($now - $last) / 86400) . ' days ago).' : 'You have not made a full backup yet.'];
     $f = $up['files'] ?? null; if ($f) $f['extra'] = max(0, $f['extra'] - (int)($f['logs'] ?? 0));   // an error log is on Health as PHP errors, not here

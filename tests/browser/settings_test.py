@@ -10,7 +10,7 @@
     python3 tests/browser/settings_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8970)"""
 import os, sys, glob, re, json, time, base64, hmac, hashlib, struct
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import PW, hold, Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, page_errors
+from helpers import PW, Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, page_errors
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
@@ -206,6 +206,13 @@ try:
         at('#logsign', "!!document.querySelector('#ix-pc .ix-acl')")
         lg = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-lgsum .ix-lgst b')].length, [...document.querySelectorAll('#ix-pc .ix-acl')].length, [...document.querySelectorAll('#ix-pc .ix-sect')].map(x => x.textContent).find(t => t.startsWith('Today')) || '', [...document.querySelectorAll('#ix-pc .ix-acr-i')].map(i => getComputedStyle(i).backgroundImage.startsWith('linear-gradient')), new Set([...document.querySelectorAll('#ix-pc .ix-acr-i')].map(i => i.style.getPropertyValue('--tc'))).size]")
         check('S10v (1.87.1) Logs > Activity: four counts at the top, rows grouped by day under a "Today" heading, each with its own solid colour tile by kind', lg[0] == 4 and lg[1] >= 1 and lg[2].startswith('Today') and len(lg[3]) >= 3 and all(lg[3]) and lg[4] >= 3, lg)
+        # (1.89.19) moved, renamed, saved, added and deleted each look different, and the icon says what it was about; the name after the colon never counts
+        at('#logs', "!!document.querySelector('#ix-pc .ix-lgr')")
+        pg.evaluate("['Link moved: Backup of Mine', 'Category renamed: Cars', 'Tab saved: Trips', 'Link saved: Shop', 'Link deleted: Old'].forEach(m => HUB.toast(m))")
+        at('#logsign', "!!document.querySelector('#ix-pc .ix-acl')"); at('#logs', "[...document.querySelectorAll('#ix-pc .ix-lgr')].some(r => r.innerText.includes('Backup of Mine'))")
+        look = pg.evaluate("['Backup of Mine', 'Cars', 'Trips', 'Shop', 'Old'].map(n => { const r = [...document.querySelectorAll('#ix-pc .ix-lgr')].find(x => x.innerText.includes(': ' + n)); return r ? [r.querySelector('.ix-lgk').textContent.trim(), r.querySelector('.ix-ntl path').getAttribute('d'), getComputedStyle(r.querySelector('.ix-ntl')).backgroundImage] : null; })")
+        check('S10w (1.89.19) Logs tells moved, renamed, saved and deleted apart by label, color and icon, and a saved link from a saved tab by icon', all(look) and [x[0] for x in look] == ['Moved', 'Renamed', 'Saved', 'Saved', 'Deleted']
+              and len({look[i][1] for i in (0, 1, 2, 3)}) == 4 and look[3][1] == look[4][1] and len({look[i][2] for i in (0, 1, 2, 4)}) == 4, look)
         # (1.79.3) Notifications keep more: the kind, where it happened, the detail and the full date with seconds
         pg.evaluate("HUB.toast('Link deleted: Router page', false, false, null, 'It was in the Home category')")
         at('#logs', "!!document.querySelector('#ix-pc .ix-lgr .ix-lgk')"); pg.reload(wait_until='domcontentloaded')
@@ -363,10 +370,10 @@ try:
         s.php("$d = hub_data_root() . '/info/versions'; @mkdir($d, 0755, true); for ($i = 1; $i <= 6; $i++) { $f = \"$d/cu$i.php\"; file_put_contents($f, '<?php // x'); touch($f, time() - (7 - $i) * 100); }")
         ok = at('#cleanup', "!!document.querySelector('#ix-cl-versions [data-cl]:not([disabled])')")
         kinds = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-hcl span > b')].map(e => e.textContent)")
-        hold(pg, '#ix-cl-versions [data-cl]')
+        pg.click('#ix-cl-versions [data-cl]')
         done = until(lambda: pg.evaluate("!document.querySelector('#ix-cl-versions [data-cl]') && /Nothing$/.test(document.querySelector('#ix-cl-versions').textContent)"), 12000)
         left = s.php("echo count(glob(hub_data_root() . '/info/versions/cu*.php'));").strip()
-        check('S14e Health > Clean Up lists four kinds; holding Clean on Earlier Versions removes all but the newest three (1.79.0)', ok and kinds == ['Earlier Versions', 'Unused Start Page Photos', 'Old Logins', 'Error Logs'] and done and left == '3', (ok, kinds, done, left))
+        check('S14e Health > Clean Up lists four kinds; Clean on Earlier Versions removes all but the newest three (1.79.0)', ok and kinds == ['Earlier Versions', 'Unused Start Page Photos', 'Old Logins', 'Error Logs'] and done and left == '3', (ok, kinds, done, left))
         # (1.79.0) Features: turning Cards and Telegram off is for real (the page says so, its api refuses, Telegram leaves Notifications); on again brings it back
         ok = at('#features', "!!document.querySelector('[data-off=cards]') && document.querySelectorAll('[data-off]').length === 5")
         pg.evaluate("document.querySelector('[data-off=cards]').click()"); pg.evaluate("document.querySelector('[data-off=telegram]').click()")
