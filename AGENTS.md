@@ -85,6 +85,8 @@ Keep it light: the heavy work runs only on the calendar or by hand. A new browse
 
 ## Release checklist
 
+**When:** about once a week. Everything collects on `dev` first (the app, the website, the README and these notes); `main` changes only for a release. Security fixes, and a bug that loses data or breaks the site, go out at once. So keep `dev` ready to release: finish and test a change before pushing it, and don't leave half of one there. The version is raised once, when the release is made (step 1), not with each change.
+
 1. Pick the smallest step: raise only the last number (1.89.0 to 1.89.1), also for a redesigned page or a new feature. The middle or first number goes up only when the owner asks for it.
    On a clean working tree run `python3 scripts/release.py X.Y.Z`. It raises `HUB` in `src/web/hub/core/lib/boot.php` and every `?v=` of the old version in the pages, adds a `## X.Y.Z` section and a Version Map row to `src/web/hub/docs/CHANGELOG.md`, each with a `TODO` marker, and copies the file to the root `CHANGELOG.md`.
 2. Replace the `TODO` markers (`###` headings and short bullet points in plain words; one line in the Version Map) and copy the file to the root `CHANGELOG.md` again. `python3 scripts/release.py --check` must pass; CI and the release workflow run it too.
