@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.20 | Links and Info: tab colors are back, a calmer Refined and Panels, Most Used without lines |
 | 1.89.19 | Links redesigned in three styles; Info with the same tabs; Cloud Backup tests its own copies; one press to delete, with Undo |
 | 1.89.18 | Test a Backup; HTTPS on Unraid with its Tailscale switch; a smaller download |
 | 1.89.17 | A newer Docker image updates the site by itself, HTTPS at home without a domain through Tailscale, and steps for Windows and Mac |
@@ -257,6 +258,17 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.89.20
+
+### Links and Info
+
+- **Tab colors are back.** Every tab's icon shows its own color, and the open tab is filled with a soft tint of it.
+- **Most Used:** no more lines in Classic; each link is a small rounded button. In Refined and Panels the links stay in even rows.
+- **Refined:** each card has its category's color at the top, with calmer icon tiles and rows closer together.
+- **Panels:** softer colors, matching icon tiles, and Most Used shows names again. Names wrap between words instead of breaking in the middle.
 
 ---
 
