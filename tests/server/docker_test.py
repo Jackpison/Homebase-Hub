@@ -136,6 +136,10 @@ try:
     r = sh('docker', 'run', '--rm', '-v', v2 + ':/var/www/html', IMG, ok=False)
     left = sh('docker', 'run', '--rm', '-v', v2 + ':/x', '--entrypoint', 'ls', IMG, '/x').stdout.split()
     check('D12 a volume with other files (and no site) is refused, and left as it was', r.returncode != 0 and 'no index.php' in r.stderr and left == ['notes.txt'], (r.returncode, r.stderr[-200:], left))
+    nd = tempfile.mkdtemp(); os.chmod(nd, 0o755)   # a drive that does not keep file owners (exFAT, NTFS, some shares): chown is refused, and only root may write
+    r = sh('docker', 'run', '--rm', '--cap-drop', 'CHOWN', '-v', nd + ':/var/www/html', IMG, 'true', ok=False)
+    check('D12b (1.89.19) a folder the web server cannot write to is refused with the reason, before anything is copied', r.returncode == 1 and 'cannot write to' in r.stderr and os.listdir(nd) == [], (r.returncode, r.stderr[-300:], os.listdir(nd)))
+    shutil.rmtree(nd, ignore_errors=True)
 
     # compose.caddy.yaml as shipped (only the site image and the outside port changed): HTTPS through Caddy, the visitor's address
     # from Caddy is believed, and an address a visitor writes into X-Forwarded-For is not
