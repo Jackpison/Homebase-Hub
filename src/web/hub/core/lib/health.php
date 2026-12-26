@@ -285,7 +285,7 @@ function health_report(): array {
         'cron' => (int)@file_get_contents(hub_dir('core') . '/cron-last.txt'), 'reminders' => (int)$n['lastRun'],
         'bot' => ['ready' => $n['token'] !== '' && $n['chat'] !== '', 'on' => (bool)$n['on'], 'hook' => (bool)$n['hook'], 'error' => (string)$n['lastError']],
         'speed' => health_speed(), 'logs' => $logs, 'leftovers' => $left, 'update' => health_check_update(null),
-        'https' => hub_https(), 'site' => nt_site_url(), 'uses' => $uses, 'phpNotice' => hub_php_notice(), 'checks' => array_merge($local, $reach['checks']), 'reachAt' => $reach['at'],
+        'https' => hub_https(), 'proxy' => hub_unknown_proxy(), 'site' => nt_site_url(), 'uses' => $uses, 'phpNotice' => hub_php_notice(), 'checks' => array_merge($local, $reach['checks']), 'reachAt' => $reach['at'],
         'clean' => ['keep' => CU_KEEP, 'items' => cu_scan()],
         'needs' => health_needs($logs, count($left), $s, (int)@file_get_contents(hub_dir('core') . '/cron-last.txt'), time(),
             ['https' => hub_https(), 'uses' => $uses, 'checks' => health_failed(array_merge($local, $reach['checks'])), 'files' => health_files_odd()]),

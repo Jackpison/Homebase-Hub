@@ -185,6 +185,9 @@ try:
         hf = pg.evaluate(HF); n_ = hf[2]
         check('S10n (1.89.1) Health answers first: the ring, the menu label and the To Fix list agree, and a site without HTTPS has it on that list',
               ok and n_ >= 1 and hf[0] == '%d to Fix' % n_ and hf[1] == ('1 Thing to Fix' if n_ == 1 else '%d Things to Fix' % n_) and hf[3] == ['To Fix', 'Your Site', 'Space', 'Your Server'] and hf[4], hf)
+        pg.set_extra_http_headers({'X-Forwarded-Proto': 'https'}); pg.reload(); wait_js(pg, "!!document.querySelector('#ix-hf-https')", 20000); pg.click('#ix-hf-https [data-xo]')
+        px = pg.inner_text('#ix-hf-https'); pg.set_extra_http_headers({}); pg.reload(); wait_js(pg, "!!document.querySelector('#ix-hf-https')", 20000)
+        check('S10p (1.89.19) behind an HTTPS proxy that is not listed, Health says so and gives its address and the line to add', 'Your Proxy Is Not Listed' in px and "define('HUB_TRUSTED_PROXY', '127.0.0.1');" in px, px)
         pg.click('#ix-hf-https [data-xo]'); pg.wait_for_selector('#ix-hf-https [data-host]')
         cp = pg.evaluate("[document.querySelector('#ix-hf-https [data-host]').dataset.host, document.querySelectorAll('#ix-hf-https .ix-hsteps li').length]")
         pg.click('#ix-hr-speed .ix-rc-t'); op_ = pg.evaluate("!document.querySelector('#ix-hr-speed .ix-rc-x').hidden")

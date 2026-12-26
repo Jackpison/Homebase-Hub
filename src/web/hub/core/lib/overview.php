@@ -22,7 +22,7 @@ require_once __DIR__ . '/update.php';
  * Lock Private Data (the encryption passphrase together with its recovery key). The password is always there, so it is not counted, and
  * HTTPS is the host's setting: it is never counted, but when it is off it is the next thing to fix, since everything else leans on it.
  */
-function hub_protect(bool $twoStep, bool $approval, bool $pp, bool $rec, bool $https): array {
+function hub_protect(bool $twoStep, bool $approval, bool $pp, bool $rec, bool $https, bool $proxy = false): array {
     $items = [
         ['key' => 'login', 'on' => $twoStep || $approval, 'title' => 'Second Step', 'next' => 'Add a second step at login (a code from your phone or a tap in Telegram), so a stolen password alone gets nobody in.'],
         ['key' => 'data',  'on' => $pp && $rec,           'title' => 'Lock Private Data',
@@ -30,7 +30,7 @@ function hub_protect(bool $twoStep, bool $approval, bool $pp, bool $rec, bool $h
     ];
     $on = count(array_filter($items, function ($p) { return $p['on']; }));
     $next = null;
-    if (!$https) $next = ['key' => 'https', 'on' => false, 'title' => 'HTTPS', 'next' => 'Turn on HTTPS (an SSL certificate) with your host, so what you type and see cannot be read on the way.'];
+    if (!$https) $next = ['key' => 'https', 'on' => false, 'title' => 'HTTPS', 'next' => $proxy ? 'Tell the site about the proxy in front of it, so it knows your connection is HTTPS. Health shows the line to add.' : 'Turn on HTTPS (an SSL certificate) with your host, so what you type and see cannot be read on the way.'];
     else foreach ($items as $p) if (!$p['on']) { $next = $p; break; }
     return ['on' => $on, 'total' => count($items), 'items' => $items, 'next' => $next, 'https' => $https];
 }
@@ -39,7 +39,7 @@ function hub_overview(): array {
     $s = hub_settings(); $a = hub_auth() ?: []; $n = nt_load(); $now = time();
     $links = hub_read_guarded(hub_dir('links') . '/bookmarks.php') ?: []; $info = hub_read_guarded(hub_dir('info') . '/info.php') ?: [];
     $rec = !empty(($links['settings']['vault'] ?? [])['rec']) || !empty(($info['page']['vault'] ?? [])['rec']);
-    $prot = hub_protect(!empty($a['totp']['on']), is_file(hub_dir('core') . '/login-approval.php'), hub_pp_on(), $rec, hub_https());
+    $prot = hub_protect(!empty($a['totp']['on']), is_file(hub_dir('core') . '/login-approval.php'), hub_pp_on(), $rec, hub_https(), hub_unknown_proxy() !== '');
     $up = up_state(); $st = up_status();
     $tg = ['ready' => $n['token'] !== '' && $n['chat'] !== '', 'cronLast' => (int)@file_get_contents(hub_dir('core') . '/cron-last.txt'), 'lastSent' => (int)$n['lastSent'], 'on' => (bool)$n['on'], 'hour' => (int)$n['hour'],
            'bkEvery' => (int)$n['bkEvery'], 'bkLast' => (int)$n['bkLast'], 'bkError' => (string)($n['bkError'] ?? ''), 'lastError' => (string)($n['lastError'] ?? ''), 'hook' => (bool)$n['hook']];

@@ -1,6 +1,7 @@
   /* ---------- 2. small helpers ---------- */
   /* fetch that does not give up on a slow host: a generous timeout, and a quiet retry after a short pause when the connection
      fails or a gateway times out (GET: also on 502/503/504/524; other methods: only when nothing reached the server). */
+  var leaving = 0;   // how much is on its way that may outlive the page
   function hubFetch(url, opts, o) {
     o = o || {}; opts = opts || {};
     var tries = o.retries == null ? 2 : o.retries, timeout = o.timeout || 30000, method = (opts.method || 'GET').toUpperCase();
@@ -12,16 +13,21 @@
       if (typeof Headers !== 'undefined' && base.headers instanceof Headers) { base.headers = new Headers(base.headers); if (!base.headers.has('X-Hub-CSRF')) base.headers.set('X-Hub-CSRF', S.csrf); }
       else { base.headers = Object.assign({}, base.headers); if (!base.headers['X-Hub-CSRF']) base.headers['X-Hub-CSRF'] = S.csrf; }
     }
+    /* (1.89.19) a small change arrives even when the page is left meanwhile. Browsers allow 64 KB of these at a time and refuse the request above it, so they are counted. */
+    var size = method !== 'GET' && method !== 'HEAD' && typeof base.body === 'string' && base.body.length <= 15000 && sameSite(url) ? base.body.length * 3 : 0;   // at most 3 bytes a character
     function once(n) {
-      var ctl = window.AbortController ? new AbortController() : null, timer = ctl && setTimeout(function () { ctl.abort(); }, timeout);
+      var mine = size && leaving + size < 60000 ? size : 0, ctl = window.AbortController ? new AbortController() : null, timer = ctl && setTimeout(function () { ctl.abort(); }, timeout);
       var init = Object.assign({}, base); if (ctl && !init.signal) init.signal = ctl.signal;
+      if (mine) { init.keepalive = true; leaving += mine; }
       return fetch(url, init).then(function (r) {
         if (timer) clearTimeout(timer);
+        leaving -= mine; mine = 0;
         var gw = r.status === 502 || r.status === 504 || r.status === 524, again = (method === 'GET' ? gw || r.status === 503 : r.status === 503);
         if (again && n < tries) return new Promise(function (go) { setTimeout(go, 500 * (n + 1)); }).then(function () { return once(n + 1); });
         return r;
       }, function (err) {
         if (timer) clearTimeout(timer);
+        leaving -= mine; mine = 0;
         var timedOut = err && err.name === 'AbortError';
         if (n < tries && (method === 'GET' || !timedOut)) return new Promise(function (go) { setTimeout(go, 500 * (n + 1)); }).then(function () { return once(n + 1); });
         throw err;

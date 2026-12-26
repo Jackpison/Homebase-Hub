@@ -299,6 +299,11 @@ function hub_proxied(string $ip): bool {
     return false;
 }
 function hub_from_proxy(): bool { return hub_proxied((string)($_SERVER['REMOTE_ADDR'] ?? '')); }
+/** (1.89.19) The address of a proxy that says the visitor came over HTTPS but is not in HUB_TRUSTED_PROXY, else ''. Only shown to the owner in Health; nothing is believed because of it. */
+function hub_unknown_proxy(): string {
+    $fwd = strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
+    return $fwd === 'https' && !hub_https() ? (string)($_SERVER['REMOTE_ADDR'] ?? '') : '';
+}
 
 function hub_ip(): string {
     $r = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
