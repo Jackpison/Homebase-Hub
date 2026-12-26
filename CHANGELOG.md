@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.89.19 | Links redesigned in three styles; Info with the same tabs; Cloud Backup tests its own copies; one press to delete, with Undo |
 | 1.89.18 | Test a Backup; HTTPS on Unraid with its Tailscale switch; a smaller download |
 | 1.89.17 | A newer Docker image updates the site by itself, HTTPS at home without a domain through Tailscale, and steps for Windows and Mac |
 | 1.89.16 | Tools load without https, a currency choice in Cards, clearer words about card numbers and Files |
@@ -256,6 +257,36 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.89.19
+
+### Security
+- **Names from encrypted tabs could be read in Logs.** Deleting a link or saving a box in an encrypted tab wrote its name into Logs as normal text. Only someone logged in, or with access to your server's files, could read it. This no longer happens. If you use encrypted tabs, clear the old lines once: **Settings > Logs > Clear**. They also disappear by themselves after 30 days.
+
+### Links
+- **Three new page styles**, in Links Settings > Page Style: Classic (a clean list), Refined (cards with the web address under each name) and Panels (large app icons in colored panels).
+- Tabs show how many links they have, and search and **Edit** are beside them.
+- Press a category's name to fold it. Each category has its own color; change it with **Edit**, then **... > Color...**.
+- On a phone, a row of category names stays at the top. Press one to go there.
+- Dragging no longer sticks to the pointer or leaves an empty box behind, and works with a finger in Classic and Refined.
+
+### Info
+- The same tabs, page search and **Edit** button as Links. Each tab shows how many boxes it has.
+
+### Deleting
+- Links, notes, cards and other content delete with one press, with **Undo**. Holding the button is only needed for what can't be undone or matters most: a whole tab, Delete Forever in Files, disconnecting Cloud Backup, removing the Telegram bot, and restoring an earlier version.
+
+### Backups and Logs
+- **Cloud Backup tests its own copies.** Each new copy is downloaded again and opened. If it is damaged you are told, and the older copies stay.
+- Test a Backup no longer says Cards is damaged on a site that never used Cards.
+- In Logs and the bell, moved, renamed, saved, added and deleted each have their own icon and color, and new messages name the link or category.
+
+### Fixed
+- **Tasks:** a task added just before you left the page could be lost. It is saved at once now, and small changes on every page finish saving when you leave.
+- **Behind your own HTTPS proxy:** Health said the site was not on HTTPS. It now says the proxy is not listed, and shows the setting to add. Passkeys need it too.
+- **Docker:** on a drive that doesn't keep file owners (exFAT, NTFS, some network shares) the first start stopped halfway. The site now runs if the drive allows it, or the container's log says what is wrong.
 
 ---
 
