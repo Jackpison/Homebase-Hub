@@ -48,7 +48,7 @@ function mostUsed() {
   }
   const top = all.sort((a, b) => (vis[b.url] | 0) - (vis[a.url] | 0)).slice(0, mostCount(S.data.settings));
   if (top.length < 2) return null;
-  return h('div', { class: 'most' }, h('span', { class: 'ml' }, 'Most Used'), top.map(l => h('a', { href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: l.url, 'data-u': l.url },
+  return h('div', { class: 'most' }, h('span', { class: 'ml' }, 'Most Used'), top.map(l => h('a', { href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: `${l.title}\n${l.url}`, 'data-u': l.url },
     linkIcon(l, false), h('span', { class: 't' }, l.title), visitBadge(l.url))));
 }
 /* (1.86.20) A redraw replaces the buttons, so the one you were on (Add Link, after its window closed) was gone and the focus fell to the page.
@@ -85,7 +85,8 @@ function draw() {
   document.body.classList.toggle('is-locked', S.locked);
   document.body.classList.toggle('searching', !!S.q);
   document.body.classList.toggle('can-drag', n === COLS && !S.q);
-  $('#editBtn').classList.toggle('on', S.editing);
+  const eb = $('#editBtn'); eb.classList.toggle('primary', S.editing); eb.textContent = S.editing ? 'Done' : 'Edit'; eb.setAttribute('aria-pressed', String(S.editing));
+  eb.hidden = !S.auth && root.hasAttribute('data-ix-bar');   // a visitor logs in from the site's bar
   const grid = $('#grid'); grid.innerHTML = '';
   if (S.locked || !S.data.tabs.length) {
     grid.append(h('div', { class: 'locked' },
@@ -134,8 +135,14 @@ function draw() {
     S.auth && !S.editing ? h('div', { class: 'firstbtns' },
       h('button', { class: 'btn primary', type: 'button', onclick: () => { const t = /** @type {HTMLElement} */ (document.querySelector('[data-hub=toggle]')); if (t) t.click(); } }, 'Add Your First Links'),
       h('button', { class: 'btn', type: 'button', onclick: () => { const t = document.getElementById('importBmBtn'); if (t) t.click(); } }, 'Import From Your Browser')) : null));   // (1.86.21) or bring the browser's bookmarks in
+  if (!q && n === 1 && cur.categories.length > 1) grid.append(jumpRow(cur));
   const most = !q && !cur.encrypted ? mostUsed() : null; if (most) grid.append(most);
   grid.append(board);
+}
+// (1.89.19) On a phone: every category's name in one row that stays at the top. Pressing one goes there (it may still be waiting to be drawn).
+function jumpRow(t) {
+  const go = (id, tries) => { const el = document.querySelector(`#grid section.cat[data-id="${CSS.escape(id)}"]`); if (el) el.scrollIntoView({ block: 'start', behavior: 'instant' }); else if (tries) requestAnimationFrame(() => go(id, tries - 1)); };
+  return h('nav', { class: 'jump', 'aria-label': 'Jump to a Category' }, [...t.categories].sort((a, b) => a.col - b.col).map(c => h('button', { type: 'button', style: `--cat:${catColor(t, c)}`, onclick: () => go(c.id, 60) }, c.title)));
 }
 let lastCols = visibleCols();
 addEventListener('resize', () => { const n = visibleCols(); if (n !== lastCols && !drag) { lastCols = n; render(); } });

@@ -19,7 +19,10 @@ switch ($m) {
         file_put_contents($path, file_get_contents('php://input')); http_response_code(201); exit;
     case 'GET':
         if (!is_file($path)) { http_response_code(404); exit; }
-        header('Content-Type: application/json'); readfile($path); exit;
+        if (is_file($root . '/.noread')) { http_response_code(403); exit; }   // a key that may write but not read
+        header('Content-Type: application/json');
+        if (is_file($root . '/.damage')) { echo substr((string)file_get_contents($path), 0, -40); exit; }   // a copy that was cut short
+        readfile($path); exit;
     case 'DELETE':
         if (is_file($path)) unlink($path); http_response_code(204); exit;
     case 'PROPFIND':

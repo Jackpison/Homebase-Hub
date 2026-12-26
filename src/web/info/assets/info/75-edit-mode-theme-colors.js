@@ -1,9 +1,13 @@
 /* editing mode: the Edit button logs in (or offers to create a password) and shows the editing bar */
 function setEdit(on){
   EDIT=on;document.body.classList.toggle("editing",on);
-  $("ebar").hidden=!on;$("editBtn").hidden=on;renderAuth();renderTabs();
+  $("ebar").hidden=!on;renderAuth();renderTabs();
 }
-function renderAuth(){$("eLogout").hidden=!(server&&locked&&authed)}
+function renderAuth(){
+  $("eLogout").hidden=!(server&&locked&&authed);
+  const b=$("editBtn");b.textContent=EDIT?"Done":"Edit";b.classList.toggle("primary",EDIT);b.setAttribute("aria-pressed",String(EDIT));
+  b.hidden=!!(server&&locked&&!authed)&&document.documentElement.hasAttribute("data-ix-bar");   // a visitor logs in from the site's bar
+}
 $("editBtn").onclick=()=>{
   if(EDIT){if(openEdits()){setStatus("Save or cancel the box you're editing first.");return}setEdit(false);return}   // the E key turns editing off again
   if(!loaded){setStatus("Still loading. Try again in a moment.");return}

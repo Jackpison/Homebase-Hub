@@ -219,10 +219,7 @@ with sync_playwright() as p:
     # Info: a deleted box and its Undo message
     pg.goto(B + '/web/info/', wait_until='domcontentloaded'); pg.wait_for_timeout(2000)
     pg.evaluate("[...document.querySelectorAll('.box')].find(b => b.offsetParent).querySelector('[data-r=cfg]').click()"); pg.wait_for_selector('#bxdlg[open]')
-    def hold_del():   # (1.78.2) Delete is a Hold-to-Delete button: press it for a little over a second
-        bb = pg.locator('#bxdel').bounding_box(); pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); pg.mouse.down(); pg.wait_for_timeout(1300); pg.mouse.up()
-    hold_del()
-    if pg.evaluate("document.getElementById('bxdel').textContent.includes('Its Text')"): hold_del()
+    pg.click('#bxdel')
     pg.wait_for_selector('#ix-toast.on .ix-tact', timeout=10000); pg.wait_for_timeout(500); shot(pg, 'info-undo')
     b.close()
 php.terminate()

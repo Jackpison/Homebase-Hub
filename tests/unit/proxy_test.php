@@ -19,7 +19,11 @@ putenv('HUB_TRUSTED_PROXY');
 req('172.30.77.2', $fwd);
 t('not set: the forwarded address and HTTPS are ignored', hub_trusted_proxies() === [] && hub_ip() === '172.30.77.2' && !hub_https(), hub_ip());
 
+t('Health can name a proxy that is not listed; nothing is believed because of it (1.89.19)', hub_unknown_proxy() === '172.30.77.2' && !hub_https());
+req('172.30.77.2'); t('...and names none for a plain visit', hub_unknown_proxy() === '');
+
 putenv('HUB_TRUSTED_PROXY=172.30.77.0/24');
+req('172.30.77.2', $fwd); t('...nor for a proxy that is listed', hub_unknown_proxy() === '');
 req('172.30.77.2', $fwd);
 t('from the listed proxy: the visitor\'s address and HTTPS are used', hub_ip() === '203.0.113.9' && hub_https(), hub_ip());
 req('198.51.100.7', $fwd);

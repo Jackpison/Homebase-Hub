@@ -28,8 +28,8 @@
     /* Links: Settings */
     sWebIcons: 'Off by default. If you turn it on, link icons come from Google, so Google learns which sites you save.',
     sVisits: 'Counts clicks on each link. Visitors are counted too, but only you see the numbers.',
-    sStyle: 'How the categories look: in boxes, as plain lists, or in panels with a color line.',
-    sHost: 'Shows the address next to a link when you point at it, so you can tell similar links apart.',
+    sStyle: 'How the page looks: a close list, cards with bigger icons, or app icons like on a phone.',
+    sHost: 'Shows the address with each link, so you can tell similar links apart.',
     sMost: 'A strip of your most opened links above the page. It does not need the counts to be shown.',
     sMostN: 'Six is usual. Fewer show until you have opened that many different links.',
     sTextBtn: 'Adds a button in the edit bar for the text sizes.',

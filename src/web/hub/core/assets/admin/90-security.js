@@ -23,7 +23,7 @@
       var ss = secondState(), dataOn = encOn() && st.rec, key = ss + (dataOn ? 1 : 0);
       if (st.ovKey !== undefined && st.ovKey !== key) ovFresh();   // the count in the header and the menu follows a change
       st.ovKey = key;
-      p.querySelector('#ix-sov').innerHTML = S.https ? '' : '<div class="ix-checks ix-secw">' + checkRow('warn', '!', 'This Page Is Not Using HTTPS', 'Turn on SSL with your host. On a home server without a domain, Tailscale gives it a private https address (the Install page on the website has the steps). With a domain, use a reverse proxy such as Caddy or Nginx Proxy Manager. Files, locked data and passkeys need it.') + '</div>';
+      p.querySelector('#ix-sov').innerHTML = S.https ? '' : location.protocol === 'https:' ? '<div class="ix-checks ix-secw">' + checkRow('warn', '!', 'Your Proxy Is Not Listed', 'You are on HTTPS, but the site can\'t tell, so passkeys don\'t work. Settings > Health shows the line to add.') + '</div>' : '<div class="ix-checks ix-secw">' + checkRow('warn', '!', 'This Page Is Not Using HTTPS', 'Turn on SSL with your host. On a home server without a domain, Tailscale gives it a private https address (the Install page on the website has the steps). With a domain, use a reverse proxy such as Caddy or Nginx Proxy Manager. Files, locked data and passkeys need it.') + '</div>';
       var pill = function (id, txt, cls) { var e = p.querySelector('[data-sp="' + id + '"]'); if (e) { e.textContent = txt; e.className = 'ix-secp ix-pill ' + cls; } };
       pill('login', ss === 'off' ? 'Second Step Off' : 'Second Step: ' + STEP2[ss], ss === 'off' ? 'warn' : 'good');
       pill('data', dataOn ? 'Locked' : encOn() ? 'Recovery Key Missing' : 'Not Locked', dataOn ? 'good' : 'warn');
@@ -96,7 +96,7 @@
       var when1 = function (t) { return t ? K.when(t) : 'never'; };
       var list = keys.length ? '<div class="ix-devs">' + keys.map(function (k) {
         return '<div class="ix-dev"><span class="ix-dev-i" aria-hidden="true">' + svg(ICON.key) + '</span><div class="ix-dev-b"><b>' + esc(k.name) + '</b><small>Added ' + esc(when1(k.at)) + ' · Last used ' + esc(when1(k.last)) + '</small></div>' +
-          '<button type="button" class="ix-btn" data-pkren="' + esc(k.id) + '">Rename</button><button type="button" data-hold class="ix-btn danger" data-pkdel="' + esc(k.id) + '">Remove</button></div>'; }).join('') + '</div>'
+          '<button type="button" class="ix-btn" data-pkren="' + esc(k.id) + '">Rename</button><button type="button" class="ix-btn danger" data-pkdel="' + esc(k.id) + '">Remove</button></div>'; }).join('') + '</div>'
         : '<p class="ix-note">No passkey yet. Add one here, on this device or with a security key.</p>';
       /* (1.86.0) one row in Login: what passkeys are and how many you have; Manage opens your passkeys and Add a Passkey under it */
       var n = keys.length ? keys.length + (keys.length === 1 ? ' passkey' : ' passkeys') + '. ' : '';
@@ -241,7 +241,7 @@
             act: '<button type="button" class="ix-btn' + (recOk ? '' : ' pri') + '" data-xo="rec">' + (st.rec ? 'Make a New One' : 'Create Recovery Key') + '</button>', hide: true,
             body: '<p class="ix-note">Keep it somewhere safe (print it, or put it in a password manager): anyone who has it can open your locked data.</p><div class="ix-frm">' + fd('ix-rpp', 'Your Passphrase', 'off') + fd('ix-rpw', 'Website Password', 'current-password') + '</div>' +
               '<div class="ix-fact"><p class="ix-err" id="ix-re"></p><button type="button" class="ix-btn pri" id="ix-rmk">' + (st.rec ? 'Make a New Recovery Key' : 'Create Recovery Key') + '</button>' +
-              (st.rec ? '<button type="button" data-hold class="ix-btn danger" id="ix-rdel">Remove Recovery Key</button>' : '') + '</div><div id="ix-rshow"></div>' }) + '</div>' +
+              (st.rec ? '<button type="button" class="ix-btn danger" id="ix-rdel">Remove Recovery Key</button>' : '') + '</div><div id="ix-rshow"></div>' }) + '</div>' +
           rowCard({ ic: ICON.key, title: 'Change Passphrase', desc: 'Your locked data is not touched. New backups use the new passphrase; older backup files keep opening with the old one.',
             act: '<button type="button" class="ix-btn" data-xo="chg">Change</button>', hide: true,
             body: '<div class="ix-frm">' + fd('ix-ccur', 'Current Passphrase or Recovery Key', 'off') + fd('ix-cpw', 'Website Password', 'current-password') + fd('ix-cn1', 'New Passphrase', 'new-password') + fd('ix-cn2', 'Type It Again', 'new-password') + '</div>' +
@@ -252,7 +252,7 @@
             act: '<button type="button" class="ix-btn danger" data-xo="rm">Remove</button>', hide: true,
             body: '<div class="ix-frm">' + fd('ix-ecur', 'Your Passphrase', 'off') + fd('ix-epw', 'Website Password', 'current-password') + '</div>' +
               fd('ix-eold', 'Earlier Passphrase', 'off', 'The one your existing locked tabs use now.', 'ix-eoldw') +
-              '<div class="ix-fact"><p class="ix-err" id="ix-ee"></p><button type="button" data-hold class="ix-btn danger" id="ix-erm">Remove Passphrase</button></div>' }) + '</form>';
+              '<div class="ix-fact"><p class="ix-err" id="ix-ee"></p><button type="button" class="ix-btn danger" id="ix-erm">Remove Passphrase</button></div>' }) + '</form>';
       }
       b.innerHTML = html; bindRows(b, st.open);
       var er = b.querySelector('#ix-ee'), val = function (id) { var x = b.querySelector(id); return x ? x.value : ''; };
@@ -374,8 +374,8 @@
         var others = j.sessions.filter(function (x) { return !x.me; }).length, n = j.sessions.length;
         var ev = j.events.filter(function (e) { return LOGSEC[e.ev]; }).map(actRow);   // only the security events here; everything else is in Logs > Activity
         b.innerHTML = rowCard({ ic: ICON.users, title: n + (n === 1 ? ' Login' : ' Logins') + (t.length ? ' · ' + t.length + ' Trusted' : ''),
-            desc: others ? 'Lost a phone or used a shared computer? End every other login in one press (hold the button).' : 'You are logged in on this device only.' + (t.length ? '' : ' Tick "Trust this browser" when you log in to skip the second step there for 30 days.'),
-            act: '<button type="button" class="ix-btn danger" data-ix="logout">Log Out Here</button><button type="button" class="ix-btn pri" id="ix-lo" data-hold' + (others ? '' : ' disabled') + '>Log Out Other Devices</button>' }) +
+            desc: others ? 'Lost a phone or used a shared computer? End every other login in one press.' : 'You are logged in on this device only.' + (t.length ? '' : ' Tick "Trust this browser" when you log in to skip the second step there for 30 days.'),
+            act: '<button type="button" class="ix-btn danger" data-ix="logout">Log Out Here</button><button type="button" class="ix-btn pri" id="ix-lo"' + (others ? '' : ' disabled') + '>Log Out Other Devices</button>' }) +
           (rows.length ? '<div class="ix-devs">' + rows.join('') + '</div>' : '') +
           rowCard({ cls: 'ix-quiet', ic: ICON.info, title: 'Recent Activity', desc: ev.length ? 'Logins, wrong passwords and security changes: the last ' + Math.min(ev.length, 20) + '.' : 'Logins, wrong passwords and security changes appear here.',
             act: (t.length > 1 ? '<button type="button" class="ix-btn danger" data-untrust="-1">Stop Trusting All</button>' : '') + (ev.length ? '<button type="button" class="ix-btn" data-xo="act" data-xc="Close">Show</button>' : ''), hide: true,

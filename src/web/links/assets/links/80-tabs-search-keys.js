@@ -19,7 +19,7 @@ document.addEventListener('keydown', e => {
   const li = S.editing && !S.q && e.altKey && /^Arrow(Up|Down)$/.test(e.key) ? /** @type {HTMLElement | null} */ (document.activeElement.closest('#grid li[data-i]')) : null;
   if (li) {
     e.preventDefault(); const d = e.key === 'ArrowUp' ? -1 : 1, i = +li.dataset.i, sec = /** @type {HTMLElement} */ (li.closest('section.cat')), cat = curTab().categories.find(c => c.id === sec.dataset.id);
-    if (cat && move(cat.links, i, d)) { persist('Moved'); const a = /** @type {HTMLElement | null} */ (document.querySelector(`#grid section.cat[data-id="${CSS.escape(cat.id)}"] li[data-i="${i + d}"] :is(a.main,.ib)`)); if (a) a.focus(); }
+    if (cat && move(cat.links, i, d)) { persist(movedMsg(cat, cat.links[i + d])); const a = /** @type {HTMLElement | null} */ (document.querySelector(`#grid section.cat[data-id="${CSS.escape(cat.id)}"] li[data-i="${i + d}"] :is(a.main,.ib)`)); if (a) a.focus(); }
     return;
   }
   if (e.key === '/') { e.preventDefault(); qi.focus(); }

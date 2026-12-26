@@ -7,7 +7,7 @@ Nothing leaves this computer: every request to another site is blocked."""
 import io, json, os, re, subprocess, sys, urllib.parse, zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import ROOT, hold, page_errors, browser_login, CSP_REPORTER, TRACK_REQUESTS, settle, until, wait_js
+from helpers import ROOT, page_errors, browser_login, CSP_REPORTER, TRACK_REQUESTS, settle, until, wait_js
 from page_site import UA, PW, page_site
 
 
@@ -132,15 +132,15 @@ with page_site(__doc__, 8195) as k:
     check('P15b (1.89.2) Cards: the row button opens the card, a bank has one colour of its own, and Wallet draws every card (search works, a press opens it, the choice is kept)',
           kb and faces[1] and faces[0] == faces[2] and wal[0] == 0 and wal[1] == 'wallet' and 'Everyday Rewards' in wal[2] and '2,50,000' in wal[2] and wf == ['Fuel Saver'] and wo, (kb, faces, wal, wf, wo))
     pg.click('#fview [data-v=list]'); until(lambda: rows() == 9, 5000)
-    # (1.89.2) the Information box is gone; text somebody still has in it is offered to copy and is deleted only by a hold, with Undo
+    # (1.89.2) the Information box is gone; text somebody still has in it is offered to copy and is deleted with Undo
     none = pg.evaluate("[document.getElementById('oldnote').hidden, document.body.innerText.includes('Information'), document.getElementById('sync').offsetHeight]")
     pg.evaluate("NOTES = 'my old words'; persist()"); wait_js(pg, "document.getElementById('sync').textContent.indexOf('Saved') === 0", 10000)
     pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#list .row.item', timeout=15000); wait_js(pg, "!document.getElementById('oldnote').hidden", 5000)
-    pg.click('#ondel'); settle(pg); kept = pg.evaluate("[!document.getElementById('oldnote').hidden, NOTES]")
-    hold(pg, '#ondel'); wait_js(pg, "document.getElementById('oldnote').hidden", 5000); wait_js(pg, "!!document.querySelector('#ix-toast.on .ix-tact')", 5000); gone = pg.evaluate("NOTES")
+    kept = pg.evaluate("[!document.getElementById('oldnote').hidden, NOTES]")
+    pg.click('#ondel'); wait_js(pg, "document.getElementById('oldnote').hidden", 5000); wait_js(pg, "!!document.querySelector('#ix-toast.on .ix-tact')", 5000); gone = pg.evaluate("NOTES")
     pg.evaluate("document.querySelector('#ix-toast .ix-tact').click()"); wait_js(pg, "!document.getElementById('oldnote').hidden", 5000); back = pg.evaluate("NOTES")
     pg.evaluate("NOTES = ''; document.getElementById('oldnote').hidden = true; persist()"); wait_js(pg, "document.getElementById('sync').textContent.indexOf('Saved') === 0", 10000)
-    check('P15c (1.89.2) Cards has no Information box and no "Saved to your server" line; text left in the old box is offered to copy, a short press does not delete it, a hold does, and Undo brings it back',
+    check('P15c (1.89.2) Cards has no Information box and no "Saved to your server" line; text left in the old box is offered to copy, one press deletes it, and Undo brings it back',
           none == [True, False, 0] and kept == [True, 'my old words'] and gone == '' and back == 'my old words', (none, kept, gone, back))
     pctx = b.new_context(user_agent=UA, viewport={'width': 390, 'height': 844}); pctx.add_cookies(cookies); pctx.add_init_script("try{localStorage.setItem('ix-seen-ver','%s')}catch(e){}" % ver)
     pctx.route('**/*', handle); pp = pctx.new_page(); pp.goto(B + '/web/cards/', wait_until='domcontentloaded'); pp.wait_for_selector('#list .row.item', timeout=15000)
@@ -381,7 +381,7 @@ with page_site(__doc__, 8195) as k:
         gp = gctx.new_page(); gerr = []; page_errors(gp, gerr)
         ready = lambda: until(lambda: gp.evaluate("!!(window.HUB && HUB.state().admin) && document.readyState === 'complete'"), 15000)
         gp.goto(B + '/web/links/', wait_until='domcontentloaded'); ready(); gp.wait_for_selector('#tabs [role=tab]', timeout=10000); settle(gp)
-        sel = lambda: gp.evaluate("(document.querySelector('#tabs [role=tab][aria-selected=true]') || {}).textContent || ''")
+        sel = lambda: gp.evaluate("(document.querySelector('#tabs [role=tab][aria-selected=true] span') || {}).textContent || ''")
         first = sel()
         gp.evaluate("document.querySelector('[data-hub=toggle]').click()"); until(lambda: gp.evaluate("document.body.classList.contains('editing')"), 5000)
         gp.evaluate(SWIPE, [330, 500, 120, 510]); gp.wait_for_timeout(500); while_edit = [sel(), '/web/links/' in gp.url]
@@ -479,7 +479,7 @@ with page_site(__doc__, 8195) as k:
         dctx = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 800}); dctx.add_cookies(cookies); dctx.route('**/*', handle); dp = dctx.new_page()
         dp.goto(B + '/web/links/', wait_until='domcontentloaded'); until(lambda: dp.evaluate("document.readyState === 'complete'"), 15000); dp.wait_for_selector('#tabs [role=tab]', timeout=10000); settle(dp)
         dp.evaluate(SWIPE, [900, 500, 300, 510]); dp.wait_for_timeout(400)
-        desk = [dp.evaluate("(document.querySelector('#tabs [role=tab][aria-selected=true]') || {}).textContent || ''").strip(), '/web/links/' in dp.url]; dctx.close()
+        desk = [dp.evaluate("(document.querySelector('#tabs [role=tab][aria-selected=true] span') || {}).textContent || ''").strip(), '/web/links/' in dp.url]; dctx.close()
         check('P65 Home: pulling down from the top asks for the next background (a short pull does not, and the browser\'s own pull-to-reload is off there); a computer with a mouse has no swipes; no page error',
               pulled == 1 and small == 1 and overs == 'none' and desk[0].endswith('One') and desk[1] and not gerr, (pulled, small, overs, desk, gerr))
     # P66 (1.59.1): on an iPhone app the status bar (clock, battery) sits over the page. Chromium can pretend to have one

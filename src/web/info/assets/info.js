@@ -688,7 +688,7 @@ async function save(b,force){
     const j=await r.json();
     busy.delete(b.key);
     intake(b,j.box,tabOfBox(b).enc);
-    dSet(b,null);keepLocal();renderBox(b);setStatus(savedMsg());HUB.toast("Box saved: "+(b.title||"Untitled"));   // (1.80.6) Info names what it did, like the other pages
+    dSet(b,null);keepLocal();renderBox(b);setStatus(savedMsg());HUB.toast("Box saved"+(tabOfBox(b).enc?"":": "+(b.title||"Untitled")));   // (1.89.19) never the title from an encrypted tab: messages are kept on the server, in Logs
   }catch(err){
     back(whyOr(err,"Couldn't reach the server. Your text is kept in this browser; try Save again.","Your text is kept in this browser; try Save again."));
     setStatus("Not saved to the server.");
@@ -722,6 +722,7 @@ async function copyBox(b,btn){
 const PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 21h8M15 5l4 4M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg>';
 /* Tab marks (1.79.3): a blue shield with a check marks a private tab, the same shield in green marks an encrypted one. */
 const IMG_LOCK='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4-4.9-1.9-8.1-5.6-8.1-10.4V5.4c3.1 0 5.8-1 8.1-3z" fill="#4a9bff"/><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4z" fill="#1c6fe8" opacity=".35"/><path d="M8.3 12.2l2.6 2.7 4.9-5.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',IMG_SAFE='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4-4.9-1.9-8.1-5.6-8.1-10.4V5.4c3.1 0 5.8-1 8.1-3z" fill="#2fc983"/><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4z" fill="#13935a" opacity=".35"/><path d="M8.3 12.2l2.6 2.7 4.9-5.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 function renderTabs(){
   const empty=!TABS.length;
   $("closed").hidden=WAIT||!(CLOSED||(empty&&!authed));
@@ -733,11 +734,11 @@ function renderTabs(){
   // Each tab is a wrapper holding the tab button and its pencil button (shown while editing).
   $("tabs").innerHTML=TABS.map((t,i)=>{const c=tabColor(t,i),on=t.id===active,id=esc(t.id),nm=esc(t.name);
     return`<div class="tabi${on?" on":""}" role="none" data-t="${id}" style="--tc:${c};--tf:${textOn(c)}">`+
-      `<button class="tab" role="tab" data-t="${id}" aria-selected="${on}">${HubTabs.iconSvg(t.icon||"doc","ti")}${nm}`+
-      (t.enc?`<span class="lk enc" title="Encrypted: locked with your passphrase">${IMG_SAFE}</span>`
-       :t.private?`<span class="lk" title="Private: visible only when logged in">${IMG_LOCK}</span>`:"")+`</button>`+
+      `<button class="tab" role="tab" data-t="${id}" aria-selected="${on}">${HubTabs.iconSvg(t.icon||"doc","ti")}<span>${nm}</span><small>${t.boxes.length}</small>`+
+      (t.enc?`<span class="tslot" title="Encrypted: locked with your passphrase">${IMG_SAFE}</span>`
+       :t.private?`<span class="tslot" title="Private: visible only when logged in">${IMG_LOCK}</span>`:"")+`</button>`+
       `<button class="pen" type="button" title="Edit Tab" aria-label="Edit tab ${nm}">${PEN}</button></div>`}).join("")+
-    (TABS.length<MAXTAB?'<button class="tab add" data-add="1" title="Add Tab" aria-label="Add Tab">+</button>':"");
+    (TABS.length<MAXTAB?`<button class="tab add" data-add="1" title="New Tab">${PLUS}New Tab</button>`:"");
   for(const t of TABS){const m=$("panel-"+t.id);if(m){m.hidden=t.id!==active;m.style.setProperty("--tc",tabColor(t,TABS.indexOf(t)))}}
   spyOutline();
 }
@@ -828,22 +829,22 @@ async function saveTabsList(list,say,done){
 // Saves the box list of one tab: [{id or null for a new box, w, h}] in the order wanted. done(before) gets the ids that existed before.
 /* (1.80.6) what a box change did, said in a message: added, removed, or just moved or resized */
 function boxSaid(t,before,list){const now=new Set(list.map(e=>e.id)),added=list.filter(e=>!before.has(e.id)).length,gone=[...before].filter(id=>!now.has(id)).length;HUB.toast(added?"Box added to "+t.name+".":gone?(gone===1?"Box deleted from ":gone+" boxes deleted from ")+t.name+".":"Boxes updated in "+t.name+".")}
-async function saveBoxList(t,list,say,done){
+async function saveBoxList(t,list,say,done,quiet=false){   // quiet: the caller shows its own message, with Undo
   const before=new Set(t.boxes.map(b=>b.id));
   if(!server){
     const pt=plainTabs(),x=pt.find(y=>y.id===t.id);
     x.boxes=list.map(e=>{const o=x.boxes.find(b=>b.id===e.id);return o?{...o,w:e.w,h:e.h,hc:e.hc!=null?e.hc:o.hc,pin:e.pin!=null?e.pin:o.pin,rem:e.rem!=null?e.rem:o.rem}:{id:e.restore&&e.id?e.id:rid(),title:e.restore?e.restore.title:"",notes:e.restore?e.restore.notes:"",rev:0,saved:0,w:e.w,h:e.h,hc:e.hc||"",pin:!!(e.restore&&e.restore.pin),rem:e.restore?okRem(e.restore.rem):""}});
-    mergeTabs({rev:REV+1,tabs:pt});boxSaid(t,before,list);if(done)done(before);return;
+    mergeTabs({rev:REV+1,tabs:pt});if(!quiet)boxSaid(t,before,list);if(done)done(before);return;
   }
   try{
     const r=await api({action:"save_boxes",tab:t.id,boxes:list,rev:REV});
-    if(r.status===403){dropAuth();setStatus(savedMsg());renderTabs();guard(()=>saveBoxList(t,list,say,done));return}
+    if(r.status===403){dropAuth();setStatus(savedMsg());renderTabs();guard(()=>saveBoxList(t,list,say,done,quiet));return}
     if(r.status===409){const j=await r.json();if(j.data)mergeTabs(j.data);say("This tab was changed on another device. The latest version is shown now, so please make your change again.");return}
     if(r.status===422){say("This box can't be put back here any more.");return}
     if(!r.ok)throw await failErr(r);
     const j=await r.json(),keep=new Set(j.data.tabs.flatMap(x=>x.boxes.map(b=>x.id+"-"+b.id)));
     t.boxes.forEach(b=>{if(!keep.has(b.key))dSet(b,null)});   // the text of a removed box is gone, so its unsaved draft goes too
-    mergeTabs(j.data);setStatus(savedMsg());boxSaid(t,before,list);if(done)done(before);
+    mergeTabs(j.data);setStatus(savedMsg());if(!quiet)boxSaid(t,before,list);if(done)done(before);
   }catch(e){say(whyOr(e,"Couldn't reach the server, so nothing was changed.","Nothing was changed."))}
 }
 function addBox(t){
@@ -893,7 +894,7 @@ function bxList(remove){
 }
 $("bxdel").onclick=()=>{
   const t=BX.t,gone=rawBox(BX.b,t.enc),at=t.boxes.indexOf(BX.b),what=t.enc?"":": "+(BX.b.title||"Box");
-  saveBoxList(t,bxList(true),x=>$("bxmsg").textContent=x,()=>{bxdlg.close();if(window.HUB&&HUB.undo)HUB.undo("Box deleted"+what+" (in "+(t.name||"Tab")+").",()=>undoBox(t.id,gone,at))});
+  saveBoxList(t,bxList(true),x=>$("bxmsg").textContent=x,()=>{bxdlg.close();if(window.HUB&&HUB.undo)HUB.undo("Box deleted"+what+" (in "+(t.name||"Tab")+").",()=>undoBox(t.id,gone,at))},!!(window.HUB&&HUB.undo));
 };
 // (1.62.0) Undo after a delete: what the server sent is kept for 7 seconds (a locked tab's text stays locked) and sent back as "restore"
 const rawBox=(b,enc)=>({id:b.id,w:b.w,h:b.h,hc:b.hc||"",pin:!!b.pin,rem:b.rem||"",title:enc?b.ct:b.title,notes:enc?b.cn:b.notes});
@@ -1045,9 +1046,13 @@ $("ulform").addEventListener("submit",async e=>{
 /* editing mode: the Edit button logs in (or offers to create a password) and shows the editing bar */
 function setEdit(on){
   EDIT=on;document.body.classList.toggle("editing",on);
-  $("ebar").hidden=!on;$("editBtn").hidden=on;renderAuth();renderTabs();
+  $("ebar").hidden=!on;renderAuth();renderTabs();
 }
-function renderAuth(){$("eLogout").hidden=!(server&&locked&&authed)}
+function renderAuth(){
+  $("eLogout").hidden=!(server&&locked&&authed);
+  const b=$("editBtn");b.textContent=EDIT?"Done":"Edit";b.classList.toggle("primary",EDIT);b.setAttribute("aria-pressed",String(EDIT));
+  b.hidden=!!(server&&locked&&!authed)&&document.documentElement.hasAttribute("data-ix-bar");   // a visitor logs in from the site's bar
+}
 $("editBtn").onclick=()=>{
   if(EDIT){if(openEdits()){setStatus("Save or cancel the box you're editing first.");return}setEdit(false);return}   // the E key turns editing off again
   if(!loaded){setStatus("Still loading. Try again in a moment.");return}

@@ -4,7 +4,7 @@ server is left holding (no readable copy, earlier versions included).
     python3 tests/browser/tabs_lock_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8978)"""
 import glob, json, os, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import SEED, hold, page_errors
+from helpers import SEED, page_errors
 from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_encrypt_on, CSP_REPORTER
 from playwright.sync_api import sync_playwright
 
@@ -63,6 +63,15 @@ try:
         pg.check('#htPriv')
         check('T8 ticking Private on a new Links tab ticks Encrypted Tab too (it can be unticked)', pg.is_checked('#htEnc'))
         pg.keyboard.press('Escape')
+        check('T8a (1.89.19) one Escape closes the window right after that (the keyboard moved on before Private was switched off)', until(lambda: not pg.evaluate("!!document.querySelector('#hubTabDlg[open]')"), 3000))
+
+        # (1.89.19) what you do in an encrypted tab is told without its names: the messages are kept on the server too, in Logs
+        pg.evaluate("(() => { const t = [...document.querySelectorAll('#tabs .tabi')].find(x => x.textContent.includes('Secret')); if (!t.classList.contains('on')) t.querySelector('.tab').click(); })()")   # clicking the open tab while editing opens its window
+        wait_js(pg, "!document.querySelector('dialog[open]') && !!document.querySelector('.cat .row') && document.querySelector('.cat').innerText.includes('Hidden Bank')", 10000)
+        pg.hover('.cat .row >> nth=0'); pg.click('[aria-label="Delete Link"] >> nth=0'); wait_js(pg, "!!document.querySelector('#ix-toast.on .ix-tact')", 8000)
+        told = pg.evaluate("document.getElementById('ix-toast').innerText"); pg.click('#ix-toast .ix-tact'); wait_js(pg, "!!document.querySelector('.cat .row')", 8000)
+        until(lambda: 'Link deleted' in everything(s.dir + '/site-data/core', '/**/*'), 15000); kept = everything(s.dir + '/site-data/core', '/**/*')
+        check('T8b (1.89.19) a link deleted in an encrypted tab is told, and kept in Logs, without its name', 'Link deleted' in told and 'Hidden Bank' not in told and 'Link deleted' in kept and 'Hidden Bank' not in kept, told)
 
         # ---- Info ----
         pg.goto(s.base + '/web/info/'); wait_js(pg, "server === true && TABS.length > 1", 20000)
@@ -85,7 +94,7 @@ try:
         trip_now = lambda: [t for t in json.loads(open(s.dir + '/site-data/info/info.php').read().split('\n', 1)[1])['tabs'] if t.get('name') == 'Trip Notes'][0]['boxes']
         tb = [(x['id'], x['title'], x['notes']) for x in trip_now()]
         pg.evaluate("[...document.querySelectorAll('.tabi')].find(x => x.textContent.includes('Trip Notes')).querySelector('.tab').click()"); pg.wait_for_timeout(800)
-        pg.evaluate("[...document.querySelectorAll('.box')].find(b => b.offsetParent).querySelector('[data-r=cfg]').click()"); pg.wait_for_selector('#bxdlg[open]'); hold(pg, '#bxdel')
+        pg.evaluate("[...document.querySelectorAll('.box')].find(b => b.offsetParent).querySelector('[data-r=cfg]').click()"); pg.wait_for_selector('#bxdlg[open]'); pg.click('#bxdel')
         got = until(lambda: pg.evaluate("!!document.querySelector('#ix-toast.on .ix-tact')"), 10000)
         gone = len(trip_now()) == len(tb) - 1
         pg.click('#ix-toast .ix-tact'); until(lambda: len(trip_now()) == len(tb), 8000); pg.wait_for_timeout(800)

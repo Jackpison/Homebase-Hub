@@ -212,16 +212,20 @@ function takeImport(){
 }
 /* Saving: the whole list goes to the server. `ver` counts changes made here, so an answer for an older list never
    replaces changes made while it was on its way. */
-let saveT=null,saving=false,again=false,ver=0;
+let saveT=0,big=false,saving=false,again=false,ver=0;
 function setStatus(m){HUB.savedLine($("status"),m)}
-function save(){ver++;clearTimeout(saveT);setStatus("Saving…");saveT=setTimeout(push,350)}
+function save(){ver++;clearTimeout(saveT);setStatus("Saving…");saveT=setTimeout(()=>{saveT=0;push()},0)}   // at once (it waited a third of a second until 1.89.19, and leaving the page in that moment lost the change); changes made while one is on its way go together after it
+// Leaving the page: what is not sent yet goes now. One that has to wait for the save on its way, or a long list still on its way, may not arrive, so the browser asks first.
+addEventListener("pagehide",()=>{if(saveT&&!saving){clearTimeout(saveT);saveT=0;push()}});
+addEventListener("beforeunload",e=>{if(saving&&(again||saveT||big)){e.preventDefault();e.returnValue=""}});
 document.addEventListener("hub:retry",()=>{setStatus("Saving…");push()});   // (1.89.15) a save the host's firewall blocked, sent again when you come back (00-head.js)
 async function push(){
   if(saving){again=true;return}
   saving=true;
   const sent=ver;
   try{
-    const r=await HF("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"save",rev:REV,tasks:T,log:LOG,settings:SET})});
+    const body=JSON.stringify({action:"save",rev:REV,tasks:T,log:LOG,settings:SET});big=body.length>15000;   // a longer list may not arrive once the page is left (hubFetch)
+    const r=await HF("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body});
     const j=await r.json().catch(()=>({}));
     if(r.status===401){setStatus("You were logged out. Your change is not saved yet.");if(window.HUB)HUB.login("Log in to save your change.").then(()=>push(),()=>{});return}
     if(r.status===409&&j.data){take(j.data);render();toast("Tasks were changed in another window. Showing the latest version; make your change again.");setStatus("Saved on the server.");return}
@@ -1182,7 +1186,7 @@ function outside(e){if(popEl&&!popEl.contains(e.target))closePop()}
 function menu(anchor,items,run){
   closePop();items=items.filter(Boolean);
   popEl=document.createElement("div");popEl.className="pop";popEl.setAttribute("role","menu");
-  popEl.innerHTML=items.map(i=>i==="-"?"<hr>":'<button type="button" role="menuitem" data-k="'+i[0]+'"'+(i[3]?' class="'+i[3]+'"':"")+(i[3]==="danger"?' data-hold title="Hold to delete"':"")+'>'+SVG(i[2])+'<span>'+esc(i[1])+'</span></button>').join("");
+  popEl.innerHTML=items.map(i=>i==="-"?"<hr>":'<button type="button" role="menuitem" data-k="'+i[0]+'"'+(i[3]?' class="'+i[3]+'"':"")+'>'+SVG(i[2])+'<span>'+esc(i[1])+'</span></button>').join("");
   (anchor.closest("dialog")||document.body).appendChild(popEl);
   const r=anchor.getBoundingClientRect(),w=popEl.offsetWidth,h=popEl.offsetHeight;
   popEl.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+"px";
@@ -1231,7 +1235,7 @@ function openCard(t){
     (t.notes?'<p class="vh3">Notes</p><p class="vnotes">'+esc(t.notes)+'</p>':"")+
     (mine.length?'<p class="vh3">Completed ('+mine.length+')'+(sums(pm)?", "+esc(sums(pm))+" Paid":"")+'</p><table class="hist num">'+mine.slice(0,6).map(e=>'<tr><td>'+esc(fmtD(e.d))+'</td><td>'+(e.k==="skip"?"Skipped":"Done "+esc(fmtD(tsDay(e.t),{day:"numeric",month:"short"})))+'</td><td>'+esc(money(e.p,e.cur||SET.currency))+'</td></tr>').join("")+'</table>'+(mine.length>6?'<p class="hint" style="margin:6px 0 12px">The rest are in Completed.</p>':""):"");
   const B=(k,label,icon,cls)=>'<button type="button" class="btn '+(cls||"")+'" data-c="'+k+'">'+SVG(icon)+label+'</button>';
-  $("vfoot").innerHTML='<button type="button" class="btn left danger" data-c="del" data-hold title="Hold to delete">'+SVG(IC.trash)+'Delete</button>'+
+  $("vfoot").innerHTML='<button type="button" class="btn left danger" data-c="del">'+SVG(IC.trash)+'Delete</button>'+
     (t.status==="active"&&t.repeat.unit!=="none"?B("skip","Skip Date",IC.skip):"")+
     (t.status==="active"?B("pause","Pause",IC.pause):t.status==="paused"?B("resume","Resume",IC.play):"")+
     B("dup","Duplicate",IC.copy)+B("edit","Edit",IC.edit)+

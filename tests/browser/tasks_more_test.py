@@ -100,6 +100,19 @@ try:
           return ['2026-12-05', '2027-02-28', '2026-01-01'].every(d => shapes.every(o => fmtD(d, o) === parse(d).toLocaleDateString(LOC(), o || {day: 'numeric', month: 'short', year: 'numeric'}))); })()""")
         cv = pg.evaluate("getComputedStyle(document.querySelector('#list .row')).contentVisibility")
         check('R8 300 tasks: the list draws every row, rows off the screen are skipped until near (content-visibility), and the date text is the same as before', sv.get('ok') and same and cv == 'auto', (sv.get('ok'), same, cv))
+        # (1.89.19) a task added just before the page was left got lost: saving waited a third of a second
+        st = s.req(s.base + '/web/tasks/api.php')
+        s.req(s.base + '/web/tasks/api.php', data=json.dumps({'action': 'save', 'rev': st['rev'], 'tasks': [], 'log': {}, 'settings': st.get('settings', {})}).encode(), method='POST', hdr=H)
+        kept = {}
+        for name, sent in (('at once', False), ('with the save on its way', True)):
+            pg.goto(s.base + '/web/tasks/'); wait_js(pg, "typeof T !== 'undefined' && loaded && T.length < 5", 20000)
+            pg.fill('#qadd', 'Left ' + name)
+            if sent:
+                with pg.expect_request(lambda r: r.method == 'POST' and 'tasks/api.php' in r.url): pg.press('#qadd', 'Enter')
+            else: pg.press('#qadd', 'Enter')
+            pg.goto(s.base + '/web/links/')
+            kept[name] = bool(until(lambda: 'Left ' + name in json.dumps(s.req(s.base + '/web/tasks/api.php')), 8000))
+        check('R9 (1.89.19) a task added just before the page is left is kept', all(kept.values()), kept)
         check('R7 no page error', not errs, errs)
         b.close()
 finally:

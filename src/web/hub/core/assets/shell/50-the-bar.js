@@ -13,7 +13,8 @@
   }
   /* (1.67.0) a button of the bar's right side: one icon in its own colour (TOOL_C); (1.89.4) no tile */
   function toolTile(k, icon) { return '<span class="ix-tt" style="--c:' + (TOOL_C[k] || TOOL_C.account) + '" aria-hidden="true">' + icon + '</span>'; }
-  /* (1.65.0) Hold to Delete: a button with data-hold acts only after it is held for 0.9 s (a red fill runs across it); letting go early
+  /* (1.65.0; 1.89.19: only for what Undo can't bring back in one press: Delete Tab, Delete Forever, Disconnect Cloud Backup, Remove the bot, Restore an
+     earlier version. Everything else is one press, with Undo or your password) A button with data-hold acts only after it is held for 0.9 s (a red fill runs across it); letting go early
      does nothing, and a plain click says to hold it. Works with a mouse, a finger and the keyboard (hold Enter or Space). The page's own
      click handler runs once the hold is complete, so each page keeps its own delete and Undo. */
   var HOLD_MS = 900, holding = null;

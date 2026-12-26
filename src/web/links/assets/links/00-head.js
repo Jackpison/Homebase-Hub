@@ -11,10 +11,10 @@
 const API = 'api.php';
 const MAX_TABS = 20, COLS = 4;
 const DEFAULT_COLORS = { dark: { bg: '#1a1a1a', accent: '#d9a85b' }, light: { bg: '#f4f4f5', accent: '#a5701c' } };
-// ribbon and the 4 column colors follow the accent until they're set on their own
+// the ribbon follows the accent, and each category has its own color, until the owner sets one (Colors: one for a whole column)
 // [key, label, min, max, default] in px
 /** @type {[string, string, number, number, number][]} */
-const SIZE_KEYS = [['tab', 'Tabs', 14, 32, 20], ['cat', 'Categories', 11, 22, 14], ['link', 'Links', 12, 22, 15]];
+const SIZE_KEYS = [['tab', 'Tabs', 14, 32, 16], ['cat', 'Categories', 11, 22, 15], ['link', 'Links', 12, 22, 15]];
 function sizesFor(s) {
   const out = {}, old = parseInt(s && s.fontSize, 10); // "fontSize" came from version 5/6
   const legacy = old >= 12 && old <= 20 ? { tab: Math.round(old * 1.35), cat: Math.round(old * .93), link: old } : null;

@@ -22,6 +22,8 @@ declare(strict_types=1);
  *  - The password lives only in site-data/core/cloud.json (0600, never in a backup, never sent to a browser).
  *  - Cleaning up old copies deletes only files this feature made itself (its own name pattern, in its own folder), and only after
  *    a new copy was uploaded and is there.
+ *  - Each new copy is tested (1.89.19, can be turned off): it is fetched back, must be the very file that was sent, and is opened with the
+ *    stored key. Older copies are cleaned up only when the new one is not damaged.
  *  - File names hold the date only (site-backup-2026-11-14.enc.json): a second run the same day replaces that day's copy.
  */
 require_once __DIR__ . '/fetch.php';
@@ -34,7 +36,7 @@ const CL_COPY_RE = '/^[A-Za-z0-9._-]{1,80}-backup-(\d{4}-\d{2}-\d{2})\.enc\.json
 function cl_file(): string { return hub_dir('core') . '/cloud.json'; }
 function cl_defaults(): array {
     return ['on' => false, 'type' => 'webdav', 'url' => '', 'user' => '', 'pass' => '', 'dir' => 'Homebase Hub', 'every' => 1, 'keep' => 14,
-            'region' => 'us-east-1', 'bucket' => '', 'last' => 0, 'lastName' => '', 'lastSize' => 0, 'error' => '', 'tried' => '', 'note' => ''];
+            'region' => 'us-east-1', 'bucket' => '', 'last' => 0, 'lastName' => '', 'lastSize' => 0, 'error' => '', 'tried' => '', 'note' => '', 'check' => true, 'tested' => '', 'testNote' => ''];
 }
 /** (1.79.6) Disconnect: the saved address, keys and schedule are dropped. Copies already in the cloud are not touched. */
 function cl_forget(): bool { return cl_save(cl_defaults()); }
@@ -55,7 +57,7 @@ function cl_save(array $d): bool {
 function cl_view(array $d): array {
     return ['ok' => true, 'on' => (bool)$d['on'], 'type' => (string)$d['type'], 'url' => (string)$d['url'], 'user' => (string)$d['user'], 'hasPass' => $d['pass'] !== '',
             'dir' => (string)$d['dir'], 'region' => (string)$d['region'], 'bucket' => (string)$d['bucket'], 'every' => (int)$d['every'], 'keep' => (int)$d['keep'], 'last' => (int)$d['last'], 'lastName' => (string)$d['lastName'],
-            'lastSize' => (int)$d['lastSize'], 'error' => (string)$d['error'], 'note' => (string)$d['note'], 'encReady' => (bool)bk_key(), 'now' => time()];
+            'lastSize' => (int)$d['lastSize'], 'error' => (string)$d['error'], 'note' => (string)$d['note'], 'check' => (bool)$d['check'], 'tested' => (string)$d['tested'], 'testNote' => (string)$d['testNote'], 'encReady' => (bool)bk_key(), 'now' => time()];
 }
 
 /* ---------- the address ---------- */
@@ -390,6 +392,39 @@ function cl_make(): array {
     try { $data = bk_encrypt($json); } catch (Throwable $e) { return [false, $e->getMessage(), '', '']; }
     return [true, $data, cl_slug() . '-backup-' . date('Y-m-d') . '.enc.json', $note];
 }
+/** Bytes PHP may still use; a very large number when there is no limit. */
+function cl_memory_left(): int {
+    $l = trim((string)ini_get('memory_limit')); if ($l === '' || (int)$l <= 0) return PHP_INT_MAX;
+    return (int)$l * (['g' => 1 << 30, 'm' => 1 << 20, 'k' => 1024][strtolower(substr($l, -1))] ?? 1) - memory_get_usage(true);
+}
+/**
+ * Tests the copy that was just sent: fetches it back, compares it with what was sent, and opens it the way a restore would.
+ * ['ok', text] it works; ['part', text] it arrived whole, but a part has a problem; ['bad', text] it is damaged or gone; ['skip', text] it could not be tested.
+ */
+function cl_check(array $cfg, array $parts, string $name, string $sha): array {
+    $tmp = hub_dir('core') . '/cloud-check-' . bin2hex(random_bytes(6)) . '.tmp';
+    try {
+        [$s, $body, $e] = cl_get_to($cfg, $parts, $name, $tmp);
+        if ($e === '' && $s === 404) return ['bad', 'The new copy is not in the cloud, although the upload was accepted.'];
+        if ($e !== '' || $s !== 200) return ['skip', 'The new copy could not be fetched back to test it: ' . ($e !== '' ? $e : cl_fail_text($cfg, $s, is_file($tmp) ? (string)@file_get_contents($tmp, false, null, 0, 4096) : $body, 'fetching the copy'))];
+        if (!is_file($tmp) || !hash_equals($sha, (string)hash_file('sha256', $tmp))) return ['bad', 'The new copy arrived damaged: it is not the file that was sent.'];
+        if (filesize($tmp) * 8 > cl_memory_left()) return ['ok', 'It arrived whole. It was not opened, because PHP has too little memory here for a file this big.'];
+        $json = bk_decrypt((string)file_get_contents($tmp));
+        $in = $json === null ? [] : bk_normalize(json_decode($json, true)); unset($json);
+        if (!$in) return ['bad', 'The new copy could not be opened with your encryption key.'];
+        $wrong = array_filter(bk_test($in), static fn(array $x): bool => !$x['ok']);
+        if ($wrong) return ['part', 'The new copy arrived whole, but ' . implode(' ', array_map(static fn(array $x): string => ucfirst($x['part']) . ' has a problem: ' . rtrim($x['text'], '.') . '.', $wrong))];
+        return ['ok', 'It opens, and every part in it can be read.'];
+    } catch (Throwable $e) { return ['skip', 'The new copy could not be tested: ' . $e->getMessage()]; }
+    finally { @unlink($tmp); }
+}
+/** Tells you about a Cloud Backup that went wrong, where you get the Backup Reminder (your devices, Telegram). */
+function cl_tell(string $title, string $text): void {
+    require_once __DIR__ . '/notify.php';
+    if (pu_on() && pu_load()['backup']) { try { pu_send(pu_msg($title, $text, 'web/settings/#backup', 'cloud')); } catch (Throwable $e) {} }
+    $n = nt_load();
+    if (!hub_feature_off('telegram') && $n['on'] && $n['backup'] && $n['token'] !== '' && $n['chat'] !== '') { try { nt_send($n, '☁️ <b>' . nt_h($title) . '</b>' . "\n\n" . nt_h($text)); } catch (Throwable $e) {} }
+}
 /** Makes a backup and uploads it. Never throws; the answer says what happened in plain words. */
 function cl_run(): array {
     $d = cl_load();
@@ -410,9 +445,19 @@ function cl_run(): array {
         [$s, $rb, $e] = cl_put($d, $parts, $name, $tmp);
         if ($e !== '') { $r = ['ok' => false, 'message' => $e]; goto done; }
         if (!in_array($s, [200, 201, 204], true)) { $r = ['ok' => false, 'message' => cl_fail_text($d, $s, $rb, 'the upload')]; goto done; }
+        $size = strlen($data); $sha = hash('sha256', $data); unset($data); $test = ['', ''];
+        if ($d['check']) {
+            $was = cl_load(); $now = $was;   // written down before the test, so a host that stops the test half way still knows the copy was sent
+            $now['last'] = time(); $now['lastName'] = $name; $now['lastSize'] = $size; $now['error'] = $now['note'] = $now['tested'] = $now['testNote'] = ''; cl_save($now);
+            $test = cl_check($d, $parts, $name, $sha);
+            if ($test[0] === 'bad') {   // not a backup to count on: the older copies stay, and the next day tries again
+                $now = cl_load(); foreach (['last', 'lastName', 'lastSize'] as $k) $now[$k] = $was[$k]; cl_save($now);
+                $r = ['ok' => false, 'message' => $test[1] . ' Your older copies were kept.', 'test' => $test]; goto done;
+            }
+        }
         $failed = 0; $gone = cl_tidy($d, $parts, cl_slug(), (int)$d['keep'], $name, $failed);
         if ($failed > 0) $note = trim($note . ' ' . $failed . ' older ' . ($failed === 1 ? 'copy' : 'copies') . ' could not be removed: the server refused the delete. Check that the key may delete files.');
-        $r = ['ok' => true, 'message' => 'Saved ' . $name . ($gone ? ' and removed ' . $gone . ' older ' . ($gone === 1 ? 'copy' : 'copies') : '') . '.', 'name' => $name, 'size' => strlen($data), 'note' => $note];
+        $r = ['ok' => true, 'message' => 'Saved ' . $name . ($gone ? ' and removed ' . $gone . ' older ' . ($gone === 1 ? 'copy' : 'copies') : '') . '.' . ($test[0] === 'ok' ? ' Tested: ' . lcfirst($test[1]) : ($test[1] !== '' ? ' ' . $test[1] : '')), 'name' => $name, 'size' => $size, 'note' => $note, 'test' => $test];
     } catch (Throwable $e) { $r = ['ok' => false, 'message' => 'Cloud Backup stopped: ' . $e->getMessage()]; }
     done:
     if ($tmp !== '') @unlink($tmp);
@@ -421,6 +466,7 @@ function cl_run(): array {
     $cur = cl_load();
     if ($r['ok']) {
         $cur['last'] = time(); $cur['lastName'] = (string)$r['name']; $cur['lastSize'] = (int)$r['size']; $cur['error'] = ''; $cur['note'] = (string)($r['note'] ?? '');
+        [$cur['tested'], $cur['testNote']] = $r['test'];
         hub_settings_update(function ($s) { $s['backupLast'] = time(); return $s; });   // a copy off the server: the backup reminder starts over
     } else $cur['error'] = (string)$r['message'];
     cl_save($cur);
@@ -467,5 +513,9 @@ function cl_tick(): ?array {
     if ($d['tried'] === $today || time() - (int)$d['last'] < (int)$d['every'] * 86400 - 3 * 3600) return null;
     if ((int)date('G') < 2) return null;   // not in the first two hours of the day
     $d['tried'] = $today; cl_save($d);
-    return cl_run();
+    $r = cl_run(); $c = cl_load();
+    // said once, when it starts: not again every day for the same problem
+    if (!$r['ok']) { if ($d['error'] === '') cl_tell('Cloud Backup Failed', $r['message']); }
+    elseif ($c['tested'] === 'part' && $d['tested'] !== 'part') cl_tell('Cloud Backup Has a Problem', $c['testNote']);
+    return $r;
 }

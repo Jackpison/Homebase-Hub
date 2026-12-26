@@ -22,7 +22,7 @@ require_once __DIR__ . '/update.php';
  * Lock Private Data (the encryption passphrase together with its recovery key). The password is always there, so it is not counted, and
  * HTTPS is the host's setting: it is never counted, but when it is off it is the next thing to fix, since everything else leans on it.
  */
-function hub_protect(bool $twoStep, bool $approval, bool $pp, bool $rec, bool $https): array {
+function hub_protect(bool $twoStep, bool $approval, bool $pp, bool $rec, bool $https, bool $proxy = false): array {
     $items = [
         ['key' => 'login', 'on' => $twoStep || $approval, 'title' => 'Second Step', 'next' => 'Add a second step at login (a code from your phone or a tap in Telegram), so a stolen password alone gets nobody in.'],
         ['key' => 'data',  'on' => $pp && $rec,           'title' => 'Lock Private Data',
@@ -30,7 +30,7 @@ function hub_protect(bool $twoStep, bool $approval, bool $pp, bool $rec, bool $h
     ];
     $on = count(array_filter($items, function ($p) { return $p['on']; }));
     $next = null;
-    if (!$https) $next = ['key' => 'https', 'on' => false, 'title' => 'HTTPS', 'next' => 'Turn on HTTPS (an SSL certificate) with your host, so what you type and see cannot be read on the way.'];
+    if (!$https) $next = ['key' => 'https', 'on' => false, 'title' => 'HTTPS', 'next' => $proxy ? 'Tell the site about the proxy in front of it, so it knows your connection is HTTPS. Health shows the line to add.' : 'Turn on HTTPS (an SSL certificate) with your host, so what you type and see cannot be read on the way.'];
     else foreach ($items as $p) if (!$p['on']) { $next = $p; break; }
     return ['on' => $on, 'total' => count($items), 'items' => $items, 'next' => $next, 'https' => $https];
 }
@@ -39,7 +39,7 @@ function hub_overview(): array {
     $s = hub_settings(); $a = hub_auth() ?: []; $n = nt_load(); $now = time();
     $links = hub_read_guarded(hub_dir('links') . '/bookmarks.php') ?: []; $info = hub_read_guarded(hub_dir('info') . '/info.php') ?: [];
     $rec = !empty(($links['settings']['vault'] ?? [])['rec']) || !empty(($info['page']['vault'] ?? [])['rec']);
-    $prot = hub_protect(!empty($a['totp']['on']), is_file(hub_dir('core') . '/login-approval.php'), hub_pp_on(), $rec, hub_https());
+    $prot = hub_protect(!empty($a['totp']['on']), is_file(hub_dir('core') . '/login-approval.php'), hub_pp_on(), $rec, hub_https(), hub_unknown_proxy() !== '');
     $up = up_state(); $st = up_status();
     $tg = ['ready' => $n['token'] !== '' && $n['chat'] !== '', 'cronLast' => (int)@file_get_contents(hub_dir('core') . '/cron-last.txt'), 'lastSent' => (int)$n['lastSent'], 'on' => (bool)$n['on'], 'hour' => (int)$n['hour'],
            'bkEvery' => (int)$n['bkEvery'], 'bkLast' => (int)$n['bkLast'], 'bkError' => (string)($n['bkError'] ?? ''), 'lastError' => (string)($n['lastError'] ?? ''), 'hook' => (bool)$n['hook']];
@@ -50,6 +50,7 @@ function hub_overview(): array {
     $alerts = [];
     if (in_array('schedule', $needs, true)) $alerts[] = ['level' => 'warn', 'go' => 'notifications/schedule', 'need' => 'schedule', 'text' => ($tg['cronLast'] ? 'The schedule (the cron job) has not run for ' . max(1, (int)round(($now - $tg['cronLast']) / 3600)) . ' hours' : 'The schedule (the cron job) is not set up') . ', so no messages or automatic backups go out.'];
     if ($tg['bkError'] !== '') $alerts[] = ['level' => 'warn', 'go' => 'backup', 'text' => 'The last backup to Telegram failed: ' . $tg['bkError']];
+    require_once __DIR__ . '/cloud.php'; $cl = cl_load(); if ($cl['on'] && ($cl['error'] !== '' || $cl['tested'] === 'part')) $alerts[] = ['level' => 'warn', 'go' => 'backup', 'text' => 'Cloud Backup: ' . ($cl['error'] !== '' ? $cl['error'] : $cl['testNote'])];
     $last = (int)$s['backupLast']; $every = (int)$s['backupEvery'];
     if (hub_backup_due($s, $now)) $alerts[] = ['level' => 'info', 'go' => 'backup', 'need' => 'backup', 'text' => $last ? 'A backup is due (your last full one was ' . (int)round(($now - $last) / 86400) . ' days ago).' : 'You have not made a full backup yet.'];
     $f = $up['files'] ?? null; if ($f) $f['extra'] = max(0, $f['extra'] - (int)($f['logs'] ?? 0));   // an error log is on Health as PHP errors, not here
