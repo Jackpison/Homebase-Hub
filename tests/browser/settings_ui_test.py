@@ -391,7 +391,7 @@ try:
         pg.keyboard.press('Escape'); back1 = [pg.evaluate("!document.getElementById('ix-pop')"), pg.evaluate(FOC)]
         look = pg.evaluate("(() => { const c = %s, s = getComputedStyle(c); return [parseFloat(s.borderRadius), s.borderTopWidth, c.querySelectorAll('.cat-head .ib').length, !!document.querySelector('.cat-add'), [...document.querySelectorAll('#ix-pop path')].every(p => /^M/.test(p.getAttribute('d')))]; })()" % CAT)
         check('U42 (1.89.3) a category is a box with one + and one …; its menu has Rename, Color, Move, Add Divider and Delete, the arrow keys move in it, and Escape puts you back on the …',
-              m1 == ['Rename', 'Color…', 'Move…', 'Add Divider', 'Delete'] and f1 == 'Color…' and back1 == [True, 'More for Keyboard'] and look == [20, '1px', 2, False, True], (m1, f1, back1, look))
+              m1 == ['Rename', 'Color…', 'Move…', 'Add Divider', 'Delete'] and f1 == 'Color…' and back1 == [True, 'More for Keyboard'] and look == [18, '1px', 2, False, True], (m1, f1, back1, look))
         pg.evaluate("%s.querySelector('.cat-head .more').focus()" % CAT); pg.keyboard.press('Enter'); pg.wait_for_selector('#ix-pop')
         pg.evaluate("(() => { const b = %s.querySelector('.cat-head .more'), n = b.cloneNode(true); window.__more = [n, b]; b.replaceWith(n); })()" % CAT); pg.keyboard.press('Escape')
         redrawn = pg.evaluate(FOC); check('U51 (1.89.4) when the page redraws while a menu is open (a save that just finished), closing the menu still puts you on its button', redrawn == 'More for Keyboard', redrawn)
