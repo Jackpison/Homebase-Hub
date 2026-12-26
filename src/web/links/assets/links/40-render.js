@@ -17,7 +17,7 @@ function renderTabs() {
     const active = t === cur && !S.q;
     wrap.append(h('div', { class: 'tabi' + (active ? ' on' : ''), 'data-t': t.id, role: 'none' },
       h('a', { class: 'tab' + (active ? ' active' : ''), href: '#' + encodeURIComponent(t.id), 'data-tab': t.id, role: 'tab', style: isHex(t.ribbon) ? `--tab-ribbon:${t.ribbon}` : null, 'aria-selected': active ? 'true' : 'false',
-        onclick: e => { if (tabDrag.justDragged()) { e.preventDefault(); return; } if (S.editing && active) { e.preventDefault(); editTab(t); return; } if (S.q) { $('#q').value = ''; S.q = ''; } } }, tabIcon(t), h('span', {}, t.title),
+        onclick: e => { if (tabDrag.justDragged()) { e.preventDefault(); return; } if (S.editing && active) { e.preventDefault(); editTab(t); return; } if (S.q) { $('#q').value = ''; S.q = ''; } } }, tabIcon(t), h('span', {}, t.title), t.encrypted && (t.locked || t.bad) ? null : h('small', {}, String(t.categories.reduce((n, c) => n + linkCount(c), 0))),
         h('span', { class: 'tslot', 'aria-label': t.private ? (t.encrypted ? 'encrypted' : 'private') : null, title: t.private ? (t.encrypted ? 'Encrypted: locked with your passphrase' : 'Private: visible only when logged in') : null, html: t.private ? (t.encrypted ? ICONS.safe : ICONS.lock) : '' })),
       h('button', { class: 'pen', type: 'button', title: 'Edit Tab', 'aria-label': 'Edit tab ' + t.title, html: ICONS.edit, onclick: () => { if (!tabDrag.justDragged()) editTab(t); } })));
   });
@@ -82,7 +82,7 @@ const oid = o => { let v = objIds.get(o); if (!v) { v = nextObjId++; objIds.set(
 function catSig(t, cat, multi) {
   const same = t.categories.filter(c => c.col === cat.col), vis = S.visits || {};
   return [oid(t), oid(cat), t.categories.indexOf(cat), same.indexOf(cat), same.length, t.encrypted ? 1 : 0, S.editing ? 1 : 0, multi ? 1 : 0,
-    showVisits() ? 1 : 0, webIcons() ? 1 : 0, cat.links.map(oid).join(','), cat.links.map(l => vis[l.url] | 0).join(','), JSON.stringify(cat)].join('\u0001');
+    showVisits() ? 1 : 0, webIcons() ? 1 : 0, cat.links.map(oid).join(','), cat.links.map(l => vis[l.url] | 0).join(','), catColor(t, cat), shut.has(cat.id) ? 1 : 0, JSON.stringify(cat)].join('\u0001');
 }
 const FIRST_ROWS = 24;   // (1.67.1) about one screen of rows in each column (it was 3 categories, which could be hundreds of links)
 const catRows = c => c.links.length + 2;   // its links and its heading
@@ -118,10 +118,16 @@ function rowMoves(cat, i) {
 function catMenu(t, cat, at) {
   return [
     { label: 'Rename', icon: 'edit', run: async () => { const n = await askName('Rename Category', cat.title, 'Save'); if (n) { cat.title = n; persist(said(t, 'Category renamed', n)); } } },
+    { label: 'Color…', icon: 'dot', tint: isHex(cat.color) ? cat.color : autoColors(t).get(cat.id), run: () => openMenu(at, catColors(t, cat, () => openMenu(at, catMenu(t, cat, at)))) },
     catMoves(t, cat).length > 0 && { label: 'Move…', icon: 'move', run: () => openMenu(at, catMoves(t, cat, () => openMenu(at, catMenu(t, cat, at)))) },
     { label: 'Add Divider', icon: 'line', run: () => { cat.links.push({ divider: true }); persist('Divider added'); } },
     { sep: true },
     { label: 'Delete', icon: 'bin', danger: true, run: () => { const ci = t.categories.indexOf(cat); t.categories.splice(ci, 1); persist(''); undoable(said(t, 'Category deleted', cat.title), () => { t.categories.splice(Math.min(ci, t.categories.length), 0, cat); persist('Category restored'); }); } }];
+}
+function catColors(t, cat, back) {
+  const set = c => () => { if (c) cat.color = c; else delete cat.color; persist(said(t, 'Category color changed', cat.title)); };
+  return [{ label: 'Back', icon: 'back', run: back }, { sep: true }, { label: 'Automatic', icon: 'dot', focus: !isHex(cat.color), run: set('') },
+    ...CAT_COLORS.map(([label, c]) => ({ label, icon: 'dot', tint: c, focus: cat.color === c, run: set(c) }))];
 }
 function catMoves(t, cat, back) {
   const same = t.categories.filter(c => c.col === cat.col), pos = same.indexOf(cat);
@@ -140,13 +146,17 @@ function renderCategory(t, cat, q, multi) {
   if (q && !items.length) return null;
   const count = linkCount(cat);
 
+  // Pressing the name folds the category away
+  const closed = !q && shut.has(cat.id);
+  const fold = () => { const on = !shut.has(cat.id); setShut(cat.id, on); sec.classList.toggle('shut', on); head.querySelector('.fold').setAttribute('aria-expanded', String(!on)); };
   const E = S.editing;   // (1.64.11) the edit controls (hidden unless editing) are only built while editing: most of the work of drawing a tab
   const head = h('div', { class: 'cat-head' },
     E ? h('span', { class: 'grip', html: ICONS.grip, 'aria-hidden': 'true' }) : null,
-    h('h2', {}, q && multi ? h('span', { class: 'from' }, t.title + ' / ') : null, cat.title),
-    h('span', { class: 'count' }, String(count)),
+    h('h2', {}, h(q ? 'span' : 'button', { class: 'fold', type: q ? null : 'button', 'aria-expanded': q ? null : String(!closed), onclick: q ? null : fold },
+      h('span', { class: 'ct' }, q && multi ? h('span', { class: 'from' }, t.title + ' / ') : null, cat.title),
+      h('span', { class: 'count' }, String(q ? items.length : count)), q ? null : iconNodes(ICONS.chev))),
     !E ? null : h('div', { class: 'ctrl' },
-      ib('plus', 'Add Link to ' + cat.title, () => openLink(cat, -1), 'addl'),
+      ib('plus', 'Add Link to ' + cat.title, () => { if (shut.has(cat.id)) fold(); openLink(cat, -1); }, 'addl'),
       moreBtn('More for ' + cat.title, at => catMenu(t, cat, at))));
 
   const ul = h('ul', { class: 'links', 'data-cat': cat.id });
@@ -176,7 +186,7 @@ function renderCategory(t, cat, q, multi) {
   }
   if (!cat.links.length) ul.append(h('li', { class: 'empty-cat' }, S.editing ? 'No links yet. Press + to add one.' : 'No links yet.'));
 
-  const sec = h('section', { class: 'cat', 'data-id': cat.id, style: `--cat:var(--c${cat.col})` }, head, ul);
+  const sec = h('section', { class: 'cat' + (closed ? ' shut' : ''), 'data-id': cat.id, style: `--cat:${catColor(t, cat)}` }, head, ul);
   head.addEventListener('pointerdown', e => startDrag(e, t, cat, sec));
   return sec;
 }

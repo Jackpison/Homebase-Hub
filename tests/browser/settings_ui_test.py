@@ -390,8 +390,8 @@ try:
         pg.evaluate("%s.querySelector('.cat-head .more').focus()" % CAT); pg.keyboard.press('Enter'); pg.wait_for_selector('#ix-pop'); m1 = items(); pg.keyboard.press('ArrowDown'); f1 = pg.evaluate("document.activeElement.innerText.trim()")
         pg.keyboard.press('Escape'); back1 = [pg.evaluate("!document.getElementById('ix-pop')"), pg.evaluate(FOC)]
         look = pg.evaluate("(() => { const c = %s, s = getComputedStyle(c); return [parseFloat(s.borderRadius), s.borderTopWidth, c.querySelectorAll('.cat-head .ib').length, !!document.querySelector('.cat-add'), [...document.querySelectorAll('#ix-pop path')].every(p => /^M/.test(p.getAttribute('d')))]; })()" % CAT)
-        check('U42 (1.89.3) a category is a box with one + and one …; its menu has Rename, Move, Add Divider and Delete, the arrow keys move in it, and Escape puts you back on the …',
-              m1 == ['Rename', 'Move…', 'Add Divider', 'Delete'] and f1 == 'Move…' and back1 == [True, 'More for Keyboard'] and look == [18, '1px', 2, False, True], (m1, f1, back1, look))
+        check('U42 (1.89.3) a category is a box with one + and one …; its menu has Rename, Color, Move, Add Divider and Delete, the arrow keys move in it, and Escape puts you back on the …',
+              m1 == ['Rename', 'Color…', 'Move…', 'Add Divider', 'Delete'] and f1 == 'Color…' and back1 == [True, 'More for Keyboard'] and look == [20, '1px', 2, False, True], (m1, f1, back1, look))
         pg.evaluate("%s.querySelector('.cat-head .more').focus()" % CAT); pg.keyboard.press('Enter'); pg.wait_for_selector('#ix-pop')
         pg.evaluate("(() => { const b = %s.querySelector('.cat-head .more'), n = b.cloneNode(true); window.__more = [n, b]; b.replaceWith(n); })()" % CAT); pg.keyboard.press('Escape')
         redrawn = pg.evaluate(FOC); check('U51 (1.89.4) when the page redraws while a menu is open (a save that just finished), closing the menu still puts you on its button', redrawn == 'More for Keyboard', redrawn)
@@ -400,8 +400,8 @@ try:
         pg.click('#ix-pop .danger'); until(lambda: pg.evaluate("!%s" % CAT), 5000); gone = pg.evaluate("!%s" % CAT)
         pg.wait_for_selector('#ix-toast.on .ix-tact'); pg.click('#ix-toast .ix-tact'); until(lambda: pg.evaluate("!!%s" % CAT), 5000)
         check('U43 (1.89.3) deleting a category from its menu is one press, and Undo brings it back', still and gone and pg.evaluate("!!%s" % CAT) and len(rows()) == 2, (still, gone))
-        line = pg.evaluate("(() => { const t = document.querySelector('.tab.active'), r = t.getBoundingClientRect(), b = document.getElementById('tabs').getBoundingClientRect(), a = getComputedStyle(t, '::after'); return [a.height, r.bottom - parseFloat(a.bottom) <= b.bottom + .5]; })()")
-        check('U44 (1.89.3) the line under the open tab on Links is not cut off by the tab row', line == ['3px', True], line)
+        line = pg.evaluate("(() => { const t = document.querySelector('.tab.active'), r = t.getBoundingClientRect(), b = document.getElementById('tabs').getBoundingClientRect(); return [getComputedStyle(t).boxShadow.includes('inset'), r.bottom <= b.bottom + .5 && r.top >= b.top - .5]; })()")
+        check('U44 (1.89.19) the open tab on Links has an outline of its own, and the tab row does not cut it off', line == [True, True], line)
         size = pg.viewport_size; pg.set_viewport_size({'width': 1280, 'height': 800})
         fits = pg.evaluate("(() => { const r = document.documentElement, was = r.className, h = %s.querySelector('h2'), t = h.textContent; h.textContent = 'Social Media'; const o = ['', 'lk-panels', 'lk-classic'].flatMap(k => { r.classList.remove('lk-panels', 'lk-classic'); if (k) r.classList.add(k); return ['', '.3em'].map(w => { h.style.letterSpacing = w; return h.scrollWidth <= h.clientWidth && h.scrollHeight <= h.clientHeight + 1; }); }); r.className = was; h.style.letterSpacing = ''; h.textContent = t; return o; })()" % CAT); pg.set_viewport_size(size)
         check('U47 (1.89.4) while editing on a 1280 px screen, "Social Media" is never cut off beside + and …, in every Page Style and with a wide font (Panels cut it to "SOCIAL …")', fits == [True] * 6, fits)

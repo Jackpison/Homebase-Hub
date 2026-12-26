@@ -553,7 +553,7 @@ try:
         tg = pg.evaluate("getComputedStyle(document.querySelector('#tabs')).columnGap")
         pg.goto(s.base + '/web/links/'); wait_js(pg, "!!document.querySelector('#tabs .tab')", 20000)
         tg2 = pg.evaluate("getComputedStyle(document.querySelector('#tabs')).columnGap")
-        check('P71f (1.80.7) the tab names in Links and Info sit 24 px apart (was 20 in 1.80.8)', tg == '24px' and tg2 == '24px', [tg, tg2])
+        check('P71f (1.89.19) the tab names in Info sit 24 px apart; the tabs of Links are buttons with their own room, 4 px apart', tg == '24px' and tg2 == '4px', [tg, tg2])
         pg.goto(s.base + '/web/cards/'); wait_js(pg, "!!document.getElementById('fav')", 20000)
         dl = pg.evaluate("(() => { document.documentElement.setAttribute('data-theme', 'light'); const d = document.createElement('i'); d.className = 'dot'; document.body.appendChild(d); const a = getComputedStyle(d).getPropertyValue('--tl').trim(); document.documentElement.setAttribute('data-theme', 'dark'); const b = getComputedStyle(d).getPropertyValue('--tl').trim(); d.remove(); return [a, b]; })()")
         check('P71g (1.80.7) in light mode the Cards holder dots are as bright as in dark mode (52% light, not the 26% text shade)', dl[0] == '52%' and dl[1] != '52%', dl)
@@ -642,7 +642,7 @@ try:
         pg.goto(s.base + '/web/links/'); wait_js(pg, "document.querySelectorAll('.row img').length > 1", 20000)
         pg.evaluate("document.getElementById('settingsBtn').click()"); pg.wait_for_selector('#setDlg[open]')
         ctl = pg.evaluate("['sStyle', 'sHost', 'sMost'].map(i => !!document.getElementById(i)).concat([!document.getElementById('sFixLogos'), document.documentElement.className.includes('lk-'), document.getElementById('sStyle').value])")
-        check('P77 (1.81.0) Links Settings has Page Style (Refined at first), Show Site Address On Hover and Show Most Used; no switch for dark logos (always on)', ctl == [True, True, True, True, False, 'refined'], ctl)
+        check('P77 (1.81.0) Links Settings has Page Style (Refined at first), Show Site Address and Show Most Used; no switch for dark logos (always on)', ctl == [True, True, True, True, False, 'refined'], ctl)
         pg.select_option('#sStyle', 'panels'); pr = pg.evaluate("document.documentElement.classList.contains('lk-panels')")
         pg.select_option('#sStyle', 'classic'); cl = pg.evaluate("document.documentElement.classList.contains('lk-classic') && !document.documentElement.classList.contains('lk-panels')")
         pg.uncheck('#sHost'); nh = pg.evaluate("document.documentElement.classList.contains('lk-nohost')")
@@ -650,16 +650,8 @@ try:
         pg.select_option('#sStyle', 'panels'); pg.check('#sHost')
         pg.evaluate("document.getElementById('setSave') ? document.getElementById('setSave').click() : [...document.querySelectorAll('#setDlg button')].find(b => /Save/.test(b.textContent)).click()")
         until(lambda: not pg.evaluate("document.getElementById('setDlg').open"), 4000)
-        kept = pg.evaluate("[JSON.parse(localStorage.getItem('bm-look') || '{}').cls, document.documentElement.classList.contains('lk-panels'), !!document.querySelector('.row>a.main[data-host]'), getComputedStyle(document.querySelector('.cat'), '::before').height]")
-        check('P79 (1.81.0) Panels is kept for the next visit (before the page paints), rows carry their site address, and a panel has its accent line', kept[0] == ['lk-panels'] and kept[1] and kept[2] and kept[3] == '3px', kept)
-        # (1.82.8) a row with extra link buttons shows its address under the link (not on top of the first chip); a plain row keeps it beside the link
-        hov = pg.evaluate("""(() => { const rows = [...document.querySelectorAll('.row')].filter(r => r.querySelector(':scope > a.main[data-host]'));
-          const plain = rows.find(r => !r.querySelector(':scope > a.extra')) || rows[0], withx = rows[1] || rows[0], clone = withx.cloneNode(true);
-          if (!clone.querySelector(':scope > a.extra')) { const x = document.createElement('a'); x.className = 'extra'; x.textContent = 'Github'; clone.querySelector(':scope > a.main').after(x); }
-          withx.parentNode.insertBefore(clone, withx);
-          const pos = r => { const cs = getComputedStyle(r.querySelector(':scope > a.main'), '::after'); return [parseFloat(cs.left), parseFloat(cs.top), cs.zIndex]; };
-          const a = pos(plain), b = pos(clone); clone.remove(); return [a, b]; })()""")
-        check('P87 (1.82.8) Links, hover address: on a row with extra link buttons it sits under the link (left 2px, above the next row), on a plain row it stays beside the link', hov[0][0] > 20 and hov[1][0] <= 3 and hov[1][1] > 10 and hov[1][2] == '6', hov)
+        kept = pg.evaluate("[JSON.parse(localStorage.getItem('bm-look') || '{}').cls, document.documentElement.classList.contains('lk-panels'), !!document.querySelector('.row>a.main[data-host]'), getComputedStyle(document.querySelector('.links')).display]")
+        check('P79 (1.81.0) Panels is kept for the next visit (before the page paints), rows carry their site address, and the links stand side by side as icons', kept[0] == ['lk-panels'] and kept[1] and kept[2] and kept[3] == 'grid', kept)
         pg.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
         pg.evaluate("document.querySelectorAll('.row img')[1].src = 'data:image/svg+xml;base64,' + btoa('<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\" fill=\"#fafafa\"/></svg>')")
         until(lambda: pg.evaluate("document.querySelectorAll('.row img')[1].className") == 'ainvl' and pg.evaluate("document.querySelectorAll('.row img')[0].className") == 'ainv', 6000)   # the second logo itself, not just any logo: WebKit loads the new picture a moment later

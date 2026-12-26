@@ -62,7 +62,7 @@ body.dragtabs,body.dragtabs *{cursor:grabbing!important}
 @media (max-width:420px){#hubTabDlg .hubt-lays{grid-template-columns:1fr}#hubTabDlg .hubt-lay{flex-direction:row;align-items:center;gap:10px}#hubTabDlg .hubt-lp{width:64px;flex:none;margin:0}}
 /* (1.79.1) Edit Tab: a preview of the tab at the top */
 #hubTabDlg .hubt-prevblk{display:flex;flex-direction:column;align-items:center;gap:8px}
-#hubTabDlg .hubt-pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:color-mix(in srgb,currentColor 6%,transparent);font-weight:800;letter-spacing:.02em;text-transform:uppercase}
+#hubTabDlg .hubt-pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:color-mix(in srgb,currentColor 6%,transparent);font-weight:800;letter-spacing:.02em;text-transform:var(--tab-case,uppercase)}
 #hubTabDlg .hubt-pi .hubt-svg{width:18px;height:18px;display:block}
 #hubTabDlg .hubt-pl{display:grid;place-items:center;color:#4a9bff}
 #hubTabDlg .hubt-pl.enc{color:#3ecf8e}

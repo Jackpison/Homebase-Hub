@@ -26,12 +26,12 @@
 <header>
   <div class="tabs" id="tabs" role="tablist" aria-label="Bookmark Tabs"></div>
   <div class="tools">
-    <div class="search" data-hub="hide">
-      <input id="q" type="search" placeholder="Search All Tabs" autocomplete="off" aria-label="Search Bookmarks">
-      <kbd>/</kbd>
+    <div class="search">
+      <input id="q" type="search" placeholder="Search Links" autocomplete="off" aria-label="Search Links in Every Tab">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>
     </div>
     <button class="btn square" id="themeBtn" type="button" data-hub="hide"></button>
-    <button class="btn" id="editBtn" data-hub="toggle">Edit</button>
+    <button class="btn" id="editBtn" type="button" data-hub="toggle" data-hub-show>Edit</button>
   </div>
 </header>
 
@@ -89,7 +89,7 @@
     <p class="hint">The marker on the tab bar. One tab can have its own: edit the tab.</p>
     <div class="ix-grp ix-sb-skip" id="darkColors"></div>
     <h4>Category Names</h4>
-    <p class="hint">One color for each column of categories.</p>
+    <p class="hint">Each category has its own color. Pick one here to give a whole column the same color.</p>
     <div class="ix-grp ix-sb-skip" id="darkColors4"></div>
     <button type="button" class="clink ix-sb-skip" data-same="dark">Use Column 1's Color for Every Column</button>
   </div>
@@ -98,7 +98,7 @@
     <p class="hint">The marker on the tab bar. One tab can have its own: edit the tab.</p>
     <div class="ix-grp ix-sb-skip" id="lightColors"></div>
     <h4>Category Names</h4>
-    <p class="hint">One color for each column of categories.</p>
+    <p class="hint">Each category has its own color. Pick one here to give a whole column the same color.</p>
     <div class="ix-grp ix-sb-skip" id="lightColors4"></div>
     <button type="button" class="clink ix-sb-skip" data-same="light">Use Column 1's Color for Every Column</button>
   </div>

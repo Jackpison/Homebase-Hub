@@ -11,10 +11,10 @@
 const API = 'api.php';
 const MAX_TABS = 20, COLS = 4;
 const DEFAULT_COLORS = { dark: { bg: '#1a1a1a', accent: '#d9a85b' }, light: { bg: '#f4f4f5', accent: '#a5701c' } };
-// ribbon and the 4 column colors follow the accent until they're set on their own
+// the ribbon follows the accent, and each category has its own color, until the owner sets one (Colors: one for a whole column)
 // [key, label, min, max, default] in px
 /** @type {[string, string, number, number, number][]} */
-const SIZE_KEYS = [['tab', 'Tabs', 14, 32, 20], ['cat', 'Categories', 11, 22, 14], ['link', 'Links', 12, 22, 15]];
+const SIZE_KEYS = [['tab', 'Tabs', 14, 32, 16], ['cat', 'Categories', 11, 22, 15], ['link', 'Links', 12, 22, 15]];
 function sizesFor(s) {
   const out = {}, old = parseInt(s && s.fontSize, 10); // "fontSize" came from version 5/6
   const legacy = old >= 12 && old <= 20 ? { tab: Math.round(old * 1.35), cat: Math.round(old * .93), link: old } : null;
@@ -77,7 +77,7 @@ function hideTip() {
   tipFor = null;
 }
 document.addEventListener('mouseover', e => {
-  const tg = /** @type {Element} */ (e.target), el = /** @type {HTMLAnchorElement | null} */ (tg.closest && tg.closest('#grid a.main, #grid .cat-head h2, #tabs a.tab'));
+  const tg = /** @type {Element} */ (e.target), el = /** @type {HTMLAnchorElement | null} */ (tg.closest && tg.closest('#grid a.main, #grid .cat-head .ct, #tabs a.tab'));
   if (el === tipFor) return;
   hideTip();
   if (!el || document.body.classList.contains('dragging')) return;
@@ -116,6 +116,7 @@ const ICONS = {
   more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>',
   lock: '<svg class="lock" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4-4.9-1.9-8.1-5.6-8.1-10.4V5.4c3.1 0 5.8-1 8.1-3z" fill="#4a9bff"/><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4z" fill="#1c6fe8" opacity=".35"/><path d="M8.3 12.2l2.6 2.7 4.9-5.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',   // a private tab: a blue shield with a check (1.79.3)
   safe: '<svg class="lock" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4-4.9-1.9-8.1-5.6-8.1-10.4V5.4c3.1 0 5.8-1 8.1-3z" fill="#2fc983"/><path d="M12 2.4c2.3 2 5 3 8.1 3v6.2c0 4.8-3.2 8.5-8.1 10.4z" fill="#13935a" opacity=".35"/><path d="M8.3 12.2l2.6 2.7 4.9-5.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',   // an encrypted tab: the same shield, green (1.79.3)
+  chev: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
   lgrip: '<svg viewBox="0 0 9 14" fill="currentColor"><circle cx="2" cy="2" r="1.3"/><circle cx="7" cy="2" r="1.3"/><circle cx="2" cy="7" r="1.3"/><circle cx="7" cy="7" r="1.3"/><circle cx="2" cy="12" r="1.3"/><circle cx="7" cy="12" r="1.3"/></svg>',
   grip: '<svg viewBox="0 0 12 16" fill="currentColor"><circle cx="3.5" cy="3" r="1.4"/><circle cx="8.5" cy="3" r="1.4"/><circle cx="3.5" cy="8" r="1.4"/><circle cx="8.5" cy="8" r="1.4"/><circle cx="3.5" cy="13" r="1.4"/><circle cx="8.5" cy="13" r="1.4"/></svg>',
   sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>',
@@ -124,6 +125,7 @@ const ICONS = {
 const ib = (icon, label, fn, cls = '') => h('button', { class: 'ib ' + cls, type: 'button', title: label, 'aria-label': label, html: ICONS[icon], onclick: fn });
 /* (1.89.3) the … button of a category, a link and a divider: one menu instead of a row of small buttons. items() is asked when it opens. */
 const MENU_ICON = {
+  dot: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   move: 'M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4', left: 'M19 12H5M11 6l-6 6 6 6', right: 'M5 12h14M13 6l6 6-6 6', line: 'M4 12h16',
   bin: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', mup: 'M12 19V5M6 11l6-6 6 6', mdown: 'M12 5v14M6 13l6 6 6-6',
 };
@@ -134,6 +136,22 @@ const curTab = () => S.data.tabs.find(t => t.id === S.tab) || S.data.tabs[0] || 
 const allCats = () => S.data.tabs.flatMap(t => t.categories);
 const allLinks = () => allCats().flatMap(c => c.links).filter(l => !l.divider);
 const linkCount = c => c.links.filter(l => !l.divider).length;
+
+/* (1.89.19) Each category has its own color. It comes from its id, so moving or renaming it never changes it, and two categories of a tab share one only
+   when the ten are used up. A color chosen for the category (its … menu) wins, then the one chosen for its column (Colors). */
+const CAT_COLORS = [['Blue', '#3b82f6'], ['Red', '#ef4444'], ['Amber', '#f59e0b'], ['Teal', '#14b8a6'], ['Violet', '#8b5cf6'], ['Pink', '#ec4899'], ['Green', '#22c55e'], ['Orange', '#f97316'], ['Cyan', '#06b6d4'], ['Indigo', '#6366f1']];
+const pick = s => { let n = 0; for (const ch of String(s)) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return n % CAT_COLORS.length; };
+const autoKept = new WeakMap();
+function autoColors(t) {
+  const ids = t.categories.map(c => c.id).sort(), key = ids.join(), hit = autoKept.get(t); if (hit && hit.key === key) return hit.map;
+  const map = new Map(); let used = new Set();
+  for (const id of ids) { if (used.size === CAT_COLORS.length) used = new Set(); let k = pick(id); while (used.has(k)) k = (k + 1) % CAT_COLORS.length; used.add(k); map.set(id, CAT_COLORS[k][1]); }
+  autoKept.set(t, { key, map }); return map;
+}
+const catColor = (t, cat) => isHex(cat.color) ? cat.color : `var(--c${cat.col},${autoColors(t).get(cat.id)})`;
+/* Folded categories are remembered in this browser only (their ids, never a name) */
+const shut = new Set(); try { for (const id of JSON.parse(localStorage.getItem('lk-shut') || '[]')) shut.add(String(id)); } catch { /* storage blocked: everything is open */ }
+function setShut(id, on) { if (on) shut.add(id); else shut.delete(id); try { localStorage.setItem('lk-shut', JSON.stringify([...shut].slice(-300))); } catch { /* kept until the page closes */ } }
 
 // Column helpers: each category stores col (0..3); order inside a column = order in the array
 function colHeights(t) {
@@ -546,14 +564,32 @@ function iconTone(img) {
     return dark / all >= .8 ? 'ainv' : light / all >= .8 ? 'ainvl' : '';
   } catch { return ''; }
 }
-function adaptIcon(img) { img.classList.remove('ainv', 'ainvl', 'ainvb'); if (img.classList.contains('inv')) return; const t = iconTone(img); if (t) img.classList.add(t); }
+/* (1.89.19) The tile behind an icon takes the icon's own color. An icon in one flat color is drawn on it in white (Panels), and one that is a square of its
+   own fills the tile. A picture from another site cannot be read, so its tile stays plain. */
+function iconTile(img) {
+  const box = /** @type {HTMLElement | null} */ (img.closest('.ico')); if (!box) return;
+  box.classList.remove('mono', 'lite', 'dim', 'full'); box.style.removeProperty('--b'); box.style.removeProperty('--tint');
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, 24, 24); const d = g.getImageData(0, 0, 24, 24).data, px = [];
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) px.push([d[i], d[i + 1], d[i + 2]]);
+    if (!px.length) return;
+    const mean = list => [0, 1, 2].map(k => Math.round(list.reduce((a, p) => a + p[k], 0) / list.length));
+    const all = mean(px), near = px.filter(p => Math.abs(p[0] - all[0]) + Math.abs(p[1] - all[1]) + Math.abs(p[2] - all[2]) < 60).length / px.length;
+    const vivid = px.filter(p => Math.max(...p) - Math.min(...p) > 48), col = near < .97 && vivid.length > px.length * .08 ? mean(vivid) : all;
+    const y = (.299 * col[0] + .587 * col[1] + .114 * col[2]) / 255, rgb = `rgb(${col.join()})`;
+    if (px.length > 24 * 24 * .9) box.classList.add('full'); else if (near >= .97) { box.classList.add('mono'); if (y > .72) box.classList.add('lite'); else if (y < .22) box.classList.add('dim'); }
+    box.style.setProperty('--b', rgb); box.style.setProperty('--tint', y < .22 || y > .86 ? 'var(--text)' : rgb);
+  } catch { /* another site's picture */ }
+}
+function adaptIcon(img) { iconTile(img); img.classList.remove('ainv', 'ainvl', 'ainvb'); if (img.classList.contains('inv')) return; const t = iconTone(img); if (t) img.classList.add(t); }
 function linkIcon(l, noWeb) {
   const src = iconSrc(l, noWeb);
   const fb = (l.title || '?').trim().charAt(0).toUpperCase();
-  const box = h('span', { class: 'ico' + (src ? ' has' : ''), 'aria-hidden': 'true' });
+  const own = CAT_COLORS[pick(l.title || '')][1], box = h('span', { class: 'ico' + (src ? ' has' : ''), 'aria-hidden': 'true', style: src ? null : `--b:${own};--tint:${own}` });
   if (src) {
     const img = h('img', { src, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', class: blackIcon(l.url) ? 'inv' : '' });
-    img.onerror = () => { img.remove(); box.classList.remove('has'); box.textContent = fb; };
+    img.onerror = () => { img.remove(); box.classList.remove('has'); box.style.cssText = `--b:${own};--tint:${own}`; box.textContent = fb; };
     img.onload = () => adaptIcon(img);
     box.append(img);
   } else box.textContent = fb;
@@ -680,7 +716,7 @@ function renderTabs() {
     const active = t === cur && !S.q;
     wrap.append(h('div', { class: 'tabi' + (active ? ' on' : ''), 'data-t': t.id, role: 'none' },
       h('a', { class: 'tab' + (active ? ' active' : ''), href: '#' + encodeURIComponent(t.id), 'data-tab': t.id, role: 'tab', style: isHex(t.ribbon) ? `--tab-ribbon:${t.ribbon}` : null, 'aria-selected': active ? 'true' : 'false',
-        onclick: e => { if (tabDrag.justDragged()) { e.preventDefault(); return; } if (S.editing && active) { e.preventDefault(); editTab(t); return; } if (S.q) { $('#q').value = ''; S.q = ''; } } }, tabIcon(t), h('span', {}, t.title),
+        onclick: e => { if (tabDrag.justDragged()) { e.preventDefault(); return; } if (S.editing && active) { e.preventDefault(); editTab(t); return; } if (S.q) { $('#q').value = ''; S.q = ''; } } }, tabIcon(t), h('span', {}, t.title), t.encrypted && (t.locked || t.bad) ? null : h('small', {}, String(t.categories.reduce((n, c) => n + linkCount(c), 0))),
         h('span', { class: 'tslot', 'aria-label': t.private ? (t.encrypted ? 'encrypted' : 'private') : null, title: t.private ? (t.encrypted ? 'Encrypted: locked with your passphrase' : 'Private: visible only when logged in') : null, html: t.private ? (t.encrypted ? ICONS.safe : ICONS.lock) : '' })),
       h('button', { class: 'pen', type: 'button', title: 'Edit Tab', 'aria-label': 'Edit tab ' + t.title, html: ICONS.edit, onclick: () => { if (!tabDrag.justDragged()) editTab(t); } })));
   });
@@ -745,7 +781,7 @@ const oid = o => { let v = objIds.get(o); if (!v) { v = nextObjId++; objIds.set(
 function catSig(t, cat, multi) {
   const same = t.categories.filter(c => c.col === cat.col), vis = S.visits || {};
   return [oid(t), oid(cat), t.categories.indexOf(cat), same.indexOf(cat), same.length, t.encrypted ? 1 : 0, S.editing ? 1 : 0, multi ? 1 : 0,
-    showVisits() ? 1 : 0, webIcons() ? 1 : 0, cat.links.map(oid).join(','), cat.links.map(l => vis[l.url] | 0).join(','), JSON.stringify(cat)].join('\u0001');
+    showVisits() ? 1 : 0, webIcons() ? 1 : 0, cat.links.map(oid).join(','), cat.links.map(l => vis[l.url] | 0).join(','), catColor(t, cat), shut.has(cat.id) ? 1 : 0, JSON.stringify(cat)].join('\u0001');
 }
 const FIRST_ROWS = 24;   // (1.67.1) about one screen of rows in each column (it was 3 categories, which could be hundreds of links)
 const catRows = c => c.links.length + 2;   // its links and its heading
@@ -781,10 +817,16 @@ function rowMoves(cat, i) {
 function catMenu(t, cat, at) {
   return [
     { label: 'Rename', icon: 'edit', run: async () => { const n = await askName('Rename Category', cat.title, 'Save'); if (n) { cat.title = n; persist(said(t, 'Category renamed', n)); } } },
+    { label: 'Color…', icon: 'dot', tint: isHex(cat.color) ? cat.color : autoColors(t).get(cat.id), run: () => openMenu(at, catColors(t, cat, () => openMenu(at, catMenu(t, cat, at)))) },
     catMoves(t, cat).length > 0 && { label: 'Move…', icon: 'move', run: () => openMenu(at, catMoves(t, cat, () => openMenu(at, catMenu(t, cat, at)))) },
     { label: 'Add Divider', icon: 'line', run: () => { cat.links.push({ divider: true }); persist('Divider added'); } },
     { sep: true },
     { label: 'Delete', icon: 'bin', danger: true, run: () => { const ci = t.categories.indexOf(cat); t.categories.splice(ci, 1); persist(''); undoable(said(t, 'Category deleted', cat.title), () => { t.categories.splice(Math.min(ci, t.categories.length), 0, cat); persist('Category restored'); }); } }];
+}
+function catColors(t, cat, back) {
+  const set = c => () => { if (c) cat.color = c; else delete cat.color; persist(said(t, 'Category color changed', cat.title)); };
+  return [{ label: 'Back', icon: 'back', run: back }, { sep: true }, { label: 'Automatic', icon: 'dot', focus: !isHex(cat.color), run: set('') },
+    ...CAT_COLORS.map(([label, c]) => ({ label, icon: 'dot', tint: c, focus: cat.color === c, run: set(c) }))];
 }
 function catMoves(t, cat, back) {
   const same = t.categories.filter(c => c.col === cat.col), pos = same.indexOf(cat);
@@ -803,13 +845,17 @@ function renderCategory(t, cat, q, multi) {
   if (q && !items.length) return null;
   const count = linkCount(cat);
 
+  // Pressing the name folds the category away
+  const closed = !q && shut.has(cat.id);
+  const fold = () => { const on = !shut.has(cat.id); setShut(cat.id, on); sec.classList.toggle('shut', on); head.querySelector('.fold').setAttribute('aria-expanded', String(!on)); };
   const E = S.editing;   // (1.64.11) the edit controls (hidden unless editing) are only built while editing: most of the work of drawing a tab
   const head = h('div', { class: 'cat-head' },
     E ? h('span', { class: 'grip', html: ICONS.grip, 'aria-hidden': 'true' }) : null,
-    h('h2', {}, q && multi ? h('span', { class: 'from' }, t.title + ' / ') : null, cat.title),
-    h('span', { class: 'count' }, String(count)),
+    h('h2', {}, h(q ? 'span' : 'button', { class: 'fold', type: q ? null : 'button', 'aria-expanded': q ? null : String(!closed), onclick: q ? null : fold },
+      h('span', { class: 'ct' }, q && multi ? h('span', { class: 'from' }, t.title + ' / ') : null, cat.title),
+      h('span', { class: 'count' }, String(q ? items.length : count)), q ? null : iconNodes(ICONS.chev))),
     !E ? null : h('div', { class: 'ctrl' },
-      ib('plus', 'Add Link to ' + cat.title, () => openLink(cat, -1), 'addl'),
+      ib('plus', 'Add Link to ' + cat.title, () => { if (shut.has(cat.id)) fold(); openLink(cat, -1); }, 'addl'),
       moreBtn('More for ' + cat.title, at => catMenu(t, cat, at))));
 
   const ul = h('ul', { class: 'links', 'data-cat': cat.id });
@@ -839,7 +885,7 @@ function renderCategory(t, cat, q, multi) {
   }
   if (!cat.links.length) ul.append(h('li', { class: 'empty-cat' }, S.editing ? 'No links yet. Press + to add one.' : 'No links yet.'));
 
-  const sec = h('section', { class: 'cat', 'data-id': cat.id, style: `--cat:var(--c${cat.col})` }, head, ul);
+  const sec = h('section', { class: 'cat' + (closed ? ' shut' : ''), 'data-id': cat.id, style: `--cat:${catColor(t, cat)}` }, head, ul);
   head.addEventListener('pointerdown', e => startDrag(e, t, cat, sec));
   return sec;
 }
@@ -894,7 +940,7 @@ function mostUsed() {
   }
   const top = all.sort((a, b) => (vis[b.url] | 0) - (vis[a.url] | 0)).slice(0, mostCount(S.data.settings));
   if (top.length < 2) return null;
-  return h('div', { class: 'most' }, h('span', { class: 'ml' }, 'Most Used'), top.map(l => h('a', { href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: l.url, 'data-u': l.url },
+  return h('div', { class: 'most' }, h('span', { class: 'ml' }, 'Most Used'), top.map(l => h('a', { href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: `${l.title}\n${l.url}`, 'data-u': l.url },
     linkIcon(l, false), h('span', { class: 't' }, l.title), visitBadge(l.url))));
 }
 /* (1.86.20) A redraw replaces the buttons, so the one you were on (Add Link, after its window closed) was gone and the focus fell to the page.
@@ -931,7 +977,8 @@ function draw() {
   document.body.classList.toggle('is-locked', S.locked);
   document.body.classList.toggle('searching', !!S.q);
   document.body.classList.toggle('can-drag', n === COLS && !S.q);
-  $('#editBtn').classList.toggle('on', S.editing);
+  const eb = $('#editBtn'); eb.classList.toggle('primary', S.editing); eb.textContent = S.editing ? 'Done' : 'Edit'; eb.setAttribute('aria-pressed', String(S.editing));
+  eb.hidden = !S.auth && root.hasAttribute('data-ix-bar');   // a visitor logs in from the site's bar
   const grid = $('#grid'); grid.innerHTML = '';
   if (S.locked || !S.data.tabs.length) {
     grid.append(h('div', { class: 'locked' },
@@ -980,23 +1027,29 @@ function draw() {
     S.auth && !S.editing ? h('div', { class: 'firstbtns' },
       h('button', { class: 'btn primary', type: 'button', onclick: () => { const t = /** @type {HTMLElement} */ (document.querySelector('[data-hub=toggle]')); if (t) t.click(); } }, 'Add Your First Links'),
       h('button', { class: 'btn', type: 'button', onclick: () => { const t = document.getElementById('importBmBtn'); if (t) t.click(); } }, 'Import From Your Browser')) : null));   // (1.86.21) or bring the browser's bookmarks in
+  if (!q && n === 1 && cur.categories.length > 1) grid.append(jumpRow(cur));
   const most = !q && !cur.encrypted ? mostUsed() : null; if (most) grid.append(most);
   grid.append(board);
+}
+// (1.89.19) On a phone: every category's name in one row that stays at the top. Pressing one goes there (it may still be waiting to be drawn).
+function jumpRow(t) {
+  const go = (id, tries) => { const el = document.querySelector(`#grid section.cat[data-id="${CSS.escape(id)}"]`); if (el) el.scrollIntoView({ block: 'start', behavior: 'instant' }); else if (tries) requestAnimationFrame(() => go(id, tries - 1)); };
+  return h('nav', { class: 'jump', 'aria-label': 'Jump to a Category' }, [...t.categories].sort((a, b) => a.col - b.col).map(c => h('button', { type: 'button', style: `--cat:${catColor(t, c)}`, onclick: () => go(c.id, 60) }, c.title)));
 }
 let lastCols = visibleCols();
 addEventListener('resize', () => { const n = visibleCols(); if (n !== lastCols && !drag) { lastCols = n; render(); } });
 
 /* ---------- drag categories between columns ---------- */
 let drag = null;
+// (1.89.19) Leaving the window in the middle of a drag (another program, another browser tab) puts the link back: the release would never arrive, and it stuck to the pointer
+const track = f => { f('pointermove', onDragMove); f('pointerup', endDrag); f('pointercancel', cancelDrag); f('blur', cancelDrag); };
 function startDrag(e, t, cat, sec) {
   if (!S.editing || S.q || visibleCols() !== COLS) return;
-  if (e.button !== 0 || e.target.closest('button,a,input')) return;
+  if (e.button !== 0 || e.target.closest('button:not(.fold),a,input')) return;
   e.preventDefault();
   const r = sec.getBoundingClientRect();
-  drag = { kind: 'cat', t, cat, sec, dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, started: false, w: r.width, hgt: r.height };
-  addEventListener('pointermove', onDragMove);
-  addEventListener('pointerup', endDrag);
-  addEventListener('pointercancel', cancelDrag);
+  drag = { id: e.pointerId, kind: 'cat', t, cat, sec, dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, started: false, w: r.width, hgt: r.height };
+  track(addEventListener);
 }
 // Links (and dividers) drag the same way: to any category, in any tab.
 // Mouse: grab the row anywhere. Touch: use the dotted handle, so the page still scrolls.
@@ -1006,10 +1059,8 @@ function startLinkDrag(e, t, cat, link, li) {
   if (e.pointerType !== 'mouse' && !e.target.closest('.lgrip')) return;
   e.preventDefault();
   const r = li.getBoundingClientRect();
-  drag = { kind: 'link', t, from: cat, link, sec: li, dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, started: false, w: r.width, hgt: r.height };
-  addEventListener('pointermove', onDragMove);
-  addEventListener('pointerup', endDrag);
-  addEventListener('pointercancel', cancelDrag);
+  drag = { id: e.pointerId, kind: 'link', t, from: cat, link, sec: li, dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, started: false, w: r.width, hgt: r.height };
+  track(addEventListener);
 }
 const placeAny = () => (drag.kind === 'link' ? placeLinkPlaceholder() : placePlaceholder());
 function placeLinkPlaceholder() {
@@ -1022,10 +1073,10 @@ function placeLinkPlaceholder() {
   }
   if (!best) return;
   const ul = best.querySelector('ul.links');
-  let before = null;
+  let before = null; const grid = root.classList.contains('lk-panels');   // icons side by side: the row, then the place in it
   for (const row of ul.querySelectorAll(':scope > li[data-i]')) {
     const r = row.getBoundingClientRect();
-    if (d.y < r.top + r.height / 2) { before = row; break; }
+    if (grid ? d.y < r.top || (d.y < r.bottom && d.x < r.left + r.width / 2) : d.y < r.top + r.height / 2) { before = row; break; }
   }
   if (d.ph.parentElement !== ul || d.ph.nextElementSibling !== before) ul.insertBefore(d.ph, before);
 }
@@ -1035,11 +1086,14 @@ function beginDrag() {
   d.ghost = d.sec.cloneNode(true); d.ghost.classList.add('ghost');
   Object.assign(d.ghost.style, { width: d.w + 'px' });
   d.sec.replaceWith(d.ph);
+  // what the finger holds stays in the page, hidden: on a phone, taking it out ends the touch and the drag never hears the release
+  d.sec.hidden = true; document.body.append(d.sec); try { document.body.setPointerCapture(d.id); } catch { /* the page still follows the pointer */ }
   document.body.append(d.ghost); document.body.classList.add('dragging');
   d.scroll = setInterval(autoScroll, 16);
 }
 function onDragMove(e) {
-  const d = drag; if (!d) return;
+  const d = drag; if (!d || e.pointerId !== d.id) return;
+  if (e.pointerType === 'mouse' && !(e.buttons & 1)) { endDrag(e); return; }   // released where the page could not see it
   d.x = e.clientX; d.y = e.clientY;
   if (!d.started) { if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 6) return; beginDrag(); }
   d.ghost.style.left = (d.x - d.dx) + 'px'; d.ghost.style.top = (d.y - d.dy) + 'px';
@@ -1084,23 +1138,28 @@ function autoScroll() {
   const d = drag; if (!d) return;
   const edge = 70;
   let dy = 0;
-  if (d.y < edge) dy = -Math.ceil((edge - d.y) / 4);
-  else if (d.y > innerHeight - edge) dy = Math.ceil((d.y - innerHeight + edge) / 4);
-  if (dy) { scrollBy(0, dy); if (!drag.hoverTab) placeAny(); }
+  if (d.y < edge) dy = -Math.ceil((edge - d.y) / 7);
+  else if (d.y > innerHeight - edge) dy = Math.ceil((d.y - innerHeight + edge) / 7);
+  if (dy) { scrollBy({ top: dy, behavior: 'instant' }); if (!drag.hoverTab) placeAny(); }
+}
+// The drawn lists are kept and used again (drawnCategory). The two this drag changed by hand are drawn new, or the dashed box stayed in one and the link was missing from the other.
+function forgetDrawn(d) {
+  if (d.kind !== 'link') return;
+  drawnCats.delete(d.from); const ul = /** @type {HTMLElement | null} */ (d.ph.closest('ul.links')), c = ul && allCats().find(x => x.id === ul.dataset.cat); if (c) drawnCats.delete(c);
 }
 function cleanupDrag() {
-  removeEventListener('pointermove', onDragMove);
-  removeEventListener('pointerup', endDrag);
-  removeEventListener('pointercancel', cancelDrag);
+  track(removeEventListener);
   if (drag && drag.started) {
-    clearInterval(drag.scroll); clearTimeout(drag.hoverTimer); drag.ghost.remove(); document.body.classList.remove('dragging');
+    forgetDrawn(drag); clearInterval(drag.scroll); clearTimeout(drag.hoverTimer); drag.ghost.remove(); drag.sec.remove(); drag.sec.hidden = false; document.body.classList.remove('dragging');
     if (drag.hoverTab) drag.hoverTab.classList.remove('drop-target');
   }
 }
-function endDrag() {
-  const d = drag; cleanupDrag(); drag = null;
+function endDrag(e) {
+  const d = drag; if (e && d && e.pointerId !== d.id) return;   // another finger
+  cleanupDrag(); drag = null;
   if (!d || !d.started) return;
   if (d.kind === 'link') return dropLink(d);
+  swallowClick();   // the name is a button (it folds): a drag that began on it must not press it
   const sig = t => t.categories.map(c => c.id + ':' + c.col).join();
   const before = sig(d.t);
   let target = curTab(), col, beforeId = null;
@@ -1303,8 +1362,8 @@ HUB.settingsWindow('setDlg', { title: 'Links Settings', form: { method: 'dialog'
   { name: 'Privacy', rows: [{ std: 'hide', id: 'sPrivate' }, { title: 'Icons from Google', desc: 'Asks Google for missing icons. Google sees which sites you use.', id: 'sWebIcons', sw: 1 }] },
   { name: 'Look', rows: [
     { title: 'Show Visit Counts', desc: 'Shows how often each link was opened. Only you see it.', id: 'sVisits', sw: 1 },
-    { title: 'Page Style', desc: 'Refined puts each category in a box. Classic keeps plain lists. Panels adds a color line and a soft light that follows the pointer.', id: 'sStyle', opts: [['classic', 'Classic'], ['refined', 'Refined'], ['panels', 'Panels']] },
-    { title: 'Show Site Address On Hover', desc: 'Shows the address beside a link when you point at it.', id: 'sHost', sw: 1 },
+    { title: 'Page Style', desc: 'Classic is a close list without boxes. Refined shows cards with bigger icons. Panels shows app icons, like the home screen of a phone.', id: 'sStyle', opts: [['classic', 'Classic'], ['refined', 'Refined'], ['panels', 'Panels']] },
+    { title: 'Show Site Address', desc: 'Refined shows it under the name. Classic shows it when you point at a link, and always on a phone. Panels shows names only.', id: 'sHost', sw: 1 },
     { title: 'Show Most Used', desc: 'Shows the links you open most above the page, once two different links have been opened. It works even when the numbers are hidden.', id: 'sMost', sw: 1 },
     { title: 'How Many to Show', desc: 'The number of links in Most Used, 5 to 10.', id: 'sMostN', opts: [5, 6, 7, 8, 9, 10].map(n => [String(n), String(n)]) },
     { title: 'Text Sizes', desc: 'Make the tabs, headings and links bigger or smaller.', ctl: '<button type="button" id="sTextBtn">Change</button>' },
@@ -1325,14 +1384,14 @@ for (const m of ['dark', 'light']) {
   for (const [k, label] of COLOR_KEYS.filter(c => c[0] !== 'bg' && c[0] !== 'accent')) $('#' + m + (k[0] === 'c' ? 'Colors4' : 'Colors')).append(h('div', { class: 'ix-srow ix-nt' },
     h('span', { class: 'lbl' }, k === 'ribbon' ? 'Ribbon' : label),
     h('span', { class: 'cprev', 'data-p': `${m}.${k}` }, k === 'ribbon' ? '▮ Tab' : 'Category'),
-    h('button', { type: 'button', class: 'crst', 'data-rst': `${m}.${k}`, title: 'Back to the default (follows the accent)', 'aria-label': `Reset ${label}` }, '↺'),
+    h('button', { type: 'button', class: 'crst', 'data-rst': `${m}.${k}`, title: 'Back to the Default', 'aria-label': `Reset ${label}` }, '↺'),
     h('label', { class: 'swatch' }, h('input', { type: 'color', 'data-k': `${m}.${k}` }),
       h('input', { type: 'text', 'data-k': `${m}.${k}`, maxlength: 7, 'aria-label': `${m} ${label} hex` }))));
 }
 const colorInputs = () => /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('#colorDlg input[data-k]')]);
 function fillColorInputs() {
   colorInputs().forEach(inp => { if (inp === document.activeElement && inp.type === 'text') return; const [m, k] = inp.dataset.k.split('.'); inp.value = colorsFor(m, draft)[k]; });
-  document.querySelectorAll('#colorDlg [data-p]').forEach((/** @type {HTMLElement} */ el) => { const [m, k] = el.dataset.p.split('.'); el.style.color = colorsFor(m, draft)[k]; });
+  document.querySelectorAll('#colorDlg [data-p]').forEach((/** @type {HTMLElement} */ el) => { const [m, k] = el.dataset.p.split('.'); const own = k === 'ribbon' || !!(draft[m] && isHex(draft[m][k])); el.style.color = own ? colorsFor(m, draft)[k] : ''; if (k !== 'ribbon') el.textContent = own ? 'Category' : 'Automatic'; });
   document.querySelectorAll('#colorDlg [data-rst]').forEach((/** @type {HTMLElement} */ b) => { const [m, k] = b.dataset.rst.split('.'); b.style.visibility = draft[m] && isHex(draft[m][k]) ? 'visible' : 'hidden'; });
 }
 // one mode at a time: the one the page shows now first

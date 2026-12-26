@@ -71,7 +71,7 @@ FEATURES = [
                    ('Private links in plain sight', 'Make a tab private, or encrypt it with your passphrase', 'lock')],
          details=[('download', 'Import with a preview', 'Pick the file, see how many links and which folders become which categories, then choose a new tab or an existing one. Links you already have are not added twice.'),
                   ('undo', 'Easy to undo', 'A copy of Links is kept just before an import, in Settings, Backup and Restore, Go Back in Time.'),
-                  ('palette', 'Colours and sizes', 'Each tab can have its own column colours and text sizes.'), ('lock', 'Encrypted tabs', 'Tabs can be encrypted with your passphrase. The keys are made in your browser. A shield with a check marks a tab: blue for Private, green for Encrypted.'),
+                  ('palette', 'Colours and sizes', 'Each category has its own colour, and you can change it. Three page styles: Classic, Refined and Panels.'), ('lock', 'Encrypted tabs', 'Tabs can be encrypted with your passphrase. The keys are made in your browser. A shield with a check marks a tab: blue for Private, green for Encrypted.'),
                   ('chart', 'See which links you open most', 'Each link shows how often it was opened, at the end of its row. Only you see the numbers; links in encrypted tabs are never counted.'),
                   ('settings', 'One bar while you edit', 'Press the gear, choose Edit This Page, and Colors, Fetch Icons, Import Bookmarks and Links Settings sit in one bar at the bottom.')],
          tour=[('Tabs and categories', 'Group links in categories, and the categories in tabs.'), ('Icons on your server', 'Fetch Icons saves each link\'s icon, so pages load without asking other sites.'),

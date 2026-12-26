@@ -30,14 +30,32 @@ function iconTone(img) {
     return dark / all >= .8 ? 'ainv' : light / all >= .8 ? 'ainvl' : '';
   } catch { return ''; }
 }
-function adaptIcon(img) { img.classList.remove('ainv', 'ainvl', 'ainvb'); if (img.classList.contains('inv')) return; const t = iconTone(img); if (t) img.classList.add(t); }
+/* (1.89.19) The tile behind an icon takes the icon's own color. An icon in one flat color is drawn on it in white (Panels), and one that is a square of its
+   own fills the tile. A picture from another site cannot be read, so its tile stays plain. */
+function iconTile(img) {
+  const box = /** @type {HTMLElement | null} */ (img.closest('.ico')); if (!box) return;
+  box.classList.remove('mono', 'lite', 'dim', 'full'); box.style.removeProperty('--b'); box.style.removeProperty('--tint');
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, 24, 24); const d = g.getImageData(0, 0, 24, 24).data, px = [];
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) px.push([d[i], d[i + 1], d[i + 2]]);
+    if (!px.length) return;
+    const mean = list => [0, 1, 2].map(k => Math.round(list.reduce((a, p) => a + p[k], 0) / list.length));
+    const all = mean(px), near = px.filter(p => Math.abs(p[0] - all[0]) + Math.abs(p[1] - all[1]) + Math.abs(p[2] - all[2]) < 60).length / px.length;
+    const vivid = px.filter(p => Math.max(...p) - Math.min(...p) > 48), col = near < .97 && vivid.length > px.length * .08 ? mean(vivid) : all;
+    const y = (.299 * col[0] + .587 * col[1] + .114 * col[2]) / 255, rgb = `rgb(${col.join()})`;
+    if (px.length > 24 * 24 * .9) box.classList.add('full'); else if (near >= .97) { box.classList.add('mono'); if (y > .72) box.classList.add('lite'); else if (y < .22) box.classList.add('dim'); }
+    box.style.setProperty('--b', rgb); box.style.setProperty('--tint', y < .22 || y > .86 ? 'var(--text)' : rgb);
+  } catch { /* another site's picture */ }
+}
+function adaptIcon(img) { iconTile(img); img.classList.remove('ainv', 'ainvl', 'ainvb'); if (img.classList.contains('inv')) return; const t = iconTone(img); if (t) img.classList.add(t); }
 function linkIcon(l, noWeb) {
   const src = iconSrc(l, noWeb);
   const fb = (l.title || '?').trim().charAt(0).toUpperCase();
-  const box = h('span', { class: 'ico' + (src ? ' has' : ''), 'aria-hidden': 'true' });
+  const own = CAT_COLORS[pick(l.title || '')][1], box = h('span', { class: 'ico' + (src ? ' has' : ''), 'aria-hidden': 'true', style: src ? null : `--b:${own};--tint:${own}` });
   if (src) {
     const img = h('img', { src, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', class: blackIcon(l.url) ? 'inv' : '' });
-    img.onerror = () => { img.remove(); box.classList.remove('has'); box.textContent = fb; };
+    img.onerror = () => { img.remove(); box.classList.remove('has'); box.style.cssText = `--b:${own};--tint:${own}`; box.textContent = fb; };
     img.onload = () => adaptIcon(img);
     box.append(img);
   } else box.textContent = fb;

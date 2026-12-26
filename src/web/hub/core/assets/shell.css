@@ -328,8 +328,8 @@ html:has(dialog[open],#ix-dlg.open) .toast{top:auto!important;bottom:24px}
    data-hub="toggle"  the page's Edit button            data-hub="item"   one entry of the pencil menu (data-hub-label, data-hub-order)
    data-hub="done"    the page's Done button (stays)    data-hub="logout" the page's own Log out button
    data-hub="hide"    anything the bar replaces (theme, search, timers, backup, password...)
-   While the bar is on,everything marked (except "done") is hidden but still clickable by script. */
-html[data-ix-bar] [data-hub]:not([data-hub="done"]){display:none!important}
+   While the bar is on,everything marked (except "done",and what has data-hub-show) is hidden but still clickable by script. */
+html[data-ix-bar] [data-hub]:not([data-hub="done"],[data-hub-show]){display:none!important}
 html[data-ix-app="home"]:not([data-ix-bar]) #editBtn{display:none!important}
 /* no bar: the corner gear replaces the Edit button */
 html[data-ix-bar][data-ix-app="info"] .top{display:none}

@@ -1,14 +1,14 @@
 /* ---------- drag categories between columns ---------- */
 let drag = null;
+// (1.89.19) Leaving the window in the middle of a drag (another program, another browser tab) puts the link back: the release would never arrive, and it stuck to the pointer
+const track = f => { f('pointermove', onDragMove); f('pointerup', endDrag); f('pointercancel', cancelDrag); f('blur', cancelDrag); };
 function startDrag(e, t, cat, sec) {
   if (!S.editing || S.q || visibleCols() !== COLS) return;
-  if (e.button !== 0 || e.target.closest('button,a,input')) return;
+  if (e.button !== 0 || e.target.closest('button:not(.fold),a,input')) return;
   e.preventDefault();
   const r = sec.getBoundingClientRect();
-  drag = { kind: 'cat', t, cat, sec, dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, started: false, w: r.width, hgt: r.height };
-  addEventListener('pointermove', onDragMove);
-  addEventListener('pointerup', endDrag);
-  addEventListener('pointercancel', cancelDrag);
+  drag = { id: e.pointerId, kind: 'cat', t, cat, sec, dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, started: false, w: r.width, hgt: r.height };
+  track(addEventListener);
 }
 // Links (and dividers) drag the same way: to any category, in any tab.
 // Mouse: grab the row anywhere. Touch: use the dotted handle, so the page still scrolls.
@@ -18,10 +18,8 @@ function startLinkDrag(e, t, cat, link, li) {
   if (e.pointerType !== 'mouse' && !e.target.closest('.lgrip')) return;
   e.preventDefault();
   const r = li.getBoundingClientRect();
-  drag = { kind: 'link', t, from: cat, link, sec: li, dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, started: false, w: r.width, hgt: r.height };
-  addEventListener('pointermove', onDragMove);
-  addEventListener('pointerup', endDrag);
-  addEventListener('pointercancel', cancelDrag);
+  drag = { id: e.pointerId, kind: 'link', t, from: cat, link, sec: li, dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, started: false, w: r.width, hgt: r.height };
+  track(addEventListener);
 }
 const placeAny = () => (drag.kind === 'link' ? placeLinkPlaceholder() : placePlaceholder());
 function placeLinkPlaceholder() {
@@ -34,10 +32,10 @@ function placeLinkPlaceholder() {
   }
   if (!best) return;
   const ul = best.querySelector('ul.links');
-  let before = null;
+  let before = null; const grid = root.classList.contains('lk-panels');   // icons side by side: the row, then the place in it
   for (const row of ul.querySelectorAll(':scope > li[data-i]')) {
     const r = row.getBoundingClientRect();
-    if (d.y < r.top + r.height / 2) { before = row; break; }
+    if (grid ? d.y < r.top || (d.y < r.bottom && d.x < r.left + r.width / 2) : d.y < r.top + r.height / 2) { before = row; break; }
   }
   if (d.ph.parentElement !== ul || d.ph.nextElementSibling !== before) ul.insertBefore(d.ph, before);
 }
@@ -47,11 +45,14 @@ function beginDrag() {
   d.ghost = d.sec.cloneNode(true); d.ghost.classList.add('ghost');
   Object.assign(d.ghost.style, { width: d.w + 'px' });
   d.sec.replaceWith(d.ph);
+  // what the finger holds stays in the page, hidden: on a phone, taking it out ends the touch and the drag never hears the release
+  d.sec.hidden = true; document.body.append(d.sec); try { document.body.setPointerCapture(d.id); } catch { /* the page still follows the pointer */ }
   document.body.append(d.ghost); document.body.classList.add('dragging');
   d.scroll = setInterval(autoScroll, 16);
 }
 function onDragMove(e) {
-  const d = drag; if (!d) return;
+  const d = drag; if (!d || e.pointerId !== d.id) return;
+  if (e.pointerType === 'mouse' && !(e.buttons & 1)) { endDrag(e); return; }   // released where the page could not see it
   d.x = e.clientX; d.y = e.clientY;
   if (!d.started) { if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 6) return; beginDrag(); }
   d.ghost.style.left = (d.x - d.dx) + 'px'; d.ghost.style.top = (d.y - d.dy) + 'px';
@@ -96,23 +97,28 @@ function autoScroll() {
   const d = drag; if (!d) return;
   const edge = 70;
   let dy = 0;
-  if (d.y < edge) dy = -Math.ceil((edge - d.y) / 4);
-  else if (d.y > innerHeight - edge) dy = Math.ceil((d.y - innerHeight + edge) / 4);
-  if (dy) { scrollBy(0, dy); if (!drag.hoverTab) placeAny(); }
+  if (d.y < edge) dy = -Math.ceil((edge - d.y) / 7);
+  else if (d.y > innerHeight - edge) dy = Math.ceil((d.y - innerHeight + edge) / 7);
+  if (dy) { scrollBy({ top: dy, behavior: 'instant' }); if (!drag.hoverTab) placeAny(); }
+}
+// The drawn lists are kept and used again (drawnCategory). The two this drag changed by hand are drawn new, or the dashed box stayed in one and the link was missing from the other.
+function forgetDrawn(d) {
+  if (d.kind !== 'link') return;
+  drawnCats.delete(d.from); const ul = /** @type {HTMLElement | null} */ (d.ph.closest('ul.links')), c = ul && allCats().find(x => x.id === ul.dataset.cat); if (c) drawnCats.delete(c);
 }
 function cleanupDrag() {
-  removeEventListener('pointermove', onDragMove);
-  removeEventListener('pointerup', endDrag);
-  removeEventListener('pointercancel', cancelDrag);
+  track(removeEventListener);
   if (drag && drag.started) {
-    clearInterval(drag.scroll); clearTimeout(drag.hoverTimer); drag.ghost.remove(); document.body.classList.remove('dragging');
+    forgetDrawn(drag); clearInterval(drag.scroll); clearTimeout(drag.hoverTimer); drag.ghost.remove(); drag.sec.remove(); drag.sec.hidden = false; document.body.classList.remove('dragging');
     if (drag.hoverTab) drag.hoverTab.classList.remove('drop-target');
   }
 }
-function endDrag() {
-  const d = drag; cleanupDrag(); drag = null;
+function endDrag(e) {
+  const d = drag; if (e && d && e.pointerId !== d.id) return;   // another finger
+  cleanupDrag(); drag = null;
   if (!d || !d.started) return;
   if (d.kind === 'link') return dropLink(d);
+  swallowClick();   // the name is a button (it folds): a drag that began on it must not press it
   const sig = t => t.categories.map(c => c.id + ':' + c.col).join();
   const before = sig(d.t);
   let target = curTab(), col, beforeId = null;
