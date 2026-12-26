@@ -3,7 +3,8 @@
 // are removed. The push service is push_stub.php.
 [$self, $site] = $argv + [1 => ''];
 require __DIR__ . '/lib.php';
-$port = random_int(20000, 39999); $log = tempnam(sys_get_temp_dir(), 'pu');
+$port = random_int(20000, 32000);   // below the ports the system gives to ordinary connections (32768 and up): waiting for the stand-in could connect to itself there
+$log = tempnam(sys_get_temp_dir(), 'pu');
 define('HUB_TEST_PUBLIC', ['127.0.0.1:' . $port]);
 require $site . '/web/hub/core/lib/push.php';
 require_once HUB_WEB . '/tasks/lib.php';
