@@ -40,7 +40,7 @@ try:
         # ---- the header ----
         head = pg.evaluate("[[...document.querySelectorAll('#tabs .tab')].map(t => t.textContent), getComputedStyle(document.querySelector('.tab span')).textTransform, document.getElementById('q').offsetParent !== null, document.getElementById('editBtn').offsetParent !== null]")
         check('L1 a tab shows how many links it has, in normal letters; search and Edit are on the page', head == [['Daily25', 'Work0'], 'none', True, True], head)
-        pg.fill('#q', 'mail 3'); until(lambda: pg.evaluate(ROWS) == ['Mail 3'], 5000); found = [pg.evaluate(ROWS), pg.inner_text('.cat .count'), pg.locator('button.fold').count()]
+        pg.fill('#q', 'mail 3'); until(lambda: pg.evaluate(ROWS) == ['Mail 3'], 5000); found = [pg.evaluate(ROWS), pg.text_content('.cat .count'), pg.locator('button.fold').count()]
         pg.keyboard.press('Escape'); until(lambda: len(pg.evaluate(ROWS)) == 25, 5000)
         check('L2 the page search leaves only what matches, with the number found; Escape brings everything back', found == [['Mail 3'], '1', 0] and len(pg.evaluate(ROWS)) == 25, found)
 
