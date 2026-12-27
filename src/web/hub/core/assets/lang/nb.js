@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "Tilbake til standard",
  "More for {name}": "Mer for {name}",
  "website password": "nettstedets passord",
- "encryption passphrase": "krypteringsfrase"
+ "encryption passphrase": "krypteringsfrase",
+ "It is larger than this host accepts.": "Den er større enn denne verten tillater.",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "Verten din blokkerte det (ofte en brannmur som ModSecurity). Be verten om å tillate det.",
+ "Too many tries at once. Wait a minute, then try again.": "For mange forsøk på en gang. Vent et minutt, og prøv igjen.",
+ "The site could not take it just now.": "Nettstedet kunne ikke ta imot det akkurat nå.",
+ "The server had an error. Settings > Health lists it.": "Serveren fikk en feil. Settings > Health viser den.",
+ "The server's answer was not understood. Check that PHP is on.": "Svaret fra serveren var ikke til å forstå. Sjekk at PHP er på.",
+ "The server answered {n}.": "Serveren svarte {n}.",
+ "Couldn't reach the server.": "Fikk ikke kontakt med serveren.",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "For mange feil passord. Vent noen minutter, og prøv igjen.",
+ "Nothing was changed.": "Ingenting ble endret.",
+ "Not saved to the server.": "Ikke lagret på serveren.",
+ "Logged out.": "Logget ut.",
+ "Still loading. Try again in a moment.": "Laster fortsatt. Prøv igjen om et øyeblikk.",
+ "Saved in this browser only.": "Bare lagret i denne nettleseren.",
+ "You were logged out on this device.": "Du ble logget ut på denne enheten."
 };

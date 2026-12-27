@@ -225,7 +225,7 @@ dialog p{color:var(--mute);margin:0 0 6px}
   .boxes[data-lay="doc"] .outline .oh{display:none}
   .boxes[data-lay="doc"] .outline button{border-left:0;border-bottom:2px solid var(--line);border-radius:0;white-space:nowrap;padding:8px 14px}
   .boxes[data-lay="doc"] .outline button.on{border-bottom-color:var(--tc,var(--fg));background:none}
-  .boxes[data-lay="doc"]>.bxs{grid-column:1;grid-row:auto}
+  .boxes[data-lay="doc"]>.bxs{grid-column:1;grid-row:auto;column-gap:0}
 }
 /* The layout picker in Edit Tab */
 

@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "ডিফল্টে ফিরুন",
  "More for {name}": "{name}-এর আরও বিকল্প",
  "website password": "সাইটের পাসওয়ার্ড",
- "encryption passphrase": "এনক্রিপশন বাক্যাংশ"
+ "encryption passphrase": "এনক্রিপশন বাক্যাংশ",
+ "It is larger than this host accepts.": "এটি এই হোস্টের সীমার চেয়ে বড়।",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "আপনার হোস্ট এটি আটকে দিয়েছে (প্রায়ই ModSecurity-র মতো ফায়ারওয়াল)। হোস্টকে অনুমতি দিতে বলুন।",
+ "Too many tries at once. Wait a minute, then try again.": "একসঙ্গে অনেক বেশি চেষ্টা। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।",
+ "The site could not take it just now.": "সাইটটি এই মুহূর্তে এটি নিতে পারেনি।",
+ "The server had an error. Settings > Health lists it.": "সার্ভারে একটি ত্রুটি হয়েছে। Settings > Health সেটি দেখায়।",
+ "The server's answer was not understood. Check that PHP is on.": "সার্ভারের উত্তর বোঝা যায়নি। PHP চালু আছে কি না দেখুন।",
+ "The server answered {n}.": "সার্ভার উত্তর দিয়েছে {n}।",
+ "Couldn't reach the server.": "সার্ভারে পৌঁছানো যায়নি।",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "অনেকবার ভুল পাসওয়ার্ড। কয়েক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।",
+ "Nothing was changed.": "কিছুই বদলানো হয়নি।",
+ "Not saved to the server.": "সার্ভারে সেভ হয়নি।",
+ "Logged out.": "লগ আউট হয়েছে।",
+ "Still loading. Try again in a moment.": "এখনও লোড হচ্ছে। একটু পরে আবার চেষ্টা করুন।",
+ "Saved in this browser only.": "শুধু এই ব্রাউজারে সেভ হয়েছে।",
+ "You were logged out on this device.": "এই ডিভাইসে আপনাকে লগ আউট করা হয়েছে।"
 };

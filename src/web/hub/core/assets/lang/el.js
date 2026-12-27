@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "Πίσω στην προεπιλογή",
  "More for {name}": "Περισσότερα για: {name}",
  "website password": "κωδικός του ιστότοπου",
- "encryption passphrase": "φράση κρυπτογράφησης"
+ "encryption passphrase": "φράση κρυπτογράφησης",
+ "It is larger than this host accepts.": "Είναι μεγαλύτερο από όσο δέχεται αυτός ο πάροχος.",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "Ο πάροχός σας το μπλόκαρε (συχνά ένα τείχος προστασίας όπως το ModSecurity). Ζητήστε του να το επιτρέψει.",
+ "Too many tries at once. Wait a minute, then try again.": "Πάρα πολλές προσπάθειες μαζί. Περιμένετε ένα λεπτό και δοκιμάστε ξανά.",
+ "The site could not take it just now.": "Ο ιστότοπος δεν μπόρεσε να το δεχτεί αυτή τη στιγμή.",
+ "The server had an error. Settings > Health lists it.": "Ο διακομιστής παρουσίασε σφάλμα. Το δείχνει το Settings > Health.",
+ "The server's answer was not understood. Check that PHP is on.": "Η απάντηση του διακομιστή δεν έγινε κατανοητή. Ελέγξτε ότι η PHP είναι ενεργή.",
+ "The server answered {n}.": "Ο διακομιστής απάντησε {n}.",
+ "Couldn't reach the server.": "Δεν ήταν δυνατή η σύνδεση με τον διακομιστή.",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "Πάρα πολλοί λάθος κωδικοί. Περιμένετε λίγα λεπτά και δοκιμάστε ξανά.",
+ "Nothing was changed.": "Δεν άλλαξε τίποτα.",
+ "Not saved to the server.": "Δεν αποθηκεύτηκε στον διακομιστή.",
+ "Logged out.": "Αποσυνδεθήκατε.",
+ "Still loading. Try again in a moment.": "Φορτώνει ακόμη. Δοκιμάστε ξανά σε λίγο.",
+ "Saved in this browser only.": "Αποθηκεύτηκε μόνο σε αυτό το πρόγραμμα περιήγησης.",
+ "You were logged out on this device.": "Αποσυνδεθήκατε σε αυτή τη συσκευή."
 };

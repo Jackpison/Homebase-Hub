@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "恢复默认",
  "More for {name}": "{name}的更多选项",
  "website password": "网站密码",
- "encryption passphrase": "加密短语"
+ "encryption passphrase": "加密短语",
+ "It is larger than this host accepts.": "它超过了此主机允许的大小。",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "您的主机阻止了它（通常是 ModSecurity 之类的防火墙）。请让主机商放行。",
+ "Too many tries at once. Wait a minute, then try again.": "一次尝试太多。请等一分钟再试。",
+ "The site could not take it just now.": "网站暂时无法接收。",
+ "The server had an error. Settings > Health lists it.": "服务器出错。Settings > Health 会列出它。",
+ "The server's answer was not understood. Check that PHP is on.": "无法理解服务器的响应。请检查 PHP 是否已启用。",
+ "The server answered {n}.": "服务器返回 {n}。",
+ "Couldn't reach the server.": "无法连接服务器。",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "密码错误次数过多。请等几分钟再试。",
+ "Nothing was changed.": "没有任何更改。",
+ "Not saved to the server.": "未保存到服务器。",
+ "Logged out.": "已退出登录。",
+ "Still loading. Try again in a moment.": "仍在加载，请稍后再试。",
+ "Saved in this browser only.": "仅保存在此浏览器中。",
+ "You were logged out on this device.": "您已在此设备上退出登录。"
 };

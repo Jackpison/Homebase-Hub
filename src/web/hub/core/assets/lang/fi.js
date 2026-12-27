@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "Takaisin oletuksiin",
  "More for {name}": "Lisää: {name}",
  "website password": "sivuston salasana",
- "encryption passphrase": "salauslause"
+ "encryption passphrase": "salauslause",
+ "It is larger than this host accepts.": "Se on suurempi kuin tämä palvelintila sallii.",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "Palveluntarjoajasi esti sen (usein palomuuri, kuten ModSecurity). Pyydä sallimaan se.",
+ "Too many tries at once. Wait a minute, then try again.": "Liian monta yritystä kerralla. Odota minuutti ja yritä uudelleen.",
+ "The site could not take it just now.": "Sivusto ei voinut ottaa sitä vastaan juuri nyt.",
+ "The server had an error. Settings > Health lists it.": "Palvelimella tapahtui virhe. Settings > Health näyttää sen.",
+ "The server's answer was not understood. Check that PHP is on.": "Palvelimen vastausta ei ymmärretty. Tarkista, että PHP on päällä.",
+ "The server answered {n}.": "Palvelin vastasi {n}.",
+ "Couldn't reach the server.": "Palvelimeen ei saatu yhteyttä.",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "Liian monta väärää salasanaa. Odota muutama minuutti ja yritä uudelleen.",
+ "Nothing was changed.": "Mitään ei muutettu.",
+ "Not saved to the server.": "Ei tallennettu palvelimelle.",
+ "Logged out.": "Kirjauduttu ulos.",
+ "Still loading. Try again in a moment.": "Ladataan yhä. Yritä hetken päästä uudelleen.",
+ "Saved in this browser only.": "Tallennettu vain tähän selaimeen.",
+ "You were logged out on this device.": "Sinut kirjattiin ulos tällä laitteella."
 };

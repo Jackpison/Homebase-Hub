@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "기본값으로 되돌리기",
  "More for {name}": "{name} 더 보기",
  "website password": "사이트 비밀번호",
- "encryption passphrase": "암호화 문구"
+ "encryption passphrase": "암호화 문구",
+ "It is larger than this host accepts.": "이 호스트가 허용하는 크기보다 큽니다.",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "호스트에서 차단했습니다(대개 ModSecurity 같은 방화벽). 허용해 달라고 요청하세요.",
+ "Too many tries at once. Wait a minute, then try again.": "한 번에 너무 많이 시도했습니다. 1분 기다린 후 다시 시도하세요.",
+ "The site could not take it just now.": "사이트가 지금은 받을 수 없습니다.",
+ "The server had an error. Settings > Health lists it.": "서버에 오류가 발생했습니다. Settings > Health에서 확인할 수 있습니다.",
+ "The server's answer was not understood. Check that PHP is on.": "서버의 응답을 이해할 수 없습니다. PHP가 켜져 있는지 확인하세요.",
+ "The server answered {n}.": "서버 응답: {n}.",
+ "Couldn't reach the server.": "서버에 연결할 수 없습니다.",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "잘못된 비밀번호를 너무 많이 입력했습니다. 몇 분 기다린 후 다시 시도하세요.",
+ "Nothing was changed.": "아무것도 변경되지 않았습니다.",
+ "Not saved to the server.": "서버에 저장되지 않았습니다.",
+ "Logged out.": "로그아웃했습니다.",
+ "Still loading. Try again in a moment.": "아직 불러오는 중입니다. 잠시 후 다시 시도하세요.",
+ "Saved in this browser only.": "이 브라우저에만 저장했습니다.",
+ "You were logged out on this device.": "이 기기에서 로그아웃되었습니다."
 };

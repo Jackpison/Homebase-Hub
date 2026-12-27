@@ -176,7 +176,7 @@
     },
     copy: copyText,
     savedLine: function (el, text) {
-      el.textContent = text;
+      el.textContent = trm(text);   // (what follows goes by the English words)
       el.hidden = !text || /^(Saved (to your|on the) server|Saving…|Loading…|Checking for updates…|Locked$)/.test(text);
     },
     /* (1.65.0) Numbers roll up to their value when a page opens (about 0.6 s): the first number in each element, in its own format (Indian or

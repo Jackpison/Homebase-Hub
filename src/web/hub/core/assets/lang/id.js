@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "Kembali ke bawaan",
  "More for {name}": "Lainnya untuk {name}",
  "website password": "kata sandi situs",
- "encryption passphrase": "frasa enkripsi"
+ "encryption passphrase": "frasa enkripsi",
+ "It is larger than this host accepts.": "Ukurannya lebih besar dari yang diterima hosting ini.",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "Hosting Anda memblokirnya (sering kali firewall seperti ModSecurity). Minta mereka mengizinkannya.",
+ "Too many tries at once. Wait a minute, then try again.": "Terlalu banyak percobaan sekaligus. Tunggu satu menit, lalu coba lagi.",
+ "The site could not take it just now.": "Situs tidak dapat menerimanya saat ini.",
+ "The server had an error. Settings > Health lists it.": "Server mengalami kesalahan. Settings > Health menampilkannya.",
+ "The server's answer was not understood. Check that PHP is on.": "Jawaban server tidak dipahami. Pastikan PHP aktif.",
+ "The server answered {n}.": "Server menjawab {n}.",
+ "Couldn't reach the server.": "Tidak dapat menghubungi server.",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "Terlalu banyak kata sandi salah. Tunggu beberapa menit, lalu coba lagi.",
+ "Nothing was changed.": "Tidak ada yang diubah.",
+ "Not saved to the server.": "Tidak tersimpan di server.",
+ "Logged out.": "Anda telah keluar.",
+ "Still loading. Try again in a moment.": "Masih memuat. Coba lagi sebentar lagi.",
+ "Saved in this browser only.": "Hanya tersimpan di browser ini.",
+ "You were logged out on this device.": "Anda telah dikeluarkan di perangkat ini."
 };

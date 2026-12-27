@@ -13,14 +13,14 @@ const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMo
 function drawChips(b){
   const e=b.el&&b.el.chips;if(!e)return;
   const out=[];
-  if(b.pin)out.push('<span class="chip pin" title="Pinned to the top">Pinned</span>');
+  if(b.pin)out.push(`<span class="chip pin" title="${esc(tr("Pinned to the top"))}">${esc(tr("Pinned"))}</span>`);
   if(b.rem){
     const t=todayStr(),late=b.rem<t,now=b.rem===t,d=new Date(b.rem+"T12:00:00");
-    out.push('<span class="chip rem'+(late||now?" due":"")+'" title="Reminder">'+(now?"Due Today":late?"Overdue · ":"")+(now?"":esc(d.toLocaleDateString(undefined,{day:"numeric",month:"short"})))+"</span>");
+    out.push('<span class="chip rem'+(late||now?" due":"")+'" title="'+esc(tr("Reminder"))+'">'+(now?esc(tr("Due Today")):late?esc(tr("Overdue"))+" · ":"")+(now?"":esc(d.toLocaleDateString(LOC,{day:"numeric",month:"short"})))+"</span>");
   }
   e.innerHTML=out.join("");
 }
 const sortBtn=$("sortBtn");
-function sortUI(){sortBtn.setAttribute("aria-pressed",String(SORTR));sortBtn.textContent=SORTR?"Recently Edited First":"Sort: Tab Order"}
+function sortUI(){sortBtn.setAttribute("aria-pressed",String(SORTR));sortBtn.textContent=tr(SORTR?"Recently Edited First":"Sort: Tab Order")}
 sortBtn.addEventListener("click",()=>{SORTR=!SORTR;try{localStorage.setItem("ix-info-sort",SORTR?"recent":"")}catch(e){}sortUI();TABS.forEach(applyOrder)});
 sortUI();

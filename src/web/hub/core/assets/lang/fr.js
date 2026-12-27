@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "Revenir aux valeurs par défaut",
  "More for {name}": "Plus pour {name}",
  "website password": "mot de passe du site",
- "encryption passphrase": "phrase de chiffrement"
+ "encryption passphrase": "phrase de chiffrement",
+ "It is larger than this host accepts.": "Il est plus volumineux que ce que cet hébergeur accepte.",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "Votre hébergeur l'a bloqué (souvent un pare-feu comme ModSecurity). Demandez-lui de l'autoriser.",
+ "Too many tries at once. Wait a minute, then try again.": "Trop d'essais à la fois. Attendez une minute, puis réessayez.",
+ "The site could not take it just now.": "Le site n'a pas pu le prendre pour le moment.",
+ "The server had an error. Settings > Health lists it.": "Le serveur a rencontré une erreur. Settings > Health l'affiche.",
+ "The server's answer was not understood. Check that PHP is on.": "La réponse du serveur n'a pas été comprise. Vérifiez que PHP est activé.",
+ "The server answered {n}.": "Le serveur a répondu {n}.",
+ "Couldn't reach the server.": "Impossible de joindre le serveur.",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "Trop de mots de passe incorrects. Attendez quelques minutes, puis réessayez.",
+ "Nothing was changed.": "Rien n'a été modifié.",
+ "Not saved to the server.": "Non enregistré sur le serveur.",
+ "Logged out.": "Déconnecté.",
+ "Still loading. Try again in a moment.": "Chargement en cours. Réessayez dans un instant.",
+ "Saved in this browser only.": "Enregistré dans ce navigateur seulement.",
+ "You were logged out on this device.": "Vous avez été déconnecté sur cet appareil."
 };

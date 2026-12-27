@@ -60,7 +60,19 @@ try:
         check('L3 the message is translated, the name in it is not', 'Länken har sparats: Save Link' in said, said[-400:])
         pg.click('#tabs .pen'); w = until(lambda: (lambda t: t if 'Spara flik' in t else None)(text('dialog[open], .ix-dlg.open')), 6000) or ''
         check('L4 the window of a tab', all(x in w for x in ('Redigera flik', 'Privat flik', 'Krypterad flik', 'Spara flik')) and 'Save Tab' not in w, w)
-        pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); go(pg, s.base, '/web/links/', 'sv')
+        pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); go(pg, s.base, '/web/info/', 'sv')
+        # ---- Info: the same ----
+        pg.click('#editBtn'); pg.locator('[data-r="edit"]').first.click(); wait_js(pg, "!!document.querySelector('.box .form textarea') && !!document.querySelector('.box .form textarea').offsetParent", 5000); body = pg.evaluate("document.body.innerText")
+        check('I1 Info while editing', all(x in body for x in ('Ny flik', '+ Lägg till ruta', 'Avbryt', 'Spara')) and 'Add Box' not in body and 'Save' not in body, body[:900])
+        tips = pg.evaluate("[...document.querySelectorAll('.box .tools button')].filter(e => e.offsetParent).map(e => e.title || e.getAttribute('aria-label'))")
+        check('I2 the formatting buttons, with their keys', 'Fet (Ctrl+B)' in tips and not [x for x in tips if x.startswith('Bold')], tips)
+        pg.locator('.box .form textarea').first.fill('Save and Cancel'); pg.locator('.box .form [data-r="save"]').first.click()
+        said = until(lambda: (lambda t: t if 'Rutan har sparats' in t else None)(pg.evaluate("document.body.innerText")), 8000) or ''
+        check('I3 saving a box says so in Swedish and leaves the note alone', bool(said) and 'Save and Cancel' in said, said[-500:])
+        pg.locator('[data-r="cfg"]').first.click(); w = until(lambda: (lambda t: t if 'Bredd' in t else None)(text('#bxdlg')), 6000) or text('#bxdlg')
+        check('I4 the window of a box', all(x in w for x in ('Bredd', 'Höjd', 'Fäst högst upp', 'Ta bort ruta')) and not re.search('Width|Height|Pin|Delete', w), w)
+        check('I5 the page says which language it is in', pg.evaluate("document.documentElement.lang") == 'sv')
+        pg.keyboard.press('Escape'); go(pg, s.base, '/web/links/', 'sv')
         pg.click('#ix-bar [data-ix="account"]'); menu = until(lambda: (lambda t: t if 'Logga ut' in t else None)(pg.evaluate("document.body.innerText")), 5000) or ''
         check('G6 the gear menu', 'Redigera sidan' in menu and 'Logga ut' in menu and 'Log Out' not in menu, menu)
         pg.keyboard.press('Escape'); pg.keyboard.press('/'); wait_js(pg, "document.activeElement && document.activeElement.placeholder === 'Sök'", 5000)

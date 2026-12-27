@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "Voltar ao padrão",
  "More for {name}": "Mais para {name}",
  "website password": "senha do site",
- "encryption passphrase": "frase de criptografia"
+ "encryption passphrase": "frase de criptografia",
+ "It is larger than this host accepts.": "É maior do que esta hospedagem aceita.",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "Sua hospedagem bloqueou (geralmente um firewall como o ModSecurity). Peça para eles permitirem.",
+ "Too many tries at once. Wait a minute, then try again.": "Tentativas demais de uma vez. Espere um minuto e tente de novo.",
+ "The site could not take it just now.": "O site não pôde aceitar agora.",
+ "The server had an error. Settings > Health lists it.": "O servidor teve um erro. Settings > Health mostra qual.",
+ "The server's answer was not understood. Check that PHP is on.": "A resposta do servidor não foi entendida. Verifique se o PHP está ativado.",
+ "The server answered {n}.": "O servidor respondeu {n}.",
+ "Couldn't reach the server.": "Não foi possível acessar o servidor.",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "Senhas erradas demais. Espere alguns minutos e tente de novo.",
+ "Nothing was changed.": "Nada foi alterado.",
+ "Not saved to the server.": "Não salvo no servidor.",
+ "Logged out.": "Você saiu.",
+ "Still loading. Try again in a moment.": "Ainda carregando. Tente de novo daqui a pouco.",
+ "Saved in this browser only.": "Salvo só neste navegador.",
+ "You were logged out on this device.": "Sua sessão foi encerrada neste dispositivo."
 };

@@ -355,7 +355,7 @@
     return found;
   }
   var LANG = langPick(S.lang || 'en'), LOC = LANG === 'en' ? undefined : LANG, DICT = {}, FORMS = null;   // LOC: the language dates and numbers are written in (English keeps the browser's own way)
-  var LANG_PAGES = ['links'];   // the pages with their own texts: assets/lang/<page>/<code>.js, read on that page only
+  var LANG_PAGES = ['links', 'info'];   // the pages with their own texts: assets/lang/<page>/<code>.js, read on that page only
   function langPart(store, file) {
     if (LANG === 'en') { ls.set(store, null); return {}; }
     var ver = ((me && /\?v=([^&#]+)/.exec(me.src)) || ['', ''])[1], key = LANG + ' ' + ver, kept = null;
@@ -369,7 +369,7 @@
     return (kept && kept.d) || {};
   }
   DICT = langPart('hub-lang', LANG); FORMS = DICT._forms || null;
-  if (LANG_PAGES.indexOf(APP) >= 0) Object.assign(DICT, langPart('hub-lang-' + APP, APP + '/' + LANG));
+  if (LANG_PAGES.indexOf(APP) >= 0) { Object.assign(DICT, langPart('hub-lang-' + APP, APP + '/' + LANG)); document.documentElement.lang = LANG; }   // for screen readers, hyphens and capitals
   function tr(text, vars) {
     text = String(text == null ? '' : text);
     var own = Object.prototype.hasOwnProperty.call(DICT, text) && typeof DICT[text] === 'string', out = own ? DICT[text] : text;
@@ -405,7 +405,10 @@
       var v = {}; x.names.forEach(function (w, i) { v[w] = m[i + 1]; }); hit = tr(x.k, v); return true;
     });
     if (hit != null) return hit;
-    return c > 0 && has(msg.slice(0, c)) ? tr(msg.slice(0, c)) + ': ' + msg.slice(c + 2) : msg;
+    if (c < 0 || !has(msg.slice(0, c))) return msg;
+    var rest = msg.slice(c + 2);   // after the ": " is what somebody typed, except in "Info settings saved: Page Title, Hide From Visitors."
+    if (/ settings saved$/.test(msg.slice(0, c))) rest = rest.replace(/[^,.]+/g, function (p) { return p.replace(p.trim(), tr(p.trim())); });
+    return tr(msg.slice(0, c)) + ': ' + rest;
   }
   /* The texts written in a page's own HTML (its windows, buttons and fields), once, before anything of yours is on the page. A row keeps
      its English words in data-rt: its icon is chosen by them. The edit bar's buttons are read by the bar, which translates them itself. */
@@ -418,7 +421,7 @@
     });
     [].forEach.call(root.querySelectorAll('[aria-label],[placeholder],[title]'), function (el) {
       if (el.closest('[data-hub-ebar],[data-notr]')) return;
-      ['aria-label', 'placeholder', 'title'].forEach(function (a) { var v = el.getAttribute(a); if (v && tr(v) !== v) el.setAttribute(a, tr(v)); });
+      ['aria-label', 'placeholder', 'title'].forEach(function (a) { var v = el.getAttribute(a), key = v && /^(.+)( \(Ctrl\+[^)]+\))$/.exec(v), t = key ? tr(key[1]) + key[2] : v && tr(v); if (t && t !== v) el.setAttribute(a, t); });   // ("Bold (Ctrl+B)" is the word and its keys)
     });
     var walk = function (el) {
       if (el.matches(skip)) return;
@@ -3137,7 +3140,7 @@
     },
     copy: copyText,
     savedLine: function (el, text) {
-      el.textContent = text;
+      el.textContent = trm(text);   // (what follows goes by the English words)
       el.hidden = !text || /^(Saved (to your|on the) server|Saving…|Loading…|Checking for updates…|Locked$)/.test(text);
     },
     /* (1.65.0) Numbers roll up to their value when a page opens (about 0.6 s): the first number in each element, in its own format (Indian or

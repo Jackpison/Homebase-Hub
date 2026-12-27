@@ -6,8 +6,8 @@ const PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 function renderTabs(){
   const empty=!TABS.length;
   $("closed").hidden=WAIT||!(CLOSED||(empty&&!authed));
-  $("closedT").textContent=CLOSED?"This page is private":"No public tabs yet";
-  $("closedP").textContent=CLOSED?"Log in to view this page.":"Log in to view the private tabs.";
+  $("closedT").textContent=tr(CLOSED?"This Page Is Private":"No Public Tabs Yet");
+  $("closedP").textContent=tr(CLOSED?"Log in to view this page.":"Log in to view the private tabs.");
   $("tabs").hidden=CLOSED;
   if(empty){$("tabs").innerHTML="";return}
   if(!TABS.some(t=>t.id===active))active=TABS[0].id;
@@ -15,10 +15,10 @@ function renderTabs(){
   $("tabs").innerHTML=TABS.map((t,i)=>{const c=tabColor(t,i),on=t.id===active,id=esc(t.id),nm=esc(t.name);
     return`<div class="tabi${on?" on":""}" role="none" data-t="${id}" style="--tc:${c};--tf:${textOn(c)}">`+
       `<button class="tab" role="tab" data-t="${id}" aria-selected="${on}">${HubTabs.iconSvg(t.icon||"doc","ti")}<span>${nm}</span><small>${t.boxes.length}</small>`+
-      (t.enc?`<span class="tslot" title="Encrypted: locked with your passphrase">${IMG_SAFE}</span>`
-       :t.private?`<span class="tslot" title="Private: visible only when logged in">${IMG_LOCK}</span>`:"")+`</button>`+
-      `<button class="pen" type="button" title="Edit Tab" aria-label="Edit tab ${nm}">${PEN}</button></div>`}).join("")+
-    (TABS.length<MAXTAB?`<button class="tab add" data-add="1" title="New Tab">${PLUS}New Tab</button>`:"");
+      (t.enc?`<span class="tslot" title="${esc(tr("Encrypted: locked with your passphrase"))}">${IMG_SAFE}</span>`
+       :t.private?`<span class="tslot" title="${esc(tr("Private: visible only when logged in"))}">${IMG_LOCK}</span>`:"")+`</button>`+
+      `<button class="pen" type="button" title="${esc(tr("Edit Tab"))}" aria-label="${esc(tr("Edit tab {name}",{name:t.name}))}">${PEN}</button></div>`}).join("")+
+    (TABS.length<MAXTAB?`<button class="tab add" data-add="1" title="${esc(tr("New Tab"))}">${PLUS}${esc(tr("New Tab"))}</button>`:"");
   for(const t of TABS){const m=$("panel-"+t.id);if(m){m.hidden=t.id!==active;m.style.setProperty("--tc",tabColor(t,TABS.indexOf(t)))}}
   spyOutline();
 }
@@ -77,7 +77,7 @@ function takeImport(){
   /** @type {any[]} */
   const now=TABS.map(t=>({id:t.id,name:t.name,color:t.color,hc:t.hc,layout:t.layout,icon:t.icon,private:t.private}));
   saveTabsList(now.concat([{name:String(p.tab||"Imported").slice(0,40),color:freeColor(TABS.map(t=>t.color)),private:true,restore:{boxes}}]),m=>HUB.toast(m,true),()=>{
-    const nt=TABS[TABS.length-1],msg="Added a tab with "+boxes.length+(boxes.length===1?" box":" boxes")+" from "+(p.src||"the import")+".";
+    const nt=TABS[TABS.length-1],msg="Added a tab with "+boxes.length+(boxes.length===1?" box from ":" boxes from ")+(p.src||"a file")+".";
     if(nt&&HUB.undo)HUB.undo(msg,()=>saveTabsList(TABS.filter(t=>t.id!==nt.id).map(t=>({id:t.id,name:t.name,color:t.color,hc:t.hc,layout:t.layout,icon:t.icon,private:t.private})),m=>HUB.toast(m,true)));else HUB.toast(msg);
   });
 }
@@ -102,6 +102,6 @@ async function saveTabsList(list,say,done){
     const keep=new Set(j.data.tabs.map(t=>t.id));
     TABS.filter(t=>!keep.has(t.id)).forEach(t=>t.boxes.forEach(b=>dSet(b,null)));
     mergeTabs(j.data);showNew();setStatus(savedMsg());tabSaid(before,list);if(done)done();
-  }catch(e){say(whyOr(e,"Couldn't reach the server, so the tabs weren't changed.","The tabs weren't changed."));renderTabs()}
+  }catch(e){say(whyOr(e,"The tabs weren't changed."));renderTabs()}
 }
 

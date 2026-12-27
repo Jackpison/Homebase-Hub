@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "Trở về mặc định",
  "More for {name}": "Thêm cho {name}",
  "website password": "mật khẩu trang web",
- "encryption passphrase": "cụm mật khẩu mã hóa"
+ "encryption passphrase": "cụm mật khẩu mã hóa",
+ "It is larger than this host accepts.": "Tệp lớn hơn mức máy chủ này cho phép.",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "Nhà cung cấp máy chủ đã chặn (thường là tường lửa như ModSecurity). Hãy yêu cầu họ cho phép.",
+ "Too many tries at once. Wait a minute, then try again.": "Quá nhiều lần thử cùng lúc. Chờ một phút rồi thử lại.",
+ "The site could not take it just now.": "Trang web chưa thể nhận lúc này.",
+ "The server had an error. Settings > Health lists it.": "Máy chủ gặp lỗi. Settings > Health hiển thị lỗi đó.",
+ "The server's answer was not understood. Check that PHP is on.": "Không hiểu phản hồi của máy chủ. Hãy kiểm tra xem PHP đã bật chưa.",
+ "The server answered {n}.": "Máy chủ trả lời {n}.",
+ "Couldn't reach the server.": "Không kết nối được với máy chủ.",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "Quá nhiều lần sai mật khẩu. Chờ vài phút rồi thử lại.",
+ "Nothing was changed.": "Không có gì thay đổi.",
+ "Not saved to the server.": "Chưa lưu lên máy chủ.",
+ "Logged out.": "Đã đăng xuất.",
+ "Still loading. Try again in a moment.": "Vẫn đang tải. Hãy thử lại sau giây lát.",
+ "Saved in this browser only.": "Chỉ lưu trong trình duyệt này.",
+ "You were logged out on this device.": "Bạn đã bị đăng xuất trên thiết bị này."
 };

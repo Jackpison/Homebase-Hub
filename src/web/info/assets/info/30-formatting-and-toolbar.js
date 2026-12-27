@@ -66,7 +66,7 @@ function rich(t){
     const L=lines[i];let m;const ind=s=>Math.min(6,Math.floor(s.replace(/\t/g,"  ").length/2));
     if(LINE.fence.test(L)){
       const buf=[];while(++i<lines.length&&!LINE.fence.test(lines[i]))buf.push(lines[i]);
-      out.push(`<div class="cbw"><pre>${esc(buf.join("\n"))}</pre><button type="button" class="cbc">Copy</button></div>`);
+      out.push(`<div class="cbw"><pre>${esc(buf.join("\n"))}</pre><button type="button" class="cbc">${esc(tr("Copy"))}</button></div>`);
     }
     else if(m=L.match(LINE.heading))out.push(`<div class="h h${m[1].length}">${inline(m[2])}</div>`);
     else if(LINE.hr.test(L))out.push("<hr>");
@@ -166,7 +166,7 @@ function fmt(bx,f,btn){
   else if(f==="help"){bx.el.help.hidden=!bx.el.help.hidden;btn&&btn.classList.toggle("on",!bx.el.help.hidden);return}
   else if(f==="preview"){
     const on=bx.el.prev.hidden;
-    bx.el.prev.innerHTML=on?(ta.value.trim()?rich(ta.value):'<span class="empty">Nothing to preview.</span>'):"";
+    bx.el.prev.innerHTML=on?(ta.value.trim()?rich(ta.value):'<span class="empty">'+esc(tr("Nothing to preview."))+'</span>'):"";
     bx.el.prev.hidden=!on;ta.hidden=on;btn&&btn.classList.toggle("on",on);
     bx.el.tools.querySelectorAll("[data-f]").forEach(x=>{if(!/^(help|preview)$/.test(x.dataset.f))x.disabled=on});
     if(!on){ta.focus();grow(ta)}

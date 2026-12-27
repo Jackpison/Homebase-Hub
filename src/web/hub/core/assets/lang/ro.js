@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "Înapoi la valorile implicite",
  "More for {name}": "Mai multe pentru {name}",
  "website password": "parola site-ului",
- "encryption passphrase": "fraza de criptare"
+ "encryption passphrase": "fraza de criptare",
+ "It is larger than this host accepts.": "Este mai mare decât acceptă această găzduire.",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "Găzduirea ta l-a blocat (adesea un firewall precum ModSecurity). Cere-le să îl permită.",
+ "Too many tries at once. Wait a minute, then try again.": "Prea multe încercări deodată. Așteaptă un minut, apoi încearcă din nou.",
+ "The site could not take it just now.": "Site-ul nu l-a putut primi chiar acum.",
+ "The server had an error. Settings > Health lists it.": "Serverul a avut o eroare. Settings > Health o arată.",
+ "The server's answer was not understood. Check that PHP is on.": "Răspunsul serverului nu a fost înțeles. Verifică dacă PHP este pornit.",
+ "The server answered {n}.": "Serverul a răspuns {n}.",
+ "Couldn't reach the server.": "Serverul nu a putut fi contactat.",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "Prea multe parole greșite. Așteaptă câteva minute, apoi încearcă din nou.",
+ "Nothing was changed.": "Nu s-a schimbat nimic.",
+ "Not saved to the server.": "Nesalvat pe server.",
+ "Logged out.": "Deconectat.",
+ "Still loading. Try again in a moment.": "Încă se încarcă. Încearcă din nou peste puțin timp.",
+ "Saved in this browser only.": "Salvat doar în acest browser.",
+ "You were logged out on this device.": "Ai fost deconectat pe acest dispozitiv."
 };

@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "Zpět na výchozí",
  "More for {name}": "Více: {name}",
  "website password": "heslo webu",
- "encryption passphrase": "šifrovací fráze"
+ "encryption passphrase": "šifrovací fráze",
+ "It is larger than this host accepts.": "Je větší, než tento hosting povoluje.",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "Váš hosting to zablokoval (často firewall jako ModSecurity). Požádejte ho o povolení.",
+ "Too many tries at once. Wait a minute, then try again.": "Příliš mnoho pokusů najednou. Počkejte minutu a zkuste to znovu.",
+ "The site could not take it just now.": "Web to teď nemohl přijmout.",
+ "The server had an error. Settings > Health lists it.": "Na serveru došlo k chybě. Najdete ji v Settings > Health.",
+ "The server's answer was not understood. Check that PHP is on.": "Odpovědi serveru se nepodařilo porozumět. Zkontrolujte, že je PHP zapnuté.",
+ "The server answered {n}.": "Server odpověděl {n}.",
+ "Couldn't reach the server.": "Server není dostupný.",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "Příliš mnoho chybných hesel. Počkejte pár minut a zkuste to znovu.",
+ "Nothing was changed.": "Nic se nezměnilo.",
+ "Not saved to the server.": "Neuloženo na server.",
+ "Logged out.": "Odhlášeno.",
+ "Still loading. Try again in a moment.": "Stále se načítá. Zkuste to za chvíli znovu.",
+ "Saved in this browser only.": "Uloženo jen v tomto prohlížeči.",
+ "You were logged out on this device.": "Na tomto zařízení jste byli odhlášeni."
 };

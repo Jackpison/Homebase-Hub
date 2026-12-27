@@ -4,7 +4,7 @@
   * every file can be read the way the page reads it, has the same lines, and keeps the filled-in words, <b> and the right number of plural forms
   * every line is still a text of the site, and every text given to tr() with plain words has a line
     python3 tests/repo/languages_test.py"""
-import glob, json, os, re, sys
+import glob, html, json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tests', 'lib'))
 from helpers import Checks
@@ -54,11 +54,12 @@ check('L3 every language has the same %d lines, with their filled-in words, tags
 src = '\n'.join(read(f) for f in glob.glob('src/web/**/*.js', recursive=True) + glob.glob('src/web/**/*.php', recursive=True) + glob.glob('src/web/*/index.html')
                 if '/assets/lang/' not in f and '/tools/assets/' not in f and '/designs' not in f)
 plain = src.replace("\\'", "'").replace('\\"', '"')
+plain += '\n'.join(re.sub(r'\s*([<>])\s*', r'\1', html.unescape(read(f).replace('&lt;', '').replace('&gt;', ''))) for f in glob.glob('src/web/*/index.html'))   # the pages as they are read: & for &amp;, no line breaks around a tag
 def shown(k):   # as one text, as a list name (Weight: { ... } in the converter), before a name ('Tab saved: ' + title), or a message put together from its pieces, which trm() finds
     if any(q + k + e in plain for q in '\'"`>' for e in '\'"`<') or re.search(r'\b' + re.escape(k) + r':\s*[{\[]', plain) or any(q + k + ': ' in plain for q in '\'"`'): return True
     bits = [x for x in re.split(r'\{\w+\}', k) if x.strip(' .:')]
     return '{' in k and all(any(q + x in plain for q in '\'"`') or x + "'" in plain for x in bits)
-gone = [k for k in keys if not shown(k)]
+gone = [k for k in keys if not shown(k) and not (plural(k) and all(shown(x) for x in k.split('|')))]
 check('L4 every line is a text the site still shows', not gone, gone)
 
 used = set()

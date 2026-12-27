@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "デフォルトに戻す",
  "More for {name}": "{name}のその他の操作",
  "website password": "サイトのパスワード",
- "encryption passphrase": "暗号化フレーズ"
+ "encryption passphrase": "暗号化フレーズ",
+ "It is larger than this host accepts.": "このホストで受け付けられる大きさを超えています。",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "ホスト側でブロックされました（ModSecurity などのファイアウォールが原因のことが多いです）。許可するよう依頼してください。",
+ "Too many tries at once. Wait a minute, then try again.": "一度に試した回数が多すぎます。1 分待ってからもう一度お試しください。",
+ "The site could not take it just now.": "サイトは今、受け付けられませんでした。",
+ "The server had an error. Settings > Health lists it.": "サーバーでエラーが発生しました。Settings > Health で確認できます。",
+ "The server's answer was not understood. Check that PHP is on.": "サーバーの応答を理解できませんでした。PHP が有効か確認してください。",
+ "The server answered {n}.": "サーバーの応答：{n}",
+ "Couldn't reach the server.": "サーバーに接続できませんでした。",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "パスワードの間違いが多すぎます。数分待ってからもう一度お試しください。",
+ "Nothing was changed.": "何も変更されていません。",
+ "Not saved to the server.": "サーバーに保存されていません。",
+ "Logged out.": "ログアウトしました。",
+ "Still loading. Try again in a moment.": "まだ読み込み中です。少ししてからもう一度お試しください。",
+ "Saved in this browser only.": "このブラウザにのみ保存しました。",
+ "You were logged out on this device.": "この端末ではログアウトされました。"
 };

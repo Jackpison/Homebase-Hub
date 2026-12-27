@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "Повернути стандартні",
  "More for {name}": "Більше: {name}",
  "website password": "пароль сайту",
- "encryption passphrase": "фраза шифрування"
+ "encryption passphrase": "фраза шифрування",
+ "It is larger than this host accepts.": "Він більший, ніж дозволяє цей хостинг.",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "Ваш хостинг це заблокував (часто це брандмауер, як-от ModSecurity). Попросіть їх дозволити.",
+ "Too many tries at once. Wait a minute, then try again.": "Забагато спроб одразу. Зачекайте хвилину й спробуйте ще раз.",
+ "The site could not take it just now.": "Сайт зараз не зміг це прийняти.",
+ "The server had an error. Settings > Health lists it.": "На сервері сталася помилка. Її показує Settings > Health.",
+ "The server's answer was not understood. Check that PHP is on.": "Відповідь сервера незрозуміла. Перевірте, чи ввімкнено PHP.",
+ "The server answered {n}.": "Сервер відповів {n}.",
+ "Couldn't reach the server.": "Не вдалося зв'язатися із сервером.",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "Забагато неправильних паролів. Зачекайте кілька хвилин і спробуйте ще раз.",
+ "Nothing was changed.": "Нічого не змінено.",
+ "Not saved to the server.": "Не збережено на сервері.",
+ "Logged out.": "Ви вийшли.",
+ "Still loading. Try again in a moment.": "Ще завантажується. Спробуйте за мить ще раз.",
+ "Saved in this browser only.": "Збережено лише в цьому браузері.",
+ "You were logged out on this device.": "На цьому пристрої виконано вихід."
 };

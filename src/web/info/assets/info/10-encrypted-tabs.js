@@ -45,15 +45,16 @@ async function unsealDeep(s){
   return{text:s,layers:n};
 }
 function decGet(s){let n=0;while(isEnc(s)&&DEC.has(s)&&n<5){s=DEC.get(s);n++}return isEnc(s)?undefined:s}
+const boxN=k=>tr("Box {n}",{n:k+1});   // a box without a title
 const tabOfBox=b=>TABS.find(t=>t.id===b.tabId)||{};
 // Takes a box's stored values in. For encrypted tabs it keeps the ciphertext (ct, cn) and shows the text once decrypted.
 function intake(b,src,enc){
   b.rev=src.rev|0;b.saved=src.saved|0;b.bad=false;
-  if(!enc){b.title=str(src.title)||"Box "+(b.k+1);b.notes=str(src.notes);b.ct=b.cn=null;b.sealed=false;return}
+  if(!enc){b.title=str(src.title)||boxN(b.k);b.notes=str(src.notes);b.ct=b.cn=null;b.sealed=false;return}
   b.ct=str(src.title);b.cn=str(src.notes);
   const t=isEnc(b.ct)?decGet(b.ct):b.ct,n=isEnc(b.cn)?decGet(b.cn):b.cn;
-  if(t!=null&&n!=null){b.title=t||"Box "+(b.k+1);b.notes=n;b.sealed=false}
-  else{b.title="Box "+(b.k+1);b.notes="";b.sealed=true;if(KEY)queueDecrypt()}
+  if(t!=null&&n!=null){b.title=t||boxN(b.k);b.notes=n;b.sealed=false}
+  else{b.title=boxN(b.k);b.notes="";b.sealed=true;if(KEY)queueDecrypt()}
 }
 let decJob=null;
 function queueDecrypt(){
@@ -62,9 +63,9 @@ function queueDecrypt(){
     await null;
     const fix=[];
     for(const t of TABS)if(t.enc)for(const b of t.boxes)if(b.sealed&&KEY){
-      try{const ti=await unsealDeep(b.ct),n=await unsealDeep(b.cn);b.title=ti.text||"Box "+(b.k+1);b.notes=n.text;b.sealed=false;
+      try{const ti=await unsealDeep(b.ct),n=await unsealDeep(b.cn);b.title=ti.text||boxN(b.k);b.notes=n.text;b.sealed=false;
         if(ti.layers>1||n.layers>1)fix.push(b)}
-      catch(e){b.bad=true;b.sealed=false;b.title="Box "+(b.k+1);b.notes=""}
+      catch(e){b.bad=true;b.sealed=false;b.title=boxN(b.k);b.notes=""}
       if(b.el)renderBox(b);
     }
     decJob=null;renderGates();
@@ -84,7 +85,7 @@ async function repairLayers(list){
       if(r.ok){intake(b,(await r.json()).box,true);done++}
     }catch(e){}finally{busy.delete(b.key)}
   }
-  if(done)setStatus(`Repaired ${done} ${done===1?"box":"boxes"} that had been encrypted twice.`);
+  if(done)setStatus("Repaired "+done+(done===1?" box that had been encrypted twice.":" boxes that had been encrypted twice."));
 }
 // Locked encrypted tabs show an Unlock card instead of their boxes; unlocked ones show a Lock now bar.
 function renderGates(){
@@ -94,7 +95,7 @@ function renderGates(){
 function lockEnc(){
   if(TABS.some(t=>t.enc&&t.boxes.some(b=>b.editing||busy.has(b.key)))){setStatus("Save or cancel the encrypted box you're editing first.");return false}
   KEY=null;DEC.clear();devClear();
-  for(const t of TABS)if(t.enc)for(const b of t.boxes){b.title="Box "+(b.k+1);b.notes="";b.sealed=true;if(b.el)renderBox(b)}
+  for(const t of TABS)if(t.enc)for(const b of t.boxes){b.title=boxN(b.k);b.notes="";b.sealed=true;if(b.el)renderBox(b)}
   renderGates();if(HL)setHighlight(HL);return true;
 }
 

@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "กลับไปใช้ค่าเริ่มต้น",
  "More for {name}": "ตัวเลือกเพิ่มเติมของ{name}",
  "website password": "รหัสผ่านของเว็บไซต์",
- "encryption passphrase": "วลีเข้ารหัส"
+ "encryption passphrase": "วลีเข้ารหัส",
+ "It is larger than this host accepts.": "ไฟล์ใหญ่เกินกว่าที่โฮสต์นี้รับได้",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "โฮสต์ของคุณบล็อกไว้ (มักเป็นไฟร์วอลล์ เช่น ModSecurity) โปรดขอให้โฮสต์อนุญาต",
+ "Too many tries at once. Wait a minute, then try again.": "ลองหลายครั้งเกินไปในคราวเดียว รอหนึ่งนาทีแล้วลองอีกครั้ง",
+ "The site could not take it just now.": "เว็บไซต์รับไม่ได้ในขณะนี้",
+ "The server had an error. Settings > Health lists it.": "เซิร์ฟเวอร์มีข้อผิดพลาด ดูได้ที่ Settings > Health",
+ "The server's answer was not understood. Check that PHP is on.": "อ่านคำตอบของเซิร์ฟเวอร์ไม่ได้ ตรวจสอบว่าเปิด PHP อยู่",
+ "The server answered {n}.": "เซิร์ฟเวอร์ตอบกลับ {n}",
+ "Couldn't reach the server.": "ติดต่อเซิร์ฟเวอร์ไม่ได้",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "ใส่รหัสผ่านผิดหลายครั้งเกินไป รอสักครู่แล้วลองอีกครั้ง",
+ "Nothing was changed.": "ไม่มีอะไรเปลี่ยนแปลง",
+ "Not saved to the server.": "ยังไม่ได้บันทึกลงเซิร์ฟเวอร์",
+ "Logged out.": "ออกจากระบบแล้ว",
+ "Still loading. Try again in a moment.": "ยังโหลดอยู่ ลองอีกครั้งในอีกสักครู่",
+ "Saved in this browser only.": "บันทึกไว้ในเบราว์เซอร์นี้เท่านั้น",
+ "You were logged out on this device.": "คุณถูกออกจากระบบในอุปกรณ์นี้"
 };

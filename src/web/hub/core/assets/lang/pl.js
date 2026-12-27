@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "Przywróć domyślne",
  "More for {name}": "Więcej: {name}",
  "website password": "hasło strony",
- "encryption passphrase": "fraza szyfrująca"
+ "encryption passphrase": "fraza szyfrująca",
+ "It is larger than this host accepts.": "Jest większy, niż pozwala ten hosting.",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "Twój hosting to zablokował (często zapora taka jak ModSecurity). Poproś o zezwolenie.",
+ "Too many tries at once. Wait a minute, then try again.": "Zbyt wiele prób naraz. Odczekaj minutę i spróbuj ponownie.",
+ "The site could not take it just now.": "Strona nie mogła tego teraz przyjąć.",
+ "The server had an error. Settings > Health lists it.": "Na serwerze wystąpił błąd. Pokazuje go Settings > Health.",
+ "The server's answer was not understood. Check that PHP is on.": "Nie udało się zrozumieć odpowiedzi serwera. Sprawdź, czy PHP jest włączone.",
+ "The server answered {n}.": "Serwer odpowiedział {n}.",
+ "Couldn't reach the server.": "Nie można połączyć się z serwerem.",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "Zbyt wiele błędnych haseł. Odczekaj kilka minut i spróbuj ponownie.",
+ "Nothing was changed.": "Nic nie zmieniono.",
+ "Not saved to the server.": "Nie zapisano na serwerze.",
+ "Logged out.": "Wylogowano.",
+ "Still loading. Try again in a moment.": "Wciąż się ładuje. Spróbuj ponownie za chwilę.",
+ "Saved in this browser only.": "Zapisano tylko w tej przeglądarce.",
+ "You were logged out on this device.": "Nastąpiło wylogowanie na tym urządzeniu."
 };

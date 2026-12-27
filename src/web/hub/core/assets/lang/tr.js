@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "Varsayılana dön",
  "More for {name}": "Diğer seçenekler: {name}",
  "website password": "site parolası",
- "encryption passphrase": "şifreleme parolası"
+ "encryption passphrase": "şifreleme parolası",
+ "It is larger than this host accepts.": "Bu barındırıcının kabul ettiğinden büyük.",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "Barındırıcınız engelledi (çoğunlukla ModSecurity gibi bir güvenlik duvarı). İzin vermelerini isteyin.",
+ "Too many tries at once. Wait a minute, then try again.": "Aynı anda çok fazla deneme. Bir dakika bekleyip yeniden deneyin.",
+ "The site could not take it just now.": "Site şu anda kabul edemedi.",
+ "The server had an error. Settings > Health lists it.": "Sunucuda bir hata oluştu. Settings > Health bunu gösterir.",
+ "The server's answer was not understood. Check that PHP is on.": "Sunucunun yanıtı anlaşılamadı. PHP'nin açık olduğunu denetleyin.",
+ "The server answered {n}.": "Sunucu {n} yanıtını verdi.",
+ "Couldn't reach the server.": "Sunucuya ulaşılamadı.",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "Çok fazla yanlış parola. Birkaç dakika bekleyip yeniden deneyin.",
+ "Nothing was changed.": "Hiçbir şey değişmedi.",
+ "Not saved to the server.": "Sunucuya kaydedilmedi.",
+ "Logged out.": "Çıkış yapıldı.",
+ "Still loading. Try again in a moment.": "Hâlâ yükleniyor. Birazdan yeniden deneyin.",
+ "Saved in this browser only.": "Yalnızca bu tarayıcıya kaydedildi.",
+ "You were logged out on this device.": "Bu cihazdaki oturumunuz kapatıldı."
 };

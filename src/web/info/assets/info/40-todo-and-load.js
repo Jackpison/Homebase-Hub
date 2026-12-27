@@ -15,22 +15,22 @@ async function tick(b,ln){
     else if(r.status===403){b.notes=prev;dropAuth();setStatus("Log in to check off items.")}
     else if(!r.ok)throw await failErr(r);
     else{const j=await r.json();intake(b,j.box,enc);setStatus(savedMsg())}
-  }catch(e){b.notes=prev;setStatus(whyOr(e,"Couldn't reach the server, so the change wasn't saved.","The change wasn't saved."))}
+  }catch(e){b.notes=prev;setStatus(whyOr(e,"The change wasn't saved."))}
   finally{busy.delete(b.key);keepLocal();renderBox(b)}
 }
 // (1.89.3) the time in a box's heading: "Today" on a phone, with the hour on a computer; a press shows the whole date, another one the short time
 function showWhen(b,full){
-  const m=b.el.meta,saving=busy.has(b.key),short=whenShort(b.saved),day=/^(Today|Yesterday)(, .+)$/.exec(short);
-  m.hidden=!saving&&!b.saved;m.dataset.full=full?"1":"";m.title=b.saved?"Updated "+when(b.saved):"";
-  m.textContent=saving?"Saving…":full?when(b.saved):day?day[1]:short;
-  if(!saving&&!full&&day){const h=document.createElement("span");h.className="hr";h.textContent=day[2];m.append(h)}
+  const m=b.el.meta,saving=busy.has(b.key),[day,hour]=whenShort(b.saved);
+  m.hidden=!saving&&!b.saved;m.dataset.full=full?"1":"";m.title=b.saved?tr("Updated {when}",{when:when(b.saved)}):"";
+  m.textContent=saving?tr("Saving…"):full?when(b.saved):day;
+  if(!saving&&!full&&hour){const h=document.createElement("span");h.className="hr";h.textContent=hour;m.append(h)}
 }
 function renderBox(b){
   const e=b.el;if(!e)return;
   e.title.textContent=b.title;
-  {const n=b.title||"Untitled";e.copy.setAttribute("aria-label","Copy "+n);e.edit.setAttribute("aria-label","Edit "+n);e.cfg.setAttribute("aria-label","Box Settings: "+n)}   // (1.86.20) a screen reader hears which box, not "Edit" six times
-  e.info.innerHTML=b.bad?'<span class="bad">This box couldn\'t be decrypted. Lock and unlock again, or check the passphrase.</span>'
-    :b.notes.trim()?rich(b.notes):'<span class="empty">Nothing here yet.</span>'+(authed?'<button type="button" class="addnote" data-addnote>Add Notes</button>':'');   // (1.86.21) an empty box says how to fill it
+  {const n=b.title||tr("Untitled");e.copy.setAttribute("aria-label",tr("Copy {name}",{name:n}));e.edit.setAttribute("aria-label",tr("Edit {name}",{name:n}));e.cfg.setAttribute("aria-label",tr("Box Settings: {name}",{name:n}))}   // (1.86.20) a screen reader hears which box, not "Edit" six times
+  e.info.innerHTML=b.bad?'<span class="bad">'+esc(tr("This box couldn't be decrypted. Lock and unlock again, or check the passphrase."))+'</span>'
+    :b.notes.trim()?rich(b.notes):'<span class="empty">'+esc(tr("Nothing here yet."))+'</span>'+(authed?'<button type="button" class="addnote" data-addnote>'+esc(tr("Add Notes"))+'</button>':'');   // (1.86.21) an empty box says how to fill it
   e.info.classList.toggle("can-tick",canTick());
   if(HL&&b.notes.trim())markText(e.info,HL);
   showWhen(b,false);
@@ -123,7 +123,7 @@ async function load(){
   if(lost.length)guard(()=>lost.forEach(([b,d],n)=>{
     if(!n){showTab(b.tabId);setEdit(true)}
     openEditor(b,d.text,d.title);if(typeof d.rev==="number")b.rev=d.rev;
-    b.el.msg.textContent="Your last edit wasn't saved, so it's back in the editor. Save it now to keep it.";
+    b.el.msg.textContent=tr("Your last edit wasn't saved, so it's back in the editor. Save it now to keep it.");
   }));
 }
 

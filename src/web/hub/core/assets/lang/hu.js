@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "Vissza az alapértelmezettre",
  "More for {name}": "Továbbiak: {name}",
  "website password": "a webhely jelszava",
- "encryption passphrase": "titkosítási jelmondat"
+ "encryption passphrase": "titkosítási jelmondat",
+ "It is larger than this host accepts.": "Nagyobb, mint amit ez a tárhely enged.",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "A tárhelyszolgáltató letiltotta (gyakran egy tűzfal, például a ModSecurity). Kérd meg, hogy engedélyezze.",
+ "Too many tries at once. Wait a minute, then try again.": "Túl sok próbálkozás egyszerre. Várj egy percet, majd próbáld újra.",
+ "The site could not take it just now.": "Az oldal most nem tudta fogadni.",
+ "The server had an error. Settings > Health lists it.": "A kiszolgálón hiba történt. A Settings > Health megmutatja.",
+ "The server's answer was not understood. Check that PHP is on.": "A kiszolgáló válasza nem volt érthető. Ellenőrizd, hogy a PHP be van-e kapcsolva.",
+ "The server answered {n}.": "A kiszolgáló válasza: {n}.",
+ "Couldn't reach the server.": "A kiszolgáló nem érhető el.",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "Túl sok hibás jelszó. Várj néhány percet, majd próbáld újra.",
+ "Nothing was changed.": "Semmi sem változott.",
+ "Not saved to the server.": "Nincs mentve a kiszolgálóra.",
+ "Logged out.": "Kijelentkezve.",
+ "Still loading. Try again in a moment.": "Még töltődik. Próbáld újra egy pillanat múlva.",
+ "Saved in this browser only.": "Csak ebben a böngészőben van mentve.",
+ "You were logged out on this device.": "Ezen az eszközön ki lettél jelentkeztetve."
 };

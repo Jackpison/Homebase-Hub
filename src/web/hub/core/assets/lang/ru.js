@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "Вернуть по умолчанию",
  "More for {name}": "Ещё: {name}",
  "website password": "пароль сайта",
- "encryption passphrase": "фраза шифрования"
+ "encryption passphrase": "фраза шифрования",
+ "It is larger than this host accepts.": "Он больше, чем разрешает этот хостинг.",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "Ваш хостинг это заблокировал (часто это брандмауэр, например ModSecurity). Попросите их разрешить.",
+ "Too many tries at once. Wait a minute, then try again.": "Слишком много попыток сразу. Подождите минуту и попробуйте снова.",
+ "The site could not take it just now.": "Сайт сейчас не смог это принять.",
+ "The server had an error. Settings > Health lists it.": "На сервере произошла ошибка. Её показывает Settings > Health.",
+ "The server's answer was not understood. Check that PHP is on.": "Ответ сервера непонятен. Проверьте, включён ли PHP.",
+ "The server answered {n}.": "Сервер ответил {n}.",
+ "Couldn't reach the server.": "Не удалось связаться с сервером.",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "Слишком много неверных паролей. Подождите несколько минут и попробуйте снова.",
+ "Nothing was changed.": "Ничего не изменено.",
+ "Not saved to the server.": "Не сохранено на сервере.",
+ "Logged out.": "Вы вышли.",
+ "Still loading. Try again in a moment.": "Ещё загружается. Попробуйте через мгновение.",
+ "Saved in this browser only.": "Сохранено только в этом браузере.",
+ "You were logged out on this device.": "На этом устройстве выполнен выход."
 };

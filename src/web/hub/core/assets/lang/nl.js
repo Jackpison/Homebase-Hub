@@ -495,5 +495,20 @@ window.HUB_LANG = {
  "Back to the Default": "Terug naar standaard",
  "More for {name}": "Meer voor {name}",
  "website password": "wachtwoord van de site",
- "encryption passphrase": "versleutelingszin"
+ "encryption passphrase": "versleutelingszin",
+ "It is larger than this host accepts.": "Het is groter dan deze host toestaat.",
+ "Your host blocked it (often a firewall such as ModSecurity). Ask your host to allow it.": "Je host blokkeerde het (vaak een firewall zoals ModSecurity). Vraag je host om het toe te staan.",
+ "Too many tries at once. Wait a minute, then try again.": "Te veel pogingen tegelijk. Wacht een minuut en probeer het opnieuw.",
+ "The site could not take it just now.": "De site kon het nu even niet aannemen.",
+ "The server had an error. Settings > Health lists it.": "De server had een fout. Settings > Health toont hem.",
+ "The server's answer was not understood. Check that PHP is on.": "Het antwoord van de server was niet te begrijpen. Controleer of PHP aanstaat.",
+ "The server answered {n}.": "De server antwoordde {n}.",
+ "Couldn't reach the server.": "De server was niet bereikbaar.",
+ "Too many wrong password tries. Wait a few minutes, then try again.": "Te veel foute wachtwoorden. Wacht een paar minuten en probeer het opnieuw.",
+ "Nothing was changed.": "Er is niets gewijzigd.",
+ "Not saved to the server.": "Niet op de server opgeslagen.",
+ "Logged out.": "Uitgelogd.",
+ "Still loading. Try again in a moment.": "Nog aan het laden. Probeer het zo nog eens.",
+ "Saved in this browser only.": "Alleen in deze browser opgeslagen.",
+ "You were logged out on this device.": "Je bent op dit apparaat uitgelogd."
 };
