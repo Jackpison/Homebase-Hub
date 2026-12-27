@@ -1281,7 +1281,7 @@ const dLong = s => dFull(dParse(s));
 /* a time the way this browser writes it; a 24-hour clock always has two digits for the hour (00:23, not 0:23) */
 const H24 = (() => { try { return new Intl.DateTimeFormat(LOC || [], { hour:'numeric' }).resolvedOptions().hour12 === false; } catch { return false; } })();
 /** @type {(d: Date, more?: Intl.DateTimeFormatOptions) => string} */
-const hmOf = s => s ? timeOf(new Date(2026, 0, 1, +s.slice(0, 2), +s.slice(3, 5))) : '';   // the time of a task or an event, "21:30", as the clock writes it
+const hmOf = (/** @type {any} */ s) => s ? timeOf(new Date(2026, 0, 1, +s.slice(0, 2), +s.slice(3, 5))) : '';   // the time of a task or an event, "21:30", as the clock writes it
 const timeOf = (d, more) => d.toLocaleTimeString(LOC || [], { minute:'2-digit', ...(H24 ? { hour:'2-digit', hourCycle:'h23' } : { hour:'numeric' }), ...more });
 let clockT = 0, secT = 0;
 function renderClock(){

@@ -222,12 +222,11 @@ function mergeOnto(j){
 // Tasks Settings > When the Page Opens: applied once per page load, on top of what this browser remembers
 let opened=false;
 function openWith(){
-  if(opened)return;opened=true;
+  applyLook();if(opened)return;opened=true;
   if(SET.start)V.view=SET.start;
   if(SET.range){V.range=SET.range;V.st="";V.day=""}
   if(SET.sort)V.sort=SET.sort;
   if(SET.cal)V.cal=SET.cal==="on";
-  applyLook();
 }
 function applyLook(){document.title=SET.title||tr("Tasks")}   // (1.84.14) Page Title, as on the other pages
 async function load(){
