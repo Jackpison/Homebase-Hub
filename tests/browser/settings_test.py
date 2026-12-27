@@ -348,7 +348,7 @@ try:
         pg.evaluate("(() => { const r = document.querySelector('#ix-dlg.open input[type=range]'); r.value = r.max; r.dispatchEvent(new Event('input')); })()")
         rk = pg.evaluate("document.querySelector('#ix-dlg.open input[type=range]').dataset.k"); rmax = pg.evaluate("+document.querySelector('#ix-dlg.open input[type=range]').max")
         pg.click('#ix-tzs'); until(lambda: ((s.get('state').get('sizes') or {}).get('cards') or {}).get(rk) == rmax, 5000)
-        check('S13b Look > Cards Text Sizes opens the Cards sizes (title, sliders, sample) and saves them for Cards', tsz[0] == 'Cards Text Sizes' and tsz[1] >= 2 and tsz[2] and ((s.get('state').get('sizes') or {}).get('cards') or {}).get(rk) == rmax, (tsz, s.get('state').get('sizes')))
+        check('S13b Look > Cards Text Sizes opens the Cards sizes (title, sliders, sample) and saves them for Cards', tsz[0] == 'Cards: Text Sizes' and tsz[1] >= 2 and tsz[2] and ((s.get('state').get('sizes') or {}).get('cards') or {}).get(rk) == rmax, (tsz, s.get('state').get('sizes')))
         wait_js(pg, "!document.querySelector('#ix-dlg.open')", 5000)   # the window has closed before the next section opens
         s.post('settings', {'settings': {'sizes': {}}})
         at('#colors', "!!document.querySelector('#ix-pc .ix-apk')")

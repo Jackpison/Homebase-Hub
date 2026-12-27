@@ -286,6 +286,7 @@ html[data-ix-bar][data-ix-nav="dock"] body[data-wstyle="dock"] .wpanel{bottom:ca
 .src-status.bad{color:var(--danger)}
 .src-err{display:block;color:var(--danger);margin-top:2px;line-height:1.4}
 .g-label a.ext{color:var(--accent);font-weight:500}
+#addCustom{white-space:normal}
 .src-tools{display:flex;align-items:center;gap:10px}
 @media (max-width:560px){.src-head{flex-wrap:wrap;justify-content:flex-start;gap:6px 10px}.src-tools{display:contents}.src-head>.g-label{flex:1 1 calc(100% - 70px)}.src-tools .switch{order:1}.src-tools .btn{order:2;background:var(--s-bg)}}
 

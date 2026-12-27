@@ -23,11 +23,13 @@
   function langPart(store, file) {
     if (LANG === 'en') { ls.set(store, null); return {}; }
     var ver = ((me && /\?v=([^&#]+)/.exec(me.src)) || ['', ''])[1], key = LANG + ' ' + ver, kept = null;
-    try { kept = JSON.parse(ls.get(store) || 'null'); } catch (e) {}
+    // read and kept under its own key only, and used only when it holds nothing but text and <b>: some of these texts are put on the page as HTML
+    var clean = function (raw) { return raw && !/<(?!\/?b>)/.test(raw) ? JSON.parse(raw) : null; };
+    try { kept = clean(localStorage.getItem(store)); } catch (e) {}
     if (!kept || kept.k !== key) {
       try {   // the one time it waits for the file: the first page after choosing a language or updating the site
         var x = new XMLHttpRequest(); x.open('GET', ASSETS + 'lang/' + file + '.js?v=' + ver, false); x.send();
-        if (x.status === 200) { kept = { k: key, d: JSON.parse(x.responseText.slice(x.responseText.indexOf('{'), x.responseText.lastIndexOf('}') + 1)) }; ls.set(store, JSON.stringify(kept)); }
+        if (x.status === 200) { kept = { k: key, d: clean(x.responseText.slice(x.responseText.indexOf('{'), x.responseText.lastIndexOf('}') + 1)) }; localStorage.setItem(store, JSON.stringify(kept)); }
       } catch (e) {}
     }
     return (kept && kept.d) || {};

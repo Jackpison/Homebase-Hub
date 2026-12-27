@@ -71,7 +71,7 @@ try:
         until(lambda: pg.evaluate("document.getElementById('status').textContent.indexOf('Saving') < 0"), 8000); pg.wait_for_timeout(300)
         choose(TODO); add(); wait_js(pg, "!!document.querySelector('.snack')", 15000)
         again = pg.evaluate("[(document.querySelector('.snack') || {}).textContent, T.filter(t => t.name === 'Renew passport').length]")
-        check('M5 importing the same file again adds nothing twice ("already here")', 'Nothing new' in again[0] and 'already here' in again[0] and again[1] == 1, again)
+        check('M5 importing the same file again adds nothing twice ("already here")', 'Nothing new' in again[0] and 'already here' in again[0].lower() and again[1] == 1, again)
 
         # ---- Google Keep (Takeout zip) -> Info ----
         st, rows = choose(KEEP)

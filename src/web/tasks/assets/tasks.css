@@ -530,6 +530,7 @@ html[data-ix-bar][data-ix-nav="dock"] .snack{bottom:calc(var(--ix-dock,76px) + 2
   .hb{grid-template-columns:minmax(70px,32%) 1fr 112px}
   #vdlg .df .btn{flex:1 1 auto}
 }
+@media (max-width:360px){.wkd small{font-size:9.5px;letter-spacing:0}}
 @media print{
   html[data-ix-bar] body{padding:0!important}
   #ix-bar,.top,.tools,.chips,.filters,.act,.status,.snack,.wk,.side,.qa,.ag,.cvh{display:none!important}

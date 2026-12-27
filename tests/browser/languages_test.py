@@ -159,6 +159,12 @@ try:
         ask = pg.evaluate("document.getElementById('confirmSheet').innerText")
         check('H4 the question before something is deleted', not re.search('Delete|removed|Cancel', ask) and 'Löschen' in ask and '„Delete“'.replace('Delete', 'Hills') in ask, ask)
 
+        # ---- the kept copy is used only when it is text and <b> ----
+        go(pg, s.base, '/web/links/', 'de')
+        pg.evaluate("(() => { const k = JSON.parse(localStorage.getItem('hub-lang')); k.d['Settings'] = '<img src=x onerror=window.bad=1>'; localStorage.setItem('hub-lang', JSON.stringify(k)); })()")
+        go(pg, s.base, '/web/links/', 'de')
+        check('G8d a changed copy in the browser with other HTML in it is thrown away and fetched again', pg.evaluate("HUB.tr('Settings')") == 'Einstellungen' and not pg.evaluate("!!window.bad || /<img/.test(localStorage.getItem('hub-lang'))"), pg.evaluate("HUB.tr('Settings')"))
+
         # ---- numbers: Polish has three forms ----
         s.post('settings', {'settings': {'lang': 'pl'}}); go(pg, s.base, '/web/links/', 'pl')
         forms = pg.evaluate("[1, 2, 5, 22, 25].map(n => HUB.tr('{n} task|{n} tasks', { n }))")
