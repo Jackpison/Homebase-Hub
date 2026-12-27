@@ -44,7 +44,7 @@
     var n = document.getElementById('ix-savepill');
     if (!n) { n = document.createElement('div'); n.id = 'ix-savepill'; n.setAttribute('role', 'status'); n.setAttribute('aria-live', 'polite'); (document.body || document.documentElement).appendChild(n); }
     clearTimeout(saveT); n.className = 'on ' + state;
-    n.textContent = state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : 'Not saved. Try again.';
+    n.textContent = tr(state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : 'Not saved. Try again.');
     if (state !== 'saving') saveT = setTimeout(function () { n.className = ''; }, state === 'saved' ? 1800 : 7000);
   }
   function sameSite(u) { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } }
@@ -167,23 +167,23 @@
     return isAdmin() ? api('notelog_clear', before ? { before: before } : {}).then(function () {}, function () {}) : Promise.resolve();
   }
   function noteSave() { try { sessionStorage.setItem('ix-notes', JSON.stringify(noteHist.slice(-NOTE_KEEP))); sessionStorage.setItem('ix-notes-seen', String(noteSeen)); sessionStorage.setItem('ix-notes-new', String(noteNew)); } catch (e) {} }
-  function noteAgo(ts) { var s = Math.max(0, Math.round((Date.now() - ts) / 1000)); return s < 45 ? 'now' : s < 3600 ? Math.round(s / 60) + 'm ago' : Math.round(s / 3600) + 'h ago'; }
+  function noteAgo(ts) { var s = Math.max(0, Math.round((Date.now() - ts) / 1000)); return s < 45 ? tr('now') : s < 3600 ? tr('{n}m ago', { n: Math.round(s / 60) }) : tr('{n}h ago', { n: Math.round(s / 3600) }); }
   /* (1.79.9) every message wears the colour of the page (or Settings) it came from, so the source can be guessed at a glance */
   function noteColor(n) { var a = n.a; if (!a) Object.keys(NOTE_SRC).forEach(function (k) { if (String(n.s) === NOTE_SRC[k]) a = k; }); return a === 'settings' || !PAGE_TILE[a] ? '#8b5cf6' : pageColor(a); }
-  function noteP(p) { return String(p).replace(/^(.+) › \1$/i, '$1'); }   // (1.84.5) older lines said "Links › Links"
+  function noteP(p) { p = String(p).replace(/^(.+) › \1$/i, '$1').split(' › '); p[0] = tr(p[0]); return p.join(' › '); }   // (1.84.5) older lines said "Links › Links"
   function noteTile(n) { var o = noteLook(n); return '<span class="ix-ntl ix-ic ' + esc(o.k) + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + esc(o.i) + '"/></svg></span>'; }
   function noteBell() {
     var b = document.getElementById('ix-bell'), n = noteNew, box = document.getElementById('ix-toast'), live = box && box.querySelector('.ix-nc');
     var tools = document.querySelector('#ix-bar .ix-tools');   // (1.79.12) with the bar showing, the bell sits in it next to the theme button; without a bar it floats in the corner
     if (live && !tools) { if (b) b.hidden = true; return; }   // (1.77.2) the bell stays on every page, so the alerts can always be read again; the number shows only what was missed
     if (!b) {
-      b = document.createElement('button'); b.type = 'button'; b.id = 'ix-bell'; b.setAttribute('aria-label', 'Alerts you may have missed'); b.title = 'Alerts';
+      b = document.createElement('button'); b.type = 'button'; b.id = 'ix-bell'; b.setAttribute('aria-label', tr('Alerts you may have missed')); b.title = tr('Alerts');
       b.onclick = function () { noteList(); };
     }
     if (tools) { if (b.parentNode !== tools) { var th = tools.querySelector('[data-ix="theme"]'); tools.insertBefore(b, th ? th.nextSibling : tools.firstChild); } /* (1.80.6) order: theme, alerts, backup, settings */ b.classList.add('ix-bb'); }
     else if (document.querySelector('.corner')) { var cn = document.querySelector('.corner'), eb = cn.querySelector('#editBtn'); if (b.parentNode !== cn) cn.insertBefore(b, eb); b.classList.remove('ix-bb'); b.classList.add('ix-bc'); /* (1.82.1) on Home the bell sits in the top-right buttons, between Different Background and Edit; (1.82.3) there it is the same line bell as the gear and refresh */ }
     else { if (b.parentNode !== document.body) document.body.appendChild(b); b.classList.remove('ix-bb', 'ix-bc'); }
-    b.innerHTML = (tools ? toolTile('bell', svg(ICON.bell)) : svg(ICON.bell)) + (n > 0 ? '<b aria-hidden="true"></b>' : ''); b.classList.toggle('ix-quiet', n <= 0); b.setAttribute('aria-label', n > 0 ? 'Alerts: ' + n + ' new' : 'Alerts you may have missed'); b.hidden = false;
+    b.innerHTML = (tools ? toolTile('bell', svg(ICON.bell)) : svg(ICON.bell)) + (n > 0 ? '<b aria-hidden="true"></b>' : ''); b.classList.toggle('ix-quiet', n <= 0); b.setAttribute('aria-label', n > 0 ? tr('Alerts: {n} new', { n: n }) : tr('Alerts you may have missed')); b.hidden = false;
   }
   /* (1.80.7) the bell rings once when a new message arrives (not when it is only redrawn) */
   function noteRing() { var b = document.getElementById('ix-bell'); if (!b) return; b.classList.remove('ix-ring'); void b.offsetWidth; b.classList.add('ix-ring'); clearTimeout(b.__r); b.__r = setTimeout(function () { b.classList.remove('ix-ring'); }, 900); }
@@ -198,12 +198,12 @@
     var old = document.getElementById('ix-nlist'); if (old) { old.remove(); return; }
     var fresh = Math.min(noteNew, noteHist.length);   // what came in since the list was last open shows first, under New
     noteSeen = noteHist.length; noteNew = 0; noteSave(); noteBell();
-    var l = document.createElement('div'); l.id = 'ix-nlist'; l.setAttribute('role', 'dialog'); l.setAttribute('aria-label', 'Alerts');
-    l.innerHTML = '<div class="ix-nlh"><b>Alerts</b><span>' + (noteHist.length ? (fresh ? '<em>' + fresh + ' new</em>' : noteHist.length + ' recent') : '') + '</span><button type="button" class="ix-nlx" aria-label="Close">×</button>' + '<div class="ix-nla"><button type="button" class="ix-nlc" ' + (noteHist.length ? '' : 'hidden ') + 'data-clear>' + svg(NOTE_ICON.del) + 'Clear</button><button type="button" class="ix-nlc ix-nlq" data-logs>' + svg('M4 6h16M4 12h16M4 18h10') + 'Logs</button><button type="button" class="ix-nlc ix-nlq" data-keys>' + svg('M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8') + 'Shortcuts</button></div></div><div class="ix-nlb">' + (noteHist.length ? '' : '<div class="ix-nle"><i>' + svg(ICON.bell) + '</i><b>You\'re all caught up</b><span>Saves, backups and other messages show up here. Older ones stay in Logs.</span></div>') +
+    var l = document.createElement('div'); l.id = 'ix-nlist'; l.setAttribute('role', 'dialog'); l.setAttribute('aria-label', tr('Alerts'));
+    l.innerHTML = '<div class="ix-nlh"><b>' + tr('Alerts') + '</b><span>' + (noteHist.length ? (fresh ? '<em>' + tr('{n} new', { n: fresh }) + '</em>' : tr('{n} recent', { n: noteHist.length })) : '') + '</span><button type="button" class="ix-nlx" aria-label="' + tr('Close') + '">×</button>' + '<div class="ix-nla"><button type="button" class="ix-nlc" ' + (noteHist.length ? '' : 'hidden ') + 'data-clear>' + svg(NOTE_ICON.del) + tr('Clear') + '</button><button type="button" class="ix-nlc ix-nlq" data-logs>' + svg('M4 6h16M4 12h16M4 18h10') + tr('Logs') + '</button><button type="button" class="ix-nlc ix-nlq" data-keys>' + svg('M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8') + tr('Shortcuts') + '</button></div></div><div class="ix-nlb">' + (noteHist.length ? '' : '<div class="ix-nle"><i>' + svg(ICON.bell) + '</i><b>' + tr('You\'re all caught up') + '</b><span>' + tr('Saves, backups and other messages show up here. Older ones stay in Logs.') + '</span></div>') +
       noteHist.slice().reverse().map(function (n, i) {
-        var head = fresh && i === 0 ? '<div class="ix-nlg">New</div>' : fresh && i === fresh ? '<div class="ix-nlg">Earlier</div>' : '';
+        var head = fresh && i === 0 ? '<div class="ix-nlg">' + tr('New') + '</div>' : fresh && i === fresh ? '<div class="ix-nlg">' + tr('Earlier') + '</div>' : '';
         return head + '<div class="ix-nc' + (n.b ? ' bad' : '') + (i < fresh ? ' new' : '') + '" style="--pc:' + noteColor(n) + '">' + noteTile(n) + '<div class="ix-nb"><div class="ix-nm"></div><small><i class="ix-ns" aria-hidden="true"></i>' + esc(noteP(n.p || n.s)) + ' · ' + esc(noteAgo(n.ts)) + '</small></div></div>'; }).join('') + '</div>';
-    [].forEach.call(l.querySelectorAll('.ix-nm'), function (m, i) { m.textContent = noteHist[noteHist.length - 1 - i].m; });
+    [].forEach.call(l.querySelectorAll('.ix-nm'), function (m, i) { m.textContent = tr(noteHist[noteHist.length - 1 - i].m); });
     var bell = document.getElementById('ix-bell'); if (bell && bell.classList.contains('ix-bb') && NAV() === 'top') l.classList.add('ix-under');   // under the bar, at the right
     document.body.appendChild(l);
     /* (1.86.20) closed by Escape or ×, the list puts you back on the bell (the focus fell to the page before) */
@@ -250,12 +250,12 @@
     }
     var c = document.createElement('div'), kind = noteKind(msg, bad, act);
     c.className = 'ix-nc' + (bad ? ' bad' : ''); c.dataset.msg = msg; c.dataset.at = String(Date.now()); c.style.setProperty('--pc', noteColor({ a: APP }));
-    c.innerHTML = noteTile({ m: msg, b: bad, k: kind }) + '<div class="ix-nb"><div class="ix-nm"></div><small>' + esc(noteWhere().p) + ' · now</small></div><button type="button" class="ix-nx" aria-label="Close message">×</button>';
-    c.querySelector('.ix-nm').textContent = msg;
+    c.innerHTML = noteTile({ m: msg, b: bad, k: kind }) + '<div class="ix-nb"><div class="ix-nm"></div><small>' + esc(noteP(noteWhere().p)) + ' · ' + tr('now') + '</small></div><button type="button" class="ix-nx" aria-label="' + tr('Close message') + '">×</button>';
+    c.querySelector('.ix-nm').textContent = tr(msg);   // (1.89.21) the message itself stays English inside (its icon and Logs go by its words)
     var gone = function () { clearTimeout(+c.dataset.tm); c.classList.remove('in'); setTimeout(function () { flip(t, function () { c.remove(); }); if (!t.querySelector('.ix-nc')) { t.classList.remove('on'); } noteBell(); }, 160); };
     var arm = function (ms) { clearTimeout(+c.dataset.tm); if (!sticky) c.dataset.tm = String(setTimeout(gone, ms)); };
     if (act && act.label) {
-      var ab = document.createElement('button'); ab.type = 'button'; ab.className = 'ix-tact'; ab.textContent = act.label;
+      var ab = document.createElement('button'); ab.type = 'button'; ab.className = 'ix-tact'; ab.textContent = tr(act.label);
       ab.onclick = function () {
         if (!act.more) { gone(); act.run(); return; }
         var o = document.createElement('p'); o.className = 'ix-nmore'; o.tabIndex = -1; o.textContent = act.more; ab.replaceWith(o); o.focus();
@@ -275,7 +275,7 @@
     arm(bad ? 7000 : act ? (act.ms || 8000) : 4500);
   }
   function remember(st) {
-    var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'glass', 'glassFx', 'ui', 'barHide', 'barRound', 'editBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'backupFrom', 'tz'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
+    var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'glass', 'glassFx', 'ui', 'barHide', 'barRound', 'editBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'backupFrom', 'tz', 'lang'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
     keep.adm = !!st.admin;   // only a hint so the bar draws the right icons straight away; the server decides what is allowed
     ls.set('hub-state', JSON.stringify(keep));
   }

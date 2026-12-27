@@ -117,7 +117,7 @@
   function ovFresh() { ovAt = 0; ovLabels(); }   // something the labels show just changed
   var OV = null;                         // what the Overview last learned: the little status labels in the menu come from it
   var TABSEL = {};                       // the part of a page an address asked for (#security/passkeys); the page takes it once
-  var SAVED_KEYS = ['siteName', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'glass', 'glassFx', 'ui', 'barRound', 'font', 'fontCustom', 'colors', 'pages', 'tz'];
+  var SAVED_KEYS = ['siteName', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'glass', 'glassFx', 'ui', 'barRound', 'font', 'fontCustom', 'colors', 'pages', 'tz', 'lang'];
   var draft;
   /* what Save Settings would send, written the same way every time (empty color sets and their order don't count) */
   function canonColors(c) {
@@ -216,7 +216,7 @@
     ['Presets', 'look', 'themes looks dracula nord gallery surprise my save share import export'], ['Colors', 'look', 'background text borders menu bar page accent per page'],
     ['Website Password', 'security/password', 'change login'], ['Lock Private Data', 'security/encryption', 'encryption passphrase encrypt lock private tabs backups'], ['Recovery Key', 'security/encryption', 'forgot passphrase spare'],
     ['Passkeys', 'security/passkeys', 'passkey fingerprint face pin webauthn security key log in without password'], ['Second Step', 'security/two-step-login', '2fa two-step authenticator app totp recovery codes telegram tap approve login approval'],
-    ['Trusted Browsers', 'security/trusted-browsers', 'skip second step code remember'], ['Devices and Login History', 'security/devices', 'log out sessions activity wrong password ip'],
+    ['Language', 'general', 'translate translation swedish german french spanish english locale'], ['Trusted Browsers', 'security/trusted-browsers', 'skip second step code remember'], ['Devices and Login History', 'security/devices', 'log out sessions activity wrong password ip'],
     ['Notifications', 'notifications', 'phone push notify alerts reminders iphone android device browser due now digest turn on'],
     ['Telegram Bot Setup', 'notifications/setup', 'token botfather chat cron schedule connect'], ['Send Backups to Telegram', 'backup', 'telegram send backup schedule daily weekly'],
     ['What You Get', 'notifications/what', 'telegram messages digest reminders alerts daily hour due login backup security summary'], ['Schedule', 'notifications/schedule', 'cron job command every 5 minutes minute telegram'], ['Instant Replies', 'notifications/ask', 'telegram webhook commands bot ask today week add done snooze status'],

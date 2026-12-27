@@ -168,12 +168,12 @@
     PAGE_DEF.forEach(function (d) { def[d[0]] = d; });
     (Array.isArray(st.pages) ? st.pages : []).forEach(function (x) {
       var d = x && def[x.id]; if (!d || seen[x.id]) return; seen[x.id] = 1;
-      out.push([d[0], String(x.name || '').trim() || d[1], d[2], d[3], !!x.hide]);
+      out.push([d[0], String(x.name || '').trim() || tr(d[1]), d[2], d[3], !!x.hide]);
     });
     PAGE_DEF.forEach(function (d, i) {
       if (seen[d[0]]) return;
       var at = out.length; for (var k = 0; k < out.length; k++) if (PAGE_DEF.map(function (p) { return p[0]; }).indexOf(out[k][0]) > i) { at = k; break; }
-      out.splice(at, 0, [d[0], d[1], d[2], d[3], false]);
+      out.splice(at, 0, [d[0], tr(d[1]), d[2], d[3], false]);
     });
     return out;
   }

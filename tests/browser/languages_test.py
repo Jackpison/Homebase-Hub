@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""The languages (1.89.21): Settings > General > Language, then the bar, the menu, the search, the login and Home in that language; what people typed is never
+translated; the file is fetched once; plural forms; "Same as the Browser"; English asks for nothing; every language fits a small phone.
+    python3 tests/browser/languages_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8951)"""
+import json, os, re, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
+from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, page_errors, settle
+from playwright.sync_api import sync_playwright
+
+if len(sys.argv) < 2: sys.exit(__doc__)
+BROWSER = browser_name(); ZIP = sys.argv[1]; check = Checks()
+NAV = "[...document.querySelectorAll('#ix-bar .ix-links a')].map(a => a.textContent.trim())"
+READY = "!!(window.HUB && HUB.lang === '%s') && !!document.querySelector('#ix-bar .ix-links a')"
+HERE = "!!(window.HUB && HUB.lang === '%s') && !!document.querySelector('#wCards .wcard')"   # Home has no bar
+WIDGETS = r"""require 'web/home/lib.php'; $x = load_site(); $w = $x['widgets']; $w['style'] = 'glance'; foreach ($w['list'] as &$i) $i['on'] = true; unset($i);
+$w['countdown'] = ['name' => 'Home', 'date' => date('Y-m-d', time() + 86400 * %d)]; $x['widgets'] = $w; write_json(SITE_FILE, clean_site($x));"""
+
+
+def go(pg, base, path, lang):
+    pg.goto(base + path); wait_js(pg, HERE % lang if '/home/' in path else READY % lang, 15000); settle(pg)
+
+
+try:
+    s = Site(ZIP, 8951)
+    data = {'settings': {}, 'tabs': [{'id': 't1', 'title': 'Settings', 'categories': [{'id': 'c1', 'title': 'Files', 'col': 0, 'links': [{'title': 'Home', 'url': 'https://a.example/'}]}]}]}   # names somebody typed that are also words of the interface
+    r = s.req(s.base + '/web/links/api.php?action=save', json.dumps({'data': data}).encode(), 'POST', {'Content-Type': 'application/json', 'X-Requested-With': 'bookmarks', 'X-Hub-CSRF': s.csrf})
+    if not r.get('ok'): sys.exit('could not save the links: %s' % r)
+    s.php(WIDGETS % 5)
+    with sync_playwright() as p:
+        b = launch(p, BROWSER); ctx = b.new_context(viewport={'width': 1440, 'height': 900}, locale='en-GB'); pg = ctx.new_page(); errs = []; page_errors(pg, errs)
+        asked = []; pg.on('request', lambda q: asked.append(q.url) if '/assets/lang/' in q.url else None)
+        browser_login(pg, s.base); go(pg, s.base, '/web/links/', 'en')
+        en = pg.evaluate(NAV)
+        check('G1 a new site is in English and fetches no language file', en[:2] == ['Links', 'Info'] and not asked and pg.evaluate("localStorage.getItem('hub-lang')") is None, (en, asked))
+
+        # ---- choosing it ----
+        pg.goto(s.base + '/web/settings/#general'); wait_js(pg, "!!document.querySelector('#ix-lang')", 20000)
+        opts = pg.evaluate("[...document.querySelectorAll('#ix-lang option')].map(o => [o.value, o.textContent])")
+        check('G2 Settings lists English, Same as the Browser and 27 languages by their own names', len(opts) == 29 and opts[0][1] == 'English' and opts[1] == ['auto', 'Same as the Browser'] and ['sv', 'Svenska'] in opts and ['de', 'Deutsch'] in opts and ['ja', '日本語'] in opts, opts)
+        pg.select_option('#ix-lang', 'sv'); wait_js(pg, "!document.getElementById('ix-sf').hidden && !document.getElementById('ix-save').disabled", 5000)
+        pg.click('#ix-save'); wait_js(pg, READY % 'sv', 15000)
+        sv = until(lambda: (lambda n: n if 'Länkar' in n else None)(pg.evaluate(NAV)), 10000)
+        check('G3 saving it draws the bar in that language straight away', bool(sv) and 'Uppgifter' in sv and s.get('state').get('lang') == 'sv', sv)
+
+        # ---- the bar, the menu, the search ----
+        go(pg, s.base, '/web/links/', 'sv')
+        typed = pg.evaluate("[document.querySelector('#tabs .tab span').textContent, document.querySelector('.cat .cat-title, .cat h2, .cat h3').textContent.trim().slice(0, 5), document.querySelector('.row .t').textContent, document.querySelector('#ix-bar .ix-brand, #ix-bar .ix-logo').textContent.trim()]")
+        check('G4 names somebody typed stay as they are, even when they are words of the interface', typed[0].startswith('Settings') and typed[1] == 'Files' and typed[2] == 'Home', typed)
+        check('G5 the language file came once, then from this browser', len(asked) == 1 and asked[0].split('?')[0].endswith('/assets/lang/sv.js'), asked)
+        pg.click('#ix-bar [data-ix="account"]'); menu = until(lambda: (lambda t: t if 'Logga ut' in t else None)(pg.evaluate("document.body.innerText")), 5000) or ''
+        check('G6 the gear menu', 'Redigera sidan' in menu and 'Logga ut' in menu and 'Log Out' not in menu, menu)
+        pg.keyboard.press('Escape'); pg.keyboard.press('/'); wait_js(pg, "document.activeElement && document.activeElement.placeholder === 'Sök'", 5000)
+        pg.keyboard.type('home'); hit = until(lambda: pg.evaluate("(t => /Home/.test(t) && t)([...document.querySelectorAll('.ix-panel')].map(e => e.innerText).join(' '))"), 10000)
+        pg.keyboard.press('Control+a'); pg.keyboard.type('zzqq'); none = until(lambda: 'Sök i Verktyg efter ”zzqq”' in pg.evaluate("document.body.innerText"), 10000)
+        check('G7 the search finds your own words and offers Tools in that language', bool(hit) and bool(none), (hit, none))
+        pg.keyboard.press('Escape')
+
+        # ---- Home ----
+        go(pg, s.base, '/web/home/', 'sv'); home = until(lambda: (lambda t: t if 'Månadskalender' in t and '5 dagar' in t else None)(pg.evaluate("document.body.innerText")), 10000) or pg.evaluate("document.body.innerText")
+        check('G8 Home: the greeting, the date and the widgets', re.search('God (morgon|eftermiddag|kväll|natt)', home) and re.search('(måndag|tisdag|onsdag|torsdag|fredag|lördag|söndag) ', home) and '5 dagar' in home and 'Kladdblock' in home and 'Fokustimer' in home, home)
+        check('G8b the name of your countdown is yours', re.search(r'^Home$', home, re.M), home)
+        check('G8c the page says which language it is in', pg.evaluate("document.documentElement.lang") == 'sv')
+
+        # ---- numbers: Polish has three forms ----
+        s.post('settings', {'settings': {'lang': 'pl'}}); go(pg, s.base, '/web/links/', 'pl')
+        forms = pg.evaluate("[1, 2, 5, 22, 25].map(n => HUB.tr('{n} task|{n} tasks', { n }))")
+        check('G9 numbers use the forms of the language', forms == ['1 zadanie', '2 zadania', '5 zadań', '22 zadania', '25 zadań'], forms)
+        check('G9b a text without a translation stays in English', pg.evaluate("HUB.tr('Something new, {name}', { name: 'x' })") == 'Something new, x')
+
+        # ---- a visitor ----
+        v = b.new_context(viewport={'width': 390, 'height': 800}, locale='de-CH'); q = v.new_page(); page_errors(q, errs)
+        q.goto(s.base + '/web/tasks/'); wait_js(q, "/prywatna/.test((document.querySelector('#ix-private') || {}).textContent || '')", 15000)
+        check('G10 a visitor gets the private page and the login in the language of the site', q.evaluate("document.querySelector('#ix-private h1').textContent") == 'Zadania', q.evaluate("document.querySelector('#ix-private').textContent"))
+        q.click('#ix-private button'); wait_js(q, "!!document.querySelector('#ix-pw')", 8000); q.fill('#ix-pw', 'wrong password'); q.keyboard.press('Enter')
+        wrong = until(lambda: (lambda t: t if 'Błędne hasło' in t else None)(q.evaluate("document.body.innerText")), 10000)
+        check('G11 a wrong password is explained in that language, with the tries left', bool(wrong) and re.search(r'Zosta(ła|ły|ło) \d+ pr', wrong), wrong or q.evaluate("document.body.innerText"))
+        s.post('settings', {'settings': {'lang': 'auto'}}); go(q, s.base, '/web/links/', 'de')
+        check('G12 Same as the Browser: a visitor with a German browser gets German', 'Aufgaben' in q.evaluate(NAV), q.evaluate(NAV)); v.close()
+        go(pg, s.base, '/web/links/', 'en'); check('G12b and yours, in English, stays English', pg.evaluate(NAV)[:2] == ['Links', 'Info'] and pg.evaluate("localStorage.getItem('hub-lang')") is None, pg.evaluate(NAV))
+
+        # ---- every language on a small phone: nothing wider than the screen, every button of the phone menu inside it ----
+        ph = b.new_context(viewport={'width': 320, 'height': 640}); m = ph.new_page(); page_errors(m, errs); browser_login(m, s.base); wide = []; left = []
+        for code in [o[0] for o in opts if o[0] not in ('en', 'auto')]:
+            s.post('settings', {'settings': {'lang': code}}); go(m, s.base, '/web/info/', code)
+            m.click('#ix-bar [data-ix="menu"]'); wait_js(m, "document.querySelector('#ix-drawer') && document.querySelector('#ix-drawer').classList.contains('open')", 5000)
+            out = until(lambda: m.evaluate("(d => { const r = d.querySelector('nav, .ix-pn, .ix-drw') || d; const w = Math.min(320, r.getBoundingClientRect().right); if (r.getBoundingClientRect().left < 0) return null; return [[...d.querySelectorAll('button, a')].filter(e => e.offsetParent && e.getBoundingClientRect().right > w + 1).length, document.documentElement.scrollWidth > 320 ? 1 : 0]; })(document.querySelector('#ix-drawer'))"), 5000)
+            if out != [0, 0]: wide.append((code, out))
+            if m.evaluate("HUB.tr('Settings')") == 'Settings' or m.evaluate("HUB.tr('Search')") == 'Search': left.append(code)
+        check('G13 all 27 languages: the phone menu fits a 320 px screen', not wide, wide)
+        check('G13b and each one is really loaded', not left, left)
+        ph.close()
+        check('G14 no errors on the page', not errs, errs[:5])
+        b.close()
+finally:
+    stop_all()
+sys.exit(check.done())

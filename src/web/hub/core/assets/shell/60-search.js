@@ -135,25 +135,25 @@
   /* where to look (one press), and for Links and Info one tab only; names, web addresses and note text are always searched */
   function filtersHtml(scope) {
     var btn = function (f, v, l, on) { return '<button type="button" data-sf="' + f + '" data-v="' + esc(v) + '" aria-pressed="' + on + '">' + esc(l) + '</button>'; };
-    var names = [['all', 'Everything'], ['links', 'Links'], ['info', 'Info'], S.admin ? ['tasks', 'Tasks'] : null, ['tools', 'Tools']].filter(Boolean);
+    var names = [['all', 'Everything'], ['links', 'Links'], ['info', 'Info'], S.admin ? ['tasks', 'Tasks'] : null, ['tools', 'Tools']].filter(Boolean).map(function (n) { return [n[0], tr(n[1])]; });
     var tabs = scope === 'links' ? SX.linkTabs : scope === 'info' ? SX.infoTabs : [], cur = SF.tab.split(':')[0] === scope ? SF.tab : '';
-    return '<div class="ix-fs" role="group" aria-label="Search in">' + names.map(function (n) { return btn('scope', n[0], n[1], scope === n[0]); }).join('') + '</div>' +
-      (tabs.length > 1 ? '<div class="ix-ftabs" role="group" aria-label="Only in Tab">' + btn('tab', '', 'All Tabs', !cur) + tabs.map(function (t) { return btn('tab', scope + ':' + t.id, t.name, cur === scope + ':' + t.id); }).join('') + '</div>' : '');
+    return '<div class="ix-fs" role="group" aria-label="' + tr('Search in') + '">' + names.map(function (n) { return btn('scope', n[0], n[1], scope === n[0]); }).join('') + '</div>' +
+      (tabs.length > 1 ? '<div class="ix-ftabs" role="group" aria-label="' + tr('Only in Tab') + '">' + btn('tab', '', tr('All Tabs'), !cur) + tabs.map(function (t) { return btn('tab', scope + ':' + t.id, t.name, cur === scope + ':' + t.id); }).join('') + '</div>' : '');
   }
   /* (1.82.10) Quick Actions: Ctrl+K (and the search box) also finds what you can DO, not only what you saved: go to a page, switch Light and Dark, open Edit,
      Settings or Backup, the keyboard shortcuts, turn hints and tips on or off, log out. Each is a row; a row with an address just goes there. */
   function actionList() {
     var out = [], adm = S.admin, dark = themeNow() === 'light';
-    out.push({ k: 'theme', t: 'Switch to ' + (dark ? 'Dark' : 'Light') + ' Mode', s: 'Look', w: 'theme dark light mode night day appearance colors' });
-    if (adm && HAS_EDIT) out.push({ k: 'edit', t: 'Edit This Page', s: 'Action', w: 'edit change pencil arrange' });
-    if (adm) out.push({ k: 'settings', t: 'Open Settings', s: 'Action', w: 'settings preferences options gear', href: ROOT + 'web/settings/' });
-    if (adm) out.push({ k: 'backup', t: 'Backup and Import', s: 'Action', w: 'backup import export restore download save copy' });
-    out.push({ k: 'keys', t: 'Keyboard Shortcuts', s: 'Help', w: 'keys keyboard shortcuts hotkeys help', href: '#ix-keys' });
-    if (adm) out.push({ k: 'hints', t: (hintsApi.isOn() ? 'Turn Hover Hints Off' : 'Turn Hover Hints On'), s: 'Help', w: 'hints hover help tooltips explain' });
-    if (adm && PAGE_TOURS[APP]) out.push({ k: 'tour', t: 'Take the ' + PAGE_TOURS[APP].name + ' Tour', s: 'Help', w: 'tour help guide welcome learn how' });
-    if (adm) out.push({ k: 'tips', t: 'Show All Tips Again', s: 'Help', w: 'tips first use tour help welcome' });
-    pages().forEach(function (p) { if (p[0] !== APP) out.push({ k: 'go', t: 'Go to ' + p[1], s: 'Page', w: p[1].toLowerCase() + ' open page', href: p[2], page: p }); });
-    if (adm) out.push({ k: 'logout', t: 'Log Out', s: 'Account', w: 'logout log out sign out leave' });
+    out.push({ k: 'theme', t: tr(dark ? 'Switch to Dark Mode' : 'Switch to Light Mode'), s: tr('Look'), w: 'theme dark light mode night day appearance colors' });
+    if (adm && HAS_EDIT) out.push({ k: 'edit', t: tr('Edit This Page'), s: tr('Action'), w: 'edit change pencil arrange' });
+    if (adm) out.push({ k: 'settings', t: tr('Open Settings'), s: tr('Action'), w: 'settings preferences options gear', href: ROOT + 'web/settings/' });
+    if (adm) out.push({ k: 'backup', t: tr('Backup and Import'), s: tr('Action'), w: 'backup import export restore download save copy' });
+    out.push({ k: 'keys', t: tr('Keyboard Shortcuts'), s: tr('Help'), w: 'keys keyboard shortcuts hotkeys help', href: '#ix-keys' });
+    if (adm) out.push({ k: 'hints', t: tr(hintsApi.isOn() ? 'Turn Hover Hints Off' : 'Turn Hover Hints On'), s: tr('Help'), w: 'hints hover help tooltips explain' });
+    if (adm && PAGE_TOURS[APP]) out.push({ k: 'tour', t: tr('Take the {page} Tour', { page: tr(PAGE_TOURS[APP].name) }), s: tr('Help'), w: 'tour help guide welcome learn how' });
+    if (adm) out.push({ k: 'tips', t: tr('Show All Tips Again'), s: tr('Help'), w: 'tips first use tour help welcome' });
+    pages().forEach(function (p) { if (p[0] !== APP) out.push({ k: 'go', t: tr('Go to {page}', { page: p[1] }), s: tr('Page'), w: p[0] + ' ' + p[1].toLowerCase() + ' go to open page', href: p[2], page: p }); });
+    if (adm) out.push({ k: 'logout', t: tr('Log Out'), s: tr('Account'), w: 'logout log out sign out leave' });
     return out;
   }
   function actionsHtml(q, first, max) {   // nothing typed: two columns of buttons; typed: rows like the other results
@@ -162,7 +162,7 @@
     });
     if (ql) list.sort(function (a, b) { return (a.t.toLowerCase().indexOf(ql) === 0 ? 0 : 1) - (b.t.toLowerCase().indexOf(ql) === 0 ? 0 : 1); });
     list = list.slice(0, max || 5); if (!list.length) return { html: '', n: 0 };
-    return { n: list.length, html: '<div class="ix-rh">Quick Actions</div>' + (ql ? '' : '<div class="ix-qg">') + list.map(function (a, i) {
+    return { n: list.length, html: '<div class="ix-rh">' + tr('Quick Actions') + '</div>' + (ql ? '' : '<div class="ix-qg">') + list.map(function (a, i) {
       return '<a class="ix-r ix-act" role="option" id="ix-r' + (first + i) + '" href="' + esc(a.href || '#') + '" data-act="' + a.k + '">' + actTile(a) + '<span class="ix-rx"><b>' + esc(a.t) + '</b>' + (ql ? '<span>' + esc(a.s) + '</span>' : '') + '</span></a>';
     }).join('') + (ql ? '' : '</div>') };
   }
@@ -182,21 +182,21 @@
       return '<a class="ix-r" role="option" id="ix-r' + (n++) + '" href="' + esc(href) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + lead + '<span class="ix-rx"><b>' + title + '</b><span>' + sub + '</span></span>' + (end ? '<span class="ix-rp">' + end + '</span>' : '') + '</a>';
     };
     // (1.65.1) "?", "keys", "shortcuts", "keyboard" or "hotkeys": the list of keyboard shortcuts comes first
-    if (/^\s*\?\s*$|^keys?$|keyboard|shortcut|hotkey/i.test(q)) h += '<div class="ix-rh">Help</div>' + row('#ix-keys', false, actTile({ k: 'keys' }), 'Keyboard Shortcuts', 'Search, go to a page, edit: press ? on any page');
+    if (/^\s*\?\s*$|^keys?$|keyboard|shortcut|hotkey/i.test(q)) h += '<div class="ix-rh">' + tr('Help') + '</div>' + row('#ix-keys', false, actTile({ k: 'keys' }), tr('Keyboard Shortcuts'), tr('Search, go to a page, edit: press ? on any page'));
     if (p.scope === 'all') { var ac = actionsHtml(q, n, 4); h += ac.html; n += ac.n; }
-    var head = function (name, k) { var c = r.count[k]; return '<div class="ix-rh">' + name + (c ? ' <span class="ix-rc">' + c + '</span>' : '') + '</div>'; };
+    var head = function (name, k) { var c = r.count[k]; return '<div class="ix-rh">' + tr(name) + (c ? ' <span class="ix-rc">' + c + '</span>' : '') + '</div>'; };
     if (r.links.length) h += head('Links', 'links') + r.links.map(function (l) {
       var ic = /^icons\//.test(l.icon) ? ROOT + 'web/hub/media/links/' + l.icon : /^https?:/.test(l.icon) ? l.icon : '';
       return row(safeHref(l.url), true, ic ? '<img src="' + esc(ic) + '" alt="" loading="lazy">' : pageRes('links'), snip(l.title, ql), esc(host(l.url)) + ' · ' + esc(l.where));
     }).join('');
     if (r.info.length) h += head('Info', 'info') + r.info.map(function (x) {
-      var sub = x.text ? esc(x.text) + (x.body && x.body.toLowerCase().indexOf(ql) >= 0 ? ' — ' + snip(x.body, ql) : '') : (x.body ? snip(x.body, ql) : 'Tab');
+      var sub = x.text ? esc(x.text) + (x.body && x.body.toLowerCase().indexOf(ql) >= 0 ? ' — ' + snip(x.body, ql) : '') : (x.body ? snip(x.body, ql) : tr('Tab'));
       return row(infoHref(x, q), false, pageRes('info', x.color), snip(x.title, ql), sub);
     }).join('');
     if (r.tasks.length) h += head('Tasks', 'tasks') + r.tasks.map(function (t) {
-      var d = ''; try { d = new Date(t.due + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) {}
-      var pr = ''; if (t.price != null) { try { pr = new Intl.NumberFormat(t.cur === 'INR' ? 'en-IN' : undefined, t.cur ? { style: 'currency', currency: t.cur, maximumFractionDigits: 2, minimumFractionDigits: 0 } : {}).format(t.price); } catch (e) { pr = String(t.price); } }
-      var sub = [t.status === 'done' ? 'Done' : t.status === 'paused' ? 'Paused' : 'Due ' + d, t.cat].filter(Boolean).map(esc).join(' · ');
+      var d = ''; try { d = new Date(t.due + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) {}
+      var pr = ''; if (t.price != null) { try { pr = new Intl.NumberFormat(t.cur === 'INR' ? 'en-IN' : LOC, t.cur ? { style: 'currency', currency: t.cur, maximumFractionDigits: 2, minimumFractionDigits: 0 } : {}).format(t.price); } catch (e) { pr = String(t.price); } }
+      var sub = [t.status === 'done' ? tr('Done') : t.status === 'paused' ? tr('Paused') : tr('Due {date}', { date: d }), t.cat].filter(Boolean).map(esc).join(' · ');
       return row(ROOT + 'web/tasks/#task=' + encodeURIComponent(t.id), false, pageRes('tasks'), snip(t.name, ql), sub + (t.notes && t.notes.toLowerCase().indexOf(ql) >= 0 ? ' — ' + snip(t.notes, ql) : ''), esc(pr));
     }).join('');
     if (r.here.length) h += head('Unlocked on This Page', 'here') + r.here.map(function (x) {
@@ -206,15 +206,15 @@
       return row(ROOT + 'web/cards/#q=' + encodeURIComponent(c.name || c.bank), false, pageRes('cards'), snip([c.bank, c.name].filter(Boolean).join(' '), ql), esc([c.net, c.owner].filter(Boolean).join(' · ')));
     }).join('');
     if (r.files.length) h += head('Files', 'files') + r.files.map(function (f) {
-      return row(ROOT + 'web/files/#q=' + encodeURIComponent(f.n), false, pageRes('files'), snip(f.n, ql), esc(f.d ? 'In ' + f.d : 'Files'));
+      return row(ROOT + 'web/files/#q=' + encodeURIComponent(f.n), false, pageRes('files'), snip(f.n, ql), esc(f.d ? tr('In {folder}', { folder: f.d }) : tr('Files')));
     }).join('');
-    if (r.pad.length) h += head('Scratch Pad', 'pad') + r.pad.map(function (line) { return row(ROOT + 'web/home/#pad', false, resTile(pageColor('home'), one(ICON.edit)), snip(line, ql), 'Home'); }).join('');
+    if (r.pad.length) h += head('Scratch Pad', 'pad') + r.pad.map(function (line) { return row(ROOT + 'web/home/#pad', false, resTile(pageColor('home'), one(ICON.edit)), snip(line, ql), tr('Home')); }).join('');
     if (r.settings.length) h += head('Settings', 'settings') + r.settings.map(function (x) {
-      return row(ROOT + 'web/settings/#' + x[1], false, actTile({ k: 'settings' }), snip(x[0], ql), esc(x[3] || 'Settings'));
+      return row(ROOT + 'web/settings/#' + x[1], false, actTile({ k: 'settings' }), snip(x[0], ql), esc(tr(x[3] || 'Settings')));
     }).join('');
     // the search words are escaped (esc) before they go into the markup
-    if (p.scope === 'all' || p.scope === 'tools') h += '<div class="ix-rh">Tools</div>' + row(ROOT + 'web/tools/#/search/' + encodeURIComponent(q), false, pageRes('tools'), 'Search Tools for “' + esc(q) + '”', 'Image, PDF and Utility Tools');   // nosemgrep: javascript.browser.security.raw-html-concat.raw-html-concat
-    var none = n ? '' : '<div class="ix-none">No matches in ' + (p.scope === 'links' ? 'Links' : p.scope === 'info' ? 'Info' : 'Tasks') + '. <button type="button" class="ix-rclr" data-sf="scope" data-v="all">Search Everything</button></div>';
+    if (p.scope === 'all' || p.scope === 'tools') h += '<div class="ix-rh">' + tr('Tools') + '</div>' + row(ROOT + 'web/tools/#/search/' + encodeURIComponent(q), false, pageRes('tools'), tr('Search Tools for “{q}”', { q: esc(q) }), tr('Image, PDF and Utility Tools'));   // nosemgrep: javascript.browser.security.raw-html-concat.raw-html-concat
+    var none = n ? '' : '<div class="ix-none">' + tr('No matches in {page}.', { page: tr(p.scope === 'links' ? 'Links' : p.scope === 'info' ? 'Info' : 'Tasks') }) + ' <button type="button" class="ix-rclr" data-sf="scope" data-v="all">' + tr('Search Everything') + '</button></div>';
     return h + none;
   }
 
@@ -242,12 +242,12 @@
       loadSearchData().then(function () {
         if (my !== token) return;
         var rec = p.q ? [] : recentList(), acts = p.q ? null : actionsHtml('', rec.length, 6);
-        var recs = rec.length ? '<div class="ix-rh">Recent <button type="button" class="ix-rclr" data-recent-clear>Clear</button></div><div class="ix-recs">' + rec.map(function (x, i) {
+        var recs = rec.length ? '<div class="ix-rh">' + tr('Recent') + ' <button type="button" class="ix-rclr" data-recent-clear>' + tr('Clear') + '</button></div><div class="ix-recs">' + rec.map(function (x, i) {
           return '<a class="ix-r ix-rec" role="option" id="ix-r' + i + '" href="#" data-recent="' + esc(x) + '">' + svg('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2') + '<b>' + esc(x) + '</b></a>'; }).join('') + '</div>' : '';
-        panel.innerHTML = filtersHtml(p.scope) + '<div class="ix-pb">' + (p.q ? resultsHtml(p) : recs + acts.html + (rec.length ? '' : '<div class="ix-none">Type to search links, notes, tasks, cards, files, settings and tools.</div>')) + '</div>' +
-          '<div class="ix-pf"><span><kbd>↑</kbd><kbd>↓</kbd>Move</span><span><kbd>↵</kbd>Open</span><span><kbd>Esc</kbd>Close</span><a class="ix-khint" href="#ix-keys"><kbd>?</kbd>Keyboard Shortcuts</a></div>';   // (1.65.1) so the list can be found
+        panel.innerHTML = filtersHtml(p.scope) + '<div class="ix-pb">' + (p.q ? resultsHtml(p) : recs + acts.html + (rec.length ? '' : '<div class="ix-none">' + tr('Type to search links, notes, tasks, cards, files, settings and tools.') + '</div>')) + '</div>' +
+          '<div class="ix-pf"><span><kbd>↑</kbd><kbd>↓</kbd>' + tr('Move') + '</span><span><kbd>↵</kbd>' + tr('Open') + '</span><span><kbd>Esc</kbd>' + tr('Close') + '</span><a class="ix-khint" href="#ix-keys"><kbd>?</kbd>' + tr('Keyboard Shortcuts') + '</a></div>';   // (1.65.1) so the list can be found
         var on = panel.querySelector('.ix-ftabs [aria-pressed="true"]');
-        panel.hidden = false; idx = -1; if (p.q) { mark(0); var nr = panel.querySelectorAll('a.ix-r').length; announce(nr ? nr + (nr === 1 ? ' result' : ' results') : 'No results'); }
+        panel.hidden = false; idx = -1; if (p.q) { mark(0); var nr = panel.querySelectorAll('a.ix-r').length; announce(nr ? tr('{n} result|{n} results', { n: nr }) : tr('No results')); }
         placePanel(input, panel); if (on) on.parentNode.scrollLeft = on.offsetLeft - 60;   // the chosen tab stays in view
       });
     }
@@ -321,7 +321,7 @@
     if (!spot) {
       spot = document.createElement('div'); spot.id = 'ix-spot';
       spot.innerHTML = '<div class="ix-scrim" data-ix="spotx"></div><div class="ix-spotbox"><div class="ix-search">' + svg(ICON.search) +
-        '<input type="search" id="ix-sq" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search the Whole Site"><button type="button" class="ix-fbtn" data-ix="filters" aria-label="Search Options">' + svg(ICON.filter) + '</button></div>' +
+        '<input type="search" id="ix-sq" placeholder="' + tr('Search') + '" autocomplete="off" spellcheck="false" aria-label="' + tr('Search the Whole Site') + '"><button type="button" class="ix-fbtn" data-ix="filters" aria-label="' + tr('Search Options') + '">' + svg(ICON.filter) + '</button></div>' +
         '<div class="ix-panel inline" id="ix-spres" role="listbox" hidden></div></div>';
       document.body.appendChild(spot);
       makeSearch(spot.querySelector('#ix-sq'), spot.querySelector('#ix-spres'), function () { spot.classList.remove('open'); });

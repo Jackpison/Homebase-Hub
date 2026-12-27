@@ -67,6 +67,8 @@ function hub_links_enc_clean(array &$data): bool {
 
 /* ======================= site settings ======================= */
 
+/** The languages in web/hub/core/assets/lang/ (the same list as LANGS in shell/12-language.js; tests/repo/languages_test.py compares them). */
+const HUB_LANGS = ['sv', 'da', 'nb', 'fi', 'de', 'nl', 'fr', 'es', 'pt-BR', 'it', 'pl', 'cs', 'hu', 'ro', 'el', 'uk', 'ru', 'tr', 'hi', 'bn', 'id', 'vi', 'th', 'ja', 'ko', 'zh-Hans', 'zh-Hant'];
 function hub_settings_default(): array {
     return [
         'siteName' => 'Homebase Hub',   // new installs; an install that kept the old default 'My Site' keeps it
@@ -91,6 +93,7 @@ function hub_settings_default(): array {
         'fontCustom' => '',         // a font installed on the visitor's device, used when font = custom
         'backupEvery' => 7,         // days between backup reminders, 0 = off
         'tz'          => 'Asia/Kolkata',   // the site's time zone (India Standard Time by default): today, due times, reminders
+        'lang'        => 'en',             // (1.89.21) the language of the interface: one of HUB_LANGS, or auto (the visitor's browser)
         'backupLast'  => 0,
         'siteMade'    => 0,         // (1.86.19) when the password was first set: the first backup reminder counts from here, not from 1970
         'tools'    => ['title' => 'TOOLS', 'emoji' => '', 'logo' => '', 'favicon' => ''],
@@ -110,6 +113,7 @@ function hub_clean_settings(array $in): array {
     $o['siteName'] = mb_substr(trim(strip_tags((string)($in['siteName'] ?? $d['siteName']))), 0, 30) ?: $d['siteName'];
     // the logo lives in the media folder's brand/; every address a logo had before (web/hub/media/brand, core/media/brand, core/brand) is still read, so it is not lost
     $o['logo']     = preg_match('#^(?:web/)?(?:core(?:-data)?|hub)/(?:media/)?brand/(logo-[a-z0-9]+\\.(?:png|jpg|webp|gif|ico))$#', (string)($in['logo'] ?? ''), $lm) ? HUB_LAYOUT_HERE['media'] . '/brand/' . $lm[1] : '';
+    $o['lang']     = in_array($in['lang'] ?? '', [...HUB_LANGS, 'auto'], true) ? $in['lang'] : 'en';
     $o['nav']      = in_array($in['nav'] ?? '', ['top', 'side', 'dock'], true) ? $in['nav'] : 'top';
     $o['theme']    = in_array($in['theme'] ?? '', ['dark', 'light', 'auto'], true) ? $in['theme'] : 'dark';
     $o['accent']   = preg_match('/^#[0-9a-f]{6}$/i', (string)($in['accent'] ?? '')) ? strtolower($in['accent']) : $d['accent'];
@@ -260,7 +264,7 @@ function hub_feature_guard(string $id): void {
 function hub_public_state(): array {
     $s = hub_settings(); $admin = hub_admin();
     $o = ['v' => HUB, 'admin' => $admin, 'setup' => hub_auth() === null && !hub_auth_unreadable(), 'passkeys' => is_file(hub_jpath(hub_dir('core') . '/passkeys.json')),   // the login box offers a passkey when one is set up
-          'tz' => $s['tz'] ?? 'Asia/Kolkata', 'siteName' => $s['siteName'], 'logo' => $s['logo'], 'nav' => $s['nav'], 'theme' => $s['theme'], 'accent' => $s['accent'], 'accentPg' => (object)$s['accentPg'],
+          'tz' => $s['tz'] ?? 'Asia/Kolkata', 'lang' => $s['lang'], 'siteName' => $s['siteName'], 'logo' => $s['logo'], 'nav' => $s['nav'], 'theme' => $s['theme'], 'accent' => $s['accent'], 'accentPg' => (object)$s['accentPg'],
           'look' => $s['look'], 'homeBar' => $s['homeBar'], 'glass' => $s['glass'], 'glassFx' => (object)$s['glassFx'], 'ui' => (object)$s['ui'], 'barHide' => $s['barHide'], 'barRound' => $s['barRound'], 'editBar' => (object)$s['editBar'], 'font' => $s['font'], 'fontCustom' => $s['fontCustom'], 'colors' => ['dark' => (object)$s['colors']['dark'], 'light' => (object)$s['colors']['light'], 'pg' => (object)array_map(function ($a) { return (object)$a; }, $s['colors']['pg'])],
           'sizes' => (object)array_map(function ($a) { return (object)$a; }, $s['sizes']), 'pages' => $s['pages'], 'off' => $s['off']];
     if ($o['setup']) {   // brand-new site: its address, for a first site name

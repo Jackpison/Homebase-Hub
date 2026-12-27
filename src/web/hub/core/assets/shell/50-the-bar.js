@@ -96,13 +96,13 @@
   /* the theme button shows what it switches to: a sun in dark mode, a moon in light mode; its tooltip says the same.
      (1.65.1) The day/night switch of 1.65.0 is gone again: the owner preferred the icon button. */
   function themeIcon() { return svg(themeNow() === 'light' ? ICON.moon : ICON.sun); }
-  function themeLabel() { var n = themeNow() === 'light' ? 'Dark' : 'Light'; return 'Switch to ' + n + ' Mode'; }
+  function themeLabel() { return tr(themeNow() === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'); }
   /* Logged in: Backup (green, red with a dot while a backup is due) and the gear that opens Settings. Logged out: the key. */
   function acctButtons(adm) {
-    if (!adm) return iconBtn('login', 'Log In', toolTile('login', svg(ICON.key)), 'ix-key');
+    if (!adm) return iconBtn('login', tr('Log In'), toolTile('login', svg(ICON.key)), 'ix-key');
     var due = backupDue();
-    return '<button type="button" class="ix-ib ix-bk' + (due ? ' due' : '') + '" data-ix="backup" aria-label="' + (due ? 'Backup (a backup is due)' : 'Backup') + '" title="' +
-      (due ? 'A backup is due: open Backup' : 'Backup and Import') + '">' + toolTile(due ? 'due' : 'backup', svg(ICON.box)) + '</button>' + iconBtn('account', HAS_EDIT ? 'Edit and Settings' : 'Settings', toolTile('account', svg(ICON.gear)));
+    return '<button type="button" class="ix-ib ix-bk' + (due ? ' due' : '') + '" data-ix="backup" aria-label="' + tr(due ? 'Backup (a backup is due)' : 'Backup') + '" title="' +
+      tr(due ? 'A backup is due: open Backup' : 'Backup and Import') + '">' + toolTile(due ? 'due' : 'backup', svg(ICON.box)) + '</button>' + iconBtn('account', tr(HAS_EDIT ? 'Edit and Settings' : 'Settings'), toolTile('account', svg(ICON.gear)));
   }
   /* (1.67.1) The logo and the site name lead to the start page, so the top bar and the sidebar leave Home out of the page list
      (the dock has no logo: it keeps Home). On the start page the logo is the current page. Built with DOM calls, so no name is
@@ -133,23 +133,23 @@
     var me = acctButtons(adm), links = pageLinks();
     var html;
     if (nav === 'side') {
-      html = brand + iconBtn('search', 'Search (press /)', svg(ICON.search), 'ix-sbtn') + links +
+      html = brand + iconBtn('search', tr('Search (press /)'), svg(ICON.search), 'ix-sbtn') + links +
         '<div class="ix-tools">' + theme + edit + me + '</div>' +
-        '<button type="button" class="ix-fab" data-ix="menu" aria-label="Pages and Menu" title="Pages and Menu">' + svg(ICON.menu) + '</button>';
+        '<button type="button" class="ix-fab" data-ix="menu" aria-label="' + tr('Pages and Menu') + '" title="' + tr('Pages and Menu') + '">' + svg(ICON.menu) + '</button>';
     } else if (nav === 'dock') {
       html = '<div class="ix-pill">' + links + '<span class="ix-div" aria-hidden="true"></span><div class="ix-tools">' +
-        iconBtn('search', 'Search (press /)', toolTile('search', svg(ICON.search)), 'ix-sbtn') + edit + me + '</div></div>' +
-        '<button type="button" class="ix-fab" data-ix="sheet" aria-label="Search and Menu" title="Search and Menu">' + svg(ICON.search) + '</button>';
+        iconBtn('search', tr('Search (press /)'), toolTile('search', svg(ICON.search)), 'ix-sbtn') + edit + me + '</div></div>' +
+        '<button type="button" class="ix-fab" data-ix="sheet" aria-label="' + tr('Search and Menu') + '" title="' + tr('Search and Menu') + '">' + svg(ICON.search) + '</button>';
     } else {
-      html = '<button type="button" class="ix-ib ix-menu" data-ix="menu" aria-label="Pages" title="Pages">' + svg(ICON.menu) + '</button>' + brand + links +
-        '<div class="ix-search" id="ix-sbox">' + svg(ICON.search) + '<input type="search" id="ix-q" placeholder="' + 'Search' + '" autocomplete="off" spellcheck="false" aria-label="Search the Whole Site">' +
-          '<button type="button" class="ix-fbtn" data-ix="filters" aria-label="Search Options" title="Search Options">' + svg(ICON.filter) + '</button><kbd aria-hidden="true"><span>' + (/Mac|iPhone|iPad/.test(navigator.platform || '') ? '\u2318' : 'Ctrl') + '</span><span>K</span></kbd></div>' +
-        '<div class="ix-tools">' + iconBtn('search', 'Search', toolTile('search', svg(ICON.search)), 'ix-sbtn') + theme + edit + me + '</div>';
+      html = '<button type="button" class="ix-ib ix-menu" data-ix="menu" aria-label="' + tr('Pages') + '" title="' + tr('Pages') + '">' + svg(ICON.menu) + '</button>' + brand + links +
+        '<div class="ix-search" id="ix-sbox">' + svg(ICON.search) + '<input type="search" id="ix-q" placeholder="' + tr('Search') + '" autocomplete="off" spellcheck="false" aria-label="' + tr('Search the Whole Site') + '">' +
+          '<button type="button" class="ix-fbtn" data-ix="filters" aria-label="' + tr('Search Options') + '" title="' + tr('Search Options') + '">' + svg(ICON.filter) + '</button><kbd aria-hidden="true"><span>' + (/Mac|iPhone|iPad/.test(navigator.platform || '') ? '\u2318' : 'Ctrl') + '</span><span>K</span></kbd></div>' +
+        '<div class="ix-tools">' + iconBtn('search', tr('Search'), toolTile('search', svg(ICON.search)), 'ix-sbtn') + theme + edit + me + '</div>';
     }
     var key = html + '|' + (S.siteName || '') + '|' + (S.logo || '');   // a new name or logo draws the bar again too
     if (key === lastBar && bar) { glass(); return; }
     lastBar = key;
-    if (!bar) { bar = document.createElement('div'); bar.id = 'ix-bar'; bar.setAttribute('role', 'navigation'); bar.setAttribute('aria-label', 'Site'); document.body.prepend(bar); }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'ix-bar'; bar.setAttribute('role', 'navigation'); bar.setAttribute('aria-label', tr('Site')); if (LOC) bar.lang = LANG; document.body.prepend(bar); }
     var q = document.getElementById('ix-q'), qv = q ? q.value : '', had = q && document.activeElement === q;
     bar.innerHTML = html;
     fillBrand(bar, true);
@@ -206,18 +206,18 @@
     /* (1.86.19) a site with no password yet says so on the gear, so a new owner sees where to start; afterwards it is the plain gear */
     var set = !!S.setup; if (b.dataset.setup === String(set)) return;
     b.dataset.setup = String(set); b.className = set ? 'chip ix-setup' : 'chip round';
-    b.setAttribute('aria-label', set ? 'Set Up Your Site' : 'Menu'); b.title = set ? 'Set Up Your Site' : 'Menu';
-    b.innerHTML = svg(ICON.gear) + (set ? '<span>Set Up Your Site</span>' : '');
+    b.title = tr(set ? 'Set Up Your Site' : 'Menu'); b.setAttribute('aria-label', b.title);
+    b.innerHTML = svg(ICON.gear) + (set ? '<span>' + tr('Set Up Your Site') + '</span>' : '');
   }
   function cornerMenu(b) {
     if (S.admin === undefined) return whenKnown(function () { if (S.admin !== undefined) cornerMenu(b); });
     if (!S.admin) { login().then(function () { location.reload(); }, function () {}); return; }
     var t = q1('toggle'), items = [];
-    if (canEdit()) items.push(editing() ? { label: 'Done Editing', icon: ICON.check, accent: true, run: doneEdit } : { label: 'Edit This Page', icon: ICON.edit, tint: pageColor(APP), run: function () { startEdit(); } });
-    itemEntries(b, t, true).forEach(function (x) { if (/ Settings$/.test(x.label) && PAGE_TILE[APP]) x.pageIcon = APP; items.push(x); });   // (1.79.9) Home Settings wears the page's colour, like on every other page
+    if (canEdit()) items.push(editing() ? { label: tr('Done Editing'), icon: ICON.check, accent: true, run: doneEdit } : { label: tr('Edit This Page'), icon: ICON.edit, tint: pageColor(APP), run: function () { startEdit(); } });
+    itemEntries(b, t, true).forEach(function (x) { if (/ Settings$/.test(x.en) && PAGE_TILE[APP]) x.pageIcon = APP; items.push(x); });   // (1.79.9) Home Settings wears the page's colour, like on every other page
     items.push({ sep: true });
     pages().filter(function (p) { return p[0] !== APP; }).forEach(function (p) { items.push({ label: p[1], icon: p[3], run: function () { location.href = p[2]; } }); });
-    items.push({ sep: true }, { label: 'Settings', icon: ICON.gear, run: function () { settings(); } }, { label: 'Log Out', icon: ICON.out, danger: true, run: logout });
+    items.push({ sep: true }, { label: tr('Settings'), icon: ICON.gear, run: function () { settings(); } }, { label: tr('Log Out'), icon: ICON.out, danger: true, run: logout });
     popMenu(b, items, { corner: true });
   }
   function markEditing() { var b = document.querySelector('#ix-bar [data-ix=account]'); if (b) b.classList.toggle('on', editing() && HAS_EDIT); drawEditBar(); }   // (1.79.1) the gear lights up while the page is being edited
@@ -236,13 +236,13 @@
     if (!S.admin || !backupDue() || APP === 'settings') return;   // same rule as the red icon; (1.61.6) not on Settings, whose menu already says when Backup is due
     var days = Math.floor((Date.now() / 1000 - (S.backupLast || 0)) / 86400);
     try { if (sessionStorage.getItem('hub-bk-told')) return; sessionStorage.setItem('hub-bk-told', '1'); } catch (e) {}
-    toast(S.backupLast ? 'Backup reminder: your last backup was ' + days + ' days ago. Use the Backup icon.' : 'Backup reminder: no backup yet. Use the Backup icon.');
+    toast(S.backupLast ? tr('Backup reminder: your last backup was {n} day ago. Use the Backup icon.|Backup reminder: your last backup was {n} days ago. Use the Backup icon.', { n: days }) : 'Backup reminder: no backup yet. Use the Backup icon.');
   }
   /* A panel that slides in (the page list on phones, and the whole sidebar on phones) or a sheet from the bottom (the dock on phones).
      Both are drawn fresh each time they open, so they always show the current login, theme and backup state. */
   function panelFoot(adm) {
-    return (HAS_EDIT ? '<button type="button" class="ix-pbtn" data-ix="edit">' + svg(ICON.edit) + '<span>Edit</span></button>' : '') +
-      '<button type="button" class="ix-pbtn" data-ix="theme">' + themeIcon() + '<span>' + (themeNow() === 'light' ? 'Dark' : 'Light') + '</span></button>' + acctButtons(adm);
+    return (HAS_EDIT ? '<button type="button" class="ix-pbtn" data-ix="edit">' + svg(ICON.edit) + '<span>' + tr('Edit') + '</span></button>' : '') +
+      '<button type="button" class="ix-pbtn" data-ix="theme">' + themeIcon() + '<span>' + tr(themeNow() === 'light' ? 'Dark' : 'Light') + '</span></button>' + acctButtons(adm);
   }
   function openPanel(id, open, build, from) {   // from: the button that opened it (Safari does not focus a clicked button)
     var d = document.getElementById(id);
@@ -250,7 +250,7 @@
       if (d && d.classList.contains('open')) { d.classList.remove('open'); if (d._from && d._from.focus && document.contains(d._from)) d._from.focus(); }
       return;
     }
-    if (!d) { d = document.createElement('div'); d.id = id; document.body.appendChild(d); }
+    if (!d) { d = document.createElement('div'); d.id = id; if (LOC) d.lang = LANG; document.body.appendChild(d); }
     d._from = from || document.activeElement;
     d.innerHTML = build(isAdmin());
     fillBrand(d, false);
@@ -259,8 +259,8 @@
   }
   function drawer(open, from) {
     openPanel('ix-drawer', open, function (adm) {
-      return '<div class="ix-scrim" data-ix="close"></div><nav aria-label="Pages"><span data-ix-brand></span>' +
-        '<button type="button" class="ix-psearch" data-ix="search">' + svg(ICON.search) + '<span>Search</span></button>' +
+      return '<div class="ix-scrim" data-ix="close"></div><nav aria-label="' + tr('Pages') + '"><span data-ix-brand></span>' +
+        '<button type="button" class="ix-psearch" data-ix="search">' + svg(ICON.search) + '<span>' + tr('Search') + '</span></button>' +
         listPages().map(function (p) { return '<a href="' + p[2] + '" style="--c:' + pageColor(p[0]) + '"' + (p[0] === APP ? ' aria-current="page"' : '') + '>' + pageIcon(p) + esc(p[1]) + '</a>'; }).join('') +
         '<div class="ix-pfoot">' + panelFoot(adm) + '</div></nav>';
     }, from);
@@ -268,9 +268,9 @@
   function sheet(open, from) {
     openPanel('ix-sheet', open, function (adm) {
       var due = backupDue();
-      var tile = function (k, icon, label, cls) { return '<button type="button" class="ix-stile' + (cls ? ' ' + cls : '') + '" data-ix="' + k + '">' + icon + '<span>' + label + '</span></button>'; };
-      return '<div class="ix-scrim" data-ix="close"></div><div class="ix-shp" role="dialog" aria-modal="true" aria-label="Search and Menu"><span class="ix-grab" aria-hidden="true"></span>' +
-        '<button type="button" class="ix-psearch" data-ix="search">' + svg(ICON.search) + '<span>Search everything</span></button><div class="ix-tiles6">' +
+      var tile = function (k, icon, label, cls) { return '<button type="button" class="ix-stile' + (cls ? ' ' + cls : '') + '" data-ix="' + k + '">' + icon + '<span>' + tr(label) + '</span></button>'; };
+      return '<div class="ix-scrim" data-ix="close"></div><div class="ix-shp" role="dialog" aria-modal="true" aria-label="' + tr('Search and Menu') + '"><span class="ix-grab" aria-hidden="true"></span>' +
+        '<button type="button" class="ix-psearch" data-ix="search">' + svg(ICON.search) + '<span>' + tr('Search everything') + '</span></button><div class="ix-tiles6">' +
         (HAS_EDIT ? tile('edit', svg(ICON.edit), editing() ? 'Editing' : 'Edit') : '') +
         tile('theme', themeIcon(), themeNow() === 'light' ? 'Dark Mode' : 'Light Mode') +
         (adm ? tile('backup', svg(ICON.box), due ? 'Backup Due' : 'Backup', due ? 'due' : '') + tile('account', svg(ICON.gear), 'Settings') + tile('logout', svg(ICON.out), 'Log Out', 'danger')

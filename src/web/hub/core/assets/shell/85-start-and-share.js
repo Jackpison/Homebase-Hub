@@ -17,10 +17,10 @@
     if (old) return;
     var d = document.createElement('div'), h = document.createElement('h1'), p = document.createElement('p'), a = document.createElement('a'), c = document.createElement('div');
     d.id = 'ix-offp'; d.setAttribute('role', 'status'); c.className = 'ix-offc';
-    h.textContent = (NOTE_SRC[APP] || 'This page') + ' is turned off';
-    p.textContent = S.admin ? 'Your data is still here. Turn it on again in Settings, Features.' : 'The owner turned this page off.';
+    h.textContent = tr('{page} is turned off', { page: tr(NOTE_SRC[APP] || 'This page') });
+    p.textContent = tr(S.admin ? 'Your data is still here. Turn it on again in Settings, Features.' : 'The owner turned this page off.');
     c.append(h, p);
-    if (S.admin) { a.className = 'ix-btn pri'; a.href = ROOT + 'web/settings/#features'; a.textContent = 'Open Features'; c.appendChild(a); }
+    if (S.admin) { a.className = 'ix-btn pri'; a.href = ROOT + 'web/settings/#features'; a.textContent = tr('Open Features'); c.appendChild(a); }
     d.appendChild(c); document.body.appendChild(d);
   }
   function refreshNow() {
@@ -30,7 +30,7 @@
       // the site theme was changed in Settings (on any device) since this browser last looked: follow it
       var seen = ls.get('hub-theme-site');
       if (st.theme && seen !== st.theme) { if (seen) applyTheme(resolveTheme(st.theme)); ls.set('hub-theme-site', st.theme); }
-      Object.keys(S).forEach(function (k) { delete S[k]; }); Object.assign(S, st); remember(st);
+      Object.keys(S).forEach(function (k) { delete S[k]; }); Object.assign(S, st); remember(st); langFollow();
       if (changed) applyAttrs();
       applyColors(); applyFont(); applySizes();
       drawBar(); applyFavicon(); ebarKey = ''; drawEditBar(); editBarPick(); offPage();

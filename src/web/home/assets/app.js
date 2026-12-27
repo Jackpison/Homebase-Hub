@@ -387,18 +387,18 @@ $('#editBtn').addEventListener('click', async () => {
   if (editOpening) return;
   editOpening = true;
   const btn = $('#editBtn');
-  btn.classList.add('busy'); btn.textContent = 'Opening…';
+  btn.classList.add('busy'); btn.textContent = tr('Opening…');
   try {
     let s = await api('state');
     if (!s.admin){
       if (!window.HUB) throw new Error('The site login is not available. Reload the page.');
-      btn.classList.remove('busy'); btn.textContent = 'Edit';
+      btn.classList.remove('busy'); btn.textContent = tr('Edit');
       await HUB.login();
       s = await api('state');
     }
     CSRF = s.csrf; await enterEdit();
   } catch (e){ if (e && e.message) toast(e.message, true); }
-  finally { editOpening = false; btn.classList.remove('busy'); btn.textContent = 'Edit'; }
+  finally { editOpening = false; btn.classList.remove('busy'); btn.textContent = tr('Edit'); }
 });
 
 async function enterEdit(){
@@ -1224,6 +1224,10 @@ drop.addEventListener('drop', e => handleFiles([...e.dataTransfer.files]));
    or Glance and Expand (small widgets along the bottom; click one to open it).
    ====================================================================== */
 const svgI = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+/* (1.89.21) the site's language (shell.js): tr for the interface, never for what somebody typed */
+const tr = (text, vars) => HUB.tr(text, vars), LOC = HUB.loc;
+const wText = x => tr(LOC && x === 'Clear' ? 'Clear sky' : x);   // "Clear" alone is also a button
+const msgP = (text, small) => `<p class="wmsg${small ? ' small' : ''}">${tr(text)}</p>`;
 const W_META = {
   today:     { name:'Today',          short:'Today',     icon:'<path d="M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M8.5 15.5l2.2 2.2 4.8-4.8"/>' },
   countdown: { name:'Countdown',      short:'Countdown', icon:'<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/>' },
@@ -1247,6 +1251,13 @@ const W_META = {
   convert:   { name:'Converter',      short:'Convert',   icon:'<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>' },
   weather:   { name:'Weather',        short:'Weather',   icon:'<path d="M8 3v1.5M3.5 8H2M4.8 4.8l1 1M12 6.5A4 4 0 0 0 5 9"/><path d="M8 20h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.6A2.8 2.8 0 0 0 8 20z"/>' },
 };
+for (const m of Object.values(W_META)){ m.name = tr(m.name); m.short = tr(m.short); }
+if (LOC){   // the few words that are in the page itself
+  document.documentElement.lang = HUB.lang;
+  $('#editBtn').textContent = tr('Edit'); $('#wClose').setAttribute('aria-label', tr('Close'));
+  $('#nextBg').title = tr('Different Background'); $('#nextBg').setAttribute('aria-label', tr('Different Background'));
+  for (const id of ['#wDock', '#wCards', '#wFree']) $(id).setAttribute('aria-label', tr('Widgets'));
+}
 let WCFG = PUB.widgets || null;   // null: a visitor, or logged out
 const WD = { tasks:null, tasksErr:'', set:{}, info:null, infoErr:'', tools:null, pad:null, padErr:'', weather:null, weatherErr:'', events:[], recent:null, files:null, status:null, statusErr:'', most:null, mostErr:'', rem:[] };
 let wOpen = '', calMonth = '';
@@ -1267,15 +1278,14 @@ const dStr = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.
 const dDiff = (a, b) => Math.round((+dParse(a) - +dParse(b)) / 86400000);   // days from b to a
 /* (1.80.3) dates read "November 15th 2026, Sunday" */
 const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1:'st', 2:'nd', 3:'rd' })[n % 10] || 'th');
-const dFull = d => d.toLocaleDateString('en-US', { month:'long' }) + ' ' + ordinal(d.getDate()) + ' ' + d.getFullYear() + ', ' + d.toLocaleDateString('en-US', { weekday:'long' });
+const dFull = d => LOC ? d.toLocaleDateString(LOC, { weekday:'long', day:'numeric', month:'long', year:'numeric' }) : d.toLocaleDateString('en-US', { month:'long' }) + ' ' + ordinal(d.getDate()) + ' ' + d.getFullYear() + ', ' + d.toLocaleDateString('en-US', { weekday:'long' });
 const dLong = s => dFull(dParse(s));
-const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
 /* ---------- the clock ---------- */
 /* a time the way this browser writes it; a 24-hour clock always has two digits for the hour (00:23, not 0:23) */
-const H24 = (() => { try { return new Intl.DateTimeFormat([], { hour:'numeric' }).resolvedOptions().hour12 === false; } catch { return false; } })();
+const H24 = (() => { try { return new Intl.DateTimeFormat(LOC || [], { hour:'numeric' }).resolvedOptions().hour12 === false; } catch { return false; } })();
 /** @type {(d: Date, more?: Intl.DateTimeFormatOptions) => string} */
-const timeOf = (d, more) => d.toLocaleTimeString([], { minute:'2-digit', ...(H24 ? { hour:'2-digit', hourCycle:'h23' } : { hour:'numeric' }), ...more });
+const timeOf = (d, more) => d.toLocaleTimeString(LOC || [], { minute:'2-digit', ...(H24 ? { hour:'2-digit', hourCycle:'h23' } : { hour:'numeric' }), ...more });
 let clockT = 0, secT = 0;
 function renderClock(){
   clearTimeout(clockT);
@@ -1287,7 +1297,7 @@ function renderClock(){
   if (cell){ document.body.style.setProperty('--cx', String(cell.x)); document.body.style.setProperty('--cy', String(cell.y)); document.body.style.setProperty('--cs', String((WCFG ? WCFG.pos && WCFG.pos.clockScale : PUB.clockScale) || 1)); }
   if (!on) return;
   const now = new Date(), h = now.getHours();
-  $('#greet').textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Good night';
+  $('#greet').textContent = tr(h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Good night');
   $('#time').textContent = timeOf(now, { second:'2-digit' });   // (1.79.9) with seconds
   $('#date').textContent = dFull(now);
   clockT = setTimeout(() => (WCFG ? renderWidgets(true) : renderClock()), 60500 - now.getSeconds() * 1000 - now.getMilliseconds());
@@ -1345,8 +1355,8 @@ function billsNow(){
   const tot = {}; l.forEach(x => { const c = x.cur || cur; tot[c] = (tot[c] || 0) + x.price; });
   return { list:l, tot, over:l.filter(x => x.due < t).length };
 }
-function moneyW(v, c){ try { return new Intl.NumberFormat(c === 'INR' ? 'en-IN' : undefined, c ? { style:'currency', currency:c, maximumFractionDigits:2, minimumFractionDigits:0 } : { maximumFractionDigits:2 }).format(v); } catch { return String(v); } }
-const dShortW = s => dParse(s).toLocaleDateString(undefined, { day:'numeric', month:'short' });
+function moneyW(v, c){ try { return new Intl.NumberFormat(c === 'INR' ? 'en-IN' : LOC, c ? { style:'currency', currency:c, maximumFractionDigits:2, minimumFractionDigits:0 } : { maximumFractionDigits:2 }).format(v); } catch { return String(v); } }
+const dShortW = s => dParse(s).toLocaleDateString(LOC, { day:'numeric', month:'short' });
 /* (1.82.6) Info reminders: boxes with a reminder date that has come (never from a locked tab) show in Today */
 async function loadRem(){
   try {
@@ -1412,9 +1422,9 @@ function pinnedBox(){
 function countdown(){
   const c = WCFG.countdown;
   if (!c.date) return null;
-  const days = dDiff(c.date, siteToday()), name = c.name || 'Countdown';
-  return { name, days, when: days > 1 ? plural(days, 'day', 'days') : days === 1 ? 'Tomorrow' : days === 0 ? 'Today' : plural(-days, 'day', 'days') + ' ago',
-           chip: days > 1 ? `${name} in ${days} days` : days === 1 ? `${name} is tomorrow` : days === 0 ? `${name} is today` : `${name} was ${plural(-days, 'day', 'days')} ago` };
+  const days = dDiff(c.date, siteToday()), name = c.name || tr('Countdown');
+  return { name, days, when: days > 1 ? tr('{n} day|{n} days', { n:days }) : days === 1 ? tr('Tomorrow') : days === 0 ? tr('Today') : tr('{n} day ago|{n} days ago', { n:-days }),
+           chip: days > 1 ? tr('{name} in {n} day|{name} in {n} days', { name, n:days }) : days === 1 ? tr('{name} is tomorrow', { name }) : days === 0 ? tr('{name} is today', { name }) : tr('{name} was {n} day ago|{name} was {n} days ago', { name, n:-days }) };
 }
 /* (1.79.0) live countdown: days, hours, minutes and seconds to the date (and the time, when one is set), in the site's time zone. One timer updates every .wcl. */
 function cdLive(date, time){
@@ -1479,9 +1489,9 @@ function zoneNow(z){
   const d = new Date();
   try {
     const diff = tzOffset(z.tz, d) + d.getTimezoneOffset(), a = Math.abs(diff);
-    return { name:zoneName(z), time:timeOf(d, { timeZone:z.tz }), day:d.toLocaleDateString([], { timeZone:z.tz, weekday:'short' }),
-             off: diff === 0 ? 'Same time as you' : `${Math.floor(a / 60)}h${a % 60 ? ' ' + (a % 60) + 'm' : ''} ${diff > 0 ? 'ahead' : 'behind'}` };
-  } catch { return { name:zoneName(z), time:'—', day:'', off:'Unknown time zone' }; }
+    return { name:zoneName(z), time:timeOf(d, { timeZone:z.tz }), day:d.toLocaleDateString(LOC || [], { timeZone:z.tz, weekday:'short' }),
+             off: diff === 0 ? tr('Same time as you') : tr(diff > 0 ? '{time} ahead' : '{time} behind', { time:`${Math.floor(a / 60)}h${a % 60 ? ' ' + (a % 60) + 'm' : ''}` }) };
+  } catch { return { name:zoneName(z), time:'—', day:'', off:tr('Unknown time zone') }; }
 }
 const W_PIC = {
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -1493,71 +1503,71 @@ const W_PIC = {
 /** A short summary for the Glance card (and the chips). */
 function summary(id){
   if (id === 'today'){
-    if (WD.tasksErr) return { big:'—', small:'Couldn\'t load your tasks' };
+    if (WD.tasksErr) return { big:'—', small:tr('Couldn\'t load your tasks') };
     if (!WD.tasks) return { big:'…', small:'' };
     const l = dueNow(), over = l.filter(x => x.due < siteToday()).length, next = l.find(x => x.due === siteToday()) || l[0];
-    return { big: l.length ? plural(l.length, 'task', 'tasks') : 'All clear', small: next ? 'Next: ' + next.name + (next.time ? ', ' + next.time : '') : 'Nothing due today',
-             alert: over ? over + ' overdue' : '', chip: l.length ? plural(l.length - over, 'task', 'tasks') + ' today' + (over ? ' · ' + over + ' overdue' : '') : 'Nothing due today', hot: !!over };
+    return { big: l.length ? tr('{n} task|{n} tasks', { n:l.length }) : tr('All clear'), small: next ? tr('Next: {name}', { name:next.name + (next.time ? ', ' + next.time : '') }) : tr('Nothing due today'),
+             alert: over ? tr('{n} overdue', { n:over }) : '', chip: l.length ? tr('{n} task today|{n} tasks today', { n:l.length - over }) + (over ? ' · ' + tr('{n} overdue', { n:over }) : '') : tr('Nothing due today'), hot: !!over };
   }
   if (id === 'countdown'){
     const c = countdown();
-    return c ? { title:c.name, big:c.when, small:dLong(WCFG.countdown.date), chip:c.chip } : { big:'Not set', small:'Choose a date in Edit › Settings' };
+    return c ? { title:c.name, big:c.when, small:dLong(WCFG.countdown.date), chip:c.chip } : { big:tr('Not set'), small:tr('Choose a date in Edit › Settings') };
   }
   if (id === 'note'){
-    if (!WCFG.note.box) return { small:'Choose a note in Edit › Settings' };
-    if (WD.infoErr) return { small:'Couldn\'t load Info' };
+    if (!WCFG.note.box) return { small:tr('Choose a note in Edit › Settings') };
+    if (WD.infoErr) return { small:tr('Couldn\'t load Info') };
     if (!WD.info) return { small:'…' };
     const { tab, box } = pinnedBox();
-    if (!box) return { small:'That note is gone. Choose another in Edit › Settings.' };
-    if (tab.enc) return { title:'Pinned Note', small:'This note is encrypted. Open it in Info.' };
-    return { title:box.title, small:box.notes.slice(0, 120) || 'Empty' };
+    if (!box) return { small:tr('That note is gone. Choose another in Edit › Settings.') };
+    if (tab.enc) return { title:tr('Pinned Note'), small:tr('This note is encrypted. Open it in Info.') };
+    return { title:box.title, small:box.notes.slice(0, 120) || tr('Empty') };
   }
   if (id === 'tools'){
     if (!WD.tools) return { small:'…' };
-    return { small: WD.tools.length ? WD.tools.map(t => t.name).join(' · ') : 'Tools you open show up here' };
+    return { small: WD.tools.length ? WD.tools.map(t => t.name).join(' · ') : tr('Tools you open show up here') };
   }
   if (id === 'calendar'){
     const t = siteToday();
-    return { big: dParse(t).toLocaleDateString(undefined, { month:'long' }), small: dLong(t) };
+    return { big: dParse(t).toLocaleDateString(LOC, { month:'long' }), small: dLong(t) };
   }
   if (id === 'quote'){ const q = quoteNow(); return { small:'“' + q[0] + '” ' + q[1] }; }
   if (id === 'worldclock'){
-    if (!WCFG.zones.length) return { small:'Choose up to three places in Edit › Settings' };
+    if (!WCFG.zones.length) return { small:tr('Choose up to three places in Edit › Settings') };
     const z = WCFG.zones.map(zoneNow);
     return { title:z[0].name, big:z[0].time, small: z.length > 1 ? z.slice(1).map(x => x.name + ' ' + x.time).join(' · ') : [z[0].day, z[0].off].filter(Boolean).join(' · ') };
   }
   if (id === 'weather'){
-    if (!WCFG.weather.town) return { small:'Type your town in Edit › Settings' };
-    if (WD.weatherErr) return { small:WD.weatherErr };
+    if (!WCFG.weather.town) return { small:tr('Type your town in Edit › Settings') };
+    if (WD.weatherErr) return { small:tr(WD.weatherErr) };
     if (!WD.weather) return { small:'…' };
     const w = WD.weather;
-    return { big:w.temp + '°', small:w.text + ' · ' + w.place.split(',')[0], chip:w.temp + '° ' + w.place.split(',')[0], pic:w.pic };
+    return { big:w.temp + '°', small:wText(w.text) + ' · ' + w.place.split(',')[0], chip:w.temp + '° ' + w.place.split(',')[0], pic:w.pic };
   }
   if (id === 'bills'){
-    if (WD.tasksErr) return { small:'Couldn\'t load your tasks' };
+    if (WD.tasksErr) return { small:tr('Couldn\'t load your tasks') };
     if (!WD.tasks) return { small:'…' };
     const b = billsNow(), sums = Object.entries(b.tot).map(([c, v]) => moneyW(v, c));
-    return { big: sums[0] || 'Nothing', small: b.list.length ? plural(b.list.length, 'bill', 'bills') + ' left this month' + (sums.length > 1 ? ' · + ' + sums.slice(1).join(' · ') : '') : 'Nothing left to pay this month',
-             alert: b.over ? b.over + ' overdue' : '', chip: sums[0] ? sums[0] + ' to pay' : 'No bills', hot: !!b.over };
+    return { big: sums[0] || tr('Nothing'), small: b.list.length ? tr('{n} bill left this month|{n} bills left this month', { n:b.list.length }) + (sums.length > 1 ? ' · + ' + sums.slice(1).join(' · ') : '') : tr('Nothing left to pay this month'),
+             alert: b.over ? tr('{n} overdue', { n:b.over }) : '', chip: sums[0] ? tr('{sum} to pay', { sum:sums[0] }) : tr('No bills'), hot: !!b.over };
   }
   if (id === 'recent'){
     if (!WD.recent) return { small:'…' };
-    return { small: WD.recent.length ? WD.recent.slice(0, 3).map(x => x.n).join(' · ') : 'Links you open show up here' };
+    return { small: WD.recent.length ? WD.recent.slice(0, 3).map(x => x.n).join(' · ') : tr('Links you open show up here') };
   }
   if (id === 'files'){
     if (!WD.files) return { small:'…' };
-    return { small: WD.files.length ? WD.files.slice(0, 3).map(x => x.n).join(' · ') : 'Open Files to see your newest files here' };
+    return { small: WD.files.length ? WD.files.slice(0, 3).map(x => x.n).join(' · ') : tr('Open Files to see your newest files here') };
   }
   if (id === 'status'){
-    if (WD.statusErr) return { small:WD.statusErr };
+    if (WD.statusErr) return { small:tr(WD.statusErr) };
     if (!WD.status) return { small:'…' };
     const o = WD.status, n = (o.alerts || []).length;
-    return { big: n ? plural(n, 'thing', 'things') : 'All good', small: n ? o.alerts[0].text : 'Backups, updates and security look fine', alert: n ? 'Look' : '', chip: n ? plural(n, 'thing', 'things') + ' to see' : 'All good', hot: !!n };
+    return { big: n ? tr('{n} thing|{n} things', { n }) : tr('All good'), small: n ? tr(o.alerts[0].text) : tr('Backups, updates and security look fine'), alert: n ? tr('Take a Look') : '', chip: n ? tr('{n} thing to see|{n} things to see', { n }) : tr('All good'), hot: !!n };
   }
   if (id === 'pad'){
-    if (WD.padErr) return { small:'Couldn\'t load the pad' };
+    if (WD.padErr) return { small:tr('Couldn\'t load the pad') };
     if (!WD.pad) return { small:'…' };
-    return { small: WD.pad.text.slice(0, 120) || 'Empty. Click to write a quick note.' };
+    return { small: WD.pad.text.slice(0, 120) || tr('Empty. Click to write a quick note.') };
   }
   return mwSummary(id);
 }
@@ -1646,93 +1656,93 @@ function renderPanel(){
 }
 
 function panelHTML(id){
-  const more = (href, text) => `<a class="wmore" href="${href}">${text}</a>`;
+  const more = (href, text) => `<a class="wmore" href="${href}">${tr(text)}</a>`;
   if (id === 'today'){
-    if (WD.tasksErr) return `<p class="wmsg">${esc(WD.tasksErr)}</p>`;
-    if (!WD.tasks) return '<p class="wmsg">Loading…</p>';
+    if (WD.tasksErr) return `<p class="wmsg">${esc(tr(WD.tasksErr))}</p>`;
+    if (!WD.tasks) return msgP('Loading…');
     const t = siteToday(), l = dueNow();
     const rows = l.map(x => {
-      const late = dDiff(t, x.due), when = late === 1 ? 'yesterday' : late > 1 ? late + ' days ago' : x.time;
+      const late = dDiff(t, x.due), when = late === 1 ? tr('yesterday') : late > 1 ? tr('{n} day ago|{n} days ago', { n:late }) : x.time;
       return `<label class="wrow${late > 0 ? ' late' : ''}"><input type="checkbox" data-done="${esc(x.id)}" data-due="${esc(x.due)}"><span class="wr-n">${esc(x.name)}</span>${when ? `<span class="wr-t">${esc(when)}</span>` : ''}</label>`;
     }).join('');
-    const evs = (WD.events || []).map(e => `<div class="wrow wev" style="--ec:${esc(e.cal.color)}"><span class="wr-n">${esc(e.s)}</span><span class="wr-t">${esc(e.t || 'All day')} · ${esc(e.cal.name)}</span></div>`).join('');
-    const rems = (WD.rem || []).map(x => `<a class="wrow${x.d < t ? ' late' : ''}" href="../info/#${encodeURIComponent(x.tab)}"><span class="wr-n">${esc(x.n)}</span><span class="wr-t">${x.d === t ? 'Reminder today' : 'Reminder · ' + esc(dShortW(x.d))}</span></a>`).join('');
-    return `<div class="wlist">${rows || (evs || rems ? '' : '<p class="wmsg">Nothing due today.</p>')}${rems ? '<p class="wmsg small">Reminders From Info</p>' + rems : ''}${evs ? '<p class="wmsg small">From Your Calendars</p>' + evs : ''}</div>
-      <form class="wqa" id="wQaForm"><input type="text" id="wQa" maxlength="300" autocomplete="off" placeholder="+ Add a task, press Enter" aria-label="Quick Add" aria-describedby="wQaHint"></form>
-      <p class="wmsg small" id="wQaHint">For example: Pay rent 5 Nov, or Netflix 649 monthly</p>${more('../tasks/', 'Open Tasks')}`;
+    const evs = (WD.events || []).map(e => `<div class="wrow wev" style="--ec:${esc(e.cal.color)}"><span class="wr-n">${esc(e.s)}</span><span class="wr-t">${esc(e.t || tr('All day'))} · ${esc(e.cal.name)}</span></div>`).join('');
+    const rems = (WD.rem || []).map(x => `<a class="wrow${x.d < t ? ' late' : ''}" href="../info/#${encodeURIComponent(x.tab)}"><span class="wr-n">${esc(x.n)}</span><span class="wr-t">${x.d === t ? tr('Reminder today') : tr('Reminder') + ' · ' + esc(dShortW(x.d))}</span></a>`).join('');
+    return `<div class="wlist">${rows || (evs || rems ? '' : msgP('Nothing due today'))}${rems ? msgP('Reminders From Info', 1) + rems : ''}${evs ? msgP('From Your Calendars', 1) + evs : ''}</div>
+      <form class="wqa" id="wQaForm"><input type="text" id="wQa" maxlength="300" autocomplete="off" placeholder="${tr('+ Add a task, press Enter')}" aria-label="${tr('Quick Add')}" aria-describedby="wQaHint"></form>
+      <p class="wmsg small" id="wQaHint">${LOC ? 'Pay rent 5 Nov · Netflix 649 monthly' : 'For example: Pay rent 5 Nov, or Netflix 649 monthly'}</p>${more('../tasks/', 'Open Tasks')}`;
   }
   if (id === 'countdown'){
     const c = countdown();
-    if (!c) return '<p class="wmsg">Choose a name and a date in Edit › Settings › Widgets.</p>';
+    if (!c) return msgP('Choose a date in Edit › Settings');
     const n = Math.abs(c.days);
     const live = c.days >= 0 ? `<p class="wcl" aria-hidden="true" data-d="${esc(WCFG.countdown.date)}" data-t="${esc(WCFG.countdown.time || '')}">${esc(cdLive(WCFG.countdown.date, WCFG.countdown.time))}</p>` : '';   // the seconds are for the eyes: the sentence above says it for a screen reader
-    return `<p class="wcount"><b>${c.days > 1 || c.days < -1 ? n : esc(c.when)}</b><span>${c.days > 1 ? 'days to ' + esc(c.name) : c.days < -1 ? 'days since ' + esc(c.name) : esc(c.name)} · ${esc(dLong(WCFG.countdown.date))}${WCFG.countdown.time ? ', ' + esc(WCFG.countdown.time) : ''}</span></p>${live}`;
+    return `<p class="wcount"><b>${c.days > 1 || c.days < -1 ? n : esc(c.when)}</b><span>${c.days > 1 ? tr('day to {name}|days to {name}', { n, name:esc(c.name) }) : c.days < -1 ? tr('day since {name}|days since {name}', { n, name:esc(c.name) }) : esc(c.name)} · ${esc(dLong(WCFG.countdown.date))}${WCFG.countdown.time ? ', ' + esc(WCFG.countdown.time) : ''}</span></p>${live}`;
   }
   if (id === 'note'){
-    if (!WCFG.note.box) return '<p class="wmsg">Choose a box from Info in Edit › Settings › Widgets.</p>';
-    if (WD.infoErr) return `<p class="wmsg">${esc(WD.infoErr)}</p>`;
-    if (!WD.info) return '<p class="wmsg">Loading…</p>';
+    if (!WCFG.note.box) return msgP('Choose a note in Edit › Settings');
+    if (WD.infoErr) return `<p class="wmsg">${esc(tr(WD.infoErr))}</p>`;
+    if (!WD.info) return msgP('Loading…');
     const { tab, box } = pinnedBox();
-    if (!box) return '<p class="wmsg">That box is no longer in Info. Choose another in Edit › Settings.</p>' + more('../info/', 'Open Info');
-    if (tab.enc) return '<p class="wmsg">This box is in an encrypted tab, so it can only be read in Info.</p>' + more('../info/', 'Open Info');
-    return `<p class="wnote">${esc(box.notes) || '<i>Empty</i>'}</p>${more('../info/', 'Open in Info')}`;
+    if (!box) return msgP('That note is gone. Choose another in Edit › Settings.') + more('../info/', 'Open Info');
+    if (tab.enc) return msgP('This note is encrypted. Open it in Info.') + more('../info/', 'Open Info');
+    return `<p class="wnote">${esc(box.notes) || `<i>${tr('Empty')}</i>`}</p>${more('../info/', 'Open in Info')}`;
   }
   if (id === 'tools'){
-    if (!WD.tools) return '<p class="wmsg">Loading…</p>';
-    if (!WD.tools.length) return '<p class="wmsg">The tools you open in Tools show up here.</p>' + more('../tools/', 'Open Tools');
+    if (!WD.tools) return msgP('Loading…');
+    if (!WD.tools.length) return msgP('Tools you open show up here') + more('../tools/', 'Open Tools');
     return `<div class="wtools">${WD.tools.map(t => `<a href="../tools/#/tool/${encodeURIComponent(t.id)}">${esc(t.name)}</a>`).join('')}</div>${more('../tools/', 'Open Tools')}`;
   }
   if (id === 'calendar') return calendarHTML();
   if (id === 'quote'){
     const q = quoteNow();
-    return `<figure class="wquote"><blockquote>“${esc(q[0])}”</blockquote><figcaption>${esc(q[1])}</figcaption></figure><button type="button" class="wbtn" id="wQuoteNext">Another Quote</button>`;
+    return `<figure class="wquote"><blockquote>“${esc(q[0])}”</blockquote><figcaption>${esc(q[1])}</figcaption></figure><button type="button" class="wbtn" id="wQuoteNext">${tr('Another Quote')}</button>`;
   }
   if (id === 'worldclock'){
-    if (!WCFG.zones.length) return '<p class="wmsg">Choose up to three places in Edit › Settings › Widgets.</p>';
+    if (!WCFG.zones.length) return msgP('Choose up to three places in Edit › Settings');
     return `<div class="wzones">${WCFG.zones.map(zoneNow).map(z => `<div class="wzone"><span class="wz-n">${esc(z.name)}<small>${esc([z.day, z.off].filter(Boolean).join(' · '))}</small></span><b>${esc(z.time)}</b></div>`).join('')}</div>`;
   }
   if (id === 'weather'){
-    if (!WCFG.weather.town) return '<p class="wmsg">Type your town in Edit › Settings › Widgets.</p>';
-    if (WD.weatherErr) return `<p class="wmsg">${esc(WD.weatherErr)}</p>`;
-    if (!WD.weather) return '<p class="wmsg">Loading…</p>';
+    if (!WCFG.weather.town) return msgP('Type your town in Edit › Settings');
+    if (WD.weatherErr) return `<p class="wmsg">${esc(tr(WD.weatherErr))}</p>`;
+    if (!WD.weather) return msgP('Loading…');
     const w = WD.weather, t = siteToday();
-    const day = s => s === t ? 'Today' : dDiff(s, t) === 1 ? 'Tomorrow' : dParse(s).toLocaleDateString(undefined, { weekday:'long' });
-    return `<div class="wwnow">${svgI(W_PIC[w.pic] || '')}<b>${w.temp}${esc(w.unit)}</b><span>${esc(w.text)}<small>${esc(w.place)}</small></span></div>
-      <div class="wwdays">${w.days.map(d => `<div class="wwday"><span>${esc(day(d.date))}</span>${svgI(W_PIC[d.pic] || '')}<span class="ww-t">${esc(d.text)}</span><b>${d.max}°</b><span class="ww-min">${d.min}°</span></div>`).join('')}</div>
-      ${w.stale ? '<p class="wmsg small">Open-Meteo can\'t be reached just now, so this is the last forecast your server got.</p>' : ''}
-      <a class="wmore" href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>`;
+    const day = s => s === t ? tr('Today') : dDiff(s, t) === 1 ? tr('Tomorrow') : dParse(s).toLocaleDateString(LOC, { weekday:'long' });
+    return `<div class="wwnow">${svgI(W_PIC[w.pic] || '')}<b>${w.temp}${esc(w.unit)}</b><span>${esc(wText(w.text))}<small>${esc(w.place)}</small></span></div>
+      <div class="wwdays">${w.days.map(d => `<div class="wwday"><span>${esc(day(d.date))}</span>${svgI(W_PIC[d.pic] || '')}<span class="ww-t">${esc(wText(d.text))}</span><b>${d.max}°</b><span class="ww-min">${d.min}°</span></div>`).join('')}</div>
+      ${w.stale ? msgP('Open-Meteo can\'t be reached just now, so this is the last forecast your server got.', 1) : ''}
+      <a class="wmore" href="https://open-meteo.com/" target="_blank" rel="noopener">${tr('Weather data by Open-Meteo.com')}</a>`;
   }
   if (id === 'bills'){
-    if (WD.tasksErr) return `<p class="wmsg">${esc(WD.tasksErr)}</p>`;
-    if (!WD.tasks) return '<p class="wmsg">Loading…</p>';
+    if (WD.tasksErr) return `<p class="wmsg">${esc(tr(WD.tasksErr))}</p>`;
+    if (!WD.tasks) return msgP('Loading…');
     const b = billsNow(), t = siteToday();
-    if (!b.list.length) return '<p class="wmsg">Nothing left to pay this month. Give a task a price in Tasks and it shows here.</p>' + more('../tasks/', 'Open Tasks');
+    if (!b.list.length) return msgP('Nothing left to pay this month') + more('../tasks/', 'Open Tasks');
     return `<div class="wlist">${b.list.slice(0, 8).map(x => `<a class="wrow${x.due < t ? ' late' : ''}" href="../tasks/#task=${encodeURIComponent(x.id)}"><span class="wr-n">${esc(x.name)}</span><span class="wr-t">${esc(dShortW(x.due))} · ${esc(moneyW(x.price, x.cur || (WD.set && WD.set.currency) || ''))}</span></a>`).join('')}</div>
-      <p class="wmsg small">Left this month: ${Object.entries(b.tot).map(([c, v]) => esc(moneyW(v, c))).join(' · ')}</p>${more('../tasks/', 'Open Tasks')}`;
+      <p class="wmsg small">${tr('Left this month:')} ${Object.entries(b.tot).map(([c, v]) => esc(moneyW(v, c))).join(' · ')}</p>${more('../tasks/', 'Open Tasks')}`;
   }
   if (id === 'recent'){
-    if (!WD.recent) return '<p class="wmsg">Loading…</p>';
-    if (!WD.recent.length) return '<p class="wmsg">The links you open in Links show up here (on this device only).</p>' + more('../links/', 'Open Links');
+    if (!WD.recent) return msgP('Loading…');
+    if (!WD.recent.length) return msgP('Links you open show up here') + more('../links/', 'Open Links');
     return `<div class="wtools">${WD.recent.map(x => `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('')}</div>${more('../links/', 'Open Links')}`;
   }
   if (id === 'files'){
-    if (!WD.files) return '<p class="wmsg">Loading…</p>';
-    if (!WD.files.length) return '<p class="wmsg">Your files are locked, so their names show here once Files has opened them in this tab.</p>' + more('../files/', 'Open Files');
-    return `<div class="wlist">${WD.files.map(x => `<a class="wrow" href="../files/#q=${encodeURIComponent(x.n)}"><span class="wr-n">${esc(x.n)}</span><span class="wr-t">${esc(new Date(x.t).toLocaleDateString(undefined, { day:'numeric', month:'short' }))}</span></a>`).join('')}</div>${more('../files/', 'Open Files')}`;
+    if (!WD.files) return msgP('Loading…');
+    if (!WD.files.length) return msgP('Your files are locked, so their names show here once Files has opened them in this tab.') + more('../files/', 'Open Files');
+    return `<div class="wlist">${WD.files.map(x => `<a class="wrow" href="../files/#q=${encodeURIComponent(x.n)}"><span class="wr-n">${esc(x.n)}</span><span class="wr-t">${esc(new Date(x.t).toLocaleDateString(LOC, { day:'numeric', month:'short' }))}</span></a>`).join('')}</div>${more('../files/', 'Open Files')}`;
   }
   if (id === 'status'){
-    if (WD.statusErr) return `<p class="wmsg">${esc(WD.statusErr)}</p>`;
-    if (!WD.status) return '<p class="wmsg">Checking…</p>';
-    const o = WD.status, bk = o.backup || {}, up = o.update || {}, ago = s => { const d = Math.round((Date.now() / 1000 - s) / 86400); return d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'; };
-    const rows = [['Last Backup', bk.last ? ago(bk.last) : 'Never', !bk.last], ['Updates', up.staged ? 'Ready to install' : up.newer ? 'Version ' + up.newer + ' is out' : 'Up to date', !!(up.staged || up.newer)],
-      ['Protection', (o.protect ? o.protect.on + ' of ' + o.protect.total : '—'), !!(o.protect && o.protect.on < o.protect.total)], ['Secure Connection', o.https ? 'Yes (https)' : 'No', !o.https]];
+    if (WD.statusErr) return `<p class="wmsg">${esc(tr(WD.statusErr))}</p>`;
+    if (!WD.status) return msgP('Checking…');
+    const o = WD.status, bk = o.backup || {}, up = o.update || {}, ago = s => { const d = Math.round((Date.now() / 1000 - s) / 86400); return d < 1 ? tr('today') : d === 1 ? tr('yesterday') : tr('{n} day ago|{n} days ago', { n:d }); };
+    const rows = [[tr('Last Backup'), bk.last ? ago(bk.last) : tr('Never'), !bk.last], [tr('Updates'), up.staged ? tr('Ready to install') : up.newer ? tr('Version {v} is out', { v:up.newer }) : tr('Up to date'), !!(up.staged || up.newer)],
+      [tr('Protection'), (o.protect ? tr('{a} of {b}', { a:o.protect.on, b:o.protect.total }) : '—'), !!(o.protect && o.protect.on < o.protect.total)], [tr('Secure Connection'), o.https ? tr('Yes (https)') : tr('No'), !o.https]];
     return `<div class="wzones">${rows.map(r => `<div class="wzone${r[2] ? ' late' : ''}"><span class="wz-n">${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}</div>
-      ${(o.alerts || []).slice(0, 3).map(a => `<p class="wmsg small">• ${esc(a.text)}</p>`).join('')}${more('../settings/#overview', 'Open Settings')}`;
+      ${(o.alerts || []).slice(0, 3).map(a => `<p class="wmsg small">• ${esc(tr(a.text))}</p>`).join('')}${more('../settings/#overview', 'Open Settings')}`;
   }
   if (id === 'pad'){
-    if (WD.padErr) return `<p class="wmsg">${esc(WD.padErr)}</p>`;
-    if (!WD.pad) return '<p class="wmsg">Loading…</p>';
-    return `<textarea id="wPad" rows="6" maxlength="20000" aria-label="Scratch Pad" placeholder="Type anything. It saves by itself.">${esc(WD.pad.text)}</textarea><p class="wmsg small" id="wPadState" aria-live="polite">Saves by itself</p>`;
+    if (WD.padErr) return `<p class="wmsg">${esc(tr(WD.padErr))}</p>`;
+    if (!WD.pad) return msgP('Loading…');
+    return `<textarea id="wPad" rows="6" maxlength="20000" aria-label="${tr('Scratch Pad')}" placeholder="${tr('Type anything. It saves by itself.')}">${esc(WD.pad.text)}</textarea><p class="wmsg small" id="wPadState" aria-live="polite">${tr('Saves by itself')}</p>`;
   }
   return mwPanel(id);
 }
@@ -1759,16 +1769,16 @@ function calendarHTML(){
     if (x.status !== 'active') continue;
     for (let s = x.due, i = 0; s && s <= m + '-31' && i < 400; s = stepDue(x, s), i++) if (s.startsWith(m)) (busy[s] = busy[s] || []).push(x.name);
   }
-  const names = mon ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const names = [0, 1, 2, 3, 4, 5, 6].map(i => new Date(2024, 0, (mon ? 1 : 7) + i).toLocaleDateString(LOC || 'en-US', { weekday:'narrow' }));
   let cells = names.map(n => `<span class="wcal-h" aria-hidden="true">${n}</span>`).join('') + '<span></span>'.repeat(lead);
   for (let d = 1; d <= days; d++){
     const s = m + '-' + pad2(d), b = busy[s];
-    const label = dParse(s).toLocaleDateString(undefined, { weekday:'long', day:'numeric', month:'long' }) + (b ? ': ' + b.join(', ') : '');
+    const label = dParse(s).toLocaleDateString(LOC, { weekday:'long', day:'numeric', month:'long' }) + (b ? ': ' + b.join(', ') : '');
     cells += `<span class="wcal-d${s === t ? ' now' : ''}${b ? ' busy' : ''}" role="gridcell" aria-label="${esc(label)}"${b ? ` title="${esc(b.join(', '))}"` : ''}>${d}</span>`;
   }
-  const title = first.toLocaleDateString(undefined, { month:'long', year:'numeric' });
-  return `<div class="wcal-nav"><button type="button" class="wx" data-cal="-1" aria-label="Previous Month">‹</button><b>${esc(title)}</b><button type="button" class="wx" data-cal="1" aria-label="Next Month">›</button></div>
-    <div class="wcal" role="grid" aria-label="${esc(title)}">${cells}</div>${WD.tasksErr ? `<p class="wmsg small">${esc(WD.tasksErr)}</p>` : ''}<a class="wmore" href="../tasks/">Open Tasks</a>`;
+  const title = first.toLocaleDateString(LOC, { month:'long', year:'numeric' });
+  return `<div class="wcal-nav"><button type="button" class="wx" data-cal="-1" aria-label="${tr('Previous Month')}">‹</button><b>${esc(title)}</b><button type="button" class="wx" data-cal="1" aria-label="${tr('Next Month')}">›</button></div>
+    <div class="wcal" role="grid" aria-label="${esc(title)}">${cells}</div>${WD.tasksErr ? `<p class="wmsg small">${esc(tr(WD.tasksErr))}</p>` : ''}<a class="wmore" href="../tasks/">${tr('Open Tasks')}</a>`;
 }
 
 /* ======================================================================
@@ -1816,7 +1826,7 @@ function focusTick(){
   if (s.end && left <= 0){
     const t = siteToday(); s.done = { [t]:(s.done[t] | 0) + (s.mode === 'focus' ? 1 : 0) };
     s.end = 0; s.left = MW_FOCUS[s.mode][1] * 60000; mwSave('hub-focus', s);
-    toast(s.mode === 'focus' ? 'Focus time is over. Take a break.' : 'Break is over.');
+    toast(tr(s.mode === 'focus' ? 'Focus time is over. Take a break.' : 'Break is over.'));
     clearInterval(focusT); focusT = 0; renderWidgets(); return;
   }
   const txt = clockMS(left);
@@ -1849,7 +1859,7 @@ function habitToggle(id){
 function yearNow(){
   const t = siteToday(), d = dParse(t), y = d.getFullYear(), start = new Date(y, 0, 1), len = Math.round((+new Date(y + 1, 0, 1) - +start) / 86400000);
   const day = Math.round((+d - +start) / 86400000) + 1, mlen = new Date(y, d.getMonth() + 1, 0).getDate(), wd = (d.getDay() + (WD.set.week === 'mon' ? 6 : 0)) % 7;
-  return { y, day, len, left:len - day, pct:Math.floor(day / len * 100), mon:d.toLocaleDateString(undefined, { month:'long' }), md:d.getDate(), mlen, wd:wd + 1 };
+  return { y, day, len, left:len - day, pct:Math.floor(day / len * 100), mon:d.toLocaleDateString(LOC, { month:'long' }), md:d.getDate(), mlen, wd:wd + 1 };
 }
 
 /* ---------- Converter ---------- */
@@ -1865,69 +1875,69 @@ function convertText(){
   const v = parseFloat(String(cv.val).replace(',', '.'));
   if (!isFinite(v)) return '';
   const r = convert(cv.cat, cv.from, cv.to, v);
-  return new Intl.NumberFormat(undefined, { maximumSignificantDigits:8 }).format(r) + ' ' + MW_UNITS[cv.cat][cv.to][0];
+  return new Intl.NumberFormat(LOC, { maximumSignificantDigits:8 }).format(r) + ' ' + tr(MW_UNITS[cv.cat][cv.to][0]);
 }
 
 /* ---------- the cards and the panels ---------- */
 function mwSummary(id){
   if (id === 'most'){
-    if (WD.mostErr) return { small:WD.mostErr };
+    if (WD.mostErr) return { small:tr(WD.mostErr) };
     if (!WD.most) return { small:'…' };
-    return { small: WD.most.length ? WD.most.slice(0, 3).map(x => x.n).join(' · ') : 'Open links in Links and your favorites show up here' };
+    return { small: WD.most.length ? WD.most.slice(0, 3).map(x => x.n).join(' · ') : tr('Links you open show up here') };
   }
   if (id === 'focus'){
     const s = focusState(), left = focusLeft(s), n = s.done[siteToday()] | 0;
-    return { big:clockMS(left), small:MW_FOCUS[s.mode][0] + (s.end ? ' · running' : left < MW_FOCUS[s.mode][1] * 60000 ? ' · paused' : '') + (n ? ' · ' + plural(n, 'session', 'sessions') + ' today' : '') };
+    return { big:clockMS(left), small:tr(MW_FOCUS[s.mode][0]) + (s.end ? ' · ' + tr('running') : left < MW_FOCUS[s.mode][1] * 60000 ? ' · ' + tr('paused') : '') + (n ? ' · ' + tr('{n} session today|{n} sessions today', { n }) : '') };
   }
   if (id === 'habits'){
     const l = habits(), t = siteToday();
-    if (!l.length) return { small:'Add a habit and tick it off each day' };
+    if (!l.length) return { small:tr('Add a habit and tick it off each day') };
     const done = l.filter(h => h.d.includes(t)).length, best = l.map(h => [habitStreak(h, t), h.n]).sort((a, b) => b[0] - a[0])[0];
-    return { big:done + ' of ' + l.length, small:best[0] ? best[1] + ': ' + plural(best[0], 'day', 'days') + ' in a row' : 'Done today', alert:done < l.length ? '' : 'All done' };
+    return { big:tr('{a} of {b}', { a:done, b:l.length }), small:best[0] ? best[1] + ': ' + tr('{n} day in a row|{n} days in a row', { n:best[0] }) : tr('Done today'), alert:done < l.length ? '' : tr('All done') };
   }
-  if (id === 'search') return { small:'Type and press Enter' };
-  if (id === 'year'){ const y = yearNow(); return { big:y.pct + '%', small:'Day ' + y.day + ' of ' + y.len + ' · ' + plural(y.left, 'day', 'days') + ' left' }; }
-  if (id === 'convert') return { small:'Length, weight, temperature, volume and speed' };
+  if (id === 'search') return { small:tr('Type and press Enter') };
+  if (id === 'year'){ const y = yearNow(); return { big:y.pct + '%', small:tr('Day {a} of {b}', { a:y.day, b:y.len }) + ' · ' + tr('{n} day left|{n} days left', { n:y.left }) }; }
+  if (id === 'convert') return { small:tr('Length, weight, temperature, volume and speed') };
   return {};
 }
 function mwPanel(id){
   if (id === 'most'){
-    const more = '<a class="wmore" href="../links/">Open Links</a>';
-    if (WD.mostErr) return `<p class="wmsg">${esc(WD.mostErr)}</p>`;
-    if (!WD.most) return '<p class="wmsg">Loading…</p>';
-    if (!WD.most.length) return '<p class="wmsg">Open links in Links and the ones you use most show up here.</p>' + more;
-    return `<div class="wlist">${WD.most.map(x => `<a class="wrow" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span class="wr-n">${esc(x.n)}</span><span class="wr-t">${plural(x.c, 'visit', 'visits')}</span></a>`).join('')}</div>${more}`;
+    const more = `<a class="wmore" href="../links/">${tr('Open Links')}</a>`;
+    if (WD.mostErr) return `<p class="wmsg">${esc(tr(WD.mostErr))}</p>`;
+    if (!WD.most) return msgP('Loading…');
+    if (!WD.most.length) return msgP('Links you open show up here') + more;
+    return `<div class="wlist">${WD.most.map(x => `<a class="wrow" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span class="wr-n">${esc(x.n)}</span><span class="wr-t">${tr('{n} visit|{n} visits', { n:x.c })}</span></a>`).join('')}</div>${more}`;
   }
   if (id === 'focus'){
     const s = focusState(), run = !!s.end, n = s.done[siteToday()] | 0;
-    return `<p class="wfocus" id="wFocusT" role="timer" aria-label="Time left">${clockMS(focusLeft(s))}</p>
-      <div class="wseg" role="group" aria-label="Timer Length">${Object.entries(MW_FOCUS).map(([k, m]) => `<button type="button" class="wbtn${k === s.mode ? ' on' : ''}" data-fmode="${k}" aria-pressed="${k === s.mode}">${m[0]} ${m[1]}</button>`).join('')}</div>
-      <div class="wseg"><button type="button" class="wbtn on" data-fact="${run ? 'pause' : 'start'}" id="wFocusGo">${run ? 'Pause' : 'Start'}</button><button type="button" class="wbtn" data-fact="reset">Reset</button></div>
-      <p class="wmsg small">${n ? plural(n, 'focus session', 'focus sessions') + ' finished today. ' : ''}Kept in this browser only.</p>`;
+    return `<p class="wfocus" id="wFocusT" role="timer" aria-label="${tr('Time left')}">${clockMS(focusLeft(s))}</p>
+      <div class="wseg" role="group" aria-label="${tr('Timer Length')}">${Object.entries(MW_FOCUS).map(([k, m]) => `<button type="button" class="wbtn${k === s.mode ? ' on' : ''}" data-fmode="${k}" aria-pressed="${k === s.mode}">${tr(m[0])} ${m[1]}</button>`).join('')}</div>
+      <div class="wseg"><button type="button" class="wbtn on" data-fact="${run ? 'pause' : 'start'}" id="wFocusGo">${tr(run ? 'Pause' : 'Start')}</button><button type="button" class="wbtn" data-fact="reset">${tr('Reset')}</button></div>
+      <p class="wmsg small">${n ? tr('{n} focus session finished today.|{n} focus sessions finished today.', { n }) + ' ' : ''}${tr('Kept in this browser only.')}</p>`;
   }
   if (id === 'habits'){
     const l = habits(), t = siteToday();
     return `<div class="wlist">${l.map(h => { const on = h.d.includes(t), n = habitStreak(h, t);
-      return `<div class="wrow whab${on ? ' on' : ''}"><button type="button" class="wtick" data-hab="${esc(h.id)}" aria-pressed="${on}" aria-label="${esc(h.n)}: done today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><span class="wr-n">${esc(h.n)}</span><span class="wr-t">${plural(n, 'day', 'days')}</span><button type="button" class="wx" data-habdel="${esc(h.id)}" aria-label="Remove ${esc(h.n)}">×</button></div>`; }).join('')}</div>
-      ${l.length ? '' : '<p class="wmsg">Add a habit, then tick it off each day to build a streak.</p>'}
-      ${l.length < 8 ? `<form class="wqa" id="wHabForm"><input type="text" id="wHab" maxlength="40" autocomplete="off" placeholder="+ Add a habit, press Enter" aria-label="New Habit"></form>` : '<p class="wmsg small">Eight habits is the most.</p>'}
-      <p class="wmsg small">Kept in this browser only.</p>`;
+      return `<div class="wrow whab${on ? ' on' : ''}"><button type="button" class="wtick" data-hab="${esc(h.id)}" aria-pressed="${on}" aria-label="${esc(h.n)}: ${tr('Done today')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><span class="wr-n">${esc(h.n)}</span><span class="wr-t">${tr('{n} day|{n} days', { n })}</span><button type="button" class="wx" data-habdel="${esc(h.id)}" aria-label="${tr('Remove {name}', { name:esc(h.n) })}">×</button></div>`; }).join('')}</div>
+      ${l.length ? '' : msgP('Add a habit and tick it off each day')}
+      ${l.length < 8 ? `<form class="wqa" id="wHabForm"><input type="text" id="wHab" maxlength="40" autocomplete="off" placeholder="${tr('+ Add a habit, press Enter')}" aria-label="${tr('New Habit')}"></form>` : msgP('Eight habits is the most.', 1)}
+      ${msgP('Kept in this browser only.', 1)}`;
   }
   if (id === 'search'){
     const e = mwLoad('hub-search-engine', 'ddg');
-    return `<form class="wqa wsearch" id="wSearchForm"><input type="search" id="wSq" maxlength="200" autocomplete="off" placeholder="Search and press Enter" aria-label="Search"><select id="wSe" aria-label="Search With">${Object.entries(MW_ENGINES).map(([k, v]) => `<option value="${k}"${k === e ? ' selected' : ''}>${v[0]}</option>`).join('')}</select></form>
-      <p class="wmsg small">Nothing is sent until you press Enter. The search opens in a new tab.</p>`;
+    return `<form class="wqa wsearch" id="wSearchForm"><input type="search" id="wSq" maxlength="200" autocomplete="off" placeholder="${tr('Search and press Enter')}" aria-label="${tr('Search')}"><select id="wSe" aria-label="${tr('Search With')}">${Object.entries(MW_ENGINES).map(([k, v]) => `<option value="${k}"${k === e ? ' selected' : ''}>${v[0]}</option>`).join('')}</select></form>
+      ${msgP('Nothing is sent until you press Enter. The search opens in a new tab.', 1)}`;
   }
   if (id === 'year'){
-    const y = yearNow(), bar = (label, a, b, note) => `<div class="wbarr"><span class="wz-n">${label}<small>${note}</small></span><div class="wbar" role="img" aria-label="${label}: ${Math.floor(a / b * 100)} percent"><i style="width:${Math.min(100, a / b * 100).toFixed(1)}%"></i></div><b>${Math.floor(a / b * 100)}%</b></div>`;
-    return `<div class="wbars">${bar(String(y.y), y.day, y.len, 'Day ' + y.day + ' of ' + y.len + ' · ' + plural(y.left, 'day', 'days') + ' left')}${bar(esc(y.mon), y.md, y.mlen, 'Day ' + y.md + ' of ' + y.mlen)}${bar('This Week', y.wd, 7, 'Day ' + y.wd + ' of 7')}</div>`;
+    const y = yearNow(), bar = (label, a, b, note) => `<div class="wbarr"><span class="wz-n">${label}<small>${note}</small></span><div class="wbar" role="img" aria-label="${label}: ${Math.floor(a / b * 100)}%"><i style="width:${Math.min(100, a / b * 100).toFixed(1)}%"></i></div><b>${Math.floor(a / b * 100)}%</b></div>`;
+    return `<div class="wbars">${bar(String(y.y), y.day, y.len, tr('Day {a} of {b}', { a:y.day, b:y.len }) + ' · ' + tr('{n} day left|{n} days left', { n:y.left }))}${bar(esc(y.mon), y.md, y.mlen, tr('Day {a} of {b}', { a:y.md, b:y.mlen }))}${bar(tr('This Week'), y.wd, 7, tr('Day {a} of {b}', { a:y.wd, b:7 }))}</div>`;
   }
   if (id === 'convert'){
-    const u = MW_UNITS[cv.cat], opt = sel => Object.entries(u).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${v[0]}</option>`).join('');
-    return `<div class="wcv"><select id="wCvCat" aria-label="What to Convert">${Object.keys(MW_UNITS).map(c => `<option${c === cv.cat ? ' selected' : ''}>${c}</option>`).join('')}</select>
-      <input type="text" id="wCvVal" inputmode="decimal" autocomplete="off" value="${esc(cv.val)}" aria-label="Amount">
-      <select id="wCvFrom" aria-label="From">${opt(cv.from)}</select><select id="wCvTo" aria-label="To">${opt(cv.to)}</select></div>
-      <p class="wcvout" id="wCvOut" aria-live="polite">${esc(convertText())}</p><p class="wmsg small">Worked out on this page. Nothing is sent anywhere.</p>`;
+    const u = MW_UNITS[cv.cat], opt = sel => Object.entries(u).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${tr(v[0])}</option>`).join('');
+    return `<div class="wcv"><select id="wCvCat" aria-label="${tr('What to Convert')}">${Object.keys(MW_UNITS).map(c => `<option value="${c}"${c === cv.cat ? ' selected' : ''}>${tr(c)}</option>`).join('')}</select>
+      <input type="text" id="wCvVal" inputmode="decimal" autocomplete="off" value="${esc(cv.val)}" aria-label="${tr('Amount')}">
+      <select id="wCvFrom" aria-label="${tr('From')}">${opt(cv.from)}</select><select id="wCvTo" aria-label="${tr('To')}">${opt(cv.to)}</select></div>
+      <p class="wcvout" id="wCvOut" aria-live="polite">${esc(convertText())}</p>${msgP('Worked out on this page. Nothing is sent anywhere.', 1)}`;
   }
   return '';
 }
@@ -2002,8 +2012,8 @@ $('#wBody').addEventListener('change', async e => {
   cb.disabled = true;
   try {
     const r = await siteJSON('../tasks/api.php', { action:'done', id:cb.dataset.done, due:cb.dataset.due });
-    const name = (WD.tasks || []).find(x => x.id === cb.dataset.done)?.name || 'Task';
-    toast(String(r.result || '').startsWith('next:') ? `Done. ${name} comes back on ${dLong(r.result.slice(5))}.` : `Done: ${name}`);
+    const name = (WD.tasks || []).find(x => x.id === cb.dataset.done)?.name || tr('Task');
+    toast(String(r.result || '').startsWith('next:') ? tr('Done. {name} comes back on {date}.', { name, date:dLong(r.result.slice(5)) }) : tr('Done: {name}', { name }));
   } catch (err){ toast(err.message, true); }
   loadTasks();
 });
@@ -2015,7 +2025,7 @@ $('#wBody').addEventListener('submit', async e => {
   inp.disabled = true;
   try {
     const r = await siteJSON('../tasks/api.php', { action:'quick_add', text });
-    toast(`Added: ${r.task.name}, ${r.task.due === siteToday() ? 'today' : dLong(r.task.due)}`);
+    toast(tr('Added: {name}', { name:`${r.task.name}, ${r.task.due === siteToday() ? tr('today') : dLong(r.task.due)}` }));
     inp.value = '';
     await loadTasks();
   } catch (err){ toast(err.message, true); }
@@ -2031,12 +2041,12 @@ async function savePad(keepalive = false){
   try {
     const r = await api('pad', { text:el.value }, false, keepalive);
     WD.pad = { text:el.value, saved:r.saved };
-    if (st) st.textContent = 'Saved';
-  } catch (err){ padDirty = true; if (st) st.textContent = 'Not saved: ' + err.message; }
+    if (st) st.textContent = tr('Saved');
+  } catch (err){ padDirty = true; if (st) st.textContent = tr('Not saved. Try again.') + ' ' + tr(err.message); }
 }
 $('#wBody').addEventListener('input', e => {
   if (e.target.id !== 'wPad') return;
-  padDirty = true; $('#wPadState').textContent = 'Saving…';
+  padDirty = true; $('#wPadState').textContent = tr('Saving…');
   clearTimeout(padT); padT = setTimeout(savePad, 800);
 });
 $('#wBody').addEventListener('focusout', e => { if (e.target.id === 'wPad') savePad(); });

@@ -43,7 +43,7 @@ function focusTick(){
   if (s.end && left <= 0){
     const t = siteToday(); s.done = { [t]:(s.done[t] | 0) + (s.mode === 'focus' ? 1 : 0) };
     s.end = 0; s.left = MW_FOCUS[s.mode][1] * 60000; mwSave('hub-focus', s);
-    toast(s.mode === 'focus' ? 'Focus time is over. Take a break.' : 'Break is over.');
+    toast(tr(s.mode === 'focus' ? 'Focus time is over. Take a break.' : 'Break is over.'));
     clearInterval(focusT); focusT = 0; renderWidgets(); return;
   }
   const txt = clockMS(left);
@@ -76,7 +76,7 @@ function habitToggle(id){
 function yearNow(){
   const t = siteToday(), d = dParse(t), y = d.getFullYear(), start = new Date(y, 0, 1), len = Math.round((+new Date(y + 1, 0, 1) - +start) / 86400000);
   const day = Math.round((+d - +start) / 86400000) + 1, mlen = new Date(y, d.getMonth() + 1, 0).getDate(), wd = (d.getDay() + (WD.set.week === 'mon' ? 6 : 0)) % 7;
-  return { y, day, len, left:len - day, pct:Math.floor(day / len * 100), mon:d.toLocaleDateString(undefined, { month:'long' }), md:d.getDate(), mlen, wd:wd + 1 };
+  return { y, day, len, left:len - day, pct:Math.floor(day / len * 100), mon:d.toLocaleDateString(LOC, { month:'long' }), md:d.getDate(), mlen, wd:wd + 1 };
 }
 
 /* ---------- Converter ---------- */
@@ -92,69 +92,69 @@ function convertText(){
   const v = parseFloat(String(cv.val).replace(',', '.'));
   if (!isFinite(v)) return '';
   const r = convert(cv.cat, cv.from, cv.to, v);
-  return new Intl.NumberFormat(undefined, { maximumSignificantDigits:8 }).format(r) + ' ' + MW_UNITS[cv.cat][cv.to][0];
+  return new Intl.NumberFormat(LOC, { maximumSignificantDigits:8 }).format(r) + ' ' + tr(MW_UNITS[cv.cat][cv.to][0]);
 }
 
 /* ---------- the cards and the panels ---------- */
 function mwSummary(id){
   if (id === 'most'){
-    if (WD.mostErr) return { small:WD.mostErr };
+    if (WD.mostErr) return { small:tr(WD.mostErr) };
     if (!WD.most) return { small:'…' };
-    return { small: WD.most.length ? WD.most.slice(0, 3).map(x => x.n).join(' · ') : 'Open links in Links and your favorites show up here' };
+    return { small: WD.most.length ? WD.most.slice(0, 3).map(x => x.n).join(' · ') : tr('Links you open show up here') };
   }
   if (id === 'focus'){
     const s = focusState(), left = focusLeft(s), n = s.done[siteToday()] | 0;
-    return { big:clockMS(left), small:MW_FOCUS[s.mode][0] + (s.end ? ' · running' : left < MW_FOCUS[s.mode][1] * 60000 ? ' · paused' : '') + (n ? ' · ' + plural(n, 'session', 'sessions') + ' today' : '') };
+    return { big:clockMS(left), small:tr(MW_FOCUS[s.mode][0]) + (s.end ? ' · ' + tr('running') : left < MW_FOCUS[s.mode][1] * 60000 ? ' · ' + tr('paused') : '') + (n ? ' · ' + tr('{n} session today|{n} sessions today', { n }) : '') };
   }
   if (id === 'habits'){
     const l = habits(), t = siteToday();
-    if (!l.length) return { small:'Add a habit and tick it off each day' };
+    if (!l.length) return { small:tr('Add a habit and tick it off each day') };
     const done = l.filter(h => h.d.includes(t)).length, best = l.map(h => [habitStreak(h, t), h.n]).sort((a, b) => b[0] - a[0])[0];
-    return { big:done + ' of ' + l.length, small:best[0] ? best[1] + ': ' + plural(best[0], 'day', 'days') + ' in a row' : 'Done today', alert:done < l.length ? '' : 'All done' };
+    return { big:tr('{a} of {b}', { a:done, b:l.length }), small:best[0] ? best[1] + ': ' + tr('{n} day in a row|{n} days in a row', { n:best[0] }) : tr('Done today'), alert:done < l.length ? '' : tr('All done') };
   }
-  if (id === 'search') return { small:'Type and press Enter' };
-  if (id === 'year'){ const y = yearNow(); return { big:y.pct + '%', small:'Day ' + y.day + ' of ' + y.len + ' · ' + plural(y.left, 'day', 'days') + ' left' }; }
-  if (id === 'convert') return { small:'Length, weight, temperature, volume and speed' };
+  if (id === 'search') return { small:tr('Type and press Enter') };
+  if (id === 'year'){ const y = yearNow(); return { big:y.pct + '%', small:tr('Day {a} of {b}', { a:y.day, b:y.len }) + ' · ' + tr('{n} day left|{n} days left', { n:y.left }) }; }
+  if (id === 'convert') return { small:tr('Length, weight, temperature, volume and speed') };
   return {};
 }
 function mwPanel(id){
   if (id === 'most'){
-    const more = '<a class="wmore" href="../links/">Open Links</a>';
-    if (WD.mostErr) return `<p class="wmsg">${esc(WD.mostErr)}</p>`;
-    if (!WD.most) return '<p class="wmsg">Loading…</p>';
-    if (!WD.most.length) return '<p class="wmsg">Open links in Links and the ones you use most show up here.</p>' + more;
-    return `<div class="wlist">${WD.most.map(x => `<a class="wrow" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span class="wr-n">${esc(x.n)}</span><span class="wr-t">${plural(x.c, 'visit', 'visits')}</span></a>`).join('')}</div>${more}`;
+    const more = `<a class="wmore" href="../links/">${tr('Open Links')}</a>`;
+    if (WD.mostErr) return `<p class="wmsg">${esc(tr(WD.mostErr))}</p>`;
+    if (!WD.most) return msgP('Loading…');
+    if (!WD.most.length) return msgP('Links you open show up here') + more;
+    return `<div class="wlist">${WD.most.map(x => `<a class="wrow" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span class="wr-n">${esc(x.n)}</span><span class="wr-t">${tr('{n} visit|{n} visits', { n:x.c })}</span></a>`).join('')}</div>${more}`;
   }
   if (id === 'focus'){
     const s = focusState(), run = !!s.end, n = s.done[siteToday()] | 0;
-    return `<p class="wfocus" id="wFocusT" role="timer" aria-label="Time left">${clockMS(focusLeft(s))}</p>
-      <div class="wseg" role="group" aria-label="Timer Length">${Object.entries(MW_FOCUS).map(([k, m]) => `<button type="button" class="wbtn${k === s.mode ? ' on' : ''}" data-fmode="${k}" aria-pressed="${k === s.mode}">${m[0]} ${m[1]}</button>`).join('')}</div>
-      <div class="wseg"><button type="button" class="wbtn on" data-fact="${run ? 'pause' : 'start'}" id="wFocusGo">${run ? 'Pause' : 'Start'}</button><button type="button" class="wbtn" data-fact="reset">Reset</button></div>
-      <p class="wmsg small">${n ? plural(n, 'focus session', 'focus sessions') + ' finished today. ' : ''}Kept in this browser only.</p>`;
+    return `<p class="wfocus" id="wFocusT" role="timer" aria-label="${tr('Time left')}">${clockMS(focusLeft(s))}</p>
+      <div class="wseg" role="group" aria-label="${tr('Timer Length')}">${Object.entries(MW_FOCUS).map(([k, m]) => `<button type="button" class="wbtn${k === s.mode ? ' on' : ''}" data-fmode="${k}" aria-pressed="${k === s.mode}">${tr(m[0])} ${m[1]}</button>`).join('')}</div>
+      <div class="wseg"><button type="button" class="wbtn on" data-fact="${run ? 'pause' : 'start'}" id="wFocusGo">${tr(run ? 'Pause' : 'Start')}</button><button type="button" class="wbtn" data-fact="reset">${tr('Reset')}</button></div>
+      <p class="wmsg small">${n ? tr('{n} focus session finished today.|{n} focus sessions finished today.', { n }) + ' ' : ''}${tr('Kept in this browser only.')}</p>`;
   }
   if (id === 'habits'){
     const l = habits(), t = siteToday();
     return `<div class="wlist">${l.map(h => { const on = h.d.includes(t), n = habitStreak(h, t);
-      return `<div class="wrow whab${on ? ' on' : ''}"><button type="button" class="wtick" data-hab="${esc(h.id)}" aria-pressed="${on}" aria-label="${esc(h.n)}: done today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><span class="wr-n">${esc(h.n)}</span><span class="wr-t">${plural(n, 'day', 'days')}</span><button type="button" class="wx" data-habdel="${esc(h.id)}" aria-label="Remove ${esc(h.n)}">×</button></div>`; }).join('')}</div>
-      ${l.length ? '' : '<p class="wmsg">Add a habit, then tick it off each day to build a streak.</p>'}
-      ${l.length < 8 ? `<form class="wqa" id="wHabForm"><input type="text" id="wHab" maxlength="40" autocomplete="off" placeholder="+ Add a habit, press Enter" aria-label="New Habit"></form>` : '<p class="wmsg small">Eight habits is the most.</p>'}
-      <p class="wmsg small">Kept in this browser only.</p>`;
+      return `<div class="wrow whab${on ? ' on' : ''}"><button type="button" class="wtick" data-hab="${esc(h.id)}" aria-pressed="${on}" aria-label="${esc(h.n)}: ${tr('Done today')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><span class="wr-n">${esc(h.n)}</span><span class="wr-t">${tr('{n} day|{n} days', { n })}</span><button type="button" class="wx" data-habdel="${esc(h.id)}" aria-label="${tr('Remove {name}', { name:esc(h.n) })}">×</button></div>`; }).join('')}</div>
+      ${l.length ? '' : msgP('Add a habit and tick it off each day')}
+      ${l.length < 8 ? `<form class="wqa" id="wHabForm"><input type="text" id="wHab" maxlength="40" autocomplete="off" placeholder="${tr('+ Add a habit, press Enter')}" aria-label="${tr('New Habit')}"></form>` : msgP('Eight habits is the most.', 1)}
+      ${msgP('Kept in this browser only.', 1)}`;
   }
   if (id === 'search'){
     const e = mwLoad('hub-search-engine', 'ddg');
-    return `<form class="wqa wsearch" id="wSearchForm"><input type="search" id="wSq" maxlength="200" autocomplete="off" placeholder="Search and press Enter" aria-label="Search"><select id="wSe" aria-label="Search With">${Object.entries(MW_ENGINES).map(([k, v]) => `<option value="${k}"${k === e ? ' selected' : ''}>${v[0]}</option>`).join('')}</select></form>
-      <p class="wmsg small">Nothing is sent until you press Enter. The search opens in a new tab.</p>`;
+    return `<form class="wqa wsearch" id="wSearchForm"><input type="search" id="wSq" maxlength="200" autocomplete="off" placeholder="${tr('Search and press Enter')}" aria-label="${tr('Search')}"><select id="wSe" aria-label="${tr('Search With')}">${Object.entries(MW_ENGINES).map(([k, v]) => `<option value="${k}"${k === e ? ' selected' : ''}>${v[0]}</option>`).join('')}</select></form>
+      ${msgP('Nothing is sent until you press Enter. The search opens in a new tab.', 1)}`;
   }
   if (id === 'year'){
-    const y = yearNow(), bar = (label, a, b, note) => `<div class="wbarr"><span class="wz-n">${label}<small>${note}</small></span><div class="wbar" role="img" aria-label="${label}: ${Math.floor(a / b * 100)} percent"><i style="width:${Math.min(100, a / b * 100).toFixed(1)}%"></i></div><b>${Math.floor(a / b * 100)}%</b></div>`;
-    return `<div class="wbars">${bar(String(y.y), y.day, y.len, 'Day ' + y.day + ' of ' + y.len + ' · ' + plural(y.left, 'day', 'days') + ' left')}${bar(esc(y.mon), y.md, y.mlen, 'Day ' + y.md + ' of ' + y.mlen)}${bar('This Week', y.wd, 7, 'Day ' + y.wd + ' of 7')}</div>`;
+    const y = yearNow(), bar = (label, a, b, note) => `<div class="wbarr"><span class="wz-n">${label}<small>${note}</small></span><div class="wbar" role="img" aria-label="${label}: ${Math.floor(a / b * 100)}%"><i style="width:${Math.min(100, a / b * 100).toFixed(1)}%"></i></div><b>${Math.floor(a / b * 100)}%</b></div>`;
+    return `<div class="wbars">${bar(String(y.y), y.day, y.len, tr('Day {a} of {b}', { a:y.day, b:y.len }) + ' · ' + tr('{n} day left|{n} days left', { n:y.left }))}${bar(esc(y.mon), y.md, y.mlen, tr('Day {a} of {b}', { a:y.md, b:y.mlen }))}${bar(tr('This Week'), y.wd, 7, tr('Day {a} of {b}', { a:y.wd, b:7 }))}</div>`;
   }
   if (id === 'convert'){
-    const u = MW_UNITS[cv.cat], opt = sel => Object.entries(u).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${v[0]}</option>`).join('');
-    return `<div class="wcv"><select id="wCvCat" aria-label="What to Convert">${Object.keys(MW_UNITS).map(c => `<option${c === cv.cat ? ' selected' : ''}>${c}</option>`).join('')}</select>
-      <input type="text" id="wCvVal" inputmode="decimal" autocomplete="off" value="${esc(cv.val)}" aria-label="Amount">
-      <select id="wCvFrom" aria-label="From">${opt(cv.from)}</select><select id="wCvTo" aria-label="To">${opt(cv.to)}</select></div>
-      <p class="wcvout" id="wCvOut" aria-live="polite">${esc(convertText())}</p><p class="wmsg small">Worked out on this page. Nothing is sent anywhere.</p>`;
+    const u = MW_UNITS[cv.cat], opt = sel => Object.entries(u).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${tr(v[0])}</option>`).join('');
+    return `<div class="wcv"><select id="wCvCat" aria-label="${tr('What to Convert')}">${Object.keys(MW_UNITS).map(c => `<option value="${c}"${c === cv.cat ? ' selected' : ''}>${tr(c)}</option>`).join('')}</select>
+      <input type="text" id="wCvVal" inputmode="decimal" autocomplete="off" value="${esc(cv.val)}" aria-label="${tr('Amount')}">
+      <select id="wCvFrom" aria-label="${tr('From')}">${opt(cv.from)}</select><select id="wCvTo" aria-label="${tr('To')}">${opt(cv.to)}</select></div>
+      <p class="wcvout" id="wCvOut" aria-live="polite">${esc(convertText())}</p>${msgP('Worked out on this page. Nothing is sent anywhere.', 1)}`;
   }
   return '';
 }

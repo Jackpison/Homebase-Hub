@@ -10,12 +10,12 @@
     var all = hubItems(), out = [], groups = {}, io = 0;
     all.filter(function (it) { return !it.main; }).concat(all.filter(function (it) { return it.main; })).forEach(function (it) {
       var run = function () { it.el.click(); };
-      if (it.main && ioHas() && !io) io = out.push({ label: 'Import and Export', icon: ICON.up, run: ioOpen });   // (1.84.14) a page without exports (Files, Home) gets it before its Settings
-      if (it.group === 'Export' && IO[APP]) { if (!io) io = out.push({ label: 'Import and Export', icon: ICON.up, run: ioOpen }); return; }   // (1.84.14) the exports fold into one window
-      if (!it.group) { out.push({ label: it.label, icon: it.icon, run: run }); return; }
+      if (it.main && ioHas() && !io) io = out.push({ label: tr('Import and Export'), en: 'Import and Export', icon: ICON.up, run: ioOpen });   // (1.84.14) a page without exports (Files, Home) gets it before its Settings
+      if (it.group === 'Export' && IO[APP]) { if (!io) io = out.push({ label: tr('Import and Export'), en: 'Import and Export', icon: ICON.up, run: ioOpen }); return; }   // (1.84.14) the exports fold into one window
+      if (!it.group) { out.push({ label: tr(it.label), en: it.label, icon: it.icon, run: run }); return; }
       var g = groups[it.group];
-      if (!g) { g = groups[it.group] = { label: it.group, icon: it.icon, sub: [] }; g.run = function (btn) { popMenu(btn, g.sub); }; out.push(g); }
-      g.sub.push({ label: it.label, icon: it.icon, run: run });
+      if (!g) { g = groups[it.group] = { label: tr(it.group), en: it.group, icon: it.icon, sub: [] }; g.run = function (btn) { popMenu(btn, g.sub); }; out.push(g); }
+      g.sub.push({ label: tr(it.label), en: it.label, icon: it.icon, run: run });
     });
     return out;
   }
@@ -35,7 +35,7 @@
     H.classList.toggle('ix-editing', on);   // (1.67.1) the dock steps aside while editing (shell.css)
     if (!on) { if (el) el.hidden = true; var tp = document.getElementById('ix-ebtip'); if (tp) tp.remove(); return; }
     if (!el) {
-      el = document.createElement('div'); el.id = 'ix-ebar'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Edit Tools');
+      el = document.createElement('div'); el.id = 'ix-ebar'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', tr('Edit Tools'));
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;
         if (b.hasAttribute('data-ix-done')) { closePop(); return doneEdit(); }
@@ -48,10 +48,10 @@
     if (key !== ebarKey) {
       ebarKey = key; el.className = mode === 'text' ? 'ix-ebar-text' : '';
       el.innerHTML = ebarEnts.map(function (x, i) {
-        return '<button type="button" class="ix-eb" data-i="' + i + '" data-c="' + ebTone(x.label) + '" aria-label="' + esc(x.label) + '" data-tip="' + esc(x.label) + '">' + svg(x.icon || ICON.edit) +
+        return '<button type="button" class="ix-eb" data-i="' + i + '" data-c="' + ebTone(x.en) + '" aria-label="' + esc(x.label) + '" data-tip="' + esc(x.label) + '">' + svg(x.icon || ICON.edit) +
           '<span class="ix-ebl">' + esc(x.label) + '</span></button>';
       }).join('') + (ebarEnts.length ? '<span class="ix-ebsep" aria-hidden="true"></span>' : '') +
-        '<button type="button" class="ix-eb ix-ebdone" data-ix-done aria-label="Done" data-tip="Done">' + svg(ICON.check) + '</button>';
+        '<button type="button" class="ix-eb ix-ebdone" data-ix-done aria-label="' + tr('Done') + '" data-tip="' + tr('Done') + '">' + svg(ICON.check) + '</button>';
     }
     el.hidden = false;
   }

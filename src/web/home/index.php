@@ -79,7 +79,7 @@ if (!empty($site['private']) && !hub_admin()) {
 </head>
 <body class="onlyme">
 <main class="onlyme-card"><h1>This Page Is Private</h1><p>Log in to see it.</p><button type="button" class="btn primary" id="onlymeLogin">Log In</button></main>
-<script nonce="<?= $nonce ?>">document.getElementById('onlymeLogin').addEventListener('click',function(){HUB.login();});document.addEventListener('hub:login',function(){location.reload();});</script>
+<script nonce="<?= $nonce ?>">document.getElementById('onlymeLogin').addEventListener('click',function(){HUB.login();});document.addEventListener('hub:login',function(){location.reload();});if(HUB.loc){var c=document.querySelector('.onlyme-card');document.documentElement.lang=HUB.lang;c.children[0].textContent=HUB.tr('Home');c.children[1].textContent=HUB.tr('This page is private. Log in to see it.');c.children[2].textContent=HUB.tr('Log In');}</script>
 </body>
 </html>
 <?php

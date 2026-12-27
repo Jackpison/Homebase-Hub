@@ -12,9 +12,9 @@ function pinnedBox(){
 function countdown(){
   const c = WCFG.countdown;
   if (!c.date) return null;
-  const days = dDiff(c.date, siteToday()), name = c.name || 'Countdown';
-  return { name, days, when: days > 1 ? plural(days, 'day', 'days') : days === 1 ? 'Tomorrow' : days === 0 ? 'Today' : plural(-days, 'day', 'days') + ' ago',
-           chip: days > 1 ? `${name} in ${days} days` : days === 1 ? `${name} is tomorrow` : days === 0 ? `${name} is today` : `${name} was ${plural(-days, 'day', 'days')} ago` };
+  const days = dDiff(c.date, siteToday()), name = c.name || tr('Countdown');
+  return { name, days, when: days > 1 ? tr('{n} day|{n} days', { n:days }) : days === 1 ? tr('Tomorrow') : days === 0 ? tr('Today') : tr('{n} day ago|{n} days ago', { n:-days }),
+           chip: days > 1 ? tr('{name} in {n} day|{name} in {n} days', { name, n:days }) : days === 1 ? tr('{name} is tomorrow', { name }) : days === 0 ? tr('{name} is today', { name }) : tr('{name} was {n} day ago|{name} was {n} days ago', { name, n:-days }) };
 }
 /* (1.79.0) live countdown: days, hours, minutes and seconds to the date (and the time, when one is set), in the site's time zone. One timer updates every .wcl. */
 function cdLive(date, time){
@@ -79,9 +79,9 @@ function zoneNow(z){
   const d = new Date();
   try {
     const diff = tzOffset(z.tz, d) + d.getTimezoneOffset(), a = Math.abs(diff);
-    return { name:zoneName(z), time:timeOf(d, { timeZone:z.tz }), day:d.toLocaleDateString([], { timeZone:z.tz, weekday:'short' }),
-             off: diff === 0 ? 'Same time as you' : `${Math.floor(a / 60)}h${a % 60 ? ' ' + (a % 60) + 'm' : ''} ${diff > 0 ? 'ahead' : 'behind'}` };
-  } catch { return { name:zoneName(z), time:'—', day:'', off:'Unknown time zone' }; }
+    return { name:zoneName(z), time:timeOf(d, { timeZone:z.tz }), day:d.toLocaleDateString(LOC || [], { timeZone:z.tz, weekday:'short' }),
+             off: diff === 0 ? tr('Same time as you') : tr(diff > 0 ? '{time} ahead' : '{time} behind', { time:`${Math.floor(a / 60)}h${a % 60 ? ' ' + (a % 60) + 'm' : ''}` }) };
+  } catch { return { name:zoneName(z), time:'—', day:'', off:tr('Unknown time zone') }; }
 }
 const W_PIC = {
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -93,71 +93,71 @@ const W_PIC = {
 /** A short summary for the Glance card (and the chips). */
 function summary(id){
   if (id === 'today'){
-    if (WD.tasksErr) return { big:'—', small:'Couldn\'t load your tasks' };
+    if (WD.tasksErr) return { big:'—', small:tr('Couldn\'t load your tasks') };
     if (!WD.tasks) return { big:'…', small:'' };
     const l = dueNow(), over = l.filter(x => x.due < siteToday()).length, next = l.find(x => x.due === siteToday()) || l[0];
-    return { big: l.length ? plural(l.length, 'task', 'tasks') : 'All clear', small: next ? 'Next: ' + next.name + (next.time ? ', ' + next.time : '') : 'Nothing due today',
-             alert: over ? over + ' overdue' : '', chip: l.length ? plural(l.length - over, 'task', 'tasks') + ' today' + (over ? ' · ' + over + ' overdue' : '') : 'Nothing due today', hot: !!over };
+    return { big: l.length ? tr('{n} task|{n} tasks', { n:l.length }) : tr('All clear'), small: next ? tr('Next: {name}', { name:next.name + (next.time ? ', ' + next.time : '') }) : tr('Nothing due today'),
+             alert: over ? tr('{n} overdue', { n:over }) : '', chip: l.length ? tr('{n} task today|{n} tasks today', { n:l.length - over }) + (over ? ' · ' + tr('{n} overdue', { n:over }) : '') : tr('Nothing due today'), hot: !!over };
   }
   if (id === 'countdown'){
     const c = countdown();
-    return c ? { title:c.name, big:c.when, small:dLong(WCFG.countdown.date), chip:c.chip } : { big:'Not set', small:'Choose a date in Edit › Settings' };
+    return c ? { title:c.name, big:c.when, small:dLong(WCFG.countdown.date), chip:c.chip } : { big:tr('Not set'), small:tr('Choose a date in Edit › Settings') };
   }
   if (id === 'note'){
-    if (!WCFG.note.box) return { small:'Choose a note in Edit › Settings' };
-    if (WD.infoErr) return { small:'Couldn\'t load Info' };
+    if (!WCFG.note.box) return { small:tr('Choose a note in Edit › Settings') };
+    if (WD.infoErr) return { small:tr('Couldn\'t load Info') };
     if (!WD.info) return { small:'…' };
     const { tab, box } = pinnedBox();
-    if (!box) return { small:'That note is gone. Choose another in Edit › Settings.' };
-    if (tab.enc) return { title:'Pinned Note', small:'This note is encrypted. Open it in Info.' };
-    return { title:box.title, small:box.notes.slice(0, 120) || 'Empty' };
+    if (!box) return { small:tr('That note is gone. Choose another in Edit › Settings.') };
+    if (tab.enc) return { title:tr('Pinned Note'), small:tr('This note is encrypted. Open it in Info.') };
+    return { title:box.title, small:box.notes.slice(0, 120) || tr('Empty') };
   }
   if (id === 'tools'){
     if (!WD.tools) return { small:'…' };
-    return { small: WD.tools.length ? WD.tools.map(t => t.name).join(' · ') : 'Tools you open show up here' };
+    return { small: WD.tools.length ? WD.tools.map(t => t.name).join(' · ') : tr('Tools you open show up here') };
   }
   if (id === 'calendar'){
     const t = siteToday();
-    return { big: dParse(t).toLocaleDateString(undefined, { month:'long' }), small: dLong(t) };
+    return { big: dParse(t).toLocaleDateString(LOC, { month:'long' }), small: dLong(t) };
   }
   if (id === 'quote'){ const q = quoteNow(); return { small:'“' + q[0] + '” ' + q[1] }; }
   if (id === 'worldclock'){
-    if (!WCFG.zones.length) return { small:'Choose up to three places in Edit › Settings' };
+    if (!WCFG.zones.length) return { small:tr('Choose up to three places in Edit › Settings') };
     const z = WCFG.zones.map(zoneNow);
     return { title:z[0].name, big:z[0].time, small: z.length > 1 ? z.slice(1).map(x => x.name + ' ' + x.time).join(' · ') : [z[0].day, z[0].off].filter(Boolean).join(' · ') };
   }
   if (id === 'weather'){
-    if (!WCFG.weather.town) return { small:'Type your town in Edit › Settings' };
-    if (WD.weatherErr) return { small:WD.weatherErr };
+    if (!WCFG.weather.town) return { small:tr('Type your town in Edit › Settings') };
+    if (WD.weatherErr) return { small:tr(WD.weatherErr) };
     if (!WD.weather) return { small:'…' };
     const w = WD.weather;
-    return { big:w.temp + '°', small:w.text + ' · ' + w.place.split(',')[0], chip:w.temp + '° ' + w.place.split(',')[0], pic:w.pic };
+    return { big:w.temp + '°', small:wText(w.text) + ' · ' + w.place.split(',')[0], chip:w.temp + '° ' + w.place.split(',')[0], pic:w.pic };
   }
   if (id === 'bills'){
-    if (WD.tasksErr) return { small:'Couldn\'t load your tasks' };
+    if (WD.tasksErr) return { small:tr('Couldn\'t load your tasks') };
     if (!WD.tasks) return { small:'…' };
     const b = billsNow(), sums = Object.entries(b.tot).map(([c, v]) => moneyW(v, c));
-    return { big: sums[0] || 'Nothing', small: b.list.length ? plural(b.list.length, 'bill', 'bills') + ' left this month' + (sums.length > 1 ? ' · + ' + sums.slice(1).join(' · ') : '') : 'Nothing left to pay this month',
-             alert: b.over ? b.over + ' overdue' : '', chip: sums[0] ? sums[0] + ' to pay' : 'No bills', hot: !!b.over };
+    return { big: sums[0] || tr('Nothing'), small: b.list.length ? tr('{n} bill left this month|{n} bills left this month', { n:b.list.length }) + (sums.length > 1 ? ' · + ' + sums.slice(1).join(' · ') : '') : tr('Nothing left to pay this month'),
+             alert: b.over ? tr('{n} overdue', { n:b.over }) : '', chip: sums[0] ? tr('{sum} to pay', { sum:sums[0] }) : tr('No bills'), hot: !!b.over };
   }
   if (id === 'recent'){
     if (!WD.recent) return { small:'…' };
-    return { small: WD.recent.length ? WD.recent.slice(0, 3).map(x => x.n).join(' · ') : 'Links you open show up here' };
+    return { small: WD.recent.length ? WD.recent.slice(0, 3).map(x => x.n).join(' · ') : tr('Links you open show up here') };
   }
   if (id === 'files'){
     if (!WD.files) return { small:'…' };
-    return { small: WD.files.length ? WD.files.slice(0, 3).map(x => x.n).join(' · ') : 'Open Files to see your newest files here' };
+    return { small: WD.files.length ? WD.files.slice(0, 3).map(x => x.n).join(' · ') : tr('Open Files to see your newest files here') };
   }
   if (id === 'status'){
-    if (WD.statusErr) return { small:WD.statusErr };
+    if (WD.statusErr) return { small:tr(WD.statusErr) };
     if (!WD.status) return { small:'…' };
     const o = WD.status, n = (o.alerts || []).length;
-    return { big: n ? plural(n, 'thing', 'things') : 'All good', small: n ? o.alerts[0].text : 'Backups, updates and security look fine', alert: n ? 'Look' : '', chip: n ? plural(n, 'thing', 'things') + ' to see' : 'All good', hot: !!n };
+    return { big: n ? tr('{n} thing|{n} things', { n }) : tr('All good'), small: n ? tr(o.alerts[0].text) : tr('Backups, updates and security look fine'), alert: n ? tr('Take a Look') : '', chip: n ? tr('{n} thing to see|{n} things to see', { n }) : tr('All good'), hot: !!n };
   }
   if (id === 'pad'){
-    if (WD.padErr) return { small:'Couldn\'t load the pad' };
+    if (WD.padErr) return { small:tr('Couldn\'t load the pad') };
     if (!WD.pad) return { small:'…' };
-    return { small: WD.pad.text.slice(0, 120) || 'Empty. Click to write a quick note.' };
+    return { small: WD.pad.text.slice(0, 120) || tr('Empty. Click to write a quick note.') };
   }
   return mwSummary(id);
 }

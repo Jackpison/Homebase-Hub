@@ -7,18 +7,18 @@ $('#editBtn').addEventListener('click', async () => {
   if (editOpening) return;
   editOpening = true;
   const btn = $('#editBtn');
-  btn.classList.add('busy'); btn.textContent = 'Opening…';
+  btn.classList.add('busy'); btn.textContent = tr('Opening…');
   try {
     let s = await api('state');
     if (!s.admin){
       if (!window.HUB) throw new Error('The site login is not available. Reload the page.');
-      btn.classList.remove('busy'); btn.textContent = 'Edit';
+      btn.classList.remove('busy'); btn.textContent = tr('Edit');
       await HUB.login();
       s = await api('state');
     }
     CSRF = s.csrf; await enterEdit();
   } catch (e){ if (e && e.message) toast(e.message, true); }
-  finally { editOpening = false; btn.classList.remove('busy'); btn.textContent = 'Edit'; }
+  finally { editOpening = false; btn.classList.remove('busy'); btn.textContent = tr('Edit'); }
 });
 
 async function enterEdit(){

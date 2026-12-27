@@ -168,12 +168,12 @@
     PAGE_DEF.forEach(function (d) { def[d[0]] = d; });
     (Array.isArray(st.pages) ? st.pages : []).forEach(function (x) {
       var d = x && def[x.id]; if (!d || seen[x.id]) return; seen[x.id] = 1;
-      out.push([d[0], String(x.name || '').trim() || d[1], d[2], d[3], !!x.hide]);
+      out.push([d[0], String(x.name || '').trim() || tr(d[1]), d[2], d[3], !!x.hide]);
     });
     PAGE_DEF.forEach(function (d, i) {
       if (seen[d[0]]) return;
       var at = out.length; for (var k = 0; k < out.length; k++) if (PAGE_DEF.map(function (p) { return p[0]; }).indexOf(out[k][0]) > i) { at = k; break; }
-      out.splice(at, 0, [d[0], d[1], d[2], d[3], false]);
+      out.splice(at, 0, [d[0], tr(d[1]), d[2], d[3], false]);
     });
     return out;
   }
@@ -334,6 +334,57 @@
   applyFont();
   applySizes();
 
+  /* ---------- 2b. the language (1.89.21) ----------
+     The English text is the key: tr('Log In') gives the text in the site's language, or the same English when it has no translation
+     yet. tr('{n} task|{n} tasks', { n: 3 }) picks the form the language uses for that number (Intl.PluralRules; a language file lists its
+     forms in the order of its own "_forms"). Only the interface goes through tr: never a name, a title or a note somebody typed.
+     One file per language (assets/lang/<code>.js), fetched once per version and then kept in this browser, so it is there before anything
+     is drawn. English fetches nothing. Settings > General > Language picks it; "auto" follows the browser. */
+  var LANGS = 'sv da nb fi de nl fr es pt-BR it pl cs hu ro el uk ru tr hi bn id vi th ja ko zh-Hans zh-Hant'.split(' ');
+  function langPick(want) {
+    if (want !== 'auto') return LANGS.indexOf(want) >= 0 ? want : 'en';
+    var found = 'en';
+    (navigator.languages || [navigator.language]).some(function (l) {
+      l = String(l || '').toLowerCase(); var b = l.split('-')[0];
+      if (b === 'en') return true;
+      if (b === 'zh') { found = /hant|tw|hk|mo/.test(l) ? 'zh-Hant' : 'zh-Hans'; return true; }
+      b = b === 'pt' ? 'pt-BR' : b === 'no' || b === 'nn' ? 'nb' : b;
+      if (LANGS.indexOf(b) >= 0) { found = b; return true; }
+      return false;
+    });
+    return found;
+  }
+  var LANG = langPick(S.lang || 'en'), LOC = LANG === 'en' ? undefined : LANG, DICT = {}, FORMS = null;   // LOC: the language dates and numbers are written in (English keeps the browser's own way)
+  (function () {
+    if (LANG === 'en') { ls.set('hub-lang', null); return; }
+    var ver = ((me && /\?v=([^&#]+)/.exec(me.src)) || ['', ''])[1], key = LANG + ' ' + ver, kept = null;
+    try { kept = JSON.parse(ls.get('hub-lang') || 'null'); } catch (e) {}
+    if (!kept || kept.k !== key) {
+      try {   // the one time it waits for the file: the first page after choosing a language or updating the site
+        var x = new XMLHttpRequest(); x.open('GET', ASSETS + 'lang/' + LANG + '.js?v=' + ver, false); x.send();
+        if (x.status === 200) { kept = { k: key, d: JSON.parse(x.responseText.slice(x.responseText.indexOf('{'), x.responseText.lastIndexOf('}') + 1)) }; ls.set('hub-lang', JSON.stringify(kept)); }
+      } catch (e) {}
+    }
+    DICT = (kept && kept.d) || {}; FORMS = DICT._forms || null;
+  })();
+  function tr(text, vars) {
+    text = String(text == null ? '' : text);
+    var own = Object.prototype.hasOwnProperty.call(DICT, text) && typeof DICT[text] === 'string', out = own ? DICT[text] : text;
+    if (!vars) return out;
+    if (vars.n != null && text.indexOf('|') >= 0) {
+      var f = out.split('|'), i = +vars.n === 1 ? 0 : 1;
+      if (own && FORMS) { i = FORMS.indexOf(new Intl.PluralRules(LANG).select(+vars.n)); if (i < 0) i = f.length - 1; }
+      out = f[Math.min(i, f.length - 1)];
+    }
+    return out.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] == null ? m : String(vars[k]); });
+  }
+  /* the site's language was changed (here or on another device) since this page was drawn: draw it again, unless you are in the middle of something */
+  function langFollow() {
+    if (langPick(S.lang || 'en') === LANG || editing() || document.querySelector('dialog[open]') || (dlg && dlg.classList.contains('open'))) return;
+    try { if ((JSON.parse(ls.get('hub-state') || '{}').lang || 'en') !== (S.lang || 'en')) return; } catch (e) { return; }   // this browser keeps nothing: it would only load again and again
+    location.reload();
+  }
+
   /* ---------- 2. small helpers ---------- */
   /* fetch that does not give up on a slow host: a generous timeout, and a quiet retry after a short pause when the connection
      fails or a gateway times out (GET: also on 502/503/504/524; other methods: only when nothing reached the server). */
@@ -380,7 +431,7 @@
     var n = document.getElementById('ix-savepill');
     if (!n) { n = document.createElement('div'); n.id = 'ix-savepill'; n.setAttribute('role', 'status'); n.setAttribute('aria-live', 'polite'); (document.body || document.documentElement).appendChild(n); }
     clearTimeout(saveT); n.className = 'on ' + state;
-    n.textContent = state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : 'Not saved. Try again.';
+    n.textContent = tr(state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : 'Not saved. Try again.');
     if (state !== 'saving') saveT = setTimeout(function () { n.className = ''; }, state === 'saved' ? 1800 : 7000);
   }
   function sameSite(u) { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } }
@@ -503,23 +554,23 @@
     return isAdmin() ? api('notelog_clear', before ? { before: before } : {}).then(function () {}, function () {}) : Promise.resolve();
   }
   function noteSave() { try { sessionStorage.setItem('ix-notes', JSON.stringify(noteHist.slice(-NOTE_KEEP))); sessionStorage.setItem('ix-notes-seen', String(noteSeen)); sessionStorage.setItem('ix-notes-new', String(noteNew)); } catch (e) {} }
-  function noteAgo(ts) { var s = Math.max(0, Math.round((Date.now() - ts) / 1000)); return s < 45 ? 'now' : s < 3600 ? Math.round(s / 60) + 'm ago' : Math.round(s / 3600) + 'h ago'; }
+  function noteAgo(ts) { var s = Math.max(0, Math.round((Date.now() - ts) / 1000)); return s < 45 ? tr('now') : s < 3600 ? tr('{n}m ago', { n: Math.round(s / 60) }) : tr('{n}h ago', { n: Math.round(s / 3600) }); }
   /* (1.79.9) every message wears the colour of the page (or Settings) it came from, so the source can be guessed at a glance */
   function noteColor(n) { var a = n.a; if (!a) Object.keys(NOTE_SRC).forEach(function (k) { if (String(n.s) === NOTE_SRC[k]) a = k; }); return a === 'settings' || !PAGE_TILE[a] ? '#8b5cf6' : pageColor(a); }
-  function noteP(p) { return String(p).replace(/^(.+) › \1$/i, '$1'); }   // (1.84.5) older lines said "Links › Links"
+  function noteP(p) { p = String(p).replace(/^(.+) › \1$/i, '$1').split(' › '); p[0] = tr(p[0]); return p.join(' › '); }   // (1.84.5) older lines said "Links › Links"
   function noteTile(n) { var o = noteLook(n); return '<span class="ix-ntl ix-ic ' + esc(o.k) + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + esc(o.i) + '"/></svg></span>'; }
   function noteBell() {
     var b = document.getElementById('ix-bell'), n = noteNew, box = document.getElementById('ix-toast'), live = box && box.querySelector('.ix-nc');
     var tools = document.querySelector('#ix-bar .ix-tools');   // (1.79.12) with the bar showing, the bell sits in it next to the theme button; without a bar it floats in the corner
     if (live && !tools) { if (b) b.hidden = true; return; }   // (1.77.2) the bell stays on every page, so the alerts can always be read again; the number shows only what was missed
     if (!b) {
-      b = document.createElement('button'); b.type = 'button'; b.id = 'ix-bell'; b.setAttribute('aria-label', 'Alerts you may have missed'); b.title = 'Alerts';
+      b = document.createElement('button'); b.type = 'button'; b.id = 'ix-bell'; b.setAttribute('aria-label', tr('Alerts you may have missed')); b.title = tr('Alerts');
       b.onclick = function () { noteList(); };
     }
     if (tools) { if (b.parentNode !== tools) { var th = tools.querySelector('[data-ix="theme"]'); tools.insertBefore(b, th ? th.nextSibling : tools.firstChild); } /* (1.80.6) order: theme, alerts, backup, settings */ b.classList.add('ix-bb'); }
     else if (document.querySelector('.corner')) { var cn = document.querySelector('.corner'), eb = cn.querySelector('#editBtn'); if (b.parentNode !== cn) cn.insertBefore(b, eb); b.classList.remove('ix-bb'); b.classList.add('ix-bc'); /* (1.82.1) on Home the bell sits in the top-right buttons, between Different Background and Edit; (1.82.3) there it is the same line bell as the gear and refresh */ }
     else { if (b.parentNode !== document.body) document.body.appendChild(b); b.classList.remove('ix-bb', 'ix-bc'); }
-    b.innerHTML = (tools ? toolTile('bell', svg(ICON.bell)) : svg(ICON.bell)) + (n > 0 ? '<b aria-hidden="true"></b>' : ''); b.classList.toggle('ix-quiet', n <= 0); b.setAttribute('aria-label', n > 0 ? 'Alerts: ' + n + ' new' : 'Alerts you may have missed'); b.hidden = false;
+    b.innerHTML = (tools ? toolTile('bell', svg(ICON.bell)) : svg(ICON.bell)) + (n > 0 ? '<b aria-hidden="true"></b>' : ''); b.classList.toggle('ix-quiet', n <= 0); b.setAttribute('aria-label', n > 0 ? tr('Alerts: {n} new', { n: n }) : tr('Alerts you may have missed')); b.hidden = false;
   }
   /* (1.80.7) the bell rings once when a new message arrives (not when it is only redrawn) */
   function noteRing() { var b = document.getElementById('ix-bell'); if (!b) return; b.classList.remove('ix-ring'); void b.offsetWidth; b.classList.add('ix-ring'); clearTimeout(b.__r); b.__r = setTimeout(function () { b.classList.remove('ix-ring'); }, 900); }
@@ -534,12 +585,12 @@
     var old = document.getElementById('ix-nlist'); if (old) { old.remove(); return; }
     var fresh = Math.min(noteNew, noteHist.length);   // what came in since the list was last open shows first, under New
     noteSeen = noteHist.length; noteNew = 0; noteSave(); noteBell();
-    var l = document.createElement('div'); l.id = 'ix-nlist'; l.setAttribute('role', 'dialog'); l.setAttribute('aria-label', 'Alerts');
-    l.innerHTML = '<div class="ix-nlh"><b>Alerts</b><span>' + (noteHist.length ? (fresh ? '<em>' + fresh + ' new</em>' : noteHist.length + ' recent') : '') + '</span><button type="button" class="ix-nlx" aria-label="Close">×</button>' + '<div class="ix-nla"><button type="button" class="ix-nlc" ' + (noteHist.length ? '' : 'hidden ') + 'data-clear>' + svg(NOTE_ICON.del) + 'Clear</button><button type="button" class="ix-nlc ix-nlq" data-logs>' + svg('M4 6h16M4 12h16M4 18h10') + 'Logs</button><button type="button" class="ix-nlc ix-nlq" data-keys>' + svg('M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8') + 'Shortcuts</button></div></div><div class="ix-nlb">' + (noteHist.length ? '' : '<div class="ix-nle"><i>' + svg(ICON.bell) + '</i><b>You\'re all caught up</b><span>Saves, backups and other messages show up here. Older ones stay in Logs.</span></div>') +
+    var l = document.createElement('div'); l.id = 'ix-nlist'; l.setAttribute('role', 'dialog'); l.setAttribute('aria-label', tr('Alerts'));
+    l.innerHTML = '<div class="ix-nlh"><b>' + tr('Alerts') + '</b><span>' + (noteHist.length ? (fresh ? '<em>' + tr('{n} new', { n: fresh }) + '</em>' : tr('{n} recent', { n: noteHist.length })) : '') + '</span><button type="button" class="ix-nlx" aria-label="' + tr('Close') + '">×</button>' + '<div class="ix-nla"><button type="button" class="ix-nlc" ' + (noteHist.length ? '' : 'hidden ') + 'data-clear>' + svg(NOTE_ICON.del) + tr('Clear') + '</button><button type="button" class="ix-nlc ix-nlq" data-logs>' + svg('M4 6h16M4 12h16M4 18h10') + tr('Logs') + '</button><button type="button" class="ix-nlc ix-nlq" data-keys>' + svg('M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8') + tr('Shortcuts') + '</button></div></div><div class="ix-nlb">' + (noteHist.length ? '' : '<div class="ix-nle"><i>' + svg(ICON.bell) + '</i><b>' + tr('You\'re all caught up') + '</b><span>' + tr('Saves, backups and other messages show up here. Older ones stay in Logs.') + '</span></div>') +
       noteHist.slice().reverse().map(function (n, i) {
-        var head = fresh && i === 0 ? '<div class="ix-nlg">New</div>' : fresh && i === fresh ? '<div class="ix-nlg">Earlier</div>' : '';
+        var head = fresh && i === 0 ? '<div class="ix-nlg">' + tr('New') + '</div>' : fresh && i === fresh ? '<div class="ix-nlg">' + tr('Earlier') + '</div>' : '';
         return head + '<div class="ix-nc' + (n.b ? ' bad' : '') + (i < fresh ? ' new' : '') + '" style="--pc:' + noteColor(n) + '">' + noteTile(n) + '<div class="ix-nb"><div class="ix-nm"></div><small><i class="ix-ns" aria-hidden="true"></i>' + esc(noteP(n.p || n.s)) + ' · ' + esc(noteAgo(n.ts)) + '</small></div></div>'; }).join('') + '</div>';
-    [].forEach.call(l.querySelectorAll('.ix-nm'), function (m, i) { m.textContent = noteHist[noteHist.length - 1 - i].m; });
+    [].forEach.call(l.querySelectorAll('.ix-nm'), function (m, i) { m.textContent = tr(noteHist[noteHist.length - 1 - i].m); });
     var bell = document.getElementById('ix-bell'); if (bell && bell.classList.contains('ix-bb') && NAV() === 'top') l.classList.add('ix-under');   // under the bar, at the right
     document.body.appendChild(l);
     /* (1.86.20) closed by Escape or ×, the list puts you back on the bell (the focus fell to the page before) */
@@ -586,12 +637,12 @@
     }
     var c = document.createElement('div'), kind = noteKind(msg, bad, act);
     c.className = 'ix-nc' + (bad ? ' bad' : ''); c.dataset.msg = msg; c.dataset.at = String(Date.now()); c.style.setProperty('--pc', noteColor({ a: APP }));
-    c.innerHTML = noteTile({ m: msg, b: bad, k: kind }) + '<div class="ix-nb"><div class="ix-nm"></div><small>' + esc(noteWhere().p) + ' · now</small></div><button type="button" class="ix-nx" aria-label="Close message">×</button>';
-    c.querySelector('.ix-nm').textContent = msg;
+    c.innerHTML = noteTile({ m: msg, b: bad, k: kind }) + '<div class="ix-nb"><div class="ix-nm"></div><small>' + esc(noteP(noteWhere().p)) + ' · ' + tr('now') + '</small></div><button type="button" class="ix-nx" aria-label="' + tr('Close message') + '">×</button>';
+    c.querySelector('.ix-nm').textContent = tr(msg);   // (1.89.21) the message itself stays English inside (its icon and Logs go by its words)
     var gone = function () { clearTimeout(+c.dataset.tm); c.classList.remove('in'); setTimeout(function () { flip(t, function () { c.remove(); }); if (!t.querySelector('.ix-nc')) { t.classList.remove('on'); } noteBell(); }, 160); };
     var arm = function (ms) { clearTimeout(+c.dataset.tm); if (!sticky) c.dataset.tm = String(setTimeout(gone, ms)); };
     if (act && act.label) {
-      var ab = document.createElement('button'); ab.type = 'button'; ab.className = 'ix-tact'; ab.textContent = act.label;
+      var ab = document.createElement('button'); ab.type = 'button'; ab.className = 'ix-tact'; ab.textContent = tr(act.label);
       ab.onclick = function () {
         if (!act.more) { gone(); act.run(); return; }
         var o = document.createElement('p'); o.className = 'ix-nmore'; o.tabIndex = -1; o.textContent = act.more; ab.replaceWith(o); o.focus();
@@ -611,7 +662,7 @@
     arm(bad ? 7000 : act ? (act.ms || 8000) : 4500);
   }
   function remember(st) {
-    var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'glass', 'glassFx', 'ui', 'barHide', 'barRound', 'editBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'backupFrom', 'tz'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
+    var keep = {}; ['siteName', 'logo', 'nav', 'theme', 'accent', 'accentPg', 'look', 'homeBar', 'glass', 'glassFx', 'ui', 'barHide', 'barRound', 'editBar', 'colors', 'font', 'fontCustom', 'sizes', 'pages', 'backupEvery', 'backupLast', 'backupFrom', 'tz', 'lang'].forEach(function (k) { if (k in st) keep[k] = st[k]; });
     keep.adm = !!st.admin;   // only a hint so the bar draws the right icons straight away; the server decides what is allowed
     ls.set('hub-state', JSON.stringify(keep));
   }
@@ -627,7 +678,7 @@
      so adding an option to a page never means touching this file. */
   var HAS_EDIT = APP !== 'settings';   // Settings has nothing to edit: no pencil there (1.53.5)
   /* options a page has no buttons for (Tools is a separate app): [label, icon, action] */
-  var EXTRA = { tools: [{ label: 'Tools Settings', pageIcon: 'tools', run: function () { location.hash = '#/settings'; } }] }[APP] || [];
+  var EXTRA = { tools: [{ label: tr('Tools Settings'), pageIcon: 'tools', run: function () { location.hash = '#/settings'; } }] }[APP] || [];
   var q1 = function (kind) { return document.querySelector('[data-hub="' + kind + '"]'); };
   function hubItems() {
     return [].slice.call(document.querySelectorAll('[data-hub="item"]')).map(function (el, i) {
@@ -641,13 +692,13 @@
     hubItems().filter(function (it) { return !mainOnly || it.main; }).forEach(function (it) {
       var run = function () { if (t && !editing()) startEdit(it.label); else it.el.click(); };
       if (it.sep && !mainOnly) out.push({ sep: true });   // the two-item pencil menu has no lines
-      if (!it.group) { out.push({ label: it.label, icon: it.icon, run: run }); return; }
+      if (!it.group) { out.push({ label: tr(it.label), en: it.label, icon: it.icon, run: run }); return; }
       var g = groups[it.group];
       if (!g) {
-        g = groups[it.group] = { label: it.group + '…', icon: it.icon, sub: [], run: function () { popMenu(anchor, [{ label: 'Back', icon: ICON.back, run: function () { backToMenu(anchor); } }, { sep: true }].concat(g.sub), { corner: anchor.getAttribute('data-ix') === 'corner' }); } };
+        g = groups[it.group] = { label: tr(it.group) + '…', en: it.group, icon: it.icon, sub: [], run: function () { popMenu(anchor, [{ label: tr('Back'), icon: ICON.back, run: function () { backToMenu(anchor); } }, { sep: true }].concat(g.sub), { corner: anchor.getAttribute('data-ix') === 'corner' }); } };
         out.push(g);
       }
-      g.sub.push({ label: it.label, icon: it.icon, run: run });
+      g.sub.push({ label: tr(it.label), en: it.label, icon: it.icon, run: run });
     });
     return out;
   }
@@ -678,13 +729,13 @@
     whenKnown(function () {
       var items = [], t = q1('toggle');
       if (canEdit()) items.push(editing()
-        ? { label: 'Done Editing', icon: ICON.check, accent: true, run: doneEdit }
-        : { label: 'Edit This Page', icon: ICON.edit, tint: pageColor(APP), run: function () { startEdit(); } });
-      itemEntries(anchor, t, true).forEach(function (x) { if (/ Settings$/.test(x.label) && PAGE_TILE[APP]) x.pageIcon = APP; items.push(x); });
+        ? { label: tr('Done Editing'), icon: ICON.check, accent: true, run: doneEdit }
+        : { label: tr('Edit This Page'), icon: ICON.edit, tint: pageColor(APP), run: function () { startEdit(); } });
+      itemEntries(anchor, t, true).forEach(function (x) { if (/ Settings$/.test(x.en) && PAGE_TILE[APP]) x.pageIcon = APP; items.push(x); });
       EXTRA.forEach(function (x) { items.push(x); });
       if (items.length) items.push({ sep: true });
-      items.push({ label: 'Site Settings', icon: ICON.gear, run: function () { settings(); } });
-      items.push({ label: 'Log Out', icon: ICON.out, danger: true, run: logout });   // (1.79.7) on every page, like the start page's menu
+      items.push({ label: tr('Site Settings'), icon: ICON.gear, run: function () { settings(); } });
+      items.push({ label: tr('Log Out'), icon: ICON.out, danger: true, run: logout });   // (1.79.7) on every page, like the start page's menu
       popMenu(anchor, items);
     });
   }
@@ -692,9 +743,9 @@
   function editMenu(anchor) {
     var items = [], t = q1('toggle');
     if (canEdit()) items.push(editing()
-      ? { label: 'Done Editing', icon: ICON.check, accent: true, run: doneEdit }
-      : { label: 'Edit This Page', icon: ICON.edit, tint: pageColor(APP), run: function () { startEdit(); } });
-    itemEntries(anchor, t, true).forEach(function (x) { if (/ Settings$/.test(x.label) && PAGE_TILE[APP]) x.pageIcon = APP; items.push(x); });   // (1.79.2) the page's own Settings wears the page's icon, like its tab in the bar
+      ? { label: tr('Done Editing'), icon: ICON.check, accent: true, run: doneEdit }
+      : { label: tr('Edit This Page'), icon: ICON.edit, tint: pageColor(APP), run: function () { startEdit(); } });
+    itemEntries(anchor, t, true).forEach(function (x) { if (/ Settings$/.test(x.en) && PAGE_TILE[APP]) x.pageIcon = APP; items.push(x); });   // (1.79.2) the page's own Settings wears the page's icon, like its tab in the bar
     EXTRA.forEach(function (x) { items.push(x); });
     if (!items.length) { toast('There is nothing to edit on this page.'); return; }
     popMenu(anchor, items);
@@ -713,12 +764,12 @@
     var all = hubItems(), out = [], groups = {}, io = 0;
     all.filter(function (it) { return !it.main; }).concat(all.filter(function (it) { return it.main; })).forEach(function (it) {
       var run = function () { it.el.click(); };
-      if (it.main && ioHas() && !io) io = out.push({ label: 'Import and Export', icon: ICON.up, run: ioOpen });   // (1.84.14) a page without exports (Files, Home) gets it before its Settings
-      if (it.group === 'Export' && IO[APP]) { if (!io) io = out.push({ label: 'Import and Export', icon: ICON.up, run: ioOpen }); return; }   // (1.84.14) the exports fold into one window
-      if (!it.group) { out.push({ label: it.label, icon: it.icon, run: run }); return; }
+      if (it.main && ioHas() && !io) io = out.push({ label: tr('Import and Export'), en: 'Import and Export', icon: ICON.up, run: ioOpen });   // (1.84.14) a page without exports (Files, Home) gets it before its Settings
+      if (it.group === 'Export' && IO[APP]) { if (!io) io = out.push({ label: tr('Import and Export'), en: 'Import and Export', icon: ICON.up, run: ioOpen }); return; }   // (1.84.14) the exports fold into one window
+      if (!it.group) { out.push({ label: tr(it.label), en: it.label, icon: it.icon, run: run }); return; }
       var g = groups[it.group];
-      if (!g) { g = groups[it.group] = { label: it.group, icon: it.icon, sub: [] }; g.run = function (btn) { popMenu(btn, g.sub); }; out.push(g); }
-      g.sub.push({ label: it.label, icon: it.icon, run: run });
+      if (!g) { g = groups[it.group] = { label: tr(it.group), en: it.group, icon: it.icon, sub: [] }; g.run = function (btn) { popMenu(btn, g.sub); }; out.push(g); }
+      g.sub.push({ label: tr(it.label), en: it.label, icon: it.icon, run: run });
     });
     return out;
   }
@@ -738,7 +789,7 @@
     H.classList.toggle('ix-editing', on);   // (1.67.1) the dock steps aside while editing (shell.css)
     if (!on) { if (el) el.hidden = true; var tp = document.getElementById('ix-ebtip'); if (tp) tp.remove(); return; }
     if (!el) {
-      el = document.createElement('div'); el.id = 'ix-ebar'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Edit Tools');
+      el = document.createElement('div'); el.id = 'ix-ebar'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', tr('Edit Tools'));
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;
         if (b.hasAttribute('data-ix-done')) { closePop(); return doneEdit(); }
@@ -751,10 +802,10 @@
     if (key !== ebarKey) {
       ebarKey = key; el.className = mode === 'text' ? 'ix-ebar-text' : '';
       el.innerHTML = ebarEnts.map(function (x, i) {
-        return '<button type="button" class="ix-eb" data-i="' + i + '" data-c="' + ebTone(x.label) + '" aria-label="' + esc(x.label) + '" data-tip="' + esc(x.label) + '">' + svg(x.icon || ICON.edit) +
+        return '<button type="button" class="ix-eb" data-i="' + i + '" data-c="' + ebTone(x.en) + '" aria-label="' + esc(x.label) + '" data-tip="' + esc(x.label) + '">' + svg(x.icon || ICON.edit) +
           '<span class="ix-ebl">' + esc(x.label) + '</span></button>';
       }).join('') + (ebarEnts.length ? '<span class="ix-ebsep" aria-hidden="true"></span>' : '') +
-        '<button type="button" class="ix-eb ix-ebdone" data-ix-done aria-label="Done" data-tip="Done">' + svg(ICON.check) + '</button>';
+        '<button type="button" class="ix-eb ix-ebdone" data-ix-done aria-label="' + tr('Done') + '" data-tip="' + tr('Done') + '">' + svg(ICON.check) + '</button>';
     }
     el.hidden = false;
   }
@@ -1201,13 +1252,13 @@
   /* the theme button shows what it switches to: a sun in dark mode, a moon in light mode; its tooltip says the same.
      (1.65.1) The day/night switch of 1.65.0 is gone again: the owner preferred the icon button. */
   function themeIcon() { return svg(themeNow() === 'light' ? ICON.moon : ICON.sun); }
-  function themeLabel() { var n = themeNow() === 'light' ? 'Dark' : 'Light'; return 'Switch to ' + n + ' Mode'; }
+  function themeLabel() { return tr(themeNow() === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'); }
   /* Logged in: Backup (green, red with a dot while a backup is due) and the gear that opens Settings. Logged out: the key. */
   function acctButtons(adm) {
-    if (!adm) return iconBtn('login', 'Log In', toolTile('login', svg(ICON.key)), 'ix-key');
+    if (!adm) return iconBtn('login', tr('Log In'), toolTile('login', svg(ICON.key)), 'ix-key');
     var due = backupDue();
-    return '<button type="button" class="ix-ib ix-bk' + (due ? ' due' : '') + '" data-ix="backup" aria-label="' + (due ? 'Backup (a backup is due)' : 'Backup') + '" title="' +
-      (due ? 'A backup is due: open Backup' : 'Backup and Import') + '">' + toolTile(due ? 'due' : 'backup', svg(ICON.box)) + '</button>' + iconBtn('account', HAS_EDIT ? 'Edit and Settings' : 'Settings', toolTile('account', svg(ICON.gear)));
+    return '<button type="button" class="ix-ib ix-bk' + (due ? ' due' : '') + '" data-ix="backup" aria-label="' + tr(due ? 'Backup (a backup is due)' : 'Backup') + '" title="' +
+      tr(due ? 'A backup is due: open Backup' : 'Backup and Import') + '">' + toolTile(due ? 'due' : 'backup', svg(ICON.box)) + '</button>' + iconBtn('account', tr(HAS_EDIT ? 'Edit and Settings' : 'Settings'), toolTile('account', svg(ICON.gear)));
   }
   /* (1.67.1) The logo and the site name lead to the start page, so the top bar and the sidebar leave Home out of the page list
      (the dock has no logo: it keeps Home). On the start page the logo is the current page. Built with DOM calls, so no name is
@@ -1238,23 +1289,23 @@
     var me = acctButtons(adm), links = pageLinks();
     var html;
     if (nav === 'side') {
-      html = brand + iconBtn('search', 'Search (press /)', svg(ICON.search), 'ix-sbtn') + links +
+      html = brand + iconBtn('search', tr('Search (press /)'), svg(ICON.search), 'ix-sbtn') + links +
         '<div class="ix-tools">' + theme + edit + me + '</div>' +
-        '<button type="button" class="ix-fab" data-ix="menu" aria-label="Pages and Menu" title="Pages and Menu">' + svg(ICON.menu) + '</button>';
+        '<button type="button" class="ix-fab" data-ix="menu" aria-label="' + tr('Pages and Menu') + '" title="' + tr('Pages and Menu') + '">' + svg(ICON.menu) + '</button>';
     } else if (nav === 'dock') {
       html = '<div class="ix-pill">' + links + '<span class="ix-div" aria-hidden="true"></span><div class="ix-tools">' +
-        iconBtn('search', 'Search (press /)', toolTile('search', svg(ICON.search)), 'ix-sbtn') + edit + me + '</div></div>' +
-        '<button type="button" class="ix-fab" data-ix="sheet" aria-label="Search and Menu" title="Search and Menu">' + svg(ICON.search) + '</button>';
+        iconBtn('search', tr('Search (press /)'), toolTile('search', svg(ICON.search)), 'ix-sbtn') + edit + me + '</div></div>' +
+        '<button type="button" class="ix-fab" data-ix="sheet" aria-label="' + tr('Search and Menu') + '" title="' + tr('Search and Menu') + '">' + svg(ICON.search) + '</button>';
     } else {
-      html = '<button type="button" class="ix-ib ix-menu" data-ix="menu" aria-label="Pages" title="Pages">' + svg(ICON.menu) + '</button>' + brand + links +
-        '<div class="ix-search" id="ix-sbox">' + svg(ICON.search) + '<input type="search" id="ix-q" placeholder="' + 'Search' + '" autocomplete="off" spellcheck="false" aria-label="Search the Whole Site">' +
-          '<button type="button" class="ix-fbtn" data-ix="filters" aria-label="Search Options" title="Search Options">' + svg(ICON.filter) + '</button><kbd aria-hidden="true"><span>' + (/Mac|iPhone|iPad/.test(navigator.platform || '') ? '\u2318' : 'Ctrl') + '</span><span>K</span></kbd></div>' +
-        '<div class="ix-tools">' + iconBtn('search', 'Search', toolTile('search', svg(ICON.search)), 'ix-sbtn') + theme + edit + me + '</div>';
+      html = '<button type="button" class="ix-ib ix-menu" data-ix="menu" aria-label="' + tr('Pages') + '" title="' + tr('Pages') + '">' + svg(ICON.menu) + '</button>' + brand + links +
+        '<div class="ix-search" id="ix-sbox">' + svg(ICON.search) + '<input type="search" id="ix-q" placeholder="' + tr('Search') + '" autocomplete="off" spellcheck="false" aria-label="' + tr('Search the Whole Site') + '">' +
+          '<button type="button" class="ix-fbtn" data-ix="filters" aria-label="' + tr('Search Options') + '" title="' + tr('Search Options') + '">' + svg(ICON.filter) + '</button><kbd aria-hidden="true"><span>' + (/Mac|iPhone|iPad/.test(navigator.platform || '') ? '\u2318' : 'Ctrl') + '</span><span>K</span></kbd></div>' +
+        '<div class="ix-tools">' + iconBtn('search', tr('Search'), toolTile('search', svg(ICON.search)), 'ix-sbtn') + theme + edit + me + '</div>';
     }
     var key = html + '|' + (S.siteName || '') + '|' + (S.logo || '');   // a new name or logo draws the bar again too
     if (key === lastBar && bar) { glass(); return; }
     lastBar = key;
-    if (!bar) { bar = document.createElement('div'); bar.id = 'ix-bar'; bar.setAttribute('role', 'navigation'); bar.setAttribute('aria-label', 'Site'); document.body.prepend(bar); }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'ix-bar'; bar.setAttribute('role', 'navigation'); bar.setAttribute('aria-label', tr('Site')); if (LOC) bar.lang = LANG; document.body.prepend(bar); }
     var q = document.getElementById('ix-q'), qv = q ? q.value : '', had = q && document.activeElement === q;
     bar.innerHTML = html;
     fillBrand(bar, true);
@@ -1311,18 +1362,18 @@
     /* (1.86.19) a site with no password yet says so on the gear, so a new owner sees where to start; afterwards it is the plain gear */
     var set = !!S.setup; if (b.dataset.setup === String(set)) return;
     b.dataset.setup = String(set); b.className = set ? 'chip ix-setup' : 'chip round';
-    b.setAttribute('aria-label', set ? 'Set Up Your Site' : 'Menu'); b.title = set ? 'Set Up Your Site' : 'Menu';
-    b.innerHTML = svg(ICON.gear) + (set ? '<span>Set Up Your Site</span>' : '');
+    b.title = tr(set ? 'Set Up Your Site' : 'Menu'); b.setAttribute('aria-label', b.title);
+    b.innerHTML = svg(ICON.gear) + (set ? '<span>' + tr('Set Up Your Site') + '</span>' : '');
   }
   function cornerMenu(b) {
     if (S.admin === undefined) return whenKnown(function () { if (S.admin !== undefined) cornerMenu(b); });
     if (!S.admin) { login().then(function () { location.reload(); }, function () {}); return; }
     var t = q1('toggle'), items = [];
-    if (canEdit()) items.push(editing() ? { label: 'Done Editing', icon: ICON.check, accent: true, run: doneEdit } : { label: 'Edit This Page', icon: ICON.edit, tint: pageColor(APP), run: function () { startEdit(); } });
-    itemEntries(b, t, true).forEach(function (x) { if (/ Settings$/.test(x.label) && PAGE_TILE[APP]) x.pageIcon = APP; items.push(x); });   // (1.79.9) Home Settings wears the page's colour, like on every other page
+    if (canEdit()) items.push(editing() ? { label: tr('Done Editing'), icon: ICON.check, accent: true, run: doneEdit } : { label: tr('Edit This Page'), icon: ICON.edit, tint: pageColor(APP), run: function () { startEdit(); } });
+    itemEntries(b, t, true).forEach(function (x) { if (/ Settings$/.test(x.en) && PAGE_TILE[APP]) x.pageIcon = APP; items.push(x); });   // (1.79.9) Home Settings wears the page's colour, like on every other page
     items.push({ sep: true });
     pages().filter(function (p) { return p[0] !== APP; }).forEach(function (p) { items.push({ label: p[1], icon: p[3], run: function () { location.href = p[2]; } }); });
-    items.push({ sep: true }, { label: 'Settings', icon: ICON.gear, run: function () { settings(); } }, { label: 'Log Out', icon: ICON.out, danger: true, run: logout });
+    items.push({ sep: true }, { label: tr('Settings'), icon: ICON.gear, run: function () { settings(); } }, { label: tr('Log Out'), icon: ICON.out, danger: true, run: logout });
     popMenu(b, items, { corner: true });
   }
   function markEditing() { var b = document.querySelector('#ix-bar [data-ix=account]'); if (b) b.classList.toggle('on', editing() && HAS_EDIT); drawEditBar(); }   // (1.79.1) the gear lights up while the page is being edited
@@ -1341,13 +1392,13 @@
     if (!S.admin || !backupDue() || APP === 'settings') return;   // same rule as the red icon; (1.61.6) not on Settings, whose menu already says when Backup is due
     var days = Math.floor((Date.now() / 1000 - (S.backupLast || 0)) / 86400);
     try { if (sessionStorage.getItem('hub-bk-told')) return; sessionStorage.setItem('hub-bk-told', '1'); } catch (e) {}
-    toast(S.backupLast ? 'Backup reminder: your last backup was ' + days + ' days ago. Use the Backup icon.' : 'Backup reminder: no backup yet. Use the Backup icon.');
+    toast(S.backupLast ? tr('Backup reminder: your last backup was {n} day ago. Use the Backup icon.|Backup reminder: your last backup was {n} days ago. Use the Backup icon.', { n: days }) : 'Backup reminder: no backup yet. Use the Backup icon.');
   }
   /* A panel that slides in (the page list on phones, and the whole sidebar on phones) or a sheet from the bottom (the dock on phones).
      Both are drawn fresh each time they open, so they always show the current login, theme and backup state. */
   function panelFoot(adm) {
-    return (HAS_EDIT ? '<button type="button" class="ix-pbtn" data-ix="edit">' + svg(ICON.edit) + '<span>Edit</span></button>' : '') +
-      '<button type="button" class="ix-pbtn" data-ix="theme">' + themeIcon() + '<span>' + (themeNow() === 'light' ? 'Dark' : 'Light') + '</span></button>' + acctButtons(adm);
+    return (HAS_EDIT ? '<button type="button" class="ix-pbtn" data-ix="edit">' + svg(ICON.edit) + '<span>' + tr('Edit') + '</span></button>' : '') +
+      '<button type="button" class="ix-pbtn" data-ix="theme">' + themeIcon() + '<span>' + tr(themeNow() === 'light' ? 'Dark' : 'Light') + '</span></button>' + acctButtons(adm);
   }
   function openPanel(id, open, build, from) {   // from: the button that opened it (Safari does not focus a clicked button)
     var d = document.getElementById(id);
@@ -1355,7 +1406,7 @@
       if (d && d.classList.contains('open')) { d.classList.remove('open'); if (d._from && d._from.focus && document.contains(d._from)) d._from.focus(); }
       return;
     }
-    if (!d) { d = document.createElement('div'); d.id = id; document.body.appendChild(d); }
+    if (!d) { d = document.createElement('div'); d.id = id; if (LOC) d.lang = LANG; document.body.appendChild(d); }
     d._from = from || document.activeElement;
     d.innerHTML = build(isAdmin());
     fillBrand(d, false);
@@ -1364,8 +1415,8 @@
   }
   function drawer(open, from) {
     openPanel('ix-drawer', open, function (adm) {
-      return '<div class="ix-scrim" data-ix="close"></div><nav aria-label="Pages"><span data-ix-brand></span>' +
-        '<button type="button" class="ix-psearch" data-ix="search">' + svg(ICON.search) + '<span>Search</span></button>' +
+      return '<div class="ix-scrim" data-ix="close"></div><nav aria-label="' + tr('Pages') + '"><span data-ix-brand></span>' +
+        '<button type="button" class="ix-psearch" data-ix="search">' + svg(ICON.search) + '<span>' + tr('Search') + '</span></button>' +
         listPages().map(function (p) { return '<a href="' + p[2] + '" style="--c:' + pageColor(p[0]) + '"' + (p[0] === APP ? ' aria-current="page"' : '') + '>' + pageIcon(p) + esc(p[1]) + '</a>'; }).join('') +
         '<div class="ix-pfoot">' + panelFoot(adm) + '</div></nav>';
     }, from);
@@ -1373,9 +1424,9 @@
   function sheet(open, from) {
     openPanel('ix-sheet', open, function (adm) {
       var due = backupDue();
-      var tile = function (k, icon, label, cls) { return '<button type="button" class="ix-stile' + (cls ? ' ' + cls : '') + '" data-ix="' + k + '">' + icon + '<span>' + label + '</span></button>'; };
-      return '<div class="ix-scrim" data-ix="close"></div><div class="ix-shp" role="dialog" aria-modal="true" aria-label="Search and Menu"><span class="ix-grab" aria-hidden="true"></span>' +
-        '<button type="button" class="ix-psearch" data-ix="search">' + svg(ICON.search) + '<span>Search everything</span></button><div class="ix-tiles6">' +
+      var tile = function (k, icon, label, cls) { return '<button type="button" class="ix-stile' + (cls ? ' ' + cls : '') + '" data-ix="' + k + '">' + icon + '<span>' + tr(label) + '</span></button>'; };
+      return '<div class="ix-scrim" data-ix="close"></div><div class="ix-shp" role="dialog" aria-modal="true" aria-label="' + tr('Search and Menu') + '"><span class="ix-grab" aria-hidden="true"></span>' +
+        '<button type="button" class="ix-psearch" data-ix="search">' + svg(ICON.search) + '<span>' + tr('Search everything') + '</span></button><div class="ix-tiles6">' +
         (HAS_EDIT ? tile('edit', svg(ICON.edit), editing() ? 'Editing' : 'Edit') : '') +
         tile('theme', themeIcon(), themeNow() === 'light' ? 'Dark Mode' : 'Light Mode') +
         (adm ? tile('backup', svg(ICON.box), due ? 'Backup Due' : 'Backup', due ? 'due' : '') + tile('account', svg(ICON.gear), 'Settings') + tile('logout', svg(ICON.out), 'Log Out', 'danger')
@@ -1458,7 +1509,7 @@
     popEl.onclick = function (e) {
       var b = e.target.closest('button[data-i]'); if (!b) return;
       var it = items[+b.dataset.i]; if (popPage) popBack(); else closePop();
-      if (it && it.run) { if (!/…$/.test(it.label) && it.label !== 'Back') closePanels(); it.run(); }
+      if (it && it.run) { if (!/…$/.test(it.label) && it.label !== tr('Back')) closePanels(); it.run(); }
     };
     popEl.onkeydown = popKeys;
     var f = popEl.querySelector('[data-first]') || popEl.querySelector('button'); if (f) f.focus({ preventScroll: true });
@@ -1841,25 +1892,25 @@
   /* where to look (one press), and for Links and Info one tab only; names, web addresses and note text are always searched */
   function filtersHtml(scope) {
     var btn = function (f, v, l, on) { return '<button type="button" data-sf="' + f + '" data-v="' + esc(v) + '" aria-pressed="' + on + '">' + esc(l) + '</button>'; };
-    var names = [['all', 'Everything'], ['links', 'Links'], ['info', 'Info'], S.admin ? ['tasks', 'Tasks'] : null, ['tools', 'Tools']].filter(Boolean);
+    var names = [['all', 'Everything'], ['links', 'Links'], ['info', 'Info'], S.admin ? ['tasks', 'Tasks'] : null, ['tools', 'Tools']].filter(Boolean).map(function (n) { return [n[0], tr(n[1])]; });
     var tabs = scope === 'links' ? SX.linkTabs : scope === 'info' ? SX.infoTabs : [], cur = SF.tab.split(':')[0] === scope ? SF.tab : '';
-    return '<div class="ix-fs" role="group" aria-label="Search in">' + names.map(function (n) { return btn('scope', n[0], n[1], scope === n[0]); }).join('') + '</div>' +
-      (tabs.length > 1 ? '<div class="ix-ftabs" role="group" aria-label="Only in Tab">' + btn('tab', '', 'All Tabs', !cur) + tabs.map(function (t) { return btn('tab', scope + ':' + t.id, t.name, cur === scope + ':' + t.id); }).join('') + '</div>' : '');
+    return '<div class="ix-fs" role="group" aria-label="' + tr('Search in') + '">' + names.map(function (n) { return btn('scope', n[0], n[1], scope === n[0]); }).join('') + '</div>' +
+      (tabs.length > 1 ? '<div class="ix-ftabs" role="group" aria-label="' + tr('Only in Tab') + '">' + btn('tab', '', tr('All Tabs'), !cur) + tabs.map(function (t) { return btn('tab', scope + ':' + t.id, t.name, cur === scope + ':' + t.id); }).join('') + '</div>' : '');
   }
   /* (1.82.10) Quick Actions: Ctrl+K (and the search box) also finds what you can DO, not only what you saved: go to a page, switch Light and Dark, open Edit,
      Settings or Backup, the keyboard shortcuts, turn hints and tips on or off, log out. Each is a row; a row with an address just goes there. */
   function actionList() {
     var out = [], adm = S.admin, dark = themeNow() === 'light';
-    out.push({ k: 'theme', t: 'Switch to ' + (dark ? 'Dark' : 'Light') + ' Mode', s: 'Look', w: 'theme dark light mode night day appearance colors' });
-    if (adm && HAS_EDIT) out.push({ k: 'edit', t: 'Edit This Page', s: 'Action', w: 'edit change pencil arrange' });
-    if (adm) out.push({ k: 'settings', t: 'Open Settings', s: 'Action', w: 'settings preferences options gear', href: ROOT + 'web/settings/' });
-    if (adm) out.push({ k: 'backup', t: 'Backup and Import', s: 'Action', w: 'backup import export restore download save copy' });
-    out.push({ k: 'keys', t: 'Keyboard Shortcuts', s: 'Help', w: 'keys keyboard shortcuts hotkeys help', href: '#ix-keys' });
-    if (adm) out.push({ k: 'hints', t: (hintsApi.isOn() ? 'Turn Hover Hints Off' : 'Turn Hover Hints On'), s: 'Help', w: 'hints hover help tooltips explain' });
-    if (adm && PAGE_TOURS[APP]) out.push({ k: 'tour', t: 'Take the ' + PAGE_TOURS[APP].name + ' Tour', s: 'Help', w: 'tour help guide welcome learn how' });
-    if (adm) out.push({ k: 'tips', t: 'Show All Tips Again', s: 'Help', w: 'tips first use tour help welcome' });
-    pages().forEach(function (p) { if (p[0] !== APP) out.push({ k: 'go', t: 'Go to ' + p[1], s: 'Page', w: p[1].toLowerCase() + ' open page', href: p[2], page: p }); });
-    if (adm) out.push({ k: 'logout', t: 'Log Out', s: 'Account', w: 'logout log out sign out leave' });
+    out.push({ k: 'theme', t: tr(dark ? 'Switch to Dark Mode' : 'Switch to Light Mode'), s: tr('Look'), w: 'theme dark light mode night day appearance colors' });
+    if (adm && HAS_EDIT) out.push({ k: 'edit', t: tr('Edit This Page'), s: tr('Action'), w: 'edit change pencil arrange' });
+    if (adm) out.push({ k: 'settings', t: tr('Open Settings'), s: tr('Action'), w: 'settings preferences options gear', href: ROOT + 'web/settings/' });
+    if (adm) out.push({ k: 'backup', t: tr('Backup and Import'), s: tr('Action'), w: 'backup import export restore download save copy' });
+    out.push({ k: 'keys', t: tr('Keyboard Shortcuts'), s: tr('Help'), w: 'keys keyboard shortcuts hotkeys help', href: '#ix-keys' });
+    if (adm) out.push({ k: 'hints', t: tr(hintsApi.isOn() ? 'Turn Hover Hints Off' : 'Turn Hover Hints On'), s: tr('Help'), w: 'hints hover help tooltips explain' });
+    if (adm && PAGE_TOURS[APP]) out.push({ k: 'tour', t: tr('Take the {page} Tour', { page: tr(PAGE_TOURS[APP].name) }), s: tr('Help'), w: 'tour help guide welcome learn how' });
+    if (adm) out.push({ k: 'tips', t: tr('Show All Tips Again'), s: tr('Help'), w: 'tips first use tour help welcome' });
+    pages().forEach(function (p) { if (p[0] !== APP) out.push({ k: 'go', t: tr('Go to {page}', { page: p[1] }), s: tr('Page'), w: p[0] + ' ' + p[1].toLowerCase() + ' go to open page', href: p[2], page: p }); });
+    if (adm) out.push({ k: 'logout', t: tr('Log Out'), s: tr('Account'), w: 'logout log out sign out leave' });
     return out;
   }
   function actionsHtml(q, first, max) {   // nothing typed: two columns of buttons; typed: rows like the other results
@@ -1868,7 +1919,7 @@
     });
     if (ql) list.sort(function (a, b) { return (a.t.toLowerCase().indexOf(ql) === 0 ? 0 : 1) - (b.t.toLowerCase().indexOf(ql) === 0 ? 0 : 1); });
     list = list.slice(0, max || 5); if (!list.length) return { html: '', n: 0 };
-    return { n: list.length, html: '<div class="ix-rh">Quick Actions</div>' + (ql ? '' : '<div class="ix-qg">') + list.map(function (a, i) {
+    return { n: list.length, html: '<div class="ix-rh">' + tr('Quick Actions') + '</div>' + (ql ? '' : '<div class="ix-qg">') + list.map(function (a, i) {
       return '<a class="ix-r ix-act" role="option" id="ix-r' + (first + i) + '" href="' + esc(a.href || '#') + '" data-act="' + a.k + '">' + actTile(a) + '<span class="ix-rx"><b>' + esc(a.t) + '</b>' + (ql ? '<span>' + esc(a.s) + '</span>' : '') + '</span></a>';
     }).join('') + (ql ? '' : '</div>') };
   }
@@ -1888,21 +1939,21 @@
       return '<a class="ix-r" role="option" id="ix-r' + (n++) + '" href="' + esc(href) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + lead + '<span class="ix-rx"><b>' + title + '</b><span>' + sub + '</span></span>' + (end ? '<span class="ix-rp">' + end + '</span>' : '') + '</a>';
     };
     // (1.65.1) "?", "keys", "shortcuts", "keyboard" or "hotkeys": the list of keyboard shortcuts comes first
-    if (/^\s*\?\s*$|^keys?$|keyboard|shortcut|hotkey/i.test(q)) h += '<div class="ix-rh">Help</div>' + row('#ix-keys', false, actTile({ k: 'keys' }), 'Keyboard Shortcuts', 'Search, go to a page, edit: press ? on any page');
+    if (/^\s*\?\s*$|^keys?$|keyboard|shortcut|hotkey/i.test(q)) h += '<div class="ix-rh">' + tr('Help') + '</div>' + row('#ix-keys', false, actTile({ k: 'keys' }), tr('Keyboard Shortcuts'), tr('Search, go to a page, edit: press ? on any page'));
     if (p.scope === 'all') { var ac = actionsHtml(q, n, 4); h += ac.html; n += ac.n; }
-    var head = function (name, k) { var c = r.count[k]; return '<div class="ix-rh">' + name + (c ? ' <span class="ix-rc">' + c + '</span>' : '') + '</div>'; };
+    var head = function (name, k) { var c = r.count[k]; return '<div class="ix-rh">' + tr(name) + (c ? ' <span class="ix-rc">' + c + '</span>' : '') + '</div>'; };
     if (r.links.length) h += head('Links', 'links') + r.links.map(function (l) {
       var ic = /^icons\//.test(l.icon) ? ROOT + 'web/hub/media/links/' + l.icon : /^https?:/.test(l.icon) ? l.icon : '';
       return row(safeHref(l.url), true, ic ? '<img src="' + esc(ic) + '" alt="" loading="lazy">' : pageRes('links'), snip(l.title, ql), esc(host(l.url)) + ' · ' + esc(l.where));
     }).join('');
     if (r.info.length) h += head('Info', 'info') + r.info.map(function (x) {
-      var sub = x.text ? esc(x.text) + (x.body && x.body.toLowerCase().indexOf(ql) >= 0 ? ' — ' + snip(x.body, ql) : '') : (x.body ? snip(x.body, ql) : 'Tab');
+      var sub = x.text ? esc(x.text) + (x.body && x.body.toLowerCase().indexOf(ql) >= 0 ? ' — ' + snip(x.body, ql) : '') : (x.body ? snip(x.body, ql) : tr('Tab'));
       return row(infoHref(x, q), false, pageRes('info', x.color), snip(x.title, ql), sub);
     }).join('');
     if (r.tasks.length) h += head('Tasks', 'tasks') + r.tasks.map(function (t) {
-      var d = ''; try { d = new Date(t.due + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) {}
-      var pr = ''; if (t.price != null) { try { pr = new Intl.NumberFormat(t.cur === 'INR' ? 'en-IN' : undefined, t.cur ? { style: 'currency', currency: t.cur, maximumFractionDigits: 2, minimumFractionDigits: 0 } : {}).format(t.price); } catch (e) { pr = String(t.price); } }
-      var sub = [t.status === 'done' ? 'Done' : t.status === 'paused' ? 'Paused' : 'Due ' + d, t.cat].filter(Boolean).map(esc).join(' · ');
+      var d = ''; try { d = new Date(t.due + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) {}
+      var pr = ''; if (t.price != null) { try { pr = new Intl.NumberFormat(t.cur === 'INR' ? 'en-IN' : LOC, t.cur ? { style: 'currency', currency: t.cur, maximumFractionDigits: 2, minimumFractionDigits: 0 } : {}).format(t.price); } catch (e) { pr = String(t.price); } }
+      var sub = [t.status === 'done' ? tr('Done') : t.status === 'paused' ? tr('Paused') : tr('Due {date}', { date: d }), t.cat].filter(Boolean).map(esc).join(' · ');
       return row(ROOT + 'web/tasks/#task=' + encodeURIComponent(t.id), false, pageRes('tasks'), snip(t.name, ql), sub + (t.notes && t.notes.toLowerCase().indexOf(ql) >= 0 ? ' — ' + snip(t.notes, ql) : ''), esc(pr));
     }).join('');
     if (r.here.length) h += head('Unlocked on This Page', 'here') + r.here.map(function (x) {
@@ -1912,15 +1963,15 @@
       return row(ROOT + 'web/cards/#q=' + encodeURIComponent(c.name || c.bank), false, pageRes('cards'), snip([c.bank, c.name].filter(Boolean).join(' '), ql), esc([c.net, c.owner].filter(Boolean).join(' · ')));
     }).join('');
     if (r.files.length) h += head('Files', 'files') + r.files.map(function (f) {
-      return row(ROOT + 'web/files/#q=' + encodeURIComponent(f.n), false, pageRes('files'), snip(f.n, ql), esc(f.d ? 'In ' + f.d : 'Files'));
+      return row(ROOT + 'web/files/#q=' + encodeURIComponent(f.n), false, pageRes('files'), snip(f.n, ql), esc(f.d ? tr('In {folder}', { folder: f.d }) : tr('Files')));
     }).join('');
-    if (r.pad.length) h += head('Scratch Pad', 'pad') + r.pad.map(function (line) { return row(ROOT + 'web/home/#pad', false, resTile(pageColor('home'), one(ICON.edit)), snip(line, ql), 'Home'); }).join('');
+    if (r.pad.length) h += head('Scratch Pad', 'pad') + r.pad.map(function (line) { return row(ROOT + 'web/home/#pad', false, resTile(pageColor('home'), one(ICON.edit)), snip(line, ql), tr('Home')); }).join('');
     if (r.settings.length) h += head('Settings', 'settings') + r.settings.map(function (x) {
-      return row(ROOT + 'web/settings/#' + x[1], false, actTile({ k: 'settings' }), snip(x[0], ql), esc(x[3] || 'Settings'));
+      return row(ROOT + 'web/settings/#' + x[1], false, actTile({ k: 'settings' }), snip(x[0], ql), esc(tr(x[3] || 'Settings')));
     }).join('');
     // the search words are escaped (esc) before they go into the markup
-    if (p.scope === 'all' || p.scope === 'tools') h += '<div class="ix-rh">Tools</div>' + row(ROOT + 'web/tools/#/search/' + encodeURIComponent(q), false, pageRes('tools'), 'Search Tools for “' + esc(q) + '”', 'Image, PDF and Utility Tools');   // nosemgrep: javascript.browser.security.raw-html-concat.raw-html-concat
-    var none = n ? '' : '<div class="ix-none">No matches in ' + (p.scope === 'links' ? 'Links' : p.scope === 'info' ? 'Info' : 'Tasks') + '. <button type="button" class="ix-rclr" data-sf="scope" data-v="all">Search Everything</button></div>';
+    if (p.scope === 'all' || p.scope === 'tools') h += '<div class="ix-rh">' + tr('Tools') + '</div>' + row(ROOT + 'web/tools/#/search/' + encodeURIComponent(q), false, pageRes('tools'), tr('Search Tools for “{q}”', { q: esc(q) }), tr('Image, PDF and Utility Tools'));   // nosemgrep: javascript.browser.security.raw-html-concat.raw-html-concat
+    var none = n ? '' : '<div class="ix-none">' + tr('No matches in {page}.', { page: tr(p.scope === 'links' ? 'Links' : p.scope === 'info' ? 'Info' : 'Tasks') }) + ' <button type="button" class="ix-rclr" data-sf="scope" data-v="all">' + tr('Search Everything') + '</button></div>';
     return h + none;
   }
 
@@ -1948,12 +1999,12 @@
       loadSearchData().then(function () {
         if (my !== token) return;
         var rec = p.q ? [] : recentList(), acts = p.q ? null : actionsHtml('', rec.length, 6);
-        var recs = rec.length ? '<div class="ix-rh">Recent <button type="button" class="ix-rclr" data-recent-clear>Clear</button></div><div class="ix-recs">' + rec.map(function (x, i) {
+        var recs = rec.length ? '<div class="ix-rh">' + tr('Recent') + ' <button type="button" class="ix-rclr" data-recent-clear>' + tr('Clear') + '</button></div><div class="ix-recs">' + rec.map(function (x, i) {
           return '<a class="ix-r ix-rec" role="option" id="ix-r' + i + '" href="#" data-recent="' + esc(x) + '">' + svg('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2') + '<b>' + esc(x) + '</b></a>'; }).join('') + '</div>' : '';
-        panel.innerHTML = filtersHtml(p.scope) + '<div class="ix-pb">' + (p.q ? resultsHtml(p) : recs + acts.html + (rec.length ? '' : '<div class="ix-none">Type to search links, notes, tasks, cards, files, settings and tools.</div>')) + '</div>' +
-          '<div class="ix-pf"><span><kbd>↑</kbd><kbd>↓</kbd>Move</span><span><kbd>↵</kbd>Open</span><span><kbd>Esc</kbd>Close</span><a class="ix-khint" href="#ix-keys"><kbd>?</kbd>Keyboard Shortcuts</a></div>';   // (1.65.1) so the list can be found
+        panel.innerHTML = filtersHtml(p.scope) + '<div class="ix-pb">' + (p.q ? resultsHtml(p) : recs + acts.html + (rec.length ? '' : '<div class="ix-none">' + tr('Type to search links, notes, tasks, cards, files, settings and tools.') + '</div>')) + '</div>' +
+          '<div class="ix-pf"><span><kbd>↑</kbd><kbd>↓</kbd>' + tr('Move') + '</span><span><kbd>↵</kbd>' + tr('Open') + '</span><span><kbd>Esc</kbd>' + tr('Close') + '</span><a class="ix-khint" href="#ix-keys"><kbd>?</kbd>' + tr('Keyboard Shortcuts') + '</a></div>';   // (1.65.1) so the list can be found
         var on = panel.querySelector('.ix-ftabs [aria-pressed="true"]');
-        panel.hidden = false; idx = -1; if (p.q) { mark(0); var nr = panel.querySelectorAll('a.ix-r').length; announce(nr ? nr + (nr === 1 ? ' result' : ' results') : 'No results'); }
+        panel.hidden = false; idx = -1; if (p.q) { mark(0); var nr = panel.querySelectorAll('a.ix-r').length; announce(nr ? tr('{n} result|{n} results', { n: nr }) : tr('No results')); }
         placePanel(input, panel); if (on) on.parentNode.scrollLeft = on.offsetLeft - 60;   // the chosen tab stays in view
       });
     }
@@ -2027,7 +2078,7 @@
     if (!spot) {
       spot = document.createElement('div'); spot.id = 'ix-spot';
       spot.innerHTML = '<div class="ix-scrim" data-ix="spotx"></div><div class="ix-spotbox"><div class="ix-search">' + svg(ICON.search) +
-        '<input type="search" id="ix-sq" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search the Whole Site"><button type="button" class="ix-fbtn" data-ix="filters" aria-label="Search Options">' + svg(ICON.filter) + '</button></div>' +
+        '<input type="search" id="ix-sq" placeholder="' + tr('Search') + '" autocomplete="off" spellcheck="false" aria-label="' + tr('Search the Whole Site') + '"><button type="button" class="ix-fbtn" data-ix="filters" aria-label="' + tr('Search Options') + '">' + svg(ICON.filter) + '</button></div>' +
         '<div class="ix-panel inline" id="ix-spres" role="listbox" hidden></div></div>';
       document.body.appendChild(spot);
       makeSearch(spot.querySelector('#ix-sq'), spot.querySelector('#ix-spres'), function () { spot.classList.remove('open'); });
@@ -2062,19 +2113,19 @@
   var chordT = 0;
   function goKeys() {
     var l = pages().filter(function (p) { return GOKEY[p[0]]; }).map(function (p) { return [GOKEY[p[0]], p[1], p[2]]; });
-    if (S.admin) l.push(['s', 'Settings', ROOT + 'web/settings/']);
+    if (S.admin) l.push(['s', tr('Settings'), ROOT + 'web/settings/']);
     return l;
   }
   function chordEnd() { clearTimeout(chordT); chordT = 0; var h = document.getElementById('ix-chord'); if (h) h.remove(); }
   function showKeys() {
     var go = goKeys(), row = function (k, t) { return '<div class="ix-krow"><span>' + esc(t) + '</span><span class="ix-kk">' + k + '</span></div>'; };
-    var kbd = function (a) { return a.split(' ').map(function (x) { return x === 'then' ? ' then ' : '<kbd>' + esc(x) + '</kbd>'; }).join(''); };
-    openDlg('<div class="ix-ico">' + svg(ICON.keyboard) + '</div><h2>Keyboard Shortcuts</h2>' +
-      '<div class="ix-keys" tabindex="0" role="region" aria-label="Keyboard shortcuts"><h3>Anywhere</h3>' + row(kbd('/') + ' or ' + kbd('Ctrl + K'), 'Search, or jump to a page or action') + row(kbd('?'), 'Show this list') + row(kbd('Esc'), 'Close a window') +
-      (S.admin ? row(kbd('E'), 'Edit this page (or open the gear menu)') : '') + (SWIPE_APPS.indexOf(APP) >= 0 ? row(kbd('[') + ' and ' + kbd(']'), 'The page before or after (like a swipe on a phone)') : '') +
-      '<h3>Go to a Page</h3>' + go.map(function (g) { return row(kbd('G') + ' then ' + kbd(g[0].toUpperCase()), g[1]); }).join('') +
-      (PAGEKEYS[APP] ? '<h3>On This Page</h3>' + PAGEKEYS[APP].filter(function (k) { return APP !== 'home' || S.admin; }).map(function (k) { return row(kbd(k[0]), k[1]); }).join('') : '') + '</div>' +
-      '<div class="ix-acts"><button type="button" class="ix-btn pri" id="ix-kclose" autofocus>Close</button></div>');
+    var kbd = function (a) { return a.split(' ').map(function (x) { return x === 'then' ? ' ' + tr('then') + ' ' : '<kbd>' + esc(x) + '</kbd>'; }).join(''); };
+    openDlg('<div class="ix-ico">' + svg(ICON.keyboard) + '</div><h2>' + tr('Keyboard Shortcuts') + '</h2>' +
+      '<div class="ix-keys" tabindex="0" role="region" aria-label="' + tr('Keyboard Shortcuts') + '"><h3>' + tr('Anywhere') + '</h3>' + row(kbd('/') + ' ' + tr('or') + ' ' + kbd('Ctrl + K'), tr('Search, or jump to a page or action')) + row(kbd('?'), tr('Show this list')) + row(kbd('Esc'), tr('Close a window')) +
+      (S.admin ? row(kbd('E'), tr('Edit this page (or open the gear menu)')) : '') + (SWIPE_APPS.indexOf(APP) >= 0 ? row(kbd('[') + ' ' + tr('and') + ' ' + kbd(']'), tr('The page before or after (like a swipe on a phone)')) : '') +
+      '<h3>' + tr('Go to a Page') + '</h3>' + go.map(function (g) { return row(kbd('G') + ' ' + tr('then') + ' ' + kbd(g[0].toUpperCase()), g[1]); }).join('') +
+      (PAGEKEYS[APP] ? '<h3>' + tr('On This Page') + '</h3>' + PAGEKEYS[APP].filter(function (k) { return APP !== 'home' || S.admin; }).map(function (k) { return row(k[0] === '1 to 9' ? '<kbd>1</kbd>–<kbd>9</kbd>' : kbd(k[0]), tr(k[1])); }).join('') : '') + '</div>' +
+      '<div class="ix-acts"><button type="button" class="ix-btn pri" id="ix-kclose" autofocus>' + tr('Close') + '</button></div>');
     var c = document.getElementById('ix-kclose'); if (c) c.onclick = function () { closeDlg(); };
   }
   document.addEventListener('keydown', function (e) {
@@ -2092,7 +2143,7 @@
     if (k === 'g' || k === 'G') {
       e.preventDefault(); e.stopPropagation(); chordEnd(); chordT = setTimeout(chordEnd, 1600);
       var el = document.createElement('div'); el.id = 'ix-chord'; el.setAttribute('role', 'status');
-      el.innerHTML = 'Go to: ' + goKeys().map(function (g) { return '<kbd>' + esc(g[0].toUpperCase()) + '</kbd> ' + esc(g[1]); }).join(' · ');
+      el.innerHTML = tr('Go to:') + ' ' + goKeys().map(function (g) { return '<kbd>' + esc(g[0].toUpperCase()) + '</kbd> ' + esc(g[1]); }).join(' · ');
       document.body.appendChild(el); return;
     }
     if ((k === '[' || k === ']') && SWIPE_APPS.indexOf(APP) >= 0 && !e.ctrlKey && !e.metaKey && !e.altKey) { if (swipePage(k === ']' ? 1 : -1)) { e.preventDefault(); return; } }   // (1.72.0) like a swipe
@@ -2157,15 +2208,22 @@
   function lHead(html) { return '<div class="ix-lhead"><img class="ix-llogo" alt="" src="' + esc(S.logo ? ROOT + S.logo : CORE + 'assets/brand/logo-192.png') + '">' + html + '</div>'; }
   function pwField(kind) {
     return '<div class="ix-pwrap"><input type="password" id="ix-pw" autocomplete="' + kind + '" autofocus>' +
-      '<button type="button" class="ix-eye" id="ix-eye" aria-label="Show Password" aria-pressed="false" title="Show Password">' + svg(ICON.eye) + '</button></div>';
+      '<button type="button" class="ix-eye" id="ix-eye" aria-label="' + tr('Show Password') + '" aria-pressed="false" title="' + tr('Show Password') + '">' + svg(ICON.eye) + '</button></div>';
   }
   function eyeOn() {
     $('#ix-eye').onclick = function () {
       var on = $('#ix-pw').type === 'password';
       $('#ix-pw').type = on ? 'text' : 'password'; this.innerHTML = svg(on ? ICON.eyeoff : ICON.eye); this.classList.remove('ix-blink'); void this.offsetWidth; this.classList.add('ix-blink');
-      this.setAttribute('aria-pressed', String(on)); this.setAttribute('aria-label', on ? 'Hide Password' : 'Show Password'); this.title = this.getAttribute('aria-label');
+      this.setAttribute('aria-pressed', String(on)); this.setAttribute('aria-label', tr(on ? 'Hide Password' : 'Show Password')); this.title = this.getAttribute('aria-label');
       $('#ix-pw').focus();
     };
+  }
+  /* the server's answers with a number in them, as whole sentences with a place for it */
+  function loginWhy(err) {
+    var m;
+    if ((m = /^Wrong password\. (\d+) tr(y|ies) left before logins pause\.$/.exec(err))) return tr('Wrong password. {n} try left before logins pause.|Wrong password. {n} tries left before logins pause.', { n: +m[1] });
+    if ((m = /^Too many wrong tries\. Try again in (\d+) minutes\.$/.exec(err))) return tr('Too many wrong tries. Try again in {n} minute.|Too many wrong tries. Try again in {n} minutes.', { n: +m[1] });
+    return tr(err || 'Could not log in.');
   }
   function loginBox(reason) {
     return new Promise(function (res, rej) {
@@ -2173,13 +2231,13 @@
       loginWait = { resolve: res, reject: rej };
       if (S.setup) return setupForm();
       /* 1.53.8: the site's logo and name, a password that can be shown, one wide Log In button. Trust This Browser starts off. */
-      openDlg(lHead('<h2>Log In to ' + esc(S.siteName || 'Homebase Hub') + '</h2><p>' + esc(reason || 'Your website password opens editing and your private pages.') + '</p>') +
-        '<form id="ix-lf"><label for="ix-pw">Password</label>' + pwField('current-password') +
-        '<div id="ix-2s" hidden><label for="ix-code">Code from Your Authenticator App</label><input type="text" id="ix-code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456 or a recovery code">' +
-          '<label class="ix-chk"><input type="checkbox" id="ix-ltrust"> Trust this browser for 30 days (no code here next time)</label></div>' +
-        '<p class="ix-err" id="ix-le" role="alert"></p><button class="ix-btn pri ix-wide" id="ix-lg">Log In</button>' +
-        (S.passkeys && window.PublicKeyCredential && window.isSecureContext ? '<div class="ix-lor" aria-hidden="true">or</div><button type="button" class="ix-btn ix-wide" id="ix-pk">' + svg(ICON.key) + ' Log In with a Passkey</button>' : '') +
-        '<button type="button" class="ix-btn ix-quiet" data-ix="close">Cancel</button></form>');
+      openDlg(lHead('<h2>' + tr('Log In to {site}', { site: esc(S.siteName || 'Homebase Hub') }) + '</h2><p>' + esc(tr(reason || 'Your website password opens editing and your private pages.')) + '</p>') +
+        '<form id="ix-lf"><label for="ix-pw">' + tr('Password') + '</label>' + pwField('current-password') +
+        '<div id="ix-2s" hidden><label for="ix-code">' + tr('Code from Your Authenticator App') + '</label><input type="text" id="ix-code" inputmode="numeric" autocomplete="one-time-code" placeholder="' + tr('123456 or a recovery code') + '">' +
+          '<label class="ix-chk"><input type="checkbox" id="ix-ltrust"> ' + tr('Trust this browser for 30 days (no code here next time)') + '</label></div>' +
+        '<p class="ix-err" id="ix-le" role="alert"></p><button class="ix-btn pri ix-wide" id="ix-lg">' + tr('Log In') + '</button>' +
+        (S.passkeys && window.PublicKeyCredential && window.isSecureContext ? '<div class="ix-lor" aria-hidden="true">' + tr('or') + '</div><button type="button" class="ix-btn ix-wide" id="ix-pk">' + svg(ICON.key) + ' ' + tr('Log In with a Passkey') + '</button>' : '') +
+        '<button type="button" class="ix-btn ix-quiet" data-ix="close">' + tr('Cancel') + '</button></form>');
       dlg.querySelector('.ix-box').classList.add('ix-login');
       eyeOn();
       if ($('#ix-pk')) $('#ix-pk').onclick = function () {
@@ -2187,8 +2245,8 @@
         passkeyLogin().then(function (j) {
           pb.disabled = false;
           if (j && j.ok) return loggedIn();
-          $('#ix-le').textContent = (j && j.error) || 'The passkey was not accepted.';
-        }).catch(function (x) { pb.disabled = false; $('#ix-le').textContent = x && x.name === 'NotAllowedError' ? 'The passkey was not used: it was cancelled or timed out.' : (x && x.message) || 'The passkey could not be used.'; });
+          $('#ix-le').textContent = tr((j && j.error) || 'The passkey was not accepted.');
+        }).catch(function (x) { pb.disabled = false; $('#ix-le').textContent = tr(x && x.name === 'NotAllowedError' ? 'The passkey was not used: it was cancelled or timed out.' : (x && x.message) || 'The passkey could not be used.'); });
       };
       $('#ix-lf').onsubmit = function (e) {
         e.preventDefault();
@@ -2200,8 +2258,8 @@
           if (j.approval) return approvalWait(j.approval, pw, twoStep && $('#ix-ltrust').checked, j.recovery);
           if (j.setup) { S.setup = true; return setupForm(); }
           if (j.need2fa) { $('#ix-2s').hidden = false; $('#ix-code').focus(); }
-          $('#ix-le').textContent = j.error || 'Could not log in.';
-        }).catch(function () { b.disabled = false; $('#ix-le').textContent = "Can't reach the server."; });
+          $('#ix-le').textContent = loginWhy(j.error);
+        }).catch(function () { b.disabled = false; $('#ix-le').textContent = tr("Can't reach the server."); });
       };
     });
   }
@@ -2229,60 +2287,60 @@
      encryption passphrase wait in Settings. It was three steps with a code from a file. */
   function setupForm() {
     var nm = S.siteName && S.siteName !== 'My Site' ? S.siteName : guessName(S.host || '');
-    openDlg(lHead('<h2>Welcome!</h2><p>Choose a password to begin.</p>') +
-      '<form id="ix-setf"><label for="ix-pw">Password (at least 8 characters)</label>' + pwField('new-password') +
-      '<label for="ix-sn">Site Name</label><input type="text" id="ix-sn" maxlength="30" autocomplete="off" value="' + esc(nm) + '">' +
-      '<p class="ix-err" id="ix-le" role="alert"></p><button class="ix-btn pri ix-wide" id="ix-lg">Create My Site</button>' +
-      '<button type="button" class="ix-btn ix-quiet" data-ix="close">Later</button></form>');
+    openDlg(lHead('<h2>' + tr('Welcome!') + '</h2><p>' + tr('Choose a password to begin.') + '</p>') +
+      '<form id="ix-setf"><label for="ix-pw">' + tr('Password (at least 8 characters)') + '</label>' + pwField('new-password') +
+      '<label for="ix-sn">' + tr('Site Name') + '</label><input type="text" id="ix-sn" maxlength="30" autocomplete="off" value="' + esc(nm) + '">' +
+      '<p class="ix-err" id="ix-le" role="alert"></p><button class="ix-btn pri ix-wide" id="ix-lg">' + tr('Create My Site') + '</button>' +
+      '<button type="button" class="ix-btn ix-quiet" data-ix="close">' + tr('Later') + '</button></form>');
     dlg.querySelector('.ix-box').classList.add('ix-login'); eyeOn();
     try { sessionStorage.setItem('hl-setup', '1'); } catch (x) {}   // opened once in this tab: Later means later
     $('#ix-setf').onsubmit = function (e) {
       e.preventDefault();
       var b = $('#ix-lg'), er = $('#ix-le'), pw = $('#ix-pw').value, tz = ''; er.textContent = '';
-      if (pw.length < 8) { er.textContent = 'Use at least 8 characters.'; $('#ix-pw').focus(); return; }
+      if (pw.length < 8) { er.textContent = tr('Use at least 8 characters.'); $('#ix-pw').focus(); return; }
       try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (x) {}   // a new site starts with this browser's time zone, and the theme that follows the device
       b.disabled = true;
       api('setup', { password: pw, siteName: $('#ix-sn').value, tz: tz, theme: 'auto' }).then(function (j) {
-        if (!j.ok) { b.disabled = false; er.textContent = j.error || 'Could not save.'; return; }
+        if (!j.ok) { b.disabled = false; er.textContent = tr(j.error || 'Could not save.'); return; }
         S.setup = false;
         try { localStorage.setItem('hl-tour-due', '1'); } catch (x) {}   // (1.69.0) the Home Tour on the first visit
         return loggedIn().then(function () { location.reload(); });
-      }).catch(function () { b.disabled = false; er.textContent = "Can't reach the server."; });
+      }).catch(function () { b.disabled = false; er.textContent = tr("Can't reach the server."); });
     };
   }
   /* The password was right; the login waits for Approve in Telegram (or a two-step recovery code, when two-step is on).
      Settings > Security turns this on. */
   function approvalWait(id, pw, trust, rc) {
     var left = 300, timer = null, stopped = false;
-    openDlg('<div class="ix-ico">' + svg(ICON.lock) + '</div><h2>Approve in Telegram</h2>' +
-      '<p>Your bot sent a message. Tap <b>Approve</b> there and this page logs in by itself.</p>' +
-      '<div class="ix-apw"><span class="ix-spin" aria-hidden="true"><i></i><i></i><i></i></span><span id="ix-apt" aria-live="polite">Waiting… 5:00</span></div>' +
-      '<label class="ix-chk"><input type="checkbox" id="ix-trust"' + (trust === true ? ' checked' : '') + '> Trust this browser for 30 days (no code or tap here next time)</label>' +
-      (rc ? '<details class="ix-apc"><summary>No phone? Use a recovery code instead</summary>' +
-        '<form id="ix-apf"><label for="ix-apcode">One of your two-step recovery codes</label>' +
-        '<input type="text" id="ix-apcode" autocomplete="one-time-code" spellcheck="false" placeholder="ABCDE-FGHJK"><button class="ix-btn" id="ix-apgo">Use Code</button></form></details>' : '') +
-      '<p class="ix-err" id="ix-ape"></p><div class="ix-acts"><button type="button" class="ix-btn" data-ix="close">Cancel</button></div>');
+    openDlg('<div class="ix-ico">' + svg(ICON.lock) + '</div><h2>' + tr('Approve in Telegram') + '</h2>' +
+      '<p>' + tr('Your bot sent a message. Tap <b>Approve</b> there and this page logs in by itself.') + '</p>' +
+      '<div class="ix-apw"><span class="ix-spin" aria-hidden="true"><i></i><i></i><i></i></span><span id="ix-apt" aria-live="polite">' + tr('Waiting…') + ' 5:00</span></div>' +
+      '<label class="ix-chk"><input type="checkbox" id="ix-trust"' + (trust === true ? ' checked' : '') + '> ' + tr('Trust this browser for 30 days (no code or tap here next time)') + '</label>' +
+      (rc ? '<details class="ix-apc"><summary>' + tr('No phone? Use a recovery code instead') + '</summary>' +
+        '<form id="ix-apf"><label for="ix-apcode">' + tr('One of your two-step recovery codes') + '</label>' +
+        '<input type="text" id="ix-apcode" autocomplete="one-time-code" spellcheck="false" placeholder="ABCDE-FGHJK"><button class="ix-btn" id="ix-apgo">' + tr('Use Code') + '</button></form></details>' : '') +
+      '<p class="ix-err" id="ix-ape"></p><div class="ix-acts"><button type="button" class="ix-btn" data-ix="close">' + tr('Cancel') + '</button></div>');
     var apf = $('#ix-apf');
     var stop = function () { stopped = true; clearTimeout(timer); };
     var done = function (j) {
       if (j.ok) { stop(); return loggedIn(pw); }
       if (j.wait) return;
-      stop(); $('#ix-ape').textContent = j.error || 'The login did not go through.';
-      $('#ix-apt').textContent = j.denied ? 'Denied in Telegram.' : 'Ended.';
+      stop(); $('#ix-ape').textContent = tr(j.error || 'The login did not go through.');
+      $('#ix-apt').textContent = tr(j.denied ? 'Denied in Telegram.' : 'Ended.');
     };
     var tick = function () {
       if (stopped || !$('#ix-apt')) return stop();
       api('login_wait', { id: id, trust: $('#ix-trust').checked }).then(function (j) {
         if (stopped) return;
         if (j.left != null) left = j.left;
-        $('#ix-apt').textContent = 'Waiting… ' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
+        $('#ix-apt').textContent = tr('Waiting…') + ' ' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
         done(j); if (!stopped) timer = setTimeout(tick, 2500);
       }, function () { if (!stopped) timer = setTimeout(tick, 4000); });
     };
     timer = setTimeout(tick, 1500);
     if (apf) apf.onsubmit = function (e) {
       e.preventDefault();
-      api('login_code', { id: id, code: $('#ix-apcode').value, trust: $('#ix-trust').checked }).then(function (j) { if (j.ok) done(j); else $('#ix-ape').textContent = j.error || 'That code did not work.'; });
+      api('login_code', { id: id, code: $('#ix-apcode').value, trust: $('#ix-trust').checked }).then(function (j) { if (j.ok) done(j); else $('#ix-ape').textContent = tr(j.error || 'That code did not work.'); });
     };
     var K = window.__ixShell; if (K) K.beforeClose = function () { stop(); return true; };
   }
@@ -2597,10 +2655,10 @@
     if (old) return;
     var d = document.createElement('div'), h = document.createElement('h1'), p = document.createElement('p'), a = document.createElement('a'), c = document.createElement('div');
     d.id = 'ix-offp'; d.setAttribute('role', 'status'); c.className = 'ix-offc';
-    h.textContent = (NOTE_SRC[APP] || 'This page') + ' is turned off';
-    p.textContent = S.admin ? 'Your data is still here. Turn it on again in Settings, Features.' : 'The owner turned this page off.';
+    h.textContent = tr('{page} is turned off', { page: tr(NOTE_SRC[APP] || 'This page') });
+    p.textContent = tr(S.admin ? 'Your data is still here. Turn it on again in Settings, Features.' : 'The owner turned this page off.');
     c.append(h, p);
-    if (S.admin) { a.className = 'ix-btn pri'; a.href = ROOT + 'web/settings/#features'; a.textContent = 'Open Features'; c.appendChild(a); }
+    if (S.admin) { a.className = 'ix-btn pri'; a.href = ROOT + 'web/settings/#features'; a.textContent = tr('Open Features'); c.appendChild(a); }
     d.appendChild(c); document.body.appendChild(d);
   }
   function refreshNow() {
@@ -2610,7 +2668,7 @@
       // the site theme was changed in Settings (on any device) since this browser last looked: follow it
       var seen = ls.get('hub-theme-site');
       if (st.theme && seen !== st.theme) { if (seen) applyTheme(resolveTheme(st.theme)); ls.set('hub-theme-site', st.theme); }
-      Object.keys(S).forEach(function (k) { delete S[k]; }); Object.assign(S, st); remember(st);
+      Object.keys(S).forEach(function (k) { delete S[k]; }); Object.assign(S, st); remember(st); langFollow();
       if (changed) applyAttrs();
       applyColors(); applyFont(); applySizes();
       drawBar(); applyFavicon(); ebarKey = ''; drawEditBar(); editBarPick(); offPage();
@@ -2936,7 +2994,7 @@
     var n = document.getElementById('ix-offl');
     if (on && !n && document.body) {
       n = document.createElement('div'); n.id = 'ix-offl'; n.setAttribute('role', 'status');
-      n.textContent = 'Offline: showing your last copy. Changes can’t be saved until you are back online.';
+      n.textContent = tr('Offline: showing your last copy. Changes can’t be saved until you are back online.');
       document.body.appendChild(n);
     } else if (!on && n) n.remove();
     clearTimeout(backTimer);
@@ -2976,13 +3034,13 @@
 
   /* (1.87.3) The one "this page is private" screen, for a visitor on Cards, Tasks or Files (each page had its own copy, and Files its own look). */
   function privateScreen(title, why) {
-    document.body.innerHTML = '<div id="ix-private"><div class="ix-ico"><svg viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h1></h1><p>This page is private. Log in to see it.</p><button type="button">Log In</button></div>';
-    document.querySelector('#ix-private h1').textContent = title;
+    document.body.innerHTML = '<div id="ix-private"><div class="ix-ico"><svg viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h1></h1><p>' + tr('This page is private. Log in to see it.') + '</p><button type="button">' + tr('Log In') + '</button></div>';
+    document.querySelector('#ix-private h1').textContent = tr(title);
     document.querySelector('#ix-private button').onclick = function () { login(why).then(function () { location.reload(); }, function () {}); };
     refresh();
   }
   window.HUB = {
-    app: APP, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, undo: function (msg, run, ms) { toast(msg, false, false, { label: 'Undo', run: run, ms: ms }); }, theme: themeNow, setTheme: setTheme,
+    app: APP, tr: tr, loc: LOC, lang: LANG, langs: LANGS, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, undo: function (msg, run, ms) { toast(msg, false, false, { label: 'Undo', run: run, ms: ms }); }, theme: themeNow, setTheme: setTheme,
     isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, privateScreen: privateScreen, fetch: hubFetch, esc: esc, isHex: isHex, failWhy: failWhy,   // (1.86.20) one reason for a failed upload or save, on every page
     bufB64u: bufB64u, b64uBuf: b64uBuf, bookmarksHtml: bookmarksHtml,   // (1.61.0) for the passkey screens of Settings
     api: api,   // (1.60) the core API with the security token, for pages without their own (Tools' presets)
@@ -3006,9 +3064,9 @@
       var el = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
       var wrap = el('div', 'ix-gate'), card = el('div', 'ix-gcard'), img = el('img', 'ix-llogo'), btn = el('button', 'ix-btn pri ix-wide');
       img.alt = ''; img.src = S.logo ? ROOT + S.logo : CORE + 'assets/brand/logo-192.png';
-      btn.type = 'button'; btn.id = 'ix-glg'; var NS = 'http://www.w3.org/2000/svg', ic = document.createElementNS(NS, 'svg'), pa = document.createElementNS(NS, 'path'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true'); pa.setAttribute('d', ICON.key); ic.appendChild(pa); btn.appendChild(ic); btn.appendChild(document.createTextNode(S.setup ? ' Set Up Your Site' : ' Log In'));
+      btn.type = 'button'; btn.id = 'ix-glg'; var NS = 'http://www.w3.org/2000/svg', ic = document.createElementNS(NS, 'svg'), pa = document.createElementNS(NS, 'path'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true'); pa.setAttribute('d', ICON.key); ic.appendChild(pa); btn.appendChild(ic); btn.appendChild(document.createTextNode(' ' + tr(S.setup ? 'Set Up Your Site' : 'Log In')));
       btn.onclick = function () { login().then(function () { location.reload(); }, function () {}); };
-      card.append(img, el('h1', '', title), el('p', '', text), btn); wrap.appendChild(card);
+      card.append(img, el('h1', '', tr(title)), el('p', '', tr(text)), btn); wrap.appendChild(card);
       host.replaceChildren(wrap);
     },
     showKeys: function () { showKeys(); },   // (1.65.1) Settings > General opens the list too

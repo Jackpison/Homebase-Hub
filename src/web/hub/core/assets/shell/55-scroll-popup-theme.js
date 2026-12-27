@@ -62,7 +62,7 @@
     popEl.onclick = function (e) {
       var b = e.target.closest('button[data-i]'); if (!b) return;
       var it = items[+b.dataset.i]; if (popPage) popBack(); else closePop();
-      if (it && it.run) { if (!/…$/.test(it.label) && it.label !== 'Back') closePanels(); it.run(); }
+      if (it && it.run) { if (!/…$/.test(it.label) && it.label !== tr('Back')) closePanels(); it.run(); }
     };
     popEl.onkeydown = popKeys;
     var f = popEl.querySelector('[data-first]') || popEl.querySelector('button'); if (f) f.focus({ preventScroll: true });
