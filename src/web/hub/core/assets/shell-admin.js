@@ -2673,7 +2673,7 @@
         return VK.open(j.enc, key).then(function (txt) {
           var d = JSON.parse(txt);
           if (!d || !Array.isArray(d.cards)) throw new Error('shape');
-          return plainPost('cards/api.php', { cards: d.cards, people: d.people || [], notes: d.notes || '', banks: d.banks || {}, settings: d.settings || {}, unlock: true });
+          return plainPost('cards/api.php', { cards: d.cards, people: d.people || [], notes: d.notes || '', banks: d.banks || {}, settings: d.settings || {}, unlock: true, rev: j.rev });
         }).then(function (r) { if (!r.ok) fail('Could not save your cards as plain data. Nothing was changed.'); }, function (e) { if (e && e.user) throw e; fail('Your cards could not be opened with that key, so nothing was changed.'); });
       });
     };

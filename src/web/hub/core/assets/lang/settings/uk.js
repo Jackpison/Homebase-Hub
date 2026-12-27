@@ -1670,5 +1670,6 @@ window.HUB_LANG = {
  "Sent": "Надіслано",
  "Added": "Додано",
  "Moved": "Переміщено",
- "Renamed": "Перейменовано"
+ "Renamed": "Перейменовано",
+ "This is another server, so type its password too.": "Це інший сервер, тож введіть і його пароль."
 };

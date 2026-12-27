@@ -225,7 +225,7 @@ function tasks_cal_set(?bool $on, bool $renew = false): ?array {
 }
 function tasks_cal_ok(string $k): bool {
     $s = tasks_cal_state();
-    return $s['on'] && preg_match('/^[a-f0-9]{32}$/', $k) === 1 && hash_equals($s['key'], $k);
+    return $s['on'] && !hub_feature_off('tasks') && preg_match('/^[a-f0-9]{32}$/', $k) === 1 && hash_equals($s['key'], $k);
 }
 function tasks_ics_text(string $v): string { return str_replace(["\\", ';', ',', "\r\n", "\n", "\r"], ["\\\\", '\\;', '\\,', '\\n', '\\n', '\\n'], $v); }
 /** One content line, folded at 75 bytes (never inside a multi-byte character), ended with CRLF. */
@@ -491,7 +491,7 @@ function tasks_subs_fetch(string $tz, callable $which): int {
     return count($got);
 }
 /** The schedule (or an open Tasks page): every calendar older than an hour is fetched again. */
-function tasks_subs_tick(string $tz): int { return tasks_subs_fetch($tz, function ($c) { return time() - $c['at'] >= TASKS_SUB_EVERY; }); }
+function tasks_subs_tick(string $tz): int { return hub_feature_off('tasks') ? 0 : tasks_subs_fetch($tz, function ($c) { return time() - $c['at'] >= TASKS_SUB_EVERY; }); }
 /** What the Tasks page and Home get: the calendars (address hidden) and their events from $from to $to. */
 function tasks_subs_view(string $from, string $to): array {
     $cals = []; $evs = []; $stale = false;

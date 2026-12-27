@@ -138,5 +138,6 @@ window.HUB_LANG = {
  "Attach a File From Files": "Đính kèm tệp từ Tệp",
  "Edit {name}": "Sửa {name}",
  "Could not open your files.": "Không mở được các tệp của bạn.",
- "Nothing new to add.": "Không có gì mới để thêm."
+ "Nothing new to add.": "Không có gì mới để thêm.",
+ "Cards were changed in another window. Showing the latest version; make your change again.": "Thẻ đã được thay đổi trong cửa sổ khác. Đang hiện bản mới nhất; hãy làm lại thay đổi của bạn."
 };

@@ -121,4 +121,15 @@ $d = cl_load(); $d['last'] = time() - 3 * 86400; $d['tried'] = $day; cl_save($d)
 t('...nor twice in one day, however the first try ended', cl_tick() === null);
 $d = cl_load(); $d['on'] = false; $d['last'] = 0; $d['tried'] = ''; cl_save($d);
 t('...nor while it is off', cl_tick() === null);
+// (1.90.0) a saved password goes only to the server it was typed for
+$w = ['type' => 'webdav', 'url' => 'https://cloud.example.org/dav', 'pass' => 'x'];
+t('the saved password stays with its server: another folder there is fine; another name, port or http is not', cl_pass_fits($w, 'webdav', 'https://CLOUD.example.org:443/other') && !cl_pass_fits($w, 'webdav', 'https://evil.example/dav')
+  && !cl_pass_fits($w, 'webdav', 'https://cloud.example.org:8443/dav') && !cl_pass_fits($w, 'webdav', 'http://cloud.example.org/dav') && !cl_pass_fits($w, 's3', 'https://cloud.example.org/dav'));
+t('...an S3 secret is never sent, so its address may change; its kind may not', cl_pass_fits(['type' => 's3'] + $w, 's3', 'https://s3.eu.example/') && !cl_pass_fits(['type' => 's3'] + $w, 'webdav', 'https://cloud.example.org/dav'));
+$d = cl_load(); $d['type'] = 'webdav'; $d['url'] = 'https://8.8.8.8/dav'; $d['user'] = 'u'; $d['pass'] = 'p'; cl_save($d); file_put_contents("$root/.log", '');
+$r = cl_test(['url' => $B . '/']);
+t('Test Connection to another server asks for the password and sends nothing', !$r['ok'] && $r['message'] === CL_NEW_SERVER && trim((string)file_get_contents("$root/.log")) === '', json_encode($r));
+$lk = fopen(hub_dir('core') . '/cloud.lock', 'c'); flock($lk, LOCK_EX); $d = cl_load(); $d['url'] = $B . '/'; $d['on'] = true; $d['last'] = 0; $d['tried'] = ''; $d['error'] = ''; cl_save($d);
+$busy = cl_run();
+t('two schedules at the same moment: the second says nothing instead of reporting a failed backup', !empty($busy['busy']) && ((int)date('G') < 2 || cl_tick() === null), json_encode($busy)); flock($lk, LOCK_UN);
 t('Start Over removes the cloud settings (and so the password)', (function () { $c = hub_jpath(cl_file()); $had = is_file($c); bk_reset_all(); return $had && !is_file($c); })());

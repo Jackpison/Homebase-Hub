@@ -138,5 +138,6 @@ window.HUB_LANG = {
  "Attach a File From Files": "Atașează un fișier din Fișiere",
  "Edit {name}": "Editează {name}",
  "Could not open your files.": "Fișierele tale nu au putut fi deschise.",
- "Nothing new to add.": "Nimic nou de adăugat."
+ "Nothing new to add.": "Nimic nou de adăugat.",
+ "Cards were changed in another window. Showing the latest version; make your change again.": "Cardurile au fost schimbate în altă fereastră. Se arată ultima versiune; fă din nou modificarea ta."
 };

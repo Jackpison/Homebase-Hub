@@ -1670,5 +1670,6 @@ window.HUB_LANG = {
  "Sent": "Lähetetty",
  "Added": "Lisätty",
  "Moved": "Siirretty",
- "Renamed": "Nimetty uudelleen"
+ "Renamed": "Nimetty uudelleen",
+ "This is another server, so type its password too.": "Tämä on toinen palvelin, joten kirjoita myös sen salasana."
 };

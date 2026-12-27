@@ -135,7 +135,7 @@ function nt_site_url(): string {
 function nt_due_lists(): array {
     static $memo = [];   // the reminder run asks up to three times: work it out once per minute and tasks file
     $file = HUB_WEB . '/tasks/lib.php';
-    if (!is_file($file)) return [[], [], [], []];
+    if (!is_file($file) || hub_feature_off('tasks')) return [[], [], [], []];   // (1.90.0) Tasks turned off in Settings > Features: its reminders stop too
     require_once $file;
     clearstatcache(true, hub_jpath(tasks_file()));
     $mk = date('Y-m-d H:i') . '|' . (int)@filemtime(hub_jpath(tasks_file())) . '|' . (int)@filesize(hub_jpath(tasks_file()));

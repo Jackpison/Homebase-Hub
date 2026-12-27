@@ -1670,5 +1670,6 @@ window.HUB_LANG = {
  "Sent": "Gönderildi",
  "Added": "Eklendi",
  "Moved": "Taşındı",
- "Renamed": "Yeniden adlandırıldı"
+ "Renamed": "Yeniden adlandırıldı",
+ "This is another server, so type its password too.": "Bu başka bir sunucu, bu yüzden parolasını da yaz."
 };

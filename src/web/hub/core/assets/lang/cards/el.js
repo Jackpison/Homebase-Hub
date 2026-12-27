@@ -138,5 +138,6 @@ window.HUB_LANG = {
  "Attach a File From Files": "Επισύναψη αρχείου από τα Αρχεία",
  "Edit {name}": "Επεξεργασία: {name}",
  "Could not open your files.": "Δεν ήταν δυνατό το άνοιγμα των αρχείων σας.",
- "Nothing new to add.": "Τίποτα νέο για προσθήκη."
+ "Nothing new to add.": "Τίποτα νέο για προσθήκη.",
+ "Cards were changed in another window. Showing the latest version; make your change again.": "Οι κάρτες άλλαξαν σε άλλο παράθυρο. Εμφανίζεται η τελευταία έκδοση· κάντε ξανά την αλλαγή σας."
 };

@@ -138,5 +138,6 @@ window.HUB_LANG = {
  "Attach a File From Files": "从文件附加文件",
  "Edit {name}": "编辑 {name}",
  "Could not open your files.": "无法打开您的文件。",
- "Nothing new to add.": "没有新内容可添加。"
+ "Nothing new to add.": "没有新内容可添加。",
+ "Cards were changed in another window. Showing the latest version; make your change again.": "卡片已在另一个窗口中更改。现在显示的是最新版本，请重新做一次更改。"
 };

@@ -1670,5 +1670,6 @@ window.HUB_LANG = {
  "Sent": "भेजा गया",
  "Added": "जोड़ा गया",
  "Moved": "जगह बदली",
- "Renamed": "नाम बदला"
+ "Renamed": "नाम बदला",
+ "This is another server, so type its password too.": "यह दूसरा सर्वर है, इसलिए इसका पासवर्ड भी लिखें।"
 };

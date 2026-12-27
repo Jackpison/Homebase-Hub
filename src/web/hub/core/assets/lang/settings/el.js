@@ -1670,5 +1670,6 @@ window.HUB_LANG = {
  "Sent": "Στάλθηκε",
  "Added": "Προστέθηκε",
  "Moved": "Μετακινήθηκε",
- "Renamed": "Μετονομάστηκε"
+ "Renamed": "Μετονομάστηκε",
+ "This is another server, so type its password too.": "Αυτός είναι άλλος διακομιστής, οπότε πληκτρολογήστε και τον κωδικό του."
 };

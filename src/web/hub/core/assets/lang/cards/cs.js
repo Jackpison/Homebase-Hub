@@ -138,5 +138,6 @@ window.HUB_LANG = {
  "Attach a File From Files": "Připojit soubor ze Souborů",
  "Edit {name}": "Upravit: {name}",
  "Could not open your files.": "Vaše soubory se nepodařilo otevřít.",
- "Nothing new to add.": "Není co nového přidat."
+ "Nothing new to add.": "Není co nového přidat.",
+ "Cards were changed in another window. Showing the latest version; make your change again.": "Karty se změnily v jiném okně. Zobrazuje se nejnovější verze; proveďte svou změnu znovu."
 };

@@ -138,5 +138,6 @@ window.HUB_LANG = {
  "Attach a File From Files": "Fájl csatolása a Fájlokból",
  "Edit {name}": "Szerkesztés: {name}",
  "Could not open your files.": "Nem sikerült megnyitni a fájljaidat.",
- "Nothing new to add.": "Nincs új hozzáadnivaló."
+ "Nothing new to add.": "Nincs új hozzáadnivaló.",
+ "Cards were changed in another window. Showing the latest version; make your change again.": "A kártyák egy másik ablakban megváltoztak. A legújabb változat látható; végezd el újra a módosításodat."
 };

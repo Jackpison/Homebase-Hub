@@ -138,5 +138,6 @@ window.HUB_LANG = {
  "Attach a File From Files": "ফাইল থেকে ফাইল যোগ করুন",
  "Edit {name}": "{name} সম্পাদনা করুন",
  "Could not open your files.": "আপনার ফাইল খোলা যায়নি।",
- "Nothing new to add.": "যোগ করার মতো নতুন কিছু নেই।"
+ "Nothing new to add.": "যোগ করার মতো নতুন কিছু নেই।",
+ "Cards were changed in another window. Showing the latest version; make your change again.": "অন্য একটি উইন্ডোতে কার্ড বদলানো হয়েছে। সর্বশেষ সংস্করণ দেখানো হচ্ছে; আপনার পরিবর্তনটি আবার করুন।"
 };

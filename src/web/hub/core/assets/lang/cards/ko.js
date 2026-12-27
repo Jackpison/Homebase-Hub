@@ -138,5 +138,6 @@ window.HUB_LANG = {
  "Attach a File From Files": "파일에서 첨부",
  "Edit {name}": "{name} 편집",
  "Could not open your files.": "파일을 열 수 없습니다.",
- "Nothing new to add.": "새로 추가할 것이 없습니다."
+ "Nothing new to add.": "새로 추가할 것이 없습니다.",
+ "Cards were changed in another window. Showing the latest version; make your change again.": "다른 창에서 카드가 변경되었습니다. 최신 내용을 표시하고 있으니 다시 변경해 주세요."
 };

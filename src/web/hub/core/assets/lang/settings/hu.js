@@ -1670,5 +1670,6 @@ window.HUB_LANG = {
  "Sent": "Elküldve",
  "Added": "Hozzáadva",
  "Moved": "Áthelyezve",
- "Renamed": "Átnevezve"
+ "Renamed": "Átnevezve",
+ "This is another server, so type its password too.": "Ez egy másik szerver, ezért írd be a jelszavát is."
 };

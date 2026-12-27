@@ -138,5 +138,6 @@ window.HUB_LANG = {
  "Attach a File From Files": "ファイルから添付",
  "Edit {name}": "{name}を編集",
  "Could not open your files.": "ファイルを開けませんでした。",
- "Nothing new to add.": "新しく追加するものはありません。"
+ "Nothing new to add.": "新しく追加するものはありません。",
+ "Cards were changed in another window. Showing the latest version; make your change again.": "別のウィンドウでカードが変更されました。最新の内容を表示しています。もう一度変更してください。"
 };

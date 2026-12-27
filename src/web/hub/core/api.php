@@ -852,6 +852,7 @@ case 'cloud_save':
     }
     if (!empty($b['on']) && !bk_key()) hub_json(400, ['ok' => false, 'error' => 'Cloud Backup is always encrypted: set an encryption passphrase first (Settings, Security, Encryption).'] + cl_view($d));
     $newPass = isset($b['pass']) && $b['pass'] !== '';
+    if ($type === $d['type'] && $url !== '' && !$newPass && !cl_pass_fits($d, $type, $url)) hub_json(400, ['ok' => false, 'error' => CL_NEW_SERVER]);
     if ($type !== $d['type'] && !$newPass) { $d['pass'] = ''; $d['user'] = ''; $d['on'] = false; }   // the secret of one kind of server is never sent to the other kind
     $d['type'] = $type; $d['url'] = $url; $d['dir'] = $dir; $d['region'] = $region !== '' ? $region : 'us-east-1'; $d['bucket'] = $bucket;
     if (isset($b['user'])) $d['user'] = substr(trim((string)$b['user']), 0, 200);

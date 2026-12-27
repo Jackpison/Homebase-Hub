@@ -138,5 +138,6 @@ window.HUB_LANG = {
  "Attach a File From Files": "Allega un file da File",
  "Edit {name}": "Modifica {name}",
  "Could not open your files.": "Impossibile aprire i tuoi file.",
- "Nothing new to add.": "Niente di nuovo da aggiungere."
+ "Nothing new to add.": "Niente di nuovo da aggiungere.",
+ "Cards were changed in another window. Showing the latest version; make your change again.": "Le carte sono state cambiate in un'altra finestra. Vedi la versione più recente; rifai la tua modifica."
 };

@@ -138,5 +138,6 @@ window.HUB_LANG = {
  "Attach a File From Files": "Vedhæft en fil fra Filer",
  "Edit {name}": "Rediger {name}",
  "Could not open your files.": "Dine filer kunne ikke åbnes.",
- "Nothing new to add.": "Intet nyt at tilføje."
+ "Nothing new to add.": "Intet nyt at tilføje.",
+ "Cards were changed in another window. Showing the latest version; make your change again.": "Kortene blev ændret i et andet vindue. Den nyeste version vises; lav din ændring igen."
 };

@@ -1670,5 +1670,6 @@ window.HUB_LANG = {
  "Sent": "Terkirim",
  "Added": "Ditambahkan",
  "Moved": "Dipindahkan",
- "Renamed": "Diganti nama"
+ "Renamed": "Diganti nama",
+ "This is another server, so type its password too.": "Ini server lain, jadi ketik juga kata sandinya."
 };

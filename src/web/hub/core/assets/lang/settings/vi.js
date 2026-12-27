@@ -1670,5 +1670,6 @@ window.HUB_LANG = {
  "Sent": "Đã gửi",
  "Added": "Đã thêm",
  "Moved": "Đã di chuyển",
- "Renamed": "Đã đổi tên"
+ "Renamed": "Đã đổi tên",
+ "This is another server, so type its password too.": "Đây là máy chủ khác, nên hãy nhập cả mật khẩu của nó."
 };

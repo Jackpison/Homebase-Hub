@@ -138,5 +138,6 @@ window.HUB_LANG = {
  "Attach a File From Files": "Прикріпити файл із Файлів",
  "Edit {name}": "Редагувати: {name}",
  "Could not open your files.": "Не вдалося відкрити ваші файли.",
- "Nothing new to add.": "Нічого нового додавати."
+ "Nothing new to add.": "Нічого нового додавати.",
+ "Cards were changed in another window. Showing the latest version; make your change again.": "Картки змінено в іншому вікні. Показано останню версію; внесіть свою зміну ще раз."
 };

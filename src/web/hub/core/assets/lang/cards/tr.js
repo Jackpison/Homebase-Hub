@@ -138,5 +138,6 @@ window.HUB_LANG = {
  "Attach a File From Files": "Dosyalardan dosya ekle",
  "Edit {name}": "Düzenle: {name}",
  "Could not open your files.": "Dosyalarınız açılamadı.",
- "Nothing new to add.": "Eklenecek yeni bir şey yok."
+ "Nothing new to add.": "Eklenecek yeni bir şey yok.",
+ "Cards were changed in another window. Showing the latest version; make your change again.": "Kartlar başka bir pencerede değiştirildi. En son sürüm gösteriliyor; değişikliğini yeniden yap."
 };

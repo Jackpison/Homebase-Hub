@@ -138,5 +138,6 @@ window.HUB_LANG = {
  "Attach a File From Files": "Bifoga en fil från Filer",
  "Edit {name}": "Redigera {name}",
  "Could not open your files.": "Det gick inte att öppna dina filer.",
- "Nothing new to add.": "Inget nytt att lägga till."
+ "Nothing new to add.": "Inget nytt att lägga till.",
+ "Cards were changed in another window. Showing the latest version; make your change again.": "Korten ändrades i ett annat fönster. Den senaste versionen visas; gör din ändring igen."
 };

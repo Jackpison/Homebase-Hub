@@ -138,5 +138,6 @@ window.HUB_LANG = {
  "Attach a File From Files": "Lampirkan berkas dari Berkas",
  "Edit {name}": "Edit {name}",
  "Could not open your files.": "Berkas Anda tidak dapat dibuka.",
- "Nothing new to add.": "Tidak ada yang baru."
+ "Nothing new to add.": "Tidak ada yang baru.",
+ "Cards were changed in another window. Showing the latest version; make your change again.": "Kartu diubah di jendela lain. Versi terbaru ditampilkan; lakukan lagi perubahan Anda."
 };

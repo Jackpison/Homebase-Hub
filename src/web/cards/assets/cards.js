@@ -10,7 +10,7 @@
 const tr=HUB.tr,trm=HUB.trm;HUB.trDom(document);   // (1.90.0) the site's language
 const SEED=[]; // no built-in cards: data only comes from the server after login
 
-let sort={k:null,d:1},B={},pw="",D=[],P=[],NOTES="",active="All",editing=null,server=false,pt,pending=null;
+let sort={k:null,d:1},B={},D=[],P=[],NOTES="",active="All",editing=null,server=false,pt,pending=null;
 /** @type {(id: string) => any} */   // (any: the page knows which element each id is)
 const $=id=>document.getElementById(id);
 const dlg=$("dlg"),hdlg=$("hdlg"),idlg=$("idlg");
@@ -45,7 +45,20 @@ function apply(s){
   $("oldnote").hidden=!NOTES.trim();
 }
 const HF=HUB.fetch;   // the site's fetch: longer timeout and a quiet retry on slow hosts
-const api=body=>HF("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+/* (1.90.0) One save after the other, each saying which version of the cards it started from (REV): changed elsewhere meanwhile, the server refuses it (409). */
+let REV="",line=Promise.resolve();
+function api(body){
+  const p=line.then(async()=>{
+    const r=await HF("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...body,rev:REV})});
+    if(r.ok){const j=await r.clone().json().catch(()=>({}));if(typeof j.rev==="string")REV=j.rev}
+    return r;
+  });
+  line=p.then(()=>{},()=>{});return p;
+}
+function changedElsewhere(){
+  dropPlain();if(HUB.snap)HUB.snap.put("cards",null);
+  HUB.toast("Cards were changed in another window. Showing the latest version; make your change again.",true);return load();
+}
 // (1.86.20) a save the server refused says why (the shell's one message for every page)
 const failErr=async r=>{const j=await r.json().catch(()=>({}));return{why:window.HUB&&HUB.failWhy?HUB.failWhy(r.status,j.error):"The server answered "+r.status+"."}};
 const whyOr=(e,tail)=>trm(e&&e.why||"Couldn't reach the server.")+" "+trm(tail);
@@ -67,6 +80,7 @@ function persist(){
       try{
         const r=await sendLocked();
         if(r.status===403){setStatus("You were logged out. Log in again to save your change.");if(window.HUB)HUB.login("You were logged out. Log in to save your change.").then(()=>persist(),()=>{});return}
+        if(r.status===409){await changedElsewhere();return}
         if(!r.ok)throw await failErr(r);
         setStatus("Saved to your server, locked");
       }catch(e){setStatus(e&&e.code==="cancel"?"Not saved: unlock Cards to save your change.":whyOr(e,"Your change is not saved yet."))}
@@ -78,8 +92,9 @@ function persist(){
   setStatus("Saving…");clearTimeout(pt);
   pt=setTimeout(async()=>{
     try{
-      const r=await api({...snap(),pw});
+      const r=await api(snap());
       if(r.status===403){setStatus("You were logged out. Log in again; this change is kept on this device.");if(window.HUB)HUB.login("You were logged out. Log in to save your change.").then(()=>persist(),()=>{});return}
+      if(r.status===409){await changedElsewhere();return}
       if(!r.ok)throw await failErr(r);
       setStatus(savedMsg());
     }catch(e){setStatus(whyOr(e,"Kept in this browser."))}
@@ -110,6 +125,7 @@ async function load(){
     if(!r.ok)throw 0;
     const j=await r.json();
     if(!j||typeof j!=="object")throw 0;
+    REV=typeof j.rev==="string"?j.rev:"";
     server=true;if(HB&&HB.snap){HB.snap.put("cards",j.auth&&Array.isArray(j.cards)&&typeof j.enc!=="string"?j:null);HB.snap.stale(false)}
     if(j.private&&!j.auth){privateScreen(j);return}     // visitors: no card data is ever sent
     if(typeof j.enc==="string"){   // locked in the browser: open it here (the passphrase is asked for once)
@@ -119,7 +135,7 @@ async function load(){
         try{sessionStorage.setItem("hub-find-cards",JSON.stringify(D.map(c=>({bank:c.bank||"",name:c.name||"",owner:c.owner||"",net:c.network||""}))))}catch(x){}}
       catch(e){lockedScreen(e);return}
     }
-    else if(Array.isArray(j.cards)&&Array.isArray(j.people)){apply(j);setStatus(savedMsg());offerLock()}
+    else if(ENC=false,Array.isArray(j.cards)&&Array.isArray(j.people)){apply(j);setStatus(savedMsg());offerLock()}
     else{apply({cards:[],people:[],notes:""});setStatus(savedMsg());offerLock()}
   }catch(e){
     // offline: only this device's own copy, which exists only while you're logged in here

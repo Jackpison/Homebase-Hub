@@ -138,5 +138,6 @@ window.HUB_LANG = {
  "Attach a File From Files": "Liitä tiedosto Tiedostoista",
  "Edit {name}": "Muokkaa: {name}",
  "Could not open your files.": "Tiedostojasi ei voitu avata.",
- "Nothing new to add.": "Ei mitään uutta lisättävää."
+ "Nothing new to add.": "Ei mitään uutta lisättävää.",
+ "Cards were changed in another window. Showing the latest version; make your change again.": "Kortteja muutettiin toisessa ikkunassa. Näytetään uusin versio; tee muutoksesi uudelleen."
 };

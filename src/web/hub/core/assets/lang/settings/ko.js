@@ -1670,5 +1670,6 @@ window.HUB_LANG = {
  "Sent": "보냄",
  "Added": "추가됨",
  "Moved": "이동됨",
- "Renamed": "이름 변경됨"
+ "Renamed": "이름 변경됨",
+ "This is another server, so type its password too.": "다른 서버이므로 해당 비밀번호도 입력하세요."
 };
