@@ -1117,6 +1117,7 @@ html body #ix-page .ix-autob :is(.ix-rc){padding:var(--ix-row-py) var(--ix-row-p
   #ix-page .ix-nttg:has(>.ix-rc-a>.ix-sw)>.ix-rc-t{padding-right:58px}
 }
 @media (max-width:360px){
+  #ix-page .ix-pill{max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;hyphens:auto}
   #ix-page .ix-gnqa{grid-template-columns:minmax(0,1fr)}
   #ix-page .ix-ntt{grid-template-columns:minmax(0,1fr)}
   #ix-page :is(.ix-ntt i,.ix-ntg small){display:none}

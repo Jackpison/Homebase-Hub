@@ -47,7 +47,7 @@ try:
         typed = pg.evaluate("[document.querySelector('#tabs .tab span').textContent, document.querySelector('.cat .cat-title, .cat h2, .cat h3').textContent.trim().slice(0, 5), document.querySelector('.row .t').textContent, document.querySelector('#ix-bar .ix-brand, #ix-bar .ix-logo').textContent.trim()]")
         check('G4 names somebody typed stay as they are, even when they are words of the interface', typed[0].startswith('Settings') and typed[1] == 'Files' and typed[2] == 'Home', typed)
         check('G5 the bar has one language file, Settings and Links their own; each came once, then from this browser', sorted(u.split('/assets/lang/')[1].split('?')[0] for u in asked) == ['links/sv.js', 'settings/sv.js', 'sv.js'], asked)
-        pg.reload(); wait_js(pg, READY % 'sv', 15000); check('G5b a reload asks for none of them again', len(asked) == 3, asked)
+        pg.reload(); wait_js(pg, READY % 'sv', 15000); settle(pg); check('G5b a reload asks for none of them again', len(asked) == 3, asked)
 
         # ---- Links: the page, its windows, its messages; the names somebody typed stay ----
         text = lambda sel: pg.evaluate("s => [...document.querySelectorAll(s)].map(e => e.innerText).join(' | ')", sel)
@@ -214,6 +214,7 @@ try:
         check('S5 and so does the bell, on any page', bool(bell), text('#ix-nlist')); pg.keyboard.press('Escape')
 
         # ---- every language on a small phone: nothing wider than the screen, every button of the phone menu inside it ----
+        s.post('settings', {'settings': {'lang': 'en'}})   # a browser that is new here loads the page once more after the login when the site has another language
         ph = b.new_context(viewport={'width': 320, 'height': 640}); m = ph.new_page(); page_errors(m, errs); browser_login(m, s.base); wide = []; left = []; off = []
         for code in [o[0] for o in opts if o[0] not in ('en', 'auto')]:
             s.post('settings', {'settings': {'lang': code}}); go(m, s.base, '/web/info/', code)
