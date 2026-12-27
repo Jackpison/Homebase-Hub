@@ -27,5 +27,5 @@ t('Files: saving the title keeps the rest', fl_settings_clean(['title' => 'A', '
 /* ---------- the pages show it ---------- */
 $tj = (string)file_get_contents($site . '/web/tasks/assets/tasks/20-loading-and-saving.js');
 $fj = (string)file_get_contents($site . '/web/files/assets/files.js');
-t('the Tasks page names its tab with the title', strpos($tj, 'document.title=SET.title||"Tasks"') !== false);
-t('the Files page names its tab with the title', strpos($fj, 'document.title = (j.settings && j.settings.title) || "Files"') !== false);
+t('the Tasks page names its tab with the title', strpos($tj, 'document.title=SET.title||tr("Tasks")') !== false);
+t('the Files page names its tab with the title', strpos($fj, 'document.title = (j.settings && j.settings.title) || tr("Files")') !== false);
