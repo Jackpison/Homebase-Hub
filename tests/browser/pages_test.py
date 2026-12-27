@@ -20,7 +20,7 @@ def host_of(body):
 with page_site(__doc__, 8195) as k:
     BROWSER, B, D, b, check, cookies, ver, handle = k.BROWSER, k.B, k.D, k.b, k.check, k.cookies, k.ver, k.handle
     CSP, call = k.CSP, k.call
-    panes = re.findall(r"\['([a-z]+)', '[A-Z][^']*', ICON", open(D + '/web/hub/docs/src/hub/core/shell-admin.src.js', encoding='utf-8').read())
+    panes = re.findall(r"\['([a-z]+)', tr\('[A-Z][^']*'\), ICON", open(D + '/web/hub/docs/src/hub/core/shell-admin.src.js', encoding='utf-8').read())
     ctx = b.new_context(user_agent=UA, accept_downloads=True, viewport={'width': 1280, 'height': 860})
     ctx.add_init_script("try{localStorage.setItem('ix-seen-ver','%s')}catch(e){}" % ver)
     ctx.add_init_script(CSP_REPORTER)

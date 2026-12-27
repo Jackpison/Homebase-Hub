@@ -86,14 +86,15 @@
     });
     return out;
   }
-  function clDay(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return ''; return +m[3] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1]; }
+  function clDay(iso, year) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return ''; if (K.loc) return new Intl.DateTimeFormat(K.loc, { day: 'numeric', month: 'short', year: year ? 'numeric' : undefined, timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z')); return +m[3] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + (year ? ' ' + m[1] : ''); }
+  function clDate(iso) { return clDay(iso, true); }
   /* which of two versions is newer: above 0 when a is */
   function clCmp(a, b) { var x = String(a).split('.'), y = String(b).split('.'); for (var i = 0; i < 3; i++) { var d = (+x[i] || 0) - (+y[i] || 0); if (d) return d; } return 0; }
   function clSeries(v) { return String(v).split('.').slice(0, 2).join('.'); }
   /* one version: its number, day, one line and tags; its notes open under it */
   function clRow(e, i) {
     return '<details class="ix-cl" data-i="' + i + '"><summary><span class="ix-cl-l"><span class="ix-cl-v">' + esc(e.ver) + '</span>' + (e.date ? '<span class="ix-cl-date">' + esc(clDay(e.date)) + '</span>' : '') + '</span>' +
-      '<span class="ix-cl-m"><span class="ix-cl-d">' + mdInline(e.summary || e.label || '') + '</span><span class="ix-cl-tags">' + clTags(e).slice(0, 3).map(function (t) { return '<span class="ix-cl-tag">' + esc(t) + '</span>'; }).join('') + '</span></span></summary><div class="ix-cl-b ix-md"></div></details>';
+      '<span class="ix-cl-m"><span class="ix-cl-d">' + mdInline(e.summary || e.label || '') + '</span><span class="ix-cl-tags">' + clTags(e).slice(0, 3).map(function (t) { return '<span class="ix-cl-tag">' + esc(tr(t)) + '</span>'; }).join('') + '</span></span></summary><div class="ix-cl-b ix-md"></div></details>';
   }
   /* (1.88.0) the older versions of the timeline: the newest few of your own series one by one, then one card for each series. skip: versions that have their own place */
   var CLONE = 4, CLSHOWN = 4;
@@ -107,17 +108,17 @@
     });
     var html = groups.map(function (g, n) {
       var first = E[g.rows[0]], c = g.rows.length;
-      return '<div class="ix-tln"><details class="ix-cg" data-k="' + esc(g.k) + '"' + (n >= CLSHOWN ? ' data-old hidden' : '') + '><summary><span class="ix-cg-v">' + esc(g.k) + '</span><span class="ix-cg-n">' + c + (g.k === mine ? ' earlier' : '') + (c === 1 ? ' version' : ' versions') +
-        (first.date ? ' · ' + esc(clDay(first.date)) + ' ' + first.date.slice(0, 4) : '') + '</span><span class="ix-cg-s">' + mdInline(first.summary || first.label || '') + '</span></summary><div class="ix-cg-b">' + g.rows.map(function (i) { return clRow(E[i], i); }).join('') + '</div></details></div>';
+      return '<div class="ix-tln"><details class="ix-cg" data-k="' + esc(g.k) + '"' + (n >= CLSHOWN ? ' data-old hidden' : '') + '><summary><span class="ix-cg-v">' + esc(g.k) + '</span><span class="ix-cg-n">' + (g.k === mine ? tr('{n} earlier version|{n} earlier versions', { n: c }) : tr('{n} version|{n} versions', { n: c })) +
+        (first.date ? ' · ' + esc(clDate(first.date)) : '') + '</span><span class="ix-cg-s">' + mdInline(first.summary || first.label || '') + '</span></summary><div class="ix-cg-b">' + g.rows.map(function (i) { return clRow(E[i], i); }).join('') + '</div></details></div>';
     }).join('');
     var older = Math.max(0, groups.length - CLSHOWN);
-    return { one: out, groups: html + (older ? '<div class="ix-tln ix-clmore"><button type="button" class="ix-btn" id="ix-clold">Show ' + older + ' Older Series</button></div>' : '') };
+    return { one: out, groups: html + (older ? '<div class="ix-tln ix-clmore"><button type="button" class="ix-btn" id="ix-clold">' + tr('Show {n} Older Series|Show {n} Older Series', { n: older }) + '</button></div>' : '') };
   }
   function clBar() {
-    return '<div class="ix-cl-bar"><div class="ix-cl-search">' + svg(ICON.search) + '<input type="search" id="ix-clq" placeholder="Search Every Version" aria-label="Search Every Version" autocomplete="off" spellcheck="false"></div>' +
-      '<div class="ix-clchips" role="group" aria-label="Filter by kind"><button type="button" class="ix-fchip on" data-t="" aria-pressed="true">All</button>' +
-      CLTAGS.map(function (t) { return '<button type="button" class="ix-fchip" data-t="' + t + '" aria-pressed="false">' + t + '</button>'; }).join('') + '</div></div>' +
-      '<div class="ix-pcount" id="ix-clcount" aria-live="polite"></div><p class="ix-note ix-pnone" id="ix-clnone2" hidden>No version matches that. Try a shorter word.</p>';
+    return '<div class="ix-cl-bar"><div class="ix-cl-search">' + svg(ICON.search) + '<input type="search" id="ix-clq" placeholder="' + tr('Search Every Version') + '" aria-label="' + tr('Search Every Version') + '" autocomplete="off" spellcheck="false"></div>' +
+      '<div class="ix-clchips" role="group" aria-label="' + tr('Filter by kind') + '"><button type="button" class="ix-fchip on" data-t="" aria-pressed="true">' + tr('All') + '</button>' +
+      CLTAGS.map(function (t) { return '<button type="button" class="ix-fchip" data-t="' + t + '" aria-pressed="false">' + tr(t) + '</button>'; }).join('') + '</div></div>' +
+      '<div class="ix-pcount" id="ix-clcount" aria-live="polite"></div><p class="ix-note ix-pnone" id="ix-clnone2" hidden>' + tr('No version matches that. Try a shorter word.') + '</p>';
   }
   /* search, kinds, notes that are drawn when they open, and an address with a version in it */
   function clWire(p, E) {
@@ -132,7 +133,7 @@
       rows.forEach(function (d) { var hit = hits(E[+d.dataset.i]); d.hidden = !hit; if (hit) { n++; if (t && n <= 6) { d.open = true; fill(d); } } });
       grps.forEach(function (g) { var any = [].some.call(g.querySelectorAll('details.ix-cl'), function (d) { return !d.hidden; }); g.hidden = !any || (!narrowed && !showOld && g.hasAttribute('data-old')); if (narrowed && any) g.open = true; });
       if (old) old.parentNode.hidden = narrowed || showOld;
-      p.querySelector('#ix-clcount').textContent = narrowed ? n + ' of ' + E.length + ' versions match' : '';
+      p.querySelector('#ix-clcount').textContent = narrowed ? tr('{a} of {b} versions match', { a: n, b: E.length }) : '';
       p.querySelector('#ix-clnone2').hidden = n > 0;
     };
     q.oninput = filter;

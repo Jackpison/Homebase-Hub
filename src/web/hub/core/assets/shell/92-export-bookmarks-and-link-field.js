@@ -39,7 +39,7 @@
         : '<input type="text"' + a('id', o.id) + a('value', o.show != null ? o.show : o.value) + a('readonly', ro) + a('required', o.required) + a('placeholder', o.placeholder) +
         a('aria-label', o.label) + ' autocomplete="off" spellcheck="false"' + (sch ? ' inputmode="url"' : '') + '>') +
       (o.open ? '<button type="button" class="ix-uf-open" aria-label="Open the link in a new tab" title="Open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>' : '') +
-      (o.copy === false ? '' : '<button type="button" class="ix-uf-cp"' + a('id', o.copyId) + a('data-copy', o.copyText) + ' aria-label="Copy">' + UF_COPY + '<span class="ix-uf-tip" aria-hidden="true">COPY</span></button>') +
+      (o.copy === false ? '' : '<button type="button" class="ix-uf-cp"' + a('id', o.copyId) + a('data-copy', o.copyText) + ' aria-label="' + tr('Copy') + '">' + UF_COPY + '<span class="ix-uf-tip" aria-hidden="true">' + tr('COPY') + '</span></button>') +
       '</div>';
   }
   var ufOf = function (inp) { return inp && inp.closest ? inp.closest('.ix-uf') : null; };

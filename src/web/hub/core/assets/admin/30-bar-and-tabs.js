@@ -1,7 +1,7 @@
   /* (1.86.10) the bar's part of Look as rows (Navigation Style, Tabs); pLook puts it in the page, bindBarPart wires it */
   function barPartHtml() {
-    return '<div class="ix-autob ix-secb">' + barHtml() + rowCard({ ic: ICON.tabs, k: '#f97316', title: 'Tabs', desc: 'The pages in your bar, in this order. Drag a tab to move it, and click a name to rename it. Home is your logo and site name.',
-      body: '<div class="ix-tabl" id="ix-tabl"></div><div class="ix-row"><button type="button" class="ix-btn" id="ix-tabreset">Reset Names and Order</button></div>' }) + '</div>';
+    return '<div class="ix-autob ix-secb">' + barHtml() + rowCard({ ic: ICON.tabs, k: '#f97316', title: tr('Tabs'), desc: tr('The pages in your bar, in this order. Drag a tab to move it, and click a name to rename it. Home is your logo and site name.'),
+      body: '<div class="ix-tabl" id="ix-tabl"></div><div class="ix-row"><button type="button" class="ix-btn" id="ix-tabreset">' + tr('Reset Names and Order') + '</button></div>' }) + '</div>';
   }
   function bindBarPart(p) {
     bindBar(p);
@@ -12,7 +12,7 @@
      (1.84.13) Two groups: In the Bar (drag to move, Hide) and Hidden (Show puts the tab back at the end of the bar). Each tab says what its page is for,
      or the name it had before you renamed it. The list is the preview, so the strip that copied the bar is gone. */
   var GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01"/></svg>';
-  var TAB_ABOUT = { links: 'Bookmarks in tabs', info: 'Notes in boxes', cards: 'Card details, kept private', tasks: 'Lists, repeats and reminders', files: 'Locked files and share links', tools: 'Small tools that run in your browser' };
+  var TAB_ABOUT = { links: tr('Bookmarks in tabs'), info: tr('Notes in boxes'), cards: tr('Card details, kept private'), tasks: tr('Lists, repeats and reminders'), files: tr('Locked files and share links'), tools: tr('Small tools that run in your browser') };
   function tabEditor(box) {
     var all = pageList(draft).map(function (q) { var d = PAGE_DEF.filter(function (x) { return x[0] === q[0]; })[0];
       return { id: q[0], name: q[1] === d[1] ? '' : q[1], hide: q[4], def: d[1], icon: d[3] }; });
@@ -20,21 +20,21 @@
     // every change marks the window as changed at once: a drag ends without a click, so Save Settings stayed grey until another click (1.67.2)
     var keep = function () { draft.pages = (home ? [home] : []).concat(list).map(function (x) { return { id: x.id, name: x.name, hide: x.hide }; }); preview(); markDirty(true); };
     var tile = function (x) { return '<span class="ix-pgt" style="--c:' + K.pageColor(x.id) + '" aria-hidden="true">' + (K.pageTile(x.id) || svg(x.icon)) + '</span>'; };
-    var about = function (x) { return x.name && x.name !== x.def ? 'Renamed from ' + x.def : (TAB_ABOUT[x.id] || ''); };
+    var about = function (x) { return x.name && x.name !== x.def ? tr('Renamed from {name}', { name: x.def }) : (TAB_ABOUT[x.id] || ''); };
     var shown = function () { return list.filter(function (x) { return !x.hide; }); };
     var dragFrom = -1;
     function row(x) {
       var i = list.indexOf(x);
       return '<div class="ix-pgr' + (x.hide ? ' off' : '') + '"' + (x.hide ? '' : ' draggable="true"') + ' data-i="' + i + '">' +
-        (x.hide ? '<span class="ix-pgg"></span>' : '<span class="ix-pgg" title="Drag to move">' + GRIP + '</span>') + tile(x) +
-        '<span class="ix-pgn"><input type="text" maxlength="20" value="' + esc(x.name) + '" placeholder="' + esc(x.def) + '" title="Click to rename" aria-label="Name of the ' + esc(x.def) + ' tab' + (x.hide ? '' : ' (Alt + Up or Down moves it)') + '" data-k="name">' +
+        (x.hide ? '<span class="ix-pgg"></span>' : '<span class="ix-pgg" title="' + tr('Drag to move') + '">' + GRIP + '</span>') + tile(x) +
+        '<span class="ix-pgn"><input type="text" maxlength="20" value="' + esc(x.name) + '" placeholder="' + esc(x.def) + '" title="' + tr('Click to rename') + '" aria-label="' + esc(x.hide ? tr('Name of the tab {name}', { name: x.def }) : tr('Name of the tab {name} (Alt + Up or Down moves it)', { name: x.def })) + '" data-k="name">' +
         '<small class="ix-pgd">' + esc(about(x)) + '</small></span>' +
-        '<button type="button" class="ix-pgb" data-k="' + (x.hide ? 'show' : 'hide') + '" aria-label="' + (x.hide ? 'Show' : 'Hide') + ' the ' + esc(x.def) + ' tab">' + svg(x.hide ? ICON.plus : ICON.eyeoff) + '<span>' + (x.hide ? 'Show' : 'Hide') + '</span></button></div>';
+        '<button type="button" class="ix-pgb" data-k="' + (x.hide ? 'show' : 'hide') + '" aria-label="' + esc(x.hide ? tr('Show the tab {name}', { name: x.def }) : tr('Hide the tab {name}', { name: x.def })) + '">' + svg(x.hide ? ICON.plus : ICON.eyeoff) + '<span>' + (x.hide ? tr('Show') : tr('Hide')) + '</span></button></div>';
     }
     function draw() {
       var on = shown(), off = list.filter(function (x) { return x.hide; });
-      box.innerHTML = '<div class="ix-tabh">In the Bar<b>' + on.length + '</b></div><div class="ix-tabg" data-g="on">' + on.map(row).join('') + '</div>' +
-        '<div class="ix-tabh">Hidden<b>' + off.length + '</b></div><div class="ix-tabg" data-g="off">' + (off.length ? off.map(row).join('') : '<p class="ix-tabe">Nothing hidden. A tab you hide waits here, ready to come back.</p>') + '</div>';
+      box.innerHTML = '<div class="ix-tabh">' + tr('In the Bar') + '<b>' + on.length + '</b></div><div class="ix-tabg" data-g="on">' + on.map(row).join('') + '</div>' +
+        '<div class="ix-tabh">' + tr('Hidden') + '<b>' + off.length + '</b></div><div class="ix-tabg" data-g="off">' + (off.length ? off.map(row).join('') : '<p class="ix-tabe">' + tr('Nothing hidden. A tab you hide waits here, ready to come back.') + '</p>') + '</div>';
     }
     function focusRow(x, sel) { var r = box.querySelector('.ix-pgr[data-i="' + list.indexOf(x) + '"] ' + sel); if (r) r.focus(); }
     function move(i, j) { if (j < 0 || j >= list.length || i === j || list[j].hide) return false; var x = list.splice(i, 1)[0]; list.splice(j, 0, x); draw(); keep(); return true; }

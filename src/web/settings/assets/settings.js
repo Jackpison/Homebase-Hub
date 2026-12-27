@@ -14,11 +14,11 @@
     if (!window.HUB) return setTimeout(start, 30);
     window.HUB.ready().then(function () {
       if (!window.HUB.isAdmin()) {
-        window.HUB.gate(host, 'Settings', 'Log in to change your site\'s settings.');
+        window.HUB.gate(host, window.HUB.tr('Settings'), window.HUB.tr('Log in to change your site\'s settings.'));
         return;
       }
       window.HUB.mountSettings(host);
-    }, function () { host.innerHTML = '<p class="ix-err">Could not reach the site. Check your connection and reload.</p>'; });
+    }, function () { host.innerHTML = '<p class="ix-err">' + window.HUB.tr('Could not reach the site. Check your connection and reload.') + '</p>'; });
   }
   start();
   // Install on Your Phone (Settings > General): keep the browser's install offer so the Install button can use it later.

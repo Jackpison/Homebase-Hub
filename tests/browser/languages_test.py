@@ -46,8 +46,8 @@ try:
         go(pg, s.base, '/web/links/', 'sv')
         typed = pg.evaluate("[document.querySelector('#tabs .tab span').textContent, document.querySelector('.cat .cat-title, .cat h2, .cat h3').textContent.trim().slice(0, 5), document.querySelector('.row .t').textContent, document.querySelector('#ix-bar .ix-brand, #ix-bar .ix-logo').textContent.trim()]")
         check('G4 names somebody typed stay as they are, even when they are words of the interface', typed[0].startswith('Settings') and typed[1] == 'Files' and typed[2] == 'Home', typed)
-        check('G5 the bar has one language file and Links its own; each came once, then from this browser', sorted(u.split('/assets/lang/')[1].split('?')[0] for u in asked) == ['links/sv.js', 'sv.js'], asked)
-        pg.reload(); wait_js(pg, READY % 'sv', 15000); check('G5b a reload asks for neither again', len(asked) == 2, asked)
+        check('G5 the bar has one language file, Settings and Links their own; each came once, then from this browser', sorted(u.split('/assets/lang/')[1].split('?')[0] for u in asked) == ['links/sv.js', 'settings/sv.js', 'sv.js'], asked)
+        pg.reload(); wait_js(pg, READY % 'sv', 15000); check('G5b a reload asks for none of them again', len(asked) == 3, asked)
 
         # ---- Links: the page, its windows, its messages; the names somebody typed stay ----
         text = lambda sel: pg.evaluate("s => [...document.querySelectorAll(s)].map(e => e.innerText).join(' | ')", sel)
@@ -130,7 +130,7 @@ try:
         pg.click('#ix-bar [data-ix="account"]'); menu = until(lambda: (lambda t: t if 'Logga ut' in t else None)(pg.evaluate("document.body.innerText")), 5000) or ''
         check('G6 the gear menu', 'Redigera sidan' in menu and 'Logga ut' in menu and 'Log Out' not in menu, menu)
         pg.keyboard.press('Escape'); pg.keyboard.press('/'); wait_js(pg, "document.activeElement && document.activeElement.placeholder === 'Sök'", 5000)
-        pg.keyboard.type('home'); hit = until(lambda: pg.evaluate("(t => /Home/.test(t) && t)([...document.querySelectorAll('.ix-panel')].map(e => e.innerText).join(' '))"), 10000)
+        pg.keyboard.type('save link'); hit = until(lambda: pg.evaluate("(t => /Save Link/.test(t) && t)([...document.querySelectorAll('.ix-panel')].map(e => e.innerText).join(' '))"), 10000)
         pg.keyboard.press('Control+a'); pg.keyboard.type('zzqq'); none = until(lambda: 'Sök i Verktyg efter ”zzqq”' in pg.evaluate("document.body.innerText"), 10000)
         check('G7 the search finds your own words and offers Tools in that language', bool(hit) and bool(none), (hit, none))
         pg.keyboard.press('Escape')
@@ -188,6 +188,31 @@ try:
         z = pg.evaluate("document.querySelector('#ix-dlg').innerText")
         check('H6 the Text Sizes window', all(x in z for x in ('Textgrößen', 'Feldtitel', 'Größen speichern', 'Abbrechen')) and not re.search('Text Sizes|Box Text|Reset|Cancel', z), z)
 
+        # ---- Settings: every section, a saved change, a message made from pieces, what stays in English, the longest words on the smallest phone ----
+        s.post('settings', {'settings': {'lang': 'de'}}); s.php("@mkdir(HUB_DATA . '/core', 0755, true); file_put_contents(HUB_ROOT . '/old-copy.bak', 'x');")
+        SECTS = {'general': 'Name der Website', 'appearance': 'Aussehen', 'features': 'Funktionen', 'security': 'Sicherheit', 'backup': 'Sichern & Wiederherstellen', 'notifications': 'Benachrichtigungen', 'logs': 'Protokolle', 'updates': 'Alle Versionen', 'health': 'Zustand'}
+        ENGLISH = r'\b(Save|Turn (On|Off)|Choose|Your site|What You Get|Show|Never|Backup Now|Check (Now|Again)|Set Up|Last|Your Site|Password|Nothing|Open|Every)\b'
+        def settings(q, sec, lang):
+            q.goto('about:blank'); q.goto(s.base + '/web/settings/#' + sec); wait_js(q, "!!(window.HUB && HUB.lang === '%s') && !!document.querySelector('main .ix-sect, main .ix-rc, main .ix-lgsum')" % lang, 20000); settle(q)
+        odd = []
+        for sec, word in SECTS.items():
+            settings(pg, sec, 'de'); w = pg.evaluate("[...document.querySelectorAll('.ix-snav, main')].map(e => { const c = e.cloneNode(true); c.querySelectorAll('.ix-tl, .ix-cl, .ix-cg, .ix-lgm, code, pre, svg').forEach(x => x.remove()); return c.textContent; }).join(' ')").replace('Keep Only the Last Version', '').replace('Any Bank Save Limit', '').replace('Save Link', '').replace('Save Task', '')   # what Backblaze calls it; names somebody typed
+            left_ = re.findall(r'.{0,30}' + ENGLISH + r'.{0,30}', w)
+            if (word not in w and sec != 'updates') or left_: odd.append((sec, word in w, re.search(r'.{0,40}' + ENGLISH + r'.{0,40}', w).group(0) if left_ else ''))
+        check('S1 every section of Settings is in German; the notes of the versions stay as they were written', not odd, odd)
+        settings(pg, 'general', 'de'); pg.fill('#ix-name', 'Never Open'); wait_js(pg, "!document.getElementById('ix-sf').hidden", 5000); bar = pg.evaluate("document.getElementById('ix-sf').innerText"); pg.click('#ix-save')
+        kept = until(lambda: s.get('state').get('siteName') == 'Never Open', 10000)
+        check('S2 the bar that saves, and a site name made of words of the interface', kept and 'peichern' in bar and 'Save' not in bar and pg.evaluate("document.getElementById('ix-name').value") == 'Never Open', bar)
+        said = pg.evaluate("""['Saved a.hub and removed 5 older copies. Tested: it opens, and every part in it can be read.', '3 files are not part of this version of the site. 1 file was changed by hand.', 'Links has changed on another device. Close Settings and try again.',
+            'Tab saved: Dr. Who. The End'].map(HUB.trm)""")
+        check('S3 a message of several sentences, each with its own name and number', said[0] == 'a.hub gespeichert und 5 ältere Kopien entfernt. Getestet: Sie öffnet sich, und jeder Teil darin ist lesbar.' and '3 Dateien' in said[1] and '1 Datei ' in said[1] and said[2].startswith('Links wurde')
+              and said[3].endswith(': Dr. Who. The End') and not said[3].startswith('Tab saved'), said)
+
+        settings(pg, 'logs', 'de'); log = until(lambda: (lambda t: t if 'Any Bank' in t and 'Card added' not in t else None)(pg.evaluate("[...document.querySelectorAll('main .ix-lgt')].map(e => e.textContent).join(' | ')")), 8000)
+        check('S4 Logs says the messages of every page in German, with the names in them as they were typed', bool(log) and 'Save Link' in log and not re.search('Task (added|saved)|Moved to|Link saved', log), re.findall(r'(?:Task (?:added|saved)|Moved to|Link saved).{0,60}', log) if log else pg.evaluate("document.querySelector('main').innerText")[:500])
+        go(pg, s.base, '/web/info/', 'de'); pg.click('#ix-bell'); bell = until(lambda: (lambda t: t if t and 'Any Bank' in t and 'Card added' not in t else None)(text('#ix-nlist .ix-nm')), 8000)
+        check('S5 and so does the bell, on any page', bool(bell), text('#ix-nlist')); pg.keyboard.press('Escape')
+
         # ---- every language on a small phone: nothing wider than the screen, every button of the phone menu inside it ----
         ph = b.new_context(viewport={'width': 320, 'height': 640}); m = ph.new_page(); page_errors(m, errs); browser_login(m, s.base); wide = []; left = []; off = []
         for code in [o[0] for o in opts if o[0] not in ('en', 'auto')]:
@@ -199,13 +224,17 @@ try:
             go(m, s.base, '/web/tasks/', code)   # the seven days: a word may not run into the next day
             day = m.evaluate("document.querySelectorAll('.wkd small').length !== 7 ? ['no week'] : [...document.querySelectorAll('.wkd small')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)")
             if day: off.append((code, 'week', day))
+            for sec in ('security', 'notifications', 'features') if code in ('el', 'ru', 'fi', 'de', 'ja') else ():   # the longest words, and one language without spaces
+                settings(m, sec, code)
+                cut = m.evaluate("[...document.querySelectorAll('main button, main b, main small, main .ix-pill')].filter(e => e.offsetParent && (e.getBoundingClientRect().right > 321 || e.clientWidth && getComputedStyle(e).display !== 'inline' && getComputedStyle(e).overflowX === 'visible' && e.scrollWidth > e.clientWidth + 2)).map(e => e.innerText.slice(0, 40))")
+                if cut: off.append((code, sec, cut))
             m.goto(s.base + '/web/home/'); wait_js(m, "!!(window.HUB && HUB.lang === '%s') && !!document.querySelector('[data-hub=item][data-open=bgSheet]')" % code, 15000); sheet(m, 'bgSheet', 'bgSheet')
             for t in ('main', 'animated', 'sources', 'uploads'):
                 m.evaluate("t => document.getElementById('bgt-' + t).click()", t)
                 cut = m.evaluate("[...document.querySelectorAll('#bgSheet button, #bgSheet .switch')].filter(e => e.offsetParent && (e.getBoundingClientRect().right > 320 || e.getBoundingClientRect().left < 0 || e.tagName === 'BUTTON' && e.scrollWidth > e.clientWidth + 2)).map(e => (e.innerText || e.id || e.dataset.src || '').trim()).slice(0, 5)")
                 if cut: off.append((code, t, cut))
         check('G13 all 27 languages: the phone menu fits a 320 px screen', not wide, wide)
-        check('H5 all 27 languages at 320 px: every button of the Background window is whole, and the seven days in Tasks stay in their own columns', not off, off[:8])
+        check('H5 all 27 languages at 320 px: every button of the Background window is whole, the seven days in Tasks stay in their own columns, and nothing in Settings is cut', not off, off[:8])
         check('G13b and each one is really loaded', not left, left)
         ph.close()
         check('G14 no errors on the page', not errs, errs[:5])

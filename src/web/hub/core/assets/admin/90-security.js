@@ -5,13 +5,13 @@
      (1.86.1) Each part is one box of rows, with where it stands beside its heading; a button on a row opens what it needs under that row. */
   var SEC_PART = { login: 'login', 'sign-in': 'login', password: 'login', passkeys: 'login', 'two-step-login': 'login', 'telegram-login-approval': 'login', 'login-approval': 'login',
                    data: 'data', 'data-protection': 'data', encryption: 'data', devices: 'dev', 'trusted-browsers': 'dev', dev: 'dev' };
-  var STEP2 = { off: 'Off', app: 'Authenticator App', tg: 'Telegram Tap', both: 'Both' };
+  var STEP2 = { off: tr('Off'), app: tr('Authenticator App'), tg: tr('Telegram Tap'), both: tr('Both') };
   function pSecurity(p) {
     var head = function (id, t) { return '<div class="ix-sect" id="ix-sp-' + id + '">' + t + '<span class="ix-secp" data-sp="' + id + '"></span></div>'; };
     p.innerHTML = '<div id="ix-sov"></div>' +
-      head('login', 'Login') + '<div class="ix-autob ix-secb"><div data-body="pw"></div><div data-body="ss"></div><div data-body="pk"></div><div data-body="lo"></div></div>' +
-      head('data', 'Lock Private Data') + '<div class="ix-autob ix-secb" data-body="enc"></div>' +
-      head('dev', 'Devices') + '<div class="ix-autob ix-secb" data-body="dev"></div>';
+      head('login', tr('Login')) + '<div class="ix-autob ix-secb"><div data-body="pw"></div><div data-body="ss"></div><div data-body="pk"></div><div data-body="lo"></div></div>' +
+      head('data', tr('Lock Private Data')) + '<div class="ix-autob ix-secb" data-body="enc"></div>' +
+      head('dev', tr('Devices')) + '<div class="ix-autob ix-secb" data-body="dev"></div>';
     var body = function (k) { return p.querySelector('[data-body="' + k + '"]'); };
     var st = { vault: null, sv: null, svUse: [], pk: [], pkSecure: false, tabs: 0, bk: {}, ap: { trusted: [] }, want: null, open: {} };
     var jump = SEC_PART[TABSEL.security]; st.open.pk = TABSEL.security === 'passkeys'; st.open.enc = /^(encryption|data-protection)$/.test(TABSEL.security || ''); delete TABSEL.security;   // an old tab address: scroll to its part once (#security/passkeys opens them)
@@ -23,14 +23,14 @@
       var ss = secondState(), dataOn = encOn() && st.rec, key = ss + (dataOn ? 1 : 0);
       if (st.ovKey !== undefined && st.ovKey !== key) ovFresh();   // the count in the header and the menu follows a change
       st.ovKey = key;
-      p.querySelector('#ix-sov').innerHTML = S.https ? '' : location.protocol === 'https:' ? '<div class="ix-checks ix-secw">' + checkRow('warn', '!', 'Your Proxy Is Not Listed', 'You are on HTTPS, but the site can\'t tell, so passkeys don\'t work. Settings > Health shows the line to add.') + '</div>' : '<div class="ix-checks ix-secw">' + checkRow('warn', '!', 'This Page Is Not Using HTTPS', 'Turn on SSL with your host. On a home server without a domain, Tailscale gives it a private https address (the Install page on the website has the steps). With a domain, use a reverse proxy such as Caddy or Nginx Proxy Manager. Files, locked data and passkeys need it.') + '</div>';
+      p.querySelector('#ix-sov').innerHTML = S.https ? '' : location.protocol === 'https:' ? '<div class="ix-checks ix-secw">' + checkRow('warn', '!', tr('Your Proxy Is Not Listed'), tr('You are on HTTPS, but the site can\'t tell, so passkeys don\'t work. Settings > Health shows the line to add.')) + '</div>' : '<div class="ix-checks ix-secw">' + checkRow('warn', '!', tr('This Page Is Not Using HTTPS'), tr('Turn on SSL with your host. On a home server without a domain, Tailscale gives it a private https address (the Install page on the website has the steps). With a domain, use a reverse proxy such as Caddy or Nginx Proxy Manager. Files, locked data and passkeys need it.')) + '</div>';
       var pill = function (id, txt, cls) { var e = p.querySelector('[data-sp="' + id + '"]'); if (e) { e.textContent = txt; e.className = 'ix-secp ix-pill ' + cls; } };
-      pill('login', ss === 'off' ? 'Second Step Off' : 'Second Step: ' + STEP2[ss], ss === 'off' ? 'warn' : 'good');
-      pill('data', dataOn ? 'Locked' : encOn() ? 'Recovery Key Missing' : 'Not Locked', dataOn ? 'good' : 'warn');
+      pill('login', ss === 'off' ? tr('Second Step Off') : tr('Second Step') + ': ' + STEP2[ss], ss === 'off' ? 'warn' : 'good');
+      pill('data', dataOn ? tr('Locked') : encOn() ? tr('Recovery Key Missing') : tr('Not Locked'), dataOn ? 'good' : 'warn');
       var lo = body('lo').querySelector('.ix-lockt');
-      if (lo) lo.innerHTML = '<p><b>No phone with you?</b> ' + (S.twoStep ? 'Type one of your recovery codes instead of the 6-digit code.' : 'With the Authenticator App on, a recovery code can stand in for the code.') + '</p>' +
-        '<p><b>Telegram can\'t be reached?</b> The login goes through, because the password was already right.</p>' +
-        '<p><b>Locked out completely?</b> In your hosting file manager, delete <code>site-data/core/login-approval.php</code> (the Telegram tap) or <code>site-data/core/auth.php</code> (the password and the app code), then open the site right away and choose a new password.</p>';
+      if (lo) lo.innerHTML = '<p><b>' + tr('No phone with you?') + '</b> ' + (S.twoStep ? tr('Type one of your recovery codes instead of the 6-digit code.') : tr('With the Authenticator App on, a recovery code can stand in for the code.')) + '</p>' +
+        '<p>' + tr('<b>Telegram can\'t be reached?</b> The login goes through, because the password was already right.') + '</p>' +
+        '<p>' + tr('<b>Locked out completely?</b> In your hosting file manager, delete {file1} (the Telegram tap) or {file2} (the password and the app code), then open the site right away and choose a new password.', { file1: '<code>site-data/core/login-approval.php</code>', file2: '<code>site-data/core/auth.php</code>' }) + '</p>';
     }
     /* (1.86.1) one way to open a row: a button with data-xo opens the part under its row (and reads Cancel or Close while it is open) */
     function load() {
@@ -57,14 +57,14 @@
     secRefresh = function () { overview(); };
 
     /* Password: one row; Change Password opens the form under it */
-    body('pw').innerHTML = rowCard({ ic: ICON.key, title: 'Website Password', desc: 'One password opens every page. Changing it logs out your other devices.',
-      act: '<button type="button" class="ix-btn" id="ix-cpo" data-xo="pw">Change Password</button>', hide: true,
-      body: '<form id="ix-cp"><div class="ix-frm">' + ecField('ix-cur', 'Current Password', 'password', 'current-password') + ecField('ix-n1', 'New Password', 'password', 'new-password') + ecField('ix-n2', 'Type It Again', 'password', 'new-password') + '</div>' +
-        '<div class="ix-fact"><div class="ix-meterw" id="ix-pwm"><div class="ix-meter"><i></i></div><small></small></div><button class="ix-btn pri">Change Password</button></div><p class="ix-err" id="ix-cpe"></p></form>' });
+    body('pw').innerHTML = rowCard({ ic: ICON.key, title: tr('Website Password'), desc: tr('One password opens every page. Changing it logs out your other devices.'),
+      act: '<button type="button" class="ix-btn" id="ix-cpo" data-xo="pw">' + tr('Change Password') + '</button>', hide: true,
+      body: '<form id="ix-cp"><div class="ix-frm">' + ecField('ix-cur', tr('Current Password'), 'password', 'current-password') + ecField('ix-n1', tr('New Password'), 'password', 'new-password') + ecField('ix-n2', tr('Type It Again'), 'password', 'new-password') + '</div>' +
+        '<div class="ix-fact"><div class="ix-meterw" id="ix-pwm"><div class="ix-meter"><i></i></div><small></small></div><button class="ix-btn pri">' + tr('Change Password') + '</button></div><p class="ix-err" id="ix-cpe"></p></form>' });
     bindRows(body('pw'), st.open);
     /* Locked Out? is the last row of Login: what to do without your phone, without Telegram, or with no way in */
-    body('lo').innerHTML = rowCard({ cls: 'ix-quiet', ic: ICON.info, title: 'Locked Out?', desc: 'What to do without your phone, without Telegram, or with no way in at all.',
-      act: '<button type="button" class="ix-btn" data-xo="lo" data-xc="Close">Show</button>', hide: true, body: '<div class="ix-lockt"></div>' });
+    body('lo').innerHTML = rowCard({ cls: 'ix-quiet', ic: ICON.info, title: tr('Locked Out?'), desc: tr('What to do without your phone, without Telegram, or with no way in at all.'),
+      act: '<button type="button" class="ix-btn" data-xo="lo" data-xc="' + tr('Close') + '">' + tr('Show') + '</button>', hide: true, body: '<div class="ix-lockt"></div>' });
     bindRows(body('lo'), st.open);
     p.querySelector('#ix-n1').oninput = function () {
       var r = pwScore(this.value), m = p.querySelector('#ix-pwm'), bar = m.querySelector('i');
@@ -72,48 +72,47 @@
     };
     p.querySelector('#ix-cp').onsubmit = function (e) {
       e.preventDefault(); var er = p.querySelector('#ix-cpe');
-      if (p.querySelector('#ix-n1').value !== p.querySelector('#ix-n2').value) { er.textContent = "The two new passwords don't match."; return; }
+      if (p.querySelector('#ix-n1').value !== p.querySelector('#ix-n2').value) { er.textContent = tr("The two new passwords don't match."); return; }
       var cur = p.querySelector('#ix-cur').value, nw = p.querySelector('#ix-n1').value, btn = e.target.querySelector('button.pri');
-      btn.disabled = true; er.textContent = 'Changing…';
+      btn.disabled = true; er.textContent = tr('Changing…');
       Promise.all([rewrapVault(cur, nw), rewrapLinks(cur, nw)]).then(function (r) {
         var v = r[0], lv = r[1];
         return api('password', { current: cur, password: nw, vault: v ? v.vault : null, prev: v ? v.prev : '', linksVault: lv ? lv.vault : null, linksPrev: lv ? lv.prev : '' }).then(function (j) {
-          if (!j.ok) { er.textContent = j.error; return; }
+          if (!j.ok) { er.textContent = trm(j.error); return; }
           S.csrf = j.csrf; e.target.reset(); p.querySelector('#ix-n1').oninput();
           var also = [];
-          if (j.vault) also.push('Info\'s encrypted tabs');
-          if (j.links) also.push('Links\' encrypted tabs');
-          if (j.backup) also.push('new encrypted backups');
-          er.innerHTML = '<span class="ix-ok">Password changed. Other devices are logged out.' + (also.length ? ' ' + esc(also.join(' and ')) + ' now use the new password too.' : '') +
-            (j.backup ? ' Backup files made before today still open with the old one.' : '') + '</span>';
+          if (j.vault) also.push(tr('Info\'s encrypted tabs use the new password too.'));
+          if (j.links) also.push(tr('Links\' encrypted tabs use the new password too.'));
+          if (j.backup) also.push(tr('New encrypted backups use the new password; files made before today still open with the old one.'));
+          er.innerHTML = '<span class="ix-ok">' + esc([tr('Password changed. Other devices are logged out.')].concat(also).join(' ')) + '</span>';
           load();
         });
-      }).catch(function () { er.textContent = "Can't reach the server. Nothing was changed."; }).finally(function () { btn.disabled = false; });
+      }).catch(function () { er.textContent = tr("Can't reach the server. Nothing was changed."); }).finally(function () { btn.disabled = false; });
     };
     /* Passkeys (1.61.0): log in with a fingerprint, face, PIN or security key. Adding or removing one needs the website password. */
     function drawPk() {
       var b = body('pk'), keys = st.pk || [], can = !!(window.PublicKeyCredential && st.pkSecure && window.isSecureContext);
-      var when1 = function (t) { return t ? K.when(t) : 'never'; };
+      var when1 = function (t) { return t ? K.when(t) : tr('never'); };
       var list = keys.length ? '<div class="ix-devs">' + keys.map(function (k) {
-        return '<div class="ix-dev"><span class="ix-dev-i" aria-hidden="true">' + svg(ICON.key) + '</span><div class="ix-dev-b"><b>' + esc(k.name) + '</b><small>Added ' + esc(when1(k.at)) + ' · Last used ' + esc(when1(k.last)) + '</small></div>' +
-          '<button type="button" class="ix-btn" data-pkren="' + esc(k.id) + '">Rename</button><button type="button" class="ix-btn danger" data-pkdel="' + esc(k.id) + '">Remove</button></div>'; }).join('') + '</div>'
-        : '<p class="ix-note">No passkey yet. Add one here, on this device or with a security key.</p>';
+        return '<div class="ix-dev"><span class="ix-dev-i" aria-hidden="true">' + svg(ICON.key) + '</span><div class="ix-dev-b"><b>' + esc(k.name) + '</b><small>' + esc(tr('Added {when}', { when: when1(k.at) }) + ' · ' + tr('Last used: {when}', { when: when1(k.last) })) + '</small></div>' +
+          '<button type="button" class="ix-btn" data-pkren="' + esc(k.id) + '">' + tr('Rename') + '</button><button type="button" class="ix-btn danger" data-pkdel="' + esc(k.id) + '">' + tr('Remove') + '</button></div>'; }).join('') + '</div>'
+        : '<p class="ix-note">' + tr('No passkey yet. Add one here, on this device or with a security key.') + '</p>';
       /* (1.86.0) one row in Login: what passkeys are and how many you have; Manage opens your passkeys and Add a Passkey under it */
-      var n = keys.length ? keys.length + (keys.length === 1 ? ' passkey' : ' passkeys') + '. ' : '';
-      b.innerHTML = rowCard({ ic: ICON.device, title: 'Passkeys', desc: n + (can ? 'Log in with your fingerprint, face or PIN instead of the password. A passkey skips the second step.' : 'Passkeys need HTTPS and a browser that supports them.'),
-        act: can || keys.length ? '<button type="button" class="ix-btn" id="ix-pko" data-xo="pk" data-xc="Close">' + (keys.length ? 'Manage' : 'Add a Passkey') + '</button>' : '', hide: true,
-        body: list + (can ? '<div id="ix-pkst"></div><p class="ix-err" id="ix-pke"></p>' : keys.length ? '<p class="ix-note">You can still remove the ones you have: type your website password below.</p><div class="ix-frm">' + ecField('ix-pkw', 'Website Password', 'password', 'current-password') + '</div><p class="ix-err" id="ix-pke"></p>' : '') });
+      var n = keys.length ? tr('{n} passkey.|{n} passkeys.', { n: keys.length }) + ' ' : '';
+      b.innerHTML = rowCard({ ic: ICON.device, title: tr('Passkeys'), desc: n + (can ? tr('Log in with your fingerprint, face or PIN instead of the password. A passkey skips the second step.') : tr('Passkeys need HTTPS and a browser that supports them.')),
+        act: can || keys.length ? '<button type="button" class="ix-btn" id="ix-pko" data-xo="pk" data-xc="' + tr('Close') + '">' + (keys.length ? tr('Manage') : tr('Add a Passkey')) + '</button>' : '', hide: true,
+        body: list + (can ? '<div id="ix-pkst"></div><p class="ix-err" id="ix-pke"></p>' : keys.length ? '<p class="ix-note">' + tr('You can still remove the ones you have: type your website password below.') + '</p><div class="ix-frm">' + ecField('ix-pkw', tr('Website Password'), 'password', 'current-password') + '</div><p class="ix-err" id="ix-pke"></p>' : '') });
       bindRows(b, st.open);
-      var err = function (t) { var e = b.querySelector('#ix-pke'); if (e) e.textContent = t; }, val = function (id) { var x = b.querySelector(id); return x ? x.value : ''; };
+      var err = function (t) { var e = b.querySelector('#ix-pke'); if (e) e.textContent = trm(t); }, val = function (id) { var x = b.querySelector(id); return x ? x.value : ''; };
       /* (1.69.0) Add a Passkey is a Stepper: Name -> Your Device (the last button, #ix-pkadd, asks the device). A wrong password goes back. */
       var pkHost = b.querySelector('#ix-pkst');
-      if (pkHost) stepper(pkHost, { kind: 'dots', linear: true, lastId: 'ix-pkadd', complete: 'Ask My Device',
+      if (pkHost) stepper(pkHost, { kind: 'dots', linear: true, lastId: 'ix-pkadd', complete: tr('Ask My Device'),
         steps: [
-          { title: 'Name', html: '<div class="ix-frm">' + ecField('ix-pkn', 'Name', 'text', 'off', '', '', ' placeholder="Like My Phone or Laptop"') + ecField('ix-pkw', 'Website Password', 'password', 'current-password') + '</div>',
-            next: function (q, c) { if (!val('#ix-pkw')) { c.err('Type your website password first.'); return false; } } },
-          { title: 'Your Device', html: '<p>Your browser or phone now asks which device or key to use: your fingerprint, face, PIN or a security key.</p>',
+          { title: tr('Name'), html: '<div class="ix-frm">' + ecField('ix-pkn', tr('Name'), 'text', 'off', '', '', ' placeholder="' + tr('Like My Phone or Laptop') + '"') + ecField('ix-pkw', tr('Website Password'), 'password', 'current-password') + '</div>',
+            next: function (q, c) { if (!val('#ix-pkw')) { c.err(tr('Type your website password first.')); return false; } } },
+          { title: tr('Your Device'), html: '<p>' + tr('Your browser or phone now asks which device or key to use: your fingerprint, face, PIN or a security key.') + '</p>',
             next: function (q, c) {
-              var pw = val('#ix-pkw'), nm = val('#ix-pkn').trim() || 'Passkey'; err('');
+              var pw = val('#ix-pkw'), nm = val('#ix-pkn').trim() || tr('Passkey'); err('');
               return api('pk_register_begin', { password: pw }).then(function (j) {
                 if (!j.ok) { if (j._status === 401) { var e = new Error('That isn\'t your website password.'); e.back = true; throw e; } throw new Error(j.error || 'Could not start.'); }
                 var o = j.publicKey, H = window.HUB;
@@ -128,11 +127,12 @@
                 st.pk = j.keys; toast('Passkey added.'); return true;
               }).catch(function (x) {
                 var msg = x && x.name === 'NotAllowedError' ? 'No passkey was made: it was cancelled or timed out.' : x && x.name === 'InvalidStateError' ? 'This device already has a passkey here.' : (x && x.message) || 'Could not add a passkey.';
+                msg = trm(msg);
                 if (x && x.back) { setTimeout(function () { c.go(1); c.err(msg); }, 0); return false; }   // after the Stepper has finished this try
                 throw new Error(msg);
               });
             } }],
-        done: '<div class="ix-st-fin"><span class="ix-st-big"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><h3>Passkey added</h3><p>It can log in without the password now.</p></div>',
+        done: '<div class="ix-st-fin"><span class="ix-st-big"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><h3>' + tr('Passkey added') + '</h3><p>' + tr('It can log in without the password now.') + '</p></div>',
         onDone: function () { setTimeout(function () { drawPk(); overview(); }, 1200); } });
       // (1.62.1) Remove used to say nothing near the button: its messages went to the line in the box below, out of sight. Now each one also shows as a message on top.
       var say = function (t) { err(t); toast(t, true); };
@@ -144,13 +144,13 @@
           return;
         }
         x.disabled = true; api('pk_delete', { id: x.dataset.pkdel, password: pw }).then(function (j) {
-          if (!j.ok) { say(j._status === 401 ? 'That isn\'t your website password.' : j.error || 'Could not remove it.'); x.disabled = false; x.dataset.armed = ''; x.textContent = 'Remove'; return; }
+          if (!j.ok) { say(j._status === 401 ? 'That isn\'t your website password.' : j.error || 'Could not remove it.'); x.disabled = false; x.dataset.armed = ''; x.textContent = tr('Remove'); return; }
           st.pk = j.keys; toast('Passkey removed.'); drawPk(); overview();
         });
       }; });
       b.querySelectorAll('[data-pkren]').forEach(function (x) { x.onclick = function () {
         var k = keys.filter(function (y) { return y.id === x.dataset.pkren; })[0]; if (!k) return;
-        var nn = window.prompt('A new name for this passkey', k.name); if (nn == null || !nn.trim()) return;
+        var nn = window.prompt(tr('A new name for this passkey'), k.name); if (nn == null || !nn.trim()) return;
         api('pk_rename', { id: k.id, name: nn.trim() }).then(function (j) { if (j.ok) { st.pk = j.keys; drawPk(); } else toast(j.error || 'Could not rename it.', true); });
       }; });
     }
@@ -163,58 +163,58 @@
       if (!a.ok) { b.innerHTML = spinRow(); return; }
       var cur = secondState(), want = st.want || cur;
       /* (1.86.1) a row like the others, with the choice under it across the whole row; what is on now is the pill beside Login and the (now) mark */
-      b.innerHTML = rowCard({ cls: 'ix-ssc', ic: ICON.shield, title: 'Second Step', desc: 'After the password, a login also needs a code from your phone, a tap in Telegram, or both, so a stolen password alone gets nobody in. Passkeys and trusted browsers skip it.',
-        body: seg('ss', [['off', 'Off'], ['app', 'Authenticator App'], ['tg', 'Telegram Tap'], ['both', 'Both']], want) +
-          (want !== cur ? '<p class="ix-ssto">From <b>' + STEP2[cur] + '</b> to <b>' + STEP2[want] + '</b></p>' : '') + '<div id="ix-ssp"></div>' });
+      b.innerHTML = rowCard({ cls: 'ix-ssc', ic: ICON.shield, title: tr('Second Step'), desc: tr('After the password, a login also needs a code from your phone, a tap in Telegram, or both, so a stolen password alone gets nobody in. Passkeys and trusted browsers skip it.'),
+        body: seg('ss', [['off', tr('Off')], ['app', tr('Authenticator App')], ['tg', tr('Telegram Tap')], ['both', tr('Both')]], want) +
+          (want !== cur ? '<p class="ix-ssto">' + tr('From {a} to {b}', { a: '<b>' + STEP2[cur] + '</b>', b: '<b>' + STEP2[want] + '</b>' }) + '</p>' : '') + '<div id="ix-ssp"></div>' });
       var now = b.querySelector('[data-seg=ss] [data-v="' + cur + '"]'); if (now && want !== cur) now.classList.add('ix-now');
       bindSeg(b, function (k, v) { st.want = v === secondState() ? null : v; drawSecond(); });
       var pn = b.querySelector('#ix-ssp'), go2 = function () { var g = pn.querySelector('#ix-apgo'); if (g) g.onclick = function (e) { e.preventDefault(); go('notifications/setup'); }; };
-      var cancel = '<button type="button" class="ix-btn" id="ix-ssx">Cancel</button>';
+      var cancel = '<button type="button" class="ix-btn" id="ix-ssx">' + tr('Cancel') + '</button>';
       pn.onkeydown = function (e) { if (e.key !== 'Escape') return; var x = pn.querySelector('#ix-ssx'); if (!x) return; e.preventDefault(); e.stopPropagation(); st.want = null; drawSecond(); var w = body('ss') && body('ss').querySelector('[data-seg=ss] [aria-pressed=true]'); if (w) w.focus(); };   // (1.86.19) Escape cancels a Second Step change
       pn.onclick = function (e) { var t = e.target;   // Cancel and Done for the whole panel (the app's steps draw Cancel again)
         if (t.id === 'ix-ssx') { st.want = null; drawSecond(); } else if (t.id === 'ix-ssdone') after(); };
       var after = function () { st.want = null; return api('approval').then(function (n) { st.ap = n && n.ok ? n : st.ap; overview(); drawSecond(); drawDevices(); }); };
       if (want === cur) {   // nothing to change: what it does now, and the recovery codes when the app is on
-        pn.innerHTML = cur === 'off' ? '<p class="ix-note">Pick one above to set it up.</p>'
-          : (cur !== 'app' ? '<p class="ix-note">Every new browser waits until you tap <b>Approve</b> in Telegram. You see every login and can refuse it.</p>' : '') +
-            (cur !== 'tg' ? '<div class="ix-chips" style="margin:4px 0 12px">' + ecChip('Recovery Codes Left', String(S.recoveryLeft), S.recoveryLeft > 2) + '</div>' +
-              (S.recoveryLeft <= 2 ? '<p class="ix-note">Running low. Make new recovery codes and keep them somewhere safe.</p>' : '') +
-              '<div class="ix-fact ix-fbot">' + ecField('ix-2p', 'Website Password', 'password', 'current-password', '', '', ' placeholder="Needed for new codes"') +
-              '<button type="button" class="ix-btn" id="ix-rc">New Recovery Codes</button></div><p class="ix-err" id="ix-2e"></p><div id="ix-rcs"></div>' : '');
+        pn.innerHTML = cur === 'off' ? '<p class="ix-note">' + tr('Pick one above to set it up.') + '</p>'
+          : (cur !== 'app' ? '<p class="ix-note">' + tr('Every new browser waits until you tap <b>Approve</b> in Telegram. You see every login and can refuse it.') + '</p>' : '') +
+            (cur !== 'tg' ? '<div class="ix-chips" style="margin:4px 0 12px">' + ecChip(tr('Recovery Codes Left'), String(S.recoveryLeft), S.recoveryLeft > 2) + '</div>' +
+              (S.recoveryLeft <= 2 ? '<p class="ix-note">' + tr('Running low. Make new recovery codes and keep them somewhere safe.') + '</p>' : '') +
+              '<div class="ix-fact ix-fbot">' + ecField('ix-2p', tr('Website Password'), 'password', 'current-password', '', '', ' placeholder="' + tr('Needed for new codes') + '"') +
+              '<button type="button" class="ix-btn" id="ix-rc">' + tr('New Recovery Codes') + '</button></div><p class="ix-err" id="ix-2e"></p><div id="ix-rcs"></div>' : '');
         var rc = pn.querySelector('#ix-rc');
         if (rc) rc.onclick = function () { api('recovery_new', { password: pn.querySelector('#ix-2p').value }).then(function (j) {
-          if (!j.ok) { pn.querySelector('#ix-2e').textContent = j.error; return; } S.recoveryLeft = j.recovery.length; overview(); showCodes(pn.querySelector('#ix-rcs'), j.recovery); }); };
+          if (!j.ok) { pn.querySelector('#ix-2e').textContent = trm(j.error); return; } S.recoveryLeft = j.recovery.length; overview(); showCodes(pn.querySelector('#ix-rcs'), j.recovery); }); };
         return;
       }
       var needApp = (want === 'app' || want === 'both') && !S.twoStep, dropApp = (want === 'off' || want === 'tg') && S.twoStep;
       var needTg = (want === 'tg' || want === 'both') && !a.on, dropTg = (want === 'off' || want === 'app') && a.on;
       if (needTg && !a.telegram) {
-        pn.innerHTML = '<div class="ix-status"><span>!</span><span><b>The Telegram tap needs the Telegram bot.</b> <a href="#" id="ix-apgo">Set it up in Notifications</a>, then come back here.</span></div><div class="ix-row">' + cancel + '</div>';
+        pn.innerHTML = '<div class="ix-status"><span>!</span><span><b>' + tr('The Telegram tap needs the Telegram bot.') + '</b> <a href="#" id="ix-apgo">' + tr('Set it up in Notifications') + '</a> ' + tr('Then come back here.') + '</span></div><div class="ix-row">' + cancel + '</div>';
         go2(); return;
       }
       if (needApp) {   // the app first; once it is on, the panel shows what is left (if anything)
-        pn.innerHTML = (needTg || dropTg ? '<p class="ix-note">First the app. Then one more press finishes the switch.</p>' : '') + '<div id="ix-2fa"></div>';
-        twoStep(pn.querySelector('#ix-2fa'), function () { pn.insertAdjacentHTML('beforeend', '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-ssdone">Done</button></div>'); }, cancel);
+        pn.innerHTML = (needTg || dropTg ? '<p class="ix-note">' + tr('First the app. Then one more press finishes the switch.') + '</p>' : '') + '<div id="ix-2fa"></div>';
+        twoStep(pn.querySelector('#ix-2fa'), function () { pn.insertAdjacentHTML('beforeend', '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-ssdone">' + tr('Done') + '</button></div>'); }, cancel);
         return;
       }
       var says = [];
-      if (needTg) says.push('turns on the Telegram tap'); if (dropTg) says.push('turns off the Telegram tap'); if (dropApp) says.push('turns off the app\'s code');
-      var label = want === 'off' ? 'Turn Off the Second Step' : 'Switch to ' + STEP2[want];
-      pn.innerHTML = '<p class="ix-note">This ' + says.join(' and ') + '.' + (want === 'off' ? ' A stolen password would then be enough to log in.' : '') + (dropApp ? ' Your recovery codes stop working.' : '') + '</p>' +
-        '<form class="ix-fact ix-fbot" id="ix-ssf">' + ecField('ix-ssw', 'Website Password', 'password', 'current-password', '', '', ' placeholder="To confirm it is you"') +
+      if (needTg) says.push(tr('This turns on the Telegram tap.')); if (dropTg) says.push(tr('This turns off the Telegram tap.')); if (dropApp) says.push(tr('This turns off the app\'s code.'));
+      var label = want === 'off' ? tr('Turn Off the Second Step') : tr('Switch to {name}', { name: STEP2[want] });
+      pn.innerHTML = '<p class="ix-note">' + says.join(' ') + (want === 'off' ? ' ' + tr('A stolen password would then be enough to log in.') : '') + (dropApp ? ' ' + tr('Your recovery codes stop working.') : '') + '</p>' +
+        '<form class="ix-fact ix-fbot" id="ix-ssf">' + ecField('ix-ssw', tr('Website Password'), 'password', 'current-password', '', '', ' placeholder="' + tr('To confirm it is you') + '"') +
         '<button class="ix-btn ' + (want === 'off' ? 'danger' : 'pri') + '">' + label + '</button>' + cancel + '</form><p class="ix-err" id="ix-sse"></p>';
       pn.querySelector('#ix-ssf').onsubmit = function (e) {
         e.preventDefault(); var pw = pn.querySelector('#ix-ssw').value, er = pn.querySelector('#ix-sse'), btn = e.target.querySelector('button.pri,button.danger');
-        if (!pw) { er.textContent = 'Type your website password.'; return; }
+        if (!pw) { er.textContent = tr('Type your website password.'); return; }
         var steps = [];
         if (needTg) steps.push(function () { return api('approval_on', { password: pw }); });
         if (dropTg) steps.push(function () { return api('approval_off', { password: pw }); });
         if (dropApp) steps.push(function () { return api('twostep_disable', { password: pw }).then(function (j) { if (j.ok) S.twoStep = false; return j; }); });
-        btn.disabled = true; er.textContent = 'Saving…';
+        btn.disabled = true; er.textContent = tr('Saving…');
         steps.reduce(function (pr, f) { return pr.then(function (j) { return j && !j.ok ? j : f(); }); }, Promise.resolve(null)).then(function (j) {
           if (j && !j.ok) { toast(j.error || 'That did not work.', true); after(); return; }   // a part may have changed: show where things stand now
           toast(want === 'off' ? 'The second step is off.' : 'Second step: ' + STEP2[want] + '.'); after();
-        }).catch(function () { er.textContent = "Can't reach the server."; btn.disabled = false; });
+        }).catch(function () { er.textContent = tr("Can't reach the server."); btn.disabled = false; });
       };
     }
     /* Encryption: one passphrase, a second password for secure data. It locks Info's encrypted tabs, Links' encrypted tabs and backup
@@ -223,122 +223,122 @@
     function drawEnc() {
       var b = body('enc'), bk = st.bk, on = encOn();
       if (!bk.ok) { b.innerHTML = spinRow(); return; }
-      var cnt = function (n, has, hint) { return has ? n + ' ' + (n === 1 ? 'tab' : 'tabs') + ' encrypted' : hint; };
+      var cnt = function (n, has, hint) { return has ? tr('{n} tab encrypted|{n} tabs encrypted', { n: n }) : hint; };
       var fd = function (id, label, auto, hint, wrapId) { return ecField(id, label, 'password', auto, hint, wrapId); };
       /* (1.86.1) one box of rows, like Login: where it stands, then Recovery Key, Change Passphrase, This Device and Remove Encryption.
          A button on a row opens its form under the row; a missing recovery key is the one button in colour. */
-      var what = ['Info: ' + cnt(st.tabs, !!st.vault, 'none'), 'Links: ' + cnt(st.lenc, !!st.lvault, 'none'),
-        'Files, Cards, Presets: ' + (st.sv ? (st.svUse.length ? st.svUse.join(', ') + ' locked' : 'ready') : 'none'),
-        'Backups: ' + (bk.available ? (bk.set ? 'locked' : 'not locked') : 'not available on this host')].join(' · ');
-      var older = (!on && (st.vault || st.lvault || bk.set)) ? ' Some locked data still uses an older key; setting the passphrase moves it all.' : '';
+      var what = [tr('Info') + ': ' + cnt(st.tabs, !!st.vault, tr('none')), tr('Links') + ': ' + cnt(st.lenc, !!st.lvault, tr('none')),
+        tr('Files, Cards, Presets') + ': ' + (st.sv ? (st.svUse.length ? tr('{list} locked', { list: st.svUse.map(function (x) { return tr(x); }).join(', ') }) : tr('ready')) : tr('none')),
+        tr('Backups') + ': ' + (bk.available ? (bk.set ? tr('locked') : tr('not locked')) : tr('not available on this host'))].join(' · ');
+      var older = (!on && (st.vault || st.lvault || bk.set)) ? ' ' + tr('Some locked data still uses an older key; setting the passphrase moves it all.') : '';
       var recOk = st.rec && !st.recGap, html;
       if (!on) {
-        html = rowCard({ cls: 'ix-encs', ic: ICON.lock, title: 'Lock Private Data', desc: 'One passphrase locks your Files, Cards and saved presets, the encrypted tabs in Info and Links, and your backup files. Only you can unlock them, even if someone copies your server.' + older + (window.HubVault.ok() ? '' : ' It needs an https address.'),   // (1.89.16) said first, not after three steps
-          act: window.HubVault.ok() ? '<button type="button" class="ix-btn pri" data-xo="enc">Set a Passphrase</button>' : '', hide: true, body: '<div id="ix-encst"></div><p class="ix-err" id="ix-ee"></p>' });
+        html = rowCard({ cls: 'ix-encs', ic: ICON.lock, title: tr('Lock Private Data'), desc: tr('One passphrase locks your Files, Cards and saved presets, the encrypted tabs in Info and Links, and your backup files. Only you can unlock them, even if someone copies your server.') + older + (window.HubVault.ok() ? '' : ' ' + tr('It needs an https address.')),   // (1.89.16) said first, not after three steps
+          act: window.HubVault.ok() ? '<button type="button" class="ix-btn pri" data-xo="enc">' + tr('Set a Passphrase') + '</button>' : '', hide: true, body: '<div id="ix-encst"></div><p class="ix-err" id="ix-ee"></p>' });
       } else {
-        html = rowCard({ cls: 'ix-encs', ic: ICON.lock, title: 'Your Private Data Is Locked', desc: what + '. To lock a tab: edit it, then choose Encrypted Tab.' }) +
-          '<div id="ix-rec">' + rowCard({ cls: recOk ? '' : 'warn', ic: ICON.box, title: 'Recovery Key', desc: recOk ? 'Created. A spare way in if you ever forget the passphrase: it opens your locked data and lets you set a new passphrase.' : st.recGap ? 'Your recovery key is older than Files and Cards, so it does not open them. Make a new one.' : 'Missing. Without one, a forgotten passphrase means your locked data is lost.',
-            act: '<button type="button" class="ix-btn' + (recOk ? '' : ' pri') + '" data-xo="rec">' + (st.rec ? 'Make a New One' : 'Create Recovery Key') + '</button>', hide: true,
-            body: '<p class="ix-note">Keep it somewhere safe (print it, or put it in a password manager): anyone who has it can open your locked data.</p><div class="ix-frm">' + fd('ix-rpp', 'Your Passphrase', 'off') + fd('ix-rpw', 'Website Password', 'current-password') + '</div>' +
-              '<div class="ix-fact"><p class="ix-err" id="ix-re"></p><button type="button" class="ix-btn pri" id="ix-rmk">' + (st.rec ? 'Make a New Recovery Key' : 'Create Recovery Key') + '</button>' +
-              (st.rec ? '<button type="button" class="ix-btn danger" id="ix-rdel">Remove Recovery Key</button>' : '') + '</div><div id="ix-rshow"></div>' }) + '</div>' +
-          rowCard({ ic: ICON.key, title: 'Change Passphrase', desc: 'Your locked data is not touched. New backups use the new passphrase; older backup files keep opening with the old one.',
-            act: '<button type="button" class="ix-btn" data-xo="chg">Change</button>', hide: true,
-            body: '<div class="ix-frm">' + fd('ix-ccur', 'Current Passphrase or Recovery Key', 'off') + fd('ix-cpw', 'Website Password', 'current-password') + fd('ix-cn1', 'New Passphrase', 'new-password') + fd('ix-cn2', 'Type It Again', 'new-password') + '</div>' +
-              '<div class="ix-fact"><p class="ix-err" id="ix-ce"></p><button type="button" class="ix-btn pri" id="ix-cgo">Change Passphrase</button></div>' }) +
-          rowCard({ ic: ICON.desktop, title: 'This Device', desc: 'With "Keep unlocked on this device" ticked, this browser keeps your data open until you log out. Forget the kept keys to make it ask next time.',
-            act: '<button type="button" class="ix-btn" id="ix-forget">Forget Keys</button>' }) +
-          '<form id="ix-ef">' + rowCard({ cls: 'danger', ic: ICON.out, title: 'Remove Encryption', desc: 'Locked tabs turn back into normal private tabs (still hidden from visitors) and backup files stop being locked.',
-            act: '<button type="button" class="ix-btn danger" data-xo="rm">Remove</button>', hide: true,
-            body: '<div class="ix-frm">' + fd('ix-ecur', 'Your Passphrase', 'off') + fd('ix-epw', 'Website Password', 'current-password') + '</div>' +
-              fd('ix-eold', 'Earlier Passphrase', 'off', 'The one your existing locked tabs use now.', 'ix-eoldw') +
-              '<div class="ix-fact"><p class="ix-err" id="ix-ee"></p><button type="button" class="ix-btn danger" id="ix-erm">Remove Passphrase</button></div>' }) + '</form>';
+        html = rowCard({ cls: 'ix-encs', ic: ICON.lock, title: tr('Your Private Data Is Locked'), desc: what + '. ' + tr('To lock a tab: edit it, then choose Encrypted Tab.') }) +
+          '<div id="ix-rec">' + rowCard({ cls: recOk ? '' : 'warn', ic: ICON.box, title: tr('Recovery Key'), desc: recOk ? tr('Created. A spare way in if you ever forget the passphrase: it opens your locked data and lets you set a new passphrase.') : st.recGap ? tr('Your recovery key is older than Files and Cards, so it does not open them. Make a new one.') : tr('Missing. Without one, a forgotten passphrase means your locked data is lost.'),
+            act: '<button type="button" class="ix-btn' + (recOk ? '' : ' pri') + '" data-xo="rec">' + (st.rec ? tr('Make a New One') : tr('Create Recovery Key')) + '</button>', hide: true,
+            body: '<p class="ix-note">' + tr('Keep it somewhere safe (print it, or put it in a password manager): anyone who has it can open your locked data.') + '</p><div class="ix-frm">' + fd('ix-rpp', tr('Your Passphrase'), 'off') + fd('ix-rpw', tr('Website Password'), 'current-password') + '</div>' +
+              '<div class="ix-fact"><p class="ix-err" id="ix-re"></p><button type="button" class="ix-btn pri" id="ix-rmk">' + (st.rec ? tr('Make a New Recovery Key') : tr('Create Recovery Key')) + '</button>' +
+              (st.rec ? '<button type="button" class="ix-btn danger" id="ix-rdel">' + tr('Remove Recovery Key') + '</button>' : '') + '</div><div id="ix-rshow"></div>' }) + '</div>' +
+          rowCard({ ic: ICON.key, title: tr('Change Passphrase'), desc: tr('Your locked data is not touched. New backups use the new passphrase; older backup files keep opening with the old one.'),
+            act: '<button type="button" class="ix-btn" data-xo="chg">' + tr('Change') + '</button>', hide: true,
+            body: '<div class="ix-frm">' + fd('ix-ccur', tr('Current Passphrase or Recovery Key'), 'off') + fd('ix-cpw', tr('Website Password'), 'current-password') + fd('ix-cn1', tr('New Passphrase'), 'new-password') + fd('ix-cn2', tr('Type It Again'), 'new-password') + '</div>' +
+              '<div class="ix-fact"><p class="ix-err" id="ix-ce"></p><button type="button" class="ix-btn pri" id="ix-cgo">' + tr('Change Passphrase') + '</button></div>' }) +
+          rowCard({ ic: ICON.desktop, title: tr('This Device'), desc: tr('With "Keep unlocked on this device" ticked, this browser keeps your data open until you log out. Forget the kept keys to make it ask next time.'),
+            act: '<button type="button" class="ix-btn" id="ix-forget">' + tr('Forget Keys') + '</button>' }) +
+          '<form id="ix-ef">' + rowCard({ cls: 'danger', ic: ICON.out, title: tr('Remove Encryption'), desc: tr('Locked tabs turn back into normal private tabs (still hidden from visitors) and backup files stop being locked.'),
+            act: '<button type="button" class="ix-btn danger" data-xo="rm">' + tr('Remove') + '</button>', hide: true,
+            body: '<div class="ix-frm">' + fd('ix-ecur', tr('Your Passphrase'), 'off') + fd('ix-epw', tr('Website Password'), 'current-password') + '</div>' +
+              fd('ix-eold', tr('Earlier Passphrase'), 'off', tr('The one your existing locked tabs use now.'), 'ix-eoldw') +
+              '<div class="ix-fact"><p class="ix-err" id="ix-ee"></p><button type="button" class="ix-btn danger" id="ix-erm">' + tr('Remove Passphrase') + '</button></div>' }) + '</form>';
       }
       b.innerHTML = html; bindRows(b, st.open);
       var er = b.querySelector('#ix-ee'), val = function (id) { var x = b.querySelector(id); return x ? x.value : ''; };
       var run = function (btn, msg, work, ok) {
         btn.disabled = true; er.textContent = msg;
         work().then(function () { er.textContent = ''; toast(ok); afterVaultChange(); })
-          .catch(function (x) { er.textContent = x && x.user ? x.message : "Can't reach the server. Nothing was changed."; if (x && x.needOld) b.querySelector('#ix-eoldw').hidden = false; if (btn.dataset.armed) { btn.dataset.armed = ''; btn.textContent = 'Remove Passphrase'; } })
+          .catch(function (x) { er.textContent = x && x.user ? trm(x.message) : tr("Can't reach the server. Nothing was changed."); if (x && x.needOld) b.querySelector('#ix-eoldw').hidden = false; if (btn.dataset.armed) { btn.dataset.armed = ''; btn.textContent = tr('Remove Passphrase'); } })
           .finally(function () { btn.disabled = false; });
       };
       /* (1.69.0) the first passphrase is a Stepper: Passphrase -> Confirm It's You (sets it) -> Recovery Key (made and shown at once) */
       var fg = b.querySelector('#ix-forget');   // (1.79.0) "Keep unlocked on this device" is easy to find: here it can be undone, and the unlock window offers it
       if (fg) fg.onclick = function () { if (window.HubVault) window.HubVault.devDropAll(); toast('This device will ask for your passphrase again.'); };
       if (!on) {
-        var recCode = '', recFail = function (x) { return x && x.user ? x.message : "Can't reach the server. Nothing was changed."; };
-        stepper(b.querySelector('#ix-encst'), { kind: 'numbers', linear: true, complete: 'Finish',
+        var recCode = '', recFail = function (x) { return x && x.user ? trm(x.message) : tr("Can't reach the server. Nothing was changed."); };
+        stepper(b.querySelector('#ix-encst'), { kind: 'numbers', linear: true, complete: tr('Finish'),
           steps: [
-            { title: 'Passphrase', html: '<p>At least 8 characters. A few words you will remember work better than a short jumble.</p><div class="ix-frm">' + fd('ix-en1', 'New Passphrase', 'new-password') + fd('ix-en2', 'Type It Again', 'new-password') + '</div>' +
-                '<label class="ix-chk"><input type="checkbox" id="ix-eack"> I understand a lost passphrase cannot be recovered without a recovery key</label>',
+            { title: tr('Passphrase'), html: '<p>' + tr('At least 8 characters. A few words you will remember work better than a short jumble.') + '</p><div class="ix-frm">' + fd('ix-en1', tr('New Passphrase'), 'new-password') + fd('ix-en2', tr('Type It Again'), 'new-password') + '</div>' +
+                '<label class="ix-chk"><input type="checkbox" id="ix-eack"> ' + tr('I understand a lost passphrase cannot be recovered without a recovery key') + '</label>',
               next: function (p, c) {
-                if (val('#ix-en1').length < 8) { c.err('Use at least 8 characters for the passphrase.'); return false; }
-                if (val('#ix-en1') !== val('#ix-en2')) { c.err('The two passphrases are not the same.'); return false; }
-                if (!b.querySelector('#ix-eack').checked) { c.err('Please confirm you understand the passphrase can\'t be recovered.'); return false; } } },
-            { title: 'Confirm It\'s You', html: fd('ix-epw', 'Website Password', 'current-password', 'To confirm that it is you. This sets the passphrase.') +
-                fd('ix-eold', 'Earlier Passphrase', 'off', 'The one your existing locked tabs use now.', 'ix-eoldw'),
+                if (val('#ix-en1').length < 8) { c.err(tr('Use at least 8 characters for the passphrase.')); return false; }
+                if (val('#ix-en1') !== val('#ix-en2')) { c.err(tr('The two passphrases are not the same.')); return false; }
+                if (!b.querySelector('#ix-eack').checked) { c.err(tr('Please confirm you understand the passphrase can\'t be recovered.')); return false; } } },
+            { title: tr('Confirm It\'s You'), html: fd('ix-epw', tr('Website Password'), 'current-password', tr('To confirm that it is you. This sets the passphrase.')) +
+                fd('ix-eold', tr('Earlier Passphrase'), 'off', tr('The one your existing locked tabs use now.'), 'ix-eoldw'),
               next: function (p, c) {
-                if (!val('#ix-epw')) { c.err('Type your website password.'); return false; }
+                if (!val('#ix-epw')) { c.err(tr('Type your website password.')); return false; }
                 return PP.set({ pp: val('#ix-en1'), site: val('#ix-epw'), old: val('#ix-eold') }).then(function () { toast('Passphrase set. Info tabs, Links tabs and backups use it now.'); return true; },
                   function (x) { if (x && x.needOld) b.querySelector('#ix-eoldw').hidden = false; throw new Error(recFail(x)); });
               } },
-            { title: 'Recovery Key', html: '<p>A spare way in: if you ever forget the passphrase, this code opens your locked data and lets you set a new passphrase. It is shown only once. You can also make it later, in this section.</p>' +
-                '<div id="ix-ercode"><div class="ix-row"><button type="button" class="ix-btn pri" id="ix-ermk">Make My Recovery Key</button></div></div>' +
-                '<label class="ix-chk" id="ix-erackw" hidden><input type="checkbox" id="ix-erack"> I saved the recovery key somewhere safe</label>',
+            { title: tr('Recovery Key'), html: '<p>' + tr('A spare way in: if you ever forget the passphrase, this code opens your locked data and lets you set a new passphrase. It is shown only once. You can also make it later, in this section.') + '</p>' +
+                '<div id="ix-ercode"><div class="ix-row"><button type="button" class="ix-btn pri" id="ix-ermk">' + tr('Make My Recovery Key') + '</button></div></div>' +
+                '<label class="ix-chk" id="ix-erackw" hidden><input type="checkbox" id="ix-erack"> ' + tr('I saved the recovery key somewhere safe') + '</label>',
               // (1.69.0) made on a click, not on arrival: it is slow work (600,000 rounds), and some people want it later
               enter: function (p, c) {
                 var mk = p.querySelector('#ix-ermk'); if (!mk || mk.__on) return; mk.__on = true;
                 mk.onclick = function () {
-                  mk.disabled = true; mk.textContent = 'Making it…'; c.err(''); c.block(3, true);
+                  mk.disabled = true; mk.textContent = tr('Making it…'); c.err(''); c.block(3, true);
                   PP.makeRecovery({ pp: val('#ix-en1'), site: val('#ix-epw') }).then(function (code) {
                     recCode = code; st.rec = true;
-                    p.querySelector('#ix-ercode').innerHTML = linkField({ id: 'ix-rcode', value: code, prefix: 'Key', readonly: true, copyId: 'ix-ercopy', label: 'Recovery key', cls: 'ix-uf-key', wrap: true });
+                    p.querySelector('#ix-ercode').innerHTML = linkField({ id: 'ix-rcode', value: code, prefix: tr('Key'), readonly: true, copyId: 'ix-ercopy', label: tr('Recovery key'), cls: 'ix-uf-key', wrap: true });
                     p.querySelector('#ix-erackw').hidden = false; c.block(3, false);
-                  }, function (x) { mk.disabled = false; mk.textContent = 'Make My Recovery Key'; c.err(recFail(x)); c.block(3, false); });
+                  }, function (x) { mk.disabled = false; mk.textContent = tr('Make My Recovery Key'); c.err(recFail(x)); c.block(3, false); });
                 };
               },
-              next: function (p, c) { if (recCode && !b.querySelector('#ix-erack').checked) { c.err('Tick the box once you have saved it.'); return false; } } }],
-          done: '<div class="ix-st-fin"><span class="ix-st-big"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><h3>Encryption is on</h3><p>To lock a tab: edit it, then choose Encrypted Tab.</p></div>',
+              next: function (p, c) { if (recCode && !b.querySelector('#ix-erack').checked) { c.err(tr('Tick the box once you have saved it.')); return false; } } }],
+          done: '<div class="ix-st-fin"><span class="ix-st-big"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><h3>' + tr('Encryption is on') + '</h3><p>' + tr('To lock a tab: edit it, then choose Encrypted Tab.') + '</p></div>',
           onDone: function () { setTimeout(afterVaultChange, 1400); } });
       }
       var cgo = b.querySelector('#ix-cgo');
       if (cgo) cgo.onclick = function () {
         var ce = b.querySelector('#ix-ce'), cur = val('#ix-ccur'), n1 = val('#ix-cn1'), site = val('#ix-cpw');
-        if (!cur) { ce.textContent = 'Type the current passphrase (or a recovery key).'; return; }
-        if (n1.length < 8) { ce.textContent = 'Use at least 8 characters for the new passphrase.'; return; }
-        if (n1 !== val('#ix-cn2')) { ce.textContent = 'The two new passphrases are not the same.'; return; }
-        if (!site) { ce.textContent = 'Type your website password.'; return; }
-        cgo.disabled = true; ce.textContent = 'Changing…';
+        if (!cur) { ce.textContent = tr('Type the current passphrase (or a recovery key).'); return; }
+        if (n1.length < 8) { ce.textContent = tr('Use at least 8 characters for the new passphrase.'); return; }
+        if (n1 !== val('#ix-cn2')) { ce.textContent = tr('The two new passphrases are not the same.'); return; }
+        if (!site) { ce.textContent = tr('Type your website password.'); return; }
+        cgo.disabled = true; ce.textContent = tr('Changing…');
         PP.set({ pp: n1, site: site, old: cur, change: true }).then(function () { ce.textContent = ''; toast('Passphrase changed. Info tabs, Links tabs and new backups use it now.'); afterVaultChange(); })
-          .catch(function (x) { ce.textContent = x && x.user ? x.message : "Can't reach the server. Nothing was changed."; })
+          .catch(function (x) { ce.textContent = x && x.user ? trm(x.message) : tr("Can't reach the server. Nothing was changed."); })
           .finally(function () { cgo.disabled = false; });
       };
       var rmk = b.querySelector('#ix-rmk'), rdel = b.querySelector('#ix-rdel');
       if (rmk) rmk.onclick = function () {
         var re = b.querySelector('#ix-re'), pp = val('#ix-rpp'), site = val('#ix-rpw');
-        if (!pp || !site) { re.textContent = 'Type the passphrase and your website password first.'; return; }
-        rmk.disabled = true; re.textContent = 'Making it…';
+        if (!pp || !site) { re.textContent = tr('Type the passphrase and your website password first.'); return; }
+        rmk.disabled = true; re.textContent = tr('Making it…');
         PP.makeRecovery({ pp: pp, site: site }).then(function (code) {
           re.textContent = ''; st.rec = true;
-          b.querySelector('#ix-rshow').innerHTML = '<div class="ix-status"><span class="ix-ok">✓</span><span><b>Your recovery key. It is shown only now.</b></span></div>' + linkField({ id: 'ix-rcode', value: code, prefix: 'Key', readonly: true, copyId: 'ix-rcopy', label: 'Recovery key', cls: 'ix-uf-key', wrap: true }) +
-            '<p class="ix-note">Save it before you close this. A key made earlier no longer works.</p>';
+          b.querySelector('#ix-rshow').innerHTML = '<div class="ix-status"><span class="ix-ok">✓</span><span><b>' + tr('Your recovery key. It is shown only now.') + '</b></span></div>' + linkField({ id: 'ix-rcode', value: code, prefix: tr('Key'), readonly: true, copyId: 'ix-rcopy', label: tr('Recovery key'), cls: 'ix-uf-key', wrap: true }) +
+            '<p class="ix-note">' + tr('Save it before you close this. A key made earlier no longer works.') + '</p>';
           toast('Recovery key created.');
-        }).catch(function (x) { re.textContent = x && x.user ? x.message : "Can't reach the server. Nothing was changed."; })
+        }).catch(function (x) { re.textContent = x && x.user ? trm(x.message) : tr("Can't reach the server. Nothing was changed."); })
           .finally(function () { rmk.disabled = false; });
       };
       if (rdel) rdel.onclick = function () {
         var re = b.querySelector('#ix-re'), site = val('#ix-rpw');
-        if (!site) { re.textContent = 'Type your website password first.'; return; }
-        rdel.disabled = true; re.textContent = 'Removing…';
+        if (!site) { re.textContent = tr('Type your website password first.'); return; }
+        rdel.disabled = true; re.textContent = tr('Removing…');
         PP.dropRecovery({ site: site }).then(function () { toast('Recovery key removed.'); afterVaultChange(); drawEnc(); })
-          .catch(function (x) { re.textContent = x && x.user ? x.message : "Can't reach the server. Nothing was changed."; rdel.dataset.armed = ''; rdel.textContent = 'Remove Recovery Key'; })
+          .catch(function (x) { re.textContent = x && x.user ? trm(x.message) : tr("Can't reach the server. Nothing was changed."); rdel.dataset.armed = ''; rdel.textContent = tr('Remove Recovery Key'); })
           .finally(function () { rdel.disabled = false; });
       };
       var rm = b.querySelector('#ix-erm');
       if (rm) rm.onclick = function () {
         var pp = val('#ix-ecur'), site = val('#ix-epw');
-        if (!pp || !site) { er.textContent = 'Type the passphrase and your website password first.'; return; }
-        run(rm, 'Decrypting…', function () { return PP.remove({ pp: pp, site: site, old: val('#ix-eold') }); }, 'Passphrase removed. Encrypted tabs are normal private tabs now.');
+        if (!pp || !site) { er.textContent = tr('Type the passphrase and your website password first.'); return; }
+        run(rm, tr('Decrypting…'), function () { return PP.remove({ pp: pp, site: site, old: val('#ix-eold') }); }, 'Passphrase removed. Encrypted tabs are normal private tabs now.');
       };
     }
     // Info open behind Settings holds the old key: it reloads so it never saves with it
@@ -351,34 +351,34 @@
       if (!b.firstChild) b.innerHTML = spinRow();
       /* (1.86.1) one box: the summary row, then one row per device. A trusted browser that is also logged in is one row (same address,
          same browser), with a Trusted badge; one that is not logged in now shows on its own. Recent Activity is the last row. */
-      var t = st.ap.trusted || [], until = function (x) { return 'trusted until ' + new Date(x.until * 1000).toLocaleDateString(); };
+      var t = st.ap.trusted || [], until = function (x) { return tr('trusted until {date}', { date: new Date(x.until * 1000).toLocaleDateString(K.loc) }); };
       var brw = function (n) { return String(n || '').split(' ')[0].toLowerCase(); };
       var icon = function (n) { return svg(/Android|iOS|iPhone|iPad/.test(n || '') ? ICON.device : ICON.desktop); };
       api('activity').then(function (j) {
-        if (!j || !j.ok) { b.innerHTML = '<p class="ix-err">' + esc((j && j.error) || 'Could not load.') + '</p>'; return; }
+        if (!j || !j.ok) { b.innerHTML = '<p class="ix-err">' + esc(trm((j && j.error) || 'Could not load.')) + '</p>'; return; }
         var used = {}, ses = j.sessions.slice().sort(function (x, y) { return (y.me ? 1 : 0) - (x.me ? 1 : 0); });
         var trOf = function (x) {
           var hit = t.filter(function (r) { return !used[r.i] && ((x.me && r.me) || (r.ip && r.ip === x.ip && brw(r.name) === brw(x.who))); })[0];
           if (hit) used[hit.i] = 1; return hit;
         };
         var rows = ses.map(function (x) {
-          var tr = trOf(x);
-          return '<div class="ix-dev"><span class="ix-dev-i">' + icon(x.who) + '</span><div class="ix-dev-b"><b>' + esc(x.who || 'Unknown Browser') + (x.me ? ' <span class="ix-pill good">This Device</span>' : '') + (tr ? ' <span class="ix-pill">Trusted</span>' : '') + '</b>' +
-            '<small>' + esc(x.ip || 'Unknown address') + ' · logged in ' + esc(ago(x.t)) + (tr ? ' · ' + esc(until(tr)) : '') + '</small></div>' +
-            (tr ? '<button type="button" class="ix-btn" data-untrust="' + tr.i + '">Stop Trusting</button>' : '') + (x.me ? '' : '<button type="button" class="ix-btn" data-rev="' + esc(x.id) + '">Log Out</button>') + '</div>';
+          var tst = trOf(x);
+          return '<div class="ix-dev"><span class="ix-dev-i">' + icon(x.who) + '</span><div class="ix-dev-b"><b>' + esc(x.who || tr('Unknown Browser')) + (x.me ? ' <span class="ix-pill good">' + tr('This Device') + '</span>' : '') + (tst ? ' <span class="ix-pill">' + tr('Trusted') + '</span>' : '') + '</b>' +
+            '<small>' + esc(x.ip || tr('Unknown address')) + ' · ' + esc(tr('logged in {when}', { when: ago(x.t) })) + (tst ? ' · ' + esc(until(tst)) : '') + '</small></div>' +
+            (tst ? '<button type="button" class="ix-btn" data-untrust="' + tst.i + '">' + tr('Stop Trusting') + '</button>' : '') + (x.me ? '' : '<button type="button" class="ix-btn" data-rev="' + esc(x.id) + '">' + tr('Log Out') + '</button>') + '</div>';
         }).concat(t.filter(function (r) { return !used[r.i]; }).map(function (r) {
-          return '<div class="ix-dev"><span class="ix-dev-i">' + icon(r.name) + '</span><div class="ix-dev-b"><b>' + esc(r.name) + ' <span class="ix-pill">Trusted</span></b>' +
-            '<small>Not logged in now · ' + esc(r.ip || 'Unknown address') + ' · last used ' + esc(when(r.last)) + ' · ' + esc(until(r)) + '</small></div>' +
-            '<button type="button" class="ix-btn" data-untrust="' + r.i + '">Stop Trusting</button></div>';
+          return '<div class="ix-dev"><span class="ix-dev-i">' + icon(r.name) + '</span><div class="ix-dev-b"><b>' + esc(r.name) + ' <span class="ix-pill">' + tr('Trusted') + '</span></b>' +
+            '<small>' + tr('Not logged in now') + ' · ' + esc(r.ip || tr('Unknown address')) + ' · ' + esc(tr('last used {when}', { when: when(r.last) })) + ' · ' + esc(until(r)) + '</small></div>' +
+            '<button type="button" class="ix-btn" data-untrust="' + r.i + '">' + tr('Stop Trusting') + '</button></div>';
         }));
         var others = j.sessions.filter(function (x) { return !x.me; }).length, n = j.sessions.length;
         var ev = j.events.filter(function (e) { return LOGSEC[e.ev]; }).map(actRow);   // only the security events here; everything else is in Logs > Activity
-        b.innerHTML = rowCard({ ic: ICON.users, title: n + (n === 1 ? ' Login' : ' Logins') + (t.length ? ' · ' + t.length + ' Trusted' : ''),
-            desc: others ? 'Lost a phone or used a shared computer? End every other login in one press.' : 'You are logged in on this device only.' + (t.length ? '' : ' Tick "Trust this browser" when you log in to skip the second step there for 30 days.'),
-            act: '<button type="button" class="ix-btn danger" data-ix="logout">Log Out Here</button><button type="button" class="ix-btn pri" id="ix-lo"' + (others ? '' : ' disabled') + '>Log Out Other Devices</button>' }) +
+        b.innerHTML = rowCard({ ic: ICON.users, title: tr('{n} Login|{n} Logins', { n: n }) + (t.length ? ' · ' + tr('{n} Trusted|{n} Trusted', { n: t.length }) : ''),
+            desc: others ? tr('Lost a phone or used a shared computer? End every other login in one press.') : tr('You are logged in on this device only.') + (t.length ? '' : ' ' + tr('Tick "Trust this browser" when you log in to skip the second step there for 30 days.')),
+            act: '<button type="button" class="ix-btn danger" data-ix="logout">' + tr('Log Out Here') + '</button><button type="button" class="ix-btn pri" id="ix-lo"' + (others ? '' : ' disabled') + '>' + tr('Log Out Other Devices') + '</button>' }) +
           (rows.length ? '<div class="ix-devs">' + rows.join('') + '</div>' : '') +
-          rowCard({ cls: 'ix-quiet', ic: ICON.info, title: 'Recent Activity', desc: ev.length ? 'Logins, wrong passwords and security changes: the last ' + Math.min(ev.length, 20) + '.' : 'Logins, wrong passwords and security changes appear here.',
-            act: (t.length > 1 ? '<button type="button" class="ix-btn danger" data-untrust="-1">Stop Trusting All</button>' : '') + (ev.length ? '<button type="button" class="ix-btn" data-xo="act" data-xc="Close">Show</button>' : ''), hide: true,
+          rowCard({ cls: 'ix-quiet', ic: ICON.info, title: tr('Recent Activity'), desc: ev.length ? tr('Logins, wrong passwords and security changes: the last {n}.|Logins, wrong passwords and security changes: the last {n}.', { n: Math.min(ev.length, 20) }) : tr('Logins, wrong passwords and security changes appear here.'),
+            act: (t.length > 1 ? '<button type="button" class="ix-btn danger" data-untrust="-1">' + tr('Stop Trusting All') + '</button>' : '') + (ev.length ? '<button type="button" class="ix-btn" data-xo="act" data-xc="' + tr('Close') + '">' + tr('Show') + '</button>' : ''), hide: true,
             body: '<div id="ix-act"><div class="ix-checks">' + ev.slice(0, 20).join('') + '</div></div>' });
         bindRows(b, st.open);
         b.querySelector('#ix-lo').onclick = function () { api('logoutall', {}).then(function (k) { if (k.ok) { S.csrf = k.csrf; toast('Every other device is logged out.'); drawDevices(); } else toast(k.error); }); };
@@ -386,9 +386,9 @@
           x.disabled = true; api('session_revoke', { id: x.dataset.rev }).then(function (k) { toast(k.ok ? 'That device is logged out.' : (k.error || 'Could not log it out.')); drawDevices(); }); }; });
         b.querySelectorAll('[data-untrust]').forEach(function (x) { x.onclick = function () {
           x.disabled = true; api('approval_untrust', { i: +x.dataset.untrust }).then(function (k) { if (k.ok) toast('It asks for the second step again.'); return api('approval'); }).then(function (m) { if (m && m.ok) st.ap = m; drawDevices(); }); }; });
-        var dp = p.querySelector('[data-sp="dev"]'); if (dp) { dp.textContent = n + (n === 1 ? ' Login' : ' Logins'); dp.className = 'ix-secp ix-pill'; }
+        var dp = p.querySelector('[data-sp="dev"]'); if (dp) { dp.textContent = tr('{n} Login|{n} Logins', { n: n }); dp.className = 'ix-secp ix-pill'; }
         toPart(true);
-      }).catch(function () { b.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
+      }).catch(function () { b.innerHTML = '<p class="ix-err">' + tr('Can\'t reach the server.') + '</p>'; });
     }
 
     load();   // (1.77.1) drawn once, when the data is there: it used to draw with empty values first, and then change
@@ -449,7 +449,7 @@
     var okOrFail = function (r, what) {
       if (r.status === 401) return fail('That isn\'t your website password.');
       if (r.status === 429) return fail('Too many wrong tries. Wait a few minutes.');
-      if (r.status === 409) return fail(what + ' changed on another device. Close Settings and try again.');
+      if (r.status === 409) return fail(tr(what) + ' has changed on another device. Close Settings and try again.');
       if (!r.ok) return fail('Could not save. Nothing was changed.');
       return r;
     };
@@ -471,7 +471,7 @@
       return api('sv_save', { vault: vault, prev: prev, password: site }).then(function (j) {
         if (j.ok) return j;
         if (j._status === 401) fail('That isn\'t your website password.');
-        if (j._status === 409) fail('The site key changed on another device. Close Settings and try again.');
+        if (j._status === 409) fail(tr('Passphrase') + ' has changed on another device. Close Settings and try again.');
         fail(j.error || 'Could not save. Nothing was changed.');
       });
     };
@@ -509,7 +509,7 @@
     };
     var needOld = function (what, o) {
       if (o && o.change) return fail('That isn\'t the current passphrase or recovery key.');
-      return fail((what === 'Site' ? 'Your Files, Cards and saved presets are' : what + ' tabs are') + ' locked with a different passphrase. Type it under “Earlier Passphrase” and they move to the new one.', true);
+      return fail((what === 'Site' ? 'Your Files, Cards and saved presets are' : tr(what) + ' tabs are') + ' locked with a different passphrase. Type it under “Earlier Passphrase” and they move to the new one.', true);
     };
     // a vault (none yet: made now) ends up wrapped with the passphrase
     var move = function (v, o, what, save) {
@@ -657,24 +657,24 @@
   function twoStep(box, done, extra) {
     extra = extra || '';
     var how = function (n, t, d) { return '<div class="ix-mini"><span class="ix-num">' + n + '</span><b>' + t + '</b><p>' + d + '</p></div>'; };
-    var tsBar = function (at) { return stepBar(['Get an App', 'Scan the Code', 'Type the Code', 'Save Recovery Codes'], at, { locked: true, done: [0, 1, 2, 3].map(function (i) { return i < at; }) }); };   // (1.66.0)
-    box.innerHTML = '<div class="ix-trio" style="margin:0 0 14px">' + how(1, 'Get an App', 'Any authenticator app works: Google Authenticator, Microsoft Authenticator, Aegis, 1Password.') + how(2, 'Scan the Code', 'Point the app at the code on the next screen.') + how(3, 'Save Your Codes', 'Keep the recovery codes somewhere safe, for the day you lose your phone.') + '</div>' +
-        '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-on">Set Up the App</button>' + extra + '</div>';
+    var tsBar = function (at) { return stepBar([tr('Get an App'), tr('Scan the Code'), tr('Type the Code'), tr('Save Recovery Codes')], at, { locked: true, done: [0, 1, 2, 3].map(function (i) { return i < at; }) }); };   // (1.66.0)
+    box.innerHTML = '<div class="ix-trio" style="margin:0 0 14px">' + how(1, tr('Get an App'), tr('Any authenticator app works: Google Authenticator, Microsoft Authenticator, Aegis, 1Password.')) + how(2, tr('Scan the Code'), tr('Point the app at the code on the next screen.')) + how(3, tr('Save Your Codes'), tr('Keep the recovery codes somewhere safe, for the day you lose your phone.')) + '</div>' +
+        '<div class="ix-row"><button type="button" class="ix-btn pri" id="ix-on">' + tr('Set Up the App') + '</button>' + extra + '</div>';
     box.querySelector('#ix-on').onclick = function () {
       api('twostep_begin', {}).then(function (j) {
         if (!j.ok) { toast(j.error); return; }
-        box.innerHTML = tsBar(1) + '<div class="ix-duo">' + rowCard({ ic: ICON.device, title: 'Step 1: Scan the Code', desc: 'Scan this with your authenticator app, or on your phone tap <a href="' + esc(j.uri) + '">open in app</a>. You can also type the key by hand.',
-            body: '<div class="ix-qr" id="ix-qr"></div>' + linkField({ value: j.secret.replace(/(.{4})/g, '$1 ').trim(), copyText: j.secret, prefix: 'Key', readonly: true, label: 'Two-step key', cls: 'ix-uf-key', wrap: true }) }) +
-          rowCard({ ic: ICON.check, title: 'Step 2: Type the 6-Digit Code', desc: 'The app now shows a code that changes every 30 seconds. Type the current one to finish.',
-            body: '<div class="ix-fd"><label for="ix-tc">6-Digit Code</label><input type="text" id="ix-tc" inputmode="numeric" autocomplete="one-time-code" maxlength="7" style="max-width:220px"></div>' +
-            '<p class="ix-err" id="ix-te2"></p><div class="ix-row"><button type="button" class="ix-btn pri" id="ix-en">Turn On</button>' + extra + '</div>' }) + '</div><div id="ix-rcs"></div>';
+        box.innerHTML = tsBar(1) + '<div class="ix-duo">' + rowCard({ ic: ICON.device, title: tr('Step 1: Scan the Code'), desc: tr('Scan this with your authenticator app. You can also type the key by hand.') + ' <a href="' + esc(j.uri) + '">' + tr('On your phone: open in the app') + '</a>',
+            body: '<div class="ix-qr" id="ix-qr"></div>' + linkField({ value: j.secret.replace(/(.{4})/g, '$1 ').trim(), copyText: j.secret, prefix: tr('Key'), readonly: true, label: tr('Two-step key'), cls: 'ix-uf-key', wrap: true }) }) +
+          rowCard({ ic: ICON.check, title: tr('Step 2: Type the 6-Digit Code'), desc: tr('The app now shows a code that changes every 30 seconds. Type the current one to finish.'),
+            body: '<div class="ix-fd"><label for="ix-tc">' + tr('6-Digit Code') + '</label><input type="text" id="ix-tc" inputmode="numeric" autocomplete="one-time-code" maxlength="7" style="max-width:220px"></div>' +
+            '<p class="ix-err" id="ix-te2"></p><div class="ix-row"><button type="button" class="ix-btn pri" id="ix-en">' + tr('Turn On') + '</button>' + extra + '</div>' }) + '</div><div id="ix-rcs"></div>';
         qr(box.querySelector('#ix-qr'), j.uri);
         box.querySelector('#ix-tc').addEventListener('focus', function () { [].forEach.call(box.querySelectorAll('.ix-sbi'), function (x, k) { x.classList.toggle('now', k === 2); x.classList.toggle('done', k < 2); }); });
         box.querySelector('#ix-en').onclick = function () {
           api('twostep_enable', { code: box.querySelector('#ix-tc').value }).then(function (k) {
-            if (!k.ok) { box.querySelector('#ix-te2').textContent = k.error; return; }
+            if (!k.ok) { box.querySelector('#ix-te2').textContent = trm(k.error); return; }
             S.twoStep = true; S.recoveryLeft = k.recovery.length; if (secRefresh) secRefresh();
-            box.innerHTML = tsBar(3) + rowCard({ ic: ICON.shield, color: '#22c55e', title: 'The App Is On', desc: 'From now on, logins ask for the 6-digit code. Save your recovery codes below, then press Done.' }) + '<div id="ix-rcs"></div>'; showCodes(box.querySelector('#ix-rcs'), k.recovery);
+            box.innerHTML = tsBar(3) + rowCard({ ic: ICON.shield, color: '#22c55e', title: tr('The App Is On'), desc: tr('From now on, logins ask for the 6-digit code. Save your recovery codes below, then press Done.') }) + '<div id="ix-rcs"></div>'; showCodes(box.querySelector('#ix-rcs'), k.recovery);
             if (done) done();
           });
         };
@@ -683,9 +683,9 @@
   }
   function showCodes(box, codes) {
     var d = document.createElement('div');
-    d.innerHTML = rowCard({ ic: ICON.key, title: 'Recovery Codes', desc: 'Each code works once, if you don\'t have your phone. Save them somewhere safe now: they won\'t be shown again.',
+    d.innerHTML = rowCard({ ic: ICON.key, title: tr('Recovery Codes'), desc: tr('Each code works once, if you don\'t have your phone. Save them somewhere safe now: they won\'t be shown again.'),
       body: '<div class="ix-codes">' + codes.map(function (c) { return '<span class="ix-mono">' + esc(c) + '</span>'; }).join('') + '</div>' +
-      '<div class="ix-row"><button type="button" class="ix-btn">' + svg(ICON.copy) + 'Copy Codes</button></div>' });
+      '<div class="ix-row"><button type="button" class="ix-btn">' + svg(ICON.copy) + tr('Copy Codes') + '</button></div>' });
     d.querySelector('button').onclick = function () { copyText(codes.join('\n'), function (ok) { toast(ok ? 'Copied.' : 'The browser did not allow copying. Select the codes and copy them yourself.', !ok); }); };
     box.appendChild(d);
   }

@@ -203,7 +203,8 @@
       noteHist.slice().reverse().map(function (n, i) {
         var head = fresh && i === 0 ? '<div class="ix-nlg">' + tr('New') + '</div>' : fresh && i === fresh ? '<div class="ix-nlg">' + tr('Earlier') + '</div>' : '';
         return head + '<div class="ix-nc' + (n.b ? ' bad' : '') + (i < fresh ? ' new' : '') + '" style="--pc:' + noteColor(n) + '">' + noteTile(n) + '<div class="ix-nb"><div class="ix-nm"></div><small><i class="ix-ns" aria-hidden="true"></i>' + esc(noteP(n.p || n.s)) + ' · ' + esc(noteAgo(n.ts)) + '</small></div></div>'; }).join('') + '</div>';
-    [].forEach.call(l.querySelectorAll('.ix-nm'), function (m, i) { m.textContent = tr(noteHist[noteHist.length - 1 - i].m); });
+    var hist = noteHist.slice().reverse(), say = function () { [].forEach.call(l.querySelectorAll('.ix-nm'), function (m, i) { m.textContent = trm(hist[i].m); }); };
+    say(); langFor(hist.map(function (n) { return n.a; }), say);
     var bell = document.getElementById('ix-bell'); if (bell && bell.classList.contains('ix-bb') && NAV() === 'top') l.classList.add('ix-under');   // under the bar, at the right
     document.body.appendChild(l);
     /* (1.86.20) closed by Escape or ×, the list puts you back on the bell (the focus fell to the page before) */

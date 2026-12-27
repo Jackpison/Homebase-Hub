@@ -355,16 +355,17 @@
     return found;
   }
   var LANG = langPick(S.lang || 'en'), LOC = LANG === 'en' ? undefined : LANG, DICT = {}, FORMS = null;   // LOC: the language dates and numbers are written in (English keeps the browser's own way)
-  var LANG_PAGES = ['links', 'info', 'cards', 'tasks', 'files', 'home'];   // the pages with their own texts: assets/lang/<page>/<code>.js, read on that page only
+  var LANG_PAGES = ['links', 'info', 'cards', 'tasks', 'files', 'home', 'settings'];   // the pages with their own texts: assets/lang/<page>/<code>.js, read on that page only
+  var LANG_VER = ((me && /\?v=([^&#]+)/.exec(me.src)) || ['', ''])[1];
   function langPart(store, file) {
     if (LANG === 'en') { ls.set(store, null); return {}; }
-    var ver = ((me && /\?v=([^&#]+)/.exec(me.src)) || ['', ''])[1], key = LANG + ' ' + ver, kept = null;
+    var key = LANG + ' ' + LANG_VER, kept = null;
     // read and kept under its own key only, and used only when it holds nothing but text and <b>: some of these texts are put on the page as HTML
     var clean = function (raw) { return raw && !/<(?!\/?b>)/.test(raw) ? JSON.parse(raw) : null; };
     try { kept = clean(localStorage.getItem(store)); } catch (e) {}
     if (!kept || kept.k !== key) {
       try {   // the one time it waits for the file: the first page after choosing a language or updating the site
-        var x = new XMLHttpRequest(); x.open('GET', ASSETS + 'lang/' + file + '.js?v=' + ver, false); x.send();
+        var x = new XMLHttpRequest(); x.open('GET', ASSETS + 'lang/' + file + '.js?v=' + LANG_VER, false); x.send();
         if (x.status === 200) { kept = { k: key, d: clean(x.responseText.slice(x.responseText.indexOf('{'), x.responseText.lastIndexOf('}') + 1)) }; localStorage.setItem(store, JSON.stringify(kept)); }
       } catch (e) {}
     }
@@ -372,6 +373,14 @@
   }
   DICT = langPart('hub-lang', LANG); FORMS = DICT._forms || null;
   if (LANG_PAGES.indexOf(APP) >= 0) { Object.assign(DICT, langPart('hub-lang-' + APP, APP + '/' + LANG)); document.documentElement.lang = LANG; }   // for screen readers, hyphens and capitals
+  /* Settings' texts on another page (its Backup window, the settings found by the search): added under what the page has, once */
+  var langHas = {};
+  function langMore(app) { if (APP !== app && !langHas[app]) { langHas[app] = 1; Object.assign(DICT, langPart('hub-lang-' + app, app + '/' + LANG), Object.assign({}, DICT)); MADE = null; } }
+  /* a list of messages from other pages (the bell, Settings > Logs): their texts too, fetched without holding the page up; then() draws the list again */
+  function langFor(apps, then) {
+    var need = LOC ? LANG_PAGES.filter(function (a) { return a !== APP && !langHas[a] && apps.indexOf(a) >= 0; }) : [];
+    if (need.length) Promise.all(need.map(function (a) { return fetch(ASSETS + 'lang/' + a + '/' + LANG + '.js?v=' + LANG_VER).catch(function () {}); })).then(function () { need.forEach(langMore); then(); });
+  }
   function tr(text, vars) {
     text = String(text == null ? '' : text);
     var own = Object.prototype.hasOwnProperty.call(DICT, text) && typeof DICT[text] === 'string', out = own ? DICT[text] : text.replace(/##[a-z]+$/, '');   // 'New##files': the same English word with another meaning there
@@ -391,7 +400,7 @@
      else the words before the first ": ", else the line of the language file it was made from ("Fetching icons: {n} of {total}"). */
   var MADE = null;
   function trm(msg) {
-    msg = String(msg == null ? '' : msg);
+    msg = String(msg == null ? '' : msg).trim();
     var has = function (k) { return Object.prototype.hasOwnProperty.call(DICT, k); }, c = msg.indexOf(': '), hit = null;
     if (!LOC || !msg || has(msg)) return tr(msg);
     if (!MADE) {
@@ -405,14 +414,20 @@
       });
       MADE.sort(function (a, b) { return b.w - a.w; });
     }
-    MADE.some(function (x) {
-      var m = x.re.exec(msg); if (!m) return false;
-      var v = {}; x.names.forEach(function (w, i) { v[w] = m[i + 1]; }); hit = tr(x.k, v); return true;
-    });
-    if (hit != null) return hit;
-    if (c < 0 || !has(msg.slice(0, c))) return msg;
+    var made = function (long) {   // long: a name may hold a full stop and more ("Saved {name}." must not take in the sentence after it)
+      return MADE.some(function (x) {
+        var m = x.re.exec(msg); if (!m || !long && m.slice(1).some(function (g) { return /[.!?] [A-Z0-9]/.test(g); })) return false;
+        var v = {}; x.names.forEach(function (w, i) { v[w] = m[i + 1]; }); hit = tr(x.k, v); return true;
+      });
+    };
+    if (made()) return hit;
+    if (c < 0 || !has(msg.slice(0, c))) {   // several sentences in one message: each on its own, unless it is one line around a name of several
+      var parts = (msg.match(/[^]+?[.!?](?= [A-Z0-9])|[^]+$/g) || []).map(function (p) { return p.trim(); }), said = parts.length < 2 ? [] : parts.map(trm);
+      if (said.length && said.every(function (p, i) { return p !== parts[i]; }) || !made(true)) return said.length ? said.join(' ') : msg;
+      return hit;
+    }
     var rest = msg.slice(c + 2);   // after the ": " is what somebody typed, except in "Info settings saved: Page Title, Hide From Visitors."
-    if (/ settings saved$/.test(msg.slice(0, c))) rest = rest.replace(/[^,.]+/g, function (p) { return p.replace(p.trim(), tr(p.trim())); });
+    if (/settings saved$/i.test(msg.slice(0, c))) rest = rest.replace(/[^,.]+/g, function (p) { return p.replace(p.trim(), tr(p.trim())); });
     return tr(msg.slice(0, c)) + ': ' + rest;
   }
   /* The texts written in a page's own HTML (its windows, buttons and fields), once, before anything of yours is on the page. A row keeps
@@ -653,7 +668,8 @@
       noteHist.slice().reverse().map(function (n, i) {
         var head = fresh && i === 0 ? '<div class="ix-nlg">' + tr('New') + '</div>' : fresh && i === fresh ? '<div class="ix-nlg">' + tr('Earlier') + '</div>' : '';
         return head + '<div class="ix-nc' + (n.b ? ' bad' : '') + (i < fresh ? ' new' : '') + '" style="--pc:' + noteColor(n) + '">' + noteTile(n) + '<div class="ix-nb"><div class="ix-nm"></div><small><i class="ix-ns" aria-hidden="true"></i>' + esc(noteP(n.p || n.s)) + ' · ' + esc(noteAgo(n.ts)) + '</small></div></div>'; }).join('') + '</div>';
-    [].forEach.call(l.querySelectorAll('.ix-nm'), function (m, i) { m.textContent = tr(noteHist[noteHist.length - 1 - i].m); });
+    var hist = noteHist.slice().reverse(), say = function () { [].forEach.call(l.querySelectorAll('.ix-nm'), function (m, i) { m.textContent = trm(hist[i].m); }); };
+    say(); langFor(hist.map(function (n) { return n.a; }), say);
     var bell = document.getElementById('ix-bell'); if (bell && bell.classList.contains('ix-bb') && NAV() === 'top') l.classList.add('ix-under');   // under the bar, at the right
     document.body.appendChild(l);
     /* (1.86.20) closed by Escape or ×, the list puts you back on the bell (the focus fell to the page before) */
@@ -2530,7 +2546,7 @@
 
 
   /* what shell-admin.js may use (it holds this same S object, so it always sees the current state) */
-  window.__ixShell = { S: S, esc: esc, toast: toast, failWhy: failWhy, noteLog: noteLogGet, noteLogSync: noteLogSync, noteLogClear: noteLogClear, noteTile: noteTile, noteLabel: function (n) { return noteLook(n).l; }, copyText: copyText, api: api, ICON: ICON, dollar: $, svg: svg, row: hubRow, drawBar: drawBar, redraw: function () { lastBar = ''; drawBar(); },
+  window.__ixShell = { S: S, tr: tr, trm: trm, loc: LOC, langMore: langMore, langFor: langFor, esc: esc, toast: toast, failWhy: failWhy, noteLog: noteLogGet, noteLogSync: noteLogSync, noteLogClear: noteLogClear, noteTile: noteTile, noteLabel: function (n) { return tr(noteLook(n).l); }, noteP: noteP, copyText: copyText, api: api, ICON: ICON, dollar: $, svg: svg, row: hubRow, drawBar: drawBar, redraw: function () { lastBar = ''; drawBar(); },
     remember: remember, applySizes: applySizes, APP: APP, openDlg: openDlg, closeDlg: closeDlg, login: login, ROOT: ROOT, applyFont: applyFont,
     applyColors: applyColors, applyAttrs: applyAttrs, PG_APPS: PG_APPS, CORE: CORE, ASSETS: ASSETS, COLOR_DEFAULT: COLOR_DEFAULT, setTheme: setTheme, pageList: pageList,
     applyFavicon: applyFavicon, SIZE_SPEC: SIZE_SPEC, PAGE_DEF: PAGE_DEF, FONTS: FONTS, UI_TOP: UI_TOP, COLOR_KEYS: COLOR_KEYS, when: when, previewWith: previewWith,
@@ -2906,7 +2922,7 @@
         : '<input type="text"' + a('id', o.id) + a('value', o.show != null ? o.show : o.value) + a('readonly', ro) + a('required', o.required) + a('placeholder', o.placeholder) +
         a('aria-label', o.label) + ' autocomplete="off" spellcheck="false"' + (sch ? ' inputmode="url"' : '') + '>') +
       (o.open ? '<button type="button" class="ix-uf-open" aria-label="Open the link in a new tab" title="Open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>' : '') +
-      (o.copy === false ? '' : '<button type="button" class="ix-uf-cp"' + a('id', o.copyId) + a('data-copy', o.copyText) + ' aria-label="Copy">' + UF_COPY + '<span class="ix-uf-tip" aria-hidden="true">COPY</span></button>') +
+      (o.copy === false ? '' : '<button type="button" class="ix-uf-cp"' + a('id', o.copyId) + a('data-copy', o.copyText) + ' aria-label="' + tr('Copy') + '">' + UF_COPY + '<span class="ix-uf-tip" aria-hidden="true">' + tr('COPY') + '</span></button>') +
       '</div>';
   }
   var ufOf = function (inp) { return inp && inp.closest ? inp.closest('.ix-uf') : null; };

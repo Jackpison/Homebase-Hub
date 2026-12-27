@@ -28,6 +28,7 @@
 (function (K) {
   'use strict';
   if (!K || K.impl) return;
+  K.langMore('settings'); var tr = K.tr, trm = K.trm;   // (1.90.0) the site's language: whole sentences, never what somebody typed; trm for a finished message, and for what the server says
   var rowCard = K.row;   // (1.86.14) the one settings row is the shell's: the same function draws every page's settings window
   var S = K.S, esc = K.esc, toast = K.toast, api = K.api, ICON = K.ICON, svg = K.svg, remember = K.remember, applySizes = K.applySizes, APP = K.APP, openDlg = K.openDlg, closeDlg = K.closeDlg, login = K.login, ROOT = K.ROOT, applyFont = K.applyFont, applyColors = K.applyColors, applyAttrs = K.applyAttrs, PG_APPS = K.PG_APPS, CORE = K.CORE, ASSETS = K.ASSETS, COLOR_DEFAULT = K.COLOR_DEFAULT, pageList = K.pageList, applyFavicon = K.applyFavicon, SIZE_SPEC = K.SIZE_SPEC, PAGE_DEF = K.PAGE_DEF, FONTS = K.FONTS, COLOR_KEYS = K.COLOR_KEYS, when = K.when, redraw = K.redraw, stepper = K.stepper, linkField = K.linkField;
   function D() { return document.getElementById('ix-dlg'); }
@@ -71,17 +72,17 @@
   // [id, name, icon, what it is for (shown under the title), sub-tabs [[id, name]], menu group]
   var SECTIONS = [
     // (1.87.3) four groups by what they are for: Your Site, Keep Safe, Messages, Upkeep (old links keep working: they go by id)
-    ['general', 'General', ICON.home, 'Your site\'s name, logo and time zone.', null, 'Your Site'],
-    ['look', 'Appearance', ICON.palette, 'Your look, the bar and tabs, controls and glass.', [['look', 'Style'], ['bar', 'Bar and Tabs'], ['controls', 'Controls'], ['glass', 'Glass']], 'Your Site'],
+    ['general', tr('General'), ICON.home, tr('Your site\'s name, logo and time zone.'), null, tr('Your Site')],
+    ['look', tr('Appearance'), ICON.palette, tr('Your look, the bar and tabs, controls and glass.'), [['look', tr('Style')], ['bar', tr('Bar and Tabs')], ['controls', tr('Controls')], ['glass', tr('Glass')]], tr('Your Site')],
     // (1.76.0) Features: what the site does, page by page; (1.87.0) one page of cards, with each page's on/off switch
-    ['features', 'Features', ICON.grid, 'What each page does, which ones are on, and help with the site.', null, 'Your Site'],
-    ['security', 'Security', ICON.shield, 'Login, private data and devices.', null, 'Keep Safe'],
-    ['backup', 'Backup & Restore', ICON.box, 'Keep copies of your site, go back in time, and move files in and out.', null, 'Keep Safe'],
-    ['notifications', 'Notifications', ICON.bell, 'What your site tells you, and where: your devices, Telegram or both.', null, 'Messages'],   // (1.89.13) Phone Notifications and Telegram in one
-    ['logs', 'Logs', ICON.log, 'What the site told you, what was done and who logged in, and what went wrong.', [['logs', 'Notifications'], ['logsign', 'Activity'], ['logerr', 'PHP Errors']], 'Messages'],
+    ['features', tr('Features'), ICON.grid, tr('What each page does, which ones are on, and help with the site.'), null, tr('Your Site')],
+    ['security', tr('Security'), ICON.shield, tr('Login, private data and devices.'), null, tr('Keep Safe')],
+    ['backup', tr('Backup & Restore'), ICON.box, tr('Keep copies of your site, go back in time, and move files in and out.'), null, tr('Keep Safe')],
+    ['notifications', tr('Notifications'), ICON.bell, tr('What your site tells you, and where: your devices, Telegram or both.'), null, tr('Messages')],   // (1.89.13) Phone Notifications and Telegram in one
+    ['logs', tr('Logs'), ICON.log, tr('What the site told you, what was done and who logged in, and what went wrong.'), [['logs', tr('Notifications')], ['logsign', tr('Activity')], ['logerr', tr('PHP Errors')]], tr('Messages')],
     // (1.88.0) Updates is one timeline: the new version, yours, and every older one with its notes (Update and Changelog were two tabs)
-    ['updates', 'Updates', ICON.upload, 'Update from GitHub or a zip, go back, and what changed in each version.', null, 'Upkeep'],
-    ['health', 'Health', ICON.pulse, 'What to fix, how your site and server are doing, and the space it takes.', null, 'Upkeep']];
+    ['updates', tr('Updates'), ICON.upload, tr('Update from GitHub or a zip, go back, and what changed in each version.'), null, tr('Upkeep')],
+    ['health', tr('Health'), ICON.pulse, tr('What to fix, how your site and server are doing, and the space it takes.'), null, tr('Upkeep')]];
   /* (1.66.0) the left panel in the "System tiles" look: a solid colour tile with a white icon for each section (icons from Lucide,
      lucide.dev, ISC licence: see web/hub/docs/THIRD-PARTY.md). [colour, the icon's SVG inside] */
   var SEC_TILE = {
@@ -130,18 +131,18 @@
      (1.68.3) Bend and Colour Fringe start at 0: the bending reads from just outside the bar, where Chrome mirrors the page, so over text it
      shows upside-down copies; it is the Liquid effect (a quick pick). (1.68.4) one glass for the whole site, Home widgets included: frost up
      to 40 px and tint up to 94% (Home's old range), Rim Light and Shadow; GFLAGS are the switches and choices kept with them. */
-  var GFX = [['frost', 'Frost', 'Blur behind the glass.', 0, 40, 3, ' px', 'fine'], ['tint', 'Tint', 'How much colour sits over the glass.', 0, 94, 20, '%', 'fine'],
-    ['sat', 'Saturation', 'How vivid things look through the glass.', 50, 200, 100, '%', 'fine'], ['rim', 'Rim Light', 'The light edge.', 0, 100, 35, '%', 'fine'],
-    ['shadow', 'Shadow', 'How much the glass floats.', 0, 80, 30, '%', 'fine'],
-    ['bend', 'Liquid Bend', '0 = off.', 0, 100, 0, '', 'liquid'], ['edge', 'Edge Width', 'How far in from the rim the bending reaches.', 2, 40, 7, '%', 'liquid'],
-    ['fringe', 'Colour Fringe', 'The red, green and blue split at the bent edges.', 0, 40, 0, '', 'liquid']];
+  var GFX = [['frost', tr('Frost'), tr('Blur behind the glass.'), 0, 40, 3, ' px', 'fine'], ['tint', tr('Tint'), tr('How much colour sits over the glass.'), 0, 94, 20, '%', 'fine'],
+    ['sat', tr('Saturation'), tr('How vivid things look through the glass.'), 50, 200, 100, '%', 'fine'], ['rim', tr('Rim Light'), tr('The light edge.'), 0, 100, 35, '%', 'fine'],
+    ['shadow', tr('Shadow'), tr('How much the glass floats.'), 0, 80, 30, '%', 'fine'],
+    ['bend', tr('Liquid Bend'), '0 = off.', 0, 100, 0, '', 'liquid'], ['edge', tr('Edge Width'), tr('How far in from the rim the bending reaches.'), 2, 40, 7, '%', 'liquid'],
+    ['fringe', tr('Colour Fringe'), tr('The red, green and blue split at the bent edges.'), 0, 40, 0, '', 'liquid']];
   // [key, min, max, built-in]: tone 0 Auto / 1 Light / 2 Dark; solid; photo = Liquid only on the start page; where else glass shows
   var GFLAGS = [['tone', 0, 2, 0], ['solid', 0, 1, 0], ['photo', 0, 1, 1], ['wpop', 0, 1, 0], ['wdrawer', 0, 1, 0], ['wsearch', 0, 1, 0], ['wwin', 0, 1, 0]];
   var GLOOK = ['frost', 'tint', 'sat', 'bend', 'edge', 'fringe', 'solid'];   // what a Quick Pick sets (tone, rim, shadow and Where stay as they are)
-  var GPICKS = [['soft', 'Soft', {}], ['clear', 'Clear', { frost: 0, tint: 10 }], ['frosted', 'Frosted', { frost: 14, tint: 35, sat: 120 }], ['solid', 'Solid', { solid: 1 }],
-    ['liquid', 'Liquid', { bend: 60, fringe: 10 }], ['strong', 'Strong Liquid', { bend: 100, edge: 20, fringe: 20, tint: 5, sat: 130 }]];
-  var GWHERE = [['wpop', 'Menus and Pop-ups', 'The Edit menu, search options and other small menus.'], ['wdrawer', 'Phone Page List', 'The panel that slides in on a phone.'],
-    ['wsearch', 'Search Results', 'The list under the search box.'], ['wwin', 'Settings Windows', 'The Settings windows of Links, Info, Cards and Tasks.']];
+  var GPICKS = [['soft', tr('Soft'), {}], ['clear', tr('Clear'), { frost: 0, tint: 10 }], ['frosted', tr('Frosted'), { frost: 14, tint: 35, sat: 120 }], ['solid', tr('Solid'), { solid: 1 }],
+    ['liquid', tr('Liquid'), { bend: 60, fringe: 10 }], ['strong', tr('Strong Liquid'), { bend: 100, edge: 20, fringe: 20, tint: 5, sat: 130 }]];
+  var GWHERE = [['wpop', tr('Menus and Pop-ups'), tr('The Edit menu, search options and other small menus.')], ['wdrawer', tr('Phone Page List'), tr('The panel that slides in on a phone.')],
+    ['wsearch', tr('Search Results'), tr('The list under the search box.')], ['wwin', tr('Settings Windows'), tr('The Settings windows of Links, Info, Cards and Tasks.')]];
   /* only the values that differ from the built-in look, whole numbers inside their range, always in the same order */
   function canonGfx(o) {
     var out = {}; o = o && typeof o === 'object' ? o : {};
@@ -162,28 +163,28 @@
   function markDirty(edited) {
     var f = $('#ix-sfnote'); if (!f) return;
     var d = dirty(), sf = $('#ix-sf');
-    f.textContent = d ? 'You have changes that are not saved yet.' : 'No changes yet.'; f.className = d ? 'ix-dirty' : '';
+    f.textContent = d ? tr('You have changes that are not saved yet.') : tr('No changes yet.'); f.className = d ? 'ix-dirty' : '';
     // (1.68.3) the bar shows only once something has really changed (and while it is saving), on every tab; before, the tabs kept
     // with Save Settings showed it greyed from the start ("No changes yet."), which looked like something needed saving
     var b = $('#ix-save'), x = $('#ix-discard');
-    if (sf) sf.hidden = !d && !(b && b.textContent === 'Saving…'); if (b && b.textContent !== 'Saving…') b.disabled = !d; if (x) x.disabled = !d;
+    if (sf) sf.hidden = !d && !(b && b.textContent === tr('Saving…')); if (b && b.textContent !== tr('Saving…')) b.disabled = !d; if (x) x.disabled = !d;
   }
   function mount(host, hash) {
     PAGE = host; host.classList.add('ix-pg'); host.id = 'ix-page';
     if (!S.admin) {
-      window.HUB.gate(host, 'Settings', 'Log in to change your site\'s settings.');
+      window.HUB.gate(host, tr('Settings'), tr('Log in to change your site\'s settings.'));
       return;
     }
     draft = JSON.parse(JSON.stringify(S)); colorMode = '';
     var gl = null;
-    host.innerHTML = '<aside class="ix-snav" aria-label="Settings Sections"><div class="ix-snh">Settings</div><div class="ix-ssearch"><input type="search" id="ix-ss" placeholder="Search Settings" aria-label="Search settings" autocomplete="off" spellcheck="false"><div class="ix-sres" id="ix-ssr" hidden></div></div>' + SECTIONS.map(function (x) {
+    host.innerHTML = '<aside class="ix-snav" aria-label="' + tr('Settings Sections') + '"><div class="ix-snh">' + tr('Settings') + '</div><div class="ix-ssearch"><input type="search" id="ix-ss" placeholder="' + tr('Search Settings') + '" aria-label="' + tr('Search Settings') + '" autocomplete="off" spellcheck="false"><div class="ix-sres" id="ix-ssr" hidden></div></div>' + SECTIONS.map(function (x) {
         var head = x[5] !== gl ? (gl = x[5], x[5] ? '<div class="ix-sgl">' + x[5] + '</div>' : '') : '';
         var t = SEC_TILE[x[0]];
         return head + '<button type="button" data-sec="' + x[0] + '" style="--c:' + (t ? t[0] : '#71717a') + '"><i class="ix-sti">' + (t ? tileSvg(t[1]) : svg(x[2])) + '</i><span>' + x[1] + '</span><em class="ix-sp" data-pill="' + x[0] + '"></em></button>'; }).join('') +
         '<div class="ix-scard"><img class="ix-sclogo" alt="" src="' + esc(S.logo ? ROOT + S.logo : CORE + 'assets/brand/logo-192.png') + '"><div><b>' + esc(S.siteName || 'Homebase Hub') + '</b><small>' + esc(location.host) + '<span data-sver></span></small></div>' +
-          '<button type="button" class="ix-out" data-ix="logout" aria-label="Log Out" title="Log Out">' + tileSvg(LOGOUT_ICON) + '</button></div><span class="ix-shl" aria-hidden="true"></span></aside>' +
+          '<button type="button" class="ix-out" data-ix="logout" aria-label="' + tr('Log Out') + '" title="' + tr('Log Out') + '">' + tileSvg(LOGOUT_ICON) + '</button></div><span class="ix-shl" aria-hidden="true"></span></aside>' +
       '<section class="ix-pane" id="ix-pane"></section>' +
-      '<div class="ix-sf" id="ix-sf" hidden><span id="ix-sfnote"></span><span class="ix-err" id="ix-sferr"></span><button type="button" class="ix-btn" id="ix-discard">Discard</button><button type="button" class="ix-btn pri" id="ix-save">Save Settings</button></div>';
+      '<div class="ix-sf" id="ix-sf" hidden><span id="ix-sfnote"></span><span class="ix-err" id="ix-sferr"></span><button type="button" class="ix-btn" id="ix-discard">' + tr('Discard') + '</button><button type="button" class="ix-btn pri" id="ix-save">' + tr('Save Settings') + '</button></div>';
     host.querySelectorAll('[data-sec]').forEach(function (b) { b.onclick = function () { go(b.dataset.sec); }; });
     $('#ix-save').onclick = saveSettings;
     bindSearch(host);
@@ -226,15 +227,15 @@
     ['Health', 'health', 'disk speed errors log'], ['HTTPS', 'health/https', 'ssl certificate lock secure not secure'], ['Server Check', 'health/server', 'php memory gd curl extensions limit photos connections'], ['Test a Restore', 'health/backups', 'verify backup check works'], ['Clean Up', 'health/clean', 'cleanup clean clear delete versions photos sessions error log space disk free tidy'],
     ['Logs', 'logs', 'notifications messages history log activity'], ['Activity', 'logsign', 'sign-in history logins wrong password what was done backups updates restores changes settings saved audit'], ['PHP Errors', 'logerr', 'error log'],
     ['Changelog', 'updates', 'changelog versions history what changed new version map'], ['Good to Know', 'features', 'notes how updating works']
-  ];
+  ].map(function (x) { return [tr(x[0]), x[1], x[0] + ' ' + x[2]]; });   // found by its name in the site's language and by the English words
   function bindSearch(host) {
     var q = host.querySelector('#ix-ss'), box = host.querySelector('#ix-ssr'); if (!q) return;
     var shown = [];
     function draw() {
-      var terms = q.value.toLowerCase().split(/\s+/).filter(Boolean);
-      shown = terms.length ? SEARCH.filter(function (x) { var hay = (x[0] + ' ' + x[2]).toLowerCase(); return terms.every(function (t) { return hay.indexOf(t) >= 0; }); }).slice(0, 7) : [];
+      var terms = q.value.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+      shown = terms.length ? SEARCH.filter(function (x) { var hay = (x[0] + ' ' + x[2]).toLocaleLowerCase(); return terms.every(function (t) { return hay.indexOf(t) >= 0; }); }).slice(0, 7) : [];
       box.hidden = !terms.length;
-      box.innerHTML = shown.length ? shown.map(function (x, i) { return '<button type="button" data-i="' + i + '"' + (i === 0 ? ' class="on"' : '') + '><b>' + esc(x[0]) + '</b><small>' + esc(SECTIONS.filter(function (z) { return z[0] === SUB_OF[x[1].split('/')[0]]; })[0][1]) + '</small></button>'; }).join('') : terms.length ? '<p>No setting matches that. Try one word, like "password" or "font".</p>' : '';
+      box.innerHTML = shown.length ? shown.map(function (x, i) { return '<button type="button" data-i="' + i + '"' + (i === 0 ? ' class="on"' : '') + '><b>' + esc(x[0]) + '</b><small>' + esc(SECTIONS.filter(function (z) { return z[0] === SUB_OF[x[1].split('/')[0]]; })[0][1]) + '</small></button>'; }).join('') : terms.length ? '<p>' + tr('No setting matches that. Try one word, like "password" or "font".') + '</p>' : '';
       box.querySelectorAll('button').forEach(function (b) { b.onmousedown = function (e) { e.preventDefault(); pick(+b.dataset.i); }; });
     }
     function pick(i) { var x = shown[i]; if (!x) return; q.value = ''; draw(); q.blur(); go(x[1]); }
@@ -282,7 +283,7 @@
     try { sessionStorage.setItem('ix-sec', sub); if (location.hash !== '#' + sub) history.replaceState(null, '', '#' + sub); } catch (e) {}
     var box = $('#ix-pane'); box.scrollTop = 0; window.scrollTo(0, 0);
     // (1.74.3) one header for every section: its tile, the name, what it is for, and on the right its status (and a next step where there is one)
-    box.innerHTML = '<div class="ix-ph" data-sec="' + sec + '"><button type="button" class="ix-back" aria-label="Back to All Settings">‹ Settings</button>' +
+    box.innerHTML = '<div class="ix-ph" data-sec="' + sec + '"><button type="button" class="ix-back" aria-label="' + tr('Back to All Settings') + '">' + '‹ ' + tr('Settings') + '</button>' +
       '<div class="ix-phr"><span class="ix-pht" aria-hidden="true">' + tileSvg((SEC_TILE[sec] || ['', ''])[1]) + '</span><div class="ix-phx"><h2>' + s[1] + '</h2><p>' + s[3] + '</p></div><div class="ix-phs" id="ix-phs" hidden></div></div>' +
       tabs + '</div><div id="ix-pc" class="ix-anim"></div>';
     box.querySelector('.ix-back').onclick = function () { P().setAttribute('data-view', 'list'); try { history.replaceState(null, '', location.pathname); } catch (e) {} window.scrollTo(0, 0); };

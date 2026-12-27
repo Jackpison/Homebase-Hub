@@ -43,7 +43,10 @@ for page in [''] + PAGES:
             if not v.strip(): bad.append((page, c, 'empty', k)); continue
             got = v.split('|') if plural(k) else [v]
             if len(got) != (len(want) if plural(k) else 1) or not plural(k) and v.count('|') != k.count('|'): bad.append((page, c, 'forms', k, v))
-            if any(marks(g) != marks(k.split('|')[-1] if plural(k) else k) for g in got): bad.append((page, c, 'filled-in words', k, v))
+            words = marks(k.split('|')[-1] if plural(k) else k)
+            # the form for 1 may do without the number ("every day"): when the English does, or where that form is for 1 alone (in Russian and Ukrainian it is for 21 too)
+            one = [words, words - {'{n}'}] if plural(k) and len(got) > 1 and ('{n}' not in k.split('|')[0] or c not in ('ru', 'uk')) else [words]
+            if marks(got[0]) not in one or any(marks(g) != words for g in got[1:]): bad.append((page, c, 'filled-in words', k, v))
             if any(g.count('<b>') != k.split('|')[-1 if plural(k) else 0].count('<b>') for g in got) or v.count('<b>') != v.count('</b>') or re.search(r'<(?!/?b>)', v): bad.append((page, c, 'tags', k, v))
             if k.endswith('…') != v.endswith('…'): bad.append((page, c, 'a choice that opens more keeps its …', k, v))
 check('L2 every language file can be read', not broken, broken)
@@ -60,11 +63,31 @@ def shown(k):   # as one text, as a list name (Weight: { ... } in the converter)
     if any(q + k + e in plain for q in '\'"`>' for e in '\'"`<') or re.search(r'\b' + re.escape(k) + r':\s*[{\[]', plain) or any(q + k + ': ' in plain for q in '\'"`'): return True
     bits = [x for x in re.split(r'\{\w+\}', k) if x.strip(' .:')]
     return '{' in k and all(any(q + x in plain for q in '\'"`') or x + "'" in plain for x in bits)
-gone = [k for k in keys if not shown(k) and not (plural(k) and all(shown(x) for x in k.split('|')))]
+# messages put together from pieces: (the line of the language file, the pieces as they stand in the code). A piece that is reworded fails here.
+PIECES = [(r'.+ (tabs are|presets are) locked with a different passphrase\. .+', ["' tabs are'", "'Your Files, Cards and saved presets are'", "' locked with a different passphrase. Type it under “Earlier Passphrase” and they move to the new one.'"]),
+          (r'\{name\} has changed on another device\. .+', ["' has changed on another device. "]),
+          (r'The server refused the user name or password.+', ["'The server refused the user name or password'", "' (or this account may not do that here).'"]),
+          (r'Saved \{name\} and removed .+', ["'Saved '", "' and removed '", "' older '", "'copies'"]),
+          (r'Tested: it opens, .+', ["'It opens, and every part in it can be read.'", "' Tested: '"]),
+          (r'\{n\} holder\|.+', ["'holder')"]),
+          (r'locked \(too big for a backup file: .+', ["', locked'", "' (too big for a backup file: copy the folder site-data/files)'"]),
+          (r'Ask your host to switch this site to PHP .+', ["' Ask your host to switch this site to PHP 8.4 or newer (in cPanel: MultiPHP Manager).'"]),
+          (r'The schedule \(the cron job\) .+', ["'The schedule (the cron job) has not run for '", "' hours'", "'The schedule (the cron job) is not set up'", "', so no messages or automatic backups go out.'"]),
+          (r'\{n\} file is not part of this version .+', ["' not part of this version of the site. '"]),
+          (r'\{n\} file was changed by hand.+', ["' changed by hand.'"]),
+          (r'Can write: (.+)', ["'Can write: '"]), (r'The Site Cannot Save in Its (.+)', ["'The Site Cannot Save in Its '"]),
+          (r'Reach: (.+)', ["'Reach: '"]), (r'Your Server Cannot Reach (.+)', ["'Your Server Cannot Reach '"]),
+          (r'No connection: \{why\}\. .+', ['Your host may block outgoing requests; ask them to allow outbound HTTPS.', "' Until then, update with a zip.'", "' Link icons then fall back to being loaded by the visitor\\'s browser.'"])]
+def pieced(k):
+    for pat, bits in PIECES:
+        m = re.fullmatch(pat, k)
+        if m: return all(b in src for b in bits) and all("'" + g.replace("'", "\\'") + "'" in src for g in (m.groups() if pat.endswith('(.+)') else ()))
+    return False
+gone = [k for k in keys if not pieced(k) and not shown(k) and not (plural(k) and all(shown(x) for x in k.split('|')))]
 check('L4 every line is a text the site still shows', not gone, gone)
 
 used = set()
-for f in ['src/web/hub/core/assets/shell.js', 'src/web/hub/core/assets/tabs.js', 'src/web/home/assets/app.js'] + ['src/web/%s/assets/%s.js' % (p, p) for p in PAGES if p != 'home'] + glob.glob('src/web/links/assets/links-import.js'):
+for f in ['src/web/hub/core/assets/shell.js', 'src/web/hub/core/assets/tabs.js', 'src/web/home/assets/app.js'] + ['src/web/%s/assets/%s.js' % (p, p) for p in PAGES if p != 'home'] + ['src/web/links/assets/links-import.js', 'src/web/hub/core/assets/shell-admin.js']:
     for m in re.finditer(r"\b(?:tr|msgP)\((?:'((?:\\.|[^'\\])*)'|\"((?:\\.|[^\"\\])*)\")\s*[,)]", read(f)):
         used.add((m.group(1) or m.group(2) or '').replace("\\'", "'"))
 LATER = {'Welcome!', 'Choose a password to begin.', 'Password (at least 8 characters)', 'Site Name', 'Create My Site', 'Later', 'Use at least 8 characters.', 'Could not save.'}   # the first set-up: before a language can be chosen
