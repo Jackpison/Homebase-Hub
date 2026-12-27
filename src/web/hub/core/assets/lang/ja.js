@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "集計ボックス",
  "Table Text": "表の文字",
  "Your notes, lists and links read like this.": "メモ、リスト、リンクはこのように表示されます。",
- "Text sizes saved.": "文字の大きさを保存しました。"
+ "Text sizes saved.": "文字の大きさを保存しました。",
+ "Connect a Calendar": "カレンダーを接続"
 };

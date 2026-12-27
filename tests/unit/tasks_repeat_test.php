@@ -40,4 +40,6 @@ t('labels: "Every Mon, Wed and Fri", "Every Weekday", "Every 2 Weeks on Tue"',
 t('labels: "Monthly on the Last Day", "Monthly on the 2nd Tuesday", "Quarterly on the Last Friday"',
   tasks_repeat_label($last) === 'Monthly on the Last Day' && tasks_repeat_label($secTue) === 'Monthly on the 2nd Tuesday' && tasks_repeat_label(['n' => 3] + $lastFri) === 'Quarterly on the Last Friday');
 t('calendar rules: BYDAY=MO,WE,FR; BYMONTHDAY=-1; BYDAY=2TU; BYDAY=-1FR',
-  tasks_ics_by($mwf) === ';BYDAY=MO,WE,FR' && tasks_ics_by($last) === ';BYMONTHDAY=-1' && tasks_ics_by($secTue) === ';BYDAY=2TU' && tasks_ics_by($lastFri) === ';BYDAY=-1FR' && tasks_ics_by(['n' => 1, 'unit' => 'month']) === '');
+  tasks_ics_by($mwf) === ';WKST=MO;BYDAY=MO,WE,FR' && tasks_ics_by($last) === ';BYMONTHDAY=-1' && tasks_ics_by($secTue) === ';BYDAY=2TU' && tasks_ics_by($lastFri) === ';BYDAY=-1FR' && tasks_ics_by(['n' => 1, 'unit' => 'month']) === '');
+t('a bill on the 30th or 31st is on the last day of a shorter month in the calendar app too (it skipped February), and so is a 29 February',
+  tasks_ics_by(['n' => 1, 'unit' => 'month'], 1, 30) === ';BYMONTHDAY=28,29,30;BYSETPOS=-1' && tasks_ics_by(['n' => 1, 'unit' => 'month'], 1, 28) === '' && tasks_ics_by(['n' => 1, 'unit' => 'year'], 2, 29) === ';BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1' && tasks_ics_by(['n' => 1, 'unit' => 'year'], 3, 31) === '');

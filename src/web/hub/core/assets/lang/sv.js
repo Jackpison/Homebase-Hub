@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "Summeringsrutor",
  "Table Text": "Tabelltext",
  "Your notes, lists and links read like this.": "Dina anteckningar, listor och länkar ser ut så här.",
- "Text sizes saved.": "Textstorlekarna är sparade."
+ "Text sizes saved.": "Textstorlekarna är sparade.",
+ "Connect a Calendar": "Anslut en kalender"
 };

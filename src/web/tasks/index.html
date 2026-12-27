@@ -55,10 +55,11 @@
 
   <form class="qa" id="qaf" autocomplete="off">
     <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-    <input type="text" id="qadd" maxlength="200" placeholder="Add a task, e.g. Netflix 649 monthly 5 Nov 9pm" aria-label="Quick Add a Task">
+    <input type="text" id="qadd" maxlength="200" placeholder="Add a task, e.g. Netflix 649 monthly 5 Nov 9pm" aria-describedby="qsee" aria-label="Quick Add a Task">
     <button type="button" class="btn more" id="add" title="Open the Full Form"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg><span class="lbl">More Options</span></button>
     <button type="submit" class="btn pri">Add</button>
   </form>
+  <p class="qsee" id="qsee" aria-live="polite" hidden></p>
 
   <section id="vlist">
     <div class="wk" id="cal"></div>
@@ -158,6 +159,12 @@
 </dialog>
 
 <dialog id="sdlg" class="ix-sdlg ix-pset"></dialog>
+
+<dialog id="cdlg" class="ix-sdlg" aria-labelledby="cdlgt">
+  <div class="dh"><h2 id="cdlgt">Connect a Calendar</h2><button type="button" class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="db" id="cwb"></div>
+  <div class="df" id="cwf"></div>
+</dialog>
 
 <dialog id="ydlg" class="ix-sdlg" aria-labelledby="ydlgt">
   <div class="dh"><h2 id="ydlgt">Year in Review</h2><button type="button" class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>

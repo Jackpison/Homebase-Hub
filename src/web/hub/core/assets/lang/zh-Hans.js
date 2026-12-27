@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "汇总方框",
  "Table Text": "表格文字",
  "Your notes, lists and links read like this.": "你的笔记、列表和链接会显示成这样。",
- "Text sizes saved.": "文字大小已保存。"
+ "Text sizes saved.": "文字大小已保存。",
+ "Connect a Calendar": "连接日历"
 };

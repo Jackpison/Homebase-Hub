@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "सारांश बॉक्स",
  "Table Text": "तालिका का टेक्स्ट",
  "Your notes, lists and links read like this.": "आपके नोट, सूचियाँ और लिंक ऐसे दिखेंगे।",
- "Text sizes saved.": "टेक्स्ट के आकार सहेजे गए।"
+ "Text sizes saved.": "टेक्स्ट के आकार सहेजे गए।",
+ "Connect a Calendar": "कैलेंडर जोड़ें"
 };

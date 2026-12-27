@@ -1759,11 +1759,8 @@
     's-soon': 'How many days ahead a task counts as Due Soon. A task’s own Remind Me comes first.',
     's-start': 'The page that opens first when you open Tasks.',
     's-week': 'The day the calendar week starts on.',
-    's-calon': 'Makes a private link so your due dates show in Google or Apple Calendar. Keep the link to yourself.',
-    's-calcopy': 'Copy the link and paste it into your calendar app. Anyone with the link can see your due dates.',
-    's-calnew': 'Makes a new link and stops the old one from working.',
     's-onlyme': 'Visitors must log in first. They see nothing of this page.',
-    qadd: 'Type a task and press Enter. Words like tomorrow or friday set the date for you.',
+    qadd: 'Type a task and press Enter. Words like tomorrow, 9.30pm or every Friday are understood.',
     xcsv: 'Downloads your tasks as a spreadsheet file.',
     xics: 'Downloads your due dates as a calendar file.',
     /* Files */
@@ -1807,7 +1804,7 @@
   /* hints whose card also shows what the setting is now (On now, Off now, Now: the choice): the ones where the answer changes what the person sees */
   var HINT_STATE = ['sPrivate', 'sHomeBar', 'wShow', 'wClock', 'sWebIcons', 'sVisits', 'sHost', 'sMost', 'tonlyme', 's-onlyme', 'spriv', 'sStyle', 'sortSel', 'wStyle'];
   /* how a hint card looks: warn = a caution (outside services, links that expose things), tip = a way to try it; keys = the key to press */
-  var HINT_KIND = { sWebIcons: 'warn', iconsBtn: 'warn', lTitleFetch: 'warn', lIconFetch: 'warn', 's-calon': 'warn', 's-calcopy': 'warn', qadd: 'tip', fq: 'tip', bgQuery: 'tip', wLayName: 'tip' };
+  var HINT_KIND = { sWebIcons: 'warn', iconsBtn: 'warn', lTitleFetch: 'warn', lIconFetch: 'warn', qadd: 'tip', fq: 'tip', bgQuery: 'tip', wLayName: 'tip' };
   var HINT_KEY = { qadd: 'Enter', fq: 'Esc', wClockPos: 'M', q: '/' };
   var HINT_SLOW = { fast: 120, normal: 450, slow: 900 };
   function hintPref() { try { return JSON.parse(localStorage.getItem('ix-hints') || '{}') || {}; } catch (e) { return {}; } }
@@ -1963,7 +1960,7 @@
   function resTile(color, paths) { return '<span class="ix-rt" style="--c:' + color + '" aria-hidden="true"><svg viewBox="0 0 24 24">' + paths + '</svg></span>'; }
   function pageRes(id, color) { return resTile(/^#[0-9a-f]{3,8}$/i.test(color || '') ? color : pageColor(id), PAGE_TILE[id][1]); }
   var one = function (d) { return '<path d="' + d + '"/>'; };
-  var ACT_TILE = { theme: ['#f5a524', ICON.moon], edit: ['#3b82f6', ICON.edit], settings: ['#71717a', ICON.gear], backup: ['#22c55e', ICON.box], keys: ['#6366f1', ICON.keyboard],
+  var ACT_TILE = { cal: ['#ff375f', 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M12 13v5M9.5 15.500h5'], theme: ['#f5a524', ICON.moon], edit: ['#3b82f6', ICON.edit], settings: ['#71717a', ICON.gear], backup: ['#22c55e', ICON.box], keys: ['#6366f1', ICON.keyboard],
     hints: ['#ec4899', 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.6.5.8 1.1.8 1.9h6c0-.8.2-1.4.8-1.9A6 6 0 0 0 12 3z'], tour: ['#14b8a6', ICON.bookmark],
     tips: ['#0ea5e9', 'M4 12a8 8 0 1 0 2.6-5.9M4 4.5v4h4'], logout: ['#ef4444', ICON.out] };
   function actTile(a) {
@@ -1985,6 +1982,7 @@
     out.push({ k: 'theme', t: tr(dark ? 'Switch to Dark Mode' : 'Switch to Light Mode'), s: tr('Look'), w: 'theme dark light mode night day appearance colors' });
     if (adm && HAS_EDIT) out.push({ k: 'edit', t: tr('Edit This Page'), s: tr('Action'), w: 'edit change pencil arrange' });
     if (adm) out.push({ k: 'settings', t: tr('Open Settings'), s: tr('Action'), w: 'settings preferences options gear', href: ROOT + 'web/settings/' });
+    if (adm && (S.off || []).indexOf('tasks') < 0) out.push({ k: 'cal', t: tr('Connect a Calendar'), s: tr('Tasks'), w: 'google calendar apple icloud outlook ical ics webcal sync holidays events subscribe follow feed link', href: ROOT + 'web/tasks/#calendars' });
     if (adm) out.push({ k: 'backup', t: tr('Backup and Import'), s: tr('Action'), w: 'backup import export restore download save copy' });
     out.push({ k: 'keys', t: tr('Keyboard Shortcuts'), s: tr('Help'), w: 'keys keyboard shortcuts hotkeys help', href: '#ix-keys' });
     if (adm) out.push({ k: 'hints', t: tr(hintsApi.isOn() ? 'Turn Hover Hints Off' : 'Turn Hover Hints On'), s: tr('Help'), w: 'hints hover help tooltips explain' });

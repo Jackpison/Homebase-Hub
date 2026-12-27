@@ -54,5 +54,3 @@ $("cal").addEventListener("touchend",e=>{if(!wkx)return;const t=e.changedTouches
 const showWeek=v=>{V.cal=v;keepView();drawFilters();render()};
 $("calbtn").onclick=()=>showWeek(!V.cal);
 
-/* ---------- Calendar: a month, a week or the whole year; the chosen day on the right ---------- */
-const calBase=()=>/^\d{4}-\d{2}$/.test(V.calM)?V.calM:todayS().slice(0,7);

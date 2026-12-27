@@ -73,12 +73,13 @@ const SET_DEF={title:"",currency:"INR",soon:7,start:"",range:"",cal:"",sort:"",s
 let T=[],LOG=[],SET={...SET_DEF},REV=0,loaded=false;
 const LOG_MAX=500;
 const VKEY="tasks-view4";
-const VDEF={view:"list",cal:true,range:"all",st:"",year:"",month:"",cat:"",rep:"",cur:"",price:"",where:"",sort:"due",group:"smart",q:"",day:"",calM:"",calV:"month",calSel:"",wk:0,ap:"n365",acur:"",dk:"",dyear:"",dq:""};
+const VDEF={view:"list",cal:true,range:"all",st:"",year:"",month:"",cat:"",rep:"",cur:"",price:"",where:"",sort:"due",group:"smart",q:"",day:"",calM:"",calV:"month",calSel:"",hide:[],wk:0,ap:"n365",acur:"",dk:"",dyear:"",dq:""};
 /** @type {any} */
 let V={...VDEF};
 try{Object.assign(V,JSON.parse(localStorage.getItem(VKEY)||"{}")||{})}catch(e){}
 if(!["list","cal","an","done"].includes(V.view))V.view="list";
 if(!["month","week","year"].includes(V.calV))V.calV="month";
+if(!Array.isArray(V.hide))V.hide=[];
 V.q="";V.day="";V.dq="";V.calSel="";V.calM="";V.wk=0;
 const keepView=()=>{try{localStorage.setItem(VKEY,JSON.stringify({...V,q:"",day:"",dq:"",calSel:"",calM:"",wk:0}))}catch(e){}};
 
@@ -188,9 +189,40 @@ const addTo=(map,t,v)=>{if(v){const c=curOf(t);map[c]=(map[c]||0)+v}};
 function privateScreen(){
   HUB.privateScreen(document.title||"Tasks","Log in to see your tasks.");
 }
-function take(j){T=Array.isArray(j.tasks)?j.tasks:[];LOG=Array.isArray(j.log)?j.log:[];SET={...SET_DEF,...(j.settings||{})};REV=j.rev|0;for(const k in NF)delete NF[k];loaded=true}
+function take(j){takeLists(j);SET={...SET_DEF,...(j.settings||{})};REV=j.rev|0;for(const k in NF)delete NF[k];loaded=true;setBase(j)}
+/** The server's lists. A task that is here already stays the same object: an open editor, card, menu or Undo keeps pointing at it. */
+function takeLists(j){
+  const old=new Map(T.map(t=>[t.id,t]));
+  T=(Array.isArray(j.tasks)?j.tasks:[]).map(n=>{const o=old.get(n.id);if(!o)return n;for(const k in o)if(!(k in n))delete o[k];return Object.assign(o,n)});
+  LOG=Array.isArray(j.log)?j.log:[];
+}
+/* what the server had last (as text), to tell which changes were made here when somebody else saved in the meantime */
+let BASE="";
+const setBase=j=>{BASE=JSON.stringify({tasks:j.tasks||[],log:j.log||[],settings:{...SET_DEF,...(j.settings||SET)}})};
+const same=(a,b)=>{const c=x=>JSON.stringify(x,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort((p,q)=>p[0]<q[0]?-1:1)):v);return c(a)===c(b)};
+/** Somebody else (Telegram, Home, another window) saved first: my changes go on top of their list. A task changed in both places keeps
+    theirs; then the answer is false. */
+function mergeOnto(j){
+  const by=l=>new Map((l||[]).map(x=>[x.id,x])),b=JSON.parse(BASE),was=by(b.tasks),mine=JSON.parse(JSON.stringify(T)),here=by(mine),myLog=LOG,mySet=SET;
+  let clean=true;const tasks=[];
+  for(const n of j.tasks||[]){
+    const w=was.get(n.id),m=here.get(n.id);
+    if(!w||(m&&same(m,w)))tasks.push(n);            // new there, or not touched here
+    else if(same(n,w)){if(m)tasks.push(m)}          // only changed (or deleted) here
+    else{tasks.push(n);if(!m||!same(m,n))clean=false}
+  }
+  const theirs=by(j.tasks);
+  for(const m of mine)if(!theirs.has(m.id)){const w=was.get(m.id);if(!w)tasks.push(m);else if(!same(m,w))clean=false}   // added here; or deleted there
+  const bl=by(b.log),ml=by(myLog),log=(j.log||[]).filter(e=>!bl.has(e.id)||ml.has(e.id)),have=by(log);
+  for(const e of myLog)if(!bl.has(e.id)&&!have.has(e.id)&&(clean||tasks.some(t=>t.id===e.task&&(t.history||[]).some(h=>h.t===e.t&&h.d===e.d))))log.push(e);
+  const setMine=!same(mySet,b.settings);
+  take(j);takeLists({tasks,log});if(setMine)SET=mySet;
+  return clean;
+}
 // Tasks Settings > When the Page Opens: applied once per page load, on top of what this browser remembers
+let opened=false;
 function openWith(){
+  if(opened)return;opened=true;
   if(SET.start)V.view=SET.start;
   if(SET.range){V.range=SET.range;V.st="";V.day=""}
   if(SET.sort)V.sort=SET.sort;
@@ -201,7 +233,7 @@ function applyLook(){document.title=SET.title||tr("Tasks")}   // (1.84.14) Page 
 async function load(){
   // (1.72.0) instant: this tab's last copy shows at once while the fresh list loads
   const HB=window.HUB,sn=HB&&HB.snap?HB.snap.get("tasks"):null;
-  if(sn&&Array.isArray(sn.tasks)){take(sn);HB.snap.stale(true);drawFilters();render()}
+  if(sn&&Array.isArray(sn.tasks)){take(sn);openWith();HB.snap.stale(true);drawFilters();render()}
   try{
     const r=await HF("api.php",{cache:"no-store"});
     const j=await r.json();
@@ -230,7 +262,7 @@ function takeImport(){
 }
 /* Saving: the whole list goes to the server. `ver` counts changes made here, so an answer for an older list never
    replaces changes made while it was on its way. */
-let saveT=0,big=false,saving=false,again=false,ver=0;
+let saveT=0,big=false,saving=false,again=false,ver=0,savedVer=0;
 function setStatus(m){HUB.savedLine($("status"),m)}
 function save(){ver++;clearTimeout(saveT);setStatus("Saving…");saveT=setTimeout(()=>{saveT=0;push()},0)}   // at once (it waited a third of a second until 1.89.19, and leaving the page in that moment lost the change); changes made while one is on its way go together after it
 // Leaving the page: what is not sent yet goes now. One that has to wait for the save on its way, or a long list still on its way, may not arrive, so the browser asks first.
@@ -246,14 +278,25 @@ async function push(){
     const r=await HF("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body});
     const j=await r.json().catch(()=>({}));
     if(r.status===401){setStatus(tr("You were logged out. Log in to save your change."));if(window.HUB)HUB.login("Log in to save your change.").then(()=>push(),()=>{});return}
-    if(r.status===409&&j.data){take(j.data);render();toast("Tasks were changed in another window. Showing the latest version; make your change again.");setStatus("Saved on the server.");return}
+    if(r.status===409&&j.data){if(!mergeOnto(j.data))toast("Tasks were changed in another window. Showing the latest version; make your change again.");ver++;drawFilters();render();again=true;return}
     if(!r.ok||!j.ok)throw{why:HUB.failWhy(r.status,j.error)};   // (1.86.20) the shell's one reason
-    REV=j.rev;
+    REV=j.rev;savedVer=sent;if(Array.isArray(j.tasks))setBase({...j,settings:JSON.parse(body).settings});
     if(ver!==sent){again=true;return}   // changed meanwhile: send the newer list (finally below)
-    if(Array.isArray(j.tasks)){T=j.tasks;if(Array.isArray(j.log))LOG=j.log;render()}
+    if(Array.isArray(j.tasks)){takeLists(j);render()}
     setStatus("Saved on the server.");
   }catch(e){setStatus(trm(e&&e.why||"Couldn't reach the server.")+" "+tr("Your change is kept on this page and will be saved with the next change."))}
   finally{saving=false;if(again){again=false;push()}}
+}
+/** Back on this page: what Telegram, Home or another window changed meanwhile shows, and a change that could not be sent goes now. */
+let fresh=Date.now();
+async function refresh(){
+  if(!loaded||saving||saveT||Date.now()-fresh<20000)return;
+  fresh=Date.now();if(ver!==savedVer){push();return}
+  try{
+    const r=await HF("api.php",{cache:"no-store"}),j=await r.json();
+    if(!j.auth||!Array.isArray(j.tasks)||(j.rev|0)===REV||ver!==savedVer||saving||document.querySelector("dialog[open]"))return;
+    take(j);if(window.HUB&&HUB.snap)HUB.snap.put("tasks",j);drawFilters();render();
+  }catch{}
 }
 
 /* ---------- what's on screen ---------- */
@@ -372,13 +415,13 @@ function render(){
   if(V.view==="an")return drawAnalytics();
   if(V.view==="done")return drawDone();
   drawStrip();drawChips();
-  const rows=rowsNow(),list=$("list");drawHead(rows);
+  const rows=rowsNow(),list=$("list"),evs=V.day?evList(evOn(V.day)):"";drawHead(rows);
   if(!T.some(t=>t.status!=="done")){
     list.innerHTML='<div class="empty"><h2>'+tr("No Tasks Yet")+'</h2><p>'+tr("Add renewals, bills, subscriptions and anything else with a date. The one due next is always at the top.")+'</p><button type="button" class="btn pri" data-a="new">'+SVG("M12 5v14M5 12h14")+tr("Add Your First Task")+'</button></div>';
     $("count").textContent="";return;
   }
   if(!rows.length){
-    list.innerHTML='<div class="empty"><h2>'+tr("Nothing Here")+'</h2><p>'+(V.day?esc(tr("No tasks on {date}.",{date:fmtD(V.day)})):{week:tr("Nothing is due this week with these filters."),month:tr("Nothing is due this month with these filters."),year:tr("Nothing is due this year with these filters.")}[V.range]||tr("No task fits these filters."))+'</p><button type="button" class="btn" data-a="clear">'+tr("Show All")+'</button></div>';
+    list.innerHTML=evs+'<div class="empty"><h2>'+tr("Nothing Here")+'</h2><p>'+(V.day?esc(tr("No tasks on {date}.",{date:fmtD(V.day)})):{week:tr("Nothing is due this week with these filters."),month:tr("Nothing is due this month with these filters."),year:tr("Nothing is due this year with these filters.")}[V.range]||tr("No task fits these filters."))+'</p><button type="button" class="btn" data-a="clear">'+tr("Show All")+'</button></div>';
     $("count").textContent="";return;
   }
   const groups=new Map();
@@ -386,7 +429,7 @@ function render(){
   let keys=[...groups.keys()];
   if(V.group==="cat")keys.sort((a,b)=>(a||"\uffff").localeCompare(b||"\uffff"));
   else if(V.group!=="none")keys.sort((a,b)=>a==="~"?1:b==="~"?-1:V.sort==="due-"&&(V.group==="month"||V.group==="year")?b.localeCompare(a):a.localeCompare(b,undefined,{numeric:true}));
-  list.innerHTML=keys.map(k=>{
+  list.innerHTML=evs+keys.map(k=>{
     const g=groups.get(k),m={};g.forEach(r=>addTo(m,r.t,r.t.price||0));const sm=sums(m),shut=COLL.has(k);
     return (V.group==="none"?"":'<h2 class="gh gk-'+(V.group==="smart"?k[0]:"x")+(shut?" closed":"")+'" data-g="'+esc(k)+'" role="button" tabindex="0" aria-expanded="'+!shut+'"><span>'+esc(groupName(k))+'</span>'+SVG("M6 9l6 6 6-6","")+'<small class="num">'+g.length+(sm&&SET.stats!==false?" · "+esc(sm):"")+'</small></h2>')+(shut?"":'<div class="tbx">'+g.map(rowHtml).join("")+'</div>');
   }).join("");
@@ -394,6 +437,111 @@ function render(){
   $("count").textContent=nTasks(rows.length)+(sums(m)?", "+tr("{sum} in Total",{sum:sums(m)}):"");
 }
 
+/* ---------- a task typed in plain words: "Netflix 649 monthly 5 Nov 9.30pm" -> name, price, repeat, date and time ----------
+   The server reads the same words the same way (nt_parse_add in notify.php: Telegram and Home). Both are checked with one list,
+   tests/fixtures/quick_add.json: a new way to write something goes there first. */
+const QMON="january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec";
+const QDAY="monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues|tue|wed|thurs|thur|thu|fri|sat|sun";
+const QCUR=/** @type {[string,RegExp][]} */ ([["INR",/₹|rs|inr|rupee/],["USD",/\$|usd|dollar/],["EUR",/€|eur/],["GBP",/£|gbp|pound/],["JPY",/¥|jpy|yen/]]);
+/* the page's own language, next to English: today and tomorrow, the days, the months, and the word before a time */
+const QAT={de:"um|am|bis|ab",fr:"à|le|avant",es:"a las|a la|el",it:"alle|il|entro",pt:"às|as|em|no",nl:"om|op",sv:"klockan|kl|på|den",da:"klokken|kl|på|den",nb:"klokken|kl|på|den",fi:"klo",pl:"o",cs:"v",ro:"la|pe",el:"στις",uk:"о",ru:"в",tr:"saat",id:"pukul|jam",vi:"lúc"};
+const rxEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+let QL=/** @type {any} */ (null);
+function quickWords(){
+  if(QL)return QL;
+  QL={day:{},wd:{},mon:{},at:""};
+  if(!GL)return QL;
+  try{
+    const rel=new Intl.RelativeTimeFormat(GL,{numeric:"auto"});
+    [0,1,2].forEach(n=>{const w=rel.format(n,"day").toLowerCase();if(!/\d/.test(w))QL.day[w]=n});
+    for(let i=0;i<7;i++)QL.wd[new Intl.DateTimeFormat(GL,{weekday:"long"}).format(new Date(2026,1,1+i,12)).toLowerCase()]=i;
+    for(let i=0;i<12;i++)["long","short"].forEach(l=>{const o=/** @type {any} */ ({day:"numeric",month:l}),p=new Intl.DateTimeFormat(GL,o).formatToParts(new Date(2026,i,5,12)).find(x=>x.type==="month");if(p&&/\p{L}/u.test(p.value))QL.mon[p.value.toLowerCase().replace(/\.$/,"")]=i});
+    QL.at=QAT[GL.slice(0,2)]||"";
+  }catch(e){}
+  return QL;
+}
+/** @param {string} src  @param {string} [base] the date when none is written  @param {{d:string,t:string}} [at] now */
+function parseQuick(src,base,at){
+  const nowT=at||nowTz(),t0=nowT.d,L=quickWords(),any=o=>Object.keys(o).sort((a,b)=>b.length-a.length).map(rxEsc).join("|");
+  let s=" "+String(src).replace(/\s+/g," ").trim().replace(/\b([ap])\.\s?m\b\.?/gi,"$1m")+" ";
+  const t={repeat:/** @type {any} */ ({n:1,unit:"none"}),cur:"",price:/** @type {number|null} */ (null),time:"",due:"",name:""};
+  // a word is taken out with the small word before it ("by Friday", "due on 5 Nov", "at 9pm") and the comma after it
+  const pre="\\s(?:due\\s+)?(?:(?:at|by|on|before|until|till|around"+(L.at?"|"+L.at:"")+")\\s+|@\\s*)?",end="[,;.]?(?=\\s)";
+  const take=(re,p)=>{const m=s.match(new RegExp((p??pre)+re+end,"iu"));if(m)s=s.replace(m[0]," ");return m};
+  const hm=(h,mi)=>pad(h)+":"+pad(mi),wday=x=>["su","mo","tu","we","th","fr","sa"].indexOf(x.slice(0,2).toLowerCase()),dow=d=>parse(d).getDay();
+  const real=(y,m,d)=>{const x=y+"-"+pad(m)+"-"+pad(d);return m>0&&m<13&&ymd(parse(x))===x?x:""};
+  const soon=(m,d)=>{const y=+t0.slice(0,4),a=real(y,m,d);return a&&a>=t0?a:real(y+1,m,d)};   // no year written: the next such date
+  const next=(w,from)=>addDays(t0,((w-dow(t0)+7)%7)||(from?7:0));
+  const nth=d=>{for(let i=0;i<3;i++){const b=parse(t0.slice(0,8)+"01");b.setMonth(b.getMonth()+i);const x=real(b.getFullYear(),b.getMonth()+1,d);if(x&&x>=t0)return x}return""};
+  let m,due="",said=false,part="",late=false;
+  // in 45 minutes, in 2 hours
+  if(m=take("in\\s+(an?|\\d{1,3})\\s+(min|mins|minutes?|h|hrs?|hours?)")){
+    const n=/^a/i.test(m[1])?1:+m[1],k=parse(t0).getTime()+(+nowT.t.slice(0,2)*60+ +nowT.t.slice(3)+n*(/^m/i.test(m[2])?1:60)-720)*60000,d=new Date(k);
+    due=ymd(d);t.time=hm(d.getHours(),d.getMinutes());said=true;
+  }
+  // repeats
+  if(m=take("(?:every\\s+)?weekdays?"))t.repeat={n:1,unit:"week",wd:[1,2,3,4,5]};
+  else if(m=take("(?:every\\s+weekend|weekends)"))t.repeat={n:1,unit:"week",wd:[0,6]};
+  else if(m=take("(?:every|each)\\s+((?:"+QDAY+")s?(?:(?:\\s*,\\s*|\\s+and\\s+|\\s*&\\s*|\\s+)(?:and\\s+)?(?:"+QDAY+")s?)*)"))
+    t.repeat={n:1,unit:"week",wd:[...new Set(m[1].toLowerCase().match(/[a-z]+/g).filter(x=>x!=="and").map(wday))].sort((a,b)=>a-b)};
+  else if(m=take("(?:every|each)\\s+(\\d{1,2})(?:st|nd|rd|th)")){t.repeat={n:1,unit:"month"};due=nth(+m[1]);said=!!due}
+  else if(m=take("(?:every|each)\\s+(morning|afternoon|evening|night)")){t.repeat={n:1,unit:"day"};part=m[1]}
+  else if(m=take("every\\s+(other|\\d{1,2}|two|three|six)\\s+(day|week|month|year)s?"))t.repeat={n:Math.max(1,{other:2,two:2,three:3,six:6}[m[1].toLowerCase()]||+m[1]),unit:m[2].toLowerCase()};
+  else if(m=take("(fortnightly|bi-?weekly|every\\s+fortnight|half[- ]yearly|quarterly|every\\s+quarter)"))t.repeat=/^h/i.test(m[1])?{n:6,unit:"month"}:/quarter/i.test(m[1])?{n:3,unit:"month"}:{n:2,unit:"week"};
+  else if(m=take("(?:(daily|weekly|monthly|yearly|annually|annual)|(?:every|each|per)\\s+(day|week|month|year))"))
+    t.repeat={n:1,unit:m[2]?m[2].toLowerCase():{d:"day",w:"week",m:"month"}[m[1][0].toLowerCase()]||"year"};
+  // times
+  if(!t.time){
+    if(m=take("(\\d{1,2})(?:\\s?[:.h]\\s?([0-5]\\d)|\\s([0-5]\\d)|([0-5]\\d))?\\s*(am|pm)")){
+      const h=+m[1];if(h<24)t.time=hm(h>12?h:h%12+(/p/i.test(m[5])?12:0),+(m[2]||m[3]||m[4]||0));
+    }
+    else if(m=take("([01]?\\d|2[0-3])[:h]([0-5]\\d)(?:\\s*(?:uhr|h))?"))t.time=hm(+m[1],+m[2]);
+    else if(m=take("([01]?\\d|2[0-3])\\.([0-5]\\d)(?:\\s*(?:uhr|h))?","\\s(?:due\\s+)?(?:(?:at|by|before|until|till|around"+(L.at?"|"+L.at:"")+")\\s+|@\\s*)")){t.time=hm(+m[1],+m[2]);late=!GL&&+m[1]<12&&m[1].length<2}
+    else if(m=take("(noon|midday|midnight)"))t.time=/^m.*t$/i.test(m[1])?"23:59":"12:00";
+  }
+  // parts of the day: they name the day's usual hour, or say which 9 is meant
+  if(m=take("(?:(tonight)|this\\s+(morning|afternoon|evening))")){due=t0;said=true;part=m[1]?"tonight":m[2]}
+  else if(!part&&(m=s.match(new RegExp("\\s((?:today|tomorrow|tmrw?|"+QDAY+")\\s+)(morning|afternoon|evening|night)"+end,"iu")))){part=m[2];s=s.replace(m[0]," "+m[1].trim())}
+  // dates
+  const word=any(L.day),wds=any(L.wd),mons=QMON+(GL?"|"+any(L.mon):""),mi=x=>{x=x.toLowerCase();const i="jan feb mar apr may jun jul aug sep oct nov dec".split(" ").indexOf(x.slice(0,3));return(x in L.mon?L.mon[x]:i)+1};
+  if(said){}
+  else if(m=take("(?:the\\s+)?day\\s+after\\s+tomorrow"))due=addDays(t0,2);
+  else if(m=take("(today|tomorrow|tmrw?|tomorow"+(word?"|"+word:"")+")")){const w=m[1].toLowerCase();due=addDays(t0,w==="today"?0:w in L.day?L.day[w]:1);said=true}
+  else if(m=take("in\\s+(an?|\\d{1,3})\\s+(day|week|month|year)s?")){const n=/^a/i.test(m[1])?1:+m[1],u=m[2].toLowerCase();due=nextDate(t0,{n,unit:u},+t0.slice(8))}
+  else if(m=take("(?:next|the\\s+next)\\s+(week|month|year)"))due=nextDate(t0,{n:1,unit:m[1].toLowerCase()},+t0.slice(8));
+  else if(m=take("(?:(?:this|the)\\s+)weekend"))due=dow(t0)===0?t0:next(6);
+  else if(m=take("(?:the\\s+)?end\\s+of\\s+(?:the\\s+|this\\s+)?month"))due=monthEnd(t0);
+  else if(m=take("(\\d{4})-(\\d{1,2})-(\\d{1,2})"))due=real(+m[1],+m[2],+m[3]);
+  else if(m=take("(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th|\\.)?\\s+(?:of\\s+|de\\s+)?("+mons+")\\.?(?:,?\\s+(?:de\\s+)?(\\d{4}))?"))due=m[3]?real(+m[3],mi(m[2]),+m[1]):soon(mi(m[2]),+m[1]);
+  else if(m=take("("+mons+")\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?"))due=m[3]?real(+m[3],mi(m[1]),+m[2]):soon(mi(m[1]),+m[2]);
+  else if(m=take("(\\d{1,2})([/.-])(\\d{1,2})\\2(\\d{4}|\\d{2})")||take("(\\d{1,2})(/)(\\d{1,2})")){   // 5/12 is 5 December; month first when Tasks Settings writes dates that way, or when the other order is no date
+    let a=+m[1],b=+m[3];if(b>12||(SET.dates==="us"&&!GL&&m[2]==="/"&&a<13))[a,b]=[b,a];
+    due=m[4]?real(+(m[4].length===2?"20"+m[4]:m[4]),b,a):soon(b,a);
+  }
+  else if(m=take("the\\s+(\\d{1,2})(?:st|nd|rd|th)"))due=nth(+m[1]);
+  else if(m=take("(?:(?:next|this|coming)\\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)"))due=next(wday(m[1]),true);
+  else if(m=take("("+QDAY+")","\\s(?:due\\s+)?(?:on|by|before|next|this|until)\\s+"))due=next(wday(m[1]),true);
+  else if(wds&&(m=take("("+wds+")")))due=next(L.wd[m[1].toLowerCase()],true);
+  // "at 9" once the date is out: only as the last words, so "at 9 Elm Street" stays a name
+  if(!t.time&&(m=s.match(new RegExp("\\s(?:at"+(L.at?"|"+L.at:"")+"|by|@)\\s*([01]?\\d|2[0-3])(?:\\s*(?:o'?\\s?clock|uhr|h))?[,;.]?\\s*$","iu")))){s=s.slice(0,m.index)+" ";t.time=hm(+m[1],0);late=!GL&&+m[1]>0&&+m[1]<12&&m[1].length<2}
+  // no am or pm: the evening after "tonight"; 1 to 6 is the afternoon; today it is the next one to come
+  if(late){const h=+t.time.slice(0,2);if(/night|evening|afternoon/i.test(part)||h<7||(!part&&(due||base||t0)===t0&&t.time<=nowT.t))t.time=hm(h+12,+t.time.slice(3))}
+  if(part&&!t.time)t.time={morning:"09:00",afternoon:"15:00",evening:"19:00",tonight:"20:00",night:"21:00"}[part.toLowerCase()];
+  // the price: a number with a currency anywhere, or the last thing written ("Buy 2 eggs" has none)
+  const num="(\\d[\\d.,]*)",sign="(₹|rs\\.?|inr|\\$|usd|€|eur|£|gbp|¥|jpy)",unit="(₹|rs|inr|rupees?|\\$|usd|dollars?|€|eur|euros?|£|gbp|pounds?|¥|jpy|yen)";
+  if(m=take(sign+"\\s?"+num,"\\s"))m=[m[0],m[2],m[1]];else if(!(m=take(num+"\\s?"+unit,"\\s")))m=s.match(new RegExp("\\s"+num+"\\s*$"));
+  if(m){
+    const last=m[1].replace(/[.,]+$/,"").match(/^(.*?)(?:[.,](\d{1,2}))?$/),v=last?+(last[1].replace(/[.,]/g,"")+"."+(last[2]||0)):NaN;
+    if(v>=0&&v<1e10){t.price=Math.round(v*100)/100;if(!m[2])s=s.slice(0,m[0].length*-1);const c=(m[2]||"").toLowerCase();if(c)t.cur=(QCUR.find(x=>x[1].test(c))||[""])[0]}
+  }
+  let name=s.replace(/\s+/g," ").replace(/\s+([,;.])/g,"$1").replace(/^[\s,;.–-]+|[\s,;–-]+$/g,"");
+  if(due||t.time||t.repeat.unit!=="none")name=name.replace(/\s+(?:at|by|on|due|before|every|until)$/i,"");
+  t.name=name?name.charAt(0).toUpperCase()+name.slice(1):"";
+  t.due=due||base||V.day||t0;
+  if(t.repeat.wd&&!t.repeat.wd.includes(dow(t.due))||!due&&t.repeat.wd&&t.time&&t.due===t0&&t.time<=nowT.t){let d=t.due;do d=addDays(d,1);while(!t.repeat.wd.includes(dow(d)));t.due=d}
+  else if(!due&&t.time&&t.due===t0&&t.time<=nowT.t)t.due=addDays(t0,1);   // 9am typed in the afternoon: tomorrow
+  return t;
+}
 /* ---------- side panel: lists, views and categories ---------- */
 const TI={today:"M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
   late:"M12 8v5M12 17h.01M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
@@ -432,13 +580,15 @@ function drawStats(){
   box.innerHTML=list("all",tr("Tasks"))+list("today",tr("Today"))+list("late",tr("Overdue"))+list("week",tr("This Week"))+list("month",tr("This Month"))+list("paused",tr("Paused"))+
     '<h2 class="slh">'+tr("Views")+'</h2>'+view("cal",tr("Calendar"),"")+view("an",tr("Analytics"),ly.length?'<em class="num" title="'+esc(tr("Due in the next 12 months"))+'">'+esc(tr("{sum} a year",{sum:ly[0]+(ly.length>1?" +":"")}))+'</em>':"")+
     view("done",tr("Completed"),dm?'<em class="num">'+tr("{n} this month",{n:dm})+'</em>':"")+
+    (V.view==="cal"?'<div class="calside"><h2 class="slh">'+tr("Calendars")+'</h2>'+calRows()+'</div>':"")+
     (cats.length?'<h2 class="slh">'+tr("Categories")+'</h2>'+cats.map(c=>'<button type="button" class="srow crw'+(shown[c]?"":" zero")+'" data-c="'+esc(c)+'" aria-pressed="'+(lv&&V.cat===c)+'"><i class="cdot"'+(c===NOCAT?"":' style="--cc:'+catColor(c)+'"')+'></i><span class="sl">'+(c===NOCAT?tr("No Category"):esc(c))+'</span><b class="n num">'+(shown[c]||0)+'</b></button>').join(""):"");
   const bs=[...box.querySelectorAll("button")];
-  if(had){const b=bs.find(x=>x.dataset.s===had.s&&x.dataset.view===had.view&&x.dataset.c===had.c);if(b)b.focus({preventScroll:true})}
+  if(had){const b=bs.find(x=>x.dataset.s===had.s&&x.dataset.view===had.view&&x.dataset.c===had.c&&x.dataset.cal===had.cal);if(b)b.focus({preventScroll:true})}
   const cur=bs.find(x=>x.getAttribute("aria-pressed")==="true");   // on a phone the lists are one row to swipe: the open one stays in view
   if(cur&&box.scrollWidth>box.clientWidth+1){const r=cur.getBoundingClientRect(),w=box.getBoundingClientRect();if(r.left<w.left)box.scrollLeft-=w.left-r.left+10;else if(r.right>w.right-10)box.scrollLeft+=r.right-w.right+10}
 }
 $("stats").onclick=e=>{
+  if(calPress(e))return;
   const b=/** @type {any} */ (e.target).closest("button");if(!b)return;const{s,view,c}=b.dataset,again=b.getAttribute("aria-pressed")==="true"&&s!=="all";
   if(view)V.view=view;
   else if(c)Object.assign(V,{view:"list",range:"all",st:"",day:"",cat:again?"":c});
@@ -463,59 +613,26 @@ function drawHead(rows){
   const m={};rows.forEach(r=>addTo(m,r.t,r.t.price||0));
   $("tsub").textContent=nTasks(rows.length)+(sums(m)&&SET.stats!==false?" · "+sums(m):"");
 }
-/* quick add: "Netflix 649 monthly 5 Nov 9pm" -> name, price, repeat, date and time */
-function parseQuick(src,base){
-  let s=" "+String(src).trim().replace(/\s+/g," ")+" ";
-  const t={repeat:{n:1,unit:"none"},cur:"",price:null,time:"",due:""};
-  const take=re=>{const m=s.match(re);if(m)s=s.replace(m[0]," ");return m};
-  const t0=todayS(),mon="jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|january|february|march|april|june|july|august|september|october|november|december";
-  const MI=x=>"jan feb mar apr may jun jul aug sep oct nov dec".split(" ").indexOf(x.slice(0,3).toLowerCase());
-  let m,due="";
-  if(m=take(/\s(?:every\s+)?weekdays?\s/i))t.repeat={n:1,unit:"week",wd:[1,2,3,4,5]};   // (1.72.0) "weekdays" or "every weekday"
-  else if(m=take(/\severy\s+(\d{1,2})\s+(day|week|month|year)s?\s/i))t.repeat={n:Math.max(1,+m[1]),unit:m[2].toLowerCase()};
-  else if(m=take(/\s(daily|weekly|monthly|quarterly|yearly|annually|annual|every\s+(?:day|week|month|year))\s/i)){
-    const w=m[1].toLowerCase().replace(/\s+/g," ");
-    t.repeat={n:w==="quarterly"?3:1,unit:{daily:"day",weekly:"week",monthly:"month",quarterly:"month",yearly:"year",annually:"year",annual:"year"}[w]||w.slice(6)};
-  }
-  if(m=take(/\s(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s/i))t.time=pad((+m[1])%12+(m[3].toLowerCase()==="pm"?12:0))+":"+pad(+(m[2]||0));
-  else if(m=take(/\s(?:at\s+)?([01]?\d|2[0-3]):([0-5]\d)\s/))t.time=pad(+m[1])+":"+m[2];
-  if(m=take(/\s(today|tomorrow)\s/i))due=m[1].toLowerCase()==="today"?t0:addDays(t0,1);
-  else if(m=take(/\sin\s+(\d{1,3})\s+(day|week|month)s?\s/i)){const n=+m[1],u=m[2].toLowerCase();due=u==="day"?addDays(t0,n):u==="week"?addDays(t0,7*n):nextDate(t0,{n,unit:"month"},+t0.slice(8))}
-  else if(m=take(/\s(\d{4})-(\d{2})-(\d{2})\s/)){const d=m[1]+"-"+m[2]+"-"+m[3];due=ymd(parse(d))===d?d:""}
-  else if(m=take(new RegExp("\\s(\\d{1,2})(?:st|nd|rd|th)?\\s+("+mon+")\\.?(?:\\s+(\\d{4}))?\\s","i"))||take(new RegExp("\\s("+mon+")\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\s","i"))){
-    const a=/^\d/.test(m[1]),dd=+(a?m[1]:m[2]),mm=MI(a?m[2]:m[1]),y=+(m[3]||t0.slice(0,4));
-    let d=y+"-"+pad(mm+1)+"-"+pad(dd);
-    if(!m[3]&&d<t0)d=(y+1)+"-"+pad(mm+1)+"-"+pad(dd);
-    due=ymd(parse(d))===d?d:"";
-  }
-  else if(m=take(/\s(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s/)){   // 5/11 = 5 November (day first)
-    const y=m[3]?(m[3].length===2?"20"+m[3]:m[3]):t0.slice(0,4);let d=y+"-"+pad(+m[2])+"-"+pad(+m[1]);
-    if(!m[3]&&d<t0)d=(+y+1)+"-"+pad(+m[2])+"-"+pad(+m[1]);
-    due=ymd(parse(d))===d?d:"";
-  }
-  else if(m=take(/\s(?:next\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s/i)){
-    const want=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"].indexOf(m[1].toLowerCase());
-    due=addDays(t0,((want-parse(t0).getDay()+7)%7)||7);
-  }
-  if(m=take(/\s(₹|rs\.?\s?|inr\s?|\$|usd\s?|€|eur\s?|£|gbp\s?)?(\d[\d,]*(?:\.\d{1,2})?)(?:\s?(rs|inr|usd|eur|gbp|rupees|dollars))?\s/i)){
-    const c=((m[1]||"")+(m[3]||"")).trim().toLowerCase();
-    t.cur=/\$|usd|dollar/.test(c)?"USD":/€|eur/.test(c)?"EUR":/£|gbp/.test(c)?"GBP":"";
-    t.price=Math.round(parseFloat(m[2].replace(/,/g,""))*100)/100;
-  }
-  const name=s.trim().replace(/\s+/g," ");
-  t.name=name?name.charAt(0).toUpperCase()+name.slice(1):"";
-  t.due=due||base||V.day||t0;
-  return t;
-}
 function quickAdd(inp,base){
   const p=parseQuick(inp.value,base);
   if(!p.name){inp.focus();return}
   const n=now(),t={id:uid(),name:p.name.slice(0,120),due:p.due,time:p.time,repeat:p.repeat,price:p.price,cur:p.cur,mode:"",cat:V.cat&&V.cat!=="-"?V.cat:"",remind:-1,url:"",notes:"",updated:n,
     day:+p.due.slice(8,10),pay:"",auto:false,status:"active",created:n,doneAt:0,history:[]};
-  T.push(t);inp.value="";touch();
-  snack(tr('"{name}" Added for {date}.',{name:t.name,date:fmtD(t.due)}),()=>{T=T.filter(x=>x!==t);touch()});
+  T.push(t);inp.value="";quickSee();touch();
+  snack(tr('"{name}" Added for {date}.',{name:t.name,date:fmtD(t.due)+(t.time?", "+t12(t.time):"")}),()=>{T=T.filter(x=>x.id!==t.id);touch()});
 }
-$("qaf").onsubmit=e=>{e.preventDefault();quickAdd($("qadd"),V.view==="cal"?V.calSel||todayS():"")};
+const quickDay=()=>V.view==="cal"?V.calSel||todayS():"";
+$("qaf").onsubmit=e=>{e.preventDefault();quickAdd($("qadd"),quickDay())};
+/* under the box while you type: what was read from the words, so a date or a time that was missed shows before the task is saved */
+function quickSee(){
+  const v=$("qadd").value.trim(),box=$("qsee"),p=v?parseQuick(v,quickDay()):null;
+  const on=p&&(p.time||p.price!=null||p.repeat.unit!=="none"||p.due!==(quickDay()||V.day||todayS()));
+  box.hidden=!on;if(!on||!p)return;
+  const d=days(parse(p.due),today()),chip=(ic,x)=>'<span class="tag">'+SVG(ic,"")+esc(x)+'</span>';
+  box.innerHTML='<b>'+esc(p.name||tr("Give the task a name."))+'</b>'+chip(TI.cal,d===0?tr("Today"):d===1?tr("Tomorrow"):fmtD(p.due,{weekday:"short",day:"numeric",month:"short",year:p.due.slice(0,4)===todayS().slice(0,4)?undefined:"numeric"}))+
+    (p.time?chip(IC.clock,t12(p.time)):"")+(p.repeat.unit!=="none"?chip(IC.rep,repLabel(p.repeat)):"")+(p.price!=null?'<span class="tag num">'+esc(money(p.price,p.cur||SET.currency))+'</span>':"");
+}
+$("qadd").addEventListener("input",quickSee);
 
 /* ---------- what falls on each day (for the week strip and Calendar) ---------- */
 const weekStart=s=>addDays(s,-((parse(s).getDay()-WS()+7)%7));
@@ -573,8 +690,6 @@ $("cal").addEventListener("touchend",e=>{if(!wkx)return;const t=e.changedTouches
 const showWeek=v=>{V.cal=v;keepView();drawFilters();render()};
 $("calbtn").onclick=()=>showWeek(!V.cal);
 
-/* ---------- Calendar: a month, a week or the whole year; the chosen day on the right ---------- */
-const calBase=()=>/^\d{4}-\d{2}$/.test(V.calM)?V.calM:todayS().slice(0,7);
 /* (1.86.6) Tasks Settings, drawn by the shared builder from this description. It comes before the parts that use its fields. */
 HUB.settingsWindow("sdlg",{title:"Tasks Settings",form:{id:"sform",method:"dialog"},foot:{cancel:"s-cancel",save:"s-save",btn:"btn"},parts:[
   {name:"General",rows:[{std:"title",id:"s-title",ph:"Tasks"},{std:"tour",id:"sTour",page:"Tasks",desc:"A short look at the list, the views, Add and filters."},
@@ -590,57 +705,206 @@ HUB.settingsWindow("sdlg",{title:"Tasks Settings",form:{id:"sform",method:"dialo
     {title:"Show",desc:"Which tasks the list starts with.",id:"s-range",opts:[["","Where I Left Off"],["all","Tasks"],["week","This Week"],["month","This Month"],["year","This Year"]]},
     {title:"Sort By",desc:"The order of the list.",id:"s-sort",opts:[["","Where I Left Off"],["due","Due Date"],["due-","Latest First"],["price-","Price, High to Low"],["price","Price, Low to High"],["name","Name, A to Z"],["cat","Category"]]},
     {title:"Week Strip",desc:"The row of days above the list.",id:"s-cal",seg:1,opts:[["","Where I Left Off"],["on","Shown"],["off","Hidden"]]}]},
-  {name:"Calendars",rows:[{title:"Calendar Link",desc:"A secret link for Google, Apple or Outlook.",id:"s-calon",sw:1},
-    '<div id="s-calbox" hidden><label class="fl">Your Link<input id="s-calurl" readonly aria-label="Calendar Link" autocomplete="off" spellcheck="false"></label>'
-    +'<div class="fl">Add It To<div class="df2"><a class="btn" id="s-calgoogle" target="_blank" rel="noopener noreferrer">Google Calendar</a><a class="btn" id="s-calapple">Apple or Outlook</a></div></div>'
-    +'<div class="df2"><button type="button" class="btn" id="s-calcopy">Copy Link</button><button type="button" class="btn" id="s-calnew">Make a New Link</button></div>'
-    +'<p class="hint">Anyone with the link sees your task names. A new link ends the old one.</p></div>',
-    {title:"Calendars You Follow",rt:"calendar",desc:"Another calendar's events, read-only: Google (its secret address in iCal format), Apple (a public link), Outlook, a school or a team. Fetched now and every 6 hours."},
-    '<div id="s-subs" class="subs"></div><div class="subadd"><input id="s-suburl" type="url" maxlength="2000" placeholder="https:// or webcal:// address" aria-label="Calendar Address" autocomplete="off" spellcheck="false">'
-    +'<input id="s-subname" maxlength="40" placeholder="Name, like Family" aria-label="Calendar Name" autocomplete="off"><input type="color" id="s-subcol" value="#4cc9f0" aria-label="Colour of Its Events">'
-    +'<button type="button" class="btn" id="s-subadd">Follow</button></div>']}]});
-HUB.trDom($("s-calbox"));HUB.trDom($("s-suburl").parentElement);   // the parts above that are plain markup
+  {name:"Calendars",rows:[{title:"Other Calendars",rt:"calendar",desc:"Show Google, Apple or Outlook events here, or your tasks there.",ctl:'<button type="button" class="btn" id="s-calopen">'+esc(tr("Connect a Calendar"))+'</button>'}]}]});
 if(GL)$("s-dates").closest(".ix-rcw").hidden=true;   // the language says how a date is written
-/* ---------- (1.72.0) calendars you follow: their events, read-only, beside the tasks (api.php?action=subs) ---------- */
+/* ---------- other calendars in Tasks (Google, Apple, Outlook, holidays): their events, read-only, beside the tasks ----------
+   The server fetches them (api.php?action=subs). Which ones show is this browser's own choice (V.hide), like the view. */
 /** @type {{cals:any[],events:any[],stale?:boolean}} */
 let SUBS={cals:[],events:[]};
-const subCal=id=>SUBS.cals.find(c=>c.id===id)||{name:tr("Calendar"),color:"#4cc9f0"};
-const evOn=d=>SUBS.events.filter(e=>e.d===d).sort((a,b)=>(a.t||"").localeCompare(b.t||""));
-function evHtml(e,cls){const c=subCal(e.c);return '<span class="'+cls+'" style="--ec:'+esc(c.color)+'" title="'+esc(c.name+": "+e.s+(e.t?", "+tShort(e.t):""))+'">'+(e.t?'<em>'+tShort(e.t)+'</em>':'')+'<span>'+esc(e.s)+'</span></span>'}
+const CALCOL=["#4cc9f0","#5b8cff","#a78bfa","#f472b6","#ff7a6b","#ffa94d","#e9c93f","#5fd68a"];
+const subCal=id=>SUBS.cals.find(c=>c.id===id)||{name:tr("Calendar"),color:CALCOL[0]};
+const calOn=id=>!V.hide.includes(id);
+let evDays=/** @type {{k:any,f:string,m:Map<string,any[]>}} */ ({k:null,f:"",m:new Map()});
+/** The events of one day from the ticked calendars (and the search): whole days first, the longest first, then by time. */
+function evOn(d){
+  const q=V.q.trim().toLowerCase(),f=V.hide.join()+"|"+q;
+  if(evDays.k!==SUBS.events||evDays.f!==f){
+    const m=/** @type {Map<string,any[]>} */ (new Map());
+    SUBS.events.forEach((e,i)=>{if(calOn(e.c)&&(!q||(e.s+" "+(e.l||"")).toLowerCase().includes(q))){e.i=i;const l=m.get(e.d);if(l)l.push(e);else m.set(e.d,[e])}});
+    const len=e=>e.m?+e.m.split("/")[1]:1;
+    m.forEach(l=>l.sort((a,b)=>(a.t||"").localeCompare(b.t||"")||len(b)-len(a)||a.i-b.i));
+    evDays={k:SUBS.events,f,m};
+  }
+  return evDays.m.get(d)||[];
+}
+const evTime=e=>e.t?t12(e.t)+(e.e?" – "+t12(e.e):""):tr("All Day");
+const evDay=e=>e.m?tr("Day {n} of {total}",{n:e.m.split("/")[0],total:e.m.split("/")[1]}):"";
+function evHtml(e,cls){
+  const c=subCal(e.c),tip=[c.name+": "+e.s,evTime(e),evDay(e),e.l].filter(Boolean).join(", ");
+  const at='class="ev '+cls+(e.t?"":" all")+'" data-ev="'+e.i+'" style="--ec:'+esc(c.color)+'" title="'+esc(tip)+'"';
+  if(cls==="evp")return '<span '+at+'>'+(e.t?'<em>'+tShort(e.t)+'</em>':'')+'<span>'+esc(e.s)+'</span></span>';
+  const sub=cls==="evc"?[e.t?tShort(e.t)+(e.e?"–"+tShort(e.e):""):evDay(e),e.l]:[evTime(e),evDay(e),e.l,c.name];
+  return '<div '+at+' role="button" tabindex="0"><b>'+esc(e.s)+'</b><small>'+esc(sub.filter(Boolean).join(" · "))+'</small></div>';
+}
+const evList=ev=>ev.length?'<div class="evl"><p class="sub">'+tr("From Your Calendars")+'</p>'+ev.map(e=>evHtml(e,"evr")).join("")+'</div>':"";
+/** An event pressed anywhere: its card. */
+function evPress(e){
+  const x=/** @type {any} */ (e.target).closest("[data-ev]");if(!x)return false;
+  openEvent(SUBS.events[+x.dataset.ev]);return true;
+}
+let evNow=/** @type {any} */ (null);
+function openEvent(e){
+  if(!e)return;
+  const c=subCal(e.c),dlg=$("vdlg");cardT=null;evNow=e;hideTip();
+  dlg.className="s-ev";dlg.style.setProperty("--ec",c.color);
+  $("vtags").innerHTML='<span class="tag evtag"><i></i>'+esc(c.name)+'</span>';$("vname").textContent=e.s;
+  $("vprice").textContent=evTime(e);$("vwhen").textContent=evDay(e);
+  $("vbody").innerHTML='<dl class="vdl"><dt>'+tr("Date")+'</dt><dd>'+esc(fmtLong(e.d))+'</dd>'+(e.l?'<dt>'+tr("Place")+'</dt><dd>'+(/^https?:\/\/\S+$/.test(e.l)?'<a href="'+esc(e.l)+'" target="_blank" rel="noopener noreferrer">'+esc(e.l)+'</a>':esc(e.l))+'</dd>':"")+'</dl><p class="hint">'+tr("Change it in the calendar it comes from.")+'</p>';
+  $("vfoot").innerHTML='<button type="button" class="btn" data-c="close">'+tr("Close")+'</button><button type="button" class="btn pri" data-c="evtask">'+SVG("M12 5v14M5 12h14")+tr("Add as a Task")+'</button>';
+  dlg.showModal();
+}
+/* the list of calendars: a tick shows or hides one, the dots change it. Beside the lists on a computer, over the calendar on a phone. */
+function calRows(){
+  const row=(id,name,color,edit,bad)=>'<div class="calr"><button type="button" class="calt" data-cal="'+esc(id)+'" aria-pressed="'+calOn(id)+'" style="--ec:'+esc(color)+'"><i class="eye">'+SVG(IC.check,"")+'</i><span class="sl">'+esc(name)+'</span>'+(bad?'<i class="calbad" title="'+esc(bad)+'">'+SVG(TI.late,"")+'</i>':"")+'</button>'+
+    '<button type="button" class="ib" data-caledit="'+esc(id)+'" aria-label="'+esc(edit)+'" title="'+esc(edit)+'">'+SVG(IC.dots,"")+'</button></div>';
+  return row("me",tr("My Tasks"),"var(--acc)",tr("Show My Tasks Elsewhere"),"")+
+    SUBS.cals.map(c=>row(c.id,c.name,c.color,tr("Change {name}",{name:c.name}),c.error?trm(c.error):"")).join("")+
+    '<button type="button" class="caln" data-caledit="">'+SVG("M12 5v14M5 12h14","")+'<span>'+tr("Connect a Calendar")+'</span></button>';
+}
+function calPress(e){
+  const b=/** @type {any} */ (e.target).closest("[data-cal],[data-caledit]");if(!b)return false;
+  if(b.dataset.cal){
+    const id=b.dataset.cal,box=b.closest(".calrow,.calside"),x=box.closest(".calrow")?box.scrollLeft:0;
+    V.hide=calOn(id)?[...V.hide,id]:V.hide.filter(i=>i!==id);keepView();render();
+    const again=[...document.querySelectorAll(box.className==="calrow"?".calrow [data-cal]":".calside [data-cal]")].find(y=>/** @type {any} */ (y).dataset.cal===id);
+    if(again){/** @type {any} */ (again).focus({preventScroll:true});if(x)/** @type {any} */ (again.closest(".calrow")).scrollLeft=x}
+  }else openCals(b.dataset.caledit===""?"in":b.dataset.caledit==="me"?"out":b.dataset.caledit);
+  return true;
+}
 let subsAgain=false;
+function subsGot(j){
+  SUBS=j;if(V.hide.length){const had=V.hide.length;V.hide=V.hide.filter(id=>id==="me"||j.cals.some(c=>c.id===id));if(V.hide.length!==had)keepView()}
+  if(loaded&&(V.view==="cal"||V.day))render();
+}
 async function subsLoad(){
-  try{const r=await HF("api.php?action=subs",{cache:"no-store"}),j=await r.json();if(!j||!j.ok)return;SUBS=j;if(V.view==="cal")render();if($("sdlg").open)subsDraw();
-    if(j.stale&&!subsAgain){subsAgain=true;subsPost({action:"sub_refresh"},true)}}catch{}
+  try{const r=await HF("api.php?action=subs",{cache:"no-store"}),j=await r.json();if(!j||!j.ok)return;subsGot(j);
+    if(j.stale&&!subsAgain){subsAgain=true;subsPost({action:"sub_refresh"})}}catch{}
 }
-async function subsPost(body,quiet){
+/** Sends one change. Returns "" when it worked, else why not. */
+async function subsPost(body){
   try{const r=await HF("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}),j=await r.json();
-    if(!j.ok){if(!quiet)snack(trm(j.error||"That did not work."));return false}
-    SUBS=j;if(V.view==="cal")render();subsDraw();return true}catch{if(!quiet)snack(tr("Can't reach the server."));return false}
+    if(!j.ok)return trm(j.error||"That did not work.");
+    subsGot(j);return""}catch{return tr("Can't reach the server.")}
 }
-function subsDraw(){
-  const box=$("s-subs");if(!box)return;
-  box.innerHTML=SUBS.cals.length?SUBS.cals.map(c=>'<div class="subr"><i style="background:'+esc(c.color)+'"></i><div><b>'+esc(c.name)+'</b><small>'+esc(c.show)+' · '+
-    (c.error?'<span class="bad">'+esc(trm(c.error))+'</span>':tr("{n} event|{n} events",{n:c.n}))+(c.at?' · '+esc(new Date(c.at*1000).toLocaleString(LOC(),{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})):"")+'</small></div>'+
-    '<button type="button" class="ib" data-subre="'+esc(c.id)+'" aria-label="'+esc(tr("Fetch {name} again",{name:c.name}))+'" title="'+esc(tr("Fetch Again"))+'">'+SVG("M21 12a9 9 0 1 1-3-6.7M21 4v5h-5","")+'</button>'+
-    '<button type="button" class="ib" data-subdel="'+esc(c.id)+'" aria-label="'+esc(tr("Stop following {name}",{name:c.name}))+'" title="'+esc(tr("Stop Following"))+'">'+SVG("M6 6l12 12M18 6L6 18","")+'</button></div>').join(""):'<p class="hint">'+tr("None yet.")+'</p>';
+/* ---------- Connect a Calendar: one window for both ways, and for changing a connected calendar ----------
+   CW.way: "in" (another calendar's events here), "out" (my tasks in another calendar) or the id of a connected calendar. */
+/** @type {any} */
+let CW={way:"in",app:"google",busy:false,err:"",f:{}};
+let CAL={on:false,link:"",got:false};   // the secret link of my tasks
+const CALAPP={google:["Google","#4285f4",TI.cal],apple:["Apple","#8e8e93","M12 7c-1.500-1.200-5.500-1.200-6 3.500C5.600 15 8.500 20 10.200 20c.8 0 1.100-.5 1.800-.5s1 .5 1.800.5c1.500 0 3.400-3 4-5.300-2.500-1.200-2.600-4.800-.2-6.200C16.400 6.500 13.500 6 12 7zM12 6c0-2 1.200-3.200 2.800-3.500"],
+  outlook:["Outlook","#0f6cbd","M3 7h18v12H3zM3.500 7.500l8.500 6 8.500-6"],holidays:["Holidays","#e5484d","M5 21V4M5 5h13l-2.500 4L18 13H5"],other:["Other","#3f9d74",IC.link]};
+/* the countries Google keeps a public holiday calendar for */
+const HOLIDAYS={US:"usa",GB:"uk",CA:"canadian",AU:"australian",NZ:"new_zealand",IE:"irish",IN:"indian",ID:"indonesian",MY:"malaysia",SG:"singapore",PH:"philippines",HK:"hong_kong",TW:"taiwan",CN:"china",JP:"japanese",KR:"south_korea",VN:"vietnamese",TH:"th",DE:"german",AT:"austrian",CH:"ch",FR:"french",IT:"italian",ES:"spain",PT:"portuguese",BR:"brazilian",MX:"mexican",AR:"ar",CL:"cl",CO:"co",PE:"pe",NL:"dutch",BE:"be",LU:"lu",DK:"danish",SE:"swedish",NO:"norwegian",FI:"finnish",IS:"is",EE:"ee",PL:"polish",CZ:"czech",SK:"slovak",HU:"hungarian",RO:"romanian",BG:"bulgarian",GR:"greek",HR:"croatian",SI:"slovenian",RS:"rs",RU:"russian",UA:"ukrainian",TR:"turkish",IL:"jewish",SA:"saudiarabian",AE:"ae",EG:"eg",MA:"ma",NG:"ng",KE:"ke",PK:"pk",BD:"bd",LK:"lk",NP:"np"};
+const holidayUrl=c=>"https://calendar.google.com/calendar/ical/"+({"pt-BR":"pt-br","zh-Hans":"zh-cn","zh-Hant":"zh-tw",nb:"no"}[GL]||GL||"en")+"."+HOLIDAYS[c]+".official%23holiday%40group.v.calendar.google.com/public/basic.ics";
+function countries(){
+  let nm=c=>c;try{const n=new Intl.DisplayNames([GL||"en"],{type:"region"});nm=c=>n.of(c)||c}catch{}
+  return Object.keys(HOLIDAYS).map(c=>[c,nm(c)]).sort((a,b)=>a[1].localeCompare(b[1],GL||"en"));
 }
-$("s-subs").addEventListener("click",async e=>{
-  const t=/** @type {any} */ (e.target).closest("[data-subre],[data-subdel]");if(!t)return;t.disabled=true;
-  if(t.dataset.subre){if(await subsPost({action:"sub_refresh",id:t.dataset.subre}))snack(tr("Fetched again."))}
-  else if(confirm(tr("Stop following this calendar? Its events leave Tasks."))){if(await subsPost({action:"sub_del",id:t.dataset.subdel}))snack(tr("You no longer follow it."))}
-  t.disabled=false;
+function myCountry(){   // a guess: the region of the browser's language
+  for(const l of navigator.languages||[]){const r=(/-([A-Z]{2})\b/.exec(l)||[])[1];if(r&&HOLIDAYS[r])return r}
+  return TZ()==="Asia/Kolkata"||TZ()==="Asia/Calcutta"?"IN":"US";
+}
+/** The address only works at home: a service on the internet cannot open it. */
+const atHome=()=>location.protocol!=="https:"||/^(localhost|\d+\.\d+\.\d+\.\d+|\[.*)$|^[^.]+$|\.(local|lan|home|internal|arpa)$/i.test(location.hostname);
+const inSteps=()=>({
+  google:[tr("Open Google Calendar's settings on a computer and choose your calendar on the left."),tr("Go down to <b>Integrate calendar</b>."),tr("Copy <b>Secret address in iCal format</b> and paste it below.")],
+  apple:[tr("On an iPhone, open <b>Calendar</b>, press <b>Calendars</b>, then the ⓘ beside yours."),tr("Turn on <b>Public Calendar</b> and press <b>Share Link</b>."),tr("Copy the link and paste it below.")],
+  outlook:[tr("Open Outlook's calendar settings on a computer and choose <b>Shared calendars</b>."),tr("Under <b>Publish a calendar</b>, choose yours and <b>Can view all details</b>, then press <b>Publish</b>."),tr("Copy the <b>ICS</b> link and paste it below.")],
+  other:[tr("Look for a calendar link: it ends in <b>.ics</b> or starts with <b>webcal://</b>. Schools, clubs and booking sites often have one."),tr("Copy the link and paste it below.")]
+}[CW.app]||[]);
+const IN_OPEN={google:"https://calendar.google.com/calendar/r/settings",outlook:"https://outlook.live.com/calendar/0/options/calendar/SharedCalendars"};
+const calUrl=()=>CAL.link?new URL(CAL.link,location.href).href:"";
+function calDialog(){
+  const c=SUBS.cals.find(x=>x.id===CW.way),f=CW.f,out=CW.way==="out",btn=(k,l,cls)=>'<button type="button" class="btn '+(cls||"")+'" data-w="'+k+'"'+(CW.busy?" disabled":"")+'>'+l+'</button>';
+  const steps=l=>'<ol class="cwst">'+l.map(x=>'<li><span>'+x+'</span></li>').join("")+'</ol>';
+  const field=(k,l,ph,max,type)=>'<label class="fl">'+l+'<input data-f="'+k+'" type="'+(type||"text")+'" maxlength="'+max+'" value="'+esc(f[k]||"")+'" placeholder="'+esc(ph)+'" autocomplete="off" spellcheck="false"></label>';
+  const color='<div class="fl" id="cwcl">'+tr("Color")+'<div class="cwcol" role="group" aria-labelledby="cwcl">'+CALCOL.map((x,i)=>'<button type="button" data-col="'+x+'" style="--ec:'+x+'" aria-pressed="'+(f.color===x)+'" aria-label="'+esc(tr("Color {n}",{n:i+1}))+'">'+SVG(IC.check,"")+'</button>').join("")+'</div></div>';
+  let h="",foot="";
+  if(c){
+    const at=t=>new Date(t*1000).toLocaleString(LOC(),{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:TZ()});
+    h='<div class="cwnow'+(c.error?" bad":"")+'">'+SVG(c.error?TI.late:IC.check,"")+'<div><b>'+(c.error?esc(trm(c.error)):tr("{n} event|{n} events",{n:c.n}))+'</b><small>'+esc(c.show)+(c.good?" · "+esc(c.error?tr("Last worked {date}",{date:at(c.good)}):tr("Checked {date}",{date:at(c.at)})):"")+'</small></div>'+btn("again",tr("Refresh"))+'</div>'+
+      field("name",tr("Name"),"",40)+color+field("url",tr("New Address (Optional)"),tr("Only when the old link stopped working"),2000,"url");
+    foot='<button type="button" class="btn left danger" data-w="del">'+SVG(IC.trash)+tr("Disconnect")+'</button>'+btn("save",CW.busy?tr("Fetching…"):tr("Save"),"pri");
+  }else{
+    h='<div class="cwway" role="group" aria-label="'+esc(tr("Direction"))+'">'+[["in","M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14",tr("Show Another Calendar Here"),tr("Its events appear beside your tasks.")],["out","M12 16V5M7.500 9L12 4.500 16.500 9M5 20h14",tr("Show My Tasks Elsewhere"),tr("Your tasks appear in Google, Apple or Outlook.")]]
+      .map(w=>'<button type="button" data-way="'+w[0]+'" aria-pressed="'+(CW.way===w[0])+'"><i>'+SVG(w[1],"")+'</i><span><b>'+w[2]+'</b><small>'+w[3]+'</small></span></button>').join("")+'</div>'+
+      '<div class="cwapp" role="group" aria-label="'+esc(tr("Calendar App"))+'">'+Object.keys(CALAPP).filter(k=>!out||k!=="holidays").map(k=>'<button type="button" data-app="'+k+'" aria-pressed="'+(CW.app===k)+'"><i style="--ec:'+CALAPP[k][1]+'">'+SVG(CALAPP[k][2],"")+'</i><span>'+(k==="holidays"?tr("Holidays"):k==="other"?tr("Other"):CALAPP[k][0])+'</span></button>').join("")+'</div>';
+    if(!out){
+      const go=IN_OPEN[CW.app];
+      h+=(CW.app==="holidays"?'<p class="hint">'+tr("The public holidays of a country, from Google's public calendars.")+'</p><label class="fl">'+tr("Country")+'<select data-f="country">'+countries().map(x=>'<option value="'+x[0]+'"'+(x[0]===f.country?" selected":"")+'>'+esc(x[1])+'</option>').join("")+'</select></label>'
+        :steps(inSteps())+(go?'<a class="btn cwgo" href="'+go+'" target="_blank" rel="noopener noreferrer">'+SVG(IC.open,"")+(CW.app==="google"?tr("Open Google Calendar"):tr("Open Outlook"))+'</a>':"")+
+          field("url",tr("Calendar Address"),"https://…",2000,"url")+field("name",tr("Name (Optional)"),tr("Its own name when left empty"),40))+color+
+        '<p class="hint">'+tr("Only for reading. Checked every hour.")+'</p>';
+      foot=btn("cancel",tr("Cancel"))+btn("add",CW.busy?tr("Fetching…"):tr("Connect"),"pri");
+    }else if(!CAL.on){
+      h+='<p class="hint">'+tr("Your calendar app reads your tasks from a secret link. Anyone with the link sees your task names, so give it only to your own calendar.")+'</p>';
+      foot=btn("cancel",tr("Cancel"))+btn("mk",tr("Make My Link"),"pri");
+    }else{
+      const u=calUrl(),w=u.replace(/^https?:/,"webcal:"),far=CW.app==="google"||CW.app==="outlook";
+      const go={google:["https://calendar.google.com/calendar/r?cid="+encodeURIComponent(w),tr("Add to Google Calendar")],apple:[w,tr("Add to Apple Calendar")],outlook:["https://outlook.live.com/calendar/0/addfromweb?url="+encodeURIComponent(u)+"&name="+encodeURIComponent(SET.title||tr("Tasks")),tr("Add to Outlook")]}[CW.app];
+      h+=(far&&atHome()?'<p class="cwnow bad">'+SVG(TI.late,"")+'<span>'+tr("This site's address only works at home, so Google and Outlook can't open the link. Apple Calendar on your own devices can.")+'</span></p>':"")+
+        steps([{google:tr("Press the button and confirm <b>Add</b>."),apple:tr("Press the button on your iPhone, iPad or Mac and confirm <b>Subscribe</b>."),outlook:tr("Press the button and confirm. For a work account, use Outlook's own <b>Subscribe from web</b> and paste the link."),other:tr("Paste this link where your calendar app asks for a calendar address.")}[CW.app]])+
+        (go?'<a class="btn pri cwgo" href="'+esc(go[0])+'"'+(CW.app==="apple"?"":' target="_blank" rel="noopener noreferrer"')+'>'+SVG(IC.open,"")+go[1]+'</a>':"")+
+        '<label class="fl">'+tr("Your Link")+'<span class="cwlk"><input id="cw-url" readonly value="'+esc(u)+'" autocomplete="off" spellcheck="false">'+btn("copy",tr("Copy"))+'</span></label><p class="hint">'+tr("Anyone with the link sees your task names. The calendar app decides how often it looks for changes, often every few hours.")+'</p>';
+      foot='<button type="button" class="btn left danger" data-w="off">'+tr("Turn the Link Off")+'</button>'+btn("renew",tr("Make a New Link"));
+    }
+  }
+  $("cdlgt").textContent=c?c.name:tr("Connect a Calendar");
+  $("cwb").innerHTML=h+'<p class="err" role="alert">'+esc(CW.err)+'</p>';$("cwf").innerHTML=foot;
+}
+/** @param {string} way */
+function openCals(way){
+  const c=SUBS.cals.find(x=>x.id===way);
+  CW={way,app:CW.app,busy:false,err:"",f:{color:c?c.color:CALCOL.find(x=>!SUBS.cals.some(y=>y.color===x))||CALCOL[0],name:c?c.name:"",url:"",country:myCountry()}};
+  if(way==="out"&&CW.app==="holidays")CW.app="google";
+  calDialog();if(!$("cdlg").open)$("cdlg").showModal();
+  if(!CAL.got)calLink(null);
+}
+/** The secret link: null asks for it, else {on} or {renew}. */
+async function calLink(body){
+  try{const r=await HF("api.php"+(body?"":"?action=cal"),body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"cal_set",...body})}:{cache:"no-store"}),j=await r.json();
+    if(j&&j.ok)CAL={on:!!j.on,link:j.link||"",got:true};else CW.err=trm((j&&j.error)||"The calendar link could not be changed.")}catch{if(body)CW.err=tr("Can't reach the server.")}
+  if($("cdlg").open&&CW.way==="out")calDialog();
+}
+async function calWork(body,done){
+  if(CW.busy)return;CW.busy=true;CW.err="";calDialog();
+  const err=await subsPost(body);CW.busy=false;CW.err=err;
+  if(err||!done){calDialog();if(!err)snack(tr("Fetched again."));const u=$("cwb").querySelector('[data-f="url"]');if(err&&u)u.focus();return}
+  $("cdlg").close();snack(done);
+}
+$("cwb").addEventListener("input",e=>{const x=/** @type {any} */ (e.target);if(x.dataset.f)CW.f[x.dataset.f]=x.value});
+$("cwb").addEventListener("keydown",e=>{if(e.key!=="Enter"||!/** @type {any} */ (e.target).matches("input[data-f]"))return;e.preventDefault();/** @type {any} */ ($("cwf").querySelector(".pri")).click()});
+$("cdlg").addEventListener("click",async e=>{
+  const b=/** @type {any} */ (e.target).closest("[data-way],[data-app],[data-col],[data-w]");if(!b)return;
+  const{way,app,col,w}=b.dataset,f=CW.f,c=SUBS.cals.find(x=>x.id===CW.way);
+  if(way||app||col){
+    if(way){CW.way=way;if(way==="out"&&CW.app==="holidays")CW.app="google"}else if(app)CW.app=app;else f.color=col;
+    CW.err="";calDialog();const k=way?"way":app?"app":"col",x=[...$("cwb").querySelectorAll("[data-"+k+"]")].find(y=>/** @type {any} */ (y).dataset[k]===b.dataset[k]);if(x)/** @type {any} */ (x).focus();
+  }else if(w==="cancel")$("cdlg").close();
+  else if(w==="add"){
+    const url=CW.app==="holidays"?holidayUrl(f.country):f.url.trim();
+    if(!url){CW.err=tr("Paste the calendar's address first.");calDialog();$("cwb").querySelector('[data-f="url"]').focus();return}
+    calWork({action:"sub_add",url,name:CW.app==="holidays"?"":f.name,color:f.color},tr("Connected. Its events are in the Calendar."));
+  }else if(w==="save")calWork({action:"sub_set",id:CW.way,name:f.name,color:f.color,url:f.url.trim()},tr("Saved."));
+  else if(w==="again")calWork({action:"sub_refresh",id:CW.way},"");
+  else if(w==="del"&&c){if(confirm(tr("Disconnect {name}? Its events leave Tasks. The calendar itself is not changed.",{name:c.name})))calWork({action:"sub_del",id:CW.way},tr("Disconnected."))}
+  else if(w==="mk")calLink({on:true});
+  else if(w==="off"){if(confirm(tr("Turn the link off? Calendars that use it stop getting your tasks.")))calLink({on:false})}
+  else if(w==="renew"){if(confirm(tr("Make a new link? The old link stops working, so calendars using it need the new one.")))calLink({renew:true})}
+  else if(w==="copy"){if(await HUB.copy(calUrl()))snack(tr("Link copied."));else{$("cw-url").select();snack(tr("Press Ctrl+C to copy the link."))}}
 });
-$("s-subadd").onclick=async()=>{
-  const u=/** @type {HTMLInputElement} */ ($("s-suburl")),b=/** @type {HTMLButtonElement} */ ($("s-subadd"));
-  if(!u.value.trim()){u.focus();return}
-  b.disabled=true;b.textContent=tr("Fetching…");
-  const ok=await subsPost({action:"sub_add",url:u.value.trim(),name:/** @type {HTMLInputElement} */ ($("s-subname")).value.trim(),color:/** @type {HTMLInputElement} */ ($("s-subcol")).value});
-  b.disabled=false;b.textContent=tr("Follow");if(ok){u.value="";/** @type {HTMLInputElement} */ ($("s-subname")).value="";snack(tr("Following it. Its events are in the Calendar."))}
-};
+/* ---------- the Calendar view: a month, a week or a year, and the chosen day on the right ---------- */
+const calBase=()=>/^\d{4}-\d{2}$/.test(V.calM)?V.calM:todayS().slice(0,7);
 function pillHtml(x){
   const id=itId(x),drag=x.t&&!x.occ;
   return '<span class="pl s-'+x.st+(x.occ?" occ":"")+'"'+(id?' data-id="'+esc(id)+'"':'')+(drag?' draggable="true"':'')+' style="--cc:'+ccOf(x)+'" title="'+esc(itTip(x))+'">'+
     (x.t&&x.t.time&&x.st!=="done"?'<em>'+tShort(x.t.time)+'</em>':'')+'<span>'+esc(itName(x))+'</span></span>';
+}
+/* what a day holds, in the order a day goes: whole-day events, tasks without a time, then everything with a time */
+function dayHtml(d,it,task,cls){
+  const ev=evOn(d),rank=x=>x.st==="done"?3:x.t&&x.t.time?2:1,tm=x=>x.t&&x.t.time&&x.st!=="done"?x.t.time:"";
+  return [...ev.map(e=>({r:e.t?2:0,k:e.t,h:()=>evHtml(e,cls),c:subCal(e.c).color})),...it.map(x=>({r:rank(x),k:tm(x),h:()=>task(x),c:x.st==="up"?ccOf(x):"",st:x.st}))]
+    .map((x,i)=>({...x,i})).sort((a,b)=>a.r-b.r||a.k.localeCompare(b.k)||a.i-b.i);
 }
 function wcardHtml(x){
   const id=itId(x),drag=x.t&&!x.occ,p=itPrice(x);
@@ -658,7 +922,7 @@ function drawCalView(){
   let from,to,on;
   let title="",body="",scope="";
   if(mode==="year"){
-    const y=+base.slice(0,4);from=y+"-01-01";to=y+"-12-31";on=dayItems(from,to);title=String(y);scope=tr("{when} at a Glance",{when:y});
+    const y=+base.slice(0,4);from=y+"-01-01";to=y+"-12-31";on=mine(from,to);title=String(y);scope=tr("{when} at a Glance",{when:y});
     // how much is due each day, in the page currency (or how many tasks, when nothing has a price)
     const cur=SET.currency,val={};let byMoney=false;
     for(const d in on){const m=dueMap(on[d]);if(m[cur]){val[d]=m[cur];byMoney=true}}
@@ -675,23 +939,23 @@ function drawCalView(){
         '<div class="ymg">'+weekOrder(DLETTER).map(w=>'<i>'+w+'</i>').join("")+cells+'</div></div>';
     }).join("")+'</div><div class="ylg">'+tr("Less")+'<i style="background:color-mix(in srgb,var(--acc) 20%,transparent)"></i><i style="background:color-mix(in srgb,var(--acc) 40%,transparent)"></i><i style="background:color-mix(in srgb,var(--acc) 65%,transparent)"></i><i style="background:var(--acc)"></i>'+(byMoney?tr("More to Pay"):tr("More Tasks"))+'</div>';
   }else if(mode==="week"){
-    const s0=weekStart(sel),ds=[0,1,2,3,4,5,6].map(i=>addDays(s0,i));from=ds[0];to=ds[6];on=dayItems(from,to);scope=tr("Week at a Glance");
+    const s0=weekStart(sel),ds=[0,1,2,3,4,5,6].map(i=>addDays(s0,i));from=ds[0];to=ds[6];on=mine(from,to);scope=tr("Week at a Glance");
     title=fmtD(from,{day:"numeric",month:"short"})+" – "+fmtD(to,{day:"numeric",month:"short",year:"numeric"});
     body='<div class="wg">'+ds.map((d,i)=>{const it=on[d]||[],m=sums(dueMap(it));
       return '<div class="wcol'+(d===t0?" today":"")+(d===sel?" sel":"")+'" data-day="'+d+'"><div class="wch"><small>'+weekOrder(DSHORT)[i]+'</small><b class="num">'+(+d.slice(8))+'</b><span class="num">'+esc(m)+'</span></div>'+
-        '<div class="wcl">'+(evOn(d).map(e=>evHtml(e,"evc")).join("")+it.map(wcardHtml).join("")||'<p class="wce">'+tr("Free")+'</p>')+'</div>'+
+        '<div class="wcl">'+(dayHtml(d,it,wcardHtml,"evc").map(x=>x.h()).join("")||'<p class="wce">'+tr("Free")+'</p>')+'</div>'+
         '<button type="button" class="wadd" data-addday="'+d+'" aria-label="'+esc(tr("Add a task on {date}",{date:fmtD(d,{weekday:"long",day:"numeric",month:"long"})}))+'" title="'+esc(tr("Add a Task"))+'">'+SVG("M12 5v14M5 12h14","")+'</button></div>'}).join("")+'</div>';
   }else{
     const start=weekStart(base+"-01"),cells=[];
     for(let i=0;i<42;i++)cells.push(addDays(start,i));
     if(cells[35].slice(0,7)!==base)cells.length=35;
-    from=cells[0];to=cells[cells.length-1];on=dayItems(from,to);title=monthYear(base);scope=tr("{when} at a Glance",{when:MONTHS[+base.slice(5,7)-1]});
+    from=cells[0];to=cells[cells.length-1];on=mine(from,to);title=monthYear(base);scope=tr("{when} at a Glance",{when:MONTHS[+base.slice(5,7)-1]});
     body='<div class="mg r'+(cells.length/7)+'">'+weekOrder(DSHORT).map(w=>'<div class="wdh">'+w+'</div>').join("")+cells.map(d=>{
-      const it=on[d]||[],wd=parse(d).getDay(),mt=compactMap(dueMap(it));
-      return '<div class="cd'+(d.slice(0,7)!==base?" out":"")+(d===t0?" today":"")+(d===sel?" sel":"")+(wd===0||wd===6?" we":"")+'" data-day="'+d+'" role="button" tabindex="0" title="'+esc(fmtD(d,{weekday:"long",day:"numeric",month:"long"})+(it.length?", "+tr("{n} task|{n} tasks",{n:it.length}):""))+'">'+
+      const it=on[d]||[],wd=parse(d).getDay(),mt=compactMap(dueMap(it)),all=dayHtml(d,it,pillHtml,"evp"),fit=all.length>4?3:4;
+      return '<div class="cd'+(d.slice(0,7)!==base?" out":"")+(d===t0?" today":"")+(d===sel?" sel":"")+(wd===0||wd===6?" we":"")+'" data-day="'+d+'" role="button" tabindex="0" title="'+esc(fmtD(d,{weekday:"long",day:"numeric",month:"long"})+(it.length?", "+tr("{n} task|{n} tasks",{n:it.length}):"")+(all.length>it.length?", "+tr("{n} event|{n} events",{n:all.length-it.length}):""))+'">'+
         '<div class="cdh"><span class="n num">'+(+d.slice(8))+'</span>'+(mt?'<small class="num">'+esc(mt)+'</small>':'')+'</div>'+
-        it.slice(0,3).map(pillHtml).join("")+(it.length>3?'<span class="more">'+tr("+{n} More",{n:it.length-3})+'</span>':'')+evOn(d).slice(0,it.length>2?1:2).map(e=>evHtml(e,"evp")).join("")+
-        (it.length?'<span class="dots">'+it.slice(0,4).map(x=>'<i class="s-'+x.st+'"'+(x.st==="up"?' style="--pc:'+ccOf(x)+'"':'')+'></i>').join("")+'</span>':'')+'</div>';
+        all.slice(0,fit).map(x=>x.h()).join("")+(all.length>fit?'<span class="more">'+tr("+{n} More",{n:all.length-fit})+'</span>':'')+
+        (all.length?'<span class="dots">'+all.slice(0,4).map(x=>'<i'+(x.st?' class="s-'+x.st+'"':'')+(x.c?' style="--pc:'+esc(x.c)+'"':'')+'></i>').join("")+'</span>':'')+'</div>';
     }).join("")+'</div>';
   }
   // the range on screen, for the line under the title and the summary
@@ -699,22 +963,26 @@ function drawCalView(){
   const open=inRange.filter(x=>x.st!=="done"),dueS=sums(dueMap(inRange));
   $("tsub").textContent=title+" · "+(open.length?nTasks(open.length)+(dueS&&SET.stats!==false?" · "+dueS:""):tr("Nothing Due"));
   const here=mode==="year"?base.slice(0,4)===t0.slice(0,4):mode==="week"?weekStart(sel)===weekStart(t0):base===t0.slice(0,7);
-  box.innerHTML='<div class="cvh"><button type="button" class="ib navb" data-cv="-1" aria-label="'+esc(tr("Previous"))+'">'+SVG(IC.prev,"")+'</button><button type="button" class="ib navb" data-cv="1" aria-label="'+esc(tr("Next"))+'">'+SVG(IC.next,"")+'</button>'+
+  const q0=$("agq"),typed=q0&&(q0.value||q0===document.activeElement)?[q0.value,q0===document.activeElement,q0.selectionStart]:null;   // a redraw (a save's answer, a new minute) keeps what is being typed
+  box.innerHTML='<div class="calrow" role="group" aria-label="'+esc(tr("Calendars"))+'">'+calRows()+'</div><div class="cvh"><button type="button" class="ib navb" data-cv="-1" aria-label="'+esc(tr("Previous"))+'">'+SVG(IC.prev,"")+'</button><button type="button" class="ib navb" data-cv="1" aria-label="'+esc(tr("Next"))+'">'+SVG(IC.next,"")+'</button>'+
       '<h2>'+esc(title)+'</h2>'+(here&&sel===t0?'':'<button type="button" class="btn" data-cv="0" style="height:34px">'+tr("Today")+'</button>')+'<span class="sp"></span>'+
       '<div class="seg" id="cvmode" role="group" aria-label="'+esc(tr("Calendar Range"))+'">'+[["month",tr("Month")],["week",tr("Week")],["year",tr("Year")]].map(o=>'<button type="button" data-mode="'+o[0]+'" aria-pressed="'+(mode===o[0])+'">'+o[1]+'</button>').join("")+'</div></div>'+
     '<div class="cvb"><div class="cvmain">'+body+(mode!=="year"?'<p class="cvtip">'+tr("Click a day to see it on the right, double-click to add a task there. Drag a task to another day to move its date.")+'</p>':'<p class="cvtip">'+tr("Click a month to open it, or a day to see what is due.")+'</p>')+'</div>'+
     '<aside class="ag" id="agenda" aria-label="'+esc(tr("The Chosen Day"))+'">'+agendaHtml(sel)+summaryHtml(scope,inRange)+'</aside></div>';
+  if(typed){const q=$("agq");q.value=typed[0];if(typed[1]){q.focus({preventScroll:true});q.setSelectionRange(typed[2],typed[2])}}
 }
+/* My Tasks unticked in the list of calendars: only the other calendars show */
+const mine=(from,to)=>calOn("me")?dayItems(from,to):{};
 function agendaHtml(d){
-  const t0=todayS(),it=(dayItems(d,d)[d]||[]),open=it.filter(x=>x.st!=="done"),m=sums(dueMap(it)),rel=days(parse(d),today());
-  const late=d===t0?T.filter(t=>t.status==="active"&&t.due<t0&&matches(t)).sort((a,b)=>a.due.localeCompare(b.due)):[];
+  const t0=todayS(),it=(mine(d,d)[d]||[]),ev=evOn(d),open=it.filter(x=>x.st!=="done"),m=sums(dueMap(it)),rel=days(parse(d),today());
+  const late=d===t0&&calOn("me")?T.filter(t=>t.status==="active"&&t.due<t0&&matches(t)).sort((a,b)=>a.due.localeCompare(b.due)):[];
   const rows=it.map(x=>x.t?rowHtml({t:x.t,d:x.d,st:x.st,occ:x.occ}):doneRowHtml(x.log)).join("");
   return '<div class="agc"><div class="agh'+(d===t0?" today":"")+'"><small>'+(rel===0?tr("Today"):rel===1?tr("Tomorrow"):rel===-1?tr("Yesterday"):esc(cap(DOW[parse(d).getDay()])))+'</small>'+
-      '<h3>'+esc(cap(fmtD(d,{weekday:rel>=-1&&rel<=1?"long":undefined,day:"numeric",month:"long"})))+'</h3><p class="num">'+(open.length?nTasks(open.length)+(m&&SET.stats!==false?" · "+esc(m):""):it.length?tr("All Done"):tr("Nothing Due"))+'</p></div>'+
+      '<h3>'+esc(cap(fmtD(d,{weekday:rel>=-1&&rel<=1?"long":undefined,day:"numeric",month:"long"})))+'</h3><p class="num">'+(open.length?nTasks(open.length)+(m&&SET.stats!==false?" · "+esc(m):""):it.length?tr("All Done"):tr("Nothing Due"))+(ev.length?" · "+tr("{n} event|{n} events",{n:ev.length}):"")+'</p></div>'+
     '<form class="aga" id="agf" autocomplete="off">'+SVG("M12 5v14M5 12h14")+'<input type="text" id="agq" maxlength="200" placeholder="'+esc(tr("Add to {date}…",{date:fmtD(d,{weekday:"short",day:"numeric",month:"short"})}))+'" aria-label="'+esc(tr("Quick Add a Task on This Day"))+'"></form>'+
-    '<div class="agl">'+(rows||(late.length?"":'<p class="none">'+(d<t0?tr("Nothing was due this day."):tr("Nothing due. Type above to add a task here."))+'</p>'))+
-      (late.length?'<p class="sub">'+tr("Still Overdue")+'</p>'+late.map(t=>rowHtml({t,d:t.due,st:"late",occ:false})).join(""):"")+
-      (evOn(d).length?'<p class="sub">'+tr("From Your Calendars")+'</p>'+evOn(d).map(e=>evHtml(e,"evr")).join(""):"")+'</div></div>';
+    '<div class="agl">'+(rows||(late.length||ev.length?"":'<p class="none">'+(d<t0?tr("Nothing was due this day."):tr("Nothing due. Type above to add a task here."))+'</p>'))+
+      evList(ev)+
+      (late.length?'<p class="sub late">'+tr("Still Overdue")+'</p>'+late.map(t=>rowHtml({t,d:t.due,st:"late",occ:false})).join(""):"")+'</div></div>';
 }
 function summaryHtml(scope,list){
   const open=list.filter(x=>x.st!=="done"),done=list.filter(x=>x.st==="done"),late=open.filter(x=>x.st==="late");
@@ -738,6 +1006,7 @@ function calMove(step){
   if(V.calV==="month"){const ds=V.calM===t0.slice(0,7)?t0:V.calM+"-01";V.calSel=ds===t0?"":ds}
 }
 $("vcal").onclick=e=>{
+  if(calPress(e)||evPress(e))return;
   const cv=/** @type {any} */ (e.target).closest("[data-cv]");if(cv){calMove(+cv.dataset.cv);drawCalView();return}
   const md=/** @type {any} */ (e.target).closest("[data-mode]");
   if(md){const k=md.dataset.mode;if(k===V.calV)return;
@@ -759,9 +1028,9 @@ $("vcal").onclick=e=>{
   }
   if(innerWidth<=980)$("agenda").scrollIntoView({block:"start",behavior:"smooth"});
 };
-$("vcal").ondblclick=e=>{if(/** @type {any} */ (e.target).closest("#agenda,.pl,.wc,[data-cv],[data-mode]"))return;const d=/** @type {any} */ (e.target).closest(".cd[data-day],.wcol[data-day]");if(d)openEditor(null,false,d.dataset.day)};
+$("vcal").ondblclick=e=>{if(/** @type {any} */ (e.target).closest("#agenda,.pl,.wc,[data-ev],[data-cv],[data-mode]"))return;const d=/** @type {any} */ (e.target).closest(".cd[data-day],.wcol[data-day]");if(d)openEditor(null,false,d.dataset.day)};
 $("vcal").onkeydown=e=>{
-  if((e.key==="Enter"||e.key===" ")&&e.target.matches(".cd,.row")){e.preventDefault();e.target.click()}
+  if((e.key==="Enter"||e.key===" ")&&e.target.matches(".cd,.row,[data-ev]")){e.preventDefault();e.target.click()}
 };
 $("vcal").onsubmit=e=>{if(e.target.id!=="agf")return;e.preventDefault();quickAdd($("agq"),V.calSel||todayS());setTimeout(()=>{const q=$("agq");if(q)q.focus()},30)};
 function agendaClick(e){
@@ -891,9 +1160,9 @@ $("dlist").onclick=e=>{
   const b=/** @type {any} */ (e.target).closest("[data-a]");
   if(!b){const t=find(en.task);if(t)openCard(t);return}
   const t=find(en.task);
-  menu(b,[t?["open",tr("Open Task"),IC.open]:null,"-",["del",tr("Delete This Entry"),IC.trash,"danger"]],k=>{
+  menu(b,[...(t?[["open",tr("Open Task"),IC.open],"-"]:[]),["del",tr("Delete This Entry"),IC.trash,"danger"]],k=>{
     if(k==="open")openCard(t);
-    if(k==="del")withUndo(tr("Entry Deleted."),()=>{LOG=LOG.filter(x=>x!==en)});
+    if(k==="del")withUndo(tr("Entry Deleted."),()=>{LOG=LOG.filter(x=>x.id!==en.id)});
   });
 };
 $("dlist").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-log]")){e.preventDefault();e.target.click()}};
@@ -1158,7 +1427,7 @@ const act={
   resume:t=>withUndo(tr('"{name}" Is Active Again.',{name:t.name}),()=>{t.status="active";t.updated=now()}),
   reopen:t=>withUndo(tr('"{name}" Is Back on the List.',{name:t.name}),()=>{t.status="active";t.doneAt=0;t.updated=now()}),
   open:t=>window.open(t.url,"_blank","noopener"),
-  del:t=>withUndo(tr('"{name}" Deleted.',{name:t.name}),()=>{T=T.filter(x=>x!==t)})
+  del:t=>withUndo(tr('"{name}" Deleted.',{name:t.name}),()=>{T=T.filter(x=>x.id!==t.id)})
 };
 /* (1.65.0) On a touch screen a task can be swiped: to the left for Done, to the right for Skip (a repeating task; a one-off task only goes
    left). Past about a third of the row it happens, with the usual Undo; less, the row springs back. Up and down still scrolls the page
@@ -1200,6 +1469,7 @@ $("list").onclick=e=>{
   const b=/** @type {any} */ (e.target).closest("[data-a]");
   if(b&&b.dataset.a==="new")return openEditor();
   if(b&&b.dataset.a==="clear"){clearFilters();keepView();drawFilters();render();return}
+  if(evPress(e))return;
   const row=/** @type {any} */ (e.target).closest(".row"),t=row&&find(row.dataset.id);if(!t)return;
   if(!b)return openCard(t);
   if(b.dataset.a==="more")return moreMenu(b,t);
@@ -1237,7 +1507,7 @@ function moreMenu(anchor,t){
   menu(anchor,[["edit",tr("Edit"),IC.edit],["dup",tr("Duplicate"),IC.copy],
     rep&&t.status==="active"?["skip",tr("Skip This Date"),IC.skip]:null,
     t.status==="paused"?["resume",tr("Resume"),IC.play]:t.status==="active"?["pause",tr("Pause"),IC.pause]:null,
-    t.url?["open",tr("Open Website"),IC.link]:null,"-",["del",tr("Delete"),IC.trash,"danger"]],k=>act[k](t));
+    t.url?["open",tr("Open Website"),IC.link]:null,"-",["del",tr("Delete"),IC.trash,"danger"]],k=>{if($("vdlg").open)$("vdlg").close();act[k](t)});
 }
 
 /* ---------- the task card (clicking a task) ---------- */
@@ -1263,17 +1533,18 @@ function openCard(t){
     (t.notes?'<p class="vh3">'+tr("Notes")+'</p><p class="vnotes">'+esc(t.notes)+'</p>':"")+
     (mine.length?'<p class="vh3">'+tr("Completed")+' ('+mine.length+')'+(sums(pm)?", "+esc(tr("{sum} Paid",{sum:sums(pm)})):"")+'</p><table class="hist num">'+mine.slice(0,6).map(e=>'<tr><td>'+esc(fmtD(e.d))+'</td><td>'+(e.k==="skip"?tr("Skipped"):esc(tr("Done {date}",{date:fmtD(tsDay(e.t),{day:"numeric",month:"short"})})))+'</td><td>'+esc(money(e.p,e.cur||SET.currency))+'</td></tr>').join("")+'</table>'+(mine.length>6?'<p class="hint" style="margin:6px 0 12px">'+tr("The rest are in Completed.")+'</p>':""):"");
   const B=(k,label,icon,cls)=>'<button type="button" class="btn '+(cls||"")+'" data-c="'+k+'">'+SVG(icon)+label+'</button>';
-  $("vfoot").innerHTML='<button type="button" class="btn left danger" data-c="del">'+SVG(IC.trash)+tr("Delete")+'</button>'+
-    (t.status==="active"&&t.repeat.unit!=="none"?B("skip",tr("Skip Date"),IC.skip):"")+
-    (t.status==="active"?B("pause",tr("Pause"),IC.pause):t.status==="paused"?B("resume",tr("Resume"),IC.play):"")+
-    B("dup",tr("Duplicate"),IC.copy)+B("edit",tr("Edit"),IC.edit)+
+  $("vfoot").innerHTML='<button type="button" class="btn left" data-c="more" aria-haspopup="menu">'+SVG(IC.dots)+tr("More")+'</button>'+B("edit",tr("Edit"),IC.edit)+
     (t.status==="active"?B("done",tr("Mark Done"),IC.check,"pri"):t.status==="done"?B("reopen",tr("Put Back on the List"),IC.undo,"pri"):"");
   if(!dlg.open)dlg.showModal();
   $("vfoot").querySelector(".pri,[data-c=edit]").focus();
 }
 $("vfoot").onclick=e=>{
-  const b=/** @type {any} */ (e.target).closest("[data-c]");if(!b||!cardT)return;const k=b.dataset.c,t=cardT;
-  $("vdlg").close();act[k](t);
+  const b=/** @type {any} */ (e.target).closest("[data-c]");if(!b)return;const k=b.dataset.c,t=cardT,dlg=$("vdlg");
+  if(k==="close")return dlg.close();
+  if(k==="evtask"){dlg.close();openEditor({name:evNow.s.slice(0,120),due:evNow.d,time:evNow.t||"",repeat:{n:1,unit:"none"},price:null,cur:"",mode:"",cat:"",remind:-1,url:"",notes:evNow.l||""},"typed");return}
+  if(!t)return;
+  if(k==="more")return moreMenu(b,t);
+  dlg.close();act[k](t);
 };
 $("vdlg").addEventListener("click",e=>{if(e.target===$("vdlg"))$("vdlg").close()});
 
@@ -1301,7 +1572,7 @@ function previewNext(){
   $("e-custom").hidden=!cu;$("e-wdrow").hidden=!(cu&&un==="week");$("e-onrow").hidden=!(cu&&un==="month");
   if(due){const x=nthOf(due),o=/** @type {HTMLSelectElement} */ ($("e-on"));o.options[2].textContent=tr("The {nth} {day}",{nth:ordinal(x.nth),day:DOW[x.dow]});o.options[3].textContent=tr("The Last {day}",{day:DOW[x.dow]});o.options[3].hidden=!x.last;if(!x.last&&o.value==="nthl")o.value="nth"}
   if(!due||rep.unit==="none"){$("e-next").textContent="";return}
-  const day=+due.slice(8,10),out=[];let s=due;
+  const day=editing&&editing.due===due&&editing.day||+due.slice(8,10),out=[];let s=due;
   for(let i=0;i<4;i++){out.push(fmtD(s));s=nextDate(s,rep,day)}
   $("e-next").textContent=tr("Dates: {dates}…",{dates:out.join(", ")});
 }
@@ -1330,7 +1601,7 @@ function openEditor(t,copy,day){
 /* Add Task and More Options: words already typed in the add box fill the form (the box is emptied once the task is saved) */
 function newTask(){
   const s=$("qadd").value.trim();if(!s)return openEditor();
-  openEditor({mode:"",cat:V.cat&&V.cat!==NOCAT?V.cat:"",remind:-1,url:"",notes:"",...parseQuick(s,V.view==="cal"?V.calSel||todayS():"")},"typed");
+  openEditor({mode:"",cat:V.cat&&V.cat!==NOCAT?V.cat:"",remind:-1,url:"",notes:"",...parseQuick(s,quickDay())},"typed");
 }
 $("form").onsubmit=e=>{
   e.preventDefault();
@@ -1344,7 +1615,8 @@ $("form").onsubmit=e=>{
     remind:+$("e-remind").value,url,notes:$("e-notes").value.trim(),updated:now()};
   if(editing){
     if(data.due!==editing.due)data.day=+due.slice(8,10);
-    Object.assign(editing,data);$("dlg").close();snack(tr('"{name}" Saved.',{name}));
+    Object.assign(editing,data);if(!T.includes(editing))T.push(editing);$("dlg").close();   // (deleted elsewhere while it was open: saving keeps it)
+    snack(tr('"{name}" Saved.',{name}));
   }else{
     const t={id:uid(),...data,day:+due.slice(8,10),pay:"",auto:false,status:"active",created:now(),doneAt:0,history:[]};
     T.push(t);$("dlg").close();$("qadd").value="";
@@ -1360,6 +1632,7 @@ document.querySelectorAll("#dlg,#sdlg,#ydlg").forEach((/** @type {HTMLDialogElem
 
 /* a link from the site search or Telegram: #task=<id> opens that task */
 function fromHash(){
+  if(location.hash==="#calendars"&&loaded){history.replaceState(null,"",location.pathname+location.search);if(V.view!=="cal"){V.view="cal";drawFilters();render()}openCals("in");return}
   const m=/#task=([a-z0-9]+)/.exec(location.hash);if(!m||!loaded)return;
   const t=find(m[1]);history.replaceState(null,"",location.pathname+location.search);
   if(!t){snack(tr("That task no longer exists."));return}
@@ -1378,21 +1651,9 @@ $("psets").onclick=()=>{
   ["start","range","sort","cal","week","dates"].forEach(k=>$("s-"+k).value=SET[k]||SET_DEF[k]);
   $("s-stats").checked=SET.stats!==false;
   $("s-title").value=SET.title||"";
-  calDraw({on:false,link:""});calLoad();subsDraw();
   $("sdlg").showModal();
 };
-/* the calendar link: kept on the server on its own, so it takes effect at once (not with Save Settings) */
-let CAL={on:false,link:""};
-function calDraw(c){CAL=c;$("s-calon").checked=!!c.on;$("s-calbox").hidden=!c.on||!c.link;const u=c.link?new URL(c.link,location.href).href:"";$("s-calurl").value=u;const w=u.replace(/^https?:/,"webcal:");$("s-calapple").href=u?w:"#";$("s-calgoogle").href=u?"https://calendar.google.com/calendar/r?cid="+encodeURIComponent(w):"#"}
-async function calLoad(){try{const r=await HF("api.php?action=cal",{cache:"no-store"}),j=await r.json();if(j&&j.ok)calDraw(j)}catch{}}
-async function calSet(body){
-  try{const r=await HF("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"cal_set",...body})}),j=await r.json();
-    if(!j.ok){snack(trm(j.error||"The calendar link could not be changed."));calDraw(CAL);return}
-    calDraw(j)}catch{snack(tr("The calendar link could not be changed."));calDraw(CAL)}
-}
-$("s-calon").onchange=()=>calSet({on:$("s-calon").checked});
-$("s-calnew").onclick=()=>{if(confirm(tr("Make a new link? The old link stops working, so calendars using it need the new one.")))calSet({renew:true})};
-$("s-calcopy").onclick=async()=>{if(await HUB.copy($("s-calurl").value))snack(tr("Link copied."));else{$("s-calurl").select();snack(tr("Press Ctrl+C to copy the link."))}};
+$("s-calopen").onclick=()=>{$("sdlg").close();openCals("in")};
 $("sform").onsubmit=e=>{e.preventDefault();SET={...SET,currency:$("s-cur").value,soon:+$("s-soon").value,start:$("s-start").value,range:$("s-range").value,sort:$("s-sort").value,cal:$("s-cal").value,
   week:$("s-week").value,dates:$("s-dates").value,stats:$("s-stats").checked,title:$("s-title").value.trim().slice(0,60)};applyLook();render();for(const k in NF)delete NF[k];$("sdlg").close();touch();snack(tr("Settings Saved."))};
 
@@ -1410,31 +1671,11 @@ $("xcsv").onclick=()=>{
   download("tasks-"+(V.view==="done"?"completed-":"")+todayS()+".csv","text/csv;charset=utf-8","\uFEFF"+[head,...lines].map(l=>l.map(q).join(",")).join("\r\n"));
   snack(tr("Exported {n} Row.|Exported {n} Rows.",{n:lines.length}));
 };
-$("xics").onclick=()=>{
-  const e=s=>String(s??"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
-  const fold=l=>{const out=[];let s=l;while(s.length>73){out.push(s.slice(0,73));s=" "+s.slice(73)}out.push(s);return out.join("\r\n")};
-  const host=location.hostname||"site",st=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
-  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Tasks//EN","CALSCALE:GREGORIAN","X-WR-CALNAME:"+e(tr("Tasks")),"X-WR-TIMEZONE:"+TZ()];
-  let n=0;
-  for(const t of T){
-    if(t.status!=="active")continue;n++;
-    const d=t.due.replace(/-/g,"");
-    L.push("BEGIN:VEVENT","UID:"+t.id+"@"+host,"DTSTAMP:"+st);
-    if(t.time)L.push("DTSTART;TZID="+TZ()+":"+d+"T"+t.time.replace(":","")+"00","DURATION:PT30M");
-    else L.push("DTSTART;VALUE=DATE:"+d,"DTEND;VALUE=DATE:"+addDays(t.due,1).replace(/-/g,""));
-    if(t.repeat.unit!=="none"){
-      const f={day:"DAILY",week:"WEEKLY",month:"MONTHLY",year:"YEARLY"}[t.repeat.unit];
-      L.push("RRULE:FREQ="+f+";INTERVAL="+t.repeat.n+(t.repeat.unit==="month"&&t.day>28?";BYMONTHDAY="+(t.day===31?-1:t.day):""));
-    }
-    L.push(fold("SUMMARY:"+e(t.name+(t.price!=null?" ("+money(t.price,curOf(t))+")":""))));
-    const desc=[t.cat,modeName(t.mode),t.notes].filter(Boolean).join("\n");
-    if(desc)L.push(fold("DESCRIPTION:"+e(desc)));
-    if(t.url)L.push(fold("URL:"+t.url));
-    L.push("BEGIN:VALARM","ACTION:DISPLAY",fold("DESCRIPTION:"+e(t.name)),"TRIGGER:-P"+Math.max(0,lead(t))+"D","END:VALARM","END:VEVENT");
-  }
-  L.push("END:VCALENDAR");
-  download("tasks-"+todayS()+".ics","text/calendar;charset=utf-8",L.join("\r\n")+"\r\n");
-  snack(n?tr("Calendar File With {n} Task. Open it on your phone or computer to add the reminders.|Calendar File With {n} Tasks. Open it on your phone or computer to add the reminders.",{n}):tr("No Active Tasks to Export."));
+$("xics").onclick=async()=>{   // made by the server, with the same rules as the calendar link
+  const n=T.filter(t=>t.status==="active").length;if(!n){snack(tr("No Active Tasks to Export."));return}
+  try{const r=await HF("api.php?action=ics",{cache:"no-store"}),x=await r.text();if(!x.startsWith("BEGIN:VCALENDAR"))throw 0;download("tasks-"+todayS()+".ics","text/calendar;charset=utf-8",x)}
+  catch{snack(tr("Can't reach the server."));return}
+  snack(tr("Calendar File With {n} Task. Open it on your phone or computer to add the reminders.|Calendar File With {n} Tasks. Open it on your phone or computer to add the reminders.",{n}));
 };
 $("xprint").onclick=()=>{if(V.view==="an")setView("view","list");setTimeout(()=>window.print(),100)};
 $("add").onclick=$("addh").onclick=newTask;
@@ -1453,6 +1694,6 @@ document.addEventListener("keydown",e=>{
 const stateSig=()=>todayS()+"|"+T.map(t=>stateOf(t)).join("");
 let lastSig="";
 setInterval(()=>{if(!loaded)return;const s=stateSig();if(s!==lastSig){const first=!lastSig;lastSig=s;if(!first&&!document.querySelector("dialog[open]")&&!popEl)render()}},30000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!document.querySelector("dialog[open]"))render()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!document.querySelector("dialog[open]")){render();refresh()}});
 
-load();subsLoad();   // (1.72.0) the calendars you follow
+load();subsLoad();   // (1.72.0) the events of the other calendars

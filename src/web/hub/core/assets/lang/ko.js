@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "요약 상자",
  "Table Text": "표 글자",
  "Your notes, lists and links read like this.": "메모, 목록, 링크가 이렇게 보입니다.",
- "Text sizes saved.": "글자 크기를 저장했습니다."
+ "Text sizes saved.": "글자 크기를 저장했습니다.",
+ "Connect a Calendar": "캘린더 연결"
 };

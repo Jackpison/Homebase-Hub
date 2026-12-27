@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "Πλαίσια σύνοψης",
  "Table Text": "Κείμενο πίνακα",
  "Your notes, lists and links read like this.": "Έτσι φαίνονται οι σημειώσεις, οι λίστες και οι σύνδεσμοί σας.",
- "Text sizes saved.": "Τα μεγέθη κειμένου αποθηκεύτηκαν."
+ "Text sizes saved.": "Τα μεγέθη κειμένου αποθηκεύτηκαν.",
+ "Connect a Calendar": "Σύνδεση ημερολογίου"
 };

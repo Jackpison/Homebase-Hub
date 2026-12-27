@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Tasks in 1.72.0: more ways to repeat (chosen weekdays, the last day of the month) in the Add Task window, and calendars you follow
-(fetched by the server from their address, shown read-only in the Calendar and the day panel, the address never shown in full).
+"""Tasks in 1.72.0: more ways to repeat (chosen weekdays, the last day of the month) in the Add Task window, tasks typed in plain
+words (the same list the server reads: tests/fixtures/quick_add.json), and connected calendars (fetched by the server from their address, shown
+read-only in the Calendar and the day panel, the address never shown in full).
 A small local server stands in for a calendar on the internet (port 8125, allowed by tests/lib/prepend.php only).
     python3 tests/browser/tasks_more_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8989)"""
 import json, datetime, http.server, os, sys, threading, zoneinfo
@@ -56,20 +57,64 @@ try:
         nd = pg.evaluate("[nextDate('2026-11-06', { n: 1, unit: 'week', wd: [1, 3, 5] }), nextDate('2027-01-31', { n: 1, unit: 'month', on: 'last' }, 31), nextDate('2026-11-10', { n: 1, unit: 'month', on: 'nth', nth: 2, dow: 2 })]")
         check('R3 the page works out the next dates like the server (Fri -> Mon; 31 Jan -> 28 Feb; 2nd Tuesday -> 8 Dec)', nd == ['2026-11-09', '2027-02-28', '2026-12-08'], nd)
 
-        # ---- calendars you follow ----
-        pg.evaluate("document.getElementById('psets').click()"); wait_js(pg, "document.getElementById('sdlg').open", 5000)
-        pg.fill('#s-suburl', 'ftp://example.com/x.ics'); pg.click('#s-subadd'); pg.wait_for_timeout(600)
-        bad = pg.evaluate("[(document.getElementById('snack') || document.querySelector('.snack') || { textContent: '' }).textContent, SUBS.cals.length]")
-        pg.fill('#s-suburl', 'http://127.0.0.1:8125/family.ics'); pg.fill('#s-subname', 'Family'); pg.click('#s-subadd')
-        until(lambda: pg.evaluate("SUBS.cals.length === 1"), 15000); pg.wait_for_timeout(200)
-        row = pg.evaluate("document.querySelector('#s-subs .subr').textContent")
-        check('R4 an address that is not a web calendar is refused; a calendar address is fetched and listed with its events, its address shortened',
-              bad[1] == 0 and 'Family' in row and '4 events' in row and '…' in row, (bad, row))
-        pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
-        pg.evaluate("V.view = 'cal'; V.calV = 'month'; render()"); wait_js(pg, "!!document.querySelector('#vcal .evp')", 5000)
-        cal = pg.evaluate("[[...document.querySelectorAll('#vcal .cd.today .evp')].map(e => e.textContent), [...document.querySelectorAll('#agenda .evr')].map(e => e.textContent)]")
-        check('R5 today in the Calendar shows the calendar\'s events (read-only chips in its colour), and the day panel lists them "From Your Calendars"',
-              any('School play' in x for x in cal[0]) and sorted(cal[1]) == ['Piano lesson', 'School play'], cal)
+        # ---- a task typed in plain words ----
+        f = json.load(open(os.path.join(os.path.dirname(os.path.dirname(FIX)), 'quick_add.json')))
+        got = pg.evaluate("f => f.cases.map(c => { const p = parseQuick(c.text, '', f.now); return { name: p.name, due: p.due, time: p.time, repeat: p.repeat, price: p.price, cur: p.cur }; })", f)
+        off = [(c['text'], {k: (g[k], c[k]) for k in g if g[k] != c[k]}) for c, g in zip(f['cases'], got) if any(g[k] != c[k] for k in g)]
+        check('Q1 the page reads %d typed tasks the way the server does (9.30pm, noon, every Friday, 5/12, a price)' % len(got), len(got) > 80 and not off, off[:4])
+        pg.fill('#qadd', 'This needs to be done at 9.30pm'); wait_js(pg, "document.getElementById('qsee').textContent.includes('9:30')", 5000)
+        see = pg.inner_text('#qsee'); pg.keyboard.press('Enter'); until(lambda: pg.evaluate("T.some(t => t.name === 'This needs to be done')"), 5000)
+        t = pg.evaluate("T.find(t => t.name === 'This needs to be done')")
+        check('Q2 what was understood shows under the box while typing, and the task keeps its time', 'This needs to be done' in see and t['time'] == '21:30' and bool(t['due']) and pg.is_hidden('#qsee'), (see, t))
+
+        # ---- saving, while other things change the list ----
+        idle = lambda: until(lambda: pg.evaluate("!saving && !saveT && !again && ver === savedVer"), 8000)
+        api = lambda body: pg.evaluate("b => fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hub-CSRF': HUB.csrf ? HUB.csrf() : '' }, body: JSON.stringify(b) }).then(r => r.json())", body)
+        names = lambda: pg.evaluate("fetch('api.php', { cache: 'no-store' }).then(r => r.json()).then(j => j.tasks.map(t => t.name))")
+        idle(); pg.fill('#qadd', 'Buy stamps tomorrow'); pg.keyboard.press('Enter'); idle()
+        pg.click('.snack button'); idle()
+        check('S1 Undo after the save has come back takes the new task away (it did nothing)', not pg.evaluate("T.some(t => t.name === 'Buy stamps')") and 'Buy stamps' not in names(), names())
+        pg.evaluate("(() => { const t = T.find(t => t.name === 'Gym'); touch(); openEditor(t); })()"); idle()   # the answer of a save arrives while the window is open
+        pg.fill('#e-name', 'Gym with Sam'); pg.click('#dlg .df button[type=submit]'); idle()
+        check('S2 a task edited while a save was on its way keeps the edit (it was lost)', 'Gym with Sam' in names(), names())
+        srv_add = s.req(s.base + '/web/tasks/api.php', data=json.dumps({'action': 'quick_add', 'text': 'From the phone'}).encode(), method='POST', hdr={'Content-Type': 'application/json', 'X-Hub-CSRF': s.csrf})
+        pg.fill('#qadd', 'From this page'); pg.keyboard.press('Enter'); idle(); n = names()
+        check('S3 a task added somewhere else meanwhile (Telegram, Home) and one added here are both kept, without "make your change again"', srv_add.get('ok') and 'From the phone' in n and 'From this page' in n and pg.evaluate("T.some(t => t.name === 'From the phone')"), (srv_add, n))
+        rid = pg.evaluate("T.find(t => t.name === 'Rent').id"); s.php("require '%s/web/tasks/lib.php'; tasks_modify(function (&$d) { foreach ($d['tasks'] as &$t) if ($t['name'] === 'Rent') $t['price'] = 900; return true; });" % s.dir)
+        pg.evaluate("(() => { const t = T.find(t => t.name === 'Rent'); t.notes = 'mine'; touch(); })()"); idle(); r = pg.evaluate("id => { const t = T.find(t => t.id === id); return [t.price, t.notes]; }", rid)
+        check('S4 the same task changed in both places: the one saved first stays, and the page says so', r == [900, ''] and 'another window' in pg.inner_text('body'), r)
+        pg.evaluate("(() => { T.find(t => t.name === 'Rent').price = null; touch(); })()"); idle()
+        s.php("require '%s/web/tasks/lib.php'; tasks_add_text('While you were away');" % s.dir)
+        pg.evaluate("fresh = 0; document.dispatchEvent(new Event('visibilitychange'))")
+        check('S5 back on the page, what changed meanwhile is there without a reload', until(lambda: pg.evaluate("T.some(t => t.name === 'While you were away')"), 8000))
+        pg.evaluate("setView('view', 'cal')"); pg.fill('#agq', 'half a tho'); pg.evaluate("render()")
+        check('S6 the box of the day panel keeps what is being typed when the page redraws', pg.evaluate("[document.getElementById('agq').value, document.activeElement.id]") == ['half a tho', 'agq'])
+        with pg.expect_download() as dl: pg.evaluate("document.getElementById('xics').click()")
+        ics = open(dl.value.path(), encoding='utf-8').read()
+        check('S7 the calendar file keeps chosen weekdays and says the time zone (Mon, Wed and Fri became every week)', 'BYDAY=MO,WE,FR' in ics and 'TZID=Asia/Kolkata' in ics, ics[:400])
+
+        # ---- other calendars ----
+        pg.evaluate("V.view = 'cal'; V.calV = 'month'; render()"); pg.click('.calside .caln'); pg.wait_for_selector('#cdlg[open]')
+        pg.click('#cdlg [data-w=add]'); none = pg.inner_text('#cdlg .err')
+        pg.fill('#cdlg [data-f=url]', 'ftp://example.com/x.ics'); pg.click('#cdlg [data-w=add]'); until(lambda: 'https://' in pg.inner_text('#cdlg .err'), 8000)
+        bad = pg.evaluate("SUBS.cals.length")
+        pg.fill('#cdlg [data-f=url]', 'http://127.0.0.1:8125/none.ics'); pg.click('#cdlg [data-w=add]'); until(lambda: '404' in pg.inner_text('#cdlg .err'), 8000)
+        lost = (pg.evaluate("SUBS.cals.length"), pg.inner_text('#cdlg .err'), pg.input_value('#cdlg [data-f=url]'))
+        check('R4 no address, one that is not a calendar\'s and one that answers 404 are refused with the reason, and what was typed stays', 'first' in none and bad == 0 and lost[0] == 0 and '404' in lost[1] and 'none.ics' in lost[2], (none, bad, lost))
+        pg.fill('#cdlg [data-f=url]', 'http://127.0.0.1:8125/family.ics'); pg.fill('#cdlg [data-f=name]', 'Family'); pg.click('#cdlg [data-col="#f472b6"]'); pg.click('#cdlg [data-w=add]')
+        until(lambda: pg.evaluate("SUBS.cals.length === 1 && !document.getElementById('cdlg').open"), 15000)
+        c = pg.evaluate("SUBS.cals[0]")
+        check('R4b a calendar address is fetched and kept with its name and color; only a shortened address comes back', c['name'] == 'Family' and c['color'] == '#f472b6' and c['n'] == 4 and '…' in c['show'] and 'url' not in c, c)
+        cal = pg.evaluate("[[...document.querySelectorAll('#vcal .cd.today .evp')].map(e => e.textContent), [...document.querySelectorAll('#agenda .evr b')].map(e => e.textContent)]")
+        check('R5 today in the Calendar shows the calendar\'s events, and the day panel lists them "From Your Calendars"', any('School play' in x for x in cal[0]) and sorted(cal[1]) == ['Piano lesson', 'School play'], cal)
+        tick = '.calside [data-cal="%s"]' % c['id']; pg.click(tick); hid = pg.evaluate("document.querySelectorAll('#vcal .evp').length"); pg.click('.calside [data-cal=me]')
+        mine = pg.evaluate("document.querySelectorAll('#vcal .cd .pl').length"); pg.reload(); wait_js(pg, "typeof loaded !== 'undefined' && loaded && SUBS.cals.length === 1 && !!document.querySelector('.calside [data-cal=me]')", 20000)
+        kept = pg.evaluate("[...document.querySelectorAll('.calside [data-cal]')].map(b => b.getAttribute('aria-pressed'))")
+        pg.click('.calside [data-cal=me]'); pg.click(tick)
+        check('R5b a tick hides one calendar or my own tasks, this browser remembers it, and a second press brings it back', hid == 0 and mine == 0 and kept == ['false', 'false'] and pg.evaluate("document.querySelectorAll('#vcal .evp').length") > 0, (hid, mine, kept))
+        n = pg.evaluate("T.length"); pg.click('#agenda .evr:has-text("School play")'); pg.wait_for_selector('#vdlg.s-ev[open]'); card = pg.inner_text('#vdlg')
+        pg.click('#vdlg [data-c=evtask]'); wait_js(pg, "document.getElementById('dlg').open", 5000); nm = pg.input_value('#e-name'); pg.keyboard.press('Escape'); until(lambda: not pg.evaluate("document.getElementById('dlg').open"), 5000)
+        check('R5c an event opens its own card (calendar, time, date), and Add as a Task fills the task window with it', 'Family' in card and 'All Day' in card and nm == 'School play' and pg.evaluate("T.length") == n, (card, nm))
         # ---- (1.72.0) Home: Upcoming Bills, Recent Links, Recent Files, Server Status, and Today with the calendar's events ----
         pg.keyboard.press('Escape')
         pg.evaluate("T.push({ id: 'billtest01', name: 'Electricity', due: todayS(), repeat: { n: 1, unit: 'month' }, price: 1200, cur: 'INR', status: 'active' }); save()")
@@ -88,9 +133,14 @@ try:
         evs = pg.evaluate("[...document.querySelectorAll('.wev .wr-n')].map(e => e.textContent)")
         check('W5 Today lists today\'s events from the calendar you follow (read-only)', 'School play' in evs and 'Piano lesson' in evs, evs)
         pg.goto(s.base + '/web/tasks/'); wait_js(pg, "typeof T !== 'undefined' && typeof openEditor === 'function'", 20000)
-        pg.evaluate("document.getElementById('psets').click()"); wait_js(pg, "document.getElementById('sdlg').open && !!document.querySelector('#s-subs [data-subdel]')", 5000)
-        pg.once('dialog', lambda d: d.accept()); pg.click('#s-subs [data-subdel]'); until(lambda: pg.evaluate("SUBS.cals.length === 0 && SUBS.events.length === 0"), 8000)
-        check('R6 Stop Following removes the calendar and its events', True)
+        pg.evaluate("setView('view', 'cal')"); wait_js(pg, "!!document.querySelector('.calside .calr:nth-of-type(2) [data-caledit], .calside [data-caledit]')", 8000)
+        pg.click('.calside [data-caledit="%s"]' % c['id']); pg.wait_for_selector('#cdlg[open]'); pg.fill('#cdlg [data-f=name]', 'Home and School'); pg.click('#cdlg [data-w=save]')
+        until(lambda: pg.evaluate("SUBS.cals[0].name === 'Home and School' && !document.getElementById('cdlg').open"), 10000)
+        check('R5d a connected calendar can get another name, and its events stay', pg.evaluate("SUBS.cals[0].name === 'Home and School' && SUBS.cals[0].n === 4"))
+        pg.click('.calside [data-caledit="%s"]' % c['id']); pg.wait_for_selector('#cdlg[open]')
+        pg.once('dialog', lambda d: d.accept()); pg.click('#cdlg [data-w=del]'); gone = until(lambda: pg.evaluate("SUBS.cals.length === 0 && SUBS.events.length === 0 && !document.getElementById('cdlg').open"), 8000)
+        check('R6 Disconnect removes the calendar and its events', gone)
+        pg.evaluate("setView('view', 'list'); setView('f', 'all')")
         # (1.84.10) a long list: the date formatter is cached and rows off the screen are not drawn until they are near; the text is unchanged
         st = s.req(s.base + '/web/tasks/api.php'); H = {'Content-Type': 'application/json', 'X-Hub-CSRF': s.csrf}
         many = [{'id': 'm%04d' % i, 'name': 'Long list %d' % i, 'due': '2026-12-%02d' % (1 + i % 28), 'repeat': {'n': 1, 'unit': 'none'}} for i in range(300)]

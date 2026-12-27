@@ -28,7 +28,7 @@ const act={
   resume:t=>withUndo(tr('"{name}" Is Active Again.',{name:t.name}),()=>{t.status="active";t.updated=now()}),
   reopen:t=>withUndo(tr('"{name}" Is Back on the List.',{name:t.name}),()=>{t.status="active";t.doneAt=0;t.updated=now()}),
   open:t=>window.open(t.url,"_blank","noopener"),
-  del:t=>withUndo(tr('"{name}" Deleted.',{name:t.name}),()=>{T=T.filter(x=>x!==t)})
+  del:t=>withUndo(tr('"{name}" Deleted.',{name:t.name}),()=>{T=T.filter(x=>x.id!==t.id)})
 };
 /* (1.65.0) On a touch screen a task can be swiped: to the left for Done, to the right for Skip (a repeating task; a one-off task only goes
    left). Past about a third of the row it happens, with the usual Undo; less, the row springs back. Up and down still scrolls the page
@@ -70,6 +70,7 @@ $("list").onclick=e=>{
   const b=/** @type {any} */ (e.target).closest("[data-a]");
   if(b&&b.dataset.a==="new")return openEditor();
   if(b&&b.dataset.a==="clear"){clearFilters();keepView();drawFilters();render();return}
+  if(evPress(e))return;
   const row=/** @type {any} */ (e.target).closest(".row"),t=row&&find(row.dataset.id);if(!t)return;
   if(!b)return openCard(t);
   if(b.dataset.a==="more")return moreMenu(b,t);
@@ -107,7 +108,7 @@ function moreMenu(anchor,t){
   menu(anchor,[["edit",tr("Edit"),IC.edit],["dup",tr("Duplicate"),IC.copy],
     rep&&t.status==="active"?["skip",tr("Skip This Date"),IC.skip]:null,
     t.status==="paused"?["resume",tr("Resume"),IC.play]:t.status==="active"?["pause",tr("Pause"),IC.pause]:null,
-    t.url?["open",tr("Open Website"),IC.link]:null,"-",["del",tr("Delete"),IC.trash,"danger"]],k=>act[k](t));
+    t.url?["open",tr("Open Website"),IC.link]:null,"-",["del",tr("Delete"),IC.trash,"danger"]],k=>{if($("vdlg").open)$("vdlg").close();act[k](t)});
 }
 
 /* ---------- the task card (clicking a task) ---------- */
@@ -133,17 +134,18 @@ function openCard(t){
     (t.notes?'<p class="vh3">'+tr("Notes")+'</p><p class="vnotes">'+esc(t.notes)+'</p>':"")+
     (mine.length?'<p class="vh3">'+tr("Completed")+' ('+mine.length+')'+(sums(pm)?", "+esc(tr("{sum} Paid",{sum:sums(pm)})):"")+'</p><table class="hist num">'+mine.slice(0,6).map(e=>'<tr><td>'+esc(fmtD(e.d))+'</td><td>'+(e.k==="skip"?tr("Skipped"):esc(tr("Done {date}",{date:fmtD(tsDay(e.t),{day:"numeric",month:"short"})})))+'</td><td>'+esc(money(e.p,e.cur||SET.currency))+'</td></tr>').join("")+'</table>'+(mine.length>6?'<p class="hint" style="margin:6px 0 12px">'+tr("The rest are in Completed.")+'</p>':""):"");
   const B=(k,label,icon,cls)=>'<button type="button" class="btn '+(cls||"")+'" data-c="'+k+'">'+SVG(icon)+label+'</button>';
-  $("vfoot").innerHTML='<button type="button" class="btn left danger" data-c="del">'+SVG(IC.trash)+tr("Delete")+'</button>'+
-    (t.status==="active"&&t.repeat.unit!=="none"?B("skip",tr("Skip Date"),IC.skip):"")+
-    (t.status==="active"?B("pause",tr("Pause"),IC.pause):t.status==="paused"?B("resume",tr("Resume"),IC.play):"")+
-    B("dup",tr("Duplicate"),IC.copy)+B("edit",tr("Edit"),IC.edit)+
+  $("vfoot").innerHTML='<button type="button" class="btn left" data-c="more" aria-haspopup="menu">'+SVG(IC.dots)+tr("More")+'</button>'+B("edit",tr("Edit"),IC.edit)+
     (t.status==="active"?B("done",tr("Mark Done"),IC.check,"pri"):t.status==="done"?B("reopen",tr("Put Back on the List"),IC.undo,"pri"):"");
   if(!dlg.open)dlg.showModal();
   $("vfoot").querySelector(".pri,[data-c=edit]").focus();
 }
 $("vfoot").onclick=e=>{
-  const b=/** @type {any} */ (e.target).closest("[data-c]");if(!b||!cardT)return;const k=b.dataset.c,t=cardT;
-  $("vdlg").close();act[k](t);
+  const b=/** @type {any} */ (e.target).closest("[data-c]");if(!b)return;const k=b.dataset.c,t=cardT,dlg=$("vdlg");
+  if(k==="close")return dlg.close();
+  if(k==="evtask"){dlg.close();openEditor({name:evNow.s.slice(0,120),due:evNow.d,time:evNow.t||"",repeat:{n:1,unit:"none"},price:null,cur:"",mode:"",cat:"",remind:-1,url:"",notes:evNow.l||""},"typed");return}
+  if(!t)return;
+  if(k==="more")return moreMenu(b,t);
+  dlg.close();act[k](t);
 };
 $("vdlg").addEventListener("click",e=>{if(e.target===$("vdlg"))$("vdlg").close()});
 

@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "Übersichtsfelder",
  "Table Text": "Tabellentext",
  "Your notes, lists and links read like this.": "So sehen deine Notizen, Listen und Links aus.",
- "Text sizes saved.": "Textgrößen gespeichert."
+ "Text sizes saved.": "Textgrößen gespeichert.",
+ "Connect a Calendar": "Kalender verbinden"
 };

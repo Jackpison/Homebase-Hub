@@ -96,7 +96,7 @@ function summary(id){
     if (WD.tasksErr) return { big:'—', small:tr('Couldn\'t load your tasks') };
     if (!WD.tasks) return { big:'…', small:'' };
     const l = dueNow(), over = l.filter(x => x.due < siteToday()).length, next = l.find(x => x.due === siteToday()) || l[0];
-    return { big: l.length ? tr('{n} task|{n} tasks', { n:l.length }) : tr('All clear'), small: next ? tr('Next: {name}', { name:next.name + (next.time ? ', ' + next.time : '') }) : tr('Nothing due today'),
+    return { big: l.length ? tr('{n} task|{n} tasks', { n:l.length }) : tr('All clear'), small: next ? tr('Next: {name}', { name:next.name + (next.time ? ', ' + hmOf(next.time) : '') }) : tr('Nothing due today'),
              alert: over ? tr('{n} overdue', { n:over }) : '', chip: l.length ? tr('{n} task today|{n} tasks today', { n:l.length - over }) + (over ? ' · ' + tr('{n} overdue', { n:over }) : '') : tr('Nothing due today'), hot: !!over };
   }
   if (id === 'countdown'){

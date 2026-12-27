@@ -125,7 +125,7 @@
   function resTile(color, paths) { return '<span class="ix-rt" style="--c:' + color + '" aria-hidden="true"><svg viewBox="0 0 24 24">' + paths + '</svg></span>'; }
   function pageRes(id, color) { return resTile(/^#[0-9a-f]{3,8}$/i.test(color || '') ? color : pageColor(id), PAGE_TILE[id][1]); }
   var one = function (d) { return '<path d="' + d + '"/>'; };
-  var ACT_TILE = { theme: ['#f5a524', ICON.moon], edit: ['#3b82f6', ICON.edit], settings: ['#71717a', ICON.gear], backup: ['#22c55e', ICON.box], keys: ['#6366f1', ICON.keyboard],
+  var ACT_TILE = { cal: ['#ff375f', 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M12 13v5M9.5 15.500h5'], theme: ['#f5a524', ICON.moon], edit: ['#3b82f6', ICON.edit], settings: ['#71717a', ICON.gear], backup: ['#22c55e', ICON.box], keys: ['#6366f1', ICON.keyboard],
     hints: ['#ec4899', 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.6.5.8 1.1.8 1.9h6c0-.8.2-1.4.8-1.9A6 6 0 0 0 12 3z'], tour: ['#14b8a6', ICON.bookmark],
     tips: ['#0ea5e9', 'M4 12a8 8 0 1 0 2.6-5.9M4 4.5v4h4'], logout: ['#ef4444', ICON.out] };
   function actTile(a) {
@@ -147,6 +147,7 @@
     out.push({ k: 'theme', t: tr(dark ? 'Switch to Dark Mode' : 'Switch to Light Mode'), s: tr('Look'), w: 'theme dark light mode night day appearance colors' });
     if (adm && HAS_EDIT) out.push({ k: 'edit', t: tr('Edit This Page'), s: tr('Action'), w: 'edit change pencil arrange' });
     if (adm) out.push({ k: 'settings', t: tr('Open Settings'), s: tr('Action'), w: 'settings preferences options gear', href: ROOT + 'web/settings/' });
+    if (adm && (S.off || []).indexOf('tasks') < 0) out.push({ k: 'cal', t: tr('Connect a Calendar'), s: tr('Tasks'), w: 'google calendar apple icloud outlook ical ics webcal sync holidays events subscribe follow feed link', href: ROOT + 'web/tasks/#calendars' });
     if (adm) out.push({ k: 'backup', t: tr('Backup and Import'), s: tr('Action'), w: 'backup import export restore download save copy' });
     out.push({ k: 'keys', t: tr('Keyboard Shortcuts'), s: tr('Help'), w: 'keys keyboard shortcuts hotkeys help', href: '#ix-keys' });
     if (adm) out.push({ k: 'hints', t: tr(hintsApi.isOn() ? 'Turn Hover Hints Off' : 'Turn Hover Hints On'), s: tr('Help'), w: 'hints hover help tooltips explain' });

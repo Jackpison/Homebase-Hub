@@ -1281,6 +1281,7 @@ const dLong = s => dFull(dParse(s));
 /* a time the way this browser writes it; a 24-hour clock always has two digits for the hour (00:23, not 0:23) */
 const H24 = (() => { try { return new Intl.DateTimeFormat(LOC || [], { hour:'numeric' }).resolvedOptions().hour12 === false; } catch { return false; } })();
 /** @type {(d: Date, more?: Intl.DateTimeFormatOptions) => string} */
+const hmOf = s => s ? timeOf(new Date(2026, 0, 1, +s.slice(0, 2), +s.slice(3, 5))) : '';   // the time of a task or an event, "21:30", as the clock writes it
 const timeOf = (d, more) => d.toLocaleTimeString(LOC || [], { minute:'2-digit', ...(H24 ? { hour:'2-digit', hourCycle:'h23' } : { hour:'numeric' }), ...more });
 let clockT = 0, secT = 0;
 function renderClock(){
@@ -1502,7 +1503,7 @@ function summary(id){
     if (WD.tasksErr) return { big:'—', small:tr('Couldn\'t load your tasks') };
     if (!WD.tasks) return { big:'…', small:'' };
     const l = dueNow(), over = l.filter(x => x.due < siteToday()).length, next = l.find(x => x.due === siteToday()) || l[0];
-    return { big: l.length ? tr('{n} task|{n} tasks', { n:l.length }) : tr('All clear'), small: next ? tr('Next: {name}', { name:next.name + (next.time ? ', ' + next.time : '') }) : tr('Nothing due today'),
+    return { big: l.length ? tr('{n} task|{n} tasks', { n:l.length }) : tr('All clear'), small: next ? tr('Next: {name}', { name:next.name + (next.time ? ', ' + hmOf(next.time) : '') }) : tr('Nothing due today'),
              alert: over ? tr('{n} overdue', { n:over }) : '', chip: l.length ? tr('{n} task today|{n} tasks today', { n:l.length - over }) + (over ? ' · ' + tr('{n} overdue', { n:over }) : '') : tr('Nothing due today'), hot: !!over };
   }
   if (id === 'countdown'){
@@ -1658,10 +1659,10 @@ function panelHTML(id){
     if (!WD.tasks) return msgP('Loading…');
     const t = siteToday(), l = dueNow();
     const rows = l.map(x => {
-      const late = dDiff(t, x.due), when = late === 1 ? tr('yesterday') : late > 1 ? tr('{n} day ago|{n} days ago', { n:late }) : x.time;
+      const late = dDiff(t, x.due), when = late === 1 ? tr('yesterday') : late > 1 ? tr('{n} day ago|{n} days ago', { n:late }) : hmOf(x.time);
       return `<label class="wrow${late > 0 ? ' late' : ''}"><input type="checkbox" data-done="${esc(x.id)}" data-due="${esc(x.due)}"><span class="wr-n">${esc(x.name)}</span>${when ? `<span class="wr-t">${esc(when)}</span>` : ''}</label>`;
     }).join('');
-    const evs = (WD.events || []).map(e => `<div class="wrow wev" style="--ec:${esc(e.cal.color)}"><span class="wr-n">${esc(e.s)}</span><span class="wr-t">${esc(e.t || tr('All day'))} · ${esc(e.cal.name)}</span></div>`).join('');
+    const evs = (WD.events || []).map(e => `<div class="wrow wev" style="--ec:${esc(e.cal.color)}"><span class="wr-n">${esc(e.s)}</span><span class="wr-t">${esc(hmOf(e.t) || tr('All day'))} · ${esc(e.cal.name)}</span></div>`).join('');
     const rems = (WD.rem || []).map(x => `<a class="wrow${x.d < t ? ' late' : ''}" href="../info/#${encodeURIComponent(x.tab)}"><span class="wr-n">${esc(x.n)}</span><span class="wr-t">${x.d === t ? tr('Reminder today') : tr('Reminder') + ' · ' + esc(dShortW(x.d))}</span></a>`).join('');
     return `<div class="wlist">${rows || (evs || rems ? '' : msgP('Nothing due today'))}${rems ? msgP('Reminders From Info', 1) + rems : ''}${evs ? msgP('From Your Calendars', 1) + evs : ''}</div>
       <form class="wqa" id="wQaForm"><input type="text" id="wQa" maxlength="300" autocomplete="off" placeholder="${tr('+ Add a task, press Enter')}" aria-label="${tr('Quick Add')}" aria-describedby="wQaHint"></form>

@@ -63,12 +63,13 @@ const SET_DEF={title:"",currency:"INR",soon:7,start:"",range:"",cal:"",sort:"",s
 let T=[],LOG=[],SET={...SET_DEF},REV=0,loaded=false;
 const LOG_MAX=500;
 const VKEY="tasks-view4";
-const VDEF={view:"list",cal:true,range:"all",st:"",year:"",month:"",cat:"",rep:"",cur:"",price:"",where:"",sort:"due",group:"smart",q:"",day:"",calM:"",calV:"month",calSel:"",wk:0,ap:"n365",acur:"",dk:"",dyear:"",dq:""};
+const VDEF={view:"list",cal:true,range:"all",st:"",year:"",month:"",cat:"",rep:"",cur:"",price:"",where:"",sort:"due",group:"smart",q:"",day:"",calM:"",calV:"month",calSel:"",hide:[],wk:0,ap:"n365",acur:"",dk:"",dyear:"",dq:""};
 /** @type {any} */
 let V={...VDEF};
 try{Object.assign(V,JSON.parse(localStorage.getItem(VKEY)||"{}")||{})}catch(e){}
 if(!["list","cal","an","done"].includes(V.view))V.view="list";
 if(!["month","week","year"].includes(V.calV))V.calV="month";
+if(!Array.isArray(V.hide))V.hide=[];
 V.q="";V.day="";V.dq="";V.calSel="";V.calM="";V.wk=0;
 const keepView=()=>{try{localStorage.setItem(VKEY,JSON.stringify({...V,q:"",day:"",dq:"",calSel:"",calM:"",wk:0}))}catch(e){}};
 

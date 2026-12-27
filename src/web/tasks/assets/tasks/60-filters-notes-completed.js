@@ -106,9 +106,9 @@ $("dlist").onclick=e=>{
   const b=/** @type {any} */ (e.target).closest("[data-a]");
   if(!b){const t=find(en.task);if(t)openCard(t);return}
   const t=find(en.task);
-  menu(b,[t?["open",tr("Open Task"),IC.open]:null,"-",["del",tr("Delete This Entry"),IC.trash,"danger"]],k=>{
+  menu(b,[...(t?[["open",tr("Open Task"),IC.open],"-"]:[]),["del",tr("Delete This Entry"),IC.trash,"danger"]],k=>{
     if(k==="open")openCard(t);
-    if(k==="del")withUndo(tr("Entry Deleted."),()=>{LOG=LOG.filter(x=>x!==en)});
+    if(k==="del")withUndo(tr("Entry Deleted."),()=>{LOG=LOG.filter(x=>x.id!==en.id)});
   });
 };
 $("dlist").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-log]")){e.preventDefault();e.target.click()}};

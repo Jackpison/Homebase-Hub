@@ -96,11 +96,11 @@ t('a Home with no links is only marked, Links is not touched', home_move_links()
 t('Home\'s settings no longer carry a list of links', !array_key_exists('columns', clean_site(['columns' => $cols])) && !array_key_exists('columns', default_site()));
 
 /* ---------- Tasks: Quick Add and Done (Home's Today widget) ---------- */
-$t1 = tasks_add_text('Call the bank tomorrow 11am', 'Home');
-t('Quick Add reads plain words like Telegram\'s /add: name, date and time', is_array($t1) && $t1['name'] === 'Call the bank' && $t1['due'] === date('Y-m-d', strtotime('tomorrow')) && $t1['time'] === '11:00' && $t1['notes'] === 'Added from Home.', json_encode($t1));
+$t1 = tasks_add_text('Call the bank tomorrow 11am');
+t('Quick Add reads plain words like Telegram\'s /add: name, date and time', is_array($t1) && $t1['name'] === 'Call the bank' && $t1['due'] === date('Y-m-d', strtotime('tomorrow')) && $t1['time'] === '11:00' && $t1['notes'] === '', json_encode($t1));
 t('...and the task is saved', count(array_filter(tasks_read()['tasks'], fn($t) => $t['name'] === 'Call the bank')) === 1);
-t('empty words add nothing', tasks_add_text('   ', 'Home') === null);
-$t2 = tasks_add_text('Netflix 649 monthly ' . date('j M', strtotime('+3 days')), 'Home');
+t('empty words add nothing', tasks_add_text('   ') === null);
+$t2 = tasks_add_text('Netflix 649 monthly ' . date('j M', strtotime('+3 days')));
 $res = '';
 tasks_modify(function (&$d) use ($t2, &$res) { $res = tasks_complete($d, $t2['id'], $t2['due'], 'paid'); return $res !== '' && $res !== 'already'; });
 $after = array_values(array_filter(tasks_read()['tasks'], fn($t) => $t['id'] === $t2['id']))[0];

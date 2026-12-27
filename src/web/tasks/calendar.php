@@ -25,4 +25,4 @@ header('Content-Type: text/calendar; charset=utf-8');
 header('Content-Disposition: inline; filename="tasks.ics"');
 header('Cache-Control: private, max-age=300');
 header('Referrer-Policy: no-referrer');
-echo tasks_ics(tasks_read(), (string)($_SERVER['HTTP_HOST'] ?? 'homebase'), (hub_settings()['siteName'] ?? '') !== '' ? hub_settings()['siteName'] . ' Tasks' : 'Tasks');
+echo tasks_ics(tasks_read(), (string)($_SERVER['HTTP_HOST'] ?? 'homebase'), (hub_settings()['siteName'] ?? '') !== '' ? hub_settings()['siteName'] . ' Tasks' : 'Tasks', (string)(hub_settings()['tz'] ?? 'UTC'));

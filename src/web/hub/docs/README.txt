@@ -131,9 +131,12 @@ and Tools (rename, reorder or hide them in Settings > Appearance > Bar).
 - Keys: [ and ] open the page before and after (like a swipe on a phone).
 - Tasks (1.72.0): besides every N days, weeks, months or years, a task can repeat on chosen weekdays (Every Weekday, Mon/Wed/Fri),
   on the last day of the month, or on the nth weekday (the 2nd Tuesday, the last Friday); the calendar link carries these too.
-  Tasks Settings > Calendars You Follow: paste a calendar's address (Google's secret iCal address, an Apple public link, Outlook,
-  a school's calendar); the server fetches it then and every 6 hours (the cron job or an open Tasks page), and its events show
-  read-only in the Calendar, the day panel and Home's Today widget. Nothing is fetched until you add an address.
+- Other calendars (Tasks > Calendar > Connect a Calendar): paste a calendar's address (Google's secret iCal address, an Apple
+  public link, Outlook, a school's calendar) or choose a country's public holidays. The server fetches it then and every hour (the
+  cron job or an open Tasks page), and its events show read-only in the Calendar, the day panel, the Today list and Home's Today
+  widget. The same window makes the secret link that shows your tasks in another calendar. Nothing is fetched until you add one.
+- A task typed in plain words: "Call mum 9.30pm", "Pay rent 12000 every month on the 5th", "Gym every mon, wed and fri at 7". What
+  was understood shows under the box before you press Add. Telegram's /add and Home's Quick Add read the same words.
 - Home widgets (1.72.0, off until you switch them on in Edit > Settings > Widgets): Upcoming Bills (priced tasks still to pay
   this month), Recent Links (the links you opened on this device), Recent Files (once Files has opened them in that tab) and
   Server Status (the same overview as Settings).

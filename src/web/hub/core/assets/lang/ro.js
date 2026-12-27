@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "Casete de sumar",
  "Table Text": "Textul tabelului",
  "Your notes, lists and links read like this.": "Așa arată notițele, listele și linkurile tale.",
- "Text sizes saved.": "Dimensiunile textului au fost salvate."
+ "Text sizes saved.": "Dimensiunile textului au fost salvate.",
+ "Connect a Calendar": "Conectează un calendar"
 };

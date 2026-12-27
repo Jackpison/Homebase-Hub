@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "กล่องสรุป",
  "Table Text": "ข้อความในตาราง",
  "Your notes, lists and links read like this.": "บันทึก รายการ และลิงก์ของคุณจะมีหน้าตาแบบนี้",
- "Text sizes saved.": "บันทึกขนาดข้อความแล้ว"
+ "Text sizes saved.": "บันทึกขนาดข้อความแล้ว",
+ "Connect a Calendar": "เชื่อมต่อปฏิทิน"
 };

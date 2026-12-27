@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "সারাংশ বক্স",
  "Table Text": "টেবিলের লেখা",
  "Your notes, lists and links read like this.": "আপনার নোট, তালিকা ও লিংক এমন দেখাবে।",
- "Text sizes saved.": "লেখার আকার সেভ হয়েছে।"
+ "Text sizes saved.": "লেখার আকার সেভ হয়েছে।",
+ "Connect a Calendar": "ক্যালেন্ডার যুক্ত করুন"
 };

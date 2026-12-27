@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "Souhrnná pole",
  "Table Text": "Text tabulky",
  "Your notes, lists and links read like this.": "Takto vypadají vaše poznámky, seznamy a odkazy.",
- "Text sizes saved.": "Velikosti textu uloženy."
+ "Text sizes saved.": "Velikosti textu uloženy.",
+ "Connect a Calendar": "Připojit kalendář"
 };

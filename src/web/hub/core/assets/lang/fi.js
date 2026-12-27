@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "Yhteenvetolaatikot",
  "Table Text": "Taulukon teksti",
  "Your notes, lists and links read like this.": "Muistiinpanosi, luettelosi ja linkkisi näyttävät tältä.",
- "Text sizes saved.": "Tekstikoot tallennettu."
+ "Text sizes saved.": "Tekstikoot tallennettu.",
+ "Connect a Calendar": "Yhdistä kalenteri"
 };

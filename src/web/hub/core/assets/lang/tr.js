@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "Özet kutuları",
  "Table Text": "Tablo metni",
  "Your notes, lists and links read like this.": "Notların, listelerin ve bağlantıların böyle görünür.",
- "Text sizes saved.": "Metin boyutları kaydedildi."
+ "Text sizes saved.": "Metin boyutları kaydedildi.",
+ "Connect a Calendar": "Takvim Bağla"
 };

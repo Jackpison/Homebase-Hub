@@ -237,10 +237,25 @@ function tasks_ics_line(string $l): string {
     }
     return $out . $cur . "\r\n";
 }
-/** The tasks as an iCalendar feed: each active task is an all-day event (or a 30-minute one when it has a time), repeating like the task does. */
-function tasks_ics(array $data, string $host, string $title = 'Tasks'): string {
+/** The rules of a time zone for the years around now: calendar apps need them to put a time at the right hour. */
+function tasks_ics_vtimezone(string $tz): array {
+    $z = new DateTimeZone($tz); $y = (int)gmdate('Y');
+    $all = $z->getTransitions((int)gmmktime(0, 0, 0, 1, 1, $y - 1), (int)gmmktime(0, 0, 0, 1, 1, $y + 5)) ?: [];
+    $o = ['BEGIN:VTIMEZONE', 'TZID:' . $tz]; $was = $all[0]['offset'] ?? 0;
+    $off = function (int $s): string { return ($s < 0 ? '-' : '+') . gmdate('Hi', abs($s)); };
+    foreach ($all as $i => $t) {
+        $k = $t['isdst'] ? 'DAYLIGHT' : 'STANDARD';
+        array_push($o, 'BEGIN:' . $k, 'DTSTART:' . ($i ? gmdate('Ymd\THis', $t['ts'] + $was) : '19700101T000000'), 'TZOFFSETFROM:' . $off($was), 'TZOFFSETTO:' . $off($t['offset']), 'END:' . $k);
+        $was = $t['offset'];
+    }
+    $o[] = 'END:VTIMEZONE';
+    return $o;
+}
+/** The tasks as an iCalendar file: each active task is an all-day event (or a 30-minute one when it has a time), repeating like the task
+ *  does. The feed never holds the notes; $own is the file you download yourself: with the notes, and a reminder on every task. */
+function tasks_ics(array $data, string $host, string $title = 'Tasks', string $tz = 'UTC', bool $own = false): string {
     $o = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Homebase Hub//Tasks//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' . tasks_ics_text($title),
-          'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H'];
+          'X-WR-TIMEZONE:' . $tz, 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H', ...tasks_ics_vtimezone($tz)];
     $rr = ['day' => 'DAILY', 'week' => 'WEEKLY', 'month' => 'MONTHLY', 'year' => 'YEARLY'];
     foreach ($data['tasks'] as $t) {
         if (($t['status'] ?? 'active') !== 'active') continue;
@@ -249,39 +264,43 @@ function tasks_ics(array $data, string $host, string $title = 'Tasks'): string {
         $o[] = 'DTSTAMP:' . gmdate('Ymd\THis\Z', (int)($t['updated'] ?? time()));
         if ($t['time'] !== '') {
             $start = $d . 'T' . str_replace(':', '', $t['time']) . '00';
-            $o[] = 'DTSTART:' . $start; $o[] = 'DTEND:' . gmdate('Ymd\THis', strtotime($t['due'] . ' ' . $t['time'] . ' UTC') + 1800);
+            $o[] = 'DTSTART;TZID=' . $tz . ':' . $start; $o[] = 'DTEND;TZID=' . $tz . ':' . gmdate('Ymd\THis', strtotime($t['due'] . ' ' . $t['time'] . ' UTC') + 1800);
         } else {
             $o[] = 'DTSTART;VALUE=DATE:' . $d; $o[] = 'DTEND;VALUE=DATE:' . gmdate('Ymd', strtotime($t['due'] . ' UTC') + 86400);
         }
-        if (isset($rr[$t['repeat']['unit']])) $o[] = 'RRULE:FREQ=' . $rr[$t['repeat']['unit']] . ';INTERVAL=' . max(1, (int)$t['repeat']['n']) . tasks_ics_by($t['repeat']);
+        if (isset($rr[$t['repeat']['unit']])) $o[] = 'RRULE:FREQ=' . $rr[$t['repeat']['unit']] . ';INTERVAL=' . max(1, (int)$t['repeat']['n']) . tasks_ics_by($t['repeat'], (int)substr($t['due'], 5, 2), (int)($t['day'] ?? 0));
         $o[] = 'SUMMARY:' . tasks_ics_text($t['name']); $o[] = 'TRANSP:TRANSPARENT';
-        $desc = array_filter([$t['cat'] !== '' ? 'Category: ' . $t['cat'] : '', $t['price'] !== null ? 'Price: ' . rtrim(rtrim(number_format((float)$t['price'], 2, '.', ''), '0'), '.') . ($t['cur'] !== '' ? ' ' . $t['cur'] : '') : '']);
+        $desc = array_filter([$t['cat'] !== '' ? 'Category: ' . $t['cat'] : '', $t['price'] !== null ? 'Price: ' . rtrim(rtrim(number_format((float)$t['price'], 2, '.', ''), '0'), '.') . ($t['cur'] !== '' ? ' ' . $t['cur'] : '') : '', $own ? $t['notes'] : '']);
         if ($desc) $o[] = 'DESCRIPTION:' . tasks_ics_text(implode("\n", $desc));
         if ($t['url'] !== '') $o[] = 'URL:' . $t['url'];
-        if ($t['remind'] >= 0) { $o[] = 'BEGIN:VALARM'; $o[] = 'ACTION:DISPLAY'; $o[] = 'DESCRIPTION:' . tasks_ics_text($t['name']); $o[] = $t['remind'] === 0 ? 'TRIGGER:PT0S' : 'TRIGGER:-P' . (int)$t['remind'] . 'D'; $o[] = 'END:VALARM'; }
+        $remind = $own && $t['remind'] < 0 ? (int)($data['settings']['soon'] ?? 7) : (int)$t['remind'];
+        if ($remind >= 0) { $o[] = 'BEGIN:VALARM'; $o[] = 'ACTION:DISPLAY'; $o[] = 'DESCRIPTION:' . tasks_ics_text($t['name']); $o[] = $remind === 0 ? 'TRIGGER:PT0S' : 'TRIGGER:-P' . $remind . 'D'; $o[] = 'END:VALARM'; }
         $o[] = 'END:VEVENT';
     }
     $o[] = 'END:VCALENDAR';
     return implode('', array_map('tasks_ics_line', $o));
 }
 
-/** (1.72.0) the extra part of a calendar repeat rule: the weekdays (BYDAY=MO,WE), the last day (BYMONTHDAY=-1) or the nth weekday (BYDAY=2TU) */
-function tasks_ics_by(array $r): string {
+/** (1.72.0) the extra part of a calendar repeat rule: the weekdays (BYDAY=MO,WE), the last day (BYMONTHDAY=-1),
+ *  the nth weekday (BYDAY=2TU), or the 29th to the 31st, which a shorter month has on its last day (without it a calendar skips that month) */
+function tasks_ics_by(array $r, int $month = 0, int $day = 0): string {
     $code = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-    if (($r['unit'] ?? '') === 'week' && !empty($r['wd'])) return ';BYDAY=' . implode(',', array_map(function ($d) use ($code) { return $code[$d]; }, $r['wd']));
+    if (($r['unit'] ?? '') === 'week' && !empty($r['wd'])) return ';WKST=MO;BYDAY=' . implode(',', array_map(function ($d) use ($code) { return $code[$d]; }, $r['wd']));
     if (($r['unit'] ?? '') === 'month' && ($r['on'] ?? '') === 'last') return ';BYMONTHDAY=-1';
     if (($r['unit'] ?? '') === 'month' && ($r['on'] ?? '') === 'nth') return ';BYDAY=' . (int)$r['nth'] . $code[(int)$r['dow']];
+    if ($day > 28 && (($r['unit'] ?? '') === 'month' || ($r['unit'] === 'year' && $month === 2))) return ($r['unit'] === 'year' ? ';BYMONTH=2' : '') . ';BYMONTHDAY=' . implode(',', range(28, $day)) . ';BYSETPOS=-1';
     return '';
 }
-/* ---------- (1.72.0) calendars you follow ----------
- * Add the address of a calendar (Google's secret iCal address, Apple's public link, an Outlook ICS link, a school's calendar). The server
- * fetches it when it is added and then every 6 hours (the schedule, or a Tasks page that finds it old), reads its events, works out the
- * repeating ones, and keeps those from 2 weeks ago to about 6 months ahead in site-data/tasks/subs.json. Tasks shows them in the calendar
- * (read-only), and Home's Today widget lists today's. Nothing is fetched until you add an address; the address is never shown in full.
- * subs.json: { list: [{ id, name, url, color, at (last fetch), error, events: [{ d, t, s }] }] } */
-const TASKS_SUBS_MAX = 8;           // calendars
-const TASKS_SUB_EVENTS = 1500;      // events kept per calendar
-const TASKS_SUB_EVERY = 6 * 3600;   // seconds between fetches
+/* ---------- (1.72.0) other calendars in Tasks ----------
+ * Connect a Calendar takes the address of a calendar (Google's secret iCal address, Apple's public link, an Outlook ICS link, a school's
+ * calendar, a country's holidays). The server fetches it then and every hour (the schedule, or a Tasks page that finds it old), reads its
+ * events, works out the repeating ones, and keeps those from the start of last month to a year ahead in site-data/tasks/subs.json. Tasks
+ * shows them (read-only), and Home's Today widget lists today's. Nothing is fetched until you add an address; it is never shown in full.
+ * subs.json: { list: [{ id, name, url, color, at (last try), good (last time it worked), error,
+ *   events: [{ d, t, s, e (end time), l (place), m ("2/3": the second day of three) }] }] } */
+const TASKS_SUBS_MAX = 12;          // calendars
+const TASKS_SUB_EVENTS = 2000;      // events kept per calendar
+const TASKS_SUB_EVERY = 3600;       // seconds between fetches
 function tasks_subs_file(): string { return hub_dir('tasks') . '/subs.json'; }
 function tasks_subs_load(): array {
     $j = hub_jread(tasks_subs_file()) ?? [];
@@ -289,15 +308,25 @@ function tasks_subs_load(): array {
     foreach (is_array($j['list'] ?? null) ? $j['list'] : [] as $c) {
         if (!is_array($c) || !is_string($c['id'] ?? null) || !preg_match('/^[a-f0-9]{8}$/', $c['id']) || !is_string($c['url'] ?? null)) continue;
         $out[] = ['id' => $c['id'], 'name' => tasks_str($c['name'] ?? '', 40) ?: 'Calendar', 'url' => $c['url'], 'color' => preg_match('/^#[0-9a-f]{6}$/i', (string)($c['color'] ?? '')) ? $c['color'] : '#4cc9f0',
-                  'at' => max(0, (int)($c['at'] ?? 0)), 'error' => tasks_str($c['error'] ?? '', 200), 'events' => is_array($c['events'] ?? null) ? array_slice($c['events'], 0, TASKS_SUB_EVENTS) : []];
+                  'at' => max(0, (int)($c['at'] ?? 0)), 'good' => max(0, (int)($c['good'] ?? (($c['error'] ?? '') === '' ? $c['at'] ?? 0 : 0))), 'error' => tasks_str($c['error'] ?? '', 200), 'events' => is_array($c['events'] ?? null) ? array_slice($c['events'], 0, TASKS_SUB_EVENTS) : []];
     }
     return $out;
 }
 function tasks_subs_save(array $list): bool { return hub_jput(tasks_subs_file(), json_encode(['list' => array_values($list)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)); }
+/** Changes the saved calendars one at a time: $fn gets the list as it is now, so a fetch that ends late never brings back or loses one. */
+function tasks_subs_modify(callable $fn): bool {
+    return (bool)hub_with_lock_or(hub_dir('tasks') . '/subs.lock', function () use ($fn) { $list = tasks_subs_load(); $fn($list); return tasks_subs_save($list); }, false);
+}
+/** What the calendars cover: from the start of last month to a year ahead. */
+function tasks_subs_window(string $tz): array {
+    try { $now = new DateTimeImmutable('now', new DateTimeZone($tz)); } catch (Exception $e) { $now = new DateTimeImmutable('now'); }
+    return [$now->modify('first day of last month')->format('Y-m-d'), $now->modify('+370 days')->format('Y-m-d')];
+}
 /** A calendar address as you would type it: webcal:// becomes https://; only http(s) addresses. '' when it is not one. */
 function tasks_sub_url(string $u): string {
     $u = trim($u);
     if (preg_match('~^webcals?://~i', $u)) $u = 'https://' . preg_replace('~^webcals?://~i', '', $u);
+    if (preg_match('~^https://outlook\.(?:live|office|office365)\.com/.*/calendar\.html$~i', $u)) $u = substr($u, 0, -4) . 'ics';   // Outlook gives two links side by side: the page and the calendar
     return preg_match('~^https?://[^\s<>"]+$~i', $u) && strlen($u) <= 2000 ? $u : '';
 }
 /** The address with its middle hidden: https://calendar.google.com/…/basic.ics */
@@ -306,13 +335,27 @@ function tasks_sub_show(string $u): string {
     $path = (string)($p['path'] ?? ''); $last = basename($path);
     return ($p['scheme'] ?? 'https') . '://' . $p['host'] . ($path !== '' && $path !== '/' ? '/…' . ($last !== '' && strlen($last) <= 30 && !preg_match('/[a-f0-9]{16,}/i', $last) ? '/' . $last : '') : '');
 }
+/** A time zone as calendars name it: Europe/Berlin, or the Windows name Outlook writes ("W. Europe Standard Time"). null when unknown. */
+function tasks_ics_zone(string $id): ?DateTimeZone {
+    static $win = ['UTC' => 'UTC', 'GMT Standard Time' => 'Europe/London', 'W. Europe Standard Time' => 'Europe/Berlin', 'Romance Standard Time' => 'Europe/Paris', 'Central Europe Standard Time' => 'Europe/Budapest',
+        'Central European Standard Time' => 'Europe/Warsaw', 'E. Europe Standard Time' => 'Europe/Chisinau', 'GTB Standard Time' => 'Europe/Bucharest', 'FLE Standard Time' => 'Europe/Kiev', 'Russian Standard Time' => 'Europe/Moscow',
+        'Turkey Standard Time' => 'Europe/Istanbul', 'Israel Standard Time' => 'Asia/Jerusalem', 'Egypt Standard Time' => 'Africa/Cairo', 'South Africa Standard Time' => 'Africa/Johannesburg', 'W. Central Africa Standard Time' => 'Africa/Lagos',
+        'E. Africa Standard Time' => 'Africa/Nairobi', 'Morocco Standard Time' => 'Africa/Casablanca', 'Arab Standard Time' => 'Asia/Riyadh', 'Arabian Standard Time' => 'Asia/Dubai', 'Iran Standard Time' => 'Asia/Tehran',
+        'Pakistan Standard Time' => 'Asia/Karachi', 'India Standard Time' => 'Asia/Kolkata', 'Sri Lanka Standard Time' => 'Asia/Colombo', 'Nepal Standard Time' => 'Asia/Kathmandu', 'Bangladesh Standard Time' => 'Asia/Dhaka',
+        'SE Asia Standard Time' => 'Asia/Bangkok', 'China Standard Time' => 'Asia/Shanghai', 'Singapore Standard Time' => 'Asia/Singapore', 'Taipei Standard Time' => 'Asia/Taipei', 'Tokyo Standard Time' => 'Asia/Tokyo', 'Korea Standard Time' => 'Asia/Seoul',
+        'W. Australia Standard Time' => 'Australia/Perth', 'Cen. Australia Standard Time' => 'Australia/Adelaide', 'AUS Eastern Standard Time' => 'Australia/Sydney', 'E. Australia Standard Time' => 'Australia/Brisbane', 'New Zealand Standard Time' => 'Pacific/Auckland',
+        'Newfoundland Standard Time' => 'America/St_Johns', 'Atlantic Standard Time' => 'America/Halifax', 'Eastern Standard Time' => 'America/New_York', 'Central Standard Time' => 'America/Chicago', 'Mountain Standard Time' => 'America/Denver',
+        'US Mountain Standard Time' => 'America/Phoenix', 'Pacific Standard Time' => 'America/Los_Angeles', 'Alaskan Standard Time' => 'America/Anchorage', 'Hawaiian Standard Time' => 'Pacific/Honolulu', 'Central Standard Time (Mexico)' => 'America/Mexico_City',
+        'SA Pacific Standard Time' => 'America/Bogota', 'Venezuela Standard Time' => 'America/Caracas', 'Pacific SA Standard Time' => 'America/Santiago', 'Argentina Standard Time' => 'America/Argentina/Buenos_Aires', 'E. South America Standard Time' => 'America/Sao_Paulo'];
+    try { return new DateTimeZone($win[$id] ?? $id); } catch (Exception $e) { return null; }
+}
 /** One iCalendar date or date-time in this site's time zone: [Y-m-d, H:i or ''] (all-day events have no time). null when unreadable. */
 function tasks_ics_when(string $v, array $params, DateTimeZone $site): ?array {
     if (preg_match('/^(\d{4})(\d{2})(\d{2})$/', $v, $m) || strtoupper($params['VALUE'] ?? '') === 'DATE' && preg_match('/^(\d{4})(\d{2})(\d{2})/', $v, $m)) return [$m[1] . '-' . $m[2] . '-' . $m[3], ''];
     if (!preg_match('/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/', $v, $m)) return null;
     $tz = $site;
     if ($m[7] === 'Z') $tz = new DateTimeZone('UTC');
-    elseif (!empty($params['TZID'])) { try { $tz = new DateTimeZone(trim($params['TZID'], '"')); } catch (Exception $e) { $tz = $site; } }
+    elseif (!empty($params['TZID'])) $tz = tasks_ics_zone(trim($params['TZID'], '"')) ?? $site;
     try { $dt = new DateTimeImmutable("$m[1]-$m[2]-$m[3] $m[4]:$m[5]:$m[6]", $tz); } catch (Exception $e) { return null; }
     $dt = $dt->setTimezone($site);
     return [$dt->format('Y-m-d'), $dt->format('H:i')];
@@ -320,7 +363,8 @@ function tasks_ics_when(string $v, array $params, DateTimeZone $site): ?array {
 /** The value of an iCalendar text property, unescaped. */
 function tasks_ics_unescape(string $v): string { return str_replace(['\\n', '\\N', '\\,', '\;', '\\\\'], ["\n", "\n", ',', ';', '\\'], $v); }
 /**
- * Reads an iCalendar file into events [{ d, t, s }] between $from and $to (Y-m-d), repeating events worked out (DAILY, WEEKLY with BYDAY,
+ * Reads an iCalendar file into events [{ d, t, s }, with e (end time) and l (place) when it has them] between $from and $to (Y-m-d). An
+ * event of several days is there on each of them, with m ("2/3"). Repeating events are worked out (DAILY, WEEKLY with BYDAY,
  * MONTHLY with BYMONTHDAY or BYDAY like 2TU / -1FR, YEARLY; INTERVAL, COUNT, UNTIL, EXDATE; a moved single date replaces its usual one).
  * Cancelled events are left out. At most $max events, earliest first.
  */
@@ -339,6 +383,9 @@ function tasks_ics_parse(string $ics, string $tz, string $from, string $to, int 
         $head = explode(';', substr($line, 0, $c)); $val = substr($line, $c + 1); $name = strtoupper(array_shift($head)); $params = [];
         foreach ($head as $p) { $e = strpos($p, '='); if ($e !== false) $params[strtoupper(substr($p, 0, $e))] = substr($p, $e + 1); }
         if ($name === 'DTSTART') $cur['start'] = tasks_ics_when($val, $params, $site);
+        elseif ($name === 'DTEND') $cur['end'] = tasks_ics_when($val, $params, $site);
+        elseif ($name === 'DURATION') $cur['dur'] = $val;
+        elseif ($name === 'LOCATION') $cur['l'] = mb_substr(trim((string)preg_replace('/\s+/u', ' ', tasks_ics_unescape($val))), 0, 160);
         elseif ($name === 'SUMMARY') $cur['s'] = mb_substr(trim(tasks_ics_unescape($val)), 0, 200);
         elseif ($name === 'RRULE') $cur['rule'] = $val;
         elseif ($name === 'UID') $cur['uid'] = $val;
@@ -350,15 +397,43 @@ function tasks_ics_parse(string $ics, string $tz, string $from, string $to, int 
     $moved = [];
     foreach ($evs as $e) if (!empty($e['rid']) && !empty($e['uid'])) $moved[$e['uid']][] = $e['rid'][0];
     $out = [];
+    $put = function (string $d, array $e, string $s) use (&$out, $from, $to): void {   // one event, on each of its days
+        [$n, $end] = $e['len'];
+        for ($i = 0; $i < $n; $i++) {
+            $x = $i ? gmdate('Y-m-d', (int)strtotime($d . ' 12:00 UTC') + 86400 * $i) : $d;
+            if ($x < $from) continue;
+            if ($x > $to) break;
+            $out[] = ['d' => $x, 't' => $i ? '' : $e['start'][1], 's' => $s] + ($end !== '' && $n === 1 ? ['e' => $end] : []) + (($e['l'] ?? '') !== '' ? ['l' => $e['l']] : []) + ($n > 1 ? ['m' => ($i + 1) . '/' . $n] : []);
+        }
+    };
     foreach ($evs as $e) {
         if (empty($e['start']) || ($e['status'] ?? '') === 'CANCELLED') continue;
         $s = ($e['s'] ?? '') !== '' ? $e['s'] : 'Busy';
-        if (!empty($e['rid']) || empty($e['rule'])) { if ($e['start'][0] >= $from && $e['start'][0] <= $to) $out[] = ['d' => $e['start'][0], 't' => $e['start'][1], 's' => $s]; continue; }
+        $e['len'] = tasks_ics_length($e);
+        if (!empty($e['rid']) || empty($e['rule'])) { $put($e['start'][0], $e, $s); continue; }
+        $early = $e['len'][0] > 1 ? gmdate('Y-m-d', (int)strtotime($from . ' 12:00 UTC') - 86400 * ($e['len'][0] - 1)) : $from;   // began before, still going on
         $skip = array_flip(array_merge($e['ex'], $moved[$e['uid'] ?? ''] ?? []));
-        foreach (tasks_rrule_dates($e['start'][0], $e['rule'], $from, $to, $max) as $d) if (!isset($skip[$d])) $out[] = ['d' => $d, 't' => $e['start'][1], 's' => $s];
+        foreach (tasks_rrule_dates($e['start'][0], $e['rule'], $early, $to, $max) as $d) if (!isset($skip[$d])) $put($d, $e, $s);
     }
     usort($out, function ($a, $b) { return [$a['d'], $a['t']] <=> [$b['d'], $b['t']]; });
     return array_slice($out, 0, $max);
+}
+/** How long an event is: [days it touches (62 at most), its end time when it is over within the day or that night]. */
+function tasks_ics_length(array $e): array {
+    [$d, $t] = $e['start']; $z = $e['end'] ?? null;
+    if (!$z && preg_match('/^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:\d+S)?)?$/', $e['dur'] ?? '', $m)) {
+        $ts = (int)strtotime($d . ' ' . ($t !== '' ? $t : '00:00') . ' UTC') + (((int)($m[1] ?? 0) * 7 + (int)($m[2] ?? 0)) * 24 + (int)($m[3] ?? 0)) * 3600 + (int)($m[4] ?? 0) * 60;
+        $z = [gmdate('Y-m-d', $ts), $t !== '' ? gmdate('H:i', $ts) : ''];
+    }
+    if (!$z) return [1, ''];
+    $n = (int)round(((int)strtotime($z[0] . ' 12:00 UTC') - (int)strtotime($d . ' 12:00 UTC')) / 86400);
+    if ($t === '' || $z[1] === '') return [max(1, min(62, $n)), ''];   // whole days: the end date is the day after the last
+    if ($n <= 0 || $n === 1 && $z[1] < $t) return [1, $n < 0 || $n === 0 && $z[1] <= $t ? '' : $z[1]];
+    return [max(1, min(62, $n + ($z[1] === '00:00' ? 0 : 1))), ''];
+}
+/** The name a calendar gives itself, '' when it gives none. */
+function tasks_ics_name(string $ics): string {
+    return preg_match('/^X-WR-CALNAME[^:\r\n]*:(.*(?:\r?\n[ \t].*)*)/mi', $ics, $m) ? mb_substr(trim(tasks_ics_unescape((string)preg_replace('/\r?\n[ \t]/', '', $m[1]))), 0, 40) : '';
 }
 /** The dates of a repeat rule (RRULE) from $start, between $from and $to. */
 function tasks_rrule_dates(string $start, string $rule, string $from, string $to, int $max): array {
@@ -385,32 +460,47 @@ function tasks_rrule_dates(string $start, string $rule, string $from, string $to
     }
     return $out;
 }
-/** Fetches one calendar now and keeps its events. Returns it, with error set when the fetch or the reading failed (the old events stay). */
+/** Why an address gave no calendar, in words that say what to do. */
+function tasks_sub_why(string $url, int $status, bool $read = false): string {
+    $google = (bool)preg_match('~^https?://calendar\.google\.com/~i', $url);
+    if ($google && stripos($url, '/ical/') === false) return 'That is the link to the calendar\'s page. Copy "Secret address in iCal format" instead.';
+    if ($google && $status === 404) return 'Google says this calendar is not public. Copy "Secret address in iCal format" instead.';
+    if ($read) return 'That address does not give a calendar (an .ics file).';
+    if ($status === 401 || $status === 403) return 'That calendar asks for a login. Use its public or secret link.';
+    return $status ? 'Could not fetch the calendar (it answered ' . $status . ').' : 'Could not fetch the calendar.';
+}
+/** Fetches one calendar now. Returns it, with error set when the fetch or the reading failed (the old events stay). */
 function tasks_sub_fetch(array $c, string $tz): array {
     $r = hub_fetch($c['url'], ['max' => 5000000, 'ua' => 'Homebase Hub calendar', 'headers' => ['Accept: text/calendar, */*;q=0.5']]);
-    $c['at'] = time();
-    if (isset($r['error']) || ($r['status'] ?? 0) !== 200) { $c['error'] = 'Could not fetch the calendar' . (isset($r['status']) ? ' (it answered ' . (int)$r['status'] . ')' : '') . '.'; return $c; }
-    if (stripos((string)$r['body'], 'BEGIN:VCALENDAR') === false) { $c['error'] = 'That address does not give a calendar (an .ics file).'; return $c; }
-    $now = new DateTimeImmutable('now', new DateTimeZone($tz));
-    $c['events'] = tasks_ics_parse((string)$r['body'], $tz, $now->modify('-14 days')->format('Y-m-d'), $now->modify('+190 days')->format('Y-m-d'));
-    $c['error'] = '';
+    $c['at'] = time(); $status = (int)($r['status'] ?? 0);
+    if (isset($r['error']) || $status !== 200) { $c['error'] = tasks_sub_why($c['url'], isset($r['error']) ? 0 : $status); return $c; }
+    if (stripos((string)$r['body'], 'BEGIN:VCALENDAR') === false) { $c['error'] = tasks_sub_why($c['url'], $status, true); return $c; }
+    [$from, $to] = tasks_subs_window($tz);
+    $c['events'] = tasks_ics_parse((string)$r['body'], $tz, $from, $to);
+    if ($c['name'] === '') $c['name'] = tasks_ics_name((string)$r['body']) ?: 'Calendar';
+    $c['error'] = ''; $c['good'] = $c['at'];
     return $c;
 }
-/** The schedule (or an open Tasks page): every calendar older than 6 hours is fetched again. Returns how many were fetched. */
-function tasks_subs_tick(string $tz, bool $all = false): int {
-    $list = tasks_subs_load(); $n = 0;
-    foreach ($list as $i => $c) if ($all || time() - $c['at'] >= TASKS_SUB_EVERY) { $list[$i] = tasks_sub_fetch($c, $tz); $n++; }
-    if ($n) tasks_subs_save($list);
-    return $n;
+/** Fetches the calendars $which chooses, then saves what came for those still there. Returns how many were fetched. */
+function tasks_subs_fetch(string $tz, callable $which): int {
+    $got = [];
+    foreach (tasks_subs_load() as $c) if ($which($c)) $got[$c['id']] = tasks_sub_fetch($c, $tz);
+    if ($got) tasks_subs_modify(function (&$list) use ($got) {
+        foreach ($list as $i => $c) if (isset($got[$c['id']]) && $got[$c['id']]['url'] === $c['url']) $list[$i] = ['name' => $c['name'], 'color' => $c['color']] + $got[$c['id']];
+    });
+    return count($got);
 }
+/** The schedule (or an open Tasks page): every calendar older than an hour is fetched again. */
+function tasks_subs_tick(string $tz): int { return tasks_subs_fetch($tz, function ($c) { return time() - $c['at'] >= TASKS_SUB_EVERY; }); }
 /** What the Tasks page and Home get: the calendars (address hidden) and their events from $from to $to. */
 function tasks_subs_view(string $from, string $to): array {
-    $cals = []; $evs = [];
+    $cals = []; $evs = []; $stale = false;
     foreach (tasks_subs_load() as $c) {
-        $cals[] = ['id' => $c['id'], 'name' => $c['name'], 'color' => $c['color'], 'show' => tasks_sub_show($c['url']), 'at' => $c['at'], 'error' => $c['error'], 'n' => count($c['events'])];
-        foreach ($c['events'] as $e) if (is_array($e) && ($e['d'] ?? '') >= $from && ($e['d'] ?? '') <= $to) $evs[] = ['c' => $c['id'], 'd' => (string)$e['d'], 't' => (string)($e['t'] ?? ''), 's' => (string)($e['s'] ?? '')];
+        $cals[] = ['id' => $c['id'], 'name' => $c['name'], 'color' => $c['color'], 'show' => tasks_sub_show($c['url']), 'at' => $c['at'], 'good' => $c['good'], 'error' => $c['error'], 'n' => count($c['events'])];
+        $stale = $stale || time() - $c['at'] >= TASKS_SUB_EVERY;
+        foreach ($c['events'] as $e) if (is_array($e) && ($e['d'] ?? '') >= $from && ($e['d'] ?? '') <= $to) $evs[] = ['c' => $c['id']] + array_map('strval', array_intersect_key($e + ['t' => '', 's' => ''], ['d' => 1, 't' => 1, 's' => 1, 'e' => 1, 'l' => 1, 'm' => 1]));
     }
-    return ['cals' => $cals, 'events' => $evs, 'stale' => (bool)array_filter(tasks_subs_load(), function ($c) { return time() - $c['at'] >= TASKS_SUB_EVERY; })];
+    return ['cals' => $cals, 'events' => $evs, 'stale' => $stale];
 }
 function tasks_repeat_label(array $r): string {
     $n = max(1, (int)($r['n'] ?? 1)); $u = $r['unit'] ?? 'none';
@@ -483,15 +573,14 @@ function tasks_complete(array &$data, string $id, string $due, string $kind = 'p
 
 /**
  * Adds one task written in plain words ("Netflix 649 monthly 5 Nov 9pm"), read the same way as Telegram's /add
- * (nt_parse_add). $from goes in the notes ("Added from Home."). Returns the new task, null when the text names nothing,
- * or false when the tasks file could not be read (then nothing is written).
+ * (nt_parse_add). Returns the new task, null when the text names nothing, or false when the tasks file could not be read (then nothing is written).
  */
-function tasks_add_text(string $text, string $from) {
+function tasks_add_text(string $text) {
     require_once HUB_CORE . '/lib/notify.php';
-    $p = nt_parse_add($text);
+    $p = nt_parse_add($text, null, (tasks_read()['settings']['dates'] ?? '') === 'us' && (hub_settings()['lang'] ?? 'en') === 'en');
     if (!$p) return null;
     $now = time();
-    $task = ['id' => bin2hex(random_bytes(5))] + $p + ['cat' => '', 'remind' => -1, 'url' => '', 'notes' => 'Added from ' . $from . '.', 'status' => 'active', 'created' => $now, 'updated' => $now, 'day' => (int)substr($p['due'], 8, 2)];
+    $task = ['id' => bin2hex(random_bytes(5))] + $p + ['cat' => '', 'remind' => -1, 'url' => '', 'notes' => '', 'status' => 'active', 'created' => $now, 'updated' => $now, 'day' => (int)substr($p['due'], 8, 2)];
     if (!tasks_modify(function (&$data) use ($task) { $data['tasks'][] = $task; return true; })) return false;
     foreach (tasks_read()['tasks'] as $t) if ($t['id'] === $task['id']) return $t;   // as saved (cleaned)
     return tasks_clean_one($task);

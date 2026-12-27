@@ -245,20 +245,24 @@ try:
 
         # ---- the calendar link ----
         pg.goto(s.base + '/web/tasks/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin()) && !!document.getElementById('psets')", 20000)
-        pg.evaluate("document.getElementById('psets').click()"); pg.wait_for_selector('#sdlg[open]')
-        check('U17b the calendar link is off by default (no link shown)', not pg.is_checked('#s-calon') and pg.is_hidden('#s-calbox') and visitor(s.base + '/web/tasks/calendar.php?k=' + '0' * 32)[0] == 404)
-        pg.check('#s-calon'); wait_js(pg, "document.getElementById('s-calurl').value.includes('calendar.php?k=')", 10000)
-        link = pg.input_value('#s-calurl'); code, body, hd = visitor(link, True)
-        check('U17c turning it on shows a link that a calendar app can read: text/calendar, with no login', code == 200 and body.startswith('BEGIN:VCALENDAR') and hd.get('Content-Type', '').startswith('text/calendar'), (code, hd.get('Content-Type')))
-        ap, go = pg.get_attribute('#s-calapple', 'href'), pg.get_attribute('#s-calgoogle', 'href')
-        check('U17c2 Add to Google Calendar and Add to Apple or Outlook hold the same link (webcal, and Google\'s add-by-address)', ap.startswith('webcal://') and 'calendar.php?k=' in ap and go.startswith('https://calendar.google.com/calendar/r?cid=') and 'webcal' in go, (ap, go))
+        def way(app=''):   # Tasks Settings, Connect a Calendar, Show My Tasks Elsewhere
+            pg.evaluate("document.getElementById('psets').click()"); pg.click('#s-calopen'); pg.wait_for_selector('#cdlg[open]'); pg.click('#cdlg [data-way=out]')
+            if app: pg.click('#cdlg [data-app=%s]' % app)
+        way(); pg.wait_for_selector('#cdlg [data-w=mk]')
+        check('U17b the calendar link is off by default (no link shown)', pg.query_selector('#cw-url') is None and visitor(s.base + '/web/tasks/calendar.php?k=' + '0' * 32)[0] == 404)
+        pg.click('#cdlg [data-w=mk]'); pg.wait_for_selector('#cw-url')
+        link = pg.input_value('#cw-url'); code, body, hd = visitor(link, True)
+        check('U17c Make My Link shows a link that a calendar app can read: text/calendar, with no login', code == 200 and body.startswith('BEGIN:VCALENDAR') and hd.get('Content-Type', '').startswith('text/calendar'), (code, hd.get('Content-Type')))
+        href = {}
+        for app in ('google', 'apple', 'outlook'): pg.click('#cdlg [data-app=%s]' % app); href[app] = pg.get_attribute('#cdlg .cwgo', 'href')
+        check('U17c2 the Google, Apple and Outlook buttons hold the same link in the form each one asks for', href['google'].startswith('https://calendar.google.com/calendar/r?cid=webcal') and href['apple'].startswith('webcal://') and 'calendar.php?k=' in href['apple'] and href['outlook'].startswith('https://outlook.live.com/calendar/0/addfromweb?url=http'), href)
         check('U17d a wrong key and a missing key are the same plain 404', visitor(link[:-1] + ('0' if link[-1] != '0' else '1'))[0] == 404 and visitor(s.base + '/web/tasks/calendar.php')[0] == 404)
-        pg.once('dialog', lambda d: d.accept()); pg.click('#s-calnew'); until(lambda: pg.input_value('#s-calurl') != link, 10000)
-        link2 = pg.input_value('#s-calurl')
+        pg.once('dialog', lambda d: d.accept()); pg.click('#cdlg [data-w=renew]'); until(lambda: pg.input_value('#cw-url') != link, 10000)
+        link2 = pg.input_value('#cw-url')
         check('U17e Make a New Link ends the old link at once', link2 != link and visitor(link)[0] == 404 and visitor(link2)[0] == 200)
-        pg.uncheck('#s-calon'); until(lambda: visitor(link2)[0] == 404 and pg.is_hidden('#s-calbox'), 10000)
-        check('U17f turning it off ends the link and hides it', visitor(link2)[0] == 404 and pg.is_hidden('#s-calbox'))
-        pg.click('#sdlg .ix-sx')
+        pg.once('dialog', lambda d: d.accept()); pg.click('#cdlg [data-w=off]'); pg.wait_for_selector('#cdlg [data-w=mk]')
+        check('U17f turning it off ends the link and hides it', visitor(link2)[0] == 404 and pg.query_selector('#cw-url') is None)
+        pg.click('#cdlg [data-close]')
 
         # ---- the save note ----
         pg.goto(s.base + '/web/tasks/'); wait_js(pg, "!!(window.HUB && HUB.isAdmin())", 20000)

@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "Kotak ringkasan",
  "Table Text": "Teks tabel",
  "Your notes, lists and links read like this.": "Catatan, daftar, dan tautan Anda terlihat seperti ini.",
- "Text sizes saved.": "Ukuran teks disimpan."
+ "Text sizes saved.": "Ukuran teks disimpan.",
+ "Connect a Calendar": "Hubungkan Kalender"
 };

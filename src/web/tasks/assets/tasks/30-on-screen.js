@@ -114,13 +114,13 @@ function render(){
   if(V.view==="an")return drawAnalytics();
   if(V.view==="done")return drawDone();
   drawStrip();drawChips();
-  const rows=rowsNow(),list=$("list");drawHead(rows);
+  const rows=rowsNow(),list=$("list"),evs=V.day?evList(evOn(V.day)):"";drawHead(rows);
   if(!T.some(t=>t.status!=="done")){
     list.innerHTML='<div class="empty"><h2>'+tr("No Tasks Yet")+'</h2><p>'+tr("Add renewals, bills, subscriptions and anything else with a date. The one due next is always at the top.")+'</p><button type="button" class="btn pri" data-a="new">'+SVG("M12 5v14M5 12h14")+tr("Add Your First Task")+'</button></div>';
     $("count").textContent="";return;
   }
   if(!rows.length){
-    list.innerHTML='<div class="empty"><h2>'+tr("Nothing Here")+'</h2><p>'+(V.day?esc(tr("No tasks on {date}.",{date:fmtD(V.day)})):{week:tr("Nothing is due this week with these filters."),month:tr("Nothing is due this month with these filters."),year:tr("Nothing is due this year with these filters.")}[V.range]||tr("No task fits these filters."))+'</p><button type="button" class="btn" data-a="clear">'+tr("Show All")+'</button></div>';
+    list.innerHTML=evs+'<div class="empty"><h2>'+tr("Nothing Here")+'</h2><p>'+(V.day?esc(tr("No tasks on {date}.",{date:fmtD(V.day)})):{week:tr("Nothing is due this week with these filters."),month:tr("Nothing is due this month with these filters."),year:tr("Nothing is due this year with these filters.")}[V.range]||tr("No task fits these filters."))+'</p><button type="button" class="btn" data-a="clear">'+tr("Show All")+'</button></div>';
     $("count").textContent="";return;
   }
   const groups=new Map();
@@ -128,7 +128,7 @@ function render(){
   let keys=[...groups.keys()];
   if(V.group==="cat")keys.sort((a,b)=>(a||"\uffff").localeCompare(b||"\uffff"));
   else if(V.group!=="none")keys.sort((a,b)=>a==="~"?1:b==="~"?-1:V.sort==="due-"&&(V.group==="month"||V.group==="year")?b.localeCompare(a):a.localeCompare(b,undefined,{numeric:true}));
-  list.innerHTML=keys.map(k=>{
+  list.innerHTML=evs+keys.map(k=>{
     const g=groups.get(k),m={};g.forEach(r=>addTo(m,r.t,r.t.price||0));const sm=sums(m),shut=COLL.has(k);
     return (V.group==="none"?"":'<h2 class="gh gk-'+(V.group==="smart"?k[0]:"x")+(shut?" closed":"")+'" data-g="'+esc(k)+'" role="button" tabindex="0" aria-expanded="'+!shut+'"><span>'+esc(groupName(k))+'</span>'+SVG("M6 9l6 6 6-6","")+'<small class="num">'+g.length+(sm&&SET.stats!==false?" · "+esc(sm):"")+'</small></h2>')+(shut?"":'<div class="tbx">'+g.map(rowHtml).join("")+'</div>');
   }).join("");

@@ -602,52 +602,125 @@ function nt_bot_done_by_name(string $q): string {
     return nt_h(nt_bot_done($hits[0]['id'], $hits[0]['due'], 'paid'));
 }
 /**
- * "/add Netflix 649 monthly 5 Nov 9pm" -> a task. Understands: a price (649, ₹649, $12.50, Rs 500), a repeat (daily, weekly,
- * monthly, quarterly, yearly, every 2 weeks...), a date (today, tomorrow, in 3 days, 5 Nov, Nov 5, 5/11, 2026-11-05, monday),
- * a time (9pm, 21:30). The rest is the name.
+ * "/add Netflix 649 monthly 5 Nov 9.30pm" -> a task: name, price, repeat, date and time. The Tasks page reads the same words the same
+ * way (parseQuick in tasks/35-reading-a-typed-task.js). Both are checked with one list, tests/fixtures/quick_add.json: a new way to
+ * write something goes there first. $now: ['d' => Y-m-d, 't' => H:i], the site's clock when left out. $us: 5/12 is 12 May.
  */
-function nt_parse_add(string $s): ?array {
-    $s = ' ' . trim(preg_replace('/\s+/u', ' ', $s)) . ' '; $t = ['repeat' => ['n' => 1, 'unit' => 'none'], 'cur' => '', 'price' => null, 'time' => ''];
-    $take = function ($re) use (&$s) { if (preg_match($re, $s, $m)) { $s = str_replace($m[0], ' ', $s); return $m; } return null; };
-    if ($m = $take('/\s(?:every\s+(\d{1,2})\s+(day|week|month|year)s?)\s/i')) $t['repeat'] = ['n' => (int)$m[1], 'unit' => strtolower($m[2])];
-    elseif ($m = $take('/\s(daily|weekly|monthly|quarterly|yearly|annually|annual|every\s+(?:day|week|month|year))\s/i')) {
-        $w = strtolower($m[1]);
-        $t['repeat'] = ['n' => $w === 'quarterly' ? 3 : 1, 'unit' => ['daily' => 'day', 'weekly' => 'week', 'monthly' => 'month', 'quarterly' => 'month', 'yearly' => 'year', 'annually' => 'year', 'annual' => 'year'][$w] ?? substr($w, 6)];
+function nt_parse_add(string $s, ?array $now = null, bool $us = false): ?array {
+    require_once HUB_WEB . '/tasks/lib.php';
+    $t0 = $now['d'] ?? date('Y-m-d'); $clock = $now['t'] ?? date('H:i');
+    $s = ' ' . trim((string)preg_replace('/\s+/u', ' ', $s)) . ' ';
+    if (trim($s) === '') return null;
+    $s = (string)preg_replace('/\b([ap])\.\s?m\b\.?/i', '$1m', $s);
+    $t = ['repeat' => ['n' => 1, 'unit' => 'none'], 'cur' => '', 'price' => null, 'time' => ''];
+    $mons = 'january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec';
+    $full = 'monday|tuesday|wednesday|thursday|friday|saturday|sunday';
+    $days = $full . '|mon|tues|tue|wed|thurs|thur|thu|fri|sat|sun';
+    // a word is taken out with the small word before it ("by Friday", "due on 5 Nov", "at 9pm") and the comma after it
+    $pre = '\s(?:due\s+)?(?:(?:at|by|on|before|until|till|around)\s+|@\s*)?'; $end = '[,;.]?(?=\s)';
+    $take = function (string $re, ?string $p = null) use (&$s, $pre, $end): ?array {
+        if (!preg_match('~' . ($p ?? $pre) . $re . $end . '~iu', $s, $m, PREG_OFFSET_CAPTURE)) return null;
+        $s = substr($s, 0, $m[0][1]) . ' ' . substr($s, $m[0][1] + strlen($m[0][0]));
+        return array_map(function ($x) { return (string)$x[0]; }, $m) + array_fill(0, 8, '');
+    };
+    $hm = function (int $h, int $m): string { return sprintf('%02d:%02d', $h, $m); };
+    $wday = function (string $x): int { return (int)array_search(strtolower(substr($x, 0, 2)), ['su', 'mo', 'tu', 'we', 'th', 'fr', 'sa'], true); };
+    $dow = function (string $d): int { return (int)gmdate('w', (int)strtotime($d . ' 12:00 UTC')); };
+    $add = function (string $d, int $n): string { return gmdate('Y-m-d', (int)strtotime($d . ' 12:00 UTC') + 86400 * $n); };
+    $real = function (int $y, int $m, int $d): string { return checkdate($m, $d, $y) ? sprintf('%04d-%02d-%02d', $y, $m, $d) : ''; };
+    $soon = function (int $m, int $d) use ($real, $t0): string { $y = (int)$t0; $a = $real($y, $m, $d); return $a !== '' && $a >= $t0 ? $a : $real($y + 1, $m, $d); };   // no year written: the next such date
+    $next = function (int $w, bool $from = false) use ($add, $dow, $t0): string { return $add($t0, (($w - $dow($t0) + 7) % 7) ?: ($from ? 7 : 0)); };
+    $nth = function (int $d) use ($real, $t0): string {
+        for ($i = 0; $i < 3; $i++) { $n = (int)substr($t0, 0, 4) * 12 + (int)substr($t0, 5, 2) - 1 + $i; $x = $real(intdiv($n, 12), $n % 12 + 1, $d); if ($x !== '' && $x >= $t0) return $x; }
+        return '';
+    };
+    $step = function (int $n, string $u) use ($t0): string { return tasks_next_date(['due' => $t0, 'day' => (int)substr($t0, 8, 2), 'repeat' => ['n' => $n, 'unit' => $u]]); };
+    $due = ''; $said = false; $part = ''; $late = false;
+    // in 45 minutes, in 2 hours
+    if ($m = $take('in\s+(an?|\d{1,3})\s+(min|mins|minutes?|h|hrs?|hours?)')) {
+        $ts = (int)strtotime("$t0 $clock UTC") + (strtolower($m[1])[0] === 'a' ? 1 : (int)$m[1]) * (strtolower($m[2])[0] === 'm' ? 60 : 3600);
+        $due = gmdate('Y-m-d', $ts); $t['time'] = gmdate('H:i', $ts); $said = true;
     }
-    if ($m = $take('/\s(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s/i')) { $h = (int)$m[1] % 12 + (strtolower($m[3]) === 'pm' ? 12 : 0); $t['time'] = sprintf('%02d:%02d', $h, (int)($m[2] ?? 0)); }
-    elseif ($m = $take('/\s(?:at\s+)?([01]?\d|2[0-3]):([0-5]\d)\s/')) $t['time'] = sprintf('%02d:%02d', (int)$m[1], (int)$m[2]);
-    $due = '';
-    $mon = 'jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|january|february|march|april|june|july|august|september|october|november|december';
-    if ($m = $take('/\s(today|tomorrow)\s/i')) $due = date('Y-m-d', strtotime($m[1]));
-    elseif ($m = $take('/\sin\s+(\d{1,3})\s+(day|week|month)s?\s/i')) $due = date('Y-m-d', strtotime('+' . $m[1] . ' ' . $m[2]));
-    elseif ($m = $take('/\s(\d{4})-(\d{2})-(\d{2})\s/')) $due = checkdate((int)$m[2], (int)$m[3], (int)$m[1]) ? "$m[1]-$m[2]-$m[3]" : '';
-    elseif ($m = $take('/\s(\d{1,2})(?:st|nd|rd|th)?\s+(' . $mon . ')\.?(?:\s+(\d{4}))?\s/i') ?: $take('/\s(' . $mon . ')\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\s/i')) {
-        [$dd, $mm] = ctype_digit($m[1]) ? [$m[1], $m[2]] : [$m[2], $m[1]];
-        $y = $m[3] ?? ''; $ts = strtotime("$dd $mm " . ($y ?: date('Y')));
-        if ($ts && !$y && date('Y-m-d', $ts) < date('Y-m-d')) $ts = strtotime("$dd $mm " . (date('Y') + 1));   // "5 Jan" in December = next year
-        $due = $ts ? date('Y-m-d', $ts) : '';
+    // repeats
+    if ($take('(?:every\s+)?weekdays?')) $t['repeat'] = ['n' => 1, 'unit' => 'week', 'wd' => [1, 2, 3, 4, 5]];
+    elseif ($take('(?:every\s+weekend|weekends)')) $t['repeat'] = ['n' => 1, 'unit' => 'week', 'wd' => [0, 6]];
+    elseif ($m = $take('(?:every|each)\s+((?:' . $days . ')s?(?:(?:\s*,\s*|\s+and\s+|\s*&\s*|\s+)(?:and\s+)?(?:' . $days . ')s?)*)')) {
+        preg_match_all('/[a-z]+/', strtolower($m[1]), $w);
+        $wd = array_values(array_unique(array_map($wday, array_filter($w[0], function ($x) { return $x !== 'and'; })))); sort($wd);
+        $t['repeat'] = ['n' => 1, 'unit' => 'week', 'wd' => $wd];
+    } elseif ($m = $take('(?:every|each)\s+(\d{1,2})(?:st|nd|rd|th)')) { $t['repeat'] = ['n' => 1, 'unit' => 'month']; $due = $nth((int)$m[1]); $said = $due !== ''; }
+    elseif ($m = $take('(?:every|each)\s+(morning|afternoon|evening|night)')) { $t['repeat'] = ['n' => 1, 'unit' => 'day']; $part = $m[1]; }
+    elseif ($m = $take('every\s+(other|\d{1,2}|two|three|six)\s+(day|week|month|year)s?')) $t['repeat'] = ['n' => max(1, ['other' => 2, 'two' => 2, 'three' => 3, 'six' => 6][strtolower($m[1])] ?? (int)$m[1]), 'unit' => strtolower($m[2])];
+    elseif ($m = $take('(fortnightly|bi-?weekly|every\s+fortnight|half[- ]yearly|quarterly|every\s+quarter)')) $t['repeat'] = stripos($m[1], 'h') === 0 ? ['n' => 6, 'unit' => 'month'] : (stripos($m[1], 'quarter') !== false ? ['n' => 3, 'unit' => 'month'] : ['n' => 2, 'unit' => 'week']);
+    elseif ($m = $take('(?:(daily|weekly|monthly|yearly|annually|annual)|(?:every|each|per)\s+(day|week|month|year))')) $t['repeat'] = ['n' => 1, 'unit' => $m[2] !== '' ? strtolower($m[2]) : ['d' => 'day', 'w' => 'week', 'm' => 'month'][strtolower($m[1])[0]] ?? 'year'];
+    // times
+    if ($t['time'] === '') {
+        if ($m = $take('(\d{1,2})(?:\s?[:.h]\s?([0-5]\d)|\s([0-5]\d)|([0-5]\d))?\s*(am|pm)')) {
+            $h = (int)$m[1]; if ($h < 24) $t['time'] = $hm($h > 12 ? $h : $h % 12 + (strtolower($m[5]) === 'pm' ? 12 : 0), (int)($m[2] . $m[3] . $m[4]));
+        } elseif ($m = $take('([01]?\d|2[0-3])[:h]([0-5]\d)(?:\s*(?:uhr|h))?')) $t['time'] = $hm((int)$m[1], (int)$m[2]);
+        elseif ($m = $take('([01]?\d|2[0-3])\.([0-5]\d)(?:\s*(?:uhr|h))?', '\s(?:due\s+)?(?:(?:at|by|before|until|till|around)\s+|@\s*)')) { $t['time'] = $hm((int)$m[1], (int)$m[2]); $late = strlen($m[1]) < 2; }
+        elseif ($m = $take('(noon|midday|midnight)')) $t['time'] = strtolower($m[1]) === 'midnight' ? '23:59' : '12:00';
     }
-    elseif ($m = $take('/\s(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s/')) {   // 5/11 = 5 November (day first)
-        $y = isset($m[3]) ? (strlen($m[3]) === 2 ? '20' . $m[3] : $m[3]) : date('Y');
-        $due = checkdate((int)$m[2], (int)$m[1], (int)$y) ? sprintf('%04d-%02d-%02d', $y, $m[2], $m[1]) : '';
-        if ($due !== '' && !isset($m[3]) && $due < date('Y-m-d')) $due = sprintf('%04d-%02d-%02d', (int)$y + 1, $m[2], $m[1]);
+    // parts of the day: they name the day's usual hour, or say which 9 is meant
+    if ($m = $take('(?:(tonight)|this\s+(morning|afternoon|evening))')) { $due = $t0; $said = true; $part = $m[1] !== '' ? 'tonight' : $m[2]; }
+    elseif ($part === '' && preg_match('~\s((?:today|tomorrow|tmrw?|' . $days . ')\s+)(morning|afternoon|evening|night)' . $end . '~iu', $s, $m)) { $part = $m[2]; $s = str_replace($m[0], ' ' . trim($m[1]), $s); }
+    // dates
+    $mi = function (string $x): int { return (int)array_search(strtolower(substr($x, 0, 3)), ['', 'jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'], true); };
+    if ($said) { /* the date is known */ }
+    elseif ($take('(?:the\s+)?day\s+after\s+tomorrow')) $due = $add($t0, 2);
+    elseif ($m = $take('(today|tomorrow|tmrw?|tomorow)')) $due = $add($t0, strtolower($m[1]) === 'today' ? 0 : 1);
+    elseif ($m = $take('in\s+(an?|\d{1,3})\s+(day|week|month|year)s?')) $due = $step(strtolower($m[1])[0] === 'a' ? 1 : max(1, (int)$m[1]), strtolower($m[2]));
+    elseif ($m = $take('(?:next|the\s+next)\s+(week|month|year)')) $due = $step(1, strtolower($m[1]));
+    elseif ($take('(?:(?:this|the)\s+)weekend')) $due = $dow($t0) === 0 ? $t0 : $next(6);
+    elseif ($take('(?:the\s+)?end\s+of\s+(?:the\s+|this\s+)?month')) $due = gmdate('Y-m-t', (int)strtotime($t0 . ' 12:00 UTC'));
+    elseif ($m = $take('(\d{4})-(\d{1,2})-(\d{1,2})')) $due = $real((int)$m[1], (int)$m[2], (int)$m[3]);
+    elseif ($m = $take('(?:the\s+)?(\d{1,2})(?:st|nd|rd|th|\.)?\s+(?:of\s+)?(' . $mons . ')\.?(?:,?\s+(\d{4}))?')) $due = $m[3] !== '' ? $real((int)$m[3], $mi($m[2]), (int)$m[1]) : $soon($mi($m[2]), (int)$m[1]);
+    elseif ($m = $take('(' . $mons . ')\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?')) $due = $m[3] !== '' ? $real((int)$m[3], $mi($m[1]), (int)$m[2]) : $soon($mi($m[1]), (int)$m[2]);
+    elseif ($m = $take('(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})') ?? $take('(\d{1,2})(/)(\d{1,2})')) {   // 5/12 is 5 December; month first when Tasks Settings writes dates that way, or when the other order is no date
+        $a = (int)$m[1]; $b = (int)$m[3]; if ($b > 12 || ($us && $m[2] === '/' && $a < 13)) [$a, $b] = [$b, $a];
+        $due = $m[4] !== '' ? $real((int)(strlen($m[4]) === 2 ? '20' . $m[4] : $m[4]), $b, $a) : $soon($b, $a);
+    } elseif ($m = $take('the\s+(\d{1,2})(?:st|nd|rd|th)')) $due = $nth((int)$m[1]);
+    elseif ($m = $take('(?:(?:next|this|coming)\s+)?(' . $full . ')')) $due = $next($wday($m[1]), true);
+    elseif ($m = $take('(' . $days . ')', '\s(?:due\s+)?(?:on|by|before|next|this|until)\s+')) $due = $next($wday($m[1]), true);
+    // "at 9" once the date is out: only as the last words, so "at 9 Elm Street" stays a name
+    if ($t['time'] === '' && preg_match('~\s(?:at|by|@)\s*([01]?\d|2[0-3])(?:\s*(?:o\'?\s?clock|uhr|h))?[,;.]?\s*$~iu', $s, $m)) {
+        $s = substr($s, 0, -strlen($m[0])) . ' '; $t['time'] = $hm((int)$m[1], 0); $late = (int)$m[1] > 0 && strlen($m[1]) < 2;
     }
-    elseif ($m = $take('/\s(?:next\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s/i')) $due = date('Y-m-d', strtotime('next ' . $m[1]));
-    // the price after the date, so "15 Nov" is never read as a price of 15
-    if ($m = $take('/\s(₹|rs\.?\s?|inr\s?|\$|usd\s?|€|eur\s?|£|gbp\s?)?(\d[\d,]*(?:\.\d{1,2})?)(?:\s?(rs|inr|usd|eur|gbp|rupees|dollars))?\s/iu')) {
-        $c = strtolower(trim(($m[1] ?? '') . ($m[3] ?? '')));
-        $t['cur'] = preg_match('/\$|usd|dollar/', $c) ? 'USD' : (preg_match('/€|eur/', $c) ? 'EUR' : (preg_match('/£|gbp/', $c) ? 'GBP' : ''));
-        $t['price'] = (float)str_replace(',', '', $m[2]);
+    // no am or pm: the evening after "tonight"; 1 to 6 is the afternoon; today it is the next one to come
+    if ($late) {
+        $h = (int)$t['time'];
+        if (preg_match('/night|evening|afternoon/i', $part) || $h < 7 || ($part === '' && ($due ?: $t0) === $t0 && $t['time'] <= $clock)) $t['time'] = $hm($h + 12, (int)substr($t['time'], 3));
     }
-    $name = trim(preg_replace('/\s+/u', ' ', $s));
+    if ($part !== '' && $t['time'] === '') $t['time'] = ['morning' => '09:00', 'afternoon' => '15:00', 'evening' => '19:00', 'tonight' => '20:00', 'night' => '21:00'][strtolower($part)];
+    // the price: a number with a currency anywhere, or the last thing written ("Buy 2 eggs" has none)
+    $num = '(\d[\d.,]*)';
+    if ($m = $take('(₹|rs\.?|inr|\$|usd|€|eur|£|gbp|¥|jpy)\s?' . $num, '\s')) [$n, $c] = [$m[2], $m[1]];
+    elseif ($m = $take($num . '\s?(₹|rs|inr|rupees?|\$|usd|dollars?|€|eur|euros?|£|gbp|pounds?|¥|jpy|yen)', '\s')) [$n, $c] = [$m[1], $m[2]];
+    elseif (preg_match('~\s' . $num . '\s*$~', $s, $m)) [$n, $c] = [$m[1], ''];
+    else [$n, $c] = ['', ''];
+    if ($n !== '') {
+        preg_match('/^(.*?)(?:[.,](\d{1,2}))?$/', rtrim($n, '.,'), $x);
+        $v = round((float)(preg_replace('/[.,]/', '', $x[1]) . '.' . ($x[2] ?? '0')), 2);
+        if ($v < 1e10) {
+            $t['price'] = $v; $c = mb_strtolower($c);
+            if ($c === '') $s = substr($s, 0, -strlen($m[0]));
+            else foreach (['INR' => '₹|rs|inr|rupee', 'USD' => '\$|usd|dollar', 'EUR' => '€|eur', 'GBP' => '£|gbp|pound', 'JPY' => '¥|jpy|yen'] as $code => $re) if (preg_match('/' . $re . '/u', $c)) { $t['cur'] = $code; break; }
+        }
+    }
+    $name = (string)preg_replace(['/\s+/u', '/\s+([,;.])/', '/^[\s,;.–-]+|[\s,;–-]+$/u'], [' ', '$1', ''], $s);
+    if ($due !== '' || $t['time'] !== '' || $t['repeat']['unit'] !== 'none') $name = (string)preg_replace('/\s+(?:at|by|on|due|before|every|until)$/i', '', $name);
     if ($name === '') return null;
     $t['name'] = mb_substr(mb_strtoupper(mb_substr($name, 0, 1)) . mb_substr($name, 1), 0, 120);
-    $t['due'] = $due ?: date('Y-m-d');
+    $t['due'] = $due ?: $t0;
+    $gone = $due === '' && $t['time'] !== '' && $t['time'] <= $clock;   // 9am typed in the afternoon: the next day it can be
+    $wd = $t['repeat']['wd'] ?? [];
+    if ($wd && ($gone || !in_array($dow($t['due']), $wd, true))) { do $t['due'] = $add($t['due'], 1); while (!in_array($dow($t['due']), $wd, true)); }
+    elseif ($gone) $t['due'] = $add($t0, 1);
     return $t;
 }
 function nt_bot_add(string $arg): string {
     require_once HUB_WEB . '/tasks/lib.php';
-    $p = tasks_add_text($arg, 'Telegram');
+    $p = tasks_add_text($arg);
     if ($p === null) return 'Tell me what to add, for example:' . "\n/add Netflix 649 monthly 5 Nov\n/add Car insurance 18500 yearly 10 Oct 2027\n/add Call bank tomorrow 11am";
     if ($p === false) return '⚠️ The task could not be saved (the tasks file could not be read). Open Tasks on the site.';
     $def = (string)(tasks_read()['settings']['currency'] ?? 'INR');

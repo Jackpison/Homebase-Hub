@@ -155,7 +155,7 @@ html.ix-hide[data-ix-bar][data-ix-nav="top"] .ag{transform:translateY(var(--ix-h
 .agh h3{margin:2px 0 2px;font-size:22px;font-weight:800;letter-spacing:-.01em}
 .agh.today small{color:var(--acc-tx)}
 .agh p{margin:0;color:var(--mute);font-size:13px}
-.aga{display:flex;align-items:center;gap:8px;height:40px;margin:12px 0 4px;padding:0 10px;border:1px solid var(--line);border-radius:11px;background:var(--field)}
+.aga{display:flex;align-items:center;gap:8px;height:40px;margin:12px 0 4px;padding:0 10px;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--fg) 5%,var(--box))}
 .aga:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
 .aga svg{color:var(--acc-tx);width:17px;height:17px;stroke-width:2.4}
 .aga input{flex:1;min-width:0;height:100%;border:0;background:none;outline:none!important;box-shadow:none!important;font-size:14px}
@@ -163,7 +163,7 @@ html.ix-hide[data-ix-bar][data-ix-nav="top"] .ag{transform:translateY(var(--ix-h
 .agl .row .act{display:none}
 .agl .nm b{font-size:14.5px}
 .agl .amt{min-width:0;font-size:14px}
-.agl .sub{margin:12px 2px 2px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--late)}
+.agl .sub.late{margin:12px 2px 2px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--late)}
 .agl .none{color:var(--mute);font-size:13.5px;text-align:center;padding:18px 6px 8px}
 .row.s-done{--st:var(--good);opacity:.7}
 .row.s-done .nm b{text-decoration:line-through}
@@ -176,6 +176,7 @@ html.ix-hide[data-ix-bar][data-ix-nav="top"] .ag{transform:translateY(var(--ix-h
 .agsg small{display:block;font-size:11.5px;line-height:1.3;color:var(--mute);overflow-wrap:anywhere}
 .agsg .bad b{color:var(--late)}.agsg .ok b{color:var(--good)}
 .cvtip{margin:10px 2px 0;font-size:12px;color:var(--mute)}
+@media (hover:none){.cvtip{display:none}}   /* it speaks of a mouse */
 
 /* toolbar */
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
@@ -436,7 +437,7 @@ dialog::backdrop{background:var(--ix-win-dim)}
 .chk{display:flex;align-items:center;gap:9px;font-size:14px;margin:4px 0 12px;cursor:pointer}.chk input{width:17px;height:17px;accent-color:var(--acc,var(--accent));margin:0}
 .err{color:var(--late);font-size:13px;min-height:1em}
 /* the task card */
-#vdlg{width:min(500px,calc(100vw - 24px));max-height:min(78dvh,680px);margin:auto;border-radius:18px;--st:color-mix(in srgb,var(--fg) 25%,transparent);border-top:4px solid var(--st);box-shadow:0 24px 70px rgba(0,0,0,.5)}
+#vdlg{width:min(500px,calc(100vw - 24px));max-height:min(78dvh,680px);margin:auto;border-radius:18px;--st:var(--mute);border-top:4px solid var(--st);box-shadow:0 24px 70px rgba(0,0,0,.5)}
 #vdlg .vh{padding:14px 16px 2px}
 #vdlg .vh h2{font-size:19px}
 #vdlg .vbig{margin-top:6px}#vdlg .vbig b{font-size:20px}
@@ -444,7 +445,7 @@ dialog::backdrop{background:var(--ix-win-dim)}
 #vdlg .vdl{gap:6px 14px;margin:10px 0;font-size:13.5px}
 #vdlg .df{padding:10px 16px 14px;gap:6px}
 #vdlg .df .btn{height:34px;padding:0 11px;font-size:13.5px}
-#vdlg.s-late{--st:var(--late)}#vdlg.s-today{--st:var(--today)}#vdlg.s-soon{--st:var(--soon)}#vdlg.s-done{--st:var(--good)}#vdlg.s-paused{--st:var(--pause)}
+#vdlg.s-late{--st:var(--late)}#vdlg.s-today{--st:var(--today)}#vdlg.s-soon{--st:var(--soon)}#vdlg.s-done{--st:var(--good)}#vdlg.s-paused{--st:var(--pause)}#vdlg.s-ev{--st:var(--mute);border-top-color:var(--ec)}
 .vh{padding:16px 18px 4px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--mute);white-space:nowrap}
@@ -479,7 +480,12 @@ html[data-ix-bar][data-ix-nav="dock"] .snack{bottom:calc(var(--ix-dock,76px) + 2
   #sbtn{display:grid}
   .slist{flex-direction:row;gap:8px;margin:0 -10px 12px 0;padding-right:10px;overflow-x:auto;scrollbar-width:none}
   .slist::-webkit-scrollbar{display:none}
-  .slh,.srow.crw,.srow em{display:none}
+  .slh,.srow.crw,.srow em,.calside{display:none}
+  .calrow{display:flex;gap:8px;margin:0 -10px 12px 0;padding-right:10px;overflow-x:auto;scrollbar-width:none}
+  .calrow::-webkit-scrollbar{display:none}
+  .calrow :is(.calr,.caln){flex:none;width:auto;border:1px solid var(--line);border-radius:12px;background:var(--box);white-space:nowrap}
+  .calrow .calt{gap:7px;padding:0 0 0 7px;font-size:14px}.calrow .calt .sl{max-width:150px}.calrow .ib{opacity:.8;width:34px;height:36px;margin:0}
+  .calrow .caln{gap:4px;padding:0 13px 0 6px;font-size:14px}
   .srow{flex:none;width:auto;gap:8px;min-height:40px;padding:0 13px 0 6px;border:1px solid var(--line);border-radius:12px;background:var(--box);font-size:14.5px;white-space:nowrap}
   .srow .n{min-width:0;font-size:13.5px;color:var(--mute)}
   .srow .ico{width:26px;height:26px}
@@ -509,7 +515,7 @@ html[data-ix-bar][data-ix-nav="dock"] .snack{bottom:calc(var(--ix-dock,76px) + 2
   .wkd .dots{display:flex;justify-content:center;gap:4px;flex-wrap:nowrap;height:6px;margin-top:4px}
   .cd{min-height:58px;padding:4px 2px;align-items:center}
   .cdh{justify-content:center}
-  .cdh small,.cd .pl,.cd .more{display:none}
+  .cdh small,.cd :is(.pl,.evp),.cd .more{display:none}
   .cd .dots{display:flex;justify-content:center;margin-top:2px}
   .mg .wdh{padding:6px 2px;text-align:center;font-size:10px}
   .cvh h2{font-size:18px;order:-1;width:100%;margin:0 0 4px}
@@ -543,10 +549,6 @@ html[data-ix-bar][data-ix-nav="dock"] .snack{bottom:calc(var(--ix-dock,76px) + 2
 #dlg .fl>input:focus,#dlg .fl>select:focus,#dlg .fl>textarea:focus{outline:none;border-color:var(--acc,var(--accent))}
 #sdlg .fl>select:focus{outline:none;border-color:var(--acc,var(--accent))}
 #sdlg .fl small{display:block;margin-top:5px;font-size:12px;font-weight:400;line-height:1.35;color:var(--mute)}
-#sdlg .hint{margin:-4px 0 4px}
-.df2{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
-.fl>.df2{margin:5px 0 0}.df2 .btn{flex:1 1 calc(50% - 4px);color:var(--fg);text-decoration:none}
-#s-calbox .hint{margin:0 0 12px}
 #dlg .ix-grp>:is(.fl,.c2):not(:first-child){padding-top:0}   /* (1.89.11) the same space between all fields */
 
 /* (1.65.0) swipe a task (touch screens): the row slides over a green Done or an amber Skip */
@@ -568,22 +570,69 @@ html[data-ix-bar][data-ix-nav="dock"] .snack{bottom:calc(var(--ix-dock,76px) + 2
 .wdpick span{display:inline-grid;place-items:center;min-width:44px;height:34px;padding:0 8px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg);font-weight:600;font-size:13px}
 .wdpick input:checked+span{background:var(--acc);border-color:var(--acc);color:var(--ink)}
 .wdpick input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
-/* (1.72.0) calendars you follow: their events (read-only), and the list in Tasks Settings */
-.evp,.evc,.evr{display:flex;align-items:center;gap:5px;min-width:0;border-left:3px solid var(--ec);background:color-mix(in srgb,var(--ec) 14%,transparent);color:var(--fg);border-radius:4px}
-.evp{margin-top:2px;padding:1px 5px;font-size:11px;line-height:1.35}
-.evc{padding:5px 8px;margin:0 0 6px;font-size:12.5px}
-.evr{padding:7px 10px;margin:4px 0;font-size:13.5px}
-.evp span,.evc span,.evr span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.evp em,.evc em,.evr em{font-style:normal;color:var(--mute);font-size:.9em;flex:none}
-.subs{display:grid;gap:6px;margin:6px 0 10px}
-.subr{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
-.subr>i{width:12px;height:12px;border-radius:50%;flex:none}
-.subr>div{flex:1;min-width:0}.subr small{display:block;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.subr .bad{color:var(--late)}
-.subadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.subadd input[type=url]{flex:1 1 240px;min-width:0}.subadd input[type=text],.subadd #s-subname{flex:1 1 120px;min-width:0}
-.subadd input[type=color]{-webkit-appearance:none;appearance:none;width:44px;height:42px;padding:4px;flex:none;border:1px solid var(--line);border-radius:10px;background:none;cursor:pointer}
-.subadd input::-webkit-color-swatch-wrapper{padding:0}.subadd input::-webkit-color-swatch{border:0;border-radius:6px}
+/* other calendars: their events (read-only) in the month, the week, the chosen day and Today */
+.ev{min-width:0;color:var(--fg);cursor:pointer}
+.ev:hover{background:color-mix(in srgb,var(--ec) 26%,transparent)}
+.evp{display:flex;align-items:center;gap:5px;padding:3px 6px;border-radius:6px;font-size:12px;line-height:1.3}
+.evp:not(.all)::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--ec)}
+.evp em{flex:none;font-style:normal;font-weight:700;font-size:11px;color:var(--mute)}
+.evp span,.ev b,.ev small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evp.all{background:color-mix(in srgb,var(--ec) 24%,transparent);font-weight:600}
+.evc,.evr{display:flex;flex-direction:column;gap:2px;background:color-mix(in srgb,var(--ec) 14%,var(--box));border-radius:9px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ec) 26%,transparent)}
+.evc{padding:7px 8px}.evc b{font-size:13px}.ev small{color:var(--mute);font-size:11.5px}
+.evr{padding:9px 12px;margin:6px 0;border-radius:11px}.evr b{font-size:14.5px}.evr :is(b,small){white-space:normal;overflow-wrap:anywhere}.evr small{font-size:12.5px}
+.evl .sub{margin:12px 2px 2px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+#list .evl{margin-bottom:18px}#list .evl .sub{margin-top:0}
+.evtag i{width:9px;height:9px;border-radius:50%;background:var(--ec)}
+/* the list of calendars: under Views on a computer, a row to swipe over the calendar on a phone */
+.calr{display:flex;align-items:center;border-radius:11px}
+.calr:hover{background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.calt{flex:1;display:flex;align-items:center;gap:11px;min-width:0;min-height:38px;padding:5px 4px 5px 10px;border:0;border-radius:11px;background:none;font-size:15px;font-weight:600;text-align:left;cursor:pointer}
+.calt .sl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calt[aria-pressed="false"] .sl{color:var(--mute)}
+.eye{display:grid;place-items:center;flex:none;width:20px;height:20px;margin:0 4px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--ec);color:transparent}
+.calt[aria-pressed="true"] .eye{background:var(--ec);color:#101010}
+.eye svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.calbad{display:grid;flex:none;color:var(--late)}.calbad svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.calr .ib{opacity:.7;margin-right:4px}.calr .ib svg{stroke-width:3.4}.calr:hover .ib,.calr .ib:focus-visible{opacity:1}
+.caln{display:flex;align-items:center;gap:11px;width:100%;min-height:38px;padding:5px 10px;border:0;border-radius:11px;background:none;color:var(--mute);font-size:14.5px;font-weight:600;text-align:left;cursor:pointer}
+.caln:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.caln svg{flex:none;width:18px;height:18px;margin:0 5px;fill:none;stroke:var(--acc-tx);stroke-width:2.4;stroke-linecap:round}
+@media (min-width:981px){.calrow{display:none}}
+/* what was read from the words being typed */
+.qsee{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-6px 4px 14px}
+.qsee b{margin-right:4px;font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Connect a Calendar */
+#cwb .hint{margin:0 0 12px;font-size:13px;line-height:1.45;color:var(--mute)}
+#cwb .err{margin:0 0 10px;color:var(--late);font-weight:600;font-size:13.5px}#cwb .err:empty{display:none}
+.cwway{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}
+.cwway button{display:flex;gap:11px;align-items:flex-start;padding:13px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--fg) 3%,transparent);text-align:left;cursor:pointer}
+.cwway i{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;background:color-mix(in srgb,var(--fg) 9%,transparent)}
+.cwway svg,.cwapp svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cwway b{display:block;font-size:14.5px;line-height:1.3;text-wrap:balance}.cwway small{display:block;margin-top:3px;font-size:12.5px;line-height:1.4;color:var(--mute)}
+.cwapp{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:0 0 16px}
+.cwapp button{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;padding:11px 4px 9px;border:1px solid var(--line);border-radius:14px;background:none;font-size:13px;font-weight:600;cursor:pointer}
+.cwapp i{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--ec);color:#fff}
+.cwapp span{max-width:100%;overflow-wrap:anywhere;text-align:center;line-height:1.25}
+:is(.cwway,.cwapp) button:hover{border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}
+:is(.cwway,.cwapp) button[aria-pressed="true"]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.cwway button[aria-pressed="true"] i{background:var(--acc);color:var(--ink)}
+.cwst{list-style:none;counter-reset:n;display:grid;gap:10px;margin:0 0 14px;padding:0}
+.cwst li{counter-increment:n;display:flex;gap:11px;font-size:14px;line-height:1.5}
+.cwst li::before{content:counter(n);display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--fg) 12%,transparent)}
+.cwst li:only-child::before{display:none}
+.cwgo{margin:0 0 16px;text-decoration:none;color:var(--fg)}.cwgo.pri{color:var(--ink)}
+.cwcol{display:flex;flex-wrap:wrap;gap:8px;margin-top:7px}
+.cwcol button{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:var(--ec);color:transparent;cursor:pointer}
+.cwcol button[aria-pressed="true"]{color:#101010;box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ec)}
+.cwcol svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.cwlk{display:flex;gap:8px;align-items:center;margin-top:5px}.cwlk input{flex:1;min-width:0;margin:0!important}
+.cwnow{display:flex;align-items:center;gap:11px;margin:4px 0 14px;padding:12px;border:1px solid var(--line);border-radius:14px;font-size:13.5px;line-height:1.45}
+.cwnow>svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--good);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.cwnow.bad>svg{stroke:var(--late)}
+.cwnow>div{flex:1;min-width:0}.cwnow b{display:block;font-size:14px}.cwnow small{display:block;font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
+
+@media (max-width:480px){.cwway{grid-template-columns:1fr;gap:8px}.cwway button{padding:10px 12px;align-items:center}.cwway small{margin-top:1px}.cwapp{gap:6px}.cwapp button{padding:9px 2px 8px;font-size:12px}}
+@media (max-width:360px){.cwapp{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* (1.86.20) phones: the sort list gets its own line, so its words stay on one line */
 @media (max-width:430px){.tools .sel{flex:1 1 100%}}

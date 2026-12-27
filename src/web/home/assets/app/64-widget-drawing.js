@@ -88,10 +88,10 @@ function panelHTML(id){
     if (!WD.tasks) return msgP('Loading…');
     const t = siteToday(), l = dueNow();
     const rows = l.map(x => {
-      const late = dDiff(t, x.due), when = late === 1 ? tr('yesterday') : late > 1 ? tr('{n} day ago|{n} days ago', { n:late }) : x.time;
+      const late = dDiff(t, x.due), when = late === 1 ? tr('yesterday') : late > 1 ? tr('{n} day ago|{n} days ago', { n:late }) : hmOf(x.time);
       return `<label class="wrow${late > 0 ? ' late' : ''}"><input type="checkbox" data-done="${esc(x.id)}" data-due="${esc(x.due)}"><span class="wr-n">${esc(x.name)}</span>${when ? `<span class="wr-t">${esc(when)}</span>` : ''}</label>`;
     }).join('');
-    const evs = (WD.events || []).map(e => `<div class="wrow wev" style="--ec:${esc(e.cal.color)}"><span class="wr-n">${esc(e.s)}</span><span class="wr-t">${esc(e.t || tr('All day'))} · ${esc(e.cal.name)}</span></div>`).join('');
+    const evs = (WD.events || []).map(e => `<div class="wrow wev" style="--ec:${esc(e.cal.color)}"><span class="wr-n">${esc(e.s)}</span><span class="wr-t">${esc(hmOf(e.t) || tr('All day'))} · ${esc(e.cal.name)}</span></div>`).join('');
     const rems = (WD.rem || []).map(x => `<a class="wrow${x.d < t ? ' late' : ''}" href="../info/#${encodeURIComponent(x.tab)}"><span class="wr-n">${esc(x.n)}</span><span class="wr-t">${x.d === t ? tr('Reminder today') : tr('Reminder') + ' · ' + esc(dShortW(x.d))}</span></a>`).join('');
     return `<div class="wlist">${rows || (evs || rems ? '' : msgP('Nothing due today'))}${rems ? msgP('Reminders From Info', 1) + rems : ''}${evs ? msgP('From Your Calendars', 1) + evs : ''}</div>
       <form class="wqa" id="wQaForm"><input type="text" id="wQa" maxlength="300" autocomplete="off" placeholder="${tr('+ Add a task, press Enter')}" aria-label="${tr('Quick Add')}" aria-describedby="wQaHint"></form>

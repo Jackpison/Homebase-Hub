@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "摘要方塊",
  "Table Text": "表格文字",
  "Your notes, lists and links read like this.": "你的筆記、清單和連結會顯示成這樣。",
- "Text sizes saved.": "文字大小已儲存。"
+ "Text sizes saved.": "文字大小已儲存。",
+ "Connect a Calendar": "連接行事曆"
 };

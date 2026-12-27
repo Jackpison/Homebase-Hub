@@ -212,10 +212,9 @@ with sync_playwright() as p:
     pg.mouse.move(700, 860); pg.evaluate("document.activeElement.blur(); window.scrollTo({ top: 0, behavior: 'instant' })"); pg.wait_for_timeout(400); shot(pg, 'files')
     pg.click('[data-ix=theme]:visible'); pg.mouse.move(700, 860); pg.wait_for_timeout(1500); shot(pg, 'files-light'); pg.click('[data-ix=theme]:visible'); pg.wait_for_timeout(1200)
     item(pg, 'Files Settings'); clean(pg); shot(pg, 'files-settings'); pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
-    # Tasks Settings: the calendar link
-    pg.goto(B + '/web/tasks/', wait_until='domcontentloaded'); pg.wait_for_selector('#sdlg', state='attached'); pg.wait_for_timeout(1200); pg.evaluate("document.getElementById('sdlg').showModal()")
-    pg.check('#s-calon'); waitjs(pg, "document.getElementById('s-calurl').value.includes('calendar.php?k=')", 10000)
-    pg.evaluate("document.getElementById('s-calurl').scrollIntoView({block: 'center'})"); pg.wait_for_timeout(500); shot(pg, 'tasks-calendar-link')
+    # Tasks: Connect a Calendar, the way out (the link)
+    pg.goto(B + '/web/tasks/', wait_until='domcontentloaded'); waitjs(pg, "typeof openCals === 'function' && loaded", 10000); pg.evaluate("setView('view','cal');openCals('out')"); pg.click('#cdlg [data-w=mk]'); pg.wait_for_selector('#cw-url', timeout=10000)
+    pg.wait_for_timeout(500); shot(pg, 'tasks-calendar-link')
     # Info: a deleted box and its Undo message
     pg.goto(B + '/web/info/', wait_until='domcontentloaded'); pg.wait_for_timeout(2000)
     pg.evaluate("[...document.querySelectorAll('.box')].find(b => b.offsetParent).querySelector('[data-r=cfg]').click()"); pg.wait_for_selector('#bxdlg[open]')

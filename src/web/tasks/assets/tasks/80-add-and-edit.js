@@ -22,7 +22,7 @@ function previewNext(){
   $("e-custom").hidden=!cu;$("e-wdrow").hidden=!(cu&&un==="week");$("e-onrow").hidden=!(cu&&un==="month");
   if(due){const x=nthOf(due),o=/** @type {HTMLSelectElement} */ ($("e-on"));o.options[2].textContent=tr("The {nth} {day}",{nth:ordinal(x.nth),day:DOW[x.dow]});o.options[3].textContent=tr("The Last {day}",{day:DOW[x.dow]});o.options[3].hidden=!x.last;if(!x.last&&o.value==="nthl")o.value="nth"}
   if(!due||rep.unit==="none"){$("e-next").textContent="";return}
-  const day=+due.slice(8,10),out=[];let s=due;
+  const day=editing&&editing.due===due&&editing.day||+due.slice(8,10),out=[];let s=due;
   for(let i=0;i<4;i++){out.push(fmtD(s));s=nextDate(s,rep,day)}
   $("e-next").textContent=tr("Dates: {dates}…",{dates:out.join(", ")});
 }
@@ -51,7 +51,7 @@ function openEditor(t,copy,day){
 /* Add Task and More Options: words already typed in the add box fill the form (the box is emptied once the task is saved) */
 function newTask(){
   const s=$("qadd").value.trim();if(!s)return openEditor();
-  openEditor({mode:"",cat:V.cat&&V.cat!==NOCAT?V.cat:"",remind:-1,url:"",notes:"",...parseQuick(s,V.view==="cal"?V.calSel||todayS():"")},"typed");
+  openEditor({mode:"",cat:V.cat&&V.cat!==NOCAT?V.cat:"",remind:-1,url:"",notes:"",...parseQuick(s,quickDay())},"typed");
 }
 $("form").onsubmit=e=>{
   e.preventDefault();
@@ -65,7 +65,8 @@ $("form").onsubmit=e=>{
     remind:+$("e-remind").value,url,notes:$("e-notes").value.trim(),updated:now()};
   if(editing){
     if(data.due!==editing.due)data.day=+due.slice(8,10);
-    Object.assign(editing,data);$("dlg").close();snack(tr('"{name}" Saved.',{name}));
+    Object.assign(editing,data);if(!T.includes(editing))T.push(editing);$("dlg").close();   // (deleted elsewhere while it was open: saving keeps it)
+    snack(tr('"{name}" Saved.',{name}));
   }else{
     const t={id:uid(),...data,day:+due.slice(8,10),pay:"",auto:false,status:"active",created:now(),doneAt:0,history:[]};
     T.push(t);$("dlg").close();$("qadd").value="";
@@ -81,6 +82,7 @@ document.querySelectorAll("#dlg,#sdlg,#ydlg").forEach((/** @type {HTMLDialogElem
 
 /* a link from the site search or Telegram: #task=<id> opens that task */
 function fromHash(){
+  if(location.hash==="#calendars"&&loaded){history.replaceState(null,"",location.pathname+location.search);if(V.view!=="cal"){V.view="cal";drawFilters();render()}openCals("in");return}
   const m=/#task=([a-z0-9]+)/.exec(location.hash);if(!m||!loaded)return;
   const t=find(m[1]);history.replaceState(null,"",location.pathname+location.search);
   if(!t){snack(tr("That task no longer exists."));return}

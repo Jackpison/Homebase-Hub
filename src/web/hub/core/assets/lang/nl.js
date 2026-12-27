@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "Overzichtsvakken",
  "Table Text": "Tabeltekst",
  "Your notes, lists and links read like this.": "Zo zien je notities, lijsten en links eruit.",
- "Text sizes saved.": "Tekstgroottes opgeslagen."
+ "Text sizes saved.": "Tekstgroottes opgeslagen.",
+ "Connect a Calendar": "Agenda koppelen"
 };

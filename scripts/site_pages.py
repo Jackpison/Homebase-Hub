@@ -115,7 +115,7 @@ FEATURES = [
                    ('Re-typing the same monthly bill', 'Repeats bring it back by itself, with its price', 'repeat'),
                    ('Checking an app to see what is due', 'A daily digest and Due Now messages come to you', 'send')],
          details=[('tasks', 'Add in plain words', 'Type a name, a price and how often, like Netflix 649 monthly 5 Nov, and the task fills itself in.'), ('chart', 'Calendar and analytics', 'See your tasks on a calendar, and how they add up in Analytics.'),
-                  ('send', 'Done, Skip or Snooze on Telegram', 'Handle a reminder from the message itself: snooze for 1 hour, 3 hours or until tomorrow.'), ('gift', 'Year in Review', 'A PDF that looks back over your year of bills, renewals and chores.'), ('calendar', 'Calendar Link', 'Turn it on in Tasks Settings for a secret link, and your tasks show up in Google Calendar, Apple Calendar or Outlook. A new link ends the old one.'),
+                  ('send', 'Done, Skip or Snooze on Telegram', 'Handle a reminder from the message itself: snooze for 1 hour, 3 hours or until tomorrow.'), ('gift', 'Year in Review', 'A PDF that looks back over your year of bills, renewals and chores.'), ('calendar', 'Connect a Calendar', 'See Google, Apple, Outlook, school or holiday events beside your tasks, or your tasks in your own calendar app through a secret link.'),
                   ('settings', 'Tasks Settings', 'Your currency, when a task counts as due soon, what the page opens on, and how dates look.')],
          tour=[('Smart lists', 'Today, overdue, this week and more, one click away.'), ('A week at a glance', 'See what is due on each day of the week.'),
                ('Dates, repeats, prices', 'Bills and renewals that come back by themselves.'), ('Add in plain words', 'Type Netflix 649 monthly and it understands.')],
@@ -477,7 +477,7 @@ GALLERY = [
         ('Highlights', [('tasks.webp', 'Tasks grouped by when they are due, with this week across the top.', True),
                         ('tasks-calendar.webp', 'The calendar.', False),
                         ('tasks-analytics.webp', 'Analytics: the next 12 months at a glance.', False),
-                        ('tasks-calendar-link.webp', 'Tasks Settings, Calendar Link: a secret link for Google, Apple or Outlook.', False)]),
+                        ('tasks-calendar-link.webp', 'Connect a Calendar: your tasks in Google, Apple or Outlook, or their events here.', False)]),
         ('Settings', [('tasks-settings.webp', 'Tasks Settings: General, When the Page Opens, and Look.', True)])]),
     ('files', 'Files', 'a-files', 'folder', [
         ('Highlights', [('files.webp', 'Files: folders, a details panel, and "Locked in your browser" for the file you picked.', True),

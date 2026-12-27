@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "Összesítő dobozok",
  "Table Text": "Táblázat szövege",
  "Your notes, lists and links read like this.": "Így néznek ki a jegyzeteid, listáid és linkjeid.",
- "Text sizes saved.": "Szövegméretek mentve."
+ "Text sizes saved.": "Szövegméretek mentve.",
+ "Connect a Calendar": "Naptár csatlakoztatása"
 };

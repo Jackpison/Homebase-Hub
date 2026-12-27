@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "Блоки сводки",
  "Table Text": "Текст таблицы",
  "Your notes, lists and links read like this.": "Так выглядят ваши заметки, списки и ссылки.",
- "Text sizes saved.": "Размеры текста сохранены."
+ "Text sizes saved.": "Размеры текста сохранены.",
+ "Connect a Calendar": "Подключить календарь"
 };

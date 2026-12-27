@@ -527,5 +527,6 @@ window.HUB_LANG = {
  "Summary Boxes": "Hộp tóm tắt",
  "Table Text": "Chữ trong bảng",
  "Your notes, lists and links read like this.": "Ghi chú, danh sách và liên kết của bạn sẽ trông như thế này.",
- "Text sizes saved.": "Đã lưu cỡ chữ."
+ "Text sizes saved.": "Đã lưu cỡ chữ.",
+ "Connect a Calendar": "Kết nối lịch"
 };
