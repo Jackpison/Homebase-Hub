@@ -29,8 +29,6 @@ window.HUB_LANG = {
  "Page, text and accent colors: Settings › Appearance › Colors.": "Farver til side, tekst og accent: Settings › Appearance › Colors.",
  "Save Colors": "Gem farver",
  "Reset This Mode": "Nulstil denne tilstand",
- "Save Sizes": "Gem størrelser",
- "Reset Sizes": "Nulstil størrelser",
  "Saves each site's icon on your server.": "Gemmer hvert websteds ikon på din server.",
  "Links Without an Icon": "Links uden ikon",
  "Every link, replacing the current icons": "Alle links, erstatter de nuværende ikoner",

@@ -29,8 +29,6 @@ window.HUB_LANG = {
  "Page, text and accent colors: Settings › Appearance › Colors.": "페이지, 글자, 강조 색: Settings › Appearance › Colors.",
  "Save Colors": "색 저장",
  "Reset This Mode": "이 모드 초기화",
- "Save Sizes": "크기 저장",
- "Reset Sizes": "크기 초기화",
  "Saves each site's icon on your server.": "각 사이트의 아이콘을 내 서버에 저장합니다.",
  "Links Without an Icon": "아이콘이 없는 링크",
  "Every link, replacing the current icons": "모든 링크(현재 아이콘 교체)",

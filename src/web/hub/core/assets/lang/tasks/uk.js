@@ -155,7 +155,7 @@ window.HUB_LANG = {
  "Analytics": "Аналітика",
  "Due in the next 12 months": "Термін у найближчі 12 місяців",
  "Completed": "Виконані",
- "{n} this month": "{n} цього місяця",
+ "{n} this month": "{n} за місяць",
  "Due Soon": "Близький термін",
  "What your tasks cost, and when": "Скільки коштують ваші завдання і коли",
  "What you marked done or skipped": "Що ви позначили виконаним або пропустили",

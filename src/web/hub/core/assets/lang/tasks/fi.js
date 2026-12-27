@@ -275,7 +275,7 @@ window.HUB_LANG = {
  "Nothing with a price is due in the next 30 days.": "Mitään hinnoiteltua ei eräänny seuraavien 30 päivän aikana.",
  "Repeating Costs": "Toistuvat kulut",
  "{sum} a month": "{sum} kuukaudessa",
- "Per Month": "Kuukaudessa",
+ "Per Month": "Kuussa",
  "Per Year": "Vuodessa",
  "Share": "Osuus",
  "{p}% of repeating costs": "{p}% toistuvista kuluista",

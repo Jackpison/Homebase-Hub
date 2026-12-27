@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "У Файлах ще немає файлів.",
  "You were logged out. Log in to save your change.": "Ви вийшли. Увійдіть, щоб зберегти зміну.",
  "Log in to make changes.": "Увійдіть, щоб вносити зміни.",
- "Your change is not saved yet.": "Вашу зміну ще не збережено."
+ "Your change is not saved yet.": "Вашу зміну ще не збережено.",
+ "Tabs": "Вкладки",
+ "Reset Sizes": "Скинути розміри",
+ "Save Sizes": "Зберегти розміри",
+ "Box Title": "Заголовок блока",
+ "Box Titles": "Заголовки блоків",
+ "Box Text": "Текст блоків",
+ "Summary Boxes": "Блоки підсумків",
+ "Table Text": "Текст таблиці",
+ "Your notes, lists and links read like this.": "Так виглядатимуть ваші нотатки, списки та посилання.",
+ "Text sizes saved.": "Розміри тексту збережено."
 };

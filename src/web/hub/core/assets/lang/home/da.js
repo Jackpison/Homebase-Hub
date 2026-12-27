@@ -90,7 +90,6 @@ window.HUB_LANG = {
  "5 min": "5 min",
  "15 min": "15 min",
  "30 min": "30 min",
- "Tabs": "Faner",
  "Switch off what you do not use. Its tab goes away; nothing is deleted.": "Slå det fra, du ikke bruger. Fanen forsvinder; intet slettes.",
  "Animated Designs": "Animerede designs",
  "Off also keeps the designs out of the rotation.": "Fra tager også designene ud af skiftet.",

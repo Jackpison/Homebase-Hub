@@ -90,7 +90,6 @@ window.HUB_LANG = {
  "5 min": "5분",
  "15 min": "15분",
  "30 min": "30분",
- "Tabs": "탭",
  "Switch off what you do not use. Its tab goes away; nothing is deleted.": "쓰지 않는 것은 끄세요. 탭만 사라지고 아무것도 삭제되지 않습니다.",
  "Animated Designs": "움직이는 디자인",
  "Off also keeps the designs out of the rotation.": "끄면 디자인이 순서에서도 빠집니다.",

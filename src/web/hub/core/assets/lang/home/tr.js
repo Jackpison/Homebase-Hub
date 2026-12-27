@@ -90,7 +90,6 @@ window.HUB_LANG = {
  "5 min": "5 dk",
  "15 min": "15 dk",
  "30 min": "30 dk",
- "Tabs": "Sekmeler",
  "Switch off what you do not use. Its tab goes away; nothing is deleted.": "Kullanmadığını kapat. Sekmesi kaybolur; hiçbir şey silinmez.",
  "Animated Designs": "Hareketli tasarımlar",
  "Off also keeps the designs out of the rotation.": "Kapatırsan tasarımlar sıradan da çıkar.",

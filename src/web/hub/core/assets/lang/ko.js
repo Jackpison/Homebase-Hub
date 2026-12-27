@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "파일에 아직 파일이 없습니다.",
  "You were logged out. Log in to save your change.": "로그아웃되었습니다. 변경 사항을 저장하려면 로그인하세요.",
  "Log in to make changes.": "변경하려면 로그인하세요.",
- "Your change is not saved yet.": "변경 사항이 아직 저장되지 않았습니다."
+ "Your change is not saved yet.": "변경 사항이 아직 저장되지 않았습니다.",
+ "Tabs": "탭",
+ "Reset Sizes": "크기 초기화",
+ "Save Sizes": "크기 저장",
+ "Box Title": "상자 제목",
+ "Box Titles": "상자 제목",
+ "Box Text": "상자 글자",
+ "Summary Boxes": "요약 상자",
+ "Table Text": "표 글자",
+ "Your notes, lists and links read like this.": "메모, 목록, 링크가 이렇게 보입니다.",
+ "Text sizes saved.": "글자 크기를 저장했습니다."
 };

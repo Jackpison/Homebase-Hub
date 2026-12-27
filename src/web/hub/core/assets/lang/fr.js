@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "Il n’y a pas encore de fichiers dans Fichiers.",
  "You were logged out. Log in to save your change.": "Vous avez été déconnecté. Connectez-vous pour enregistrer votre modification.",
  "Log in to make changes.": "Connectez-vous pour faire des modifications.",
- "Your change is not saved yet.": "Votre modification n’est pas encore enregistrée."
+ "Your change is not saved yet.": "Votre modification n’est pas encore enregistrée.",
+ "Tabs": "Onglets",
+ "Reset Sizes": "Réinitialiser les tailles",
+ "Save Sizes": "Enregistrer les tailles",
+ "Box Title": "Titre du bloc",
+ "Box Titles": "Titres des blocs",
+ "Box Text": "Texte des blocs",
+ "Summary Boxes": "Blocs de résumé",
+ "Table Text": "Texte du tableau",
+ "Your notes, lists and links read like this.": "Vos notes, listes et liens ressemblent à ceci.",
+ "Text sizes saved.": "Tailles du texte enregistrées."
 };

@@ -29,8 +29,6 @@ window.HUB_LANG = {
  "Page, text and accent colors: Settings › Appearance › Colors.": "Farger for side, tekst og aksent: Settings › Appearance › Colors.",
  "Save Colors": "Lagre farger",
  "Reset This Mode": "Tilbakestill denne modusen",
- "Save Sizes": "Lagre størrelser",
- "Reset Sizes": "Tilbakestill størrelser",
  "Saves each site's icon on your server.": "Lagrer ikonet til hvert nettsted på serveren din.",
  "Links Without an Icon": "Lenker uten ikon",
  "Every link, replacing the current icons": "Alle lenker, erstatter de nåværende ikonene",

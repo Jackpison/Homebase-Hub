@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "Belum ada berkas di Berkas.",
  "You were logged out. Log in to save your change.": "Anda telah dikeluarkan. Masuk untuk menyimpan perubahan.",
  "Log in to make changes.": "Masuk untuk membuat perubahan.",
- "Your change is not saved yet.": "Perubahan Anda belum tersimpan."
+ "Your change is not saved yet.": "Perubahan Anda belum tersimpan.",
+ "Tabs": "Tab",
+ "Reset Sizes": "Atur ulang ukuran",
+ "Save Sizes": "Simpan ukuran",
+ "Box Title": "Judul kotak",
+ "Box Titles": "Judul kotak",
+ "Box Text": "Teks kotak",
+ "Summary Boxes": "Kotak ringkasan",
+ "Table Text": "Teks tabel",
+ "Your notes, lists and links read like this.": "Catatan, daftar, dan tautan Anda terlihat seperti ini.",
+ "Text sizes saved.": "Ukuran teks disimpan."
 };

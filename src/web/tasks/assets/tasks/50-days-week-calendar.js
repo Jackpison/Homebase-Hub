@@ -34,7 +34,7 @@ function drawStrip(){
     [0,1,2,3,4,5,6].map(i=>{
       const d=addDays(from,i),it=on[d]||[],x=it[0],col=y=>y.st==="up"?ccOf(y):"var(--pc)";
       return '<button type="button" class="wkd'+(d===t0?" today":"")+(d<t0?" past":"")+'" data-day="'+d+'" aria-pressed="'+(V.day===d)+'" title="'+esc(fmtD(d,{weekday:"long",day:"numeric",month:"long"})+(it.length?": "+it.map(itTip).join("; "):""))+'">'+
-        '<small>'+(d===t0?tr("Today"):cap(DSHORT[parse(d).getDay()]))+'</small><b class="num">'+(+d.slice(8))+'</b>'+
+        '<small>'+(d===t0&&tr("Today").length>5?'<span class="tl">'+tr("Today")+'</span><span class="ts">'+cap(DSHORT[parse(d).getDay()])+'</span>':d===t0?tr("Today"):cap(DSHORT[parse(d).getDay()]))+'</small><b class="num">'+(+d.slice(8))+'</b>'+
         '<em>'+(x?'<i class="s-'+x.st+'" style="background:'+col(x)+'"></i><span class="s-'+x.st+'">'+esc(itName(x))+'</span>'+(it.length>1?'<u>+'+(it.length-1)+'</u>':""):"")+'</em>'+
         '<span class="dots">'+it.slice(0,4).map(y=>'<i class="s-'+y.st+'" style="background:'+col(y)+'"></i>').join("")+'</span></button>';
     }).join("")+

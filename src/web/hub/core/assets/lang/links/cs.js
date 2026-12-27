@@ -29,8 +29,6 @@ window.HUB_LANG = {
  "Page, text and accent colors: Settings › Appearance › Colors.": "Barvy stránky, textu a zvýraznění: Settings › Appearance › Colors.",
  "Save Colors": "Uložit barvy",
  "Reset This Mode": "Obnovit tento režim",
- "Save Sizes": "Uložit velikosti",
- "Reset Sizes": "Obnovit velikosti",
  "Saves each site's icon on your server.": "Uloží ikonu každého webu na váš server.",
  "Links Without an Icon": "Odkazy bez ikony",
  "Every link, replacing the current icons": "Všechny odkazy, nahradí současné ikony",

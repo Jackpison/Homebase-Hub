@@ -29,8 +29,6 @@ window.HUB_LANG = {
  "Page, text and accent colors: Settings › Appearance › Colors.": "ページ、文字、アクセントの色：Settings › Appearance › Colors",
  "Save Colors": "色を保存",
  "Reset This Mode": "このモードをリセット",
- "Save Sizes": "サイズを保存",
- "Reset Sizes": "サイズをリセット",
  "Saves each site's icon on your server.": "各サイトのアイコンをあなたのサーバーに保存します。",
  "Links Without an Icon": "アイコンのないリンク",
  "Every link, replacing the current icons": "すべてのリンク（今のアイコンを置き換え）",

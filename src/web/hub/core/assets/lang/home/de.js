@@ -90,7 +90,6 @@ window.HUB_LANG = {
  "5 min": "5 Min.",
  "15 min": "15 Min.",
  "30 min": "30 Min.",
- "Tabs": "Tabs",
  "Switch off what you do not use. Its tab goes away; nothing is deleted.": "Schalte aus, was du nicht brauchst. Der Tab verschwindet, gelöscht wird nichts.",
  "Animated Designs": "Animationen",
  "Off also keeps the designs out of the rotation.": "Aus nimmt die Animationen auch aus dem Wechsel.",

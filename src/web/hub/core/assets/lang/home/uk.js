@@ -90,7 +90,6 @@ window.HUB_LANG = {
  "5 min": "5 хв",
  "15 min": "15 хв",
  "30 min": "30 хв",
- "Tabs": "Вкладки",
  "Switch off what you do not use. Its tab goes away; nothing is deleted.": "Вимкніть те, чим не користуєтеся. Вкладка зникне; нічого не видаляється.",
  "Animated Designs": "Анімоване тло",
  "Off also keeps the designs out of the rotation.": "Якщо вимкнути, анімації також зникнуть із чергування.",

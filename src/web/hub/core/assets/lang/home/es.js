@@ -90,7 +90,6 @@ window.HUB_LANG = {
  "5 min": "5 min",
  "15 min": "15 min",
  "30 min": "30 min",
- "Tabs": "Pestañas",
  "Switch off what you do not use. Its tab goes away; nothing is deleted.": "Desactiva lo que no uses. Su pestaña desaparece; no se borra nada.",
  "Animated Designs": "Fondos animados",
  "Off also keeps the designs out of the rotation.": "Al desactivarlo, las animaciones también salen de la rotación.",

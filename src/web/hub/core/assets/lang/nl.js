@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "Er staan nog geen bestanden in Bestanden.",
  "You were logged out. Log in to save your change.": "Je bent uitgelogd. Log in om je wijziging op te slaan.",
  "Log in to make changes.": "Log in om wijzigingen te maken.",
- "Your change is not saved yet.": "Je wijziging is nog niet opgeslagen."
+ "Your change is not saved yet.": "Je wijziging is nog niet opgeslagen.",
+ "Tabs": "Tabbladen",
+ "Reset Sizes": "Groottes terugzetten",
+ "Save Sizes": "Groottes opslaan",
+ "Box Title": "Titel van het vak",
+ "Box Titles": "Titels van vakken",
+ "Box Text": "Tekst in vakken",
+ "Summary Boxes": "Overzichtsvakken",
+ "Table Text": "Tabeltekst",
+ "Your notes, lists and links read like this.": "Zo zien je notities, lijsten en links eruit.",
+ "Text sizes saved.": "Tekstgroottes opgeslagen."
 };

@@ -29,8 +29,6 @@ window.HUB_LANG = {
  "Page, text and accent colors: Settings › Appearance › Colors.": "Culorile paginii, textului și de accent: Settings › Appearance › Colors.",
  "Save Colors": "Salvează culorile",
  "Reset This Mode": "Resetează acest mod",
- "Save Sizes": "Salvează dimensiunile",
- "Reset Sizes": "Resetează dimensiunile",
  "Saves each site's icon on your server.": "Salvează pictograma fiecărui site pe serverul tău.",
  "Links Without an Icon": "Linkuri fără pictogramă",
  "Every link, replacing the current icons": "Toate linkurile, înlocuind pictogramele actuale",

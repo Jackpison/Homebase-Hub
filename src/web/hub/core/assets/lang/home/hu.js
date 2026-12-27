@@ -90,7 +90,6 @@ window.HUB_LANG = {
  "5 min": "5 perc",
  "15 min": "15 perc",
  "30 min": "30 perc",
- "Tabs": "Lapok",
  "Switch off what you do not use. Its tab goes away; nothing is deleted.": "Kapcsold ki, amit nem használsz. A lapja eltűnik; semmi sem törlődik.",
  "Animated Designs": "Animált hátterek",
  "Off also keeps the designs out of the rotation.": "Kikapcsolva az animációk a váltakozásból is kimaradnak.",

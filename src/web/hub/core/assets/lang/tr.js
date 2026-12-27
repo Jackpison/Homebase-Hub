@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "Dosyalar'da henüz dosya yok.",
  "You were logged out. Log in to save your change.": "Oturumun kapandı. Değişikliği kaydetmek için giriş yap.",
  "Log in to make changes.": "Değişiklik yapmak için giriş yap.",
- "Your change is not saved yet.": "Değişikliğin henüz kaydedilmedi."
+ "Your change is not saved yet.": "Değişikliğin henüz kaydedilmedi.",
+ "Tabs": "Sekmeler",
+ "Reset Sizes": "Boyutları sıfırla",
+ "Save Sizes": "Boyutları kaydet",
+ "Box Title": "Kutu başlığı",
+ "Box Titles": "Kutu başlıkları",
+ "Box Text": "Kutu metni",
+ "Summary Boxes": "Özet kutuları",
+ "Table Text": "Tablo metni",
+ "Your notes, lists and links read like this.": "Notların, listelerin ve bağlantıların böyle görünür.",
+ "Text sizes saved.": "Metin boyutları kaydedildi."
 };

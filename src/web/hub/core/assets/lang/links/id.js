@@ -29,8 +29,6 @@ window.HUB_LANG = {
  "Page, text and accent colors: Settings › Appearance › Colors.": "Warna halaman, teks, dan aksen: Settings › Appearance › Colors.",
  "Save Colors": "Simpan warna",
  "Reset This Mode": "Atur ulang mode ini",
- "Save Sizes": "Simpan ukuran",
- "Reset Sizes": "Atur ulang ukuran",
  "Saves each site's icon on your server.": "Menyimpan ikon setiap situs di server Anda.",
  "Links Without an Icon": "Tautan tanpa ikon",
  "Every link, replacing the current icons": "Semua tautan, mengganti ikon yang ada",

@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "Încă nu există fișiere în Fișiere.",
  "You were logged out. Log in to save your change.": "Ai fost deconectat. Conectează-te ca să salvezi modificarea.",
  "Log in to make changes.": "Conectează-te ca să faci modificări.",
- "Your change is not saved yet.": "Modificarea ta nu este încă salvată."
+ "Your change is not saved yet.": "Modificarea ta nu este încă salvată.",
+ "Tabs": "File",
+ "Reset Sizes": "Resetează dimensiunile",
+ "Save Sizes": "Salvează dimensiunile",
+ "Box Title": "Titlul casetei",
+ "Box Titles": "Titlurile casetelor",
+ "Box Text": "Textul casetelor",
+ "Summary Boxes": "Casete de sumar",
+ "Table Text": "Textul tabelului",
+ "Your notes, lists and links read like this.": "Așa arată notițele, listele și linkurile tale.",
+ "Text sizes saved.": "Dimensiunile textului au fost salvate."
 };

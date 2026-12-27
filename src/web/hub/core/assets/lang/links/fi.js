@@ -29,8 +29,6 @@ window.HUB_LANG = {
  "Page, text and accent colors: Settings › Appearance › Colors.": "Sivun, tekstin ja korostuksen värit: Settings › Appearance › Colors.",
  "Save Colors": "Tallenna värit",
  "Reset This Mode": "Palauta tämän tilan oletukset",
- "Save Sizes": "Tallenna koot",
- "Reset Sizes": "Palauta oletuskoot",
  "Saves each site's icon on your server.": "Tallentaa jokaisen sivuston kuvakkeen palvelimellesi.",
  "Links Without an Icon": "Linkit ilman kuvaketta",
  "Every link, replacing the current icons": "Kaikki linkit, korvaa nykyiset kuvakkeet",

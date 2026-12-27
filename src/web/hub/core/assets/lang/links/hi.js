@@ -29,8 +29,6 @@ window.HUB_LANG = {
  "Page, text and accent colors: Settings › Appearance › Colors.": "पेज, टेक्स्ट और एक्सेंट के रंग: Settings › Appearance › Colors।",
  "Save Colors": "रंग सेव करें",
  "Reset This Mode": "यह मोड रीसेट करें",
- "Save Sizes": "आकार सेव करें",
- "Reset Sizes": "आकार रीसेट करें",
  "Saves each site's icon on your server.": "हर साइट का आइकॉन आपके सर्वर पर सेव करता है।",
  "Links Without an Icon": "बिना आइकॉन वाले लिंक",
  "Every link, replacing the current icons": "हर लिंक, मौजूदा आइकॉन बदलकर",

@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "W Plikach nie ma jeszcze plików.",
  "You were logged out. Log in to save your change.": "Wylogowano Cię. Zaloguj się, aby zapisać zmianę.",
  "Log in to make changes.": "Zaloguj się, aby wprowadzać zmiany.",
- "Your change is not saved yet.": "Twoja zmiana nie jest jeszcze zapisana."
+ "Your change is not saved yet.": "Twoja zmiana nie jest jeszcze zapisana.",
+ "Tabs": "Karty",
+ "Reset Sizes": "Resetuj rozmiary",
+ "Save Sizes": "Zapisz rozmiary",
+ "Box Title": "Tytuł pola",
+ "Box Titles": "Tytuły pól",
+ "Box Text": "Tekst pól",
+ "Summary Boxes": "Pola podsumowania",
+ "Table Text": "Tekst tabeli",
+ "Your notes, lists and links read like this.": "Tak wyglądają twoje notatki, listy i linki.",
+ "Text sizes saved.": "Zapisano rozmiary tekstu."
 };

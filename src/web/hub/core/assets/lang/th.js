@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "ยังไม่มีไฟล์ในหน้าไฟล์",
  "You were logged out. Log in to save your change.": "คุณถูกออกจากระบบ เข้าสู่ระบบเพื่อบันทึกการเปลี่ยนแปลง",
  "Log in to make changes.": "เข้าสู่ระบบเพื่อแก้ไข",
- "Your change is not saved yet.": "การเปลี่ยนแปลงของคุณยังไม่ได้บันทึก"
+ "Your change is not saved yet.": "การเปลี่ยนแปลงของคุณยังไม่ได้บันทึก",
+ "Tabs": "แท็บ",
+ "Reset Sizes": "รีเซ็ตขนาด",
+ "Save Sizes": "บันทึกขนาด",
+ "Box Title": "ชื่อกล่อง",
+ "Box Titles": "ชื่อกล่อง",
+ "Box Text": "ข้อความในกล่อง",
+ "Summary Boxes": "กล่องสรุป",
+ "Table Text": "ข้อความในตาราง",
+ "Your notes, lists and links read like this.": "บันทึก รายการ และลิงก์ของคุณจะมีหน้าตาแบบนี้",
+ "Text sizes saved.": "บันทึกขนาดข้อความแล้ว"
 };

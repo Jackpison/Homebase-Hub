@@ -90,7 +90,6 @@ window.HUB_LANG = {
  "5 min": "5 phút",
  "15 min": "15 phút",
  "30 min": "30 phút",
- "Tabs": "Thẻ",
  "Switch off what you do not use. Its tab goes away; nothing is deleted.": "Tắt những gì bạn không dùng. Thẻ của nó biến mất; không có gì bị xóa.",
  "Animated Designs": "Mẫu động",
  "Off also keeps the designs out of the rotation.": "Khi tắt, các mẫu cũng không còn trong lượt đổi.",

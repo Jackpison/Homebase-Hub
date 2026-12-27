@@ -90,7 +90,6 @@ window.HUB_LANG = {
  "5 min": "5 min",
  "15 min": "15 min",
  "30 min": "30 min",
- "Tabs": "Abas",
  "Switch off what you do not use. Its tab goes away; nothing is deleted.": "Desligue o que você não usa. A aba some; nada é excluído.",
  "Animated Designs": "Fundos animados",
  "Off also keeps the designs out of the rotation.": "Desligado também tira as animações do rodízio.",

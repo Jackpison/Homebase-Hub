@@ -90,7 +90,6 @@ window.HUB_LANG = {
  "5 min": "5 分鐘",
  "15 min": "15 分鐘",
  "30 min": "30 分鐘",
- "Tabs": "分頁",
  "Switch off what you do not use. Its tab goes away; nothing is deleted.": "關掉你不用的。它的分頁會消失，但不會刪除任何內容。",
  "Animated Designs": "動態設計",
  "Off also keeps the designs out of the rotation.": "關閉後，動態設計也不再參與輪換。",

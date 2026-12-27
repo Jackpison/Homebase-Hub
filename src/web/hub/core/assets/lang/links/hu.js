@@ -29,8 +29,6 @@ window.HUB_LANG = {
  "Page, text and accent colors: Settings › Appearance › Colors.": "Oldal, szöveg és kiemelés színei: Settings › Appearance › Colors.",
  "Save Colors": "Színek mentése",
  "Reset This Mode": "E mód alaphelyzetbe",
- "Save Sizes": "Méretek mentése",
- "Reset Sizes": "Méretek alaphelyzetbe",
  "Saves each site's icon on your server.": "Minden webhely ikonját a te kiszolgálódra menti.",
  "Links Without an Icon": "Ikon nélküli linkek",
  "Every link, replacing the current icons": "Minden link, a jelenlegi ikonok cseréjével",

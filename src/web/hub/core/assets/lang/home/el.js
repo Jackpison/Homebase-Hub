@@ -90,7 +90,6 @@ window.HUB_LANG = {
  "5 min": "5 λεπτά",
  "15 min": "15 λεπτά",
  "30 min": "30 λεπτά",
- "Tabs": "Καρτέλες",
  "Switch off what you do not use. Its tab goes away; nothing is deleted.": "Απενεργοποιήστε ό,τι δεν χρησιμοποιείτε. Η καρτέλα του φεύγει· τίποτα δεν διαγράφεται.",
  "Animated Designs": "Κινούμενα σχέδια φόντου",
  "Off also keeps the designs out of the rotation.": "Αν το κλείσετε, τα σχέδια βγαίνουν και από την εναλλαγή.",

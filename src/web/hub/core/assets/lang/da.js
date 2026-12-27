@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "Der er ingen filer i Filer endnu.",
  "You were logged out. Log in to save your change.": "Du er blevet logget ud. Log ind for at gemme ændringen.",
  "Log in to make changes.": "Log ind for at foretage ændringer.",
- "Your change is not saved yet.": "Din ændring er ikke gemt endnu."
+ "Your change is not saved yet.": "Din ændring er ikke gemt endnu.",
+ "Tabs": "Faner",
+ "Reset Sizes": "Nulstil størrelser",
+ "Save Sizes": "Gem størrelser",
+ "Box Title": "Boksens titel",
+ "Box Titles": "Boksenes titler",
+ "Box Text": "Boksenes tekst",
+ "Summary Boxes": "Oversigtsbokse",
+ "Table Text": "Tabeltekst",
+ "Your notes, lists and links read like this.": "Dine noter, lister og links ser sådan ud.",
+ "Text sizes saved.": "Tekststørrelserne er gemt."
 };

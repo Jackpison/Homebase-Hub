@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "Δεν υπάρχουν ακόμη αρχεία στα Αρχεία.",
  "You were logged out. Log in to save your change.": "Αποσυνδεθήκατε. Συνδεθείτε για να αποθηκευτεί η αλλαγή σας.",
  "Log in to make changes.": "Συνδεθείτε για να κάνετε αλλαγές.",
- "Your change is not saved yet.": "Η αλλαγή σας δεν έχει αποθηκευτεί ακόμη."
+ "Your change is not saved yet.": "Η αλλαγή σας δεν έχει αποθηκευτεί ακόμη.",
+ "Tabs": "Καρτέλες",
+ "Reset Sizes": "Επαναφορά μεγεθών",
+ "Save Sizes": "Αποθήκευση μεγεθών",
+ "Box Title": "Τίτλος πλαισίου",
+ "Box Titles": "Τίτλοι πλαισίων",
+ "Box Text": "Κείμενο πλαισίων",
+ "Summary Boxes": "Πλαίσια σύνοψης",
+ "Table Text": "Κείμενο πίνακα",
+ "Your notes, lists and links read like this.": "Έτσι φαίνονται οι σημειώσεις, οι λίστες και οι σύνδεσμοί σας.",
+ "Text sizes saved.": "Τα μεγέθη κειμένου αποθηκεύτηκαν."
 };

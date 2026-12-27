@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "A Fájlokban még nincsenek fájlok.",
  "You were logged out. Log in to save your change.": "Kijelentkeztettünk. Jelentkezz be a módosítás mentéséhez.",
  "Log in to make changes.": "Jelentkezz be a módosításhoz.",
- "Your change is not saved yet.": "A módosításod még nincs mentve."
+ "Your change is not saved yet.": "A módosításod még nincs mentve.",
+ "Tabs": "Lapok",
+ "Reset Sizes": "Méretek alaphelyzetbe",
+ "Save Sizes": "Méretek mentése",
+ "Box Title": "Doboz címe",
+ "Box Titles": "Dobozok címei",
+ "Box Text": "Dobozok szövege",
+ "Summary Boxes": "Összesítő dobozok",
+ "Table Text": "Táblázat szövege",
+ "Your notes, lists and links read like this.": "Így néznek ki a jegyzeteid, listáid és linkjeid.",
+ "Text sizes saved.": "Szövegméretek mentve."
 };

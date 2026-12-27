@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "檔案中還沒有任何檔案。",
  "You were logged out. Log in to save your change.": "你已登出。請登入以儲存變更。",
  "Log in to make changes.": "請登入後再進行變更。",
- "Your change is not saved yet.": "你的變更尚未儲存。"
+ "Your change is not saved yet.": "你的變更尚未儲存。",
+ "Tabs": "分頁",
+ "Reset Sizes": "重設大小",
+ "Save Sizes": "儲存大小",
+ "Box Title": "方塊標題",
+ "Box Titles": "方塊標題",
+ "Box Text": "方塊文字",
+ "Summary Boxes": "摘要方塊",
+ "Table Text": "表格文字",
+ "Your notes, lists and links read like this.": "你的筆記、清單和連結會顯示成這樣。",
+ "Text sizes saved.": "文字大小已儲存。"
 };

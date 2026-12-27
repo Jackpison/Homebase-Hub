@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "ファイルにはまだ何もありません。",
  "You were logged out. Log in to save your change.": "ログアウトされました。変更を保存するにはログインしてください。",
  "Log in to make changes.": "変更するにはログインしてください。",
- "Your change is not saved yet.": "変更はまだ保存されていません。"
+ "Your change is not saved yet.": "変更はまだ保存されていません。",
+ "Tabs": "タブ",
+ "Reset Sizes": "サイズをリセット",
+ "Save Sizes": "サイズを保存",
+ "Box Title": "ボックスのタイトル",
+ "Box Titles": "ボックスのタイトル",
+ "Box Text": "ボックスの文字",
+ "Summary Boxes": "集計ボックス",
+ "Table Text": "表の文字",
+ "Your notes, lists and links read like this.": "メモ、リスト、リンクはこのように表示されます。",
+ "Text sizes saved.": "文字の大きさを保存しました。"
 };

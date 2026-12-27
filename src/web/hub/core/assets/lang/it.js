@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "Non ci sono ancora file in File.",
  "You were logged out. Log in to save your change.": "Sei stato disconnesso. Accedi per salvare la modifica.",
  "Log in to make changes.": "Accedi per fare modifiche.",
- "Your change is not saved yet.": "La modifica non è ancora salvata."
+ "Your change is not saved yet.": "La modifica non è ancora salvata.",
+ "Tabs": "Schede",
+ "Reset Sizes": "Reimposta dimensioni",
+ "Save Sizes": "Salva dimensioni",
+ "Box Title": "Titolo del riquadro",
+ "Box Titles": "Titoli dei riquadri",
+ "Box Text": "Testo dei riquadri",
+ "Summary Boxes": "Riquadri di riepilogo",
+ "Table Text": "Testo della tabella",
+ "Your notes, lists and links read like this.": "Le tue note, i tuoi elenchi e i tuoi link appaiono così.",
+ "Text sizes saved.": "Dimensioni del testo salvate."
 };

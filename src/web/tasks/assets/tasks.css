@@ -53,6 +53,7 @@ html[data-ix-bar] .top h1{display:none}
 .wkd{min-width:0;padding:7px 6px 6px;border:0;border-radius:11px;background:none;color:inherit;text-align:center;line-height:1.2;cursor:pointer;transition:background .12s}
 .wkd:hover{background:color-mix(in srgb,var(--fg) 6%,transparent)}
 .wkd small{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.wkd .ts{display:none}   /* a long word for Today does not fit the day on a phone: its weekday stands there instead */
 .wkd b{font-size:18px;font-weight:700}
 .wkd em{display:flex;align-items:center;justify-content:center;gap:5px;height:17px;margin-top:2px;font-style:normal;font-size:12px;font-weight:600}
 .wkd em i{flex:none;width:6px;height:6px;border-radius:50%}
@@ -488,7 +489,7 @@ html[data-ix-bar][data-ix-nav="dock"] .snack{bottom:calc(var(--ix-dock,76px) + 2
 }
 @media (max-width:760px){
   .wrap{padding:12px 10px 60px}
-  .top h1,html[data-ix-bar] .top h1{font-size:28px}
+  .top h1,html[data-ix-bar] .top h1{font-size:28px;white-space:normal;overflow-wrap:anywhere;hyphens:auto}
   .top{margin-bottom:12px}
   #addp{display:grid}#calbtn,#sortw{display:none}.f.ph{display:flex}
   #app:not(.adding) #qaf{display:none}
@@ -504,7 +505,7 @@ html[data-ix-bar][data-ix-nav="dock"] .snack{bottom:calc(var(--ix-dock,76px) + 2
   .crow .badge{display:none}
   .wk{grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:5px}
   .wka,.wkd em{display:none}
-  .wkd{padding:7px 0 6px}.wkd small{letter-spacing:.02em}
+  .wkd{padding:7px 0 6px}.wkd small{letter-spacing:.02em}.wkd .tl{display:none}.wkd .ts{display:inline}
   .wkd .dots{display:flex;justify-content:center;gap:4px;flex-wrap:nowrap;height:6px;margin-top:4px}
   .cd{min-height:58px;padding:4px 2px;align-items:center}
   .cdh{justify-content:center}

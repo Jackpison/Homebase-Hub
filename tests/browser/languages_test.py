@@ -176,6 +176,12 @@ try:
         check('G12 Same as the Browser: a visitor with a German browser gets German', 'Aufgaben' in q.evaluate(NAV), q.evaluate(NAV)); v.close()
         go(pg, s.base, '/web/links/', 'en'); check('G12b and yours, in English, stays English', pg.evaluate(NAV)[:2] == ['Links', 'Info'] and pg.evaluate("localStorage.getItem('hub-lang')") is None, pg.evaluate(NAV))
 
+        # ---- the Text Sizes window of Info (it comes with Settings, but opens on the page) ----
+        s.post('settings', {'settings': {'lang': 'de'}}); go(pg, s.base, '/web/info/', 'de')
+        pg.evaluate("(b => { b.dataset.hubAction = 'sizes'; document.body.append(b); b.click(); b.remove(); })(document.createElement('button'))"); wait_js(pg, "!!document.querySelector('#ix-dlg.open #ix-tzs')", 15000)
+        z = pg.evaluate("document.querySelector('#ix-dlg').innerText")
+        check('H6 the Text Sizes window', all(x in z for x in ('Textgrößen', 'Feldtitel', 'Größen speichern', 'Abbrechen')) and not re.search('Text Sizes|Box Text|Reset|Cancel', z), z)
+
         # ---- every language on a small phone: nothing wider than the screen, every button of the phone menu inside it ----
         ph = b.new_context(viewport={'width': 320, 'height': 640}); m = ph.new_page(); page_errors(m, errs); browser_login(m, s.base); wide = []; left = []; off = []
         for code in [o[0] for o in opts if o[0] not in ('en', 'auto')]:
@@ -184,13 +190,16 @@ try:
             out = until(lambda: m.evaluate("(d => { const r = d.querySelector('nav, .ix-pn, .ix-drw') || d; const w = Math.min(320, r.getBoundingClientRect().right); if (r.getBoundingClientRect().left < 0) return null; return [[...d.querySelectorAll('button, a')].filter(e => e.offsetParent && e.getBoundingClientRect().right > w + 1).length, document.documentElement.scrollWidth > 320 ? 1 : 0]; })(document.querySelector('#ix-drawer'))"), 5000)
             if out != [0, 0]: wide.append((code, out))
             if m.evaluate("HUB.tr('Settings')") == 'Settings' or m.evaluate("HUB.tr('Search')") == 'Search': left.append(code)
+            go(m, s.base, '/web/tasks/', code)   # the seven days: a word may not run into the next day
+            day = m.evaluate("document.querySelectorAll('.wkd small').length !== 7 ? ['no week'] : [...document.querySelectorAll('.wkd small')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)")
+            if day: off.append((code, 'week', day))
             m.goto(s.base + '/web/home/'); wait_js(m, "!!(window.HUB && HUB.lang === '%s') && !!document.querySelector('[data-hub=item][data-open=bgSheet]')" % code, 15000); sheet(m, 'bgSheet', 'bgSheet')
             for t in ('main', 'animated', 'sources', 'uploads'):
                 m.evaluate("t => document.getElementById('bgt-' + t).click()", t)
                 cut = m.evaluate("[...document.querySelectorAll('#bgSheet button, #bgSheet .switch')].filter(e => e.offsetParent && (e.getBoundingClientRect().right > 320 || e.getBoundingClientRect().left < 0 || e.tagName === 'BUTTON' && e.scrollWidth > e.clientWidth + 2)).map(e => (e.innerText || e.id || e.dataset.src || '').trim()).slice(0, 5)")
                 if cut: off.append((code, t, cut))
         check('G13 all 27 languages: the phone menu fits a 320 px screen', not wide, wide)
-        check('H5 all 27 languages: every button of the Background window is whole at 320 px', not off, off[:8])
+        check('H5 all 27 languages at 320 px: every button of the Background window is whole, and the seven days in Tasks stay in their own columns', not off, off[:8])
         check('G13b and each one is really loaded', not left, left)
         ph.close()
         check('G14 no errors on the page', not errs, errs[:5])

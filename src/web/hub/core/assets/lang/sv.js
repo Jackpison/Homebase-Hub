@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "Det finns inga filer i Filer ännu.",
  "You were logged out. Log in to save your change.": "Du har loggats ut. Logga in för att spara ändringen.",
  "Log in to make changes.": "Logga in för att göra ändringar.",
- "Your change is not saved yet.": "Din ändring är inte sparad än."
+ "Your change is not saved yet.": "Din ändring är inte sparad än.",
+ "Tabs": "Flikar",
+ "Reset Sizes": "Återställ storlekar",
+ "Save Sizes": "Spara storlekar",
+ "Box Title": "Rutans rubrik",
+ "Box Titles": "Rutornas rubriker",
+ "Box Text": "Rutornas text",
+ "Summary Boxes": "Summeringsrutor",
+ "Table Text": "Tabelltext",
+ "Your notes, lists and links read like this.": "Dina anteckningar, listor och länkar ser ut så här.",
+ "Text sizes saved.": "Textstorlekarna är sparade."
 };

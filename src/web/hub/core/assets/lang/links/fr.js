@@ -29,8 +29,6 @@ window.HUB_LANG = {
  "Page, text and accent colors: Settings › Appearance › Colors.": "Couleurs de la page, du texte et d'accent : Settings › Appearance › Colors.",
  "Save Colors": "Enregistrer les couleurs",
  "Reset This Mode": "Réinitialiser ce mode",
- "Save Sizes": "Enregistrer les tailles",
- "Reset Sizes": "Réinitialiser les tailles",
  "Saves each site's icon on your server.": "Enregistre l'icône de chaque site sur votre serveur.",
  "Links Without an Icon": "Liens sans icône",
  "Every link, replacing the current icons": "Tous les liens, en remplaçant les icônes actuelles",

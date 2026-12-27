@@ -29,8 +29,6 @@ window.HUB_LANG = {
  "Page, text and accent colors: Settings › Appearance › Colors.": "Χρώματα σελίδας, κειμένου και έμφασης: Settings › Appearance › Colors.",
  "Save Colors": "Αποθήκευση χρωμάτων",
  "Reset This Mode": "Επαναφορά αυτής της λειτουργίας",
- "Save Sizes": "Αποθήκευση μεγεθών",
- "Reset Sizes": "Επαναφορά μεγεθών",
  "Saves each site's icon on your server.": "Αποθηκεύει το εικονίδιο κάθε ιστότοπου στον διακομιστή σας.",
  "Links Without an Icon": "Σύνδεσμοι χωρίς εικονίδιο",
  "Every link, replacing the current icons": "Όλοι οι σύνδεσμοι, με αντικατάσταση των εικονιδίων",

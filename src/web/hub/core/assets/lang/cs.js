@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "V Souborech zatím nejsou žádné soubory.",
  "You were logged out. Log in to save your change.": "Byli jste odhlášeni. Přihlaste se, aby se změna uložila.",
  "Log in to make changes.": "Chcete-li provádět změny, přihlaste se.",
- "Your change is not saved yet.": "Vaše změna ještě není uložená."
+ "Your change is not saved yet.": "Vaše změna ještě není uložená.",
+ "Tabs": "Karty",
+ "Reset Sizes": "Obnovit velikosti",
+ "Save Sizes": "Uložit velikosti",
+ "Box Title": "Název pole",
+ "Box Titles": "Nadpisy polí",
+ "Box Text": "Text polí",
+ "Summary Boxes": "Souhrnná pole",
+ "Table Text": "Text tabulky",
+ "Your notes, lists and links read like this.": "Takto vypadají vaše poznámky, seznamy a odkazy.",
+ "Text sizes saved.": "Velikosti textu uloženy."
 };

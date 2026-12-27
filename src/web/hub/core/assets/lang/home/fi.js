@@ -90,7 +90,6 @@ window.HUB_LANG = {
  "5 min": "5 min",
  "15 min": "15 min",
  "30 min": "30 min",
- "Tabs": "Välilehdet",
  "Switch off what you do not use. Its tab goes away; nothing is deleted.": "Kytke pois, mitä et käytä. Sen välilehti katoaa, mutta mitään ei poisteta.",
  "Animated Designs": "Animoidut kuviot",
  "Off also keeps the designs out of the rotation.": "Pois jättää kuviot myös pois vuorottelusta.",

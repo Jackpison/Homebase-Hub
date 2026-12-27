@@ -90,7 +90,6 @@ window.HUB_LANG = {
  "5 min": "5 min",
  "15 min": "15 min",
  "30 min": "30 min",
- "Tabs": "File",
  "Switch off what you do not use. Its tab goes away; nothing is deleted.": "Dezactivează ce nu folosești. Fila dispare; nu se șterge nimic.",
  "Animated Designs": "Fundaluri animate",
  "Off also keeps the designs out of the rotation.": "Dezactivat scoate animațiile și din rotație.",

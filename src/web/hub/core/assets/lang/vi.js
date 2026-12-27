@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "Chưa có tệp nào trong Tệp.",
  "You were logged out. Log in to save your change.": "Bạn đã bị đăng xuất. Đăng nhập để lưu thay đổi.",
  "Log in to make changes.": "Đăng nhập để thực hiện thay đổi.",
- "Your change is not saved yet.": "Thay đổi của bạn chưa được lưu."
+ "Your change is not saved yet.": "Thay đổi của bạn chưa được lưu.",
+ "Tabs": "Thẻ",
+ "Reset Sizes": "Đặt lại kích cỡ",
+ "Save Sizes": "Lưu kích cỡ",
+ "Box Title": "Tiêu đề hộp",
+ "Box Titles": "Tiêu đề hộp",
+ "Box Text": "Chữ trong hộp",
+ "Summary Boxes": "Hộp tóm tắt",
+ "Table Text": "Chữ trong bảng",
+ "Your notes, lists and links read like this.": "Ghi chú, danh sách và liên kết của bạn sẽ trông như thế này.",
+ "Text sizes saved.": "Đã lưu cỡ chữ."
 };

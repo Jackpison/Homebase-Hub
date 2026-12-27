@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "В Файлах пока нет файлов.",
  "You were logged out. Log in to save your change.": "Вы вышли. Войдите, чтобы сохранить изменение.",
  "Log in to make changes.": "Войдите, чтобы вносить изменения.",
- "Your change is not saved yet.": "Ваше изменение ещё не сохранено."
+ "Your change is not saved yet.": "Ваше изменение ещё не сохранено.",
+ "Tabs": "Вкладки",
+ "Reset Sizes": "Сбросить размеры",
+ "Save Sizes": "Сохранить размеры",
+ "Box Title": "Заголовок блока",
+ "Box Titles": "Заголовки блоков",
+ "Box Text": "Текст блоков",
+ "Summary Boxes": "Блоки сводки",
+ "Table Text": "Текст таблицы",
+ "Your notes, lists and links read like this.": "Так выглядят ваши заметки, списки и ссылки.",
+ "Text sizes saved.": "Размеры текста сохранены."
 };

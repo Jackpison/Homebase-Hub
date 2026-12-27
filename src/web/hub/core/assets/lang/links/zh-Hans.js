@@ -29,8 +29,6 @@ window.HUB_LANG = {
  "Page, text and accent colors: Settings › Appearance › Colors.": "页面、文字和强调色：Settings › Appearance › Colors。",
  "Save Colors": "保存颜色",
  "Reset This Mode": "重置此模式",
- "Save Sizes": "保存大小",
- "Reset Sizes": "重置大小",
  "Saves each site's icon on your server.": "将每个网站的图标保存到您的服务器。",
  "Links Without an Icon": "没有图标的链接",
  "Every link, replacing the current icons": "所有链接，并替换现有图标",

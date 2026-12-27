@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "ফাইলে এখনও কোনো ফাইল নেই।",
  "You were logged out. Log in to save your change.": "আপনি লগ আউট হয়ে গেছেন। পরিবর্তন সেভ করতে লগ ইন করুন।",
  "Log in to make changes.": "পরিবর্তন করতে লগ ইন করুন।",
- "Your change is not saved yet.": "আপনার পরিবর্তন এখনও সেভ হয়নি।"
+ "Your change is not saved yet.": "আপনার পরিবর্তন এখনও সেভ হয়নি।",
+ "Tabs": "ট্যাব",
+ "Reset Sizes": "আকার রিসেট করুন",
+ "Save Sizes": "আকার সেভ করুন",
+ "Box Title": "বক্সের শিরোনাম",
+ "Box Titles": "বক্সের শিরোনাম",
+ "Box Text": "বক্সের লেখা",
+ "Summary Boxes": "সারাংশ বক্স",
+ "Table Text": "টেবিলের লেখা",
+ "Your notes, lists and links read like this.": "আপনার নোট, তালিকা ও লিংক এমন দেখাবে।",
+ "Text sizes saved.": "লেখার আকার সেভ হয়েছে।"
 };

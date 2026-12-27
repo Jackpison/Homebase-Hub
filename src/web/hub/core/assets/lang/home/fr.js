@@ -90,7 +90,6 @@ window.HUB_LANG = {
  "5 min": "5 min",
  "15 min": "15 min",
  "30 min": "30 min",
- "Tabs": "Onglets",
  "Switch off what you do not use. Its tab goes away; nothing is deleted.": "Désactivez ce que vous n'utilisez pas. L'onglet disparaît ; rien n'est supprimé.",
  "Animated Designs": "Fonds animés",
  "Off also keeps the designs out of the rotation.": "Désactivé, les animations sortent aussi du défilement.",

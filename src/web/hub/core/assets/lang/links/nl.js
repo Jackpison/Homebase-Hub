@@ -29,8 +29,6 @@ window.HUB_LANG = {
  "Page, text and accent colors: Settings › Appearance › Colors.": "Kleuren voor pagina, tekst en accent: Settings › Appearance › Colors.",
  "Save Colors": "Kleuren opslaan",
  "Reset This Mode": "Deze modus terugzetten",
- "Save Sizes": "Groottes opslaan",
- "Reset Sizes": "Groottes terugzetten",
  "Saves each site's icon on your server.": "Bewaart het pictogram van elke site op je server.",
  "Links Without an Icon": "Links zonder pictogram",
  "Every link, replacing the current icons": "Alle links, vervangt de huidige pictogrammen",

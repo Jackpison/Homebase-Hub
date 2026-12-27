@@ -29,8 +29,6 @@ window.HUB_LANG = {
  "Page, text and accent colors: Settings › Appearance › Colors.": "Sayfa, metin ve vurgu renkleri: Settings › Appearance › Colors.",
  "Save Colors": "Renkleri kaydet",
  "Reset This Mode": "Bu modu sıfırla",
- "Save Sizes": "Boyutları kaydet",
- "Reset Sizes": "Boyutları sıfırla",
  "Saves each site's icon on your server.": "Her sitenin simgesini sunucunuza kaydeder.",
  "Links Without an Icon": "Simgesi olmayan bağlantılar",
  "Every link, replacing the current icons": "Tüm bağlantılar, geçerli simgeler değiştirilir",

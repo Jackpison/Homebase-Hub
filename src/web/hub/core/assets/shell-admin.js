@@ -909,22 +909,22 @@
      itself follows the sliders only when it is that page; the sample in the window always does. */
   function textSizes(app) {
     app = typeof app === 'string' && SIZE_SPEC[app] ? app : APP;
-    var spec = SIZE_SPEC[app], here = app === APP; if (!spec) return;
+    var spec = SIZE_SPEC[app], here = app === APP, tr = window.HUB.tr; if (!spec) return;
     if (!S.admin) { login().then(function () { textSizes(app); }, function () {}); return; }
     var cur = ((S.sizes || {})[app]) || {}, val = {};
     spec.forEach(function (k) { var v = +cur[k[0]]; val[k[0]] = v >= k[2] && v <= k[3] ? v : k[4]; });
     // the same layout as Links' Text sizes: a labelled slider per size, then a sample that follows the sliders
     var SAMPLE = {
-      info: [['tab', 'Notes'], ['head', 'Box Title'], ['text', 'Your notes, lists and links read like this.']],
-      cards: [['title', 'Cards'], ['box', '₹1,24,000'], ['text', 'HDFC Regalia · Visa · due 12 Nov']]
+      info: [['tab', tr('Info')], ['head', tr('Box Title')], ['text', tr('Your notes, lists and links read like this.')]],
+      cards: [['title', tr('Cards')], ['box', '₹1,24,000'], ['text', 'HDFC Regalia · Visa · due 12 Nov']]
     }[app] || [];
-    openDlg('<h2 style="margin:0 0 16px">' + (here ? '' : esc(app.charAt(0).toUpperCase() + app.slice(1)) + ' ') + 'Text Sizes</h2>' +
+    openDlg('<h2 style="margin:0 0 16px">' + (here ? '' : esc(tr(app.charAt(0).toUpperCase() + app.slice(1))) + ': ') + tr('Text Sizes') + '</h2>' +
       spec.map(function (k) {
-        return '<div class="ix-tsf"><label for="ix-ts-' + k[0] + '">' + k[1] + '</label><div class="ix-tsr"><input type="range" id="ix-ts-' + k[0] + '" data-k="' + k[0] + '" min="' + k[2] + '" max="' + k[3] + '" step="1" value="' + val[k[0]] + '"><output>' + val[k[0]] + ' px</output></div></div>';
+        return '<div class="ix-tsf"><label for="ix-ts-' + k[0] + '">' + esc(tr(k[1])) + '</label><div class="ix-tsr"><input type="range" id="ix-ts-' + k[0] + '" data-k="' + k[0] + '" min="' + k[2] + '" max="' + k[3] + '" step="1" value="' + val[k[0]] + '"><output>' + val[k[0]] + ' px</output></div></div>';
       }).join('') +
       '<div class="ix-tss ix-tss-' + app + '" aria-hidden="true">' + SAMPLE.map(function (x) { return '<div data-s="' + x[0] + '">' + esc(x[1]) + '</div>'; }).join('') + '</div>' +
       '<p class="ix-err" id="ix-tze"></p>' +
-      '<div class="ix-acts"><button class="ix-btn" id="ix-tzr" style="margin-right:auto">Reset Sizes</button><button class="ix-btn" data-ix="close">Cancel</button><button class="ix-btn pri" id="ix-tzs">Save Sizes</button></div>');
+      '<div class="ix-acts"><button class="ix-btn" id="ix-tzr" style="margin-right:auto">' + tr('Reset Sizes') + '</button><button class="ix-btn" data-ix="close">' + tr('Cancel') + '</button><button class="ix-btn pri" id="ix-tzs">' + tr('Save Sizes') + '</button></div>');
     var saved = false;
     var sample = function () { D().querySelectorAll('[data-s]').forEach(function (el) { el.style.fontSize = val[el.dataset.s] + 'px'; }); };
     D().querySelectorAll('input[type=range]').forEach(function (r) {
@@ -943,9 +943,9 @@
       var b = $('#ix-tzs'); b.disabled = true;
       api('settings', { settings: { sizes: all } }).then(function (j) {
         b.disabled = false;
-        if (!j.ok) { $('#ix-tze').textContent = j.error || 'Could not save.'; return; }
+        if (!j.ok) { $('#ix-tze').textContent = window.HUB.trm(j.error || 'Could not save.'); return; }
         saved = true; S.sizes = j.state.sizes; remember(S); applySizes(); closeDlg(); toast('Text sizes saved.');
-      }).catch(function () { b.disabled = false; $('#ix-tze').textContent = "Can't reach the server."; });
+      }).catch(function () { b.disabled = false; $('#ix-tze').textContent = tr("Can't reach the server."); });
     };
     new MutationObserver(function (m, o) { if (!D().classList.contains('open') || !D().querySelector('#ix-tzs')) { o.disconnect(); if (!saved && here) applySizes(); } }).observe(D(), { attributes: true, childList: true });
   }

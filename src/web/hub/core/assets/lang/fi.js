@@ -517,5 +517,15 @@ window.HUB_LANG = {
  "There are no files in Files yet.": "Tiedostoissa ei ole vielä tiedostoja.",
  "You were logged out. Log in to save your change.": "Sinut kirjattiin ulos. Kirjaudu sisään tallentaaksesi muutoksen.",
  "Log in to make changes.": "Kirjaudu sisään tehdäksesi muutoksia.",
- "Your change is not saved yet.": "Muutosta ei ole vielä tallennettu."
+ "Your change is not saved yet.": "Muutosta ei ole vielä tallennettu.",
+ "Tabs": "Välilehdet",
+ "Reset Sizes": "Palauta oletuskoot",
+ "Save Sizes": "Tallenna koot",
+ "Box Title": "Laatikon otsikko",
+ "Box Titles": "Laatikoiden otsikot",
+ "Box Text": "Laatikoiden teksti",
+ "Summary Boxes": "Yhteenvetolaatikot",
+ "Table Text": "Taulukon teksti",
+ "Your notes, lists and links read like this.": "Muistiinpanosi, luettelosi ja linkkisi näyttävät tältä.",
+ "Text sizes saved.": "Tekstikoot tallennettu."
 };
