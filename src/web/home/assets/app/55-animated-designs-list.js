@@ -20,24 +20,24 @@ function renderDesigns(){
   $('#designRows').innerHTML = ids.map(id => {
     const d = dzInfo()[id], here = designOk({ type:'design', design:d }), st = dzDraft(id);
     return `<div class="dz${here ? '' : ' nope'}" data-id="${id}"><span class="dz-sw" aria-hidden="true" style="--dzg:${esc(dzGrad(id))}"></span>
-      <div class="dz-b"><b>${esc(d.name)}${d.desktop ? ' <span class="pill soft">Computers Only</span>' : ''}${BG.cur === 'design:' + id ? ' <span class="pill">On Screen</span>' : ''}</b><small>${esc(d.about)}${here ? '' : ' Not available on this device.'}</small></div>
-      <div class="dz-a"><label class="dz-on"><input type="checkbox" class="switch" data-z="on"${st.on ? ' checked' : ''} aria-label="Include ${esc(d.name)} in Animated Designs"></label>
-      <button type="button" class="btn small" data-z="preview"${here ? '' : ' disabled'}>Preview</button><button type="button" class="btn small" data-z="opts">Options</button><button type="button" class="btn small ghost" data-z="rm" aria-label="Remove ${esc(d.name)}">Remove</button></div></div>`;
-  }).join('') + (gone ? `<div class="dz-gone"><span>${gone} removed</span><button type="button" class="btn small" data-z="restore">Restore All</button></div>` : '');
+      <div class="dz-b"><b>${esc(d.name)}${d.desktop ? ` <span class="pill soft">${tr('Computers Only')}</span>` : ''}${BG.cur === 'design:' + id ? ` <span class="pill">${tr('On Screen')}</span>` : ''}</b><small>${esc(tr(d.about))}${here ? '' : ' ' + tr('Not available on this device.')}</small></div>
+      <label class="dz-on"><input type="checkbox" class="switch" data-z="on"${st.on ? ' checked' : ''} aria-label="${esc(tr('Include {name} in Animated Designs', { name:d.name }))}"></label>
+      <div class="dz-a"><button type="button" class="btn small" data-z="preview"${here ? '' : ' disabled'}>${tr('Preview')}</button><button type="button" class="btn small" data-z="opts">${tr('Options')}</button><button type="button" class="btn small ghost" data-z="rm" aria-label="${esc(tr('Remove {name}', { name:d.name }))}">${tr('Remove')}</button></div></div>`;
+  }).join('') + (gone ? `<div class="dz-gone"><span>${tr('{n} removed', { n:gone })}</span><button type="button" class="btn small" data-z="restore">${tr('Restore All')}</button></div>` : '');
 }
 let dzEdit = '', dzTimer = 0;
 function drawDesignOpts(){
   const id = dzEdit, d = dzInfo()[id], p = dzProps(id);
   $('#designTitle').textContent = d.name;
   $('#designOpts').innerHTML = d.options.map(o => {
-    if (o.type === 'color') return `<label class="field"><span>${esc(o.label)}</span><input type="color" data-o="${o.k}" value="${esc(p[o.k])}"></label>`;
+    if (o.type === 'color') return `<label class="field"><span>${esc(tr(o.label))}</span><input type="color" data-o="${o.k}" value="${esc(p[o.k])}"></label>`;
     if (o.type === 'colors'){
       const l = p[o.k] || [];
-      return `<div class="field"><span>${esc(o.label)}</span><div class="dz-cols">${l.map((c, i) => `<input type="color" data-o="${o.k}" data-i="${i}" value="${esc(c)}" aria-label="${esc(o.label)} ${i + 1}">`).join('')}
-        ${l.length < o.max ? `<button type="button" class="btn small" data-oa="${o.k}">Add Color</button>` : ''}${l.length > 1 ? `<button type="button" class="btn small" data-or="${o.k}">Remove Last</button>` : ''}</div></div>`;
+      return `<div class="field"><span>${esc(tr(o.label))}</span><div class="dz-cols">${l.map((c, i) => `<input type="color" data-o="${o.k}" data-i="${i}" value="${esc(c)}" aria-label="${esc(tr(o.label))} ${i + 1}">`).join('')}
+        ${l.length < o.max ? `<button type="button" class="btn small" data-oa="${o.k}">${tr('Add Color')}</button>` : ''}${l.length > 1 ? `<button type="button" class="btn small" data-or="${o.k}">${tr('Remove Last')}</button>` : ''}</div></div>`;
     }
-    if (o.type === 'range') return `<label class="field"><span>${esc(o.label)} <b data-v="${o.k}">${+p[o.k]}</b></span><input type="range" data-o="${o.k}" min="${o.min}" max="${o.max}" step="${o.step}" value="${+p[o.k]}"></label>`;
-    return `<div class="field"><span>${esc(o.label)}</span><div class="seg" role="radiogroup" aria-label="${esc(o.label)}">${o.choices.map(c => `<button type="button" role="radio" data-oc="${o.k}" data-v="${esc(c)}" aria-checked="${p[o.k] === c}">${esc(c[0].toUpperCase() + c.slice(1))}</button>`).join('')}</div></div>`;
+    if (o.type === 'range') return `<label class="field"><span>${esc(tr(o.label))} <b data-v="${o.k}">${+p[o.k]}</b></span><input type="range" data-o="${o.k}" min="${o.min}" max="${o.max}" step="${o.step}" value="${+p[o.k]}"></label>`;
+    return `<div class="field"><span>${esc(tr(o.label))}</span><div class="seg" role="radiogroup" aria-label="${esc(tr(o.label))}">${o.choices.map(c => `<button type="button" role="radio" data-oc="${o.k}" data-v="${esc(c)}" aria-checked="${p[o.k] === c}">${esc((w => w[0].toUpperCase() + w.slice(1))(tr(c)))}</button>`).join('')}</div></div>`;
   }).join('');
 }
 function dzSet(k, v){
@@ -78,7 +78,7 @@ let themeEdit = null;
 function openTheme(id){
   const t = id ? bgDraft.themes.find(x => x.id === id) : null;
   themeEdit = { id, name:t ? t.name : '', items:t ? [...t.items] : [] };
-  $('#themeTitle').textContent = t ? 'Edit Theme' : 'New Theme';
+  $('#themeTitle').textContent = t ? tr('Edit Theme') : tr('New Theme');
   $('#tDelete').hidden = !t;
   $('#tName').value = themeEdit.name;
   drawThemePick();
@@ -87,17 +87,17 @@ function openTheme(id){
 function drawThemePick(){
   const ups = ADMIN.uploadsAdmin || [];
   const designs = Object.keys(dzInfo()).map(id => `<label class="thumb dzp${themeEdit.items.includes('design:' + id) ? ' sel' : ''}"><span class="dz-sw" aria-hidden="true" style="--dzg:${esc(dzGrad(id))}"></span><span class="badge">${esc(dzInfo()[id].name)}</span>
-      <input type="checkbox" data-u="design:${id}"${themeEdit.items.includes('design:' + id) ? ' checked' : ''} aria-label="Use ${esc(dzInfo()[id].name)}"></label>`).join('');
+      <input type="checkbox" data-u="design:${id}"${themeEdit.items.includes('design:' + id) ? ' checked' : ''} aria-label="${esc(tr('Use {name}', { name:dzInfo()[id].name }))}"></label>`).join('');
   $('#tPick').innerHTML = ups.map(u => `<label class="thumb${themeEdit.items.includes(u.url) ? ' sel' : ''}">
-      ${u.type === 'video' ? `<video src="${esc(media(u.url))}#t=0.5" muted preload="metadata"></video><span class="badge">Video</span>` : `<img src="${esc(media(u.url))}" alt="" loading="lazy">`}
-      <input type="checkbox" data-u="${esc(u.url)}"${themeEdit.items.includes(u.url) ? ' checked' : ''} aria-label="Use this background"></label>`).join('') + designs;
-  $('#tCount').textContent = themeEdit.items.length ? '(' + themeEdit.items.length + ' chosen)' : '';
+      ${u.type === 'video' ? `<video src="${esc(media(u.url))}#t=0.5" muted preload="metadata"></video><span class="badge">${tr('Video')}</span>` : `<img src="${esc(media(u.url))}" alt="" loading="lazy">`}
+      <input type="checkbox" data-u="${esc(u.url)}"${themeEdit.items.includes(u.url) ? ' checked' : ''} aria-label="${tr('Use this background')}"></label>`).join('') + designs;
+  $('#tCount').textContent = themeEdit.items.length ? tr('({n} chosen)', { n:themeEdit.items.length }) : '';
 }
 $('#tPick').addEventListener('change', e => {
   const c = e.target.closest('[data-u]'); if (!c) return;
   themeEdit.items = c.checked ? [...themeEdit.items, c.dataset.u] : themeEdit.items.filter(u => u !== c.dataset.u);
   c.closest('.thumb').classList.toggle('sel', c.checked);
-  $('#tCount').textContent = themeEdit.items.length ? '(' + themeEdit.items.length + ' chosen)' : '';
+  $('#tCount').textContent = themeEdit.items.length ? tr('({n} chosen)', { n:themeEdit.items.length }) : '';
 });
 $('#themeForm').addEventListener('submit', e => {
   const name = $('#tName').value.trim();
@@ -176,18 +176,18 @@ $('#themeFile').addEventListener('change', async e => {
     const data = zip[it.file], ext = String(it.file || '').split('.').pop().toLowerCase();
     if (!data || !MIME[ext]) continue;
     try { $('#prog i').style.width = '0'; const r = await uploadOne(new File([data], it.file, { type:MIME[ext] })); if (r.uploads) renderThumbs(r.uploads); if (r.file) got.push(r.file); }
-    catch (err){ toast(`${it.file}: ${err.message}`, true); }
+    catch (err){ toast(`${it.file}: ${trm(err.message)}`, true); }
   }
   $('#prog').classList.remove('on');
   if (!got.length) return bad();
   const id = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, '0');
-  let name = String(meta.name || 'Imported Theme').slice(0, 36), n = 1;
+  let name = String(meta.name || tr('Imported Theme')).slice(0, 36), n = 1;
   const taken = new Set((bgDraft.themes || []).map(t => t.name));
   while (taken.has(n === 1 ? name : name + ' ' + n)) n++;
   bgDraft.themes = [...(bgDraft.themes || []), { id, name:n === 1 ? name : name + ' ' + n, items:got }];
   bgDraft.theme = 't:' + id;
   renderThemes();
-  toast(`Imported ${got.length} background${got.length === 1 ? '' : 's'}. Press Save Background to use the theme.`);
+  toast(tr('Imported {n} background. Press Save Background to use the theme.|Imported {n} backgrounds. Press Save Background to use the theme.', { n:got.length }));
 });
 function renderSources(){
   const info = ADMIN.sourceInfo, stats = ADMIN.poolStats || {};
@@ -196,14 +196,14 @@ function renderSources(){
     const st = stats[k] || { count:0, target:0, error:null };
     const missingKey = s.key && !bgDraft.keys[s.key];
     let status = '';
-    if (on && missingKey) status = `<div class="src-status bad">Needs your ${esc(ADMIN.keyInfo[s.key].name)} key (below)</div>`;
-    else if (on) status = `<div class="src-status ${st.error && !st.count ? 'bad' : ''}">${Number(st.count) || 0} of ${Number(st.target) || 0} ${s.video ? 'videos' : 'photos'} saved${st.error ? ` <span class="src-err">Last problem: ${esc(st.error)}</span>` : ''}</div>`;
+    if (on && missingKey) status = `<div class="src-status bad">${esc(tr('Needs your {name} key (below)', { name:ADMIN.keyInfo[s.key].name }))}</div>`;
+    else if (on) status = `<div class="src-status ${st.error && !st.count ? 'bad' : ''}">${tr(s.video ? 'Videos saved: {a} of {b}' : 'Photos saved: {a} of {b}', { a:Number(st.count) || 0, b:Number(st.target) || 0 })}${st.error ? ` <span class="src-err">${esc(tr('Last problem: {error}', { error:trm(st.error) }))}</span>` : ''}</div>`;
     return `<div class="g-row stack src-row" data-rt="${s.video ? 'video source' : 'photo source'}">
       <div class="src-head">
-        <span class="g-label">${esc(s.name)}<small>${esc(s.about)}</small></span>
+        <span class="g-label">${esc(tr(s.name))}<small>${esc(tr(s.about))}</small></span>
         <span class="src-tools">
-          <button type="button" class="btn small ghost" data-preview="${esc(k)}">Preview</button>
-          <input type="checkbox" class="switch" data-src="${esc(k)}" ${on ? 'checked' : ''} aria-label="Use ${esc(s.name)}">
+          <button type="button" class="btn small ghost" data-preview="${esc(k)}">${tr('Preview')}</button>
+          <input type="checkbox" class="switch" data-src="${esc(k)}" ${on ? 'checked' : ''} aria-label="${esc(tr('Use {name}', { name:tr(s.name) }))}">
         </span>
       </div>${status}</div>`;
   }).join('');
@@ -218,15 +218,15 @@ function renderCustom(){
     const st = stats[k];
     let host = ''; try { host = new URL(c.url.replace(/\{[a-z]+\}/g, 'x')).hostname; } catch {}
     const status = !on ? '' : st
-      ? `<div class="src-status ${st.error && !st.count ? 'bad' : ''}">${Number(st.count) || 0} of ${Number(st.target) || 0} ${c.type === 'video' ? 'videos' : 'photos'} saved${st.error ? ` <span class="src-err">Last problem: ${esc(st.error)}</span>` : ''}</div>`
-      : `<div class="src-status">Save to start downloading.</div>`;
+      ? `<div class="src-status ${st.error && !st.count ? 'bad' : ''}">${tr(c.type === 'video' ? 'Videos saved: {a} of {b}' : 'Photos saved: {a} of {b}', { a:Number(st.count) || 0, b:Number(st.target) || 0 })}${st.error ? ` <span class="src-err">${esc(tr('Last problem: {error}', { error:trm(st.error) }))}</span>` : ''}</div>`
+      : `<div class="src-status">${tr('Save to start downloading.')}</div>`;
     return `<div class="g-row stack src-row" data-rt="${c.type === 'video' ? 'video source' : 'photo source'}">
       <div class="src-head">
-        <span class="g-label">${esc(c.name)}<small>${c.kind === 'image' ? 'Image address' : 'JSON API'} on ${esc(host)}${c.type === 'video' ? ', videos' : ''}</small></span>
+        <span class="g-label">${esc(c.name)}<small>${[c.kind === 'image' ? tr('Image Address') : 'JSON API', esc(host), c.type === 'video' ? tr('Videos') : ''].filter(Boolean).join(' · ')}</small></span>
         <span class="src-tools">
-          <button type="button" class="btn small ghost" data-cedit="${Number(i)}">Edit</button>
-          <button type="button" class="btn small ghost" data-preview="${esc(k)}">Preview</button>
-          <input type="checkbox" class="switch" data-src="${esc(k)}" ${on ? 'checked' : ''} aria-label="Use ${esc(c.name)}">
+          <button type="button" class="btn small ghost" data-cedit="${Number(i)}">${tr('Edit')}</button>
+          <button type="button" class="btn small ghost" data-preview="${esc(k)}">${tr('Preview')}</button>
+          <input type="checkbox" class="switch" data-src="${esc(k)}" ${on ? 'checked' : ''} aria-label="${esc(tr('Use {name}', { name:c.name }))}">
         </span>
       </div>${status}</div>`;
   }).join('');
@@ -242,15 +242,15 @@ $('#customRows').addEventListener('click', e => {
 function renderKeys(){
   $('#keyRows').innerHTML = Object.entries(ADMIN.keyInfo).map(([k, info]) => `
     <div class="g-row stack" data-rt="API Key">
-      <span class="g-label">${esc(info.name)} key<small>${esc(info.help)} <a href="${esc(info.url)}" target="_blank" rel="noopener" class="ext">Get a Free Key</a></small></span>
-      <div class="keyin"><input type="password" data-key="${k}" value="${esc(bgDraft.keys[k] || '')}" placeholder="Paste your ${esc(info.name)} key" autocomplete="off" spellcheck="false" aria-label="${esc(info.name)} key"><button type="button" class="btn" data-keyshow="${k}" aria-pressed="false">Show</button></div>
+      <span class="g-label">${esc(tr('{name} key', { name:info.name }))}<small>${esc(tr(info.help))} <a href="${esc(info.url)}" target="_blank" rel="noopener" class="ext">${tr('Get a Free Key')}</a></small></span>
+      <div class="keyin"><input type="password" data-key="${k}" value="${esc(bgDraft.keys[k] || '')}" placeholder="${esc(tr('Paste your {name} key', { name:info.name }))}" autocomplete="off" spellcheck="false" aria-label="${esc(tr('{name} key', { name:info.name }))}"><button type="button" class="btn" data-keyshow="${k}" aria-pressed="false">${tr('Show')}</button></div>
     </div>`).join('');
 }
 // (1.82.8) keys are hidden while you look at the sheet (a screenshot or a glance over the shoulder shows dots); Show reveals one
 $('#keyRows').addEventListener('click', e => {
   const b = e.target.closest('[data-keyshow]'); if (!b) return;
   const inp = $(`#keyRows [data-key="${b.dataset.keyshow}"]`), show = inp.type === 'password';
-  inp.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; b.setAttribute('aria-pressed', String(show));
+  inp.type = show ? 'text' : 'password'; b.textContent = show ? tr('Hide') : tr('Show'); b.setAttribute('aria-pressed', String(show));
 });
 $('#keyRows').addEventListener('input', e => {
   const k = e.target.dataset.key; if (!k) return;
@@ -264,11 +264,11 @@ async function previewSource(e){
   const b = e.target.closest('[data-preview]'); if (!b) return;
   const k = b.dataset.preview, s = ADMIN.sourceInfo[k];
   if (!s || customDirty){ toast('Save your changes first, then preview.', true); return; }
-  if (s.key && !bgDraft.keys[s.key]){ toast(`Add your ${ADMIN.keyInfo[s.key].name} key below, then save.`, true); return; }
+  if (s.key && !bgDraft.keys[s.key]){ toast(tr('Add your {name} key below, then save.', { name:ADMIN.keyInfo[s.key].name }), true); return; }
   if (JSON.stringify(bgDraft.keys) !== JSON.stringify(ADMIN.bg.keys) || bgDraft.query !== ADMIN.bg.query){
     toast('Save your changes first, then preview.', true); return;
   }
-  b.textContent = 'Loading…';
+  b.textContent = tr('Loading…');
   await withBusy(b, async () => {
     try {
       const r = await api('photo_now', { src:k });
@@ -280,7 +280,7 @@ async function previewSource(e){
       toast(err.message, true);
     }
   });
-  const btn = $(`[data-preview="${esc(k)}"]`); if (btn) btn.textContent = 'Preview';
+  const btn = $(`[data-preview="${esc(k)}"]`); if (btn) btn.textContent = tr('Preview');
 }
 $('#sourceRows').addEventListener('click', previewSource);
 $('#customRows').addEventListener('click', previewSource);
@@ -297,7 +297,7 @@ $('#saveBg').addEventListener('click', e => withBusy(e.currentTarget, async () =
   ADMIN.bg = bgDraft;
   const missing = [...new Set(Object.entries(ADMIN.sourceInfo).filter(([k, s]) => s.key && bgDraft.sources[k] && !bgDraft.keys[s.key]).map(([, s]) => s.name))];
   try {
-    await saveAll(missing.length ? `Saved. ${missing.join(' and ')} stay off until you add a key.` : 'Background saved');
+    await saveAll(missing.length ? tr('Saved. Add a key to turn on: {names}.', { names:missing.join(', ') }) : 'Background saved');
     $$('#bg > img').forEach(n => n.classList.toggle('kb', ADMIN.bg.motion && !REDUCED));
     BG.schedule();
     customDirty = false;
@@ -316,7 +316,7 @@ let customIdx = null, customDraft = null, customDirty = false;
 function openCustom(i){
   customIdx = i;
   customDraft = i === null ? { id:null, name:'', kind:'json', type:'image', url:'', headers:'', list:'', image:'', credit:'', link:'' } : { ...bgDraft.custom[i] };
-  $('#customTitle').textContent = i === null ? 'Add custom source' : 'Edit custom source';
+  $('#customTitle').textContent = i === null ? tr('Add Custom Source') : tr('Edit Custom Source');
   $('#cDelete').hidden = i === null;
   $('#customPresets').closest('.field').hidden = i !== null;
   fillCustom();
@@ -343,16 +343,16 @@ $('#cKind').addEventListener('change', e => { customDraft = readCustom(); custom
 $('#cType').addEventListener('change', e => { customDraft.type = e.detail; });
 $('#cTest').addEventListener('click', e => withBusy(e.currentTarget, async () => {
   const out = $('#cTestOut');
-  out.className = 'test-out'; out.textContent = 'Testing…';
-  try { const r = await api('test_source', readCustom()); out.className = 'test-out ok'; out.textContent = r.message; }
-  catch (err){ out.className = 'test-out bad'; out.textContent = err.message; }
+  out.className = 'test-out'; out.textContent = tr('Testing…');
+  try { const r = await api('test_source', readCustom()); out.className = 'test-out ok'; out.textContent = trm(r.message); }
+  catch (err){ out.className = 'test-out bad'; out.textContent = trm(err.message); }
 }));
 $('#customForm').addEventListener('submit', e => {
   e.preventDefault();
   const d = readCustom();
-  if (!d.name){ $('#customErr').textContent = 'Give it a name.'; return; }
-  if (!/^https?:\/\//i.test(d.url)){ $('#customErr').textContent = 'The address must start with https://'; return; }
-  if (d.kind === 'json' && !d.image){ $('#customErr').textContent = 'Fill in where the image or video address is in the reply.'; return; }
+  if (!d.name){ $('#customErr').textContent = tr('Give it a name.'); return; }
+  if (!/^https?:\/\//i.test(d.url)){ $('#customErr').textContent = tr('The address must start with https://'); return; }
+  if (d.kind === 'json' && !d.image){ $('#customErr').textContent = tr('Fill in where the image or video address is in the reply.'); return; }
   if (customIdx === null){
     d.id = Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, 'x').padEnd(8, '0');
     bgDraft.custom.push(d);
@@ -361,12 +361,12 @@ $('#customForm').addEventListener('submit', e => {
   customDirty = true;
   closeSheet('customSheet');
   renderCustom();
-  toast('Click “Save background” to keep it.');
+  toast('Press Save Background to keep it.');
 });
 $('#cDelete').addEventListener('click', async () => {
   closeSheet('customSheet');
   const c = bgDraft.custom[customIdx];
-  if (!(await confirmBox('Delete this source?', `“${c.name}” and its saved photos are removed when you save.`))){ openSheet('customSheet'); return; }
+  if (!(await confirmBox('Delete this source?', tr('“{name}” and its saved photos are removed when you save.', { name:c.name })))){ openSheet('customSheet'); return; }
   bgDraft.custom.splice(customIdx, 1);
   delete bgDraft.sources['c' + c.id];
   customDirty = true;
@@ -379,10 +379,10 @@ function renderThumbs(list){
   PUB.uploads = list.map(u => ({ url:u.url, type:u.type, credit:'Your upload' }));
   $('#thumbs').innerHTML = list.map(u => `
     <div class="thumb">
-      ${u.type === 'video' ? `<video src="${esc(media(u.url))}#t=0.5" muted preload="metadata"></video><span class="badge">Video</span>` : `<img src="${esc(media(u.url))}" alt="" loading="lazy">`}
+      ${u.type === 'video' ? `<video src="${esc(media(u.url))}#t=0.5" muted preload="metadata"></video><span class="badge">${tr('Video')}</span>` : `<img src="${esc(media(u.url))}" alt="" loading="lazy">`}
       <div class="acts">
-        <button type="button" data-show="${esc(u.url)}" data-type="${u.type}">Show</button>
-        <button type="button" class="del" data-del="${esc(u.file)}">Delete</button>
+        <button type="button" data-show="${esc(u.url)}" data-type="${u.type}">${tr('Show')}</button>
+        <button type="button" class="del" data-del="${esc(u.file)}">${tr('Delete')}</button>
       </div>
     </div>`).join('');
 }
@@ -406,7 +406,7 @@ function sendForm(action, fd, done, total){
     x.upload.onprogress = e => { if (e.lengthComputable) $('#prog i').style.width = Math.min(100, (done + e.loaded) / total * 100) + '%'; };
     x.onload = () => {
       let j; try { j = JSON.parse(x.responseText); } catch {
-        j = { error: x.status === 413 ? 'The file is bigger than your host or Cloudflare accepts.' : x.status === 403 ? "Your host's firewall blocked the upload (403)." : `Upload failed (server answered ${x.status}).` };
+        j = { error: x.status === 413 ? 'The file is bigger than your host or Cloudflare accepts.' : x.status === 403 ? "Your host's firewall blocked the upload (403)." : tr('Upload failed (server answered {status}).', { status:x.status }) };
       }
       (x.status < 300 && !j.error) ? resolve(j) : reject(new Error(j.error || 'Upload failed.'));
     };
@@ -420,9 +420,9 @@ const BG_OK = /^(image\/(jpeg|png|webp|gif|avif)|video\/(mp4|webm))$/;
 async function uploadOne(file){
   const lim = (ADMIN && ADMIN.limits) || {}, maxMB = lim.maxUploadMB || 40, piece = lim.piece || 1572864;
   if (file.type && !BG_OK.test(file.type)) {
-    throw new Error(/^video\//.test(file.type) ? 'This video type (' + file.type.replace('video/', '').toUpperCase() + ") isn't supported. Use MP4 or WebM." : 'Use JPG, PNG, WebP, GIF, AVIF, MP4 or WebM.');
+    throw new Error(/^video\//.test(file.type) ? tr('This video type ({type}) isn\'t supported. Use MP4 or WebM.', { type:file.type.replace('video/', '').toUpperCase() }) : 'Use JPG, PNG, WebP, GIF, AVIF, MP4 or WebM.');
   }
-  if (file.size > maxMB * 1048576) throw new Error('The file is ' + (file.size / 1048576).toFixed(1) + ' MB; the most is ' + maxMB + ' MB.');
+  if (file.size > maxMB * 1048576) throw new Error(tr('The file is {size} MB; the most is {max} MB.', { size:(file.size / 1048576).toFixed(1), max:maxMB }));
   if (file.size <= piece) { const fd = new FormData(); fd.append('file', file); return sendForm('upload', fd, 0, file.size); }
   const id = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
   const total = Math.ceil(file.size / piece);
@@ -445,10 +445,10 @@ async function handleFiles(files){
   for (const f of files){
     $('#prog i').style.width = '0';
     try { const r = await uploadOne(f); if (r.uploads) renderThumbs(r.uploads); ok++; }
-    catch (e){ toast(`${f.name}: ${e.message}`, true); }
+    catch (e){ toast(`${f.name}: ${trm(e.message)}`, true); }
   }
   $('#prog').classList.remove('on');
-  if (ok) toast(ok === 1 ? 'Background uploaded' : `${ok} backgrounds uploaded`);
+  if (ok) toast(ok === 1 ? 'Background uploaded' : tr('{n} background uploaded|{n} backgrounds uploaded', { n:ok }));
 }
 const drop = $('#drop');
 drop.addEventListener('click', () => $('#bgFile').click());

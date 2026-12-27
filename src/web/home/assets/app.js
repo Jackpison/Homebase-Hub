@@ -16,6 +16,10 @@ const $  = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc=HUB.esc;   // the shell's HTML escaper (shell.js, loaded first)
 const pick = a => a[Math.floor(Math.random() * a.length)];
+/* (1.90.0) the site's language (shell.js): tr for the interface, never for what somebody typed; trm for a finished message */
+const tr = (text, vars) => HUB.tr(text, vars), trm = HUB.trm, LOC = HUB.loc;
+HUB.trDom(document); $$('[data-most]').forEach(e => { e.textContent = tr(e.textContent.trim(), { n:e.dataset.most }); });   // [data-most]: a sentence with a limit in it
+if (LOC) document.documentElement.lang = HUB.lang;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let PUB = /** @type {any} */ (window).PUB;      // what visitors see
 let ADMIN = null;          // full data while logged in
@@ -95,7 +99,7 @@ const BG = {
 
   credit(text, link){
     const a = $('#creditText');
-    a.textContent = text || '';
+    a.textContent = text === 'Your upload' || text === 'From React Bits' ? tr(text) : text || '';
     if (link) a.href = link; else a.removeAttribute('href');
   },
   busy(on){ $('#nextBg').classList.toggle('spin', on); },
@@ -363,7 +367,7 @@ $$('dialog.sheet').forEach(d => d.addEventListener('click', e => { if (e.target 
 function confirmBox(title, text, yes = 'Delete'){
   return new Promise(res => {
     const d = $('#confirmSheet');
-    $('#confirmTitle').textContent = title; $('#confirmText').textContent = text; $('#confirmYes').textContent = yes;
+    $('#confirmTitle').textContent = tr(title); $('#confirmText').textContent = trm(text); $('#confirmYes').textContent = tr(yes);
     d.returnValue = '';
     d.addEventListener('close', () => res(d.returnValue === 'yes'), { once:true });
     d.showModal();
@@ -439,10 +443,10 @@ function stripAdmin(a){
 // (1.86.7) Home Settings is drawn by the shared builder, like every other page's Settings. Home keeps its own tour (70-tour.js), so its button is the page's own.
 HUB.settingsWindow('settingsSheet', { title: 'Home Settings', foot: { cancel: 'settingsCancel', save: 'saveSettings', btn: 'btn', pri: 'primary' }, parts: [
   { name: 'General', rows: [{ std: 'title', id: 'sTitle', ph: 'Home', max: 80 },
-    { std: 'tour', id: 'sTour', page: 'Home', desc: 'A short look at the clock, the bar, the widgets and Settings.', ctl: '<button type="button" class="btn" id="sTour">Take the Tour</button>' }] },
+    { std: 'tour', id: 'sTour', page: 'Home', desc: 'A short look at the clock, the bar, the widgets and Settings.', ctl: '<button type="button" class="btn" id="sTour">' + tr('Take the Tour') + '</button>' }] },
   { name: 'Privacy', rows: [{ std: 'hide', id: 'sPrivate' }] },
   { name: 'Look', rows: [{ title: 'Show the Bar on the Home Page', desc: 'Off keeps Home clean. A corner button opens the menu.', id: 'sHomeBar', sw: 1 },
-    { title: 'Glass', rt: 'glass', desc: 'The widgets use the same glass as the bar.', ctl: '<a class="btn" href="../settings/#glass">Change</a>' },
+    { title: 'Glass', rt: 'glass', desc: 'The widgets use the same glass as the bar.', ctl: '<a class="btn" href="../settings/#glass">' + tr('Change') + '</a>' },
     { std: 'editbar', id: 'sEditBar' }] }] });
 $('#settingsCancel').addEventListener('click', () => closeSheet('settingsSheet'));
 let settingsDraft = null;
@@ -495,9 +499,9 @@ function drawWidgetList(){
   const near = (i, by) => { const g = wGroupOf(l[i].id); for (let j = i + by; j >= 0 && j < l.length; j += by) if (wGroupOf(l[j].id) === g) return j; return -1; };
   $('#wList').innerHTML = names.map(n => {
     const rows = l.map((w, i) => [w, i]).filter(([w]) => wGroupOf(w.id) === n); if (!rows.length) return '';
-    return `<h4 class="wl-gh">${esc(n)}</h4>` + rows.map(([w, i]) => `<div class="g-row wl-row" data-rt="${esc(W_META[w.id].name)}">
+    return `<h4 class="wl-gh">${tr(n)}</h4>` + rows.map(([w, i]) => `<div class="g-row wl-row" data-rt="${esc(W_META[w.id].rt)}">
       <label class="g-label" for="wl-${esc(w.id)}">${esc(W_META[w.id].name)}</label>
-      <span class="wl-mv"><button type="button" class="btn small" data-wmove="${i}" data-by="-1" aria-label="Move ${esc(W_META[w.id].name)} Up"${near(i, -1) < 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn small" data-wmove="${i}" data-by="1" aria-label="Move ${esc(W_META[w.id].name)} Down"${near(i, 1) < 0 ? ' disabled' : ''}>↓</button></span><input type="checkbox" class="switch" id="wl-${esc(w.id)}" data-wl="${esc(w.id)}"${w.on ? ' checked' : ''}>
+      <span class="wl-mv"><button type="button" class="btn small" data-wmove="${i}" data-by="-1" aria-label="${esc(tr('Move {name} up', { name:W_META[w.id].name }))}"${near(i, -1) < 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn small" data-wmove="${i}" data-by="1" aria-label="${esc(tr('Move {name} down', { name:W_META[w.id].name }))}"${near(i, 1) < 0 ? ' disabled' : ''}>↓</button></span><input type="checkbox" class="switch" id="wl-${esc(w.id)}" data-wl="${esc(w.id)}"${w.on ? ' checked' : ''}>
     </div>`).join('');
   }).join('');
   wDetailsSync();
@@ -528,7 +532,7 @@ $('#wStyle').addEventListener('click', e => { const b = e.target.closest('button
 /* World Clock: three rows of name and time zone; the browser offers its list of time zones */
 function drawZones(){
   const z = widgetsDraft.zones;
-  $('#wZones').innerHTML = [0, 1, 2].map(i => `<div class="inline"><input type="text" list="tzList" data-zt="${i}" value="${esc(z[i]?.tz || '')}" placeholder="${['Europe/London', 'America/New_York', 'Asia/Tokyo'][i]}" aria-label="Place ${i + 1} Time Zone" autocomplete="off" spellcheck="false"><input type="text" data-zn="${i}" value="${esc(z[i]?.name || '')}" maxlength="30" placeholder="Name (optional)" aria-label="Place ${i + 1} Name"></div>`).join('');
+  $('#wZones').innerHTML = [0, 1, 2].map(i => `<div class="inline"><input type="text" list="tzList" data-zt="${i}" value="${esc(z[i]?.tz || '')}" placeholder="${['Europe/London', 'America/New_York', 'Asia/Tokyo'][i]}" aria-label="${tr('Place {n}: time zone', { n:i + 1 })}" autocomplete="off" spellcheck="false"><input type="text" data-zn="${i}" value="${esc(z[i]?.name || '')}" maxlength="30" placeholder="${tr('Name (optional)')}" aria-label="${tr('Place {n}: name', { n:i + 1 })}"></div>`).join('');
   const dl = $('#tzList');
   if (!dl.options.length && Intl.supportedValuesOf) dl.innerHTML = Intl.supportedValuesOf('timeZone').map(t => `<option value="${esc(t)}">`).join('');
 }
@@ -536,14 +540,14 @@ const tzOk = tz => { try { new Intl.DateTimeFormat('en', { timeZone:tz }); retur
 /* the Pinned Note list: the boxes of your Info tabs (an encrypted tab's boxes can't be read here, so they are left out) */
 async function fillNotePicker(){
   const sel = $('#wNote'), cur = widgetsDraft.note, val = cur.box ? cur.tab + '|' + cur.box : '';
-  sel.innerHTML = '<option value="">None</option>' + (val ? `<option value="${esc(val)}">Loading…</option>` : '');
+  sel.innerHTML = `<option value="">${tr('None')}</option>` + (val ? `<option value="${esc(val)}">${tr('Loading…')}</option>` : '');
   sel.value = val;
   try {
     const info = await siteJSON('../info/api.php');
     const groups = (info.tabs || []).filter(t => !t.enc && (t.boxes || []).length).map(t => `<optgroup label="${esc(t.name)}">${t.boxes.map(b => `<option value="${esc(t.id + '|' + b.id)}">${esc(b.title)}</option>`).join('')}</optgroup>`).join('');
-    sel.innerHTML = '<option value="">None</option>' + groups;
+    sel.innerHTML = `<option value="">${tr('None')}</option>` + groups;
     sel.value = [...sel.options].some(o => o.value === val) ? val : '';
-  } catch { sel.innerHTML = '<option value="">None</option>' + (val ? `<option value="${esc(val)}">The note you chose</option>` : ''); sel.value = val; }
+  } catch { sel.innerHTML = `<option value="">${tr('None')}</option>` + (val ? `<option value="${esc(val)}">${tr('The note you chose')}</option>` : ''); sel.value = val; }
 }
 $('#saveSettings').addEventListener('click', e => withBusy(e.currentTarget, async () => {
   const prev = { title:ADMIN.title, icon:ADMIN.icon, private:ADMIN.private };
@@ -563,7 +567,7 @@ $('#saveWidgets').addEventListener('click', e => withBusy(e.currentTarget, async
   const w = widgetsDraft, [tab, box] = ($('#wNote').value || '|').split('|');
   const zones = [0, 1, 2].map(i => ({ tz:$(`[data-zt="${i}"]`).value.trim(), name:$(`[data-zn="${i}"]`).value.trim() })).filter(z => z.tz);
   const badZone = zones.find(z => !tzOk(z.tz));
-  if (badZone){ toast(`“${badZone.tz}” is not a time zone. Pick one from the list, like Europe/London.`, true); $(`[data-zt]`)?.focus(); return; }
+  if (badZone){ toast(tr('“{name}” is not a time zone. Pick one from the list, like Europe/London.', { name:badZone.tz }), true); $(`[data-zt]`)?.focus(); return; }
   try { localStorage.setItem('hl-wshow', $('#wShow').checked ? '1' : '0'); } catch {}   // this device only
   w.zones = zones;
   w.weather = { town:$('#wTown').value.trim(), unit:$('#wUnit [aria-checked="true"]')?.dataset.v === 'f' ? 'f' : 'c' };
@@ -605,7 +609,7 @@ $('#widgetsSheet').addEventListener('close', () => { if (WCFG) renderWidgets(tru
 const readLook = () => ({ tint:$('#wTint [aria-checked="true"]')?.dataset.v || 'glass', corner:$('#wCorner [aria-checked="true"]')?.dataset.v || 'round', accent:$('#wAccent').dataset.set ? $('#wAccent').value : '', cardAccent:{ ...((widgetsDraft.look && widgetsDraft.look.cardAccent) || {}) } });
 function drawLayouts(){
   const L = widgetsDraft.layouts || [];
-  $('#wLayList').innerHTML = L.map((l, i) => `<div class="g-row"><span class="g-label">${esc(l.name)}</span><span class="inline"><button type="button" class="btn" data-lay-use="${i}">Use</button><button type="button" class="btn" data-lay-del="${i}" aria-label="Delete ${esc(l.name)}">Delete</button></span></div>`).join('');
+  $('#wLayList').innerHTML = L.map((l, i) => `<div class="g-row"><span class="g-label">${esc(l.name)}</span><span class="inline"><button type="button" class="btn" data-lay-use="${i}">${tr('Use')}</button><button type="button" class="btn" data-lay-del="${i}" aria-label="${esc(tr('Delete {name}', { name:l.name }))}">${tr('Delete')}</button></span></div>`).join('');
   $('#wLaySave').disabled = L.length >= 6;
 }
 $('#wLaySave').addEventListener('click', () => {
@@ -614,7 +618,7 @@ $('#wLaySave').addEventListener('click', () => {
   const L = widgetsDraft.layouts = (widgetsDraft.layouts || []).filter(l => l.name !== name);
   if (L.length >= 6){ toast('Six layouts are the most. Delete one first.', true); return; }
   L.push({ name, clockPos:$('#wClockPos [aria-checked="true"]')?.dataset.v || 'center', cardsPos:$('#wCardsPos [aria-checked="true"]')?.dataset.v || 'bottom', pos:structuredClone(widgetsDraft.pos || { clock:null, cards:{} }), look:readLook() });
-  $('#wLayName').value = ''; drawLayouts(); toast(`“${name}” is saved. Press Save Widgets to keep it.`);
+  $('#wLayName').value = ''; drawLayouts(); toast(tr('“{name}” is saved. Press Save Widgets to keep it.', { name }));
 });
 $('#wLayList').addEventListener('click', e => {
   const t = /** @type {Element} */ (e.target), use = t.closest('[data-lay-use]'), del = t.closest('[data-lay-del]');
@@ -625,14 +629,14 @@ $('#wLayList').addEventListener('click', e => {
   widgetsDraft.pos = structuredClone(l.pos); widgetsDraft.look = structuredClone(l.look); widgetsOrig = { clockPos:l.clockPos, cardsPos:l.cardsPos };
   seg($('#wClockPos'), l.clockPos); seg($('#wCardsPos'), l.cardsPos); seg($('#wTint'), l.look.tint); seg($('#wCorner'), l.look.corner);
   $('#wAccent').value = l.look.accent || '#ffd45c'; $('#wAccent').dataset.set = l.look.accent ? '1' : ''; fillCardSel(); previewLook();
-  toast(`“${l.name}” is chosen. Press Save Widgets to keep it.`);
+  toast(tr('“{name}” is chosen. Press Save Widgets to keep it.', { name:l.name }));
 });
 // (1.83.3) the Settings > Appearance > Colors picker, here for Accent Color and Color for One Card: ten colors that grow under the mouse, your own color, a hex box
 const ACC_SW = ['#ffc21a', '#fb923c', '#e11d48', '#f472b6', '#a78bfa', '#8b5cf6', '#3b82f6', '#0ea5e9', '#10b981', '#84cc16'];
 const tickOn = (/** @type {string} */ c) => { const n = parseInt(c.slice(1), 16); return ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 140 ? '#111' : '#fff'; };
 document.querySelectorAll('.wpick').forEach(g => {
   const f = /** @type {HTMLInputElement} */ (document.getElementById(/** @type {HTMLElement} */ (g).dataset.for || '')), row = /** @type {HTMLElement} */ (g.querySelector('.ix-apk')), hx = /** @type {HTMLInputElement} */ (g.querySelector('.ix-hex'));
-  row.innerHTML = ACC_SW.map((c, i) => `<button type="button" data-c="${c}" data-hex="${c}" style="--c:${c}" aria-label="Color ${c}" aria-pressed="false" tabindex="${i ? -1 : 0}"><svg class="ix-apt" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="${tickOn(c)}"/></svg></button>`).join('');
+  row.innerHTML = ACC_SW.map((c, i) => `<button type="button" data-c="${c}" data-hex="${c}" style="--c:${c}" aria-label="${tr('Color {name}', { name:c })}" aria-pressed="false" tabindex="${i ? -1 : 0}"><svg class="ix-apt" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="${tickOn(c)}"/></svg></button>`).join('');
   const put = (/** @type {string} */ c) => { f.value = c; f.dispatchEvent(new Event('input', { bubbles:true })); };
   const btns = /** @type {HTMLElement[]} */ ([...row.querySelectorAll('button')]);
   btns.forEach((b, i) => {
@@ -715,29 +719,29 @@ function renderThemes(){
   const thumb = i => `<img src="${esc(media(i.poster || i.url))}" alt="" loading="lazy">`;
   const chip = id => `<span class="dz-chip" style="--dzg:${esc(dzGrad(id))}"></span>`;
   const vids = st.filter(i => i.type === 'video').length, pics = st.length - vids;
-  const what = [vids ? vids + (vids === 1 ? ' video' : ' videos') : '', pics ? pics + (pics === 1 ? ' photo' : ' photos') : ''].filter(Boolean).join(', ');
+  const what = [vids ? tr('{n} video|{n} videos', { n:vids }) : '', pics ? tr('{n} photo|{n} photos', { n:pics }) : ''].filter(Boolean).join(', ');
   const dids = (bgDraft.tabsOff || []).includes('animated') ? [] : Object.keys(ADMIN.designsInfo || {}).filter(id => !dzDraft(id).removed);   // (1.83.3)
   const list = [];   // { id, name, about, pics: [html], pick, acts, dim }
-  list.push({ id:'mix', short:'Mix', name:'Mix Everything', about:'A bit of everything, in turn', pics:[...st.slice(0, 2).map(thumb), ...dids.slice(0, 3).map(chip)], pick:'data-t="use-mix"' });
-  if (dids.length) list.push({ id:'designs', short:'Designs', name:'Animated Designs', about:dids.filter(id => dzDraft(id).on).length + ' of ' + dids.length + ' drawn live. Choose them in the Animated tab.', pics:dids.slice(0, 5).map(chip), pick:'data-t="use-designs"' });
-  if (off) list.push({ id:'starter-off', name:'Starter', about:'Removed. It comes with the app, so you can bring it back.', pics:[], dim:true, pick:'data-t="back"', acts:'<button type="button" class="btn small primary" data-t="back">Bring Back Starter</button>' });
-  else list.push({ id:'starter', name:'Starter', about:esc(what || 'Comes with the app') + (st[0]?.type === 'video' ? ' · ' + esc(st[0].credit) + ' first' : ''), pics:st.map(thumb), pick:'data-t="use-starter"', acts:'<button type="button" class="btn small danger" data-t="remove">Remove Starter</button>' });
-  list.push({ id:'online', short:'Online', name:'Online Photos', about:'New photos from the sources you set up in the Sources tab.', pics:[], ph:'Always new', pick:'data-t="use-online"' });
+  list.push({ id:'mix', short:tr('Mix'), name:tr('Mix Everything'), about:tr('A bit of everything, in turn'), pics:[...st.slice(0, 2).map(thumb), ...dids.slice(0, 3).map(chip)], pick:'data-t="use-mix"' });
+  if (dids.length) list.push({ id:'designs', short:tr('Designs'), name:tr('Animated Designs'), about:tr('{a} of {b} drawn live. Choose them in the Animated tab.', { a:dids.filter(id => dzDraft(id).on).length, b:dids.length }), pics:dids.slice(0, 5).map(chip), pick:'data-t="use-designs"' });
+  if (off) list.push({ id:'starter-off', name:tr('Starter'), about:tr('Removed. It comes with the app, so you can bring it back.'), pics:[], dim:true, pick:'data-t="back"', acts:`<button type="button" class="btn small primary" data-t="back">${tr('Bring Back Starter')}</button>` });
+  else list.push({ id:'starter', name:tr('Starter'), about:esc(what || tr('Comes with the app')) + (st[0]?.type === 'video' ? ' · ' + esc(tr('{name} first', { name:st[0].credit })) : ''), pics:st.map(thumb), pick:'data-t="use-starter"', acts:`<button type="button" class="btn small danger" data-t="remove">${tr('Remove Starter')}</button>` });
+  list.push({ id:'online', short:tr('Online'), name:tr('Online Photos'), about:tr('New photos from the sources you set up in the Sources tab.'), pics:[], ph:tr('Always new'), pick:'data-t="use-online"' });
   (bgDraft.themes || []).forEach(t => {
     const ups = (ADMIN.uploadsAdmin || []).filter(u => t.items.includes(u.url));
     const dz = t.items.filter(u => u.startsWith('design:') && dzInfo()[u.slice(7)]), n = ups.length + dz.length;
     const pics = ups.length ? ups.map(u => u.type === 'video' ? `<video src="${esc(media(u.url))}#t=0.5" muted preload="metadata"></video>` : `<img src="${esc(media(u.url))}" alt="" loading="lazy">`) : dz.map(u => chip(u.slice(7)));
-    list.push({ id:'t:' + t.id, name:esc(t.name), about:n + (n === 1 ? ' background' : ' backgrounds') + ' · yours', pics, ph:'No backgrounds yet', pick:n ? `data-t="use" data-id="${t.id}"` : `data-t="edit" data-id="${t.id}"`,
-      acts:`<button type="button" class="btn small" data-t="edit" data-id="${t.id}">Edit</button><button type="button" class="btn small" data-t="export" data-id="${t.id}"${ups.length ? '' : ' disabled'}>Export</button>` });
+    list.push({ id:'t:' + t.id, name:esc(t.name), about:tr('{n} background · yours|{n} backgrounds · yours', { n }), pics, ph:tr('No backgrounds yet'), pick:n ? `data-t="use" data-id="${t.id}"` : `data-t="edit" data-id="${t.id}"`,
+      acts:`<button type="button" class="btn small" data-t="edit" data-id="${t.id}">${tr('Edit')}</button><button type="button" class="btn small" data-t="export" data-id="${t.id}"${ups.length ? '' : ' disabled'}>${tr('Export')}</button>` });
   });
   const cur = list.find(x => x.id === on) || list.find(x => x.id === 'online');
   const k = cur.pics.length >= 5 ? 5 : Math.min(cur.pics.length, 3);
   const face = x => x.pics.length ? x.pics[0] : '<span class="theme-blank"></span>';
-  $('#themeRows').innerHTML = `<div class="theme-big" data-theme-now="${esc(cur.id)}"><div class="theme-mos" data-n="${k}">${cur.pics.length ? cur.pics.slice(0, k).join('') : `<span class="theme-ph">${esc(cur.ph || 'No pictures')}</span>`}</div>
+  $('#themeRows').innerHTML = `<div class="theme-big" data-theme-now="${esc(cur.id)}"><div class="theme-mos" data-n="${k}">${cur.pics.length ? cur.pics.slice(0, k).join('') : `<span class="theme-ph">${esc(cur.ph || tr('No pictures'))}</span>`}</div>
       <div class="theme-cap"><b>${cur.name}</b><small>${cur.about}</small></div></div>
-    <div class="theme-chips" role="group" aria-label="Themes">${list.map(x => `<button type="button" class="theme${x.id === on ? ' on' : ''}${x.dim ? ' dim' : ''}" data-theme="${esc(x.id)}" ${x.pick} aria-pressed="${x.id === on}" aria-label="${esc(x.name.replace(/&[a-z#0-9]+;/g, ''))}"><span class="theme-face">${face(x)}</span><span class="theme-nm">${x.short || x.name}</span></button>`).join('')}
-      ${(bgDraft.themes || []).length < 8 ? '<button type="button" class="theme new" data-t="new" aria-label="New Theme"><span class="theme-face"><span class="theme-plus">+</span></span><span class="theme-nm">New</span></button>' : ''}</div>
-    <div class="theme-acts">${cur.acts || ''}<button type="button" class="btn small" data-t="import">Import a Theme File</button></div>`;
+    <div class="theme-chips" role="group" aria-label="${tr('Themes')}">${list.map(x => `<button type="button" class="theme${x.id === on ? ' on' : ''}${x.dim ? ' dim' : ''}" data-theme="${esc(x.id)}" ${x.pick} aria-pressed="${x.id === on}" aria-label="${esc(x.name.replace(/&[a-z#0-9]+;/g, ''))}"><span class="theme-face">${face(x)}</span><span class="theme-nm">${x.short || x.name}</span></button>`).join('')}
+      ${(bgDraft.themes || []).length < 8 ? `<button type="button" class="theme new" data-t="new" aria-label="${tr('New Theme')}"><span class="theme-face"><span class="theme-plus">+</span></span><span class="theme-nm">${tr('New##home')}</span></button>` : ''}</div>
+    <div class="theme-acts">${cur.acts || ''}<button type="button" class="btn small" data-t="import">${tr('Import a Theme File')}</button></div>`;
 }
 $('#themeRows').addEventListener('click', e => {
   const b = e.target.closest('[data-t]'); if (!b) return;
@@ -778,24 +782,24 @@ function renderDesigns(){
   $('#designRows').innerHTML = ids.map(id => {
     const d = dzInfo()[id], here = designOk({ type:'design', design:d }), st = dzDraft(id);
     return `<div class="dz${here ? '' : ' nope'}" data-id="${id}"><span class="dz-sw" aria-hidden="true" style="--dzg:${esc(dzGrad(id))}"></span>
-      <div class="dz-b"><b>${esc(d.name)}${d.desktop ? ' <span class="pill soft">Computers Only</span>' : ''}${BG.cur === 'design:' + id ? ' <span class="pill">On Screen</span>' : ''}</b><small>${esc(d.about)}${here ? '' : ' Not available on this device.'}</small></div>
-      <div class="dz-a"><label class="dz-on"><input type="checkbox" class="switch" data-z="on"${st.on ? ' checked' : ''} aria-label="Include ${esc(d.name)} in Animated Designs"></label>
-      <button type="button" class="btn small" data-z="preview"${here ? '' : ' disabled'}>Preview</button><button type="button" class="btn small" data-z="opts">Options</button><button type="button" class="btn small ghost" data-z="rm" aria-label="Remove ${esc(d.name)}">Remove</button></div></div>`;
-  }).join('') + (gone ? `<div class="dz-gone"><span>${gone} removed</span><button type="button" class="btn small" data-z="restore">Restore All</button></div>` : '');
+      <div class="dz-b"><b>${esc(d.name)}${d.desktop ? ` <span class="pill soft">${tr('Computers Only')}</span>` : ''}${BG.cur === 'design:' + id ? ` <span class="pill">${tr('On Screen')}</span>` : ''}</b><small>${esc(tr(d.about))}${here ? '' : ' ' + tr('Not available on this device.')}</small></div>
+      <label class="dz-on"><input type="checkbox" class="switch" data-z="on"${st.on ? ' checked' : ''} aria-label="${esc(tr('Include {name} in Animated Designs', { name:d.name }))}"></label>
+      <div class="dz-a"><button type="button" class="btn small" data-z="preview"${here ? '' : ' disabled'}>${tr('Preview')}</button><button type="button" class="btn small" data-z="opts">${tr('Options')}</button><button type="button" class="btn small ghost" data-z="rm" aria-label="${esc(tr('Remove {name}', { name:d.name }))}">${tr('Remove')}</button></div></div>`;
+  }).join('') + (gone ? `<div class="dz-gone"><span>${tr('{n} removed', { n:gone })}</span><button type="button" class="btn small" data-z="restore">${tr('Restore All')}</button></div>` : '');
 }
 let dzEdit = '', dzTimer = 0;
 function drawDesignOpts(){
   const id = dzEdit, d = dzInfo()[id], p = dzProps(id);
   $('#designTitle').textContent = d.name;
   $('#designOpts').innerHTML = d.options.map(o => {
-    if (o.type === 'color') return `<label class="field"><span>${esc(o.label)}</span><input type="color" data-o="${o.k}" value="${esc(p[o.k])}"></label>`;
+    if (o.type === 'color') return `<label class="field"><span>${esc(tr(o.label))}</span><input type="color" data-o="${o.k}" value="${esc(p[o.k])}"></label>`;
     if (o.type === 'colors'){
       const l = p[o.k] || [];
-      return `<div class="field"><span>${esc(o.label)}</span><div class="dz-cols">${l.map((c, i) => `<input type="color" data-o="${o.k}" data-i="${i}" value="${esc(c)}" aria-label="${esc(o.label)} ${i + 1}">`).join('')}
-        ${l.length < o.max ? `<button type="button" class="btn small" data-oa="${o.k}">Add Color</button>` : ''}${l.length > 1 ? `<button type="button" class="btn small" data-or="${o.k}">Remove Last</button>` : ''}</div></div>`;
+      return `<div class="field"><span>${esc(tr(o.label))}</span><div class="dz-cols">${l.map((c, i) => `<input type="color" data-o="${o.k}" data-i="${i}" value="${esc(c)}" aria-label="${esc(tr(o.label))} ${i + 1}">`).join('')}
+        ${l.length < o.max ? `<button type="button" class="btn small" data-oa="${o.k}">${tr('Add Color')}</button>` : ''}${l.length > 1 ? `<button type="button" class="btn small" data-or="${o.k}">${tr('Remove Last')}</button>` : ''}</div></div>`;
     }
-    if (o.type === 'range') return `<label class="field"><span>${esc(o.label)} <b data-v="${o.k}">${+p[o.k]}</b></span><input type="range" data-o="${o.k}" min="${o.min}" max="${o.max}" step="${o.step}" value="${+p[o.k]}"></label>`;
-    return `<div class="field"><span>${esc(o.label)}</span><div class="seg" role="radiogroup" aria-label="${esc(o.label)}">${o.choices.map(c => `<button type="button" role="radio" data-oc="${o.k}" data-v="${esc(c)}" aria-checked="${p[o.k] === c}">${esc(c[0].toUpperCase() + c.slice(1))}</button>`).join('')}</div></div>`;
+    if (o.type === 'range') return `<label class="field"><span>${esc(tr(o.label))} <b data-v="${o.k}">${+p[o.k]}</b></span><input type="range" data-o="${o.k}" min="${o.min}" max="${o.max}" step="${o.step}" value="${+p[o.k]}"></label>`;
+    return `<div class="field"><span>${esc(tr(o.label))}</span><div class="seg" role="radiogroup" aria-label="${esc(tr(o.label))}">${o.choices.map(c => `<button type="button" role="radio" data-oc="${o.k}" data-v="${esc(c)}" aria-checked="${p[o.k] === c}">${esc((w => w[0].toUpperCase() + w.slice(1))(tr(c)))}</button>`).join('')}</div></div>`;
   }).join('');
 }
 function dzSet(k, v){
@@ -836,7 +840,7 @@ let themeEdit = null;
 function openTheme(id){
   const t = id ? bgDraft.themes.find(x => x.id === id) : null;
   themeEdit = { id, name:t ? t.name : '', items:t ? [...t.items] : [] };
-  $('#themeTitle').textContent = t ? 'Edit Theme' : 'New Theme';
+  $('#themeTitle').textContent = t ? tr('Edit Theme') : tr('New Theme');
   $('#tDelete').hidden = !t;
   $('#tName').value = themeEdit.name;
   drawThemePick();
@@ -845,17 +849,17 @@ function openTheme(id){
 function drawThemePick(){
   const ups = ADMIN.uploadsAdmin || [];
   const designs = Object.keys(dzInfo()).map(id => `<label class="thumb dzp${themeEdit.items.includes('design:' + id) ? ' sel' : ''}"><span class="dz-sw" aria-hidden="true" style="--dzg:${esc(dzGrad(id))}"></span><span class="badge">${esc(dzInfo()[id].name)}</span>
-      <input type="checkbox" data-u="design:${id}"${themeEdit.items.includes('design:' + id) ? ' checked' : ''} aria-label="Use ${esc(dzInfo()[id].name)}"></label>`).join('');
+      <input type="checkbox" data-u="design:${id}"${themeEdit.items.includes('design:' + id) ? ' checked' : ''} aria-label="${esc(tr('Use {name}', { name:dzInfo()[id].name }))}"></label>`).join('');
   $('#tPick').innerHTML = ups.map(u => `<label class="thumb${themeEdit.items.includes(u.url) ? ' sel' : ''}">
-      ${u.type === 'video' ? `<video src="${esc(media(u.url))}#t=0.5" muted preload="metadata"></video><span class="badge">Video</span>` : `<img src="${esc(media(u.url))}" alt="" loading="lazy">`}
-      <input type="checkbox" data-u="${esc(u.url)}"${themeEdit.items.includes(u.url) ? ' checked' : ''} aria-label="Use this background"></label>`).join('') + designs;
-  $('#tCount').textContent = themeEdit.items.length ? '(' + themeEdit.items.length + ' chosen)' : '';
+      ${u.type === 'video' ? `<video src="${esc(media(u.url))}#t=0.5" muted preload="metadata"></video><span class="badge">${tr('Video')}</span>` : `<img src="${esc(media(u.url))}" alt="" loading="lazy">`}
+      <input type="checkbox" data-u="${esc(u.url)}"${themeEdit.items.includes(u.url) ? ' checked' : ''} aria-label="${tr('Use this background')}"></label>`).join('') + designs;
+  $('#tCount').textContent = themeEdit.items.length ? tr('({n} chosen)', { n:themeEdit.items.length }) : '';
 }
 $('#tPick').addEventListener('change', e => {
   const c = e.target.closest('[data-u]'); if (!c) return;
   themeEdit.items = c.checked ? [...themeEdit.items, c.dataset.u] : themeEdit.items.filter(u => u !== c.dataset.u);
   c.closest('.thumb').classList.toggle('sel', c.checked);
-  $('#tCount').textContent = themeEdit.items.length ? '(' + themeEdit.items.length + ' chosen)' : '';
+  $('#tCount').textContent = themeEdit.items.length ? tr('({n} chosen)', { n:themeEdit.items.length }) : '';
 });
 $('#themeForm').addEventListener('submit', e => {
   const name = $('#tName').value.trim();
@@ -934,18 +938,18 @@ $('#themeFile').addEventListener('change', async e => {
     const data = zip[it.file], ext = String(it.file || '').split('.').pop().toLowerCase();
     if (!data || !MIME[ext]) continue;
     try { $('#prog i').style.width = '0'; const r = await uploadOne(new File([data], it.file, { type:MIME[ext] })); if (r.uploads) renderThumbs(r.uploads); if (r.file) got.push(r.file); }
-    catch (err){ toast(`${it.file}: ${err.message}`, true); }
+    catch (err){ toast(`${it.file}: ${trm(err.message)}`, true); }
   }
   $('#prog').classList.remove('on');
   if (!got.length) return bad();
   const id = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, '0');
-  let name = String(meta.name || 'Imported Theme').slice(0, 36), n = 1;
+  let name = String(meta.name || tr('Imported Theme')).slice(0, 36), n = 1;
   const taken = new Set((bgDraft.themes || []).map(t => t.name));
   while (taken.has(n === 1 ? name : name + ' ' + n)) n++;
   bgDraft.themes = [...(bgDraft.themes || []), { id, name:n === 1 ? name : name + ' ' + n, items:got }];
   bgDraft.theme = 't:' + id;
   renderThemes();
-  toast(`Imported ${got.length} background${got.length === 1 ? '' : 's'}. Press Save Background to use the theme.`);
+  toast(tr('Imported {n} background. Press Save Background to use the theme.|Imported {n} backgrounds. Press Save Background to use the theme.', { n:got.length }));
 });
 function renderSources(){
   const info = ADMIN.sourceInfo, stats = ADMIN.poolStats || {};
@@ -954,14 +958,14 @@ function renderSources(){
     const st = stats[k] || { count:0, target:0, error:null };
     const missingKey = s.key && !bgDraft.keys[s.key];
     let status = '';
-    if (on && missingKey) status = `<div class="src-status bad">Needs your ${esc(ADMIN.keyInfo[s.key].name)} key (below)</div>`;
-    else if (on) status = `<div class="src-status ${st.error && !st.count ? 'bad' : ''}">${Number(st.count) || 0} of ${Number(st.target) || 0} ${s.video ? 'videos' : 'photos'} saved${st.error ? ` <span class="src-err">Last problem: ${esc(st.error)}</span>` : ''}</div>`;
+    if (on && missingKey) status = `<div class="src-status bad">${esc(tr('Needs your {name} key (below)', { name:ADMIN.keyInfo[s.key].name }))}</div>`;
+    else if (on) status = `<div class="src-status ${st.error && !st.count ? 'bad' : ''}">${tr(s.video ? 'Videos saved: {a} of {b}' : 'Photos saved: {a} of {b}', { a:Number(st.count) || 0, b:Number(st.target) || 0 })}${st.error ? ` <span class="src-err">${esc(tr('Last problem: {error}', { error:trm(st.error) }))}</span>` : ''}</div>`;
     return `<div class="g-row stack src-row" data-rt="${s.video ? 'video source' : 'photo source'}">
       <div class="src-head">
-        <span class="g-label">${esc(s.name)}<small>${esc(s.about)}</small></span>
+        <span class="g-label">${esc(tr(s.name))}<small>${esc(tr(s.about))}</small></span>
         <span class="src-tools">
-          <button type="button" class="btn small ghost" data-preview="${esc(k)}">Preview</button>
-          <input type="checkbox" class="switch" data-src="${esc(k)}" ${on ? 'checked' : ''} aria-label="Use ${esc(s.name)}">
+          <button type="button" class="btn small ghost" data-preview="${esc(k)}">${tr('Preview')}</button>
+          <input type="checkbox" class="switch" data-src="${esc(k)}" ${on ? 'checked' : ''} aria-label="${esc(tr('Use {name}', { name:tr(s.name) }))}">
         </span>
       </div>${status}</div>`;
   }).join('');
@@ -976,15 +980,15 @@ function renderCustom(){
     const st = stats[k];
     let host = ''; try { host = new URL(c.url.replace(/\{[a-z]+\}/g, 'x')).hostname; } catch {}
     const status = !on ? '' : st
-      ? `<div class="src-status ${st.error && !st.count ? 'bad' : ''}">${Number(st.count) || 0} of ${Number(st.target) || 0} ${c.type === 'video' ? 'videos' : 'photos'} saved${st.error ? ` <span class="src-err">Last problem: ${esc(st.error)}</span>` : ''}</div>`
-      : `<div class="src-status">Save to start downloading.</div>`;
+      ? `<div class="src-status ${st.error && !st.count ? 'bad' : ''}">${tr(c.type === 'video' ? 'Videos saved: {a} of {b}' : 'Photos saved: {a} of {b}', { a:Number(st.count) || 0, b:Number(st.target) || 0 })}${st.error ? ` <span class="src-err">${esc(tr('Last problem: {error}', { error:trm(st.error) }))}</span>` : ''}</div>`
+      : `<div class="src-status">${tr('Save to start downloading.')}</div>`;
     return `<div class="g-row stack src-row" data-rt="${c.type === 'video' ? 'video source' : 'photo source'}">
       <div class="src-head">
-        <span class="g-label">${esc(c.name)}<small>${c.kind === 'image' ? 'Image address' : 'JSON API'} on ${esc(host)}${c.type === 'video' ? ', videos' : ''}</small></span>
+        <span class="g-label">${esc(c.name)}<small>${[c.kind === 'image' ? tr('Image Address') : 'JSON API', esc(host), c.type === 'video' ? tr('Videos') : ''].filter(Boolean).join(' · ')}</small></span>
         <span class="src-tools">
-          <button type="button" class="btn small ghost" data-cedit="${Number(i)}">Edit</button>
-          <button type="button" class="btn small ghost" data-preview="${esc(k)}">Preview</button>
-          <input type="checkbox" class="switch" data-src="${esc(k)}" ${on ? 'checked' : ''} aria-label="Use ${esc(c.name)}">
+          <button type="button" class="btn small ghost" data-cedit="${Number(i)}">${tr('Edit')}</button>
+          <button type="button" class="btn small ghost" data-preview="${esc(k)}">${tr('Preview')}</button>
+          <input type="checkbox" class="switch" data-src="${esc(k)}" ${on ? 'checked' : ''} aria-label="${esc(tr('Use {name}', { name:c.name }))}">
         </span>
       </div>${status}</div>`;
   }).join('');
@@ -1000,15 +1004,15 @@ $('#customRows').addEventListener('click', e => {
 function renderKeys(){
   $('#keyRows').innerHTML = Object.entries(ADMIN.keyInfo).map(([k, info]) => `
     <div class="g-row stack" data-rt="API Key">
-      <span class="g-label">${esc(info.name)} key<small>${esc(info.help)} <a href="${esc(info.url)}" target="_blank" rel="noopener" class="ext">Get a Free Key</a></small></span>
-      <div class="keyin"><input type="password" data-key="${k}" value="${esc(bgDraft.keys[k] || '')}" placeholder="Paste your ${esc(info.name)} key" autocomplete="off" spellcheck="false" aria-label="${esc(info.name)} key"><button type="button" class="btn" data-keyshow="${k}" aria-pressed="false">Show</button></div>
+      <span class="g-label">${esc(tr('{name} key', { name:info.name }))}<small>${esc(tr(info.help))} <a href="${esc(info.url)}" target="_blank" rel="noopener" class="ext">${tr('Get a Free Key')}</a></small></span>
+      <div class="keyin"><input type="password" data-key="${k}" value="${esc(bgDraft.keys[k] || '')}" placeholder="${esc(tr('Paste your {name} key', { name:info.name }))}" autocomplete="off" spellcheck="false" aria-label="${esc(tr('{name} key', { name:info.name }))}"><button type="button" class="btn" data-keyshow="${k}" aria-pressed="false">${tr('Show')}</button></div>
     </div>`).join('');
 }
 // (1.82.8) keys are hidden while you look at the sheet (a screenshot or a glance over the shoulder shows dots); Show reveals one
 $('#keyRows').addEventListener('click', e => {
   const b = e.target.closest('[data-keyshow]'); if (!b) return;
   const inp = $(`#keyRows [data-key="${b.dataset.keyshow}"]`), show = inp.type === 'password';
-  inp.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; b.setAttribute('aria-pressed', String(show));
+  inp.type = show ? 'text' : 'password'; b.textContent = show ? tr('Hide') : tr('Show'); b.setAttribute('aria-pressed', String(show));
 });
 $('#keyRows').addEventListener('input', e => {
   const k = e.target.dataset.key; if (!k) return;
@@ -1022,11 +1026,11 @@ async function previewSource(e){
   const b = e.target.closest('[data-preview]'); if (!b) return;
   const k = b.dataset.preview, s = ADMIN.sourceInfo[k];
   if (!s || customDirty){ toast('Save your changes first, then preview.', true); return; }
-  if (s.key && !bgDraft.keys[s.key]){ toast(`Add your ${ADMIN.keyInfo[s.key].name} key below, then save.`, true); return; }
+  if (s.key && !bgDraft.keys[s.key]){ toast(tr('Add your {name} key below, then save.', { name:ADMIN.keyInfo[s.key].name }), true); return; }
   if (JSON.stringify(bgDraft.keys) !== JSON.stringify(ADMIN.bg.keys) || bgDraft.query !== ADMIN.bg.query){
     toast('Save your changes first, then preview.', true); return;
   }
-  b.textContent = 'Loading…';
+  b.textContent = tr('Loading…');
   await withBusy(b, async () => {
     try {
       const r = await api('photo_now', { src:k });
@@ -1038,7 +1042,7 @@ async function previewSource(e){
       toast(err.message, true);
     }
   });
-  const btn = $(`[data-preview="${esc(k)}"]`); if (btn) btn.textContent = 'Preview';
+  const btn = $(`[data-preview="${esc(k)}"]`); if (btn) btn.textContent = tr('Preview');
 }
 $('#sourceRows').addEventListener('click', previewSource);
 $('#customRows').addEventListener('click', previewSource);
@@ -1055,7 +1059,7 @@ $('#saveBg').addEventListener('click', e => withBusy(e.currentTarget, async () =
   ADMIN.bg = bgDraft;
   const missing = [...new Set(Object.entries(ADMIN.sourceInfo).filter(([k, s]) => s.key && bgDraft.sources[k] && !bgDraft.keys[s.key]).map(([, s]) => s.name))];
   try {
-    await saveAll(missing.length ? `Saved. ${missing.join(' and ')} stay off until you add a key.` : 'Background saved');
+    await saveAll(missing.length ? tr('Saved. Add a key to turn on: {names}.', { names:missing.join(', ') }) : 'Background saved');
     $$('#bg > img').forEach(n => n.classList.toggle('kb', ADMIN.bg.motion && !REDUCED));
     BG.schedule();
     customDirty = false;
@@ -1074,7 +1078,7 @@ let customIdx = null, customDraft = null, customDirty = false;
 function openCustom(i){
   customIdx = i;
   customDraft = i === null ? { id:null, name:'', kind:'json', type:'image', url:'', headers:'', list:'', image:'', credit:'', link:'' } : { ...bgDraft.custom[i] };
-  $('#customTitle').textContent = i === null ? 'Add custom source' : 'Edit custom source';
+  $('#customTitle').textContent = i === null ? tr('Add Custom Source') : tr('Edit Custom Source');
   $('#cDelete').hidden = i === null;
   $('#customPresets').closest('.field').hidden = i !== null;
   fillCustom();
@@ -1101,16 +1105,16 @@ $('#cKind').addEventListener('change', e => { customDraft = readCustom(); custom
 $('#cType').addEventListener('change', e => { customDraft.type = e.detail; });
 $('#cTest').addEventListener('click', e => withBusy(e.currentTarget, async () => {
   const out = $('#cTestOut');
-  out.className = 'test-out'; out.textContent = 'Testing…';
-  try { const r = await api('test_source', readCustom()); out.className = 'test-out ok'; out.textContent = r.message; }
-  catch (err){ out.className = 'test-out bad'; out.textContent = err.message; }
+  out.className = 'test-out'; out.textContent = tr('Testing…');
+  try { const r = await api('test_source', readCustom()); out.className = 'test-out ok'; out.textContent = trm(r.message); }
+  catch (err){ out.className = 'test-out bad'; out.textContent = trm(err.message); }
 }));
 $('#customForm').addEventListener('submit', e => {
   e.preventDefault();
   const d = readCustom();
-  if (!d.name){ $('#customErr').textContent = 'Give it a name.'; return; }
-  if (!/^https?:\/\//i.test(d.url)){ $('#customErr').textContent = 'The address must start with https://'; return; }
-  if (d.kind === 'json' && !d.image){ $('#customErr').textContent = 'Fill in where the image or video address is in the reply.'; return; }
+  if (!d.name){ $('#customErr').textContent = tr('Give it a name.'); return; }
+  if (!/^https?:\/\//i.test(d.url)){ $('#customErr').textContent = tr('The address must start with https://'); return; }
+  if (d.kind === 'json' && !d.image){ $('#customErr').textContent = tr('Fill in where the image or video address is in the reply.'); return; }
   if (customIdx === null){
     d.id = Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, 'x').padEnd(8, '0');
     bgDraft.custom.push(d);
@@ -1119,12 +1123,12 @@ $('#customForm').addEventListener('submit', e => {
   customDirty = true;
   closeSheet('customSheet');
   renderCustom();
-  toast('Click “Save background” to keep it.');
+  toast('Press Save Background to keep it.');
 });
 $('#cDelete').addEventListener('click', async () => {
   closeSheet('customSheet');
   const c = bgDraft.custom[customIdx];
-  if (!(await confirmBox('Delete this source?', `“${c.name}” and its saved photos are removed when you save.`))){ openSheet('customSheet'); return; }
+  if (!(await confirmBox('Delete this source?', tr('“{name}” and its saved photos are removed when you save.', { name:c.name })))){ openSheet('customSheet'); return; }
   bgDraft.custom.splice(customIdx, 1);
   delete bgDraft.sources['c' + c.id];
   customDirty = true;
@@ -1137,10 +1141,10 @@ function renderThumbs(list){
   PUB.uploads = list.map(u => ({ url:u.url, type:u.type, credit:'Your upload' }));
   $('#thumbs').innerHTML = list.map(u => `
     <div class="thumb">
-      ${u.type === 'video' ? `<video src="${esc(media(u.url))}#t=0.5" muted preload="metadata"></video><span class="badge">Video</span>` : `<img src="${esc(media(u.url))}" alt="" loading="lazy">`}
+      ${u.type === 'video' ? `<video src="${esc(media(u.url))}#t=0.5" muted preload="metadata"></video><span class="badge">${tr('Video')}</span>` : `<img src="${esc(media(u.url))}" alt="" loading="lazy">`}
       <div class="acts">
-        <button type="button" data-show="${esc(u.url)}" data-type="${u.type}">Show</button>
-        <button type="button" class="del" data-del="${esc(u.file)}">Delete</button>
+        <button type="button" data-show="${esc(u.url)}" data-type="${u.type}">${tr('Show')}</button>
+        <button type="button" class="del" data-del="${esc(u.file)}">${tr('Delete')}</button>
       </div>
     </div>`).join('');
 }
@@ -1164,7 +1168,7 @@ function sendForm(action, fd, done, total){
     x.upload.onprogress = e => { if (e.lengthComputable) $('#prog i').style.width = Math.min(100, (done + e.loaded) / total * 100) + '%'; };
     x.onload = () => {
       let j; try { j = JSON.parse(x.responseText); } catch {
-        j = { error: x.status === 413 ? 'The file is bigger than your host or Cloudflare accepts.' : x.status === 403 ? "Your host's firewall blocked the upload (403)." : `Upload failed (server answered ${x.status}).` };
+        j = { error: x.status === 413 ? 'The file is bigger than your host or Cloudflare accepts.' : x.status === 403 ? "Your host's firewall blocked the upload (403)." : tr('Upload failed (server answered {status}).', { status:x.status }) };
       }
       (x.status < 300 && !j.error) ? resolve(j) : reject(new Error(j.error || 'Upload failed.'));
     };
@@ -1178,9 +1182,9 @@ const BG_OK = /^(image\/(jpeg|png|webp|gif|avif)|video\/(mp4|webm))$/;
 async function uploadOne(file){
   const lim = (ADMIN && ADMIN.limits) || {}, maxMB = lim.maxUploadMB || 40, piece = lim.piece || 1572864;
   if (file.type && !BG_OK.test(file.type)) {
-    throw new Error(/^video\//.test(file.type) ? 'This video type (' + file.type.replace('video/', '').toUpperCase() + ") isn't supported. Use MP4 or WebM." : 'Use JPG, PNG, WebP, GIF, AVIF, MP4 or WebM.');
+    throw new Error(/^video\//.test(file.type) ? tr('This video type ({type}) isn\'t supported. Use MP4 or WebM.', { type:file.type.replace('video/', '').toUpperCase() }) : 'Use JPG, PNG, WebP, GIF, AVIF, MP4 or WebM.');
   }
-  if (file.size > maxMB * 1048576) throw new Error('The file is ' + (file.size / 1048576).toFixed(1) + ' MB; the most is ' + maxMB + ' MB.');
+  if (file.size > maxMB * 1048576) throw new Error(tr('The file is {size} MB; the most is {max} MB.', { size:(file.size / 1048576).toFixed(1), max:maxMB }));
   if (file.size <= piece) { const fd = new FormData(); fd.append('file', file); return sendForm('upload', fd, 0, file.size); }
   const id = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
   const total = Math.ceil(file.size / piece);
@@ -1203,10 +1207,10 @@ async function handleFiles(files){
   for (const f of files){
     $('#prog i').style.width = '0';
     try { const r = await uploadOne(f); if (r.uploads) renderThumbs(r.uploads); ok++; }
-    catch (e){ toast(`${f.name}: ${e.message}`, true); }
+    catch (e){ toast(`${f.name}: ${trm(e.message)}`, true); }
   }
   $('#prog').classList.remove('on');
-  if (ok) toast(ok === 1 ? 'Background uploaded' : `${ok} backgrounds uploaded`);
+  if (ok) toast(ok === 1 ? 'Background uploaded' : tr('{n} background uploaded|{n} backgrounds uploaded', { n:ok }));
 }
 const drop = $('#drop');
 drop.addEventListener('click', () => $('#bgFile').click());
@@ -1224,8 +1228,6 @@ drop.addEventListener('drop', e => handleFiles([...e.dataTransfer.files]));
    or Glance and Expand (small widgets along the bottom; click one to open it).
    ====================================================================== */
 const svgI = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-/* (1.90.0) the site's language (shell.js): tr for the interface, never for what somebody typed */
-const tr = (text, vars) => HUB.tr(text, vars), LOC = HUB.loc;
 const wText = x => tr(LOC && x === 'Clear' ? 'Clear sky' : x);   // "Clear" alone is also a button
 const msgP = (text, small) => `<p class="wmsg${small ? ' small' : ''}">${tr(text)}</p>`;
 const W_META = {
@@ -1251,13 +1253,7 @@ const W_META = {
   convert:   { name:'Converter',      short:'Convert',   icon:'<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>' },
   weather:   { name:'Weather',        short:'Weather',   icon:'<path d="M8 3v1.5M3.5 8H2M4.8 4.8l1 1M12 6.5A4 4 0 0 0 5 9"/><path d="M8 20h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.6A2.8 2.8 0 0 0 8 20z"/>' },
 };
-for (const m of Object.values(W_META)){ m.name = tr(m.name); m.short = tr(m.short); }
-if (LOC){   // the few words that are in the page itself
-  document.documentElement.lang = HUB.lang;
-  $('#editBtn').textContent = tr('Edit'); $('#wClose').setAttribute('aria-label', tr('Close'));
-  $('#nextBg').title = tr('Different Background'); $('#nextBg').setAttribute('aria-label', tr('Different Background'));
-  for (const id of ['#wDock', '#wCards', '#wFree']) $(id).setAttribute('aria-label', tr('Widgets'));
-}
+for (const m of Object.values(W_META)){ m.rt = m.name; m.name = tr(m.name); m.short = tr(m.short); }   // rt: the English name, which picks the icon of its row
 let WCFG = PUB.widgets || null;   // null: a visitor, or logged out
 const WD = { tasks:null, tasksErr:'', set:{}, info:null, infoErr:'', tools:null, pad:null, padErr:'', weather:null, weatherErr:'', events:[], recent:null, files:null, status:null, statusErr:'', most:null, mostErr:'', rem:[] };
 let wOpen = '', calMonth = '';
@@ -1607,7 +1603,7 @@ function renderWidgets(quiet = false){
       ${s.big ? `<b class="wc-big">${esc(s.big)}</b>` : ''}<span class="wc-s">${esc(s.small || '')}</span></button>`;
   };
   // (1.82.1) a free card sits in a wrapper with its own size handle (a button cannot hold another button)
-  const freeCard = id => `<div class="wfc" style="--gx:${cells[id].x};--gy:${cells[id].y};--ws:${cells[id].s || 1}">${card(id)}<button type="button" class="wrs" data-w="${id}" aria-label="Resize ${esc(W_META[id].name)} (Alt + Plus or Minus)" title="Drag to resize"></button><button type="button" class="wbk" data-w="${id}" aria-label="Put ${esc(W_META[id].name)} back in the row" title="Back to the Row"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button></div>`;
+  const freeCard = id => `<div class="wfc" style="--gx:${cells[id].x};--gy:${cells[id].y};--ws:${cells[id].s || 1}">${card(id)}<button type="button" class="wrs" data-w="${id}" aria-label="${esc(tr('Resize {name} (Alt + Plus or Minus)', { name:W_META[id].name }))}" title="${tr('Drag to resize')}"></button><button type="button" class="wbk" data-w="${id}" aria-label="${esc(tr('Put {name} back in the row', { name:W_META[id].name }))}" title="${tr('Back to the Row')}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button></div>`;
   $('#wCards').hidden = dock || !autoIds.length;
   $('#wCards').classList.toggle('many', autoIds.length > 7);   // a column down the side holds two rows of cards when there are many
   $('#wCards').style.setProperty('--n', autoIds.length <= 6 ? autoIds.length : Math.ceil(autoIds.length / 2));   // one row, or two even rows
@@ -2127,7 +2123,7 @@ function rowBand(){
 }
 function rowShow(/** @type {any} */ d, /** @type {boolean} */ on){
   let b = document.getElementById('mvRow');
-  if (!b){ b = document.createElement('div'); b.id = 'mvRow'; b.setAttribute('aria-hidden', 'true'); b.innerHTML = '<i class="mb"><b>Drop Here to Put It Back in the Row</b></i><i class="mi"></i>'; document.body.append(b); }
+  if (!b){ b = document.createElement('div'); b.id = 'mvRow'; b.setAttribute('aria-hidden', 'true'); b.innerHTML = `<i class="mb"><b>${tr('Drop Here to Put It Back in the Row')}</b></i><i class="mi"></i>`; document.body.append(b); }
   b.hidden = !d; if (!d) return;
   const r = rowBand(), bb = /** @type {HTMLElement} */ (b.firstElementChild), mi = /** @type {HTMLElement} */ (b.lastElementChild);
   bb.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
@@ -2235,12 +2231,12 @@ document.addEventListener('keydown', e => {
   if (!WCFG || editing || !freeOk() || !t.closest) return;
   // (1.82.3) M on a focused card or the clock handle starts Move mode: arrows move it, Plus and Minus resize it, Enter or Escape puts it down
   const onPiece = !!t.closest('.pgrip, .crs, .wcard[data-w]');
-  if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'm' && onPiece){ e.preventDefault(); kb = !kb; say(kb ? 'Move mode. Arrow keys move, Plus and Minus resize, Backspace puts it back in the row, Enter puts it down.' : 'Placed.'); return; }
+  if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'm' && onPiece){ e.preventDefault(); kb = !kb; say(kb ? tr('Move mode. Arrow keys move, Plus and Minus resize, Backspace puts it back in the row, Enter puts it down.') : tr('Placed.')); return; }
   if ((kb || e.altKey) && onPiece && (e.key === 'Backspace' || e.key === 'Delete')){   // (1.83.3) a card with its own place goes back in the row
     const id = /** @type {HTMLElement | null} */ (t.closest('.wcard[data-w]'))?.dataset.w || '';
-    if (id && WCFG.pos && WCFG.pos.cards[id]){ e.preventDefault(); toRow(id).then(() => { say('Back in the row.'); /** @type {HTMLElement | null} */ (document.querySelector(`.wcard[data-w="${id}"]`))?.focus(); }); return; }
+    if (id && WCFG.pos && WCFG.pos.cards[id]){ e.preventDefault(); toRow(id).then(() => { say(tr('Back in the row')); /** @type {HTMLElement | null} */ (document.querySelector(`.wcard[data-w="${id}"]`))?.focus(); }); return; }
   }
-  if (kb && (e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); e.stopPropagation(); kb = false; say('Placed.'); return; }
+  if (kb && (e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); e.stopPropagation(); kb = false; say(tr('Placed.')); return; }
   if (!(e.altKey || (kb && onPiece)) || !e.key.startsWith('Arrow')) return;
   const grip = t.closest('.pgrip'), card = /** @type {HTMLElement | null} */ (t.closest('.wcard[data-w]'));
   if (!grip && !card) return;

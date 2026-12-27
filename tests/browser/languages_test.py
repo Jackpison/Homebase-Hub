@@ -141,6 +141,24 @@ try:
         check('G8b the name of your countdown is yours', re.search(r'^Home$', home, re.M), home)
         check('G8c the page says which language it is in', pg.evaluate("document.documentElement.lang") == 'sv')
 
+        # ---- Home's windows: Widgets, Background, a theme you named, the question before something is deleted ----
+        def sheet(q, button, sid):
+            q.evaluate("document.body.classList.contains('editing') || document.getElementById('editBtn').click()"); wait_js(q, "document.body.classList.contains('editing')", 8000)
+            q.evaluate("b => document.querySelector('[data-hub=item][data-open=\"' + b + '\"]').click()", button); wait_js(q, "!!document.querySelector('#%s[open]')" % sid, 8000)
+            return q.evaluate("i => document.getElementById(i).innerText", sid)
+        s.php("require 'web/home/lib.php'; $x = load_site(); $x['bg']['themes'] = [['id' => 'aaaaaaaa', 'name' => 'Online', 'items' => ['design:balatro']]]; $x['bg']['custom'] = [['id' => 'cust1', 'name' => 'Hills', 'kind' => 'image', 'url' => 'https://photos.example/{random}.jpg']]; write_json(SITE_FILE, clean_site($x));")
+        s.post('settings', {'settings': {'lang': 'de'}}); go(pg, s.base, '/web/home/', 'de')
+        w = sheet(pg, 'widgetsSheet', 'widgetsSheet')
+        check('H1 the Widgets window: its groups, names and buttons', all(x in w.lower() for x in ('zeit', 'deine sachen', 'weltuhr', 'widgets speichern')) and not re.search(r'Your Stuff|World Clock|Save Widgets', w, re.I), w[:900])
+        check('H1b the arrows say what they move', pg.evaluate("!!document.querySelector('#wList [aria-label*=\"Weltuhr\"]')"))
+        go(pg, s.base, '/web/home/', 'de'); g = sheet(pg, 'bgSheet', 'bgSheet')
+        check('H2 the Background window and its tabs', 'Hintergrund speichern' in g and pg.evaluate("[...document.querySelectorAll('.bgtabs button')].map(b => b.textContent.trim())") == ['Allgemein', 'Animiert', 'Quellen', 'Uploads'], g[:700])
+        check('H3 the name of your own theme is yours, the built-in one is translated', pg.evaluate("[...document.querySelectorAll('.theme')].filter(t => /aaaaaaaa/.test(t.outerHTML)).map(t => t.querySelector('.theme-nm').textContent.trim())") == ['Online'] and 'Animationen' in g, (pg.evaluate("[...document.querySelectorAll('.theme')].map(t => t.dataset.theme + '=' + t.innerText)"), g[:700]))
+        pg.evaluate("document.querySelector('[data-cedit]').click()"); wait_js(pg, "!!document.querySelector('#customSheet[open]')", 5000)
+        pg.evaluate("document.getElementById('cDelete').click()"); wait_js(pg, "!!document.querySelector('#confirmSheet[open]')", 5000)
+        ask = pg.evaluate("document.getElementById('confirmSheet').innerText")
+        check('H4 the question before something is deleted', not re.search('Delete|removed|Cancel', ask) and 'Löschen' in ask and '„Delete“'.replace('Delete', 'Hills') in ask, ask)
+
         # ---- numbers: Polish has three forms ----
         s.post('settings', {'settings': {'lang': 'pl'}}); go(pg, s.base, '/web/links/', 'pl')
         forms = pg.evaluate("[1, 2, 5, 22, 25].map(n => HUB.tr('{n} task|{n} tasks', { n }))")
@@ -159,14 +177,20 @@ try:
         go(pg, s.base, '/web/links/', 'en'); check('G12b and yours, in English, stays English', pg.evaluate(NAV)[:2] == ['Links', 'Info'] and pg.evaluate("localStorage.getItem('hub-lang')") is None, pg.evaluate(NAV))
 
         # ---- every language on a small phone: nothing wider than the screen, every button of the phone menu inside it ----
-        ph = b.new_context(viewport={'width': 320, 'height': 640}); m = ph.new_page(); page_errors(m, errs); browser_login(m, s.base); wide = []; left = []
+        ph = b.new_context(viewport={'width': 320, 'height': 640}); m = ph.new_page(); page_errors(m, errs); browser_login(m, s.base); wide = []; left = []; off = []
         for code in [o[0] for o in opts if o[0] not in ('en', 'auto')]:
             s.post('settings', {'settings': {'lang': code}}); go(m, s.base, '/web/info/', code)
             m.click('#ix-bar [data-ix="menu"]'); wait_js(m, "document.querySelector('#ix-drawer') && document.querySelector('#ix-drawer').classList.contains('open')", 5000)
             out = until(lambda: m.evaluate("(d => { const r = d.querySelector('nav, .ix-pn, .ix-drw') || d; const w = Math.min(320, r.getBoundingClientRect().right); if (r.getBoundingClientRect().left < 0) return null; return [[...d.querySelectorAll('button, a')].filter(e => e.offsetParent && e.getBoundingClientRect().right > w + 1).length, document.documentElement.scrollWidth > 320 ? 1 : 0]; })(document.querySelector('#ix-drawer'))"), 5000)
             if out != [0, 0]: wide.append((code, out))
             if m.evaluate("HUB.tr('Settings')") == 'Settings' or m.evaluate("HUB.tr('Search')") == 'Search': left.append(code)
+            m.goto(s.base + '/web/home/'); wait_js(m, "!!(window.HUB && HUB.lang === '%s') && !!document.querySelector('[data-hub=item][data-open=bgSheet]')" % code, 15000); sheet(m, 'bgSheet', 'bgSheet')
+            for t in ('main', 'animated', 'sources', 'uploads'):
+                m.evaluate("t => document.getElementById('bgt-' + t).click()", t)
+                cut = m.evaluate("[...document.querySelectorAll('#bgSheet button, #bgSheet .switch')].filter(e => e.offsetParent && (e.getBoundingClientRect().right > 320 || e.getBoundingClientRect().left < 0 || e.tagName === 'BUTTON' && e.scrollWidth > e.clientWidth + 2)).map(e => (e.innerText || e.id || e.dataset.src || '').trim()).slice(0, 5)")
+                if cut: off.append((code, t, cut))
         check('G13 all 27 languages: the phone menu fits a 320 px screen', not wide, wide)
+        check('H5 all 27 languages: every button of the Background window is whole at 320 px', not off, off[:8])
         check('G13b and each one is really loaded', not left, left)
         ph.close()
         check('G14 no errors on the page', not errs, errs[:5])

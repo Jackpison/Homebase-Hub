@@ -507,7 +507,7 @@
       rowCard({ ic: ICON.globe, k: '#f59e0b', title: 'Time Zone', desc: 'Today, due times, backups and Telegram all follow it.', act: '<select id="ix-tz" class="ix-sel" aria-label="Time Zone">' + tzOptions(draft.tz || 'Asia/Kolkata') + '</select>',
         body: '<div class="ix-gnclk"><span class="ix-gnclk-t" id="ix-gnct">--:--</span><span class="ix-gnclk-d"><b id="ix-gncd"></b><small id="ix-gncz"></small></span></div>' +
           (mine ? '<div class="ix-gntz" hidden>This device is set to ' + esc(mine.replace(/_/g, ' ')) + '.<button type="button" class="ix-linkbtn" id="ix-tzme" data-z="' + esc(mine) + '">Use This Zone</button></div>' : '') }) +
-      rowCard({ ic: ICON.type, k: '#0ea5e9', title: 'Language', desc: 'For the bar, menus, search, login, messages and Home. The other pages and Settings are still in English.', act: '<select id="ix-lang" class="ix-sel" aria-label="Language">' + langOptions(draft.lang || 'en') + '</select>' }) +
+      rowCard({ ic: ICON.type, k: '#0ea5e9', title: 'Language', desc: 'For the bar, menus, search, login, messages, Home, Links, Info, Cards, Tasks and Files. Settings and Tools are still in English.', act: '<select id="ix-lang" class="ix-sel" aria-label="Language">' + langOptions(draft.lang || 'en') + '</select>' }) +
       '</div>' +
       '<div class="ix-sect">At a Glance</div><div id="ix-gl">' + spinRow('Looking…') + '</div>' +
       '<div class="ix-sect">Shortcuts</div><div class="ix-gnqa">' +

@@ -6,8 +6,6 @@
    or Glance and Expand (small widgets along the bottom; click one to open it).
    ====================================================================== */
 const svgI = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-/* (1.90.0) the site's language (shell.js): tr for the interface, never for what somebody typed */
-const tr = (text, vars) => HUB.tr(text, vars), LOC = HUB.loc;
 const wText = x => tr(LOC && x === 'Clear' ? 'Clear sky' : x);   // "Clear" alone is also a button
 const msgP = (text, small) => `<p class="wmsg${small ? ' small' : ''}">${tr(text)}</p>`;
 const W_META = {
@@ -33,13 +31,7 @@ const W_META = {
   convert:   { name:'Converter',      short:'Convert',   icon:'<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>' },
   weather:   { name:'Weather',        short:'Weather',   icon:'<path d="M8 3v1.5M3.5 8H2M4.8 4.8l1 1M12 6.5A4 4 0 0 0 5 9"/><path d="M8 20h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.6A2.8 2.8 0 0 0 8 20z"/>' },
 };
-for (const m of Object.values(W_META)){ m.name = tr(m.name); m.short = tr(m.short); }
-if (LOC){   // the few words that are in the page itself
-  document.documentElement.lang = HUB.lang;
-  $('#editBtn').textContent = tr('Edit'); $('#wClose').setAttribute('aria-label', tr('Close'));
-  $('#nextBg').title = tr('Different Background'); $('#nextBg').setAttribute('aria-label', tr('Different Background'));
-  for (const id of ['#wDock', '#wCards', '#wFree']) $(id).setAttribute('aria-label', tr('Widgets'));
-}
+for (const m of Object.values(W_META)){ m.rt = m.name; m.name = tr(m.name); m.short = tr(m.short); }   // rt: the English name, which picks the icon of its row
 let WCFG = PUB.widgets || null;   // null: a visitor, or logged out
 const WD = { tasks:null, tasksErr:'', set:{}, info:null, infoErr:'', tools:null, pad:null, padErr:'', weather:null, weatherErr:'', events:[], recent:null, files:null, status:null, statusErr:'', most:null, mostErr:'', rem:[] };
 let wOpen = '', calMonth = '';

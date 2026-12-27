@@ -54,29 +54,29 @@ function renderThemes(){
   const thumb = i => `<img src="${esc(media(i.poster || i.url))}" alt="" loading="lazy">`;
   const chip = id => `<span class="dz-chip" style="--dzg:${esc(dzGrad(id))}"></span>`;
   const vids = st.filter(i => i.type === 'video').length, pics = st.length - vids;
-  const what = [vids ? vids + (vids === 1 ? ' video' : ' videos') : '', pics ? pics + (pics === 1 ? ' photo' : ' photos') : ''].filter(Boolean).join(', ');
+  const what = [vids ? tr('{n} video|{n} videos', { n:vids }) : '', pics ? tr('{n} photo|{n} photos', { n:pics }) : ''].filter(Boolean).join(', ');
   const dids = (bgDraft.tabsOff || []).includes('animated') ? [] : Object.keys(ADMIN.designsInfo || {}).filter(id => !dzDraft(id).removed);   // (1.83.3)
   const list = [];   // { id, name, about, pics: [html], pick, acts, dim }
-  list.push({ id:'mix', short:'Mix', name:'Mix Everything', about:'A bit of everything, in turn', pics:[...st.slice(0, 2).map(thumb), ...dids.slice(0, 3).map(chip)], pick:'data-t="use-mix"' });
-  if (dids.length) list.push({ id:'designs', short:'Designs', name:'Animated Designs', about:dids.filter(id => dzDraft(id).on).length + ' of ' + dids.length + ' drawn live. Choose them in the Animated tab.', pics:dids.slice(0, 5).map(chip), pick:'data-t="use-designs"' });
-  if (off) list.push({ id:'starter-off', name:'Starter', about:'Removed. It comes with the app, so you can bring it back.', pics:[], dim:true, pick:'data-t="back"', acts:'<button type="button" class="btn small primary" data-t="back">Bring Back Starter</button>' });
-  else list.push({ id:'starter', name:'Starter', about:esc(what || 'Comes with the app') + (st[0]?.type === 'video' ? ' · ' + esc(st[0].credit) + ' first' : ''), pics:st.map(thumb), pick:'data-t="use-starter"', acts:'<button type="button" class="btn small danger" data-t="remove">Remove Starter</button>' });
-  list.push({ id:'online', short:'Online', name:'Online Photos', about:'New photos from the sources you set up in the Sources tab.', pics:[], ph:'Always new', pick:'data-t="use-online"' });
+  list.push({ id:'mix', short:tr('Mix'), name:tr('Mix Everything'), about:tr('A bit of everything, in turn'), pics:[...st.slice(0, 2).map(thumb), ...dids.slice(0, 3).map(chip)], pick:'data-t="use-mix"' });
+  if (dids.length) list.push({ id:'designs', short:tr('Designs'), name:tr('Animated Designs'), about:tr('{a} of {b} drawn live. Choose them in the Animated tab.', { a:dids.filter(id => dzDraft(id).on).length, b:dids.length }), pics:dids.slice(0, 5).map(chip), pick:'data-t="use-designs"' });
+  if (off) list.push({ id:'starter-off', name:tr('Starter'), about:tr('Removed. It comes with the app, so you can bring it back.'), pics:[], dim:true, pick:'data-t="back"', acts:`<button type="button" class="btn small primary" data-t="back">${tr('Bring Back Starter')}</button>` });
+  else list.push({ id:'starter', name:tr('Starter'), about:esc(what || tr('Comes with the app')) + (st[0]?.type === 'video' ? ' · ' + esc(tr('{name} first', { name:st[0].credit })) : ''), pics:st.map(thumb), pick:'data-t="use-starter"', acts:`<button type="button" class="btn small danger" data-t="remove">${tr('Remove Starter')}</button>` });
+  list.push({ id:'online', short:tr('Online'), name:tr('Online Photos'), about:tr('New photos from the sources you set up in the Sources tab.'), pics:[], ph:tr('Always new'), pick:'data-t="use-online"' });
   (bgDraft.themes || []).forEach(t => {
     const ups = (ADMIN.uploadsAdmin || []).filter(u => t.items.includes(u.url));
     const dz = t.items.filter(u => u.startsWith('design:') && dzInfo()[u.slice(7)]), n = ups.length + dz.length;
     const pics = ups.length ? ups.map(u => u.type === 'video' ? `<video src="${esc(media(u.url))}#t=0.5" muted preload="metadata"></video>` : `<img src="${esc(media(u.url))}" alt="" loading="lazy">`) : dz.map(u => chip(u.slice(7)));
-    list.push({ id:'t:' + t.id, name:esc(t.name), about:n + (n === 1 ? ' background' : ' backgrounds') + ' · yours', pics, ph:'No backgrounds yet', pick:n ? `data-t="use" data-id="${t.id}"` : `data-t="edit" data-id="${t.id}"`,
-      acts:`<button type="button" class="btn small" data-t="edit" data-id="${t.id}">Edit</button><button type="button" class="btn small" data-t="export" data-id="${t.id}"${ups.length ? '' : ' disabled'}>Export</button>` });
+    list.push({ id:'t:' + t.id, name:esc(t.name), about:tr('{n} background · yours|{n} backgrounds · yours', { n }), pics, ph:tr('No backgrounds yet'), pick:n ? `data-t="use" data-id="${t.id}"` : `data-t="edit" data-id="${t.id}"`,
+      acts:`<button type="button" class="btn small" data-t="edit" data-id="${t.id}">${tr('Edit')}</button><button type="button" class="btn small" data-t="export" data-id="${t.id}"${ups.length ? '' : ' disabled'}>${tr('Export')}</button>` });
   });
   const cur = list.find(x => x.id === on) || list.find(x => x.id === 'online');
   const k = cur.pics.length >= 5 ? 5 : Math.min(cur.pics.length, 3);
   const face = x => x.pics.length ? x.pics[0] : '<span class="theme-blank"></span>';
-  $('#themeRows').innerHTML = `<div class="theme-big" data-theme-now="${esc(cur.id)}"><div class="theme-mos" data-n="${k}">${cur.pics.length ? cur.pics.slice(0, k).join('') : `<span class="theme-ph">${esc(cur.ph || 'No pictures')}</span>`}</div>
+  $('#themeRows').innerHTML = `<div class="theme-big" data-theme-now="${esc(cur.id)}"><div class="theme-mos" data-n="${k}">${cur.pics.length ? cur.pics.slice(0, k).join('') : `<span class="theme-ph">${esc(cur.ph || tr('No pictures'))}</span>`}</div>
       <div class="theme-cap"><b>${cur.name}</b><small>${cur.about}</small></div></div>
-    <div class="theme-chips" role="group" aria-label="Themes">${list.map(x => `<button type="button" class="theme${x.id === on ? ' on' : ''}${x.dim ? ' dim' : ''}" data-theme="${esc(x.id)}" ${x.pick} aria-pressed="${x.id === on}" aria-label="${esc(x.name.replace(/&[a-z#0-9]+;/g, ''))}"><span class="theme-face">${face(x)}</span><span class="theme-nm">${x.short || x.name}</span></button>`).join('')}
-      ${(bgDraft.themes || []).length < 8 ? '<button type="button" class="theme new" data-t="new" aria-label="New Theme"><span class="theme-face"><span class="theme-plus">+</span></span><span class="theme-nm">New</span></button>' : ''}</div>
-    <div class="theme-acts">${cur.acts || ''}<button type="button" class="btn small" data-t="import">Import a Theme File</button></div>`;
+    <div class="theme-chips" role="group" aria-label="${tr('Themes')}">${list.map(x => `<button type="button" class="theme${x.id === on ? ' on' : ''}${x.dim ? ' dim' : ''}" data-theme="${esc(x.id)}" ${x.pick} aria-pressed="${x.id === on}" aria-label="${esc(x.name.replace(/&[a-z#0-9]+;/g, ''))}"><span class="theme-face">${face(x)}</span><span class="theme-nm">${x.short || x.name}</span></button>`).join('')}
+      ${(bgDraft.themes || []).length < 8 ? `<button type="button" class="theme new" data-t="new" aria-label="${tr('New Theme')}"><span class="theme-face"><span class="theme-plus">+</span></span><span class="theme-nm">${tr('New##home')}</span></button>` : ''}</div>
+    <div class="theme-acts">${cur.acts || ''}<button type="button" class="btn small" data-t="import">${tr('Import a Theme File')}</button></div>`;
 }
 $('#themeRows').addEventListener('click', e => {
   const b = e.target.closest('[data-t]'); if (!b) return;

@@ -4,10 +4,10 @@
 // (1.86.7) Home Settings is drawn by the shared builder, like every other page's Settings. Home keeps its own tour (70-tour.js), so its button is the page's own.
 HUB.settingsWindow('settingsSheet', { title: 'Home Settings', foot: { cancel: 'settingsCancel', save: 'saveSettings', btn: 'btn', pri: 'primary' }, parts: [
   { name: 'General', rows: [{ std: 'title', id: 'sTitle', ph: 'Home', max: 80 },
-    { std: 'tour', id: 'sTour', page: 'Home', desc: 'A short look at the clock, the bar, the widgets and Settings.', ctl: '<button type="button" class="btn" id="sTour">Take the Tour</button>' }] },
+    { std: 'tour', id: 'sTour', page: 'Home', desc: 'A short look at the clock, the bar, the widgets and Settings.', ctl: '<button type="button" class="btn" id="sTour">' + tr('Take the Tour') + '</button>' }] },
   { name: 'Privacy', rows: [{ std: 'hide', id: 'sPrivate' }] },
   { name: 'Look', rows: [{ title: 'Show the Bar on the Home Page', desc: 'Off keeps Home clean. A corner button opens the menu.', id: 'sHomeBar', sw: 1 },
-    { title: 'Glass', rt: 'glass', desc: 'The widgets use the same glass as the bar.', ctl: '<a class="btn" href="../settings/#glass">Change</a>' },
+    { title: 'Glass', rt: 'glass', desc: 'The widgets use the same glass as the bar.', ctl: '<a class="btn" href="../settings/#glass">' + tr('Change') + '</a>' },
     { std: 'editbar', id: 'sEditBar' }] }] });
 $('#settingsCancel').addEventListener('click', () => closeSheet('settingsSheet'));
 let settingsDraft = null;
@@ -60,9 +60,9 @@ function drawWidgetList(){
   const near = (i, by) => { const g = wGroupOf(l[i].id); for (let j = i + by; j >= 0 && j < l.length; j += by) if (wGroupOf(l[j].id) === g) return j; return -1; };
   $('#wList').innerHTML = names.map(n => {
     const rows = l.map((w, i) => [w, i]).filter(([w]) => wGroupOf(w.id) === n); if (!rows.length) return '';
-    return `<h4 class="wl-gh">${esc(n)}</h4>` + rows.map(([w, i]) => `<div class="g-row wl-row" data-rt="${esc(W_META[w.id].name)}">
+    return `<h4 class="wl-gh">${tr(n)}</h4>` + rows.map(([w, i]) => `<div class="g-row wl-row" data-rt="${esc(W_META[w.id].rt)}">
       <label class="g-label" for="wl-${esc(w.id)}">${esc(W_META[w.id].name)}</label>
-      <span class="wl-mv"><button type="button" class="btn small" data-wmove="${i}" data-by="-1" aria-label="Move ${esc(W_META[w.id].name)} Up"${near(i, -1) < 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn small" data-wmove="${i}" data-by="1" aria-label="Move ${esc(W_META[w.id].name)} Down"${near(i, 1) < 0 ? ' disabled' : ''}>↓</button></span><input type="checkbox" class="switch" id="wl-${esc(w.id)}" data-wl="${esc(w.id)}"${w.on ? ' checked' : ''}>
+      <span class="wl-mv"><button type="button" class="btn small" data-wmove="${i}" data-by="-1" aria-label="${esc(tr('Move {name} up', { name:W_META[w.id].name }))}"${near(i, -1) < 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn small" data-wmove="${i}" data-by="1" aria-label="${esc(tr('Move {name} down', { name:W_META[w.id].name }))}"${near(i, 1) < 0 ? ' disabled' : ''}>↓</button></span><input type="checkbox" class="switch" id="wl-${esc(w.id)}" data-wl="${esc(w.id)}"${w.on ? ' checked' : ''}>
     </div>`).join('');
   }).join('');
   wDetailsSync();
@@ -93,7 +93,7 @@ $('#wStyle').addEventListener('click', e => { const b = e.target.closest('button
 /* World Clock: three rows of name and time zone; the browser offers its list of time zones */
 function drawZones(){
   const z = widgetsDraft.zones;
-  $('#wZones').innerHTML = [0, 1, 2].map(i => `<div class="inline"><input type="text" list="tzList" data-zt="${i}" value="${esc(z[i]?.tz || '')}" placeholder="${['Europe/London', 'America/New_York', 'Asia/Tokyo'][i]}" aria-label="Place ${i + 1} Time Zone" autocomplete="off" spellcheck="false"><input type="text" data-zn="${i}" value="${esc(z[i]?.name || '')}" maxlength="30" placeholder="Name (optional)" aria-label="Place ${i + 1} Name"></div>`).join('');
+  $('#wZones').innerHTML = [0, 1, 2].map(i => `<div class="inline"><input type="text" list="tzList" data-zt="${i}" value="${esc(z[i]?.tz || '')}" placeholder="${['Europe/London', 'America/New_York', 'Asia/Tokyo'][i]}" aria-label="${tr('Place {n}: time zone', { n:i + 1 })}" autocomplete="off" spellcheck="false"><input type="text" data-zn="${i}" value="${esc(z[i]?.name || '')}" maxlength="30" placeholder="${tr('Name (optional)')}" aria-label="${tr('Place {n}: name', { n:i + 1 })}"></div>`).join('');
   const dl = $('#tzList');
   if (!dl.options.length && Intl.supportedValuesOf) dl.innerHTML = Intl.supportedValuesOf('timeZone').map(t => `<option value="${esc(t)}">`).join('');
 }
@@ -101,14 +101,14 @@ const tzOk = tz => { try { new Intl.DateTimeFormat('en', { timeZone:tz }); retur
 /* the Pinned Note list: the boxes of your Info tabs (an encrypted tab's boxes can't be read here, so they are left out) */
 async function fillNotePicker(){
   const sel = $('#wNote'), cur = widgetsDraft.note, val = cur.box ? cur.tab + '|' + cur.box : '';
-  sel.innerHTML = '<option value="">None</option>' + (val ? `<option value="${esc(val)}">Loading…</option>` : '');
+  sel.innerHTML = `<option value="">${tr('None')}</option>` + (val ? `<option value="${esc(val)}">${tr('Loading…')}</option>` : '');
   sel.value = val;
   try {
     const info = await siteJSON('../info/api.php');
     const groups = (info.tabs || []).filter(t => !t.enc && (t.boxes || []).length).map(t => `<optgroup label="${esc(t.name)}">${t.boxes.map(b => `<option value="${esc(t.id + '|' + b.id)}">${esc(b.title)}</option>`).join('')}</optgroup>`).join('');
-    sel.innerHTML = '<option value="">None</option>' + groups;
+    sel.innerHTML = `<option value="">${tr('None')}</option>` + groups;
     sel.value = [...sel.options].some(o => o.value === val) ? val : '';
-  } catch { sel.innerHTML = '<option value="">None</option>' + (val ? `<option value="${esc(val)}">The note you chose</option>` : ''); sel.value = val; }
+  } catch { sel.innerHTML = `<option value="">${tr('None')}</option>` + (val ? `<option value="${esc(val)}">${tr('The note you chose')}</option>` : ''); sel.value = val; }
 }
 $('#saveSettings').addEventListener('click', e => withBusy(e.currentTarget, async () => {
   const prev = { title:ADMIN.title, icon:ADMIN.icon, private:ADMIN.private };
@@ -128,7 +128,7 @@ $('#saveWidgets').addEventListener('click', e => withBusy(e.currentTarget, async
   const w = widgetsDraft, [tab, box] = ($('#wNote').value || '|').split('|');
   const zones = [0, 1, 2].map(i => ({ tz:$(`[data-zt="${i}"]`).value.trim(), name:$(`[data-zn="${i}"]`).value.trim() })).filter(z => z.tz);
   const badZone = zones.find(z => !tzOk(z.tz));
-  if (badZone){ toast(`“${badZone.tz}” is not a time zone. Pick one from the list, like Europe/London.`, true); $(`[data-zt]`)?.focus(); return; }
+  if (badZone){ toast(tr('“{name}” is not a time zone. Pick one from the list, like Europe/London.', { name:badZone.tz }), true); $(`[data-zt]`)?.focus(); return; }
   try { localStorage.setItem('hl-wshow', $('#wShow').checked ? '1' : '0'); } catch {}   // this device only
   w.zones = zones;
   w.weather = { town:$('#wTown').value.trim(), unit:$('#wUnit [aria-checked="true"]')?.dataset.v === 'f' ? 'f' : 'c' };
@@ -170,7 +170,7 @@ $('#widgetsSheet').addEventListener('close', () => { if (WCFG) renderWidgets(tru
 const readLook = () => ({ tint:$('#wTint [aria-checked="true"]')?.dataset.v || 'glass', corner:$('#wCorner [aria-checked="true"]')?.dataset.v || 'round', accent:$('#wAccent').dataset.set ? $('#wAccent').value : '', cardAccent:{ ...((widgetsDraft.look && widgetsDraft.look.cardAccent) || {}) } });
 function drawLayouts(){
   const L = widgetsDraft.layouts || [];
-  $('#wLayList').innerHTML = L.map((l, i) => `<div class="g-row"><span class="g-label">${esc(l.name)}</span><span class="inline"><button type="button" class="btn" data-lay-use="${i}">Use</button><button type="button" class="btn" data-lay-del="${i}" aria-label="Delete ${esc(l.name)}">Delete</button></span></div>`).join('');
+  $('#wLayList').innerHTML = L.map((l, i) => `<div class="g-row"><span class="g-label">${esc(l.name)}</span><span class="inline"><button type="button" class="btn" data-lay-use="${i}">${tr('Use')}</button><button type="button" class="btn" data-lay-del="${i}" aria-label="${esc(tr('Delete {name}', { name:l.name }))}">${tr('Delete')}</button></span></div>`).join('');
   $('#wLaySave').disabled = L.length >= 6;
 }
 $('#wLaySave').addEventListener('click', () => {
@@ -179,7 +179,7 @@ $('#wLaySave').addEventListener('click', () => {
   const L = widgetsDraft.layouts = (widgetsDraft.layouts || []).filter(l => l.name !== name);
   if (L.length >= 6){ toast('Six layouts are the most. Delete one first.', true); return; }
   L.push({ name, clockPos:$('#wClockPos [aria-checked="true"]')?.dataset.v || 'center', cardsPos:$('#wCardsPos [aria-checked="true"]')?.dataset.v || 'bottom', pos:structuredClone(widgetsDraft.pos || { clock:null, cards:{} }), look:readLook() });
-  $('#wLayName').value = ''; drawLayouts(); toast(`“${name}” is saved. Press Save Widgets to keep it.`);
+  $('#wLayName').value = ''; drawLayouts(); toast(tr('“{name}” is saved. Press Save Widgets to keep it.', { name }));
 });
 $('#wLayList').addEventListener('click', e => {
   const t = /** @type {Element} */ (e.target), use = t.closest('[data-lay-use]'), del = t.closest('[data-lay-del]');
@@ -190,14 +190,14 @@ $('#wLayList').addEventListener('click', e => {
   widgetsDraft.pos = structuredClone(l.pos); widgetsDraft.look = structuredClone(l.look); widgetsOrig = { clockPos:l.clockPos, cardsPos:l.cardsPos };
   seg($('#wClockPos'), l.clockPos); seg($('#wCardsPos'), l.cardsPos); seg($('#wTint'), l.look.tint); seg($('#wCorner'), l.look.corner);
   $('#wAccent').value = l.look.accent || '#ffd45c'; $('#wAccent').dataset.set = l.look.accent ? '1' : ''; fillCardSel(); previewLook();
-  toast(`“${l.name}” is chosen. Press Save Widgets to keep it.`);
+  toast(tr('“{name}” is chosen. Press Save Widgets to keep it.', { name:l.name }));
 });
 // (1.83.3) the Settings > Appearance > Colors picker, here for Accent Color and Color for One Card: ten colors that grow under the mouse, your own color, a hex box
 const ACC_SW = ['#ffc21a', '#fb923c', '#e11d48', '#f472b6', '#a78bfa', '#8b5cf6', '#3b82f6', '#0ea5e9', '#10b981', '#84cc16'];
 const tickOn = (/** @type {string} */ c) => { const n = parseInt(c.slice(1), 16); return ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 140 ? '#111' : '#fff'; };
 document.querySelectorAll('.wpick').forEach(g => {
   const f = /** @type {HTMLInputElement} */ (document.getElementById(/** @type {HTMLElement} */ (g).dataset.for || '')), row = /** @type {HTMLElement} */ (g.querySelector('.ix-apk')), hx = /** @type {HTMLInputElement} */ (g.querySelector('.ix-hex'));
-  row.innerHTML = ACC_SW.map((c, i) => `<button type="button" data-c="${c}" data-hex="${c}" style="--c:${c}" aria-label="Color ${c}" aria-pressed="false" tabindex="${i ? -1 : 0}"><svg class="ix-apt" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="${tickOn(c)}"/></svg></button>`).join('');
+  row.innerHTML = ACC_SW.map((c, i) => `<button type="button" data-c="${c}" data-hex="${c}" style="--c:${c}" aria-label="${tr('Color {name}', { name:c })}" aria-pressed="false" tabindex="${i ? -1 : 0}"><svg class="ix-apt" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="${tickOn(c)}"/></svg></button>`).join('');
   const put = (/** @type {string} */ c) => { f.value = c; f.dispatchEvent(new Event('input', { bubbles:true })); };
   const btns = /** @type {HTMLElement[]} */ ([...row.querySelectorAll('button')]);
   btns.forEach((b, i) => {
