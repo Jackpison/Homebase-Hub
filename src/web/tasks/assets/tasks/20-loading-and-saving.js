@@ -11,7 +11,7 @@ function openWith(){
   if(SET.cal)V.cal=SET.cal==="on";
   applyLook();
 }
-function applyLook(){document.title=SET.title||"Tasks"}   // (1.84.14) Page Title, as on the other pages
+function applyLook(){document.title=SET.title||tr("Tasks")}   // (1.84.14) Page Title, as on the other pages
 async function load(){
   // (1.72.0) instant: this tab's last copy shows at once while the fresh list loads
   const HB=window.HUB,sn=HB&&HB.snap?HB.snap.get("tasks"):null;
@@ -22,7 +22,7 @@ async function load(){
     if(HB&&HB.snap){HB.snap.put("tasks",j.auth?j:null);HB.snap.stale(false)}
     if(j.private&&!j.auth){privateScreen();return}
     take(j);openWith();setStatus("Saved on the server.");
-  }catch(e){if(HB&&HB.snap)HB.snap.stale(false);$("list").innerHTML='<div class="empty"><h2>Tasks Couldn\'t Load</h2><p>The server didn\'t answer. Check your connection, then reload the page.</p><button type="button" class="btn">Reload</button></div>';$("list").querySelector("button").onclick=()=>location.reload();return}
+  }catch(e){if(HB&&HB.snap)HB.snap.stale(false);$("list").innerHTML='<div class="empty"><h2>'+tr("Tasks Couldn't Load")+'</h2><p>'+tr("The server didn't answer. Check your connection, then reload the page.")+'</p><button type="button" class="btn">'+tr("Reload")+'</button></div>';$("list").querySelector("button").onclick=()=>location.reload();return}
   drawFilters();render();fromHash();takeImport();
 }
 /* (1.72.0) the Import Center (Settings > Backup & Restore > Import) hands over tasks from a calendar or Todoist: added unless the same
@@ -39,7 +39,7 @@ function takeImport(){
     T.push(t);ids.add(t.id);
   }
   if(ids.size){save();drawFilters();render()}
-  const msg=(ids.size?"Added "+ids.size+(ids.size===1?" task":" tasks")+" from "+(p.src||"the import")+".":"Nothing new to add.")+(dup?" "+dup+(dup===1?" was":" were")+" already here.":"");
+  const msg=(ids.size?tr("Added {n} task from {name}.|Added {n} tasks from {name}.",{n:ids.size,name:trm(p.src||"the import")}):tr("Nothing new to add."))+(dup?" "+tr("Already here: {n}.",{n:dup}):"");
   snack(msg,ids.size?()=>{T=T.filter(t=>!ids.has(t.id));save();drawFilters();render()}:undefined);
 }
 /* Saving: the whole list goes to the server. `ver` counts changes made here, so an answer for an older list never
@@ -59,14 +59,14 @@ async function push(){
     const body=JSON.stringify({action:"save",rev:REV,tasks:T,log:LOG,settings:SET});big=body.length>15000;   // a longer list may not arrive once the page is left (hubFetch)
     const r=await HF("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body});
     const j=await r.json().catch(()=>({}));
-    if(r.status===401){setStatus("You were logged out. Your change is not saved yet.");if(window.HUB)HUB.login("Log in to save your change.").then(()=>push(),()=>{});return}
+    if(r.status===401){setStatus(tr("You were logged out. Log in to save your change."));if(window.HUB)HUB.login("Log in to save your change.").then(()=>push(),()=>{});return}
     if(r.status===409&&j.data){take(j.data);render();toast("Tasks were changed in another window. Showing the latest version; make your change again.");setStatus("Saved on the server.");return}
-    if(!r.ok||!j.ok)throw new Error(r.ok?j.error||"Save failed.":(window.HUB&&HUB.failWhy?HUB.failWhy(r.status,j.error):j.error||"Save failed.")+" Your change is kept on this page.");   // (1.86.20) the shell's one reason
+    if(!r.ok||!j.ok)throw{why:HUB.failWhy(r.status,j.error)};   // (1.86.20) the shell's one reason
     REV=j.rev;
     if(ver!==sent){again=true;return}   // changed meanwhile: send the newer list (finally below)
     if(Array.isArray(j.tasks)){T=j.tasks;if(Array.isArray(j.log))LOG=j.log;render()}
     setStatus("Saved on the server.");
-  }catch(e){setStatus((e&&e.message)||"Save failed. Your change is kept on this page and will be saved with the next change.")}
+  }catch(e){setStatus(trm(e&&e.why||"Couldn't reach the server.")+" "+tr("Your change is kept on this page and will be saved with the next change."))}
   finally{saving=false;if(again){again=false;push()}}
 }
 

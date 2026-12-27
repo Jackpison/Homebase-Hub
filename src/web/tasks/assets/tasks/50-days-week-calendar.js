@@ -1,6 +1,6 @@
 /* ---------- what falls on each day (for the week strip and Calendar) ---------- */
 const weekStart=s=>addDays(s,-((parse(s).getDay()-WS()+7)%7));
-const WDN=()=>WS()?["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const weekOrder=l=>[0,1,2,3,4,5,6].map(i=>cap(l[(i+WS())%7]));   // the names of the days, from the first day of the week
 /** {day: [{t, d, st, occ} for tasks, {log, d, st:"done"} for what was marked done that day]} */
 function dayItems(from,to){
   const on={},tm=x=>(x.t&&x.t.time)||"99";
@@ -18,8 +18,9 @@ const itName=x=>x.t?x.t.name:x.log.name,itPrice=x=>x.t?x.t.price:x.log.p,itCur=x
 function dueMap(list){const m={};list.forEach(x=>{if(x.st!=="done"&&itPrice(x)!=null){const c=itCur(x);m[c]=(m[c]||0)+itPrice(x)}});return m}
 function paidMap(list){const m={};list.forEach(x=>{if(x.st==="done"&&itPrice(x)!=null){const c=itCur(x);m[c]=(m[c]||0)+itPrice(x)}});return m}
 function compactMap(m){const ks=Object.keys(m).filter(c=>m[c]).sort((a,b)=>a===SET.currency?-1:b===SET.currency?1:a.localeCompare(b));return ks.length?compact(m[ks[0]],ks[0])+(ks.length>1?" +":""):""}
-const tShort=hm=>{if(!hm)return"";const[h,m]=hm.split(":").map(Number);return(h%12||12)+(m?":"+pad(m):"")+(h<12?"am":"pm")};
-const itTip=x=>itName(x)+(itPrice(x)!=null?", "+money(itPrice(x),itCur(x)):"")+(x.t&&x.t.time?", "+t12(x.t.time):"")+(x.st==="done"?" (Done)":x.st==="late"?" (Overdue)":x.occ?" (Later Date)":"");
+const tShort=hm=>{if(!hm)return"";if(TF)return timeL(hm);const[h,m]=hm.split(":").map(Number);return(h%12||12)+(m?":"+pad(m):"")+(h<12?"am":"pm")};
+const noteOf=x=>x.st==="done"?tr("Done"):x.st==="late"?tr("Overdue"):x.occ?tr("Later Date"):"";
+const itTip=x=>itName(x)+(itPrice(x)!=null?", "+money(itPrice(x),itCur(x)):"")+(x.t&&x.t.time?", "+t12(x.t.time):"")+(noteOf(x)?" ("+noteOf(x)+")":"");
 const ccOf=x=>itCat(x)?catColor(itCat(x)):"var(--mute)";
 
 /* ---------- week strip above the list: seven days, a press shows that day's tasks ---------- */
@@ -28,16 +29,16 @@ function drawStrip(){
   if(!V.cal)return;
   const t0=todayS(),off=V.wk|0,from=addDays(t0,7*off),to=addDays(from,6),on=dayItems(from,to),sh=/** @type {any} */ ({day:"numeric",month:"short"});
   const had=box.contains(document.activeElement)?/** @type {any} */ (document.activeElement).dataset:null;
-  box.innerHTML=(off?'<div class="wkh"><b>'+esc(fmtD(from,sh)+" – "+fmtD(to,sh))+'</b><button type="button" class="btn" data-wk="0">Back to Today</button></div>':"")+
-    '<button type="button" class="ib wka" data-wk="-1" aria-label="Previous Week">'+SVG(IC.prev,"")+'</button>'+
+  box.innerHTML=(off?'<div class="wkh"><b>'+esc(fmtD(from,sh)+" – "+fmtD(to,sh))+'</b><button type="button" class="btn" data-wk="0">'+tr("Back to Today")+'</button></div>':"")+
+    '<button type="button" class="ib wka" data-wk="-1" aria-label="'+esc(tr("Previous Week"))+'">'+SVG(IC.prev,"")+'</button>'+
     [0,1,2,3,4,5,6].map(i=>{
       const d=addDays(from,i),it=on[d]||[],x=it[0],col=y=>y.st==="up"?ccOf(y):"var(--pc)";
       return '<button type="button" class="wkd'+(d===t0?" today":"")+(d<t0?" past":"")+'" data-day="'+d+'" aria-pressed="'+(V.day===d)+'" title="'+esc(fmtD(d,{weekday:"long",day:"numeric",month:"long"})+(it.length?": "+it.map(itTip).join("; "):""))+'">'+
-        '<small>'+(d===t0?"Today":parse(d).toLocaleDateString("en-US",{weekday:"short"}))+'</small><b class="num">'+(+d.slice(8))+'</b>'+
+        '<small>'+(d===t0?tr("Today"):cap(DSHORT[parse(d).getDay()]))+'</small><b class="num">'+(+d.slice(8))+'</b>'+
         '<em>'+(x?'<i class="s-'+x.st+'" style="background:'+col(x)+'"></i><span class="s-'+x.st+'">'+esc(itName(x))+'</span>'+(it.length>1?'<u>+'+(it.length-1)+'</u>':""):"")+'</em>'+
         '<span class="dots">'+it.slice(0,4).map(y=>'<i class="s-'+y.st+'" style="background:'+col(y)+'"></i>').join("")+'</span></button>';
     }).join("")+
-    '<button type="button" class="ib wka" data-wk="1" aria-label="Next Week">'+SVG(IC.next,"")+'</button>';
+    '<button type="button" class="ib wka" data-wk="1" aria-label="'+esc(tr("Next Week"))+'">'+SVG(IC.next,"")+'</button>';
   if(had){const b=[...box.querySelectorAll("button")].find(y=>had.day?y.dataset.day===had.day:y.dataset.wk===had.wk);if(b)b.focus({preventScroll:true})}
 }
 const moveWeek=n=>{V.wk=n?(V.wk|0)+n:0;drawStrip()};

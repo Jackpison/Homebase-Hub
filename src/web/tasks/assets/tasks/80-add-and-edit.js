@@ -1,5 +1,6 @@
 /* ---------- add and edit ---------- */
 let editing=null,eMode="";
+document.querySelectorAll("#e-wd label").forEach(l=>{/** @type {any} */ (l.lastElementChild).textContent=cap(DSHORT[+(/** @type {any} */ (l.firstElementChild)).value])});
 const REP_PRESETS=[.../** @type {NodeListOf<HTMLOptionElement>} */ (document.querySelectorAll("#e-rep option"))].map(o=>o.value);
 function nthOf(due){const d=+due.slice(8,10),y=+due.slice(0,4),m=+due.slice(5,7)-1;return{nth:Math.min(4,Math.ceil(d/7)),last:d+7>dim(y,m),dow:parse(due).getDay()}}
 function repFromForm(){
@@ -19,18 +20,18 @@ function repFromForm(){
 function previewNext(){
   const due=$("e-due").value,rep=repFromForm(),cu=$("e-rep").value==="custom",un=$("e-unit").value;
   $("e-custom").hidden=!cu;$("e-wdrow").hidden=!(cu&&un==="week");$("e-onrow").hidden=!(cu&&un==="month");
-  if(due){const x=nthOf(due),o=/** @type {HTMLSelectElement} */ ($("e-on"));o.options[2].textContent="The "+ORD[x.nth]+" "+DOW[x.dow];o.options[3].textContent="The Last "+DOW[x.dow];o.options[3].hidden=!x.last;if(!x.last&&o.value==="nthl")o.value="nth"}
+  if(due){const x=nthOf(due),o=/** @type {HTMLSelectElement} */ ($("e-on"));o.options[2].textContent=tr("The {nth} {day}",{nth:ordinal(x.nth),day:DOW[x.dow]});o.options[3].textContent=tr("The Last {day}",{day:DOW[x.dow]});o.options[3].hidden=!x.last;if(!x.last&&o.value==="nthl")o.value="nth"}
   if(!due||rep.unit==="none"){$("e-next").textContent="";return}
   const day=+due.slice(8,10),out=[];let s=due;
   for(let i=0;i<4;i++){out.push(fmtD(s));s=nextDate(s,rep,day)}
-  $("e-next").textContent="Dates: "+out.join(", ")+"…";
+  $("e-next").textContent=tr("Dates: {dates}…",{dates:out.join(", ")});
 }
 ["e-due","e-rep","e-n","e-unit","e-on"].forEach(id=>$(id).addEventListener("input",previewNext));$("e-wd").addEventListener("change",previewNext);
 $("e-mode").onclick=e=>{const b=/** @type {any} */ (e.target).closest("[data-m]");if(!b)return;eMode=b.dataset.m;document.querySelectorAll("#e-mode button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))};
 function openEditor(t,copy,day){
   editing=t&&!copy?t:null;
   const x=t||{name:"",due:day||(V.view==="cal"&&V.calSel)||V.day||todayS(),time:"",repeat:{n:1,unit:"none"},price:null,cur:"",mode:"",cat:"",remind:-1,url:"",notes:""};
-  $("dlgt").textContent=editing?"Edit Task":copy===true?"Copy of Task":"Add Task";
+  $("dlgt").textContent=editing?tr("Edit Task"):copy===true?tr("Copy of Task"):tr("Add Task");
   $("e-name").value=x.name;$("e-due").value=x.due;$("e-time").value=x.time||"";
   const xr=/** @type {any} */ (x.repeat),plain=!xr.wd&&!xr.on;
   const key=xr.unit==="none"?"none":xr.unit==="week"&&xr.n===1&&(xr.wd||[]).join()==="1,2,3,4,5"&&!xr.on?"wkday":xr.unit==="month"&&xr.n===1&&xr.on==="last"?"mlast":plain?xr.unit+":"+xr.n:"custom";
@@ -38,7 +39,7 @@ function openEditor(t,copy,day){
   document.querySelectorAll("#e-wd input").forEach(i=>{/** @type {HTMLInputElement} */ (i).checked=Array.isArray(xr.wd)&&xr.wd.includes(+(/** @type {HTMLInputElement} */ (i)).value)});
   $("e-on").value=xr.on==="last"?"last":xr.on==="nth"?(xr.nth===-1?"nthl":"nth"):"day";
   $("e-price").value=x.price??"";
-  $("e-cur").innerHTML='<option value="">Default ('+esc(SET.currency||"None")+')</option>'+CURS.map(c=>'<option value="'+c[0]+'">'+c[0]+'</option>').join("");
+  $("e-cur").innerHTML='<option value="">'+esc(tr("Default ({name})",{name:SET.currency||tr("None")}))+'</option>'+CURS.map(c=>'<option value="'+c[0]+'">'+c[0]+'</option>').join("");
   $("e-cur").value=x.cur&&CURS.some(c=>c[0]===x.cur)?x.cur:"";
   eMode=x.mode||"";document.querySelectorAll("#e-mode button").forEach((/** @type {HTMLElement} */ b)=>b.setAttribute("aria-pressed",String(b.dataset.m===eMode)));
   $("e-cat").value=x.cat;
@@ -55,24 +56,24 @@ function newTask(){
 $("form").onsubmit=e=>{
   e.preventDefault();
   const name=$("e-name").value.trim(),due=$("e-due").value,url=$("e-url").value.trim();
-  if(!name){$("e-err").textContent="Give the task a name.";$("e-name").focus();return}
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(due)){$("e-err").textContent="Pick a due date.";$("e-due").focus();return}
-  if(url&&!/^https?:\/\/\S+$/i.test(url)){$("e-err").textContent="The website must start with https:// or http://";$("e-url").focus();return}
+  if(!name){$("e-err").textContent=tr("Give the task a name.");$("e-name").focus();return}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(due)){$("e-err").textContent=tr("Pick a due date.");$("e-due").focus();return}
+  if(url&&!/^https?:\/\/\S+$/i.test(url)){$("e-err").textContent=tr("The website must start with https:// or http://");$("e-url").focus();return}
   const pr=$("e-price").value.trim();
-  if(pr!==""&&!(+pr>=0)){$("e-err").textContent="The price must be a number, 0 or more.";$("e-price").focus();return}
+  if(pr!==""&&!(+pr>=0)){$("e-err").textContent=tr("The price must be a number, 0 or more.");$("e-price").focus();return}
   const data={name,due,time:$("e-time").value,repeat:repFromForm(),price:pr===""?null:Math.round(+pr*100)/100,cur:$("e-cur").value,mode:eMode,cat:$("e-cat").value.trim(),
     remind:+$("e-remind").value,url,notes:$("e-notes").value.trim(),updated:now()};
   if(editing){
     if(data.due!==editing.due)data.day=+due.slice(8,10);
-    Object.assign(editing,data);$("dlg").close();snack('"'+name+'" Saved.');
+    Object.assign(editing,data);$("dlg").close();snack(tr('"{name}" Saved.',{name}));
   }else{
     const t={id:uid(),...data,day:+due.slice(8,10),pay:"",auto:false,status:"active",created:now(),doneAt:0,history:[]};
     T.push(t);$("dlg").close();$("qadd").value="";
-    snack('"'+name+'" Added'+(rowsNow().some(r=>r.t===t)?".":", but Hidden by Your Filters."));
+    snack(rowsNow().some(r=>r.t===t)?tr('"{name}" Added.',{name}):tr('"{name}" Added, but Hidden by Your Filters.',{name}));
   }
   touch();
 };
-$("e-att").onclick=async()=>{try{const f=await HubSite.pickFile();if(f){$("e-url").value=f.link;HUB.toast("Linked to "+f.name+". Save the task to keep it.")}}catch(e){HUB.toast(e&&e.message?e.message:"Could not open your files.",true)}};
+$("e-att").onclick=async()=>{try{const f=await HubSite.pickFile();if(f){$("e-url").value=f.link;HUB.toast(tr("Linked to {name}. Save the task to keep it.",{name:f.name}))}}catch(e){HUB.toast(e&&e.message?e.message:"Could not open your files.",true)}};
 $("e-del").onclick=()=>{
   const t=editing;$("dlg").close();act.del(t);
 };
@@ -82,7 +83,7 @@ document.querySelectorAll("#dlg,#sdlg,#ydlg").forEach((/** @type {HTMLDialogElem
 function fromHash(){
   const m=/#task=([a-z0-9]+)/.exec(location.hash);if(!m||!loaded)return;
   const t=find(m[1]);history.replaceState(null,"",location.pathname+location.search);
-  if(!t){snack("That task no longer exists.");return}
+  if(!t){snack(tr("That task no longer exists."));return}
   clearFilters();V.view="list";drawFilters();render();
   const row=document.querySelector('.row[data-id="'+t.id+'"]');
   if(row){row.scrollIntoView({block:"center",behavior:"smooth"});row.classList.add("flash");setTimeout(()=>row.classList.remove("flash"),3400)}

@@ -14,7 +14,7 @@ HUB.settingsWindow("sdlg",{title:"Tasks Settings",form:{id:"sform",method:"dialo
     {title:"Sort By",desc:"The order of the list.",id:"s-sort",opts:[["","Where I Left Off"],["due","Due Date"],["due-","Latest First"],["price-","Price, High to Low"],["price","Price, Low to High"],["name","Name, A to Z"],["cat","Category"]]},
     {title:"Week Strip",desc:"The row of days above the list.",id:"s-cal",seg:1,opts:[["","Where I Left Off"],["on","Shown"],["off","Hidden"]]}]},
   {name:"Calendars",rows:[{title:"Calendar Link",desc:"A secret link for Google, Apple or Outlook.",id:"s-calon",sw:1},
-    '<div id="s-calbox" hidden><label class="fl">Your Link<input id="s-calurl" readonly aria-label="Calendar link" autocomplete="off" spellcheck="false"></label>'
+    '<div id="s-calbox" hidden><label class="fl">Your Link<input id="s-calurl" readonly aria-label="Calendar Link" autocomplete="off" spellcheck="false"></label>'
     +'<div class="fl">Add It To<div class="df2"><a class="btn" id="s-calgoogle" target="_blank" rel="noopener noreferrer">Google Calendar</a><a class="btn" id="s-calapple">Apple or Outlook</a></div></div>'
     +'<div class="df2"><button type="button" class="btn" id="s-calcopy">Copy Link</button><button type="button" class="btn" id="s-calnew">Make a New Link</button></div>'
     +'<p class="hint">Anyone with the link sees your task names. A new link ends the old one.</p></div>',
@@ -22,3 +22,5 @@ HUB.settingsWindow("sdlg",{title:"Tasks Settings",form:{id:"sform",method:"dialo
     '<div id="s-subs" class="subs"></div><div class="subadd"><input id="s-suburl" type="url" maxlength="2000" placeholder="https:// or webcal:// address" aria-label="Calendar Address" autocomplete="off" spellcheck="false">'
     +'<input id="s-subname" maxlength="40" placeholder="Name, like Family" aria-label="Calendar Name" autocomplete="off"><input type="color" id="s-subcol" value="#4cc9f0" aria-label="Colour of Its Events">'
     +'<button type="button" class="btn" id="s-subadd">Follow</button></div>']}]});
+HUB.trDom($("s-calbox"));HUB.trDom($("s-suburl").parentElement);   // the parts above that are plain markup
+if(GL)$("s-dates").closest(".ix-rcw").hidden=true;   // the language says how a date is written

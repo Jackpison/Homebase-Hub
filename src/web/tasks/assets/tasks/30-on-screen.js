@@ -1,7 +1,8 @@
 /* ---------- what's on screen ---------- */
+const modeName=m=>m==="online"?tr("Online"):m==="offline"?tr("Offline"):"";
 function matches(t){
   const q=V.q.trim().toLowerCase();
-  if(q&&!(t.name+" "+t.cat+" "+t.notes+" "+repLabel(t.repeat)+" "+(t.mode||"")+" "+curOf(t)).toLowerCase().includes(q))return false;
+  if(q&&!(t.name+" "+t.cat+" "+t.notes+" "+repLabel(t.repeat)+" "+(t.mode||"")+" "+modeName(t.mode)+" "+curOf(t)).toLowerCase().includes(q))return false;
   if(V.cat&&(V.cat==="-"?t.cat!=="":t.cat!==V.cat))return false;
   if(V.rep&&repKind(t.repeat)!==V.rep)return false;
   if(V.cur&&curOf(t)!==V.cur)return false;
@@ -63,45 +64,46 @@ function groupKey(r){
 }
 function groupName(k){
   if(V.group==="smart"){
-    if(k[0]==="6"){const p=k.split("-");return MONTHS[+p[2]-1]+" "+p[1]}
-    return{0:"Overdue",1:"Today",2:"Tomorrow",3:"This Week",4:"Next Week",5:"Later This Month",9:"Paused"}[k]||"";
+    if(k[0]==="6"){return monthYear(k.slice(2))}
+    return{0:tr("Overdue"),1:tr("Today"),2:tr("Tomorrow"),3:tr("This Week"),4:tr("Next Week"),5:tr("Later This Month"),9:tr("Paused")}[k]||"";
   }
-  if(k==="~")return"Paused";
-  if(V.group==="month"){const[y,m]=k.split("-");return MONTHS[+m-1]+" "+y}
+  if(k==="~")return tr("Paused");
+  if(V.group==="month")return monthYear(k);
   if(V.group==="year")return k;
-  if(V.group==="cat")return k||"No Category";
-  if(V.group==="where")return{1:"Online",2:"Offline",3:"Online or Offline Not Set"}[k];
-  if(V.group==="state")return ST_NAME[Object.keys(ST_ORDER).find(s=>String(ST_ORDER[s])===k)];
+  if(V.group==="cat")return k||tr("No Category");
+  if(V.group==="where")return{1:tr("Online"),2:tr("Offline"),3:tr("Online or Offline Not Set")}[k];
+  if(V.group==="state")return tr(ST_NAME[Object.keys(ST_ORDER).find(s=>String(ST_ORDER[s])===k)]);
   return"";
 }
-function tagsHtml(t,extra){
+const modeTag=m=>m==="online"?'<span class="tag on">'+SVG(IC.globe,"")+tr("Online")+'</span>':m==="offline"?'<span class="tag off">'+SVG(IC.shop,"")+tr("Offline")+'</span>':"";
+function tagsHtml(t){
   return [t.cat?'<span class="tag cat" style="--cc:'+catColor(t.cat)+'">'+esc(t.cat)+'</span>':"",
     '<span class="tag">'+SVG(IC.rep,"")+esc(repLabel(t.repeat))+'</span>',
-    t.mode==="online"?'<span class="tag on">'+SVG(IC.globe,"")+'Online</span>':t.mode==="offline"?'<span class="tag off">'+SVG(IC.shop,"")+'Offline</span>':"",
+    modeTag(t.mode),
     t.time?'<span class="tag">'+SVG(IC.clock,"")+t12(t.time)+'</span>':"",
-    t.notes?'<span class="tag notes" data-tip="'+esc(t.id)+'" tabindex="0" aria-label="Notes: '+esc(t.notes.slice(0,200))+'">'+SVG(IC.note,"")+'Notes</span>':"",
-    extra||""].join("");
+    t.notes?'<span class="tag notes" data-tip="'+esc(t.id)+'" tabindex="0" aria-label="'+esc(tr("Notes")+": "+t.notes.slice(0,200))+'">'+SVG(IC.note,"")+tr("Notes")+'</span>':""].join("");
 }
 const COLL=new Set();
 function rowHtml(r){
   const t=r.t,st=r.st,d=parse(r.d),ds=days(d,today());
-  let dl=st==="late"?whenText(st,r.d,t):ds===0?"Today":ds===1?"Tomorrow":fmtD(r.d,d.getFullYear()===today().getFullYear()?{weekday:"short",day:"numeric",month:"short"}:{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+  let dl=st==="late"?whenText(st,r.d,t):ds===0?tr("Today"):ds===1?tr("Tomorrow"):fmtD(r.d,d.getFullYear()===today().getFullYear()?{weekday:"short",day:"numeric",month:"short"}:{weekday:"short",day:"numeric",month:"short",year:"numeric"});
   if(t.time&&st!=="late"&&st!=="paused")dl+=", "+t12(t.time);
-  if(st==="paused")dl="Paused";
-  const cb=t.status==="paused"?'<button type="button" class="cb pz" data-a="resume" aria-label="Resume '+esc(t.name)+'" title="Resume">'+SVG(IC.play,"")+'</button>'
+  if(st==="paused")dl=tr("Paused");
+  const cb=t.status==="paused"?'<button type="button" class="cb pz" data-a="resume" aria-label="'+esc(tr("Resume {name}",{name:t.name}))+'" title="'+esc(tr("Resume"))+'">'+SVG(IC.play,"")+'</button>'
     :r.occ?'<span class="cb occ" aria-hidden="true"></span>'
-    :'<button type="button" class="cb" data-a="done" aria-label="Mark '+esc(t.name)+' done" title="'+(t.repeat.unit==="none"?"Mark Done":"Mark Done and Move to the Next Date")+'">'+SVG(IC.check,"")+'</button>';
+    :'<button type="button" class="cb" data-a="done" aria-label="'+esc(tr("Mark {name} done",{name:t.name}))+'" title="'+esc(t.repeat.unit==="none"?tr("Mark Done"):tr("Mark Done and Move to the Next Date"))+'">'+SVG(IC.check,"")+'</button>';
   return '<div class="row s-'+st+(r.occ?' occ':'')+'" data-id="'+esc(t.id)+'" role="button" tabindex="0" aria-label="'+esc(t.name)+', '+esc(whenText(st,r.d,t))+'">'+cb+
     '<div class="nm"><b>'+esc(t.name)+'</b><span class="meta"><span class="dl">'+esc(dl)+'</span>'+
     (t.repeat.unit!=="none"?'<span class="mt">'+SVG(IC.rep,"")+esc(repLabel(t.repeat))+'</span>':"")+
     (t.cat?'<span class="mt mc" style="--cc:'+catColor(t.cat)+'"><i></i>'+esc(t.cat)+'</span>':"")+
-    (t.mode==="online"?'<span class="mt">'+SVG(IC.globe,"")+'Online</span>':t.mode==="offline"?'<span class="mt">'+SVG(IC.shop,"")+'Offline</span>':"")+
-    (r.occ?'<span class="mt"><em>Later Date</em></span>':"")+
-    (t.notes?'<span class="mt notes" data-tip="'+esc(t.id)+'" tabindex="0" aria-label="Notes: '+esc(t.notes.slice(0,200))+'">'+SVG(IC.note,"")+'Notes</span>':"")+
+    (t.mode?'<span class="mt">'+SVG(t.mode==="online"?IC.globe:IC.shop,"")+modeName(t.mode)+'</span>':"")+
+    (r.occ?'<span class="mt"><em>'+tr("Later Date")+'</em></span>':"")+
+    (t.notes?'<span class="mt notes" data-tip="'+esc(t.id)+'" tabindex="0" aria-label="'+esc(tr("Notes")+": "+t.notes.slice(0,200))+'">'+SVG(IC.note,"")+tr("Notes")+'</span>':"")+
     '</span></div>'+
     '<div class="amt num'+(t.price==null?" none":"")+'">'+(t.price==null?"":esc(money(t.price,curOf(t))))+'</div>'+
-    '<div class="act"><button type="button" class="ib" data-a="more" aria-label="More for '+esc(t.name)+'" title="More" aria-haspopup="menu">'+SVG(IC.dots,"")+'</button></div></div>';
+    '<div class="act"><button type="button" class="ib" data-a="more" aria-label="'+esc(tr("More for {name}",{name:t.name}))+'" title="'+esc(tr("More"))+'" aria-haspopup="menu">'+SVG(IC.dots,"")+'</button></div></div>';
 }
+const nTasks=n=>tr("{n} Task|{n} Tasks",{n});
 function render(){
   if(!loaded)return;
   $("vlist").hidden=V.view!=="list";$("vcal").hidden=V.view!=="cal";$("van").hidden=V.view!=="an";$("vdone").hidden=V.view!=="done";
@@ -114,11 +116,11 @@ function render(){
   drawStrip();drawChips();
   const rows=rowsNow(),list=$("list");drawHead(rows);
   if(!T.some(t=>t.status!=="done")){
-    list.innerHTML='<div class="empty"><h2>No Tasks Yet</h2><p>Add renewals, bills, subscriptions and anything else with a date. The one due next is always at the top.</p><button type="button" class="btn pri" data-a="new">'+SVG("M12 5v14M5 12h14")+'Add Your First Task</button></div>';
+    list.innerHTML='<div class="empty"><h2>'+tr("No Tasks Yet")+'</h2><p>'+tr("Add renewals, bills, subscriptions and anything else with a date. The one due next is always at the top.")+'</p><button type="button" class="btn pri" data-a="new">'+SVG("M12 5v14M5 12h14")+tr("Add Your First Task")+'</button></div>';
     $("count").textContent="";return;
   }
   if(!rows.length){
-    list.innerHTML='<div class="empty"><h2>Nothing Here</h2><p>'+(V.day?"No tasks on "+esc(fmtD(V.day))+".":V.range!=="all"?"Nothing is due "+{week:"this week",month:"this month",year:"this year"}[V.range]+" with these filters.":"No task fits these filters.")+'</p><button type="button" class="btn" data-a="clear">Show All</button></div>';
+    list.innerHTML='<div class="empty"><h2>'+tr("Nothing Here")+'</h2><p>'+(V.day?esc(tr("No tasks on {date}.",{date:fmtD(V.day)})):{week:tr("Nothing is due this week with these filters."),month:tr("Nothing is due this month with these filters."),year:tr("Nothing is due this year with these filters.")}[V.range]||tr("No task fits these filters."))+'</p><button type="button" class="btn" data-a="clear">'+tr("Show All")+'</button></div>';
     $("count").textContent="";return;
   }
   const groups=new Map();
@@ -131,6 +133,6 @@ function render(){
     return (V.group==="none"?"":'<h2 class="gh gk-'+(V.group==="smart"?k[0]:"x")+(shut?" closed":"")+'" data-g="'+esc(k)+'" role="button" tabindex="0" aria-expanded="'+!shut+'"><span>'+esc(groupName(k))+'</span>'+SVG("M6 9l6 6 6-6","")+'<small class="num">'+g.length+(sm&&SET.stats!==false?" · "+esc(sm):"")+'</small></h2>')+(shut?"":'<div class="tbx">'+g.map(rowHtml).join("")+'</div>');
   }).join("");
   const m={};rows.forEach(r=>addTo(m,r.t,r.t.price||0));
-  $("count").textContent=rows.length+(rows.length===1?" Task":" Tasks")+(sums(m)?", "+sums(m)+" in Total":"");
+  $("count").textContent=nTasks(rows.length)+(sums(m)?", "+tr("{sum} in Total",{sum:sums(m)}):"");
 }
 

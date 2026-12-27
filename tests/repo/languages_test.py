@@ -44,7 +44,7 @@ for page in [''] + PAGES:
             got = v.split('|') if plural(k) else [v]
             if len(got) != (len(want) if plural(k) else 1) or not plural(k) and v.count('|') != k.count('|'): bad.append((page, c, 'forms', k, v))
             if any(marks(g) != marks(k.split('|')[-1] if plural(k) else k) for g in got): bad.append((page, c, 'filled-in words', k, v))
-            if v.count('<b>') != k.count('<b>') or re.search(r'<(?!/?b>)', v): bad.append((page, c, 'tags', k, v))
+            if any(g.count('<b>') != k.split('|')[-1 if plural(k) else 0].count('<b>') for g in got) or v.count('<b>') != v.count('</b>') or re.search(r'<(?!/?b>)', v): bad.append((page, c, 'tags', k, v))
             if k.endswith('…') != v.endswith('…'): bad.append((page, c, 'a choice that opens more keeps its …', k, v))
 check('L2 every language file can be read', not broken, broken)
 twice = sorted(k for p in PAGES for k in KEYS[p] if k in KEYS[''])

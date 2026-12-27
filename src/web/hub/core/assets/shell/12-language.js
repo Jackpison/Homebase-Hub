@@ -19,7 +19,7 @@
     return found;
   }
   var LANG = langPick(S.lang || 'en'), LOC = LANG === 'en' ? undefined : LANG, DICT = {}, FORMS = null;   // LOC: the language dates and numbers are written in (English keeps the browser's own way)
-  var LANG_PAGES = ['links', 'info', 'cards'];   // the pages with their own texts: assets/lang/<page>/<code>.js, read on that page only
+  var LANG_PAGES = ['links', 'info', 'cards', 'tasks'];   // the pages with their own texts: assets/lang/<page>/<code>.js, read on that page only
   function langPart(store, file) {
     if (LANG === 'en') { ls.set(store, null); return {}; }
     var ver = ((me && /\?v=([^&#]+)/.exec(me.src)) || ['', ''])[1], key = LANG + ' ' + ver, kept = null;
@@ -43,7 +43,10 @@
       if (own && FORMS) { i = FORMS.indexOf(new Intl.PluralRules(LANG).select(+vars.n)); if (i < 0) i = f.length - 1; }
       out = f[Math.min(i, f.length - 1)];
     }
-    return out.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] == null ? m : String(vars[k]); });
+    return out.replace(/\{(\w+)\}(\.(?!\.))?/g, function (m, k, dot) {
+      if (vars[k] == null) return m;
+      var v = String(vars[k]); return v + (dot && v.slice(-1) !== '.' ? dot : '');   // "30. Dez." at the end of a sentence brings its own full stop
+    });
   }
   /* A whole message that already has its names and numbers in it, such as "Link saved: Docs" or "Fetching icons: 3 of 9". Messages stay
      English inside (their icon and Settings > Logs go by the words) and are put into the language where they are shown: the line itself,

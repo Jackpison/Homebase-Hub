@@ -83,7 +83,29 @@ try:
         check('C2 the window of a card', all(x in w for x in ('Kortnamn', 'Innehavare', 'Årsavgift', 'Giltigt till')) and not re.search('Card Name|Annual|Expiry|Save', w), w)
         pg.fill('#bank', 'Any Bank'); pg.fill('#name', 'Save Limit'); pg.click('#saveBtn'); said = until(lambda: (lambda t: t if 'Kortet har lagts till' in t else None)(pg.evaluate("document.body.innerText")), 8000) or ''
         check('C3 a new card says so in Swedish and keeps its own name', 'Any Bank' in said and 'Save Limit' in said and 'Total gräns' in said, said[:700])
-        pg.keyboard.press('Escape'); go(pg, s.base, '/web/links/', 'sv')
+        pg.keyboard.press('Escape')
+
+        # ---- Tasks: an empty page, a new task, its repeat, the views and the settings ----
+        go(pg, s.base, '/web/tasks/', 'sv'); first = until(lambda: (lambda t: t if 'Inga uppgifter ännu' in t else None)(pg.evaluate("document.body.innerText")), 8000) or ''
+        check('T1 the empty Tasks page', 'Lägg till din första uppgift' in first and 'No Tasks Yet' not in first and 'Analys' in first, first[:600])
+        pg.click('text=Lägg till din första uppgift'); wait_js(pg, "document.getElementById('dlg').open", 5000); w = text('#dlg')
+        check('T2 the window of a task', all(x in w for x in ('Lägg till uppgift', 'Förfallodatum', 'Upprepas inte', 'Spara uppgift')) and not re.search('Due Date|Save|Repeat|Every|Remind', w), w)
+        pg.fill('#e-name', 'Save Task'); pg.fill('#e-due', '2030-01-14'); pg.fill('#e-price', '250'); pg.click('#e-save'); said = until(lambda: (lambda t: t if '2030' in t and 'Save Task' in t else None)(pg.evaluate("document.querySelector('#list').innerText")), 8000) or ''
+        check('T3 the new task keeps its name; the month and the weekday are Swedish', 'Save Task' in said and re.search('januari 2030', said, re.I) and 'jan. 2030' in said.lower(), said)
+        reps = pg.evaluate("[{unit: 'month', n: 1, on: 'nth', nth: 2, dow: 1}, {unit: 'week', n: 2, wd: [1, 3]}, {unit: 'day', n: 3}, {unit: 'month', n: 1, on: 'last'}].map(r => repLabel(r))")
+        check('T4 how a task repeats is said in Swedish', 'måndag' in reps[0] and '3' in reps[2] and not re.search('Every|Monthly|Mon |Last', ' '.join(reps)), reps)
+        views = {k: (pg.click('#stats [data-view="%s"]' % k), text('main, #app'))[1] for k in ('cal', 'an', 'done')}
+        check('T5 the calendar, the analytics and what is completed', all(x in views['cal'] for x in ('Största dagen', 'Månad', 'Vecka')) and 'Inget slutfört ännu' in views['done'] and not re.search('Biggest|This Month|Paid|Nothing|Month\\b', ' '.join(views.values())), views)
+        day = pg.evaluate("tr('the next is {date}.', { date: '30. Dez.' }) + tr(' {date}. {name}…', { date: '4 May', name: 'a.' })")
+        check('T6 a date that ends with a full stop gets no second one', day == 'the next is 30. Dez. 4 May. a.…', day)
+        go(pg, s.base, '/web/tasks/', 'sv'); pg.click('#psets') if pg.evaluate("!!document.getElementById('psets').offsetParent") else pg.evaluate("document.getElementById('psets').click()"); wait_js(pg, "document.getElementById('sdlg').open", 5000); w = text('#sdlg')
+        check('T7 Tasks Settings, without the row for how dates are written (the language says it)', 'Inställningar för Uppgifter' in w and 'Veckorad' in w and '16 Oct 2026' not in w and not re.search('Week Strip|Save|Follow\\b|Calendar', w), w)
+        pg.keyboard.press('Escape')
+        pg.evaluate("localStorage.setItem('tasks-view4', JSON.stringify({ view: 'cal', calV: 'week' }))"); go(pg, s.base, '/web/tasks/', 'sv'); pg.set_viewport_size({'width': 390, 'height': 844})
+        tall = until(lambda: (lambda h: h if len(h) == 7 and min(h) > 60 else None)(pg.evaluate("[...document.querySelectorAll('.wcol')].map(e => e.clientHeight)")), 4000)
+        check('T8 the week on a phone: the chosen day is as tall as the others', bool(tall), pg.evaluate("[...document.querySelectorAll('.wcol')].map(e => e.className + ' ' + e.clientHeight)"))
+        pg.set_viewport_size({'width': 1440, 'height': 900})
+        go(pg, s.base, '/web/links/', 'sv')
         pg.click('#ix-bar [data-ix="account"]'); menu = until(lambda: (lambda t: t if 'Logga ut' in t else None)(pg.evaluate("document.body.innerText")), 5000) or ''
         check('G6 the gear menu', 'Redigera sidan' in menu and 'Logga ut' in menu and 'Log Out' not in menu, menu)
         pg.keyboard.press('Escape'); pg.keyboard.press('/'); wait_js(pg, "document.activeElement && document.activeElement.placeholder === 'Sök'", 5000)

@@ -33,10 +33,10 @@ function drawStats(){
   rowsWith({range:"all",st:"",day:"",cat:""}).forEach(r=>{shown[r.t.cat||NOCAT]=(shown[r.t.cat||NOCAT]||0)+1});
   const cats=Object.keys(every).filter(c=>c!==NOCAT).sort((a,b)=>every[b]-every[a]||a.localeCompare(b));
   if(cats.length&&every[NOCAT])cats.push(NOCAT);
-  box.innerHTML=list("all","Tasks")+list("today","Today")+list("late","Overdue")+list("week","This Week")+list("month","This Month")+list("paused","Paused")+
-    '<h2 class="slh">Views</h2>'+view("cal","Calendar","")+view("an","Analytics",ly.length?'<em class="num" title="Due in the next 12 months">'+esc(ly[0])+(ly.length>1?" +":"")+' a year</em>':"")+
-    view("done","Completed",dm?'<em class="num">'+dm+' this month</em>':"")+
-    (cats.length?'<h2 class="slh">Categories</h2>'+cats.map(c=>'<button type="button" class="srow crw'+(shown[c]?"":" zero")+'" data-c="'+esc(c)+'" aria-pressed="'+(lv&&V.cat===c)+'"><i class="cdot"'+(c===NOCAT?"":' style="--cc:'+catColor(c)+'"')+'></i><span class="sl">'+(c===NOCAT?"No Category":esc(c))+'</span><b class="n num">'+(shown[c]||0)+'</b></button>').join(""):"");
+  box.innerHTML=list("all",tr("Tasks"))+list("today",tr("Today"))+list("late",tr("Overdue"))+list("week",tr("This Week"))+list("month",tr("This Month"))+list("paused",tr("Paused"))+
+    '<h2 class="slh">'+tr("Views")+'</h2>'+view("cal",tr("Calendar"),"")+view("an",tr("Analytics"),ly.length?'<em class="num" title="'+esc(tr("Due in the next 12 months"))+'">'+esc(tr("{sum} a year",{sum:ly[0]+(ly.length>1?" +":"")}))+'</em>':"")+
+    view("done",tr("Completed"),dm?'<em class="num">'+tr("{n} this month",{n:dm})+'</em>':"")+
+    (cats.length?'<h2 class="slh">'+tr("Categories")+'</h2>'+cats.map(c=>'<button type="button" class="srow crw'+(shown[c]?"":" zero")+'" data-c="'+esc(c)+'" aria-pressed="'+(lv&&V.cat===c)+'"><i class="cdot"'+(c===NOCAT?"":' style="--cc:'+catColor(c)+'"')+'></i><span class="sl">'+(c===NOCAT?tr("No Category"):esc(c))+'</span><b class="n num">'+(shown[c]||0)+'</b></button>').join(""):"");
   const bs=[...box.querySelectorAll("button")];
   if(had){const b=bs.find(x=>x.dataset.s===had.s&&x.dataset.view===had.view&&x.dataset.c===had.c);if(b)b.focus({preventScroll:true})}
   const cur=bs.find(x=>x.getAttribute("aria-pressed")==="true");   // on a phone the lists are one row to swipe: the open one stays in view
@@ -51,21 +51,21 @@ $("stats").onclick=e=>{
 };
 /* the big title above the list follows what is selected */
 function drawHead(rows){
-  let k="all",title="Tasks";
-  if(V.view==="an"){k="an";title="Analytics"}
-  else if(V.view==="cal"){k="cal";title="Calendar"}
-  else if(V.view==="done"){k="done";title="Completed"}
-  else if(V.day){k=V.day===todayS()?"today":"day";title=V.day===todayS()?"Today":fmtD(V.day,{weekday:"long",day:"numeric",month:"long"})}
-  else if(V.st==="late"){k="late";title="Overdue"}
-  else if(V.st==="paused"){k="paused";title="Paused"}
-  else if(V.st==="soon"){k="week";title="Due Soon"}
-  else if(V.cat){k="cat";title=V.cat==="-"?"No Category":V.cat}
-  else if(V.range!=="all"){k=V.range;title={week:"This Week",month:"This Month",year:"This Year"}[V.range]}
+  let k="all",title=tr("Tasks");
+  if(V.view==="an"){k="an";title=tr("Analytics")}
+  else if(V.view==="cal"){k="cal";title=tr("Calendar")}
+  else if(V.view==="done"){k="done";title=tr("Completed")}
+  else if(V.day){k=V.day===todayS()?"today":"day";title=V.day===todayS()?tr("Today"):cap(fmtD(V.day,{weekday:"long",day:"numeric",month:"long"}))}
+  else if(V.st==="late"){k="late";title=tr("Overdue")}
+  else if(V.st==="paused"){k="paused";title=tr("Paused")}
+  else if(V.st==="soon"){k="week";title=tr("Due Soon")}
+  else if(V.cat){k="cat";title=V.cat==="-"?tr("No Category"):V.cat}
+  else if(V.range!=="all"){k=V.range;title={week:tr("This Week"),month:tr("This Month"),year:tr("This Year")}[V.range]}
   const h=$("ttl");h.textContent=title;h.dataset.k=k;
   if(V.view==="cal")return;   // drawCalView writes the line under the title
-  if(V.view!=="list"){$("tsub").textContent=V.view==="an"?"What your tasks cost, and when":"What you marked done or skipped";return}
+  if(V.view!=="list"){$("tsub").textContent=V.view==="an"?tr("What your tasks cost, and when"):tr("What you marked done or skipped");return}
   const m={};rows.forEach(r=>addTo(m,r.t,r.t.price||0));
-  $("tsub").textContent=rows.length+(rows.length===1?" Task":" Tasks")+(sums(m)&&SET.stats!==false?" · "+sums(m):"");
+  $("tsub").textContent=nTasks(rows.length)+(sums(m)&&SET.stats!==false?" · "+sums(m):"");
 }
 /* quick add: "Netflix 649 monthly 5 Nov 9pm" -> name, price, repeat, date and time */
 function parseQuick(src,base){
@@ -117,7 +117,7 @@ function quickAdd(inp,base){
   const n=now(),t={id:uid(),name:p.name.slice(0,120),due:p.due,time:p.time,repeat:p.repeat,price:p.price,cur:p.cur,mode:"",cat:V.cat&&V.cat!=="-"?V.cat:"",remind:-1,url:"",notes:"",updated:n,
     day:+p.due.slice(8,10),pay:"",auto:false,status:"active",created:n,doneAt:0,history:[]};
   T.push(t);inp.value="";touch();
-  snack('"'+t.name+'" Added for '+fmtD(t.due)+".",()=>{T=T.filter(x=>x!==t);touch()});
+  snack(tr('"{name}" Added for {date}.',{name:t.name,date:fmtD(t.due)}),()=>{T=T.filter(x=>x!==t);touch()});
 }
 $("qaf").onsubmit=e=>{e.preventDefault();quickAdd($("qadd"),V.view==="cal"?V.calSel||todayS():"")};
 
