@@ -25,7 +25,7 @@
 <aside class="fside" aria-label="Files menu">
   <nav class="fnav" id="tabs" role="group" aria-label="Where">
     <button type="button" data-t="files" aria-pressed="true"><span class="ix-ic fnt" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>My Files</button>
-    <button type="button" data-t="recent" aria-pressed="false"><span class="ix-ic fnt" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg></span>Recent</button>
+    <button type="button" data-t="recent" data-tr="Recent##files" aria-pressed="false"><span class="ix-ic fnt" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg></span>Recent</button>
     <button type="button" data-t="shared" aria-pressed="false"><span class="ix-ic fnt" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>Shared Links</button>
     <button type="button" data-t="starred" aria-pressed="false"><span class="ix-ic fnt" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></span>Starred</button>
     <button type="button" data-t="trash" aria-pressed="false"><span class="ix-ic fnt" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></span>Trash<em id="tn"></em></button>
@@ -48,7 +48,7 @@
       <option value="name">Sort: Name</option><option value="date">Sort: Newest First</option><option value="size">Sort: Biggest First</option>
     </select>
     <button type="button" class="btn fbtn" id="fbtn" aria-label="Filters" title="Filters" aria-expanded="false" aria-controls="chips"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></svg></button>
-    <button type="button" class="btn pri newb" id="newb" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New</button>
+    <button type="button" class="btn pri newb" id="newb" data-tr="New##files" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New</button>
     <button type="button" class="btn" id="mk"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5"/></svg><span class="lbl">New Folder</span></button>
     <button type="button" class="btn pri" id="up"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span class="lbl">Upload</span></button>
     <!-- the pencil menu (Files Settings) and the edit bar (Upload, New Folder) take these over -->

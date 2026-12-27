@@ -301,7 +301,7 @@ window.HUB_LANG = {
  "Version {v} is out": "버전 {v} 출시",
  "Up to date": "최신 상태",
  "Protection": "보호",
- "{a} of {b}": "{b}개 중 {a}개",
+ "{a} of {b}": "{b} 중 {a}",
  "Secure Connection": "보안 연결",
  "Yes (https)": "예 (https)",
  "No": "아니요",

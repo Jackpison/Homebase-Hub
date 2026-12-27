@@ -394,7 +394,7 @@ try:
         menu(pg, 'pack.zip', 'Share Link'); pg.wait_for_selector('#dform button:has-text("Make a New Link")')
         pg.fill('#dpw', 'open sesame'); pg.select_option('#dlim', '1'); pg.click('#dform button:has-text("Make a New Link")'); pg.wait_for_selector('#dform .lk')
         meta1 = pg.inner_text('#dform .lk .meta')
-        check('B82 a link made with a password and one download says so: Password, 0 of 1 downloads used', 'Password' in meta1 and '0 of 1 downloads used' in meta1, meta1)
+        check('B82 a link made with a password and one download says so: Password, 0 of 1 download used', 'Password' in meta1 and '0 of 1 download used' in meta1, meta1)
         pg.click('#dform .lk button:has-text("QR Code")'); pg.wait_for_selector('#dform .qrbox img', timeout=10000)
         check('B83 QR Code shows a picture of the link, made in the browser', pg.is_visible('#dform .qrbox img'), '')
         plink = pg.locator('#dform .linkbox input').first.input_value(); ptok = re.search(r't=([A-Za-z0-9_-]{32})', plink).group(1)

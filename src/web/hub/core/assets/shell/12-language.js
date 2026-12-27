@@ -19,7 +19,7 @@
     return found;
   }
   var LANG = langPick(S.lang || 'en'), LOC = LANG === 'en' ? undefined : LANG, DICT = {}, FORMS = null;   // LOC: the language dates and numbers are written in (English keeps the browser's own way)
-  var LANG_PAGES = ['links', 'info', 'cards', 'tasks'];   // the pages with their own texts: assets/lang/<page>/<code>.js, read on that page only
+  var LANG_PAGES = ['links', 'info', 'cards', 'tasks', 'files'];   // the pages with their own texts: assets/lang/<page>/<code>.js, read on that page only
   function langPart(store, file) {
     if (LANG === 'en') { ls.set(store, null); return {}; }
     var ver = ((me && /\?v=([^&#]+)/.exec(me.src)) || ['', ''])[1], key = LANG + ' ' + ver, kept = null;
@@ -36,7 +36,7 @@
   if (LANG_PAGES.indexOf(APP) >= 0) { Object.assign(DICT, langPart('hub-lang-' + APP, APP + '/' + LANG)); document.documentElement.lang = LANG; }   // for screen readers, hyphens and capitals
   function tr(text, vars) {
     text = String(text == null ? '' : text);
-    var own = Object.prototype.hasOwnProperty.call(DICT, text) && typeof DICT[text] === 'string', out = own ? DICT[text] : text;
+    var own = Object.prototype.hasOwnProperty.call(DICT, text) && typeof DICT[text] === 'string', out = own ? DICT[text] : text.replace(/##[a-z]+$/, '');   // 'New##files': the same English word with another meaning there
     if (!vars) return out;
     if (vars.n != null && text.indexOf('|') >= 0) {
       var f = out.split('|'), i = +vars.n === 1 ? 0 : 1;
@@ -98,7 +98,7 @@
       [].slice.call(el.childNodes).forEach(function (n) {
         if (n.nodeType === 1) { walk(n); return; }
         if (n.nodeType !== 3) return;
-        var v = norm(n.nodeValue), w = v && tr(v); if (w && w !== v) n.nodeValue = n.nodeValue.replace(/^(\s*)[^]*?(\s*)$/, function (m, a, b) { return a + w + b; });
+        var v = norm(n.nodeValue), w = v && tr(el.getAttribute('data-tr') || v); if (w && w !== v) n.nodeValue = n.nodeValue.replace(/^(\s*)[^]*?(\s*)$/, function (m, a, b) { return a + w + b; });
       });
     };
     walk(root.nodeType === 9 ? root.body : root);

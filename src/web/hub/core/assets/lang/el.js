@@ -331,7 +331,7 @@ window.HUB_LANG = {
  "All done": "Όλα έγιναν",
  "{n} day in a row|{n} days in a row": "{n} ημέρα στη σειρά|{n} ημέρες στη σειρά",
  "Day {a} of {b}": "Ημέρα {a} από {b}",
- "{n} day left|{n} days left": "{n} ημέρα απομένει|{n} ημέρες απομένουν",
+ "{n} day left|{n} days left": "Ακόμη {n} ημέρα|Ακόμη {n} ημέρες",
  "This Week": "Αυτή η εβδομάδα",
  "Type and press Enter": "Γράψτε και πατήστε Enter",
  "Search and press Enter": "Αναζητήστε και πατήστε Enter",

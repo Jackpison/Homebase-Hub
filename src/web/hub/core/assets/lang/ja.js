@@ -301,7 +301,7 @@ window.HUB_LANG = {
  "Version {v} is out": "バージョン {v} が出ました",
  "Up to date": "最新です",
  "Protection": "保護",
- "{a} of {b}": "{b} 個中 {a} 個",
+ "{a} of {b}": "{b} 中 {a}",
  "Secure Connection": "安全な接続",
  "Yes (https)": "はい（https）",
  "No": "いいえ",

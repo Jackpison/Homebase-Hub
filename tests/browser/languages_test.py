@@ -4,7 +4,7 @@ translated; the file is fetched once; plural forms; "Same as the Browser"; Engli
     python3 tests/browser/languages_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8951)"""
 import json, os, re, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, page_errors, settle
+from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_encrypt_on, browser_unlock, page_errors, settle
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
@@ -105,6 +105,27 @@ try:
         tall = until(lambda: (lambda h: h if len(h) == 7 and min(h) > 60 else None)(pg.evaluate("[...document.querySelectorAll('.wcol')].map(e => e.clientHeight)")), 4000)
         check('T8 the week on a phone: the chosen day is as tall as the others', bool(tall), pg.evaluate("[...document.querySelectorAll('.wcol')].map(e => e.className + ' ' + e.clientHeight)"))
         pg.set_viewport_size({'width': 1440, 'height': 900})
+        # ---- Files: an empty page, a file, its menu, a message, the words with another meaning elsewhere, the smallest phone ----
+        PP = 'a long test passphrase 42'; why = browser_encrypt_on(pg, s.base, PP); go(pg, s.base, '/web/files/', 'sv')
+        first = until(lambda: (lambda t: t if 'Ladda upp din första fil' in t else None)(pg.evaluate("document.body.innerText")), 8000) or pg.evaluate("document.body.innerText")
+        check('F1 the empty Files page', not why and 'Ladda upp din första fil' in first and 'Mina filer' in first and not re.search('My Files|Trash|This folder|Upload Your', first), (why, first[:600]))
+        pg.set_input_files('#pick', {'name': 'Move to Trash.txt', 'mimeType': 'text/plain', 'buffer': b'Save'}); why = browser_unlock(pg, PP, keep=True)
+        got = until(lambda: pg.evaluate("!!document.querySelector('#list .row .nm[title=\"Move to Trash.txt\"]')"), 20000)
+        check('F2 an uploaded file keeps its own name, even when it is words of the interface', not why and got, why)
+        pg.click('#list .row .more'); w = text('.pm'); check('F3 the menu of a file', 'Byt namn' in w and 'Flytta till papperskorgen' in w and not re.search('Rename|Share|Download|Keep on', w), w)
+        pg.evaluate("[...document.querySelectorAll('.pm button')].find(b => b.textContent === 'Stjärna' || b.textContent === HUB.tr('Star')).click()")
+        until(lambda: pg.evaluate("!!document.querySelector('#list .stm')"), 8000); pg.click('#setbtn'); wait_js(pg, "document.getElementById('dlg').open", 5000); w = text('#dlg')
+        check('F4 Files Settings', 'Lagringsgräns' in w and 'Inställningar för Filer' in w and not re.search('Storage|Save|Trash|Link|Tour', w), w)
+        pg.keyboard.press('Escape'); s.post('settings', {'settings': {'lang': 'ko'}}); go(pg, s.base, '/web/files/', 'ko')
+        two = pg.evaluate("[document.getElementById('newb').textContent.trim(), HUB.tr('New'), HUB.tr('New##files'), HUB.tr('Nothing##files')]")
+        check('F5 "New" is one word in English and two in Korean: the button to make something, and new notifications', two[0] == two[2] == '새로 만들기' and two[1] == '새 알림' and two[3] == 'Nothing', two)
+        s.post('settings', {'settings': {'lang': 'ru'}}); pg.set_viewport_size({'width': 320, 'height': 640}); go(pg, s.base, '/web/files/', 'ru'); wait_js(pg, "!!document.querySelector('#list .row .more')", 9000)
+        out = lambda: pg.evaluate("[...document.querySelectorAll('.top > *, #dlg[open] *, .pm, .pm *')].filter(e => { const r = e.getBoundingClientRect(); return e.offsetParent && r.width && (r.right > 321 || r.left < -1); }).map(e => e.className + ' ' + e.textContent.slice(0, 40))")
+        rows = pg.evaluate("[...document.querySelectorAll('.top > *')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().top))"); o1 = out()
+        pg.evaluate("document.querySelector('#list .row .more').click()"); o2 = out(); box = pg.evaluate("(r => [r.top, innerHeight - r.bottom])(document.querySelector('.pm').getBoundingClientRect())"); pg.keyboard.press('Escape')
+        pg.evaluate("document.getElementById('stbtn').click()"); wait_js(pg, "document.getElementById('dlg').open", 5000); o3 = out(); pg.keyboard.press('Escape')
+        check('F6 Russian, with its long words, on a 320 px phone: the buttons take two rows, and the menu and Storage stay on the screen', len({round(r / 20) for r in rows}) == 2 and not (o1 + o2 + o3) and min(box) >= 0, (rows, o1, o2, o3, box))
+        s.post('settings', {'settings': {'lang': 'sv'}}); pg.set_viewport_size({'width': 1440, 'height': 900})
         go(pg, s.base, '/web/links/', 'sv')
         pg.click('#ix-bar [data-ix="account"]'); menu = until(lambda: (lambda t: t if 'Logga ut' in t else None)(pg.evaluate("document.body.innerText")), 5000) or ''
         check('G6 the gear menu', 'Redigera sidan' in menu and 'Logga ut' in menu and 'Log Out' not in menu, menu)

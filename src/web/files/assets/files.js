@@ -21,6 +21,7 @@ const why = e => (e instanceof Error ? e.message : String(e));
 const HF = HUB.fetch;
 const toast = (m, bad) => window.HUB ? HUB.toast(m, bad) : alert(m);
 const V = window.HubVault, SITE = window.HubSite;
+const tr = HUB.tr, trm = HUB.trm, LOC = HUB.loc; HUB.trDom(document);   // (1.90.0) the site's language
 const PIECE = 2 * 1024 * 1024, OVER = 28;   // a piece is locked into iv (12) + the same bytes + tag (16)
 const te = new TextEncoder();
 
@@ -57,8 +58,8 @@ const h = (tag, attrs, ...kids) => {
 };
 const fmt = n => { if (n == null) return ""; const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return (i ? (n >= 100 ? n.toFixed(0) : n.toFixed(1)).replace(/\.0$/, "") : String(n)) + " " + u[i]; };
 /** (1.80.4) the list's date: 15/11/2026 9:29pm */
-const stamp = ms => { try { const d = new Date(ms), h12 = d.getHours() % 12 || 12; return d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear() + " " + h12 + ":" + String(d.getMinutes()).padStart(2, "0") + (d.getHours() < 12 ? "am" : "pm"); } catch (e) { return ""; } };
-const when = ms => { try { return new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return ""; } };
+const stamp = ms => { try { const d = new Date(ms); if (LOC) return d.toLocaleString(LOC, { dateStyle: "short", timeStyle: "short" }); const h12 = d.getHours() % 12 || 12; return d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear() + " " + h12 + ":" + String(d.getMinutes()).padStart(2, "0") + (d.getHours() < 12 ? "am" : "pm"); } catch (e) { return ""; } };
+const when = ms => { try { return new Date(ms).toLocaleDateString(LOC, { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return ""; } };
 const b64 = u => V.b64(u), ub64 = s => V.ub64(s);
 const b64u = u => b64(u).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const ext = n => { const m = /\.([A-Za-z0-9]{1,8})$/.exec(n || ""); return m ? m[1].toLowerCase() : ""; };
@@ -102,13 +103,13 @@ const post = async (action, body) => {
 
 function apply(j) {
   D = j; byId = new Map(j.items.map(i => [i.id, i]));
-  document.title = (j.settings && j.settings.title) || "Files";   // (1.84.14) Page Title, as on the other pages
+  document.title = (j.settings && j.settings.title) || tr("Files");   // (1.84.14) Page Title, as on the other pages
   for (const id of [...sel]) if (!byId.has(id) || byId.get(id).del > 0 !== (tab === "trash")) sel.delete(id);
 }
 const live = () => D.items.filter(i => !i.up && i.del === 0);
 const trashed = () => D.items.filter(i => !i.up && i.top && i.del > 0);
 const meta = i => MC.get(i.m) || null;
-const nameOf = i => { const m = meta(i); return m ? m.n : (i.t === "d" ? "Folder" : "Locked file"); };
+const nameOf = i => { const m = meta(i); return m ? m.n : (i.t === "d" ? tr("Folder") : tr("Locked file")); };
 const sizeOf = i => { const m = meta(i); return i.t === "f" ? (m ? m.s : Math.max(0, i.z - i.c * OVER)) : null; };
 const dateOf = i => { const m = meta(i); return m && m.mt ? m.mt : i.at * 1000; };
 
@@ -165,7 +166,7 @@ async function offKeep(i) {
   toast("Keeping " + nameOf(i) + " on this device…");
   try {
     for (let n = 0; n < i.c; n++) { const r = await HF("api.php?action=chunk&id=" + i.id + "&n=" + n, { cache: "no-store" }); if (!r.ok) throw new Error("Could not download (" + r.status + ")."); await c.put(offUrl(i.id, n), r); }
-    await c.put(offMark(i.id), new Response("1")); OFFSET.add(i.id); toast(nameOf(i) + " is kept on this device." + (offReading() ? "" : " Turn on Offline Reading in Settings so this page opens with no connection too.")); offSaveList();
+    await c.put(offMark(i.id), new Response("1")); OFFSET.add(i.id); toast(nameOf(i) + (offReading() ? " is kept on this device." : " is kept on this device. Turn on Offline Reading in Settings so this page opens with no connection too.")); offSaveList();
   } catch (e) { for (let n = 0; n < i.c; n++) await c.delete(offUrl(i.id, n)); toast((e && /** @type {any} */ (e).message) || "Could not keep it.", true); }
   finally { render(); }
 }
@@ -270,12 +271,12 @@ function openDialog(title, body, buttons, o) {   // buttons: [{text, pri, danger
     o = o || {};
     dlg.setAttribute("aria-labelledby", "dtitle");   // the window is named by its own title
     const framed = !!o.frame; dlg.classList.toggle("ix-sdlg", framed); dlg.classList.toggle("ix-pset", !!o.pset);   // ix-pset: a page settings window (one width on every page)   // Settings: the same window as every other page's (title and X, scrolling body, footer)
-    const x = h("button", { type: "button", class: "ix-sx", "aria-label": "Close", onclick: () => dform.querySelector(".act button").click() });
+    const x = h("button", { type: "button", class: "ix-sx", "aria-label": tr("Close"), onclick: () => dform.querySelector(".act button").click() });
     x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     const err = h("p", { class: "err", id: "derr", role: "alert" });
     const parts = framed ? [h("div", { class: "ix-sh" }, h("h2", { text: title, id: "dtitle" }), x), h("div", { class: "ix-sb" }, ...[].concat(body), err)] : [h("h2", { text: title, id: "dtitle" }), ...[].concat(body), err];
     dform.replaceChildren(...parts,
-      h("div", { class: framed ? "act ix-sf" : "act" }, ...buttons.map(b => h("button", { type: "button", class: "btn" + (b.pri ? " pri" : "") + (b.danger ? " danger" : "") + (b.left ? " left" : ""), text: b.text, "data-hold": b.danger ? "" : null, "data-ix-save": b.pri && o.pset ? "" : null, title: b.danger ? "Hold to delete" : null,   // (1.65.0) a danger button is held, not clicked
+      h("div", { class: framed ? "act ix-sf" : "act" }, ...buttons.map(b => h("button", { type: "button", class: "btn" + (b.pri ? " pri" : "") + (b.danger ? " danger" : "") + (b.left ? " left" : ""), text: b.text, "data-hold": b.danger ? "" : null, "data-ix-save": b.pri && o.pset ? "" : null, title: b.danger ? tr("Hold to delete") : null,   // (1.65.0) a danger button is held, not clicked
 
         onclick: async ev => { const btn = ev.currentTarget; btn.disabled = true; let keep = false; try { keep = (await b.run()) === false; } finally { btn.disabled = false; } if (!keep) { dlg.close(); resolve(b.text); } } }))));
     dlg.onclose = () => resolve(null);
@@ -285,8 +286,8 @@ function openDialog(title, body, buttons, o) {   // buttons: [{text, pri, danger
     const f = o.frame ? dform.querySelector(".ix-sb input:not([type=checkbox]):not([type=hidden]),.ix-sb select") : dform.querySelector("[autofocus],input,select"); if (f) { f.focus(); if (f.select) f.select(); }   // (1.64.1) a frame window: its first field, never the close X
   });
 }
-const derr = t => { const e = $("derr"); if (e) e.textContent = t || ""; };
-const cancelBtn = { text: "Cancel", run: () => {} };
+const derr = t => { const e = $("derr"); if (e) e.textContent = trm(t); };
+const cancelBtn = { text: tr("Cancel"), run: () => {} };
 
 const confirmBox = (title, text, yes, danger) => openDialog(title, h("p", { text }), [cancelBtn, { text: yes, pri: !danger, danger: !!danger, run: () => {} }]).then(r => r === yes);
 
@@ -387,46 +388,46 @@ function drawList() {
   $("sort").value = D.settings.sort || "name";
   /* where you are */
   const cr = $("crumbs"); cr.replaceChildren();
-  if (tab === "trash") cr.append(h("button", { type: "button", "aria-current": "page", text: "Trash (kept " + D.settings.trashDays + " days, then removed for good)" }));
-  else if (q) cr.append(h("button", { type: "button", "aria-current": "page", text: "Search results" }));
-  else if (tab !== "files") cr.append(h("button", { type: "button", "aria-current": "page", text: { recent: "Recent: your newest files", shared: "Files with a share link", starred: "Starred" }[tab] }));
+  if (tab === "trash") cr.append(h("button", { type: "button", "aria-current": "page", text: tr("Trash (kept {n} day, then removed for good)|Trash (kept {n} days, then removed for good)", { n: D.settings.trashDays }) }));
+  else if (q) cr.append(h("button", { type: "button", "aria-current": "page", text: tr("Search results") }));
+  else if (tab !== "files") cr.append(h("button", { type: "button", "aria-current": "page", text: { recent: tr("Recent: your newest files"), shared: tr("Files with a share link"), starred: tr("Starred") }[tab] }));
   else {
-    const trail = [{ id: "", n: "My Files" }].concat(pathOf(cwd).map(i => ({ id: i.id, n: nameOf(i) })));
+    const trail = [{ id: "", n: tr("My Files") }].concat(pathOf(cwd).map(i => ({ id: i.id, n: nameOf(i) })));
     trail.forEach((c, k) => { if (k) cr.append(h("i", { "aria-hidden": "true", text: "/" })); cr.append(h("button", { type: "button", "data-to": c.id, text: c.n, "aria-current": k === trail.length - 1 ? "page" : false, onclick: () => { if (k < trail.length - 1) { cwd = c.id; sel.clear(); render(); } } })); });
   }
-  if (tab === "files" && !q && unlocked && live().some(i => i.t === "d")) cr.append(h("button", { type: "button", class: "cjump", id: "cjump", "aria-label": "Jump to a folder", "aria-haspopup": "menu", title: "Jump to a folder", onclick: e => { e.stopPropagation(); if (pm && pm.classList.contains("jump")) closeMenu(); else jumpMenu(e.currentTarget); } }, "▾"));
+  if (tab === "files" && !q && unlocked && live().some(i => i.t === "d")) cr.append(h("button", { type: "button", class: "cjump", id: "cjump", "aria-label": tr("Jump to a folder"), "aria-haspopup": "menu", title: tr("Jump to a folder"), onclick: e => { e.stopPropagation(); if (pm && pm.classList.contains("jump")) closeMenu(); else jumpMenu(e.currentTarget); } }, "▾"));
   pins(); chips(); resumeNote();
   $("empty").hidden = !(tab === "trash" && trashed().length);
   $("mk").hidden = $("up").hidden = true;   // the sidebar's New button does both
   $("newb").hidden = tab === "trash";
   /* locked / no passphrase */
   const lock = $("lock"); lock.replaceChildren();
-  if (noPass) { lock.hidden = false; lock.append(h("p", {}, h("b", { text: "Files are locked with your encryption passphrase. " }), "Set one first, in Settings, Security, Encryption."), h("button", { type: "button", class: "btn pri", text: "Open Encryption Settings", onclick: () => window.HUB ? HUB.settings("security/encryption") : location.href = "../settings/#security/encryption" })); }
-  else if (!unlocked && D.items.length) { lock.hidden = false; lock.append(h("p", {}, h("b", { text: "Your files are locked. " }), "Type your encryption passphrase to see their names and open them."), h("button", { type: "button", class: "btn pri", text: "Unlock", onclick: () => { ensureKey(); } })); }
+  if (noPass) { lock.hidden = false; lock.append(h("p", {}, h("b", { text: tr("Files are locked with your encryption passphrase.") + " " }), tr("Set one first, in Settings, Security, Encryption.")), h("button", { type: "button", class: "btn pri", text: tr("Open Encryption Settings"), onclick: () => window.HUB ? HUB.settings("security/encryption") : location.href = "../settings/#security/encryption" })); }
+  else if (!unlocked && D.items.length) { lock.hidden = false; lock.append(h("p", {}, h("b", { text: tr("Your files are locked.") + " " }), tr("Type your encryption passphrase to see their names and open them.")), h("button", { type: "button", class: "btn pri", text: tr("Unlock"), onclick: () => { ensureKey(); } })); }
   else lock.hidden = true;
   /* rows (1.88.0): Quick Access, then the folders as tiles, then the files; the Trash is one plain list */
   const list = shown(), box = $("list"), grid = D.settings.view === "grid", parts = tab !== "trash";
   const fo = parts ? list.filter(x => x.t === "d") : [], fi = parts ? list.filter(x => x.t !== "d") : list, qk = quickOf();
   box.className = "list" + (grid ? " grid" : ""); box.replaceChildren();
   const head = (t, n, kid) => h("div", { class: "gh" }, h("h2", { text: t }), kid, n ? h("span", { class: "gn num", text: String(n) }) : null);
-  if (qk.length) box.append(head("Quick Access", 0), h("div", { class: "qk" }, qk.map(quick)));
-  if (fo.length) box.append(head("Folders", fo.length, fi.length ? null : SELA), h("div", { class: "fgrid" }, fo.map(row)));
-  if (fi.length) box.append(...(parts ? [head("Files", fi.length, SELA)] : []), h("div", { class: grid ? "fgal" : "flist" }, fi.map(row)));
+  if (qk.length) box.append(head(tr("Quick Access"), 0), h("div", { class: "qk" }, qk.map(quick)));
+  if (fo.length) box.append(head(tr("Folders"), fo.length, fi.length ? null : SELA), h("div", { class: "fgrid" }, fo.map(row)));
+  if (fi.length) box.append(...(parts ? [head(tr("Files"), fi.length, SELA)] : []), h("div", { class: grid ? "fgal" : "flist" }, fi.map(row)));
   if (!parts || !list.length) $("crumbs").after(SELA);
   const root = tab === "files" && !q && !cwd; $("crumbs").classList.toggle("atroot", root);   // the menu already says My Files
   const none = $("none"); none.hidden = list.length > 0;
   none.classList.toggle("zone", !list.length && !q && (tab === "files" || !tab));   // (1.75.0) an empty folder is a drop zone
   if (!list.length) {
-    none.replaceChildren(...(tab === "trash" ? [h("b", { text: "The Trash is empty" }), "Things you remove wait here, and are removed for good after " + D.settings.trashDays + " days."]
-      : q ? [h("b", { text: "Nothing found" }), "No file or folder has that in its name."]
-      : tab === "starred" ? [h("b", { text: "Nothing starred yet" }), "Pick a file and press Star to keep it here."]
-      : tab === "shared" ? [h("b", { text: "No share links yet" }), "Pick a file and press Share to make a link."]
-      : tab === "recent" ? [h("b", { text: "No files yet" }), "Your newest files show up here."]
-      : !window.isSecureContext ? [h("b", { text: "Files needs an https address" }), "Your browser locks every file before it is sent, and browsers only do that over https. The other pages work without it."]   // (1.89.16) said before someone picks a file
-      : [h("b", { text: cwd ? "This folder is empty" : "No files yet" }), h("span", { class: "zsub" }, "Drag files here, or use the buttons below.", h("br"), "Everything is locked in your browser before it is sent."), h("div", { class: "zbtns" }, h("button", { type: "button", class: "btn pri", text: cwd ? "Upload Files" : "Upload Your First File", onclick: () => $("pick").click() }), h("button", { type: "button", class: "btn", text: "New Folder", onclick: () => mkdir() }))]).filter(Boolean));
+    none.replaceChildren(...(tab === "trash" ? [h("b", { text: tr("The Trash is empty") }), tr("Things you remove wait here, and are removed for good after {n} day.|Things you remove wait here, and are removed for good after {n} days.", { n: D.settings.trashDays })]
+      : q ? [h("b", { text: tr("Nothing found") }), tr("No file or folder has that in its name.")]
+      : tab === "starred" ? [h("b", { text: tr("Nothing starred yet") }), tr("Pick a file and press Star to keep it here.")]
+      : tab === "shared" ? [h("b", { text: tr("No share links yet") }), tr("Pick a file and press Share to make a link.")]
+      : tab === "recent" ? [h("b", { text: tr("No files yet") }), tr("Your newest files show up here.")]
+      : !window.isSecureContext ? [h("b", { text: tr("Files needs an https address") }), tr("Your browser locks every file before it is sent, and browsers only do that over https. The other pages work without it.")]   // (1.89.16) said before someone picks a file
+      : [h("b", { text: cwd ? tr("This folder is empty") : tr("No files yet") }), h("span", { class: "zsub" }, tr("Drag files here, or use the buttons below."), h("br"), tr("Everything is locked in your browser before it is sent.")), h("div", { class: "zbtns" }, h("button", { type: "button", class: "btn pri", text: cwd ? tr("Upload Files") : tr("Upload Your First File"), onclick: () => $("pick").click() }), h("button", { type: "button", class: "btn", text: tr("New Folder"), onclick: () => mkdir() }))]).filter(Boolean));
   }
   bulk(); usage(); details();
-  $("sync").textContent = offView ? "Offline: showing the last list. Files kept on this device still open." : D.items.length ? "Saved on your server, locked" : "";
+  $("sync").textContent = offView ? tr("Offline: showing the last list. Files kept on this device still open.") : D.items.length ? tr("Saved on your server, locked") : "";
 }
 
 /** (1.80.0) Resume: uploads the server still holds half of (the tab was closed, the network dropped). Pick the same file again and only the missing pieces are sent. */
@@ -434,29 +435,29 @@ function resumeNote() {
   const box = $("resume"), busy = xfers.some(x => x.up && (x.state === "go" || x.state === "lock" || x.state === "wait"));
   const open = D.items.filter(i => i.up && i.t === "f" && MC.has(i.m) && Date.now() / 1000 - i.at > 90);
   box.hidden = !open.length || busy || tab === "trash"; box.replaceChildren(); if (box.hidden) return;
-  box.append(h("p", {}, h("b", { text: open.length === 1 ? "An upload did not finish: " : open.length + " uploads did not finish. " }), open.length === 1 ? (MC.get(open[0].m) || {}).n : "Pick the same file again to carry on where it stopped."));
+  box.append(h("p", {}, h("b", { text: (open.length === 1 ? tr("An upload did not finish:") : tr("{n} upload did not finish.|{n} uploads did not finish.", { n: open.length })) + " " }), open.length === 1 ? (MC.get(open[0].m) || {}).n : tr("Pick the same file again to carry on where it stopped.")));
   for (const i of open.slice(0, 5)) {
-    const nm = (MC.get(i.m) || {}).n || "file";
-    box.append(h("div", { class: "rs" }, h("span", { text: nm + " · " + fmt((MC.get(i.m) || {}).s) }), h("button", { type: "button", class: "btn pri", "data-resume": i.id, text: "Resume", "aria-label": "Resume " + nm, onclick: () => { resumeId = i.id; $("pickres").click(); } }), h("button", { type: "button", class: "btn", text: "Discard", "aria-label": "Discard " + nm, onclick: async () => { await post("put_abort", { id: i.id }); await refresh(); } })));
+    const nm = (MC.get(i.m) || {}).n || tr("File");
+    box.append(h("div", { class: "rs" }, h("span", { text: nm + " · " + fmt((MC.get(i.m) || {}).s) }), h("button", { type: "button", class: "btn pri", "data-resume": i.id, text: tr("Resume"), "aria-label": tr("Resume {name}", { name: nm }), onclick: () => { resumeId = i.id; $("pickres").click(); } }), h("button", { type: "button", class: "btn", text: tr("Discard"), "aria-label": tr("Discard {name}", { name: nm }), onclick: async () => { await post("put_abort", { id: i.id }); await refresh(); } })));
   }
 }
 let resumeId = "";
 async function resumeUpload(file) {
   const i = byId.get(resumeId), m = i && MC.get(i.m); resumeId = "";
   if (!i || !m) return;
-  if (file.size !== m.s || (m.n && file.name !== m.n && !(await confirmBox("Different Name", "This file is called " + file.name + ", the unfinished one is " + m.n + ". Carry on anyway?", "Carry On")))) { if (file.size !== m.s) toast("That is not the same file: its size is different.", true); return; }
-  const c = xfer("Uploading " + m.n, m.n, file.size, true); c.set("lock", "Checking what arrived");
+  if (file.size !== m.s || (m.n && file.name !== m.n && !(await confirmBox(tr("Different Name"), tr("This file is called {name}, the unfinished one is {old}. Carry on anyway?", { name: file.name, old: m.n }), tr("Carry On"))))) { if (file.size !== m.s) toast("That is not the same file: its size is different.", true); return; }
+  const c = xfer(tr("Uploading {name}", { name: m.n }), m.n, file.size, true); c.set("lock", tr("Checking what arrived"));
   try {
     const raw = await rawKeyOf(i), fk = await fileKey(raw, ["encrypt"]); raw.fill(0);
     const r = await HF("api.php?action=put_status&id=" + i.id, { cache: "no-store" }), j = await r.json().catch(() => ({}));
     if (!j.ok) throw new Error(j.error || "That upload is not open any more.");
     let sent = 0; await sendPieces(file, fk, i.id, i.c, c, new Set(j.have), () => sent, v => { sent = v; }, true);
-    c.done("Finished · " + fmt(file.size)); toast("Uploaded: " + m.n); await refresh();
-  } catch (e) { if (c.stopped) c.set("stop", "Stopped. Press Resume to carry on."); else c.fail(why(e)); await refresh(); }
+    c.done(tr("Finished") + " · " + fmt(file.size)); toast("Uploaded: " + m.n); await refresh();
+  } catch (e) { if (c.stopped) c.set("stop", tr("Stopped. Press Resume to carry on.")); else c.fail(why(e)); await refresh(); }
 }
 
 /** (1.80.0) Storage: what takes the room, the biggest files, empty folders and files that look the same (same name and size). Everything is worked out here from the opened names. */
-const BUCKETS = [["image", "Pictures"], ["video", "Videos"], ["audio", "Audio"], ["doc", "Documents"], ["zip", "Archives"], ["other", "Other"]];
+const BUCKETS = [["image", tr("Pictures")], ["video", tr("Videos")], ["audio", tr("Audio")], ["doc", tr("Documents")], ["zip", tr("Archives")], ["other", tr("Other")]];
 const bucketOf = i => { const n = nameOf(i), k = kindOf(n); return k === "image" || k === "video" || k === "audio" || k === "zip" ? k : (k === "pdf" || k === "text" || DOCS.includes(ext(n)) ? "doc" : "other"); };
 function storageInfo() {
   const files = live().filter(i => i.t === "f"), by = {}; for (const b of BUCKETS) by[b[0]] = 0;
@@ -476,54 +477,55 @@ async function storageBox() {
   const sec = (title, sub, ...kids) => h("section", { class: "stsec" }, h("div", { class: "sth" }, h("h3", { text: title }), sub ? h("small", { text: sub }) : null), ...kids);
   const all = st.total + st.trashBytes, pct = v => all ? Math.round(v / all * 1000) / 10 : 0;
   /* the whole picture: one bar in colours, and a legend that doubles as the list */
-  const parts = BUCKETS.map(b => [b[0], b[1], st.by[b[0]]]).concat([["trash", "In the Trash", st.trashBytes]]);
-  box.append(sec("What Takes the Room", fmt(all) + " in all" + (D.max ? " · " + fmt(D.usage) + " of " + fmt(D.max) + " used" : ""),
-    h("div", { class: "stack", role: "img", "aria-label": "Share of the room by type" }, parts.filter(x => x[2] > 0).map(x => h("i", { class: "b-" + x[0], style: "width:" + pct(x[2]) + "%", title: x[1] + " " + fmt(x[2]) }))),
+  const parts = BUCKETS.map(b => [b[0], b[1], st.by[b[0]]]).concat([["trash", tr("In the Trash"), st.trashBytes]]);
+  box.append(sec(tr("What Takes the Room"), tr("{size} in all", { size: fmt(all) }) + (D.max ? " · " + tr("{a} of {b} used", { a: fmt(D.usage), b: fmt(D.max) }) : ""),
+    h("div", { class: "stack", role: "img", "aria-label": tr("Share of the room by type") }, parts.filter(x => x[2] > 0).map(x => h("i", { class: "b-" + x[0], style: "width:" + pct(x[2]) + "%", title: x[1] + " " + fmt(x[2]) }))),
     h("ul", { class: "stleg" }, parts.map(x => h("li", { class: "stb", "data-bucket": x[0] }, h("i", { class: "dot b-" + x[0] }), h("span", { text: x[1] }), h("small", { text: fmt(x[2]) + (x[2] ? " · " + Math.round(pct(x[2])) + "%" : "") }))))));
-  box.append(sec("Biggest Files", st.big.length ? "The biggest first" : "", st.big.length ? h("ul", { class: "stl", id: "stbig" }, st.big.map(f => h("li", {}, h("span", { class: "sic" }, FC ? FC.make(nameOf(f), "s") : svg("file")), h("span", { class: "n", text: nameOf(f), title: pathOf(f.p || "").map(nameOf).concat(nameOf(f)).join(" / ") }), h("small", { text: fmt(sizeOf(f)) }), h("button", { type: "button", class: "btn", text: "Show", "aria-label": "Show " + nameOf(f), onclick: () => go(async () => { tab = "files"; cwd = f.p || ""; q = ""; $("q").value = ""; sel.clear(); sel.add(f.id); cur = anchor = f.id; render(); }) }), h("button", { type: "button", class: "btn", text: "Trash", "aria-label": "Move " + nameOf(f) + " to the Trash", onclick: () => go(() => trash([f.id])) })))) : h("p", { class: "hint", text: "No files yet." })));
-  box.append(sec("Empty Folders", st.empty.length ? st.empty.length + (st.empty.length === 1 ? " folder" : " folders") : "", st.empty.length ? h("div", { id: "stempty" }, h("p", { class: "hint", text: st.empty.slice(0, 6).map(nameOf).join(", ") + (st.empty.length > 6 ? ", …" : "") }), h("button", { type: "button", class: "btn", id: "stclr", text: "Move Empty Folders to the Trash", onclick: () => go(() => trash(st.empty.map(f => f.id))) })) : h("p", { class: "hint", id: "stempty", text: "None. Good." })));
+  box.append(sec(tr("Biggest Files"), st.big.length ? tr("The biggest first") : "", st.big.length ? h("ul", { class: "stl", id: "stbig" }, st.big.map(f => h("li", {}, h("span", { class: "sic" }, FC ? FC.make(nameOf(f), "s") : svg("file")), h("span", { class: "n", text: nameOf(f), title: pathOf(f.p || "").map(nameOf).concat(nameOf(f)).join(" / ") }), h("small", { text: fmt(sizeOf(f)) }), h("button", { type: "button", class: "btn", text: tr("Show"), "aria-label": tr("Show {name}", { name: nameOf(f) }), onclick: () => go(async () => { tab = "files"; cwd = f.p || ""; q = ""; $("q").value = ""; sel.clear(); sel.add(f.id); cur = anchor = f.id; render(); }) }), h("button", { type: "button", class: "btn", text: tr("Trash"), "aria-label": tr("Move {name} to the Trash", { name: nameOf(f) }), onclick: () => go(() => trash([f.id])) })))) : h("p", { class: "hint", text: tr("No files yet") })));
+  box.append(sec(tr("Empty Folders"), st.empty.length ? tr("{n} folder|{n} folders", { n: st.empty.length }) : "", st.empty.length ? h("div", { id: "stempty" }, h("p", { class: "hint", text: st.empty.slice(0, 6).map(nameOf).join(", ") + (st.empty.length > 6 ? ", …" : "") }), h("button", { type: "button", class: "btn", id: "stclr", text: tr("Move Empty Folders to the Trash"), onclick: () => go(() => trash(st.empty.map(f => f.id))) })) : h("p", { class: "hint", id: "stempty", text: tr("None. Good.") })));
   const extra = st.dups.reduce((a, g) => a + (g.length - 1) * (sizeOf(g[0]) || 0), 0);
-  box.append(sec("Files That Look the Same", st.dups.length ? "Frees " + fmt(extra) : "", st.dups.length ? h("div", { id: "stdup" }, h("p", { class: "hint", text: st.dups.slice(0, 4).map(g => nameOf(g[0]) + " (" + g.length + " copies)").join(", ") + (st.dups.length > 4 ? ", …" : "") + ". Same name (numbers like (2) ignored) and same size." }), h("button", { type: "button", class: "btn", id: "stdel", text: "Move Extra Copies to the Trash", onclick: () => go(() => trash(st.dups.flatMap(g => g.slice(1).map(f => f.id)))) }), h("p", { class: "hint", text: "The oldest copy stays. The rest go to the Trash, where you can bring them back." })) : h("p", { class: "hint", id: "stdup", text: "None found." })));
-  await openDialog("Storage", box, [{ text: "Done", pri: true, run: () => {} }], { frame: true });
+  box.append(sec(tr("Files That Look the Same"), st.dups.length ? tr("Frees {size}", { size: fmt(extra) }) : "", st.dups.length ? h("div", { id: "stdup" }, h("p", { class: "hint", text: st.dups.slice(0, 4).map(g => tr("{name} ({n} copy)|{name} ({n} copies)", { name: nameOf(g[0]), n: g.length })).join(", ") + (st.dups.length > 4 ? ", …" : "") + ". " + tr("Same name (numbers like (2) ignored) and same size.") }), h("button", { type: "button", class: "btn", id: "stdel", text: tr("Move Extra Copies to the Trash"), onclick: () => go(() => trash(st.dups.flatMap(g => g.slice(1).map(f => f.id)))) }), h("p", { class: "hint", text: tr("The oldest copy stays. The rest go to the Trash, where you can bring them back.") })) : h("p", { class: "hint", id: "stdup", text: tr("None found.") })));
+  await openDialog(tr("Storage"), box, [{ text: tr("Done"), pri: true, run: () => {} }], { frame: true });
 }
 /** (1.80.1) Send to Telegram. This is the one place a file leaves locked: it is opened here and sent readable through your server to your own Telegram chat, so it asks first. */
 async function sendTelegram(i) {
   if (!await ensureKey()) return;
   if ((sizeOf(i) || 0) > 49 * 1048576) return toast("Telegram bots can send at most 50 MB.", true);
-  const ok = await confirmBox("Send to Telegram?", "Your files are locked on your server. To send " + nameOf(i) + ", this browser opens it and sends the readable file through your server to your Telegram chat. Telegram will keep a readable copy. Send it?", "Send It");
+  const ok = await confirmBox(tr("Send to Telegram?"), tr("Your files are locked on your server. To send {name}, this browser opens it and sends the readable file through your server to your Telegram chat. Telegram will keep a readable copy. Send it?", { name: nameOf(i) }), tr("Send It"));
   if (!ok) return;
-  const p = progress("Sending " + nameOf(i), nameOf(i), sizeOf(i));
+  const p = progress(tr("Sending {name}", { name: nameOf(i) }), nameOf(i), sizeOf(i));
   try {
     const r = await readFile(i, "application/octet-stream", n => p.add(n, sizeOf(i) || 1));
     const res = await HF("api.php?action=tg_send&name=" + encodeURIComponent(nameOf(i)), { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: r.blob }), j = await res.json().catch(() => ({}));
     if (!j.ok) throw new Error(j.error || "Telegram did not take it.");
-    p.done("Sent to Telegram"); toast("Sent: " + nameOf(i) + ". Check Telegram.");
+    p.done(tr("Sent to Telegram")); toast("Sent: " + nameOf(i) + ". Check Telegram.");
   } catch (e) { p.fail(why(e)); }
 }
 /** (1.80.0) Open a stored file in Tools: it is opened here, handed over through the browser's own storage (the same way Share from the phone does), and never sent anywhere */
 async function openInTools(i) {
   if (!await ensureKey()) return;
   if ((sizeOf(i) || 0) > 300 * 1048576) return toast("That file is too big to hand to Tools (300 MB at most).", true);
-  const p = progress("Opening " + nameOf(i), nameOf(i), sizeOf(i));
+  const p = progress(tr("Opening {name}", { name: nameOf(i) }), nameOf(i), sizeOf(i));
   try {
     const name = nameOf(i), r = await readFile(i, MIME[ext(name)] || "application/octet-stream", n => p.add(n, sizeOf(i) || 1)), id = [...crypto.getRandomValues(new Uint8Array(10))].map(b => b.toString(16).padStart(2, "0")).join("");
     const c = await caches.open("hub-share");
     await c.put(shareKey(id, "f0"), new Response(r.blob)); await c.put(shareKey(id, "meta"), new Response(JSON.stringify({ title: "", text: "", url: "", files: [{ n: name, type: r.blob.type || "application/octet-stream" }] }), { headers: { "Content-Type": "application/json" } }));
-    p.done("Handed to Tools"); location.href = "../tools/?shared=" + id;
+    p.done(tr("Handed to Tools")); location.href = "../tools/?shared=" + id;
   } catch (e) { p.fail(why(e)); }
 }
 
 /** (1.80.0) Colour labels and a short note: kept in the item's own locked details (fields lb and nt), so the server never sees them */
-const LABELS = [["", "None"], ["red", "Red"], ["orange", "Orange"], ["yellow", "Yellow"], ["green", "Green"], ["blue", "Blue"], ["purple", "Purple"], ["gray", "Gray"]];
+const LABELS = [["", tr("None")], ["red", tr("Red")], ["orange", tr("Orange")], ["yellow", tr("Yellow")], ["green", tr("Green")], ["blue", tr("Blue")], ["purple", tr("Purple")], ["gray", tr("Gray")]];
+/** @param {string} v */ const labelName = v => (LABELS.find(l => l[0] === v) || ["", v])[1];
 async function labelBox(i) {
   if (!await ensureKey()) return;
   const old = meta(i) || {}; let lb = old.lb || "";
-  const sw = h("div", { class: "lbs", role: "group", "aria-label": "Colour" });
+  const sw = h("div", { class: "lbs", role: "group", "aria-label": tr("Color") });
   const draw = () => sw.replaceChildren(...LABELS.map(l => h("button", { type: "button", class: "lbb" + (l[0] ? " lb-" + l[0] : " none"), "aria-label": l[1], "aria-pressed": String(lb === l[0]), title: l[1], onclick: () => { lb = l[0]; draw(); } })));
   draw();
-  const nt = h("textarea", { id: "lnote", rows: "3", maxlength: "300", "aria-label": "Note", placeholder: "A short note, only you see it" }); nt.value = old.nt || "";
-  const r = await openDialog("Label and Note", [h("p", { text: nameOf(i) }), sw, h("label", { for: "lnote", text: "Note" }), nt], [cancelBtn, { text: "Save", pri: true, run: () => {} }]);
-  if (r !== "Save") return;
+  const nt = h("textarea", { id: "lnote", rows: "3", maxlength: "300", "aria-label": tr("Note"), placeholder: tr("A short note, only you see it") }); nt.value = old.nt || "";
+  const r = await openDialog(tr("Label and Note"), [h("p", { text: nameOf(i) }), sw, h("label", { for: "lnote", text: tr("Note") }), nt], [cancelBtn, { text: tr("Save"), pri: true, run: () => {} }]);
+  if (r !== tr("Save")) return;
   const next = Object.assign({}, old); if (lb) next.lb = lb; else delete next.lb; const note = nt.value.trim(); if (note) next.nt = note; else delete next.nt;
   await run(post("rename", { id: i.id, m: await SITE.sealJson(next) }), "Saved: " + nameOf(i));
 }
@@ -538,7 +540,7 @@ function pins() {
   const box = $("pins"), fs = live().filter(i => i.t === "d" && (meta(i) || {}).pin).sort((a, b) => nameOf(a).localeCompare(nameOf(b), undefined, { numeric: true }));
   box.hidden = !fs.length; box.replaceChildren();
   if (!fs.length) return;
-  box.append(h("b", { text: "Pinned" }), ...fs.map(f => h("button", { type: "button", "data-pin": f.id, "aria-pressed": String(tab === "files" && cwd === f.id), title: pathOf(f.id).map(nameOf).join(" / "), onclick: () => { tab = "files"; cwd = f.id; q = ""; $("q").value = ""; sel.clear(); render(); } }, svg("folder", "i"), h("span", { text: nameOf(f) }))));
+  box.append(h("b", { text: tr("Pinned") }), ...fs.map(f => h("button", { type: "button", "data-pin": f.id, "aria-pressed": String(tab === "files" && cwd === f.id), title: pathOf(f.id).map(nameOf).join(" / "), onclick: () => { tab = "files"; cwd = f.id; q = ""; $("q").value = ""; sel.clear(); render(); } }, svg("folder", "i"), h("span", { text: nameOf(f) }))));
 }
 /** (1.80.0) the filter chips; (1.88.0) the funnel beside Sort opens them, and a search or a filter keeps them open. Closing them clears the filters */
 let chipsOn = false;
@@ -548,10 +550,10 @@ function chips() {
   box.hidden = !can || !(chipsOn || set || q); b.hidden = !can; b.setAttribute("aria-expanded", String(!box.hidden)); b.classList.toggle("on", set); if (box.hidden) return;
   const chip = (v, t) => h("button", { type: "button", class: "chip", "data-k": v, "aria-pressed": String(kindF === v), text: t, onclick: () => { kindF = v; render(); } });
   const list = (id, label, cur1, opts, set) => { const s1 = h("select", { class: "sel chs", id, "aria-label": label, onchange: e => { set(e.target.value); render(); } }, opts.map(o => h("option", { value: o[0], text: o[1], selected: o[0] === cur1 }))); return s1; };
-  box.append(chip("", "All"), chip("image", "Pictures"), chip("doc", "Documents"), chip("video", "Videos"), chip("audio", "Audio"),
-    list("fsize", "Size", sizeF, [["", "Any Size"], [String(1 << 20), "Over 1 MB"], [String(10 << 20), "Over 10 MB"], [String(100 << 20), "Over 100 MB"]], v => { sizeF = v; }),
-    list("fdate", "Date", dateF, [["", "Any Time"], ["1", "Today"], ["7", "Last 7 Days"], ["30", "Last 30 Days"], ["365", "Last Year"]], v => { dateF = v; }));
-  if (q && tab === "files") box.append(h("button", { type: "button", class: "chip", id: "fscope", "aria-pressed": String(!everywhere), text: everywhere ? "Searching Everywhere" : "Searching This Folder", onclick: () => { everywhere = !everywhere; render(); } }));
+  box.append(chip("", tr("All")), chip("image", tr("Pictures")), chip("doc", tr("Documents")), chip("video", tr("Videos")), chip("audio", tr("Audio")),
+    list("fsize", tr("Size"), sizeF, [["", tr("Any Size")], [String(1 << 20), tr("Over {size}", { size: "1 MB" })], [String(10 << 20), tr("Over {size}", { size: "10 MB" })], [String(100 << 20), tr("Over {size}", { size: "100 MB" })]], v => { sizeF = v; }),
+    list("fdate", tr("Date"), dateF, [["", tr("Any Time")], ["1", tr("Today")], ["7", tr("Last {n} Day|Last {n} Days", { n: 7 })], ["30", tr("Last {n} Day|Last {n} Days", { n: 30 })], ["365", tr("Last Year")]], v => { dateF = v; }));
+  if (q && tab === "files") box.append(h("button", { type: "button", class: "chip", id: "fscope", "aria-pressed": String(!everywhere), text: everywhere ? tr("Searching Everywhere") : tr("Searching This Folder"), onclick: () => { everywhere = !everywhere; render(); } }));
 }
 /** (1.80.0) the arrow next to the path: jump to any folder */
 function jumpMenu(anchor) {
@@ -564,29 +566,29 @@ function jumpMenu(anchor) {
   pm.addEventListener("keydown", e => { const b = [...pm.querySelectorAll("button")], k = b.indexOf(document.activeElement); if (e.key === "ArrowDown") { b[(k + 1) % b.length].focus(); e.preventDefault(); } if (e.key === "ArrowUp") { b[(k - 1 + b.length) % b.length].focus(); e.preventDefault(); } if (e.key === "Escape") { closeMenu(); anchor.focus(); } });
 }
 
-const shareFlags = i => { const l = D.shares.filter(x => x.id === i.id); return (l.some(x => x.pw) ? " · Password" : "") + (l.some(x => x.lim) ? " · " + l.filter(x => x.lim).map(x => x.dl + "/" + x.lim).join(", ") + " downloads" : ""); };
+const shareFlags = i => { const l = D.shares.filter(x => x.id === i.id); return (l.some(x => x.pw) ? " · " + tr("Password") : "") + (l.some(x => x.lim) ? " · " + tr("Downloads") + ": " + l.filter(x => x.lim).map(x => x.dl + "/" + x.lim).join(", ") : ""); };
 /** (1.80.1) a folder with a colour label is painted in that colour */
 const lbCls = i => i.t === "d" && (meta(i) || {}).lb ? " lb-" + (meta(i) || {}).lb : "";
 function row(i) {
   const isD = i.t === "d", tile = isD && tab !== "trash", name = nameOf(i), sz = sizeOf(i), at = dateOf(i);
   const where = q && i.p ? pathOf(i.p).map(nameOf).join(" / ") : "";
   const left = tab === "trash" ? Math.max(0, Math.ceil((i.del + D.settings.trashDays * 86400 - Date.now() / 1000) / 86400)) : 0;
-  const sub = tab === "trash" ? "Removed for good in " + left + (left === 1 ? " day" : " days") : (isD ? "Folder · " + fmt(bytesOf(i)) : fmt(sz)) + " · " + dayOf(at) + (where ? " · in " + where : "");
-  const ck = h("input", { type: "checkbox", class: "ck", "aria-label": "Pick " + name, checked: sel.has(i.id), onchange: e => { anchor = cur = i.id; e.target.checked ? sel.add(i.id) : sel.delete(i.id); row.sync(); } });
+  const sub = tab === "trash" ? tr("Removed for good in {n} day|Removed for good in {n} days", { n: left }) : (isD ? tr("Folder") + " · " + fmt(bytesOf(i)) : fmt(sz)) + " · " + dayOf(at) + (where ? " · " + tr("in {folder}", { folder: where }) : "");
+  const ck = h("input", { type: "checkbox", class: "ck", "aria-label": tr("Pick {name}", { name }), checked: sel.has(i.id), onchange: e => { anchor = cur = i.id; e.target.checked ? sel.add(i.id) : sel.delete(i.id); row.sync(); } });
   const open = h("button", { type: "button", class: "nm", title: name, onclick: ev => { cur = i.id; if (ev.shiftKey && anchor) return range(i.id); if (ev.ctrlKey || ev.metaKey) { anchor = i.id; sel.has(i.id) ? sel.delete(i.id) : sel.add(i.id); return row.sync(); } anchor = i.id; if (i.t === "d" || tab === "trash") return openItem(i); pick1(i.id); } },
     // (1.87.0) a list row and a folder wear a solid tile in their type's colour (the Icons choice in Settings changes it); files in the grid keep their picture cards
-    D.settings.view === "grid" && !isD ? h("span", { class: "ico " + icoOf(i) + " fc" }, icoBody(i, "m")) : h("span", { class: "ico ix-ic " + icoOf(i) + lbCls(i) }, svg(icoName(i))), h("span", { class: "t" }, name, (meta(i) || {}).st ? h("span", { class: "stm" + (popId === i.id ? " pop" : ""), "aria-label": "Starred", text: "★" }) : null, OFFSET.has(i.id) ? h("span", { class: "stm offm", title: "Kept on this device", "aria-label": "Kept on this device", text: "⬇" }) : null, (meta(i) || {}).lb && i.t !== "d" ? h("span", { class: "lbd lb-" + (meta(i) || {}).lb, role: "img", "aria-label": "Label: " + (meta(i) || {}).lb }) : null, (meta(i) || {}).nt ? h("span", { class: "ntm", title: (meta(i) || {}).nt, role: "img", "aria-label": "Has a note", text: "✎" }) : null, where && tab === "files" ? h("small", { text: "in " + where }) : null, tile ? h("small", { class: "num", text: (n => n + (n === 1 ? " file" : " files"))(filesIn(i.id)), title: fmt(bytesOf(i)) }) : null));
-  const more = h("button", { type: "button", class: "ib more", "aria-label": "More for " + name, "aria-haspopup": "menu", onclick: e => menu(e.currentTarget, i) }, svg("more"));
+    D.settings.view === "grid" && !isD ? h("span", { class: "ico " + icoOf(i) + " fc" }, icoBody(i, "m")) : h("span", { class: "ico ix-ic " + icoOf(i) + lbCls(i) }, svg(icoName(i))), h("span", { class: "t" }, name, (meta(i) || {}).st ? h("span", { class: "stm" + (popId === i.id ? " pop" : ""), "aria-label": tr("Starred"), text: "★" }) : null, OFFSET.has(i.id) ? h("span", { class: "stm offm", title: tr("Kept on this device"), "aria-label": tr("Kept on this device"), text: "⬇" }) : null, (meta(i) || {}).lb && i.t !== "d" ? h("span", { class: "lbd lb-" + (meta(i) || {}).lb, role: "img", "aria-label": tr("Label: {name}", { name: labelName((meta(i) || {}).lb) }) }) : null, (meta(i) || {}).nt ? h("span", { class: "ntm", title: (meta(i) || {}).nt, role: "img", "aria-label": tr("Has a note"), text: "✎" }) : null, where && tab === "files" ? h("small", { text: tr("in {folder}", { folder: where }) }) : null, tile ? h("small", { class: "num", text: tr("{n} file|{n} files", { n: filesIn(i.id) }), title: fmt(bytesOf(i)) }) : null));
+  const more = h("button", { type: "button", class: "ib more", "aria-label": tr("More for {name}", { name }), "aria-haspopup": "menu", onclick: e => menu(e.currentTarget, i) }, svg("more"));
   const shared = D.shares.some(x => x.id === i.id);
   const quick = tab === "trash" || isD ? null : h("span", { class: "qa" },
-    h("button", { type: "button", class: "ib qb", "aria-label": ((meta(i) || {}).st ? "Unstar " : "Star ") + name, title: "Star", "aria-pressed": String(!!(meta(i) || {}).st), onclick: e => { e.stopPropagation(); star(i); } }, svg("star")),
-    i.t === "f" && D.settings.shares ? h("button", { type: "button", class: "qb", "aria-label": "Share " + name, onclick: e => { e.stopPropagation(); shareBox(i); } }, "Share") : null,
-    h("button", { type: "button", class: "ib qb", "aria-label": "Download " + name, title: "Download", onclick: e => { e.stopPropagation(); download([i.id]); } }, svg("down")),
-    h("button", { type: "button", class: "ib qb", "aria-label": "Rename " + name, title: "Rename", onclick: e => { e.stopPropagation(); rename(i); } }, svg("edit")),
-    h("button", { type: "button", class: "ib qb", "aria-label": "Move " + name + " to Trash", title: "Move to Trash", onclick: e => { e.stopPropagation(); trash([i.id]); } }, svg("trash")));
+    h("button", { type: "button", class: "ib qb", "aria-label": (meta(i) || {}).st ? tr("Unstar {name}", { name }) : tr("Star {name}", { name }), title: tr("Star"), "aria-pressed": String(!!(meta(i) || {}).st), onclick: e => { e.stopPropagation(); star(i); } }, svg("star")),
+    i.t === "f" && D.settings.shares ? h("button", { type: "button", class: "qb", "aria-label": tr("Share {name}", { name }), onclick: e => { e.stopPropagation(); shareBox(i); } }, tr("Share")) : null,
+    h("button", { type: "button", class: "ib qb", "aria-label": tr("Download {name}", { name }), title: tr("Download"), onclick: e => { e.stopPropagation(); download([i.id]); } }, svg("down")),
+    h("button", { type: "button", class: "ib qb", "aria-label": tr("Rename {name}", { name }), title: tr("Rename"), onclick: e => { e.stopPropagation(); rename(i); } }, svg("edit")),
+    h("button", { type: "button", class: "ib qb", "aria-label": tr("Move {name} to the Trash", { name }), title: tr("Move to Trash"), onclick: e => { e.stopPropagation(); trash([i.id]); } }, svg("trash")));
   const el = h("div", { class: "row" + (tile ? " fo" : "") + (sel.has(i.id) ? " sel" : "") + (cur === i.id ? " cur" : ""), "data-id": i.id, draggable: tab === "trash" ? null : "true", ondblclick: () => { if (i.t === "f") openItem(i); }, oncontextmenu: e => { e.preventDefault(); e.stopPropagation(); cur = i.id; if (!sel.has(i.id)) { sel.clear(); sel.add(i.id); row.sync(); } menu(more, i, { x: e.clientX, y: e.clientY }); } },
-    ck, open, h("span", { class: "cell vis" + (shared ? " on" : ""), title: shared ? "Anyone with the link" + shareFlags(i) : "", text: shared && tab !== "trash" ? "Shared" : "" }),
-    h("span", { class: "cell sz num", text: fmt(isD ? bytesOf(i) : sz) }), h("span", { class: "cell dt", title: stamp(at), text: tab === "trash" ? left + (left === 1 ? " day left" : " days left") : dayOf(at) }), quick, more, h("span", { class: "cell meta", text: sub }));
+    ck, open, h("span", { class: "cell vis" + (shared ? " on" : ""), title: shared ? tr("Anyone with the link") + shareFlags(i) : "", text: shared && tab !== "trash" ? tr("Shared") : "" }),
+    h("span", { class: "cell sz num", text: fmt(isD ? bytesOf(i) : sz) }), h("span", { class: "cell dt", title: stamp(at), text: tab === "trash" ? tr("{n} day left|{n} days left", { n: left }) : dayOf(at) }), quick, more, h("span", { class: "cell meta", text: sub }));
   if (D.settings.view === "grid" && !isD) { const ic = open.querySelector(".ico"); if (ic) queueMicrotask(() => thumbWatch(ic, i)); }
   return el;
 }
@@ -605,9 +607,9 @@ function pick1(id) { if (sel.size === 1 && sel.has(id)) { sel.clear(); keepDet =
 function usage() {
   const u = $("usage"), max = D.max, used = D.usage, by = {}, all = max || used || 1;
   if (unlocked) for (const f of live()) if (f.t === "f") { const b = bucketOf(f), k = b === "image" || b === "video" || b === "doc" ? b : "other"; by[k] = (by[k] || 0) + (sizeOf(f) || 0); }
-  const known = (by.image || 0) + (by.video || 0) + (by.doc || 0), kinds = [["image", "Pictures", by.image || 0], ["video", "Videos", by.video || 0], ["doc", "Documents", by.doc || 0], ["other", "Other", Math.max(0, used - known)]];
-  u.replaceChildren(h("b", { class: "num", text: fmt(used) + (max ? " of " + fmt(max) : " used") }),
-    h("span", { class: "stack" + (max && used / max > 0.9 ? " hot" : ""), role: "img", "aria-label": max ? Math.round(used / max * 100) + " percent used" : "Share of the room by type" }, kinds.filter(k => k[2]).map(k => h("i", { class: "b-" + k[0], style: "width:" + Math.min(100, k[2] / all * 100) + "%" }))),
+  const known = (by.image || 0) + (by.video || 0) + (by.doc || 0), kinds = [["image", tr("Pictures"), by.image || 0], ["video", tr("Videos"), by.video || 0], ["doc", tr("Documents"), by.doc || 0], ["other", tr("Other"), Math.max(0, used - known)]];
+  u.replaceChildren(h("b", { class: "num", text: max ? tr("{a} of {b}", { a: fmt(used), b: fmt(max) }) : tr("{size} used", { size: fmt(used) }) }),
+    h("span", { class: "stack" + (max && used / max > 0.9 ? " hot" : ""), role: "img", "aria-label": max ? tr("{n} percent used", { n: Math.round(used / max * 100) }) : tr("Share of the room by type") }, kinds.filter(k => k[2]).map(k => h("i", { class: "b-" + k[0], style: "width:" + Math.min(100, k[2] / all * 100) + "%" }))),
     unlocked && used ? h("span", { class: "ulg" }, kinds.map(k => h("span", {}, h("i", { class: "b-" + k[0] }), k[1], h("em", { class: "num", text: fmt(k[2]) })))) : "");
 }
 
@@ -616,7 +618,9 @@ function filesIn(id) { let n = 0; for (const k of kidsOf(id)) n += k.t === "d" ?
 /** (1.88.0) "Today", "Yesterday", "12 Dec"; the whole date and time are in the title */
 const dayOf = ms => {
   const d = new Date(ms), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((day(new Date()) - day(d)) / 86400000);
-  return n === 0 ? "Today" : n === 1 ? "Yesterday" : d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()] + (d.getFullYear() === new Date().getFullYear() ? "" : " " + d.getFullYear());
+  if (n === 0 || n === 1) return n ? tr("Yesterday") : tr("Today");
+  if (LOC) return d.toLocaleDateString(LOC, d.getFullYear() === new Date().getFullYear() ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" });
+  return d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()] + (d.getFullYear() === new Date().getFullYear() ? "" : " " + d.getFullYear());
 };
 /** (1.88.0) Quick Access on the first page: starred files, then the newest, four in all. Left out while you search or filter, and when there are too few files to need it */
 function quickOf() {
@@ -629,11 +633,11 @@ function quick(i) {
   const name = nameOf(i), pic = h("span", { class: "qp " + icoOf(i) }, svg(icoName(i)));
   queueMicrotask(() => thumbWatch(pic, i));
   return h("button", { type: "button", class: "qc" + (sel.has(i.id) ? " sel" : ""), "data-q": i.id, title: name, onclick: () => { cur = i.id; pick1(i.id); }, ondblclick: () => openItem(i) },
-    pic, (meta(i) || {}).st ? h("span", { class: "qs", "aria-label": "Starred", text: "★" }) : null, h("span", { class: "qn", text: name }), h("small", { text: dayOf(dateOf(i)) }));
+    pic, (meta(i) || {}).st ? h("span", { class: "qs", "aria-label": tr("Starred"), text: "★" }) : null, h("span", { class: "qn", text: name }), h("small", { text: dayOf(dateOf(i)) }));
 }
 
 /* ---------- the details panel (right side) ---------- */
-const KIND = { d: "Folder", image: "Picture", video: "Video", audio: "Sound", pdf: "PDF document", text: "Text", zip: "Zip archive" };
+const KIND = { image: tr("Picture"), video: tr("Video"), audio: tr("Sound"), pdf: tr("PDF document"), text: tr("Text"), zip: tr("Zip archive") };
 let detWait = 0;
 function details(now) {
   const det = $("det"), fa = $("fa"), ids = [...sel];
@@ -651,22 +655,22 @@ function details(now) {
   const where = pathOf(i.p || "").map(nameOf).join(" / ");
   const shares = D.shares.filter(x => x.id === i.id).length, canShare = !isD && D.settings.shares, line = (t, v) => h("div", {}, h("dt", { text: t }), h("dd", { text: v }));
   const btn = (icon, text, cls, run) => h("button", { type: "button", class: "btn" + cls, onclick: run }, svg(icon, "i"), text);
-  const pv = h(isD || !previewable(i) ? "div" : "button", { class: "pv " + icoOf(i) + lbCls(i) + (isD ? "" : " fc"), type: isD || !previewable(i) ? null : "button", "aria-label": isD || !previewable(i) ? null : "Preview " + name, title: isD || !previewable(i) ? null : "Preview", onclick: isD || !previewable(i) ? null : () => openItem(i) }, icoBody(i, "l"));
+  const pv = h(isD || !previewable(i) ? "div" : "button", { class: "pv " + icoOf(i) + lbCls(i) + (isD ? "" : " fc"), type: isD || !previewable(i) ? null : "button", "aria-label": isD || !previewable(i) ? null : tr("Preview {name}", { name }), title: isD || !previewable(i) ? null : tr("Preview"), onclick: isD || !previewable(i) ? null : () => openItem(i) }, icoBody(i, "l"));
   queueMicrotask(() => thumbWatch(pv, i));
   /* (1.88.0) the name on top with Star and Close, the picture (it opens the preview), what there is to know, then the two things people do */
   det.replaceChildren(...[
-    h("div", { class: "dh" }, h("h3", { text: name }), h("button", { type: "button", class: "ib star", "aria-pressed": String(!!m.st), "aria-label": m.st ? "Remove Star" : "Star", title: m.st ? "Remove Star" : "Star", onclick: () => star(i) }, svg("star")), h("button", { type: "button", class: "ib", "aria-label": "Close details", title: "Close", onclick: () => { sel.clear(); row.sync(); } }, svg("x"))),
+    h("div", { class: "dh" }, h("h3", { text: name }), h("button", { type: "button", class: "ib star", "aria-pressed": String(!!m.st), "aria-label": m.st ? tr("Remove Star") : tr("Star"), title: m.st ? tr("Remove Star") : tr("Star"), onclick: () => star(i) }, svg("star")), h("button", { type: "button", class: "ib", "aria-label": tr("Close details"), title: tr("Close"), onclick: () => { sel.clear(); row.sync(); } }, svg("x"))),
     pv, m.nt ? h("p", { class: "dnote", text: m.nt }) : null,
-    h("dl", {}, line("Type", isD ? "Folder" : (KIND[kindOf(name)] || (/\.([A-Za-z0-9]{1,8})$/.exec(name) || [, "File"])[1].toUpperCase() + " file")), line("Size", fmt(bytesOf(i))), line("Modified", dayOf(dateOf(i)) + ", " + new Date(dateOf(i)).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })),
-      line("Folder", where || "My Files"), canShare ? line("Share Link", shares ? shares + " active" : "None yet") : null),
-    h("div", { class: "acts" }, isD ? btn("folder", "Open", " pri", () => openItem(i)) : null, btn("down", "Download", isD ? "" : " pri", () => download([i.id])), canShare ? btn("link", shares ? "Manage Share Link" : "Share Link", "", () => shareBox(i)) : null),
-    h("p", { class: "locknote" }, svg("lock"), "Locked in your browser. The server can't read it.")].filter(Boolean));
+    h("dl", {}, line(tr("Type"), isD ? tr("Folder") : (KIND[kindOf(name)] || (ext(name) ? tr("{type} file", { type: ext(name).toUpperCase() }) : tr("File")))), line(tr("Size"), fmt(bytesOf(i))), line(tr("Modified"), dayOf(dateOf(i)) + ", " + new Date(dateOf(i)).toLocaleTimeString(LOC, { hour: "numeric", minute: "2-digit" })),
+      line(tr("Folder"), where || tr("My Files")), canShare ? line(tr("Share Link"), shares ? tr("{n} active link|{n} active links", { n: shares }) : tr("None yet")) : null),
+    h("div", { class: "acts" }, isD ? btn("folder", tr("Open"), " pri", () => openItem(i)) : null, btn("down", tr("Download"), isD ? "" : " pri", () => download([i.id])), canShare ? btn("link", shares ? tr("Manage Share Link") : tr("Share Link"), "", () => shareBox(i)) : null),
+    h("p", { class: "locknote" }, svg("lock"), tr("Locked in your browser. The server can't read it."))].filter(Boolean));
 }
 function toggleAll() { const vis = shown(); if (sel.size === vis.length) sel.clear(); else for (const x of vis) sel.add(x.id); row.sync(); }
 /** Select All: it sits on the Files heading (1.88.0), so it is kept here while the list is drawn again. */
 const SELA = $("sela");
 function selbtn() {
-  const vis = shown(); SELA.hidden = !vis.length; SELA.textContent = sel.size && sel.size === vis.length ? "Clear Selection" : "Select All"; }
+  const vis = shown(); SELA.hidden = !vis.length; SELA.textContent = sel.size && sel.size === vis.length ? tr("Clear Selection") : tr("Select All"); }
 let popId = "";   // (1.80.7) the star just set pops once
 async function star(i) {
   if (!await ensureKey()) return;
@@ -677,8 +681,8 @@ async function star(i) {
 function newMenu() {
   closeMenu();
   /** @type {any[][]} */
-  const acts = [["up", "Upload Files", () => $("pick").click()], ["folder", "Upload Folder", () => $("pickdir").click()], ["folder", "New Folder", mkdir]];
-  if (matchMedia("(pointer:coarse)").matches) acts.splice(2, 0, ["image", "Take Photo or Video", () => $("pickcam").click()]);
+  const acts = [["up", tr("Upload Files"), () => $("pick").click()], ["folder", tr("Upload Folder"), () => $("pickdir").click()], ["folder", tr("New Folder"), mkdir]];
+  if (matchMedia("(pointer:coarse)").matches) acts.splice(2, 0, ["image", tr("Take Photo or Video"), () => $("pickcam").click()]);
   pm = h("div", { class: "pm newm", role: "menu" }, acts.map(a => h("button", { type: "button", role: "menuitem", onclick: () => { closeMenu(); a[2](); } }, svg(a[0]), a[1])));
   document.body.append(pm);
   const r = $("newb").getBoundingClientRect(); pm.style.left = r.left + "px"; pm.style.top = (r.bottom + 4) + "px"; pm.querySelector("button").focus();
@@ -692,20 +696,20 @@ function menu(anchor, i, at) {
   closeMenu();
   /** @type {any[][]} */
   const acts = [];
-  if (tab === "trash") acts.push(["back", "Restore", () => restore([i.id])], ["trash", "Delete Forever", () => purge([i.id])]);
+  if (tab === "trash") acts.push(["back", tr("Restore"), () => restore([i.id])], ["trash", tr("Delete Forever"), () => purge([i.id])]);
   else {
-    acts.push([i.t === "d" ? "folder" : "file", i.t === "d" ? "Open" : (previewable(i) ? "Preview" : "Open"), () => openItem(i)]);
-    acts.push(["down", i.t === "d" ? "Download as Zip" : "Download", () => download([i.id])]);
-    if (i.t === "f" && D.settings.shares) acts.push(["share", "Share Link", () => shareBox(i)]);
+    acts.push([i.t === "d" ? "folder" : "file", i.t === "d" || !previewable(i) ? tr("Open") : tr("Preview"), () => openItem(i)]);
+    acts.push(["down", i.t === "d" ? tr("Download as Zip") : tr("Download"), () => download([i.id])]);
+    if (i.t === "f" && D.settings.shares) acts.push(["share", tr("Share Link"), () => shareBox(i)]);
     const mine = D.shares.filter(x => x.id === i.id);
-    if (i.t === "f" && mine.length) acts.push(["link", "Copy Share Link", async () => { try { await navigator.clipboard.writeText(await linkOf(i, mine[mine.length - 1].token)); toast("Link copied."); } catch (e) { toast("Could not copy. Open Share Link instead.", true); } }]);
-    if (i.t === "f" && "caches" in window) acts.push(["down", OFFSET.has(i.id) ? "Remove from This Device" : "Keep on This Device", async () => { if (OFFSET.has(i.id)) { await offDrop([i.id]); toast("Removed from this device."); render(); } else offKeep(i); }]);
-    if (i.t === "f") acts.push(["file", "Open in Tools", () => openInTools(i)], ["share", "Send to Telegram", () => sendTelegram(i)]);
-    if (i.t === "f") acts.push(["link", "Copy Link to This File", async () => { try { await navigator.clipboard.writeText(new URL("./#file=" + i.id, location.href).href); toast("Link copied. It opens this file after you log in."); } catch (e) { toast("Could not copy the link.", true); } }]);
-    acts.push(["edit", "Label and Note", () => labelBox(i)]);
-    if (i.t === "f") acts.push(["star", (meta(i) || {}).st ? "Remove Star" : "Star", () => star(i)]);
-    if (i.t === "d") acts.push(["folder", (meta(i) || {}).pin ? "Unpin from Sidebar" : "Pin to Sidebar", () => pin(i)]);
-    acts.push(["edit", "Rename", () => rename(i)], ["move", "Move", () => moveBox([i.id])], ["trash", "Move to Trash", () => trash([i.id])]);
+    if (i.t === "f" && mine.length) acts.push(["link", tr("Copy Share Link"), async () => { try { await navigator.clipboard.writeText(await linkOf(i, mine[mine.length - 1].token)); toast("Link copied."); } catch (e) { toast("Could not copy. Open Share Link instead.", true); } }]);
+    if (i.t === "f" && "caches" in window) acts.push(["down", OFFSET.has(i.id) ? tr("Remove from This Device") : tr("Keep on This Device"), async () => { if (OFFSET.has(i.id)) { await offDrop([i.id]); toast("Removed from this device."); render(); } else offKeep(i); }]);
+    if (i.t === "f") acts.push(["file", tr("Open in Tools"), () => openInTools(i)], ["share", tr("Send to Telegram"), () => sendTelegram(i)]);
+    if (i.t === "f") acts.push(["link", tr("Copy Link to This File"), async () => { try { await navigator.clipboard.writeText(new URL("./#file=" + i.id, location.href).href); toast("Link copied. It opens this file after you log in."); } catch (e) { toast("Could not copy the link.", true); } }]);
+    acts.push(["edit", tr("Label and Note"), () => labelBox(i)]);
+    if (i.t === "f") acts.push(["star", (meta(i) || {}).st ? tr("Remove Star") : tr("Star"), () => star(i)]);
+    if (i.t === "d") acts.push(["folder", (meta(i) || {}).pin ? tr("Unpin from Sidebar") : tr("Pin to Sidebar"), () => pin(i)]);
+    acts.push(["edit", tr("Rename"), () => rename(i)], ["move", tr("Move##files"), () => moveBox([i.id])], ["trash", tr("Move to Trash"), () => trash([i.id])]);
   }
   pm = h("div", { class: "pm", role: "menu" }, acts.map(a => h("button", { type: "button", role: "menuitem", onclick: () => { closeMenu(); a[2](); } }, svg(a[0]), a[1])));
   document.body.append(pm);
@@ -713,7 +717,7 @@ function menu(anchor, i, at) {
   if (at) { pm.style.left = Math.max(8, Math.min(innerWidth - w - 8, at.x)) + "px"; pm.style.top = Math.max(8, Math.min(innerHeight - hh - 8, at.y)) + "px"; }
   else {
     pm.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px";
-    pm.style.top = (r.bottom + hh + 12 > innerHeight && r.top > hh ? r.top - hh - 4 : r.bottom + 4) + "px";
+    pm.style.top = Math.max(8, Math.min(innerHeight - hh - 8, r.bottom + hh + 12 > innerHeight && r.top > hh ? r.top - hh - 4 : r.bottom + 4)) + "px";
   }
   pm.querySelector("button").focus();
   pm.addEventListener("keydown", e => { const b = [...pm.querySelectorAll("button")], k = b.indexOf(document.activeElement); if (e.key === "ArrowDown") { b[(k + 1) % b.length].focus(); e.preventDefault(); } if (e.key === "ArrowUp") { b[(k + b.length - 1) % b.length].focus(); e.preventDefault(); } if (e.key === "Escape") { closeMenu(); anchor.focus(); } });
@@ -726,16 +730,16 @@ function bulk() {
   const ids = [...sel]; b.hidden = ids.length < 2 && !(ids.length === 1 && tab === "trash"); if (b.hidden) return;
   const btn = (t, f, o) => h("button", { type: "button", class: "btn" + (o && o.danger ? " danger" : ""), text: t, onclick: f });
   const total = ids.reduce((a, id) => a + bytesOf(byId.get(id) || { t: "f" }), 0);
-  b.append(h("b", { text: ids.length + (ids.length === 1 ? " item selected" : " items selected") }), total ? h("span", { class: "bsz", text: fmt(total) }) : null);
-  if (tab === "trash") b.append(btn("Restore", () => restore(ids)), btn("Delete Forever", () => purge(ids), { danger: true }));
+  b.append(h("b", { text: tr("{n} item selected|{n} items selected", { n: ids.length }) }), total ? h("span", { class: "bsz", text: fmt(total) }) : null);
+  if (tab === "trash") b.append(btn(tr("Restore"), () => restore(ids)), btn(tr("Delete Forever"), () => purge(ids), { danger: true }));
   else {
-    b.append(btn("Download", () => download(ids)), btn("Move", () => moveBox(ids)));
+    b.append(btn(tr("Download"), () => download(ids)), btn(tr("Move##files"), () => moveBox(ids)));
     const pics = ids.map(id => byId.get(id)).filter(x => x && x.t === "f" && kindOf(nameOf(x)) === "image");
-    if (D.settings.shares && ids.length > 1 && pics.length === ids.length && ids.length <= 20) b.append(btn("Share as Gallery", () => galleryBox(pics)));
-    if (ids.length === 1 && byId.get(ids[0]).t === "f" && D.settings.shares) b.append(btn("Share Link", () => shareBox(byId.get(ids[0]))));
-    b.append(btn("Move to Trash", () => trash(ids), { danger: true }));
+    if (D.settings.shares && ids.length > 1 && pics.length === ids.length && ids.length <= 20) b.append(btn(tr("Share as Gallery"), () => galleryBox(pics)));
+    if (ids.length === 1 && byId.get(ids[0]).t === "f" && D.settings.shares) b.append(btn(tr("Share Link"), () => shareBox(byId.get(ids[0]))));
+    b.append(btn(tr("Move to Trash"), () => trash(ids), { danger: true }));
   }
-  b.append(btn("Clear", () => { sel.clear(); render(); }));
+  b.append(btn(tr("Clear Selection"), () => { sel.clear(); render(); }));
 }
 
 /* ---------- actions ---------- */
@@ -759,7 +763,7 @@ function openItem(i) {
 }
 async function mkdir() {
   if (!await ensureKey()) return;
-  const n = await nameBox("New Folder", "Folder Name", "", "Create");
+  const n = await nameBox(tr("New Folder"), tr("Folder Name"), "", tr("Create"));
   if (n == null) return;
   const fname = uniqueName(cwd, n, "d"), m = await SITE.sealJson({ n: fname });
   await run(post("mkdir", { p: cwd, m }), "Folder made: " + fname);
@@ -773,7 +777,7 @@ function uniqueName(parent, name, t) {
 }
 async function rename(i) {
   if (!await ensureKey()) return;
-  const n = await nameBox(i.t === "d" ? "Rename Folder" : "Rename File", "Name", nameOf(i), "Save");
+  const n = await nameBox(i.t === "d" ? tr("Rename Folder") : tr("Rename File"), tr("Name"), nameOf(i), tr("Save"));
   if (n == null || n === nameOf(i)) return;
   const old = meta(i) || {};
   const m = await SITE.sealJson(Object.assign({}, old, { n })), was = nameOf(i), id = i.id;
@@ -783,30 +787,31 @@ async function rename(i) {
 }
 function folderPicker(skip, current) {
   const skipSet = new Set(); for (const id of skip) { skipSet.add(id); (function walk(x) { for (const k of kidsOf(x)) if (k.t === "d") { skipSet.add(k.id); walk(k.id); } })(id); }
-  const out = [{ id: "", n: "All Files", d: 0 }];
+  const out = [{ id: "", n: tr("My Files"), d: 0 }];
   (function walk(parent, d) { for (const f of kidsOf(parent).filter(x => x.t === "d").sort((a, b) => nameOf(a).localeCompare(nameOf(b), undefined, { numeric: true }))) { if (skipSet.has(f.id)) continue; out.push({ id: f.id, n: nameOf(f), d }); walk(f.id, d + 1); } })("", 1);
   return out;
 }
 async function moveBox(ids) {
   if (!await ensureKey()) return;
-  let to = cwd; const what = ids.length === 1 ? nameOf(byId.get(ids[0])) : ids.length + " items";
-  const box = h("div", { class: "pick", role: "group", "aria-label": "Folders" });
+  let to = cwd;
+  const box = h("div", { class: "pick", role: "group", "aria-label": tr("Folders") });
   const draw = () => { box.replaceChildren(...folderPicker(ids).map(f => h("button", { type: "button", "aria-pressed": String(f.id === to), style: "padding-left:" + (12 + f.d * 18) + "px", onclick: () => { to = f.id; draw(); } }, svg("folder", "i"), f.n))); };
   draw();
-  await openDialog("Move " + (ids.length === 1 ? nameOf(byId.get(ids[0])) : ids.length + " Items"), [h("p", { text: "Pick the folder to move it into." }), box], [cancelBtn, { text: "Move Here", pri: true, run: async () => {
-    const back = ids.map(id => [id, (byId.get(id) || {}).p || ""]);
-    const j = await post("move", { ids, p: to }); if (!j.ok) { derr(j.error); return false; }
-    sel.clear(); await refresh(); movedMsg("Moved: " + what + (to === cwd ? "" : " to " + ((folderPicker(ids).filter(f => f.id === to)[0] || {}).n || "the folder")), back);
+  await openDialog(ids.length === 1 ? tr("Move {name}", { name: nameOf(byId.get(ids[0])) }) : tr("Move {n} Item|Move {n} Items", { n: ids.length }), [h("p", { text: tr("Pick the folder to move it into.") }), box], [cancelBtn, { text: tr("Move Here"), pri: true, run: async () => {
+    const err = await moveTo(ids, to); if (err) { derr(err); return false; }
   } }]);
 }
 /* (1.79.3) Drag files and folders onto a folder, a folder name in the path above the list, or the Trash. A picked row drags everything picked. */
-async function moveTo(ids, to) {
-  const what = ids.length === 1 ? nameOf(byId.get(ids[0])) : ids.length + " items", dest = to ? nameOf(byId.get(to)) : "My Files";
+async function moveTo(ids, to) {   // gives back why it did not work
+  const what = ids.length === 1 ? nameOf(byId.get(ids[0])) : ids.length + " items", dest = to ? " to " + nameOf(byId.get(to)) : " to My Files";
   const back = ids.map(id => [id, (byId.get(id) || {}).p || ""]);
   const j = await post("move", { ids, p: to });
-  if (!j.ok) { toast(j.error || "That did not work.", true); return; }
-  sel.clear(); await refresh(); movedMsg("Moved: " + what + " to " + dest, back);
+  if (!j.ok) return j.error || "That did not work.";
+  sel.clear(); await refresh(); movedMsg("Moved: " + what + dest, back); return "";
 }
+/* Messages are written in English (Settings > Logs goes by the words) and shown in the site's language by the shell, which finds the line they were made from.
+   The ones with a number in them: "Moved: {n} item to {to}|Moved: {n} items to {to}", "Moved: {n} item to My Files|Moved: {n} items to My Files",
+   "Moved to the Trash: {n} item|Moved to the Trash: {n} items", "Uploaded {n} file, the last one {name}|Uploaded {n} files, the last one {name}" */
 /** (1.80.0) Move can be undone: each item goes back to the folder it came from */
 function movedMsg(msg, back) {
   if (!window.HUB) return toast(msg);
@@ -842,7 +847,7 @@ function dragSetup() {
   document.addEventListener("drop", e => {
     const t = target(e); if (!t) return; e.preventDefault(); const go = ids; ids = null; clear();
     for (const x of document.querySelectorAll(".row.dragging")) x.classList.remove("dragging");
-    if (t.to == null) trash(go); else moveTo(go, t.to);
+    if (t.to == null) trash(go); else moveTo(go, t.to).then(err => { if (err) toast(err, true); });
   });
 }
 async function trash(ids) {
@@ -855,7 +860,7 @@ async function trash(ids) {
 async function restore(ids) { sel.clear(); await run(post("restore", { ids }), "Restored."); }
 async function purge(ids) {
   offDrop(ids);
-  if (!await confirmBox("Delete Forever?", ids.length === 1 ? "This can't be undone." : "These " + ids.length + " items can't be brought back.", "Delete Forever", true)) return;
+  if (!await confirmBox(tr("Delete Forever?"), ids.length === 1 ? tr("This can't be undone.") : tr("This {n} item can't be brought back.|These {n} items can't be brought back.", { n: ids.length }), tr("Delete Forever"), true)) return;
   sel.clear(); await run(post("purge", { ids }), "Deleted.");
 }
 
@@ -865,8 +870,8 @@ async function download(ids) {
   const items = ids.map(id => byId.get(id)).filter(Boolean);
   try {
     if (items.length === 1 && items[0].t === "f") {
-      const i = items[0], p = progress("Downloading " + nameOf(i), nameOf(i), sizeOf(i));
-      try { const r = await readFile(i, "application/octet-stream", n => p.add(n, sizeOf(i))); save(r.blob, nameOf(i)); p.done("Downloaded"); } catch (e) { p.fail(why(e)); }
+      const i = items[0], p = progress(tr("Downloading {name}", { name: nameOf(i) }), nameOf(i), sizeOf(i));
+      try { const r = await readFile(i, "application/octet-stream", n => p.add(n, sizeOf(i))); save(r.blob, nameOf(i)); p.done(tr("Downloaded")); } catch (e) { p.fail(why(e)); }
       return;
     }
     /* folders and several files: one zip, made here */
@@ -876,12 +881,12 @@ async function download(ids) {
     const total = files.reduce((a, f) => a + (sizeOf(f.i) || 0), 0);
     if (!files.length) return toast("There is nothing in there to download.");
     if (total > 3.5 * 1024 * 1024 * 1024) return toast("That is too much for one zip (" + fmt(total) + "). Download the folders inside it one at a time.", true);
-    const p = progress("Making a zip of " + files.length + (files.length === 1 ? " file" : " files"), "", total);
+    const p = progress(tr("Making a zip of {n} file|Making a zip of {n} files", { n: files.length }), "", total, true);
     try {
       const out = []; let done = 0;
       for (const f of files) { const r = await readFile(f.i, "application/octet-stream", n => { done += n; p.add(done, total, true); }); out.push({ path: f.path, blob: r.blob, crc: r.crc, size: r.size, mt: dateOf(f.i) }); }
-      const nm = items.length === 1 ? nameOf(items[0]) : "Files";
-      save(zipOf(out), nm + ".zip"); p.done("Zip ready");
+      const nm = items.length === 1 ? nameOf(items[0]) : tr("Files");
+      save(zipOf(out), nm + ".zip"); p.done(tr("Zip ready"));
     } catch (e) { p.fail(why(e)); }
   } catch (e) { toast(why(e) || "Could not download.", true); }
 }
@@ -934,32 +939,32 @@ async function pvShow(i) {
   const many = pvList.length > 1, img = k === "image";
   const zoom = /** @type {any} */ ({ z: 1 });
   const setZoom = z => { zoom.z = Math.max(.25, Math.min(6, z)); const im = pbox.querySelector("img"); if (im) { im.style.maxWidth = zoom.z === 1 ? "100%" : "none"; im.style.maxHeight = zoom.z === 1 ? "" : "none"; im.style.width = zoom.z === 1 ? "" : Math.round(zoom.z * (zoom.w || im.naturalWidth || 400)) + "px"; } const zl = $("pzl"); if (zl) zl.textContent = Math.round(zoom.z * 100) + "%"; };
-  pbox.replaceChildren(h("div", { class: "ph" }, h("b", { text: name, title: name }), many ? h("span", { class: "pcount", id: "pcount", text: (pvAt + 1) + " of " + pvList.length }) : null,
-    many ? tb("‹", () => pvStep(-1), "Previous", "pprev") : null, many ? tb("›", () => pvStep(1), "Next", "pnext") : null,
-    img ? tb("−", () => setZoom(zoom.z / 1.25), "Zoom Out", "pzo") : null, img ? h("span", { class: "pcount", id: "pzl", text: "100%" }) : null, img ? tb("+", () => setZoom(zoom.z * 1.25), "Zoom In", "pzi") : null, img ? tb("Fit", () => setZoom(1), "Fit to Window", "pfit") : null,
-    tb("Full Screen", () => { const pv = $("pv"); if (document.fullscreenElement) document.exitFullscreen(); else if (pv && pv.requestFullscreen) pv.requestFullscreen().catch(() => {}); }, "Full Screen", "pfs"),
-    i.t === "f" && D.settings.shares ? tb("Share", () => { pdlg.close(); shareBox(i); }, "Share", "pshare") : null,
-    tb("Download", () => download([i.id]), "Download", "pdl"), tb("Close", () => pdlg.close(), "Close", "pclose")), h("div", { class: "pv", id: "pv", text: "Opening…" }));
+  pbox.replaceChildren(h("div", { class: "ph" }, h("b", { text: name, title: name }), many ? h("span", { class: "pcount", id: "pcount", text: tr("{a} of {b}", { a: pvAt + 1, b: pvList.length }) }) : null,
+    many ? tb("‹", () => pvStep(-1), tr("Previous"), "pprev") : null, many ? tb("›", () => pvStep(1), tr("Next"), "pnext") : null,
+    img ? tb("−", () => setZoom(zoom.z / 1.25), tr("Zoom Out"), "pzo") : null, img ? h("span", { class: "pcount", id: "pzl", text: "100%" }) : null, img ? tb("+", () => setZoom(zoom.z * 1.25), tr("Zoom In"), "pzi") : null, img ? tb(tr("Fit"), () => setZoom(1), tr("Fit to Window"), "pfit") : null,
+    tb(tr("Full Screen"), () => { const pv = $("pv"); if (document.fullscreenElement) document.exitFullscreen(); else if (pv && pv.requestFullscreen) pv.requestFullscreen().catch(() => {}); }, tr("Full Screen"), "pfs"),
+    i.t === "f" && D.settings.shares ? tb(tr("Share"), () => { pdlg.close(); shareBox(i); }, tr("Share"), "pshare") : null,
+    tb(tr("Download"), () => download([i.id]), tr("Download"), "pdl"), tb(tr("Close"), () => pdlg.close(), tr("Close"), "pclose")), h("div", { class: "pv", id: "pv", text: tr("Opening…") }));
   const fb = $(pvDir > 0 && $("pnext") ? "pnext" : pvDir < 0 && $("pprev") ? "pprev" : $("pnext") ? "pnext" : "pclose"); if (fb) fb.focus();   // the key stays inside the preview
   pbox.onkeydown = e => { if (e.key === "ArrowLeft") { e.preventDefault(); pvStep(-1); } else if (e.key === "ArrowRight") { e.preventDefault(); pvStep(1); } else if (img && (e.key === "+" || e.key === "=")) setZoom(zoom.z * 1.25); else if (img && e.key === "-") setZoom(zoom.z / 1.25); else if (img && e.key === "0") setZoom(1); };
   pbox.onwheel = e => { if (img && e.ctrlKey) { e.preventDefault(); setZoom(zoom.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); } };
   try {
     const r = await readFile(i, mime), pv = $("pv"); if (!pdlg.open || gen !== pvGen) return;
     pv.replaceChildren();
-    if (k === "text") { const t = await r.blob.slice(0, 600000).text(), more = r.size > 600000 ? "\n\n… (only the start is shown)" : ""; if (gen !== pvGen) return; if (ext(name) === "md") { pv.classList.add("mdv"); pv.append(markdown(t + more)); } else pv.append(h("pre", { text: t + more })); return; }
+    if (k === "text") { const t = await r.blob.slice(0, 600000).text(), more = r.size > 600000 ? "\n\n… " + tr("(only the start is shown)") : ""; if (gen !== pvGen) return; if (ext(name) === "md") { pv.classList.add("mdv"); pv.append(markdown(t + more)); } else pv.append(h("pre", { text: t + more })); return; }
     pvUrl = URL.createObjectURL(r.blob);
     if (k === "image") {
       const heic = /^hei[cf]$/.test(ext(name));
       const im = h("img", { src: pvUrl, alt: name, onload: e => { zoom.w = e.target.naturalWidth; }, onerror: () => {
         // (1.80.3) HEIC is a picture, but only Safari and a few browsers can draw it: elsewhere the preview says so and offers Tools' converter
         if (!heic || gen !== pvGen) return;
-        pv.replaceChildren(h("p", { class: "pvno", text: "This browser cannot show HEIC pictures. Open it in Tools to convert it to JPG or PNG, or download it." }), h("button", { type: "button", class: "btn pri", text: "Open in Tools", onclick: () => { pdlg.close(); openInTools(i); } }));
+        pv.replaceChildren(h("p", { class: "pvno", text: tr("This browser cannot show HEIC pictures. Open it in Tools to convert it to JPG or PNG, or download it.") }), h("button", { type: "button", class: "btn pri", text: tr("Open in Tools"), onclick: () => { pdlg.close(); openInTools(i); } }));
       } }); pv.append(im);
     }
     else if (k === "video") pv.append(h("video", { src: pvUrl, controls: true }));
     else if (k === "audio") pv.append(h("audio", { src: pvUrl, controls: true }));
     else pv.append(h("iframe", { src: pvUrl, title: name }));
-  } catch (e) { const pv = $("pv"); if (pv && gen === pvGen) pv.textContent = why(e); }
+  } catch (e) { const pv = $("pv"); if (pv && gen === pvGen) pv.textContent = trm(why(e)); }
 }
 
 /* ---------- uploads (and downloads): the Transfers box ----------
@@ -976,9 +981,9 @@ const xsvg = d => { const v = document.createElementNS("http://www.w3.org/2000/s
 function upBox() {
   if (upList) return;
   upHead = h("b", { class: "uht", "aria-live": "polite" });
-  const clear = h("button", { type: "button", class: "ubtn", text: "Clear Done", onclick: () => { for (const x of xfers.slice()) if (x.state === "done" || x.state === "stop") x.drop(); upSync(); } });
-  const stopAll = h("button", { type: "button", class: "ubtn", text: "Stop All", onclick: () => { for (const x of xfers) if (x.state === "wait" || x.state === "lock" || x.state === "go") x.stop(); upSync(); } });
-  const hide = h("button", { type: "button", class: "ib", "aria-label": "Close Transfers", onclick: () => { for (const x of xfers.slice()) if (x.state === "done" || x.state === "stop" || x.state === "bad") x.drop(); upSync(); if (!xfers.length) ups.hidden = true; } }, svg("x"));
+  const clear = h("button", { type: "button", class: "ubtn", text: tr("Clear Done"), onclick: () => { for (const x of xfers.slice()) if (x.state === "done" || x.state === "stop") x.drop(); upSync(); } });
+  const stopAll = h("button", { type: "button", class: "ubtn", text: tr("Stop All"), onclick: () => { for (const x of xfers) if (x.state === "wait" || x.state === "lock" || x.state === "go") x.stop(); upSync(); } });
+  const hide = h("button", { type: "button", class: "ib", "aria-label": tr("Close Transfers"), onclick: () => { for (const x of xfers.slice()) if (x.state === "done" || x.state === "stop" || x.state === "bad") x.drop(); upSync(); if (!xfers.length) ups.hidden = true; } }, svg("x"));
   upAll = h("i");
   ups.replaceChildren(h("div", { class: "uph" }, upHead, clear, stopAll, hide), h("div", { class: "upbar" }, upAll), upList = h("div", { class: "upl" }));
   /** @type {any} */ (ups)._clear = clear; /** @type {any} */ (ups)._stop = stopAll;
@@ -996,7 +1001,7 @@ function upSync() {
   if (!upList) return;
   const going = xfers.filter(x => x.state === "go" || x.state === "lock"), waiting = xfers.filter(x => x.state === "wait"), done = xfers.filter(x => x.state === "done");
   const ups1 = xfers.filter(x => x.up), cur = ups1.findIndex(x => x.state === "go" || x.state === "lock");
-  upHead.textContent = cur >= 0 ? "Uploading " + (cur + 1) + " of " + ups1.length : going.length ? xfers.find(x => x.state === "go" || x.state === "lock").label : waiting.length ? waiting.length + " waiting" : done.length ? "Transfers · " + done.length + " done" : "Transfers";
+  upHead.textContent = cur >= 0 ? tr("Uploading {a} of {b}", { a: cur + 1, b: ups1.length }) : going.length ? xfers.find(x => x.state === "go" || x.state === "lock").label : waiting.length ? tr("Waiting") + ": " + waiting.length : done.length ? tr("Transfers · {n} done", { n: done.length }) : tr("Transfers");
   const tot = xfers.reduce((a, x) => a + (x.total || 0), 0), got = xfers.reduce((a, x) => a + (x.state === "done" ? (x.total || 0) : x.state === "go" ? (x.total || 0) * x.frac : 0), 0);
   upAll.style.width = tot ? Math.round(got / tot * 100) + "%" : (done.length && !going.length && !waiting.length ? "100%" : "0%");
   /** @type {any} */ (ups)._clear.hidden = !xfers.some(x => x.state === "done" || x.state === "stop");
@@ -1004,11 +1009,11 @@ function upSync() {
   if (!xfers.length) ups.hidden = true;
 }
 /** One card. name: the file's name (its type card shows while it waits or is done); up: an upload (retry runs again) */
-function xfer(label, name, total, up) {
+function xfer(label, name, total, up, zip) {
   upBox(); ups.hidden = false;
   const ic = h("span", { class: "uic" }), nm = h("b", { text: name || label }), sub = h("small"), bar = h("span", { class: "upb" });
-  const re = h("button", { type: "button", class: "ib re", "aria-label": "Try " + (name || label) + " again", title: "Try again", hidden: true }, xsvg(XI.re));
-  const x = h("button", { type: "button", class: "ib", "aria-label": "Remove " + (name || label) });
+  const re = h("button", { type: "button", class: "ib re", "aria-label": tr("Try {name} again", { name: name || label }), title: tr("Try again"), hidden: true }, xsvg(XI.re));
+  const x = h("button", { type: "button", class: "ib", "aria-label": tr("Remove {name}", { name: name || label }) });
   const el = h("div", { class: "uc" }, ic, h("span", { class: "ut" }, nm, sub), re, x, bar);
   upList.append(el);
   const card = { label, name, total: total || 0, frac: 0, got: 0, up, state: "", stopped: false, retry: /** @type {any} */ (null),
@@ -1017,33 +1022,33 @@ function xfer(label, name, total, up) {
       if (st === "go" || st === "lock") { if (!ic.querySelector(".ix-spin")) ic.replaceChildren(h("span", { class: "ix-spin", "aria-hidden": "true" }, h("i"), h("i"), h("i"))); }
       else ic.replaceChildren(st === "bad" ? xsvg(XI.bad) : st === "stop" ? xsvg(XI.stop) : name && FC ? FC.make(name, "s") : xsvg(st === "done" ? XI.done : XI.wait));
       re.hidden = st !== "bad" || !card.retry;
-      x.setAttribute("aria-label", (st === "go" || st === "lock" ? "Stop " : "Remove ") + (name || label)); x.replaceChildren(xsvg(XI.x));
+      x.setAttribute("aria-label", st === "go" || st === "lock" ? tr("Stop {name}", { name: name || label }) : tr("Remove {name}", { name: name || label })); x.replaceChildren(xsvg(XI.x));
       bar.style.width = st === "go" ? Math.round(card.frac * 100) + "%" : "0";
       upSync();
     },
     add(n, tot, absolute) { const t = tot || card.total; if (tot) card.total = tot; const done = absolute ? n : (card.got || 0) + n; card.got = done; card.frac = t ? Math.min(1, done / t) : 0;
-      card.set("go", (up ? "Uploading" : label.startsWith("Making") ? "Making the zip" : "Downloading") + " · " + (t ? Math.round(card.frac * 100) + "%" : fmt(done))); },
-    done(t) { card.frac = 1; card.set("done", t || "Done"); },
-    fail(t) { card.set("bad", t || "Failed. Try again."); x.title = t || ""; },
-    stop() { card.stopped = true; if (card.state === "wait") card.set("stop", "Not uploaded"); },
+      card.set("go", (up ? tr("Uploading") : zip ? tr("Making the zip") : tr("Downloading")) + " · " + (t ? Math.round(card.frac * 100) + "%" : fmt(done))); },
+    done(t) { card.frac = 1; card.set("done", t || tr("Done")); },
+    fail(t) { card.set("bad", trm(t || "Failed. Try again.")); x.title = trm(t); },
+    stop() { card.stopped = true; if (card.state === "wait") card.set("stop", tr("Not uploaded")); },
     drop() { el.remove(); xfers.splice(xfers.indexOf(card), 1); }
   };
-  x.onclick = () => { if (card.state === "go" || card.state === "lock") { card.stopped = true; sub.textContent = "Stopping…"; } else if (card.state === "wait") { card.stop(); } else { card.drop(); upSync(); } };
+  x.onclick = () => { if (card.state === "go" || card.state === "lock") { card.stopped = true; sub.textContent = tr("Stopping…"); } else if (card.state === "wait") { card.stop(); } else { card.drop(); upSync(); } };
   re.onclick = () => { if (card.retry) card.retry(); };
-  xfers.push(card); card.set("wait", up ? "Ready to upload" : "Waiting");
+  xfers.push(card); card.set("wait", up ? tr("Ready to upload") : tr("Waiting"));
   return card;
 }
 /* downloads and zips: a card that starts at once */
-function progress(label, name, total) { const c = xfer(label, name, total, false); c.set("go", label.startsWith("Making") ? "Making the zip" : "Downloading · 0%"); return c; }
+function progress(label, name, total, zip) { const c = xfer(label, name, total, false, zip); c.set("go", zip ? tr("Making the zip") : tr("Downloading") + " · 0%"); return c; }
 let queue = Promise.resolve();
 function uploadAll(entries) {   // [{file, parts: [folder names]}]
   if (!entries.length) return;
   const base = cwd;   // the folder the files were dropped into, even if you open another one while they wait
-  const jobs = entries.map(e => ({ e, card: e.file ? xfer("Uploading " + e.file.name, e.file.name, e.file.size, true) : null }));
+  const jobs = entries.map(e => ({ e, card: e.file ? xfer(tr("Uploading {name}", { name: e.file.name }), e.file.name, e.file.size, true) : null }));
   queue = queue.then(() => doUploads(jobs, base)).catch(e => toast(e.message || "Upload stopped.", true));
 }
 async function doUploads(jobs, base) {
-  if (!await ensureKey()) { for (const j of jobs) if (j.card && j.card.state === "wait") j.card.set("stop", "Not uploaded (locked)"); return; }
+  if (!await ensureKey()) { for (const j of jobs) if (j.card && j.card.state === "wait") j.card.set("stop", tr("Not uploaded (locked)")); return; }
   const made = new Map([["", base]]);
   const folderFor = async parts => {
     let parent = base, key = "";
@@ -1069,19 +1074,19 @@ async function doUploads(jobs, base) {
     const c = j.card;
     if (!c) { await folderFor(j.e.parts); return; }   // an empty folder that was dropped
     if (c.stopped || c.state !== "wait") return;
-    c.retry = () => { c.stopped = false; c.frac = 0; c.got = 0; c.set("wait", "Ready to upload"); queue = queue.then(() => one(j)).then(() => refresh()).catch(e => toast(e.message || "Upload stopped.", true)); };
+    c.retry = () => { c.stopped = false; c.frac = 0; c.got = 0; c.set("wait", tr("Ready to upload")); queue = queue.then(() => one(j)).then(() => refresh()).catch(e => toast(e.message || "Upload stopped.", true)); };
     try {
-      c.set("lock", "Locking in your browser");
+      c.set("lock", tr("Locking in your browser"));
       const parent = await folderFor(j.e.parts);
       const same = live().find(x => x.t === "f" && x.p === parent && nameOf(x) === j.e.file.name);
       if (same) {
         const ch = await clashChoice(j.e.file.name);
-        if (ch === "skip") { c.set("stop", "Skipped. The same name is already there."); return; }
+        if (ch === "skip") { c.set("stop", tr("Skipped. The same name is already there.")); return; }
         if (ch === "replace") { await post("trash", { ids: [same.id] }); await refresh(); toast("The old " + j.e.file.name + " is in the Trash."); }
       }
       await uploadOne(j.e.file, parent, c); okN++; okName = j.e.file.name;
-      c.done("Uploaded · " + fmt(j.e.file.size));
-    } catch (x) { if (c.stopped) c.set("stop", "Stopped. Nothing was kept."); else c.fail(why(x) || "Upload failed. Try again."); }
+      c.done(tr("Uploaded") + " · " + fmt(j.e.file.size));
+    } catch (x) { if (c.stopped) c.set("stop", tr("Stopped. Nothing was kept.")); else c.fail(why(x) || "Upload failed. Try again."); }
   };
   for (const j of jobs) await one(j);
   await refresh();
@@ -1093,8 +1098,8 @@ async function clashChoice(name) {
   if (clashAll) return clashAll;
   const all = h("input", { type: "checkbox", id: "clall" });
   let ch = "skip";
-  const r = await openDialog("Name Already Used", [h("p", { text: "A file called " + name + " is already in this folder." }), h("label", { class: "chk", for: "clall" }, all, " Do this for the rest")],
-    [{ text: "Skip", run: () => { ch = "skip"; } }, { text: "Replace", run: () => { ch = "replace"; } }, { text: "Keep Both", pri: true, run: () => { ch = "keep"; } }]);
+  const r = await openDialog(tr("Name Already Used"), [h("p", { text: tr("A file called {name} is already in this folder.", { name }) }), h("label", { class: "chk", for: "clall" }, all, " " + tr("Do this for the rest"))],
+    [{ text: tr("Skip"), run: () => { ch = "skip"; } }, { text: tr("Replace"), run: () => { ch = "replace"; } }, { text: tr("Keep Both"), pri: true, run: () => { ch = "keep"; } }]);
   if (r == null) ch = "skip";
   if (all.checked) { clashAll = ch; setTimeout(() => { clashAll = ""; }, 60000); }
   return ch;
@@ -1120,7 +1125,7 @@ async function sendPieces(file, fk, id, n, p, have, getSent, setSent, keep) {
       const body = await lockPiece(fk, plain, i, n);
       let r = null;
       for (let t = 0; t < 3 && !(r && r.ok); t++) { r = await HF("api.php?action=put_chunk&id=" + id + "&n=" + i, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body }).catch(() => null); if (r && !r.ok && r.status !== 502 && r.status !== 504) break; }
-      if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; throw new Error(failMsg(r ? r.status : 0, j.error, "The upload stopped.")); }
+      if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; throw new Error(j.error || trm(failMsg(r ? r.status : 0)) + " " + tr("The upload stopped.")); }
       sent += plain.byteLength; setSent(sent); p.add(sent, file.size || 1, true);
       if (p.stopped) throw new Error("Stopped");   // (1.66.0) × on its card: the half file is thrown away below
     }
@@ -1152,23 +1157,24 @@ async function shareProof(password, raw) {
   return b64u(new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 150000 }, base, 256)));
 }
 const linkOf = async (i, token) => { const raw = await rawKeyOf(i); const u = new URL("share.html", location.href); u.searchParams.set("t", token); u.hash = b64u(raw); raw.fill(0); return u.href; };
+const ENDS = [["0", tr("Never")], ...[1, 7, 30, 90].map(n => [String(n * 86400), tr("After {n} day|After {n} days", { n })])];   // when a link ends
 /** a line about each link: password, downloads used, end date */
-const shareNote = x => [x.pw ? "Password" : "", x.lim ? x.dl + " of " + x.lim + " downloads used" : "", x.exp ? "ends " + when(x.exp * 1000) : "never ends"].filter(Boolean).join(" · ");
+const shareNote = x => [x.pw ? tr("Password") : "", x.lim ? tr("{a} of {n} download used|{a} of {n} downloads used", { a: x.dl, n: x.lim }) : "", x.exp ? tr("ends {date}", { date: when(x.exp * 1000) }) : tr("never ends")].filter(Boolean).join(" · ");
 /** (1.80.0) a QR code of a link, made here (the library is the one Settings uses) */
 let qrLoad = null;
 function qrMake(text, into) {
   if (!qrLoad) qrLoad = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "../hub/core/assets/vendor/qrcode.js"; sc.onload = res; sc.onerror = rej; document.head.append(sc); });
-  return qrLoad.then(() => { const q = /** @type {any} */ (window).qrcode(0, "M"); q.addData(text); q.make(); into.innerHTML = q.createImgTag(5, 8); const im = into.querySelector("img"); if (im) im.setAttribute("alt", "QR code of the link"); }).catch(() => { into.textContent = "Could not make the QR code."; });
+  return qrLoad.then(() => { const q = /** @type {any} */ (window).qrcode(0, "M"); q.addData(text); q.make(); into.innerHTML = q.createImgTag(5, 8); const im = into.querySelector("img"); if (im) im.setAttribute("alt", tr("QR code of the link")); }).catch(() => { into.textContent = tr("Could not make the QR code."); });
 }
 /** (1.80.1) One link for several pictures: each picture gets its own share link (same end date, limit and password), and the gallery link holds them all */
 async function galleryBox(pics) {
   if (!await ensureKey()) return;
-  const exp = h("select", { id: "gexp", "aria-label": "Link ends" }, [["0", "Never"], ["86400", "After 1 day"], ["604800", "After 7 days"], ["2592000", "After 30 days"]].map(o => h("option", { value: o[0], text: o[1] })));
-  const pw = h("input", { type: "password", id: "gpw", autocomplete: "new-password", placeholder: "No password", "aria-label": "Password" });
+  const exp = h("select", { id: "gexp", "aria-label": tr("Link Ends") }, ENDS.slice(0, 4).map(o => h("option", { value: o[0], text: o[1] })));
+  const pw = h("input", { type: "password", id: "gpw", autocomplete: "new-password", placeholder: tr("No password"), "aria-label": tr("Password") });
   const out = h("div", { class: "links" });
-  await openDialog("Share " + pics.length + " Pictures", [h("p", { text: "Makes one link that shows all " + pics.length + " pictures together. Each picture also has its own link, so you can remove them one by one in Shared Links. Pictures stay locked in your browser: the keys are in the link, after the #." }),
-    h("div", { class: "shend" }, h("label", { for: "gexp", text: "The link ends" }), exp, h("label", { for: "gpw", text: "Password (optional)" }), pw), out],
-  [{ text: "Make the Gallery Link", pri: true, left: true, run: async () => {
+  await openDialog(tr("Share {n} Picture|Share {n} Pictures", { n: pics.length }), [h("p", { text: tr("Makes one link that shows all these pictures together. Each picture also has its own link, so you can remove them one by one in Shared Links. Pictures stay locked in your browser: the keys are in the link, after the #.") }),
+    h("div", { class: "shend" }, h("label", { for: "gexp", text: tr("Link Ends") }), exp, h("label", { for: "gpw", text: tr("Password (Optional)") }), pw), out],
+  [{ text: tr("Make the Gallery Link"), pri: true, left: true, run: async () => {
     const ts = [], ks = [];
     for (const i of pics) {
       const raw = await rawKeyOf(i), fk = await fileKey(raw, ["encrypt"]), m1 = meta(i) || { n: nameOf(i), s: sizeOf(i) };
@@ -1179,31 +1185,31 @@ async function galleryBox(pics) {
     }
     const u = new URL("share.html", location.href); u.searchParams.set("t", ts.join(",")); u.hash = ks.join(",");
     await refresh();
-    const fld = h("div", { class: "uf-host" }); fld.innerHTML = HUB.linkField({ value: u.href, prefix: "Link", readonly: true, label: "Gallery link" });
-    out.replaceChildren(h("div", { class: "lk" }, h("div", { class: "meta", text: "Gallery link for " + pics.length + " pictures" }), h("div", { class: "linkbox" }, fld)));
+    const fld = h("div", { class: "uf-host" }); fld.innerHTML = HUB.linkField({ value: u.href, prefix: tr("Link"), readonly: true, label: tr("Gallery link") });
+    out.replaceChildren(h("div", { class: "lk" }, h("div", { class: "meta", text: tr("Gallery link for {n} picture|Gallery link for {n} pictures", { n: pics.length }) }), h("div", { class: "linkbox" }, fld)));
     try { await navigator.clipboard.writeText(u.href); toast("Gallery link made and copied."); } catch (e) { toast("Gallery link made."); }
     return false;
-  } }, { text: "Done", run: () => {} }]);
+  } }, { text: tr("Done"), run: () => {} }]);
 }
 async function shareBox(i) {
   if (!await ensureKey()) return;
   const raw = await rawKeyOf(i), fk = await fileKey(raw, ["encrypt"]);
   const linkFor = t => { const u = new URL("share.html", location.href); u.searchParams.set("t", t); u.hash = b64u(raw); return u.href; };
   const box = h("div", { class: "links" });
-  const exp = h("select", { id: "dexp", "aria-label": "Link ends" }, [["0", "Never"], ["86400", "After 1 day"], ["604800", "After 7 days"], ["2592000", "After 30 days"], ["7776000", "After 90 days"]].map(o => h("option", { value: o[0], text: o[1] })));
+  const exp = h("select", { id: "dexp", "aria-label": tr("Link Ends") }, ENDS.map(o => h("option", { value: o[0], text: o[1] })));
   const draw = () => {
     const mine = D.shares.filter(s => s.id === i.id);
     box.replaceChildren(...(mine.length ? mine.map(s => {
       // (1.69.1) the link field: "Link" in front, the address, the copy icon (COPY, then COPIED); shell.js does the copying
       const url = linkFor(s.token), fld = h("div", { class: "uf-host" });
-      fld.innerHTML = HUB.linkField({ value: url, prefix: "Link", readonly: true, label: "Share link" });
+      fld.innerHTML = HUB.linkField({ value: url, prefix: tr("Link"), readonly: true, label: tr("Share Link") });
       fld.querySelector("input").addEventListener("focus", e => e.target.select());
       const qr = h("div", { class: "qrbox", hidden: true });
-      return h("div", { class: "lk" }, h("div", { class: "meta", "data-meta": s.token, text: "Made " + when(s.at * 1000) + " · " + shareNote(s) }),
+      return h("div", { class: "lk" }, h("div", { class: "meta", "data-meta": s.token, text: tr("Made {date}", { date: when(s.at * 1000) }) + " · " + shareNote(s) }),
         h("div", { class: "linkbox" }, fld,
-          h("button", { type: "button", class: "btn", text: "QR Code", "aria-expanded": "false", onclick: e => { qr.hidden = !qr.hidden; e.currentTarget.setAttribute("aria-expanded", String(!qr.hidden)); if (!qr.hidden && !qr.firstChild) qrMake(url, qr); } }),
-          h("button", { type: "button", class: "btn danger", text: "Remove", onclick: async () => { const j = await post("share_delete", { token: s.token }); if (!j.ok) return derr(j.error); await refresh(); draw(); } })), qr);
-    }) : [h("p", { class: "shnone", text: "No link yet. Choose the options below, then press Make a New Link. The link is copied for you." })]));
+          h("button", { type: "button", class: "btn", text: tr("QR Code"), "aria-expanded": "false", onclick: e => { qr.hidden = !qr.hidden; e.currentTarget.setAttribute("aria-expanded", String(!qr.hidden)); if (!qr.hidden && !qr.firstChild) qrMake(url, qr); } }),
+          h("button", { type: "button", class: "btn danger", text: tr("Remove"), onclick: async () => { const j = await post("share_delete", { token: s.token }); if (!j.ok) return derr(j.error); await refresh(); draw(); } })), qr);
+    }) : [h("p", { class: "shnone", text: tr("No link yet. Choose the options below, then press Make a New Link. The link is copied for you.") })]));
   };
   draw();
   /* (1.77.2) one window, no steps: your links on top, then how long the next one lasts. Making a link copies it for you. */
@@ -1220,16 +1226,16 @@ async function shareBox(i) {
     const made = D.shares.filter(x => x.id === i.id).find(x => x.token === j.token) || D.shares.filter(x => x.id === i.id).slice(-1)[0];
     toast(made && await copyNew(linkFor(made.token)) ? "Link made and copied." : "Link made."); return true;
   };
-  const pw = h("input", { type: "password", id: "dpw", autocomplete: "new-password", placeholder: "No password", "aria-label": "Password for the next link" });
-  const lim = h("select", { id: "dlim", "aria-label": "Downloads allowed" }, [["0", "No limit"], ["1", "1 download"], ["5", "5 downloads"], ["10", "10 downloads"], ["50", "50 downloads"]].map(o => h("option", { value: o[0], text: o[1] })));
-  const ends = h("div", { class: "shend" }, h("label", { for: "dexp", text: "Link Ends" }), exp, h("label", { for: "dlim", text: "Downloads Allowed" }), lim, h("label", { for: "dpw", class: "shw", text: "Password (Optional)" }), h("div", { class: "shw" }, pw),
-    h("small", { class: "pwn shw", text: "With a password, the person needs it and the link. Your server only keeps a fingerprint of it, never the password." }));
-  await openDialog("Share " + nameOf(i), [
+  const pw = h("input", { type: "password", id: "dpw", autocomplete: "new-password", placeholder: tr("No password"), "aria-label": tr("Password for the next link") });
+  const lim = h("select", { id: "dlim", "aria-label": tr("Downloads Allowed") }, [["0", tr("No limit")], ...[1, 5, 10, 50].map(n => [String(n), tr("{n} download|{n} downloads", { n })])].map(o => h("option", { value: o[0], text: o[1] })));
+  const ends = h("div", { class: "shend" }, h("label", { for: "dexp", text: tr("Link Ends") }), exp, h("label", { for: "dlim", text: tr("Downloads Allowed") }), lim, h("label", { for: "dpw", class: "shw", text: tr("Password (Optional)") }), h("div", { class: "shw" }, pw),
+    h("small", { class: "pwn shw", text: tr("With a password, the person needs it and the link. Your server only keeps a fingerprint of it, never the password.") }));
+  await openDialog(tr("Share {name}", { name: nameOf(i) }), [
     FC ? h("div", { class: "shfc" }, FC.make(nameOf(i), "m"), h("div", { class: "shfn" }, h("b", { text: nameOf(i) }), h("small", { text: fmt(sizeOf(i)) }))) : null,
-    h("p", { class: "shintro", text: "Anyone with the link can open this file, and nothing else. The key that unlocks it is part of the link (after the #), so your server never sees it and the file stays locked there." }),
-    h("h3", { text: "Your Links" }), box,
-    h("h3", { text: "New Link" }), ends],
-    [{ text: "Done", run: () => {} }, { text: "Make a New Link", pri: true, run: async () => { await make(); return false; } }], { frame: true });
+    h("p", { class: "shintro", text: tr("Anyone with the link can open this file, and nothing else. The key that unlocks it is part of the link (after the #), so your server never sees it and the file stays locked there.") }),
+    h("h3", { text: tr("Your Links") }), box,
+    h("h3", { text: tr("New Link") }), ends],
+    [{ text: tr("Done"), run: () => {} }, { text: tr("Make a New Link"), pri: true, run: async () => { await make(); return false; } }], { frame: true });
   raw.fill(0);
 }
 
@@ -1240,17 +1246,17 @@ function limitControl(bytes) {
   let cur = bytes;
   const note = h("small", { id: "dlimn", class: "limn" });
   const asTB = bytes >= TB && bytes % TB === 0, shown = bytes ? String(Math.round(bytes / (asTB ? TB : GB) * 100) / 100) : "";
-  const num = /** @type {HTMLInputElement} */ (h("input", { type: "number", id: "dlimv", min: "0", step: "any", inputmode: "decimal", placeholder: "No limit", value: shown, "aria-label": "Storage limit" }));
-  const unit = /** @type {HTMLSelectElement} */ (h("select", { id: "dlimu", "aria-label": "Unit" }, [h("option", { value: "gb", selected: !asTB, text: "GB" }), h("option", { value: "tb", selected: asTB, text: "TB" })]));
+  const num = /** @type {HTMLInputElement} */ (h("input", { type: "number", id: "dlimv", min: "0", step: "any", inputmode: "decimal", placeholder: tr("No limit"), value: shown, "aria-label": tr("Storage Limit") }));
+  const unit = /** @type {HTMLSelectElement} */ (h("select", { id: "dlimu", "aria-label": tr("Unit") }, [h("option", { value: "gb", selected: !asTB, text: "GB" }), h("option", { value: "tb", selected: asTB, text: "TB" })]));
   const el = h("div", { class: "limin" }, num, unit);
   const paint = () => {
     const n = parseFloat(num.value);
     cur = n > 0 ? Math.round(n * (unit.value === "tb" ? TB : GB)) : 0;
     const v = cur, free = D.free, used = D.usage;
-    let t = "Used now: " + fmt(used) + (free != null ? ". Free on the server: " + fmt(free) + "." : ".");
-    if (v && v < used) t += " That is less than you use now, so new uploads stop until you free some space.";
-    else if (v && free != null && v > used + free) t += " That is more than the server has room for, so the server's free space limits you first.";
-    else if (!v) t += " No limit: only the server's free space limits you.";
+    let t = free != null ? tr("Used now: {used}. Free on the server: {free}.", { used: fmt(used), free: fmt(free) }) : tr("Used now: {used}.", { used: fmt(used) });
+    if (v && v < used) t += " " + tr("That is less than you use now, so new uploads stop until you free some space.");
+    else if (v && free != null && v > used + free) t += " " + tr("That is more than the server has room for, so the server's free space limits you first.");
+    else if (!v) t += " " + tr("No limit: only the server's free space limits you.");
     note.textContent = t;
   };
   num.oninput = paint; unit.onchange = paint;
@@ -1266,12 +1272,12 @@ async function settingsBox() {
     { name: "Look", rows: [{ std: "editbar", id: "deb" }] },
     { name: "Storage", rows: [{ title: "Storage Limit", desc: "Type a size. Leave it empty for no limit.", label: "dlimv", ctl: '<span id="dlimslot"></span>' }, '<div class="limx" id="dlimx"></div>'] },
     { name: "Sharing", rows: [{ title: "Share Links", desc: "Off ends every link.", id: "dsh", sw: 1 }] },
-    { name: "Trash", rows: [{ title: "Keep in Trash", desc: "Then it is deleted for good.", id: "dtd", opts: [7, 14, 30, 60, 90].map(d => [String(d), d + " days"]) }] }]);
+    { name: "Trash", rows: [{ title: "Keep in Trash", desc: "Then it is deleted for good.", id: "dtd", opts: [7, 14, 30, 60, 90].map(d => [String(d), tr("{n} day|{n} days", { n: d })]) }] }]);
   const pick = sel => /** @type {any} */ (body.map(n => n.querySelector ? (n.matches(sel) ? n : n.querySelector(sel)) : null).find(Boolean));
   const ttl = pick("#dttl"), sh = pick("#dsh"), td = pick("#dtd"), eb = pick("#deb");
   ttl.value = s.title || ""; sh.checked = !!s.shares; td.value = [7, 14, 30, 60, 90].includes(s.trashDays) ? String(s.trashDays) : "7"; eb.value = st.editBar && st.editBar.files === "text" ? "text" : "icons";
   pick("#dlimslot").replaceWith(lc.el); pick("#dlimx").append(lc.note);
-  await openDialog("Files Settings", body, [cancelBtn, { text: "Save Settings", pri: true, run: async () => {
+  await openDialog(tr("Files Settings"), body, [cancelBtn, { text: tr("Save Settings"), pri: true, run: async () => {
     const j = await post("settings", { settings: { limit: lc.value(), shares: sh.checked, trashDays: +td.value, title: ttl.value.trim().slice(0, 60) } });
     if (!j.ok) { derr(j.error); return false; }
     await refresh(); toast("Saved.");
@@ -1280,7 +1286,7 @@ async function settingsBox() {
 
 /* ---------- start ---------- */
 function privateScreen(j) {
-  HUB.privateScreen(document.title || "Files", "Log in to see your files.");
+  HUB.privateScreen(document.title || tr("Files"), "Log in to see your files.");
 }
 /* ---------- shared from the phone's Share button (1.61.0) ----------
    web/hub/share-sw.js keeps what was shared in this browser (Cache "hub-share") and opens this page with ?shared=<id>.
@@ -1299,11 +1305,11 @@ async function sharedBox(id) {
   const got = await shareTake(id).catch(() => null);
   if (!got) { toast("That share is no longer here.", true); return; }
   const { meta, files } = got, text = [meta.title, meta.text, meta.url].filter(Boolean).join("\n");
-  const list = h("ul", { class: "shl" }, files.map(f => h("li", {}, f.name, h("small", { text: " " + fmt(f.size) }))), text ? h("li", {}, "Text or link", h("small", { text: " " + text.slice(0, 120) })) : null);
-  const choice = await openDialog("Shared With Homebase Hub", [h("p", { text: "Something was sent here from Share. Nothing has been saved yet." }), list],
-    [{ text: "Discard", run: () => {} }, { text: "Open in Tools", run: () => {} }, { text: "Save to Files", pri: true, run: () => {} }]);
-  if (choice === "Open in Tools") { location.href = "../tools/?shared=" + id; return; }   // Tools takes the files from the browser's storage and removes them
-  if (choice === "Save to Files") {
+  const list = h("ul", { class: "shl" }, files.map(f => h("li", {}, f.name, h("small", { text: " " + fmt(f.size) }))), text ? h("li", {}, tr("Text or link"), h("small", { text: " " + text.slice(0, 120) })) : null);
+  const choice = await openDialog(tr("Shared With Homebase Hub"), [h("p", { text: tr("Something was sent here from Share. Nothing has been saved yet.") }), list],
+    [{ text: tr("Discard"), run: () => {} }, { text: tr("Open in Tools"), run: () => {} }, { text: tr("Save to Files"), pri: true, run: () => {} }]);
+  if (choice === tr("Open in Tools")) { location.href = "../tools/?shared=" + id; return; }   // Tools takes the files from the browser's storage and removes them
+  if (choice === tr("Save to Files")) {
     const entries = files.map(f => ({ file: f, parts: [] }));
     if (text) entries.push({ file: new File([text + "\n"], "Shared text.txt", { type: "text/plain" }), parts: [] });
     uploadAll(entries); await queue;
@@ -1315,7 +1321,7 @@ async function load() {
   await offScan(); let cached = false;
   try { const r = await HF("api.php?action=list", { cache: "no-store" }); j = await r.json(); } catch (e) { j = null; }
   if (!j && OFFSET.size) { try { const c = await offCache(), r = c && await c.match(offList()); if (r) { j = await r.json(); cached = true; } } catch (e) { j = null; } }
-  if (!j) { $("sync").textContent = "Could not reach the server."; return; }
+  if (!j) { $("sync").textContent = tr("Could not reach the server."); return; }
   if (j.private && !j.auth) return privateScreen(j);
   apply(j); await names(); started = true; offView = cached; if (!cached) offSaveList();
   // (1.72.0) the site search finds files by name once they are opened here: only the names (and their folder), in this tab only
@@ -1377,7 +1383,7 @@ function phone() {
 function areaMenu(at) {
   closeMenu();
   /** @type {any[][]} */
-  const acts = [["up", "Upload Files", () => $("pick").click()], ["folder", "Upload Folder", () => $("pickdir").click()], ["folder", "New Folder", mkdir]];
+  const acts = [["up", tr("Upload Files"), () => $("pick").click()], ["folder", tr("Upload Folder"), () => $("pickdir").click()], ["folder", tr("New Folder"), mkdir]];
   pm = h("div", { class: "pm newm", role: "menu" }, acts.map(a => h("button", { type: "button", role: "menuitem", onclick: () => { closeMenu(); a[2](); } }, svg(a[0]), a[1])));
   document.body.append(pm);
   pm.style.left = Math.max(8, Math.min(innerWidth - pm.offsetWidth - 8, at.x)) + "px"; pm.style.top = Math.max(8, Math.min(innerHeight - pm.offsetHeight - 8, at.y)) + "px";
@@ -1399,7 +1405,7 @@ function wire() {
   document.addEventListener("paste", e => { const fl = [...((e.clipboardData && e.clipboardData.files) || [])]; if (!fl.length || tab !== "files" || document.querySelector("dialog[open]") || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || "")) return; e.preventDefault(); uploadAll(fl.map((f, k) => ({ file: f.name && f.name !== "image.png" ? f : new File([f], "Pasted " + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + (k ? " " + (k + 1) : "") + "." + (ext(f.name) || (f.type.split("/")[1] || "png")), { type: f.type, lastModified: Date.now() }), parts: [] }))); });
   SELA.onclick = toggleAll;
   $("fbtn").onclick = () => { chipsOn = $("chips").hidden; if (!chipsOn) { kindF = sizeF = dateF = ""; render(); } else chips(); };
-  $("empty").onclick = async () => { if (await confirmBox("Empty the Trash?", "Everything in the Trash is deleted for good. This can't be undone.", "Empty Trash", true)) await run(post("empty_trash"), "Trash emptied."); };
+  $("empty").onclick = async () => { if (await confirmBox(tr("Empty the Trash?"), tr("Everything in the Trash is deleted for good. This can't be undone."), tr("Empty Trash"), true)) await run(post("empty_trash"), "Trash emptied."); };
   $("tabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; tab = b.dataset.t; sel.clear(); q = ""; $("q").value = ""; render(); };
   $("vsw").onclick = e => { const b = e.target.closest("button"); if (!b) return; D.settings.view = b.dataset.v; render(); post("settings", { settings: { view: b.dataset.v } }); };
   $("sort").onchange = e => { D.settings.sort = e.target.value; render(); post("settings", { settings: { sort: e.target.value } }); };
