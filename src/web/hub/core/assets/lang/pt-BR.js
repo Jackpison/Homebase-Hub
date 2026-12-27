@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "Você saiu.",
  "Still loading. Try again in a moment.": "Ainda carregando. Tente de novo daqui a pouco.",
  "Saved in this browser only.": "Salvo só neste navegador.",
- "You were logged out on this device.": "Sua sessão foi encerrada neste dispositivo."
+ "You were logged out on this device.": "Sua sessão foi encerrada neste dispositivo.",
+ "Attach a File": "Anexar um arquivo",
+ "Search Your Files": "Pesquisar nos seus arquivos",
+ "No file has that name.": "Nenhum arquivo tem esse nome.",
+ "There are no files in Files yet.": "Ainda não há arquivos em Arquivos.",
+ "You were logged out. Log in to save your change.": "Você foi desconectado. Entre para salvar sua alteração.",
+ "Log in to make changes.": "Entre para fazer alterações.",
+ "Your change is not saved yet.": "Sua alteração ainda não foi salva."
 };

@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "Kirjauduttu ulos.",
  "Still loading. Try again in a moment.": "Ladataan yhä. Yritä hetken päästä uudelleen.",
  "Saved in this browser only.": "Tallennettu vain tähän selaimeen.",
- "You were logged out on this device.": "Sinut kirjattiin ulos tällä laitteella."
+ "You were logged out on this device.": "Sinut kirjattiin ulos tällä laitteella.",
+ "Attach a File": "Liitä tiedosto",
+ "Search Your Files": "Hae tiedostoistasi",
+ "No file has that name.": "Minkään tiedoston nimi ei täsmää.",
+ "There are no files in Files yet.": "Tiedostoissa ei ole vielä tiedostoja.",
+ "You were logged out. Log in to save your change.": "Sinut kirjattiin ulos. Kirjaudu sisään tallentaaksesi muutoksen.",
+ "Log in to make changes.": "Kirjaudu sisään tehdäksesi muutoksia.",
+ "Your change is not saved yet.": "Muutosta ei ole vielä tallennettu."
 };

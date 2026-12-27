@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "Wylogowano.",
  "Still loading. Try again in a moment.": "Wciąż się ładuje. Spróbuj ponownie za chwilę.",
  "Saved in this browser only.": "Zapisano tylko w tej przeglądarce.",
- "You were logged out on this device.": "Nastąpiło wylogowanie na tym urządzeniu."
+ "You were logged out on this device.": "Nastąpiło wylogowanie na tym urządzeniu.",
+ "Attach a File": "Załącz plik",
+ "Search Your Files": "Przeszukaj swoje pliki",
+ "No file has that name.": "Żaden plik nie ma takiej nazwy.",
+ "There are no files in Files yet.": "W Plikach nie ma jeszcze plików.",
+ "You were logged out. Log in to save your change.": "Wylogowano Cię. Zaloguj się, aby zapisać zmianę.",
+ "Log in to make changes.": "Zaloguj się, aby wprowadzać zmiany.",
+ "Your change is not saved yet.": "Twoja zmiana nie jest jeszcze zapisana."
 };

@@ -26,7 +26,7 @@ try:
         us, de, none = page('en-US'), page('de-DE'), page('en')
         a, c, d = us.evaluate(look), de.evaluate(look), none.evaluate(look)
         check('CM1 an empty Cards page says what it is for, and starts with the currency of the browser\'s country (dollars, euros; dollars when it names none)',
-              'Never the card number, CVV or PIN' in a[0] and [a[1], c[1], d[1]] == ['$', '\u20ac', '$'] and a[2] > 20, (a, c, d))
+              'Never the card number, CVV or PIN' in a[0] and [a[1], c[1], d[1]] == ['($)', '(\u20ac)', '($)'] and a[2] > 20, (a, c, d))
         hint = us.evaluate("document.querySelector('#dlg .hint').textContent"); boxes = us.evaluate("[...document.querySelectorAll('#dlg input, #dlg select')].map(e => e.id).join(' ')")
         check('CM2 the card window has no place for a number, CVV or PIN, and says so', 'Never save a card number' in hint and not any(w in boxes.lower() for w in ('number', 'cvv', 'pin')), (hint, boxes))
         us.evaluate("document.getElementById('dlg').showModal()"); high = us.evaluate("[...document.querySelectorAll('#dlg label > span')].map(e => e.getBoundingClientRect().height)"); us.evaluate("document.getElementById('dlg').close()")

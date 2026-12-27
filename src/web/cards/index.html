@@ -73,7 +73,7 @@
     <div class="fx" id="fx" hidden>
       <label>Bank<select id="fbank"></select></label>
       <label>Network<select id="fnet"></select></label>
-      <label>Type<select id="fkind"><option value="">Credit and Debit</option><option>Credit</option><option>Debit</option></select></label>
+      <label>Type<select id="fkind"><option value="">Credit and Debit</option><option value="Credit">Credit</option><option value="Debit">Debit</option></select></label>
       <label>Sort<select id="sortSel"></select></label>
     </div>
   </div>
@@ -92,11 +92,11 @@
       <label>Card Name<input id="name" required></label>
       <label>Network<input id="network" list="nets"></label>
       <label>Variant<input id="variant" placeholder="e.g. Signature"></label>
-      <label><span>Limit (<span class="cur">₹</span>)</span><input id="limit" inputmode="numeric"></label>
+      <label><span>Limit <span class="cur">(₹)</span></span><input id="limit" inputmode="numeric"></label>
       <label>Holder<select id="owner"></select></label>
-      <label>Type<select id="kind"><option>Credit</option><option>Debit</option></select></label>
-      <label>Base<select id="type"><option>LTF</option><option>FD</option><option>Paid</option><option>NA</option></select></label>
-      <label><span>Annual Charges (<span class="cur">₹</span>, 0 = Free)</span><input id="fee" inputmode="numeric"></label>
+      <label>Type<select id="kind"><option value="Credit">Credit</option><option value="Debit">Debit</option></select></label>
+      <label>Base<select id="type"><option>LTF</option><option>FD</option><option value="Paid">Paid</option><option>NA</option></select></label>
+      <label><span>Annual Charges <span class="cur">(₹)</span></span><input id="fee" inputmode="numeric" placeholder="0 = Free"></label>
       <label>Expiry (MM/YYYY)<input id="expiry" inputmode="numeric" maxlength="7" placeholder="03/2033"></label>
       <label class="w">Card link (optional, leave blank for the default)<input id="url" inputmode="url" placeholder="https://…"></label>
       <button type="button" class="btn" id="attach">Attach a File From Files</button>

@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "লগ আউট হয়েছে।",
  "Still loading. Try again in a moment.": "এখনও লোড হচ্ছে। একটু পরে আবার চেষ্টা করুন।",
  "Saved in this browser only.": "শুধু এই ব্রাউজারে সেভ হয়েছে।",
- "You were logged out on this device.": "এই ডিভাইসে আপনাকে লগ আউট করা হয়েছে।"
+ "You were logged out on this device.": "এই ডিভাইসে আপনাকে লগ আউট করা হয়েছে।",
+ "Attach a File": "ফাইল যোগ করুন",
+ "Search Your Files": "আপনার ফাইলে খুঁজুন",
+ "No file has that name.": "এই নামে কোনো ফাইল নেই।",
+ "There are no files in Files yet.": "ফাইলে এখনও কোনো ফাইল নেই।",
+ "You were logged out. Log in to save your change.": "আপনি লগ আউট হয়ে গেছেন। পরিবর্তন সেভ করতে লগ ইন করুন।",
+ "Log in to make changes.": "পরিবর্তন করতে লগ ইন করুন।",
+ "Your change is not saved yet.": "আপনার পরিবর্তন এখনও সেভ হয়নি।"
 };

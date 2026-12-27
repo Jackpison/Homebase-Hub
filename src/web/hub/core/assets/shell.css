@@ -598,7 +598,7 @@ dialog.ix-sdlg>form{display:flex;flex-direction:column;min-height:0;flex:1;paddi
 .ix-sdlg .ix-sb label>input:not([type=checkbox]),.ix-sdlg .ix-sb label>select{margin-top:5px}
 .ix-sdlg .ix-sb>p:not(.hint,.err){font-size:14px;line-height:1.45;margin:0 0 12px}   /* (1.89.4) the line under a title: one size in every window */
 .ix-sdlg .ix-sb .hint,.ix-sdlg .ix-sb p.hint{font-size:13px;color:color-mix(in srgb,currentColor 80%,transparent);margin:-6px 0 12px}
-.ix-sdlg .ix-sf,.ix-sdlg>form>.act,.ix-sdlg>form>.actions,.ix-sdlg .df{flex:none;display:flex;justify-content:flex-end;gap:10px;margin:0;padding:12px 20px 16px;border-top:1px solid color-mix(in srgb,currentColor 12%,transparent)}
+.ix-sdlg .ix-sf,.ix-sdlg>form>.act,.ix-sdlg>form>.actions,.ix-sdlg .df{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin:0;padding:12px 20px 16px;border-top:1px solid color-mix(in srgb,currentColor 12%,transparent)}
 .ix-sdlg .ix-sf .left{margin-right:auto}
 .ix-sdlg .ix-sb>:is(.err,[id$=Err],[id$=msg]):empty{display:none}   /* (1.89.4) a message line takes room only when it says something */
 /* (1.89.4) windows and what scrolls inside them have a thin scroll bar in the window's own colour (Windows draws a wide one with arrows, white on Home) */

@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "Deconectat.",
  "Still loading. Try again in a moment.": "Încă se încarcă. Încearcă din nou peste puțin timp.",
  "Saved in this browser only.": "Salvat doar în acest browser.",
- "You were logged out on this device.": "Ai fost deconectat pe acest dispozitiv."
+ "You were logged out on this device.": "Ai fost deconectat pe acest dispozitiv.",
+ "Attach a File": "Atașează un fișier",
+ "Search Your Files": "Caută în fișierele tale",
+ "No file has that name.": "Niciun fișier nu are acest nume.",
+ "There are no files in Files yet.": "Încă nu există fișiere în Fișiere.",
+ "You were logged out. Log in to save your change.": "Ai fost deconectat. Conectează-te ca să salvezi modificarea.",
+ "Log in to make changes.": "Conectează-te ca să faci modificări.",
+ "Your change is not saved yet.": "Modificarea ta nu este încă salvată."
 };

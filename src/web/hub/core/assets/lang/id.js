@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "Anda telah keluar.",
  "Still loading. Try again in a moment.": "Masih memuat. Coba lagi sebentar lagi.",
  "Saved in this browser only.": "Hanya tersimpan di browser ini.",
- "You were logged out on this device.": "Anda telah dikeluarkan di perangkat ini."
+ "You were logged out on this device.": "Anda telah dikeluarkan di perangkat ini.",
+ "Attach a File": "Lampirkan berkas",
+ "Search Your Files": "Cari di berkas Anda",
+ "No file has that name.": "Tidak ada berkas dengan nama itu.",
+ "There are no files in Files yet.": "Belum ada berkas di Berkas.",
+ "You were logged out. Log in to save your change.": "Anda telah dikeluarkan. Masuk untuk menyimpan perubahan.",
+ "Log in to make changes.": "Masuk untuk membuat perubahan.",
+ "Your change is not saved yet.": "Perubahan Anda belum tersimpan."
 };

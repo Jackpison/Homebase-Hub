@@ -72,6 +72,17 @@ try:
         pg.locator('[data-r="cfg"]').first.click(); w = until(lambda: (lambda t: t if 'Bredd' in t else None)(text('#bxdlg')), 6000) or text('#bxdlg')
         check('I4 the window of a box', all(x in w for x in ('Bredd', 'Höjd', 'Fäst högst upp', 'Ta bort ruta')) and not re.search('Width|Height|Pin|Delete', w), w)
         check('I5 the page says which language it is in', pg.evaluate("document.documentElement.lang") == 'sv')
+        pg.keyboard.press('Escape'); go(pg, s.base, '/web/cards/', 'sv')
+        # ---- Cards: an empty page, a new card, its row and the filters ----
+        first = until(lambda: (lambda t: t if 'Inga kort än' in t else None)(pg.evaluate("document.body.innerText")), 8000) or ''
+        check('C1 the empty Cards page', 'Lägg till ditt första kort' in first and 'No cards yet' not in first, first[:600])
+        pg.click('text=Lägg till ditt första kort'); wait_js(pg, "document.getElementById('hdlg').open", 5000); w = text('#hdlg')
+        check('C1b a new page asks for the people first', 'Lägg till innehavare' in w and 'Inga innehavare än' in w and 'Add Holder' not in w, w)
+        pg.fill('#hname', 'Holder One'); pg.click('#hok'); wait_js(pg, "!document.getElementById('hdlg').open", 5000)
+        pg.click('text=Lägg till ditt första kort'); wait_js(pg, "document.getElementById('dlg').open", 5000); w = text('#dlg')
+        check('C2 the window of a card', all(x in w for x in ('Kortnamn', 'Innehavare', 'Årsavgift', 'Giltigt till')) and not re.search('Card Name|Annual|Expiry|Save', w), w)
+        pg.fill('#bank', 'Any Bank'); pg.fill('#name', 'Save Limit'); pg.click('#saveBtn'); said = until(lambda: (lambda t: t if 'Kortet har lagts till' in t else None)(pg.evaluate("document.body.innerText")), 8000) or ''
+        check('C3 a new card says so in Swedish and keeps its own name', 'Any Bank' in said and 'Save Limit' in said and 'Total gräns' in said, said[:700])
         pg.keyboard.press('Escape'); go(pg, s.base, '/web/links/', 'sv')
         pg.click('#ix-bar [data-ix="account"]'); menu = until(lambda: (lambda t: t if 'Logga ut' in t else None)(pg.evaluate("document.body.innerText")), 5000) or ''
         check('G6 the gear menu', 'Redigera sidan' in menu and 'Logga ut' in menu and 'Log Out' not in menu, menu)

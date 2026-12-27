@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "已退出登录。",
  "Still loading. Try again in a moment.": "仍在加载，请稍后再试。",
  "Saved in this browser only.": "仅保存在此浏览器中。",
- "You were logged out on this device.": "您已在此设备上退出登录。"
+ "You were logged out on this device.": "您已在此设备上退出登录。",
+ "Attach a File": "附加文件",
+ "Search Your Files": "搜索你的文件",
+ "No file has that name.": "没有该名称的文件。",
+ "There are no files in Files yet.": "文件中还没有任何文件。",
+ "You were logged out. Log in to save your change.": "你已退出登录。请登录以保存更改。",
+ "Log in to make changes.": "请登录后再进行更改。",
+ "Your change is not saved yet.": "你的更改尚未保存。"
 };

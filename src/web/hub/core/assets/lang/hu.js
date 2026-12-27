@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "Kijelentkezve.",
  "Still loading. Try again in a moment.": "Még töltődik. Próbáld újra egy pillanat múlva.",
  "Saved in this browser only.": "Csak ebben a böngészőben van mentve.",
- "You were logged out on this device.": "Ezen az eszközön ki lettél jelentkeztetve."
+ "You were logged out on this device.": "Ezen az eszközön ki lettél jelentkeztetve.",
+ "Attach a File": "Fájl csatolása",
+ "Search Your Files": "Keresés a fájljaid között",
+ "No file has that name.": "Nincs ilyen nevű fájl.",
+ "There are no files in Files yet.": "A Fájlokban még nincsenek fájlok.",
+ "You were logged out. Log in to save your change.": "Kijelentkeztettünk. Jelentkezz be a módosítás mentéséhez.",
+ "Log in to make changes.": "Jelentkezz be a módosításhoz.",
+ "Your change is not saved yet.": "A módosításod még nincs mentve."
 };

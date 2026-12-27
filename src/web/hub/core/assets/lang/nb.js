@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "Logget ut.",
  "Still loading. Try again in a moment.": "Laster fortsatt. Prøv igjen om et øyeblikk.",
  "Saved in this browser only.": "Bare lagret i denne nettleseren.",
- "You were logged out on this device.": "Du ble logget ut på denne enheten."
+ "You were logged out on this device.": "Du ble logget ut på denne enheten.",
+ "Attach a File": "Legg ved en fil",
+ "Search Your Files": "Søk i filene dine",
+ "No file has that name.": "Ingen fil har det navnet.",
+ "There are no files in Files yet.": "Det er ingen filer i Filer ennå.",
+ "You were logged out. Log in to save your change.": "Du ble logget ut. Logg inn for å lagre endringen.",
+ "Log in to make changes.": "Logg inn for å gjøre endringer.",
+ "Your change is not saved yet.": "Endringen er ikke lagret ennå."
 };

@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "Ви вийшли.",
  "Still loading. Try again in a moment.": "Ще завантажується. Спробуйте за мить ще раз.",
  "Saved in this browser only.": "Збережено лише в цьому браузері.",
- "You were logged out on this device.": "На цьому пристрої виконано вихід."
+ "You were logged out on this device.": "На цьому пристрої виконано вихід.",
+ "Attach a File": "Прикріпити файл",
+ "Search Your Files": "Шукати у ваших файлах",
+ "No file has that name.": "Немає файлу з такою назвою.",
+ "There are no files in Files yet.": "У Файлах ще немає файлів.",
+ "You were logged out. Log in to save your change.": "Ви вийшли. Увійдіть, щоб зберегти зміну.",
+ "Log in to make changes.": "Увійдіть, щоб вносити зміни.",
+ "Your change is not saved yet.": "Вашу зміну ще не збережено."
 };

@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "Odhlášeno.",
  "Still loading. Try again in a moment.": "Stále se načítá. Zkuste to za chvíli znovu.",
  "Saved in this browser only.": "Uloženo jen v tomto prohlížeči.",
- "You were logged out on this device.": "Na tomto zařízení jste byli odhlášeni."
+ "You were logged out on this device.": "Na tomto zařízení jste byli odhlášeni.",
+ "Attach a File": "Přiložit soubor",
+ "Search Your Files": "Hledat ve vašich souborech",
+ "No file has that name.": "Žádný soubor nemá tento název.",
+ "There are no files in Files yet.": "V Souborech zatím nejsou žádné soubory.",
+ "You were logged out. Log in to save your change.": "Byli jste odhlášeni. Přihlaste se, aby se změna uložila.",
+ "Log in to make changes.": "Chcete-li provádět změny, přihlaste se.",
+ "Your change is not saved yet.": "Vaše změna ještě není uložená."
 };

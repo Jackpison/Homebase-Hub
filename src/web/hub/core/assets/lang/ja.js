@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "ログアウトしました。",
  "Still loading. Try again in a moment.": "まだ読み込み中です。少ししてからもう一度お試しください。",
  "Saved in this browser only.": "このブラウザにのみ保存しました。",
- "You were logged out on this device.": "この端末ではログアウトされました。"
+ "You were logged out on this device.": "この端末ではログアウトされました。",
+ "Attach a File": "ファイルを添付",
+ "Search Your Files": "ファイルを検索",
+ "No file has that name.": "その名前のファイルはありません。",
+ "There are no files in Files yet.": "ファイルにはまだ何もありません。",
+ "You were logged out. Log in to save your change.": "ログアウトされました。変更を保存するにはログインしてください。",
+ "Log in to make changes.": "変更するにはログインしてください。",
+ "Your change is not saved yet.": "変更はまだ保存されていません。"
 };

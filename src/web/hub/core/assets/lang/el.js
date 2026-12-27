@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "Αποσυνδεθήκατε.",
  "Still loading. Try again in a moment.": "Φορτώνει ακόμη. Δοκιμάστε ξανά σε λίγο.",
  "Saved in this browser only.": "Αποθηκεύτηκε μόνο σε αυτό το πρόγραμμα περιήγησης.",
- "You were logged out on this device.": "Αποσυνδεθήκατε σε αυτή τη συσκευή."
+ "You were logged out on this device.": "Αποσυνδεθήκατε σε αυτή τη συσκευή.",
+ "Attach a File": "Επισύναψη αρχείου",
+ "Search Your Files": "Αναζήτηση στα αρχεία σας",
+ "No file has that name.": "Κανένα αρχείο δεν έχει αυτό το όνομα.",
+ "There are no files in Files yet.": "Δεν υπάρχουν ακόμη αρχεία στα Αρχεία.",
+ "You were logged out. Log in to save your change.": "Αποσυνδεθήκατε. Συνδεθείτε για να αποθηκευτεί η αλλαγή σας.",
+ "Log in to make changes.": "Συνδεθείτε για να κάνετε αλλαγές.",
+ "Your change is not saved yet.": "Η αλλαγή σας δεν έχει αποθηκευτεί ακόμη."
 };

@@ -275,10 +275,10 @@
       var list = all.filter(Boolean).sort(function (a, b) { return b.at - a.at; });
       return new Promise(function (done) {
         var d = document.createElement('dialog'); d.className = 'ix-fp'; d.setAttribute('aria-labelledby', 'ix-fpt');
-        var h = document.createElement('h2'); h.id = 'ix-fpt'; h.textContent = 'Attach a File';
-        var q = document.createElement('input'); q.type = 'search'; q.placeholder = 'Search Your Files'; q.setAttribute('aria-label', 'Search Your Files'); q.autocomplete = 'off';
+        var h = document.createElement('h2'); h.id = 'ix-fpt'; h.textContent = HUB.tr('Attach a File');
+        var q = document.createElement('input'); q.type = 'search'; q.placeholder = HUB.tr('Search Your Files'); q.setAttribute('aria-label', q.placeholder); q.autocomplete = 'off';
         var ul = document.createElement('div'); ul.className = 'ix-fpl';
-        var x = document.createElement('button'); x.type = 'button'; x.className = 'ix-fpx'; x.textContent = 'Cancel';
+        var x = document.createElement('button'); x.type = 'button'; x.className = 'ix-fpx'; x.textContent = HUB.tr('Cancel');
         var fin = function (v) { d.close(); d.remove(); done(v); };
         function draw() {
           var w = q.value.trim().toLowerCase(); ul.textContent = ''; var n = 0;
@@ -287,7 +287,7 @@
             var b = document.createElement('button'); b.type = 'button'; b.textContent = f.name;
             b.onclick = function () { fin({ id: f.id, name: f.name, link: new URL('../files/#file=' + f.id, location.href).href }); }; ul.appendChild(b);
           });
-          if (!n) { var e = document.createElement('p'); e.textContent = list.length ? 'No file has that name.' : 'There are no files in Files yet.'; ul.appendChild(e); }
+          if (!n) { var e = document.createElement('p'); e.textContent = HUB.tr(list.length ? 'No file has that name.' : 'There are no files in Files yet.'); ul.appendChild(e); }
         }
         q.oninput = draw; x.onclick = function () { fin(null); }; d.addEventListener('cancel', function (e) { e.preventDefault(); fin(null); });
         d.append(h, q, ul, x); document.body.appendChild(d); draw(); d.showModal(); q.focus();

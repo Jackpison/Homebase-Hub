@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "Uitgelogd.",
  "Still loading. Try again in a moment.": "Nog aan het laden. Probeer het zo nog eens.",
  "Saved in this browser only.": "Alleen in deze browser opgeslagen.",
- "You were logged out on this device.": "Je bent op dit apparaat uitgelogd."
+ "You were logged out on this device.": "Je bent op dit apparaat uitgelogd.",
+ "Attach a File": "Bestand bijvoegen",
+ "Search Your Files": "Je bestanden doorzoeken",
+ "No file has that name.": "Geen bestand heeft die naam.",
+ "There are no files in Files yet.": "Er staan nog geen bestanden in Bestanden.",
+ "You were logged out. Log in to save your change.": "Je bent uitgelogd. Log in om je wijziging op te slaan.",
+ "Log in to make changes.": "Log in om wijzigingen te maken.",
+ "Your change is not saved yet.": "Je wijziging is nog niet opgeslagen."
 };

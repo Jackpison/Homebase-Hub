@@ -240,6 +240,8 @@
     // a page's open modal <dialog> is drawn above everything: the messages go inside it so they can be seen
     var host = [].slice.call(document.querySelectorAll('dialog[open]')).pop() || document.body;
     if (t.parentNode !== host) host.appendChild(t);
+    // (1.90.0) a window that closes right after ("Card added") hands its messages to what is behind it: inside it nobody saw them
+    if (host !== document.body) host.addEventListener('close', function () { if (t.parentNode === host) ([].slice.call(document.querySelectorAll('dialog[open]')).pop() || document.body).appendChild(t); }, { once: true });
     var list = document.getElementById('ix-nlist'); if (list) list.remove();
     var same = [].filter.call(t.children, function (c) { return c.dataset.msg === msg; })[0];   // the same message again: one card, kept longer
     if (same) { clearTimeout(+same.dataset.tm); same.remove(); }

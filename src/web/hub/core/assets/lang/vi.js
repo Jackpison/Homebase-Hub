@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "Đã đăng xuất.",
  "Still loading. Try again in a moment.": "Vẫn đang tải. Hãy thử lại sau giây lát.",
  "Saved in this browser only.": "Chỉ lưu trong trình duyệt này.",
- "You were logged out on this device.": "Bạn đã bị đăng xuất trên thiết bị này."
+ "You were logged out on this device.": "Bạn đã bị đăng xuất trên thiết bị này.",
+ "Attach a File": "Đính kèm tệp",
+ "Search Your Files": "Tìm trong tệp của bạn",
+ "No file has that name.": "Không có tệp nào có tên đó.",
+ "There are no files in Files yet.": "Chưa có tệp nào trong Tệp.",
+ "You were logged out. Log in to save your change.": "Bạn đã bị đăng xuất. Đăng nhập để lưu thay đổi.",
+ "Log in to make changes.": "Đăng nhập để thực hiện thay đổi.",
+ "Your change is not saved yet.": "Thay đổi của bạn chưa được lưu."
 };

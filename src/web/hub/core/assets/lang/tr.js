@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "Çıkış yapıldı.",
  "Still loading. Try again in a moment.": "Hâlâ yükleniyor. Birazdan yeniden deneyin.",
  "Saved in this browser only.": "Yalnızca bu tarayıcıya kaydedildi.",
- "You were logged out on this device.": "Bu cihazdaki oturumunuz kapatıldı."
+ "You were logged out on this device.": "Bu cihazdaki oturumunuz kapatıldı.",
+ "Attach a File": "Dosya ekle",
+ "Search Your Files": "Dosyalarında ara",
+ "No file has that name.": "Bu adda bir dosya yok.",
+ "There are no files in Files yet.": "Dosyalar'da henüz dosya yok.",
+ "You were logged out. Log in to save your change.": "Oturumun kapandı. Değişikliği kaydetmek için giriş yap.",
+ "Log in to make changes.": "Değişiklik yapmak için giriş yap.",
+ "Your change is not saved yet.": "Değişikliğin henüz kaydedilmedi."
 };

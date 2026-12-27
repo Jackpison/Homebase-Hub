@@ -355,7 +355,7 @@
     return found;
   }
   var LANG = langPick(S.lang || 'en'), LOC = LANG === 'en' ? undefined : LANG, DICT = {}, FORMS = null;   // LOC: the language dates and numbers are written in (English keeps the browser's own way)
-  var LANG_PAGES = ['links', 'info'];   // the pages with their own texts: assets/lang/<page>/<code>.js, read on that page only
+  var LANG_PAGES = ['links', 'info', 'cards'];   // the pages with their own texts: assets/lang/<page>/<code>.js, read on that page only
   function langPart(store, file) {
     if (LANG === 'en') { ls.set(store, null); return {}; }
     var ver = ((me && /\?v=([^&#]+)/.exec(me.src)) || ['', ''])[1], key = LANG + ' ' + ver, kept = null;
@@ -685,6 +685,8 @@
     // a page's open modal <dialog> is drawn above everything: the messages go inside it so they can be seen
     var host = [].slice.call(document.querySelectorAll('dialog[open]')).pop() || document.body;
     if (t.parentNode !== host) host.appendChild(t);
+    // (1.90.0) a window that closes right after ("Card added") hands its messages to what is behind it: inside it nobody saw them
+    if (host !== document.body) host.addEventListener('close', function () { if (t.parentNode === host) ([].slice.call(document.querySelectorAll('dialog[open]')).pop() || document.body).appendChild(t); }, { once: true });
     var list = document.getElementById('ix-nlist'); if (list) list.remove();
     var same = [].filter.call(t.children, function (c) { return c.dataset.msg === msg; })[0];   // the same message again: one card, kept longer
     if (same) { clearTimeout(+same.dataset.tm); same.remove(); }
@@ -3135,7 +3137,7 @@
        "Saved to your server" and "Saving" stay in the page for the page's own code, but are not shown. */
     /* (1.89.16) the currencies Cards and Tasks offer, [code, name]; the browser knows the names */
     currencies: function () {
-      var n = null; try { n = new Intl.DisplayNames(['en'], { type: 'currency' }); } catch (e) {}
+      var n = null; try { n = new Intl.DisplayNames([LOC || 'en'], { type: 'currency' }); } catch (e) {}
       return 'INR USD EUR GBP AED AUD BRL CAD CHF CNY CZK DKK HKD HUF IDR ILS JPY KRW MXN MYR NOK NZD PHP PLN SAR SEK SGD THB TRY TWD VND ZAR'.split(' ').map(function (c) { return [c, (n ? n.of(c) + ' ' : '') + '(' + c + ')']; });
     },
     copy: copyText,
@@ -3444,10 +3446,10 @@
       var list = all.filter(Boolean).sort(function (a, b) { return b.at - a.at; });
       return new Promise(function (done) {
         var d = document.createElement('dialog'); d.className = 'ix-fp'; d.setAttribute('aria-labelledby', 'ix-fpt');
-        var h = document.createElement('h2'); h.id = 'ix-fpt'; h.textContent = 'Attach a File';
-        var q = document.createElement('input'); q.type = 'search'; q.placeholder = 'Search Your Files'; q.setAttribute('aria-label', 'Search Your Files'); q.autocomplete = 'off';
+        var h = document.createElement('h2'); h.id = 'ix-fpt'; h.textContent = HUB.tr('Attach a File');
+        var q = document.createElement('input'); q.type = 'search'; q.placeholder = HUB.tr('Search Your Files'); q.setAttribute('aria-label', q.placeholder); q.autocomplete = 'off';
         var ul = document.createElement('div'); ul.className = 'ix-fpl';
-        var x = document.createElement('button'); x.type = 'button'; x.className = 'ix-fpx'; x.textContent = 'Cancel';
+        var x = document.createElement('button'); x.type = 'button'; x.className = 'ix-fpx'; x.textContent = HUB.tr('Cancel');
         var fin = function (v) { d.close(); d.remove(); done(v); };
         function draw() {
           var w = q.value.trim().toLowerCase(); ul.textContent = ''; var n = 0;
@@ -3456,7 +3458,7 @@
             var b = document.createElement('button'); b.type = 'button'; b.textContent = f.name;
             b.onclick = function () { fin({ id: f.id, name: f.name, link: new URL('../files/#file=' + f.id, location.href).href }); }; ul.appendChild(b);
           });
-          if (!n) { var e = document.createElement('p'); e.textContent = list.length ? 'No file has that name.' : 'There are no files in Files yet.'; ul.appendChild(e); }
+          if (!n) { var e = document.createElement('p'); e.textContent = HUB.tr(list.length ? 'No file has that name.' : 'There are no files in Files yet.'); ul.appendChild(e); }
         }
         q.oninput = draw; x.onclick = function () { fin(null); }; d.addEventListener('cancel', function (e) { e.preventDefault(); fin(null); });
         d.append(h, q, ul, x); document.body.appendChild(d); draw(); d.showModal(); q.focus();

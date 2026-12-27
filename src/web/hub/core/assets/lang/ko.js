@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "로그아웃했습니다.",
  "Still loading. Try again in a moment.": "아직 불러오는 중입니다. 잠시 후 다시 시도하세요.",
  "Saved in this browser only.": "이 브라우저에만 저장했습니다.",
- "You were logged out on this device.": "이 기기에서 로그아웃되었습니다."
+ "You were logged out on this device.": "이 기기에서 로그아웃되었습니다.",
+ "Attach a File": "파일 첨부",
+ "Search Your Files": "내 파일 검색",
+ "No file has that name.": "그 이름의 파일이 없습니다.",
+ "There are no files in Files yet.": "파일에 아직 파일이 없습니다.",
+ "You were logged out. Log in to save your change.": "로그아웃되었습니다. 변경 사항을 저장하려면 로그인하세요.",
+ "Log in to make changes.": "변경하려면 로그인하세요.",
+ "Your change is not saved yet.": "변경 사항이 아직 저장되지 않았습니다."
 };

@@ -171,7 +171,7 @@
        "Saved to your server" and "Saving" stay in the page for the page's own code, but are not shown. */
     /* (1.89.16) the currencies Cards and Tasks offer, [code, name]; the browser knows the names */
     currencies: function () {
-      var n = null; try { n = new Intl.DisplayNames(['en'], { type: 'currency' }); } catch (e) {}
+      var n = null; try { n = new Intl.DisplayNames([LOC || 'en'], { type: 'currency' }); } catch (e) {}
       return 'INR USD EUR GBP AED AUD BRL CAD CHF CNY CZK DKK HKD HUF IDR ILS JPY KRW MXN MYR NOK NZD PHP PLN SAR SEK SGD THB TRY TWD VND ZAR'.split(' ').map(function (c) { return [c, (n ? n.of(c) + ' ' : '') + '(' + c + ')']; });
     },
     copy: copyText,

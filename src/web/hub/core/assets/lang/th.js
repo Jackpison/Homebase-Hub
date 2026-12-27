@@ -510,5 +510,12 @@ window.HUB_LANG = {
  "Logged out.": "ออกจากระบบแล้ว",
  "Still loading. Try again in a moment.": "ยังโหลดอยู่ ลองอีกครั้งในอีกสักครู่",
  "Saved in this browser only.": "บันทึกไว้ในเบราว์เซอร์นี้เท่านั้น",
- "You were logged out on this device.": "คุณถูกออกจากระบบในอุปกรณ์นี้"
+ "You were logged out on this device.": "คุณถูกออกจากระบบในอุปกรณ์นี้",
+ "Attach a File": "แนบไฟล์",
+ "Search Your Files": "ค้นหาไฟล์ของคุณ",
+ "No file has that name.": "ไม่มีไฟล์ชื่อนั้น",
+ "There are no files in Files yet.": "ยังไม่มีไฟล์ในหน้าไฟล์",
+ "You were logged out. Log in to save your change.": "คุณถูกออกจากระบบ เข้าสู่ระบบเพื่อบันทึกการเปลี่ยนแปลง",
+ "Log in to make changes.": "เข้าสู่ระบบเพื่อแก้ไข",
+ "Your change is not saved yet.": "การเปลี่ยนแปลงของคุณยังไม่ได้บันทึก"
 };
