@@ -106,19 +106,19 @@ const fetchMissingIcons = auto => fetchIcons('missing', auto);   // runs by itse
 
 /* "Fetch icons" dialog: choose which links, watch the progress, read what happened */
 function iconSummary(n) {
-  if (!n.total) return 'Nothing to fetch: every link already has an icon.';
+  if (!n.total) return tr('Nothing to fetch: every link already has an icon.');
   const parts = [];
-  if (n.saved) parts.push(`${n.saved} saved from the sites`);
-  if (n.service) parts.push(`${n.service} using the favicon service`);
-  if (n.none) parts.push(`${n.none} with no icon found`);
+  if (n.saved) parts.push(tr('{n} saved from the sites', { n: n.saved }));
+  if (n.service) parts.push(tr('{n} using the favicon service', { n: n.service }));
+  if (n.none) parts.push(tr('{n} with no icon found', { n: n.none }));
   let t = parts.join(', ') + '.';
-  if (n.service && !n.saved) t += ' Your host could not reach those sites, so the favicon service address was saved instead. Settings > Health > Check Again shows why.';
-  else if (n.none && n.reason) t += ' ' + n.reason;
+  if (n.service && !n.saved) t += ' ' + tr('Your host could not reach those sites, so the favicon service address was saved instead. Settings > Health > Check Again shows why.');
+  else if (n.none && n.reason) t += ' ' + trm(n.reason);
   return t;
 }
 function openIconDlg() {
   const c1 = iconTargets('missing').length, c2 = iconTargets('all').length;
-  $('#iconCnt1').textContent = `${c1} link${c1 === 1 ? '' : 's'}`; $('#iconCnt2').textContent = `${c2} link${c2 === 1 ? '' : 's'}`;
+  $('#iconCnt1').textContent = tr('{n} link|{n} links', { n: c1 }); $('#iconCnt2').textContent = tr('{n} link|{n} links', { n: c2 });
   $('#iconProg').hidden = true; $('#iconStat').textContent = ''; $('#iconGo').disabled = false;
   $('#iconDlg').showModal();
 }
@@ -126,8 +126,8 @@ $('#iconGo').onclick = async e => {
   e.preventDefault();
   if (bulkRunning) return;
   const mode = /** @type {HTMLInputElement} */ (document.querySelector('input[name=iconMode]:checked')).value;
-  $('#iconGo').disabled = true; $('#iconProg').hidden = false; $('#iconBar').style.width = '0%'; $('#iconStat').textContent = 'Starting…';
-  const n = await fetchIcons(mode, false, (d, t) => { $('#iconBar').style.width = Math.round(d / t * 100) + '%'; $('#iconStat').textContent = `Fetching icons: ${d} of ${t}`; });
+  $('#iconGo').disabled = true; $('#iconProg').hidden = false; $('#iconBar').style.width = '0%'; $('#iconStat').textContent = tr('Starting…');
+  const n = await fetchIcons(mode, false, (d, t) => { $('#iconBar').style.width = Math.round(d / t * 100) + '%'; $('#iconStat').textContent = tr('Fetching icons: {n} of {total}', { n: d, total: t }); });
   $('#iconGo').disabled = false;
   if (!n) return;
   $('#iconBar').style.width = '100%'; $('#iconStat').textContent = iconSummary(n);

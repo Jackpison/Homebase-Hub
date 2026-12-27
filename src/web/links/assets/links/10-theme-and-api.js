@@ -28,7 +28,7 @@ function lookVars(m, s) {
 function setThemeBtn() {
   const tb = $('#themeBtn'), m = mode();
   tb.innerHTML = m === 'dark' ? ICONS.sun : ICONS.moon;
-  tb.title = m === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+  tb.title = m === 'dark' ? tr('Switch to Light Mode') : tr('Switch to Dark Mode');
   tb.setAttribute('aria-label', tb.title);
 }
 // (1.81.0) the page style and its two switches are classes on the page: lk-classic, lk-panels, lk-nohost (set again by links-boot.js before anything paints)

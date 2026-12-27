@@ -22,7 +22,7 @@
     var foot = document.createElement('div'); foot.className = 'ix-st-foot';
     var panes = steps.map(function (st, i) {
       var p = document.createElement('div'); p.className = 'ix-st-pane'; p.tabIndex = -1; p.hidden = i > 0;
-      p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Step ' + (i + 1) + ' of ' + steps.length + ': ' + (st.title || ''));
+      p.setAttribute('role', 'group'); p.setAttribute('aria-label', tr('Step {n} of {total}: {name}', { n: i + 1, total: steps.length, name: tr(st.title || '') }));
       p.innerHTML = (st.html || '') + '<p class="ix-err ix-st-err" role="alert"></p>'; view.appendChild(p); return p;
     });
     var fin = document.createElement('div'); fin.className = 'ix-st-pane ix-st-done'; fin.hidden = true; fin.tabIndex = -1; view.appendChild(fin);
@@ -32,10 +32,10 @@
     function drawHead() {
       if (kind === 'dots') {
         head.innerHTML = '<div class="ix-st-dots">' + steps.map(function (st, i) { var n = i + 1;
-          return '<button type="button" data-n="' + n + '" data-s="' + status(n) + '" aria-label="Step ' + n + ': ' + esc(st.title) + '"' + (n === cur ? ' aria-current="step"' : '') + (can(n) ? '' : ' disabled') + '><i></i></button>'; }).join('') + '</div>';
+          return '<button type="button" data-n="' + n + '" data-s="' + status(n) + '" aria-label="' + esc(tr('Step {n} of {total}: {name}', { n: n, total: total, name: tr(st.title) })) + '"' + (n === cur ? ' aria-current="step"' : '') + (can(n) ? '' : ' disabled') + '><i></i></button>'; }).join('') + '</div>';
       } else {
         if (!head.firstChild) head.innerHTML = '<div class="ix-st-track"><span class="ix-st-glider" aria-hidden="true"></span>' + steps.map(function (st, i) {
-          return '<button type="button" class="ix-st-seg" data-n="' + (i + 1) + '"><span class="ix-st-badge"></span><span class="ix-st-name">' + esc(st.title) + '</span><span class="ix-st-sr"></span></button>'; }).join('') + '</div>';
+          return '<button type="button" class="ix-st-seg" data-n="' + (i + 1) + '"><span class="ix-st-badge"></span><span class="ix-st-name">' + esc(tr(st.title)) + '</span><span class="ix-st-sr"></span></button>'; }).join('') + '</div>';
         head.querySelectorAll('.ix-st-seg').forEach(function (b) {
           var n = +b.dataset.n, s = status(n), bd = b.firstChild; b.dataset.s = s; b.disabled = !can(n);
           b.querySelector('.ix-st-sr').textContent = s === 'done' ? ', done' : '';   // the name is what shows (number and title), plus ", done"
@@ -57,10 +57,10 @@
     function drawFoot() {
       if (cur > total) { foot.hidden = true; return; }
       var last = cur === total;
-      foot.innerHTML = '<button type="button" class="ix-btn ix-st-back"' + (cur <= 1 ? ' data-h' : '') + '>' + esc(o.back || 'Back') + '</button>' +
-        (o.skip ? '<button type="button" class="ix-btn ix-st-skip">' + esc(o.skipText || 'Skip') + '</button>' : '') +
+      foot.innerHTML = '<button type="button" class="ix-btn ix-st-back"' + (cur <= 1 ? ' data-h' : '') + '>' + esc(tr(o.back || 'Back')) + '</button>' +
+        (o.skip ? '<button type="button" class="ix-btn ix-st-skip">' + esc(tr(o.skipText || 'Skip')) + '</button>' : '') +
         '<button type="button" class="ix-btn ' + (last && o.danger ? 'danger' : 'pri') + (last && o.lastClass ? ' ' + o.lastClass : '') + ' ix-st-next"' + (last && o.lastId ? ' id="' + o.lastId + '"' : '') + (blocked[cur] ? ' disabled' : '') + '>' +
-          (last && o.lastHtml ? o.lastHtml : esc(last ? (o.complete || 'Done') : (o.cont || 'Continue'))) + '</button>';
+          (last && o.lastHtml ? o.lastHtml : esc(tr(last ? (o.complete || 'Done') : (o.cont || 'Continue')))) + '</button>';
       foot.querySelector('.ix-st-back').onclick = function () { go(cur - 1); };
       foot.querySelector('.ix-st-next').onclick = forward;
       if (o.skip) foot.querySelector('.ix-st-skip').onclick = function () { o.skip(ctl); };
@@ -72,7 +72,7 @@
       err('');
       var r = st.next ? st.next(panes[cur - 1], ctl) : true;
       if (r && typeof r.then === 'function') {
-        busy = true; b.disabled = true; if (!o.lastHtml || cur < total) b.textContent = 'Working…';
+        busy = true; b.disabled = true; if (!o.lastHtml || cur < total) b.textContent = tr('Working…');
         r.then(function (ok) { busy = false; if (b.isConnected) { b.disabled = !!blocked[cur]; b.innerHTML = label; } if (ok !== false) go(cur + 1); },
           function (e) { busy = false; if (b.isConnected) { b.disabled = !!blocked[cur]; b.innerHTML = label; } err((e && e.message) || "Can't reach the server."); });
       } else if (r !== false) go(cur + 1);
@@ -92,8 +92,8 @@
         if (Math.abs(to - from) > 1) view.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: 420, easing: 'cubic-bezier(.34,1.3,.64,1)' });
       }
       drawHead(); drawFoot();
-      if (n <= total) { var st = steps[n - 1]; if (st.enter) st.enter(now, ctl); var f = now.querySelector('input:not([type=hidden]):not([disabled]),select,textarea'); (f || now).focus({ preventScroll: true }); announce('Step ' + n + ' of ' + total + ': ' + (st.title || '')); }
-      else { if (o.onDone) o.onDone(ctl); if (fin.isConnected && !fin.contains(document.activeElement)) fin.focus({ preventScroll: true }); announce('Done.'); }
+      if (n <= total) { var st = steps[n - 1]; if (st.enter) st.enter(now, ctl); var f = now.querySelector('input:not([type=hidden]):not([disabled]),select,textarea'); (f || now).focus({ preventScroll: true }); announce(tr('Step {n} of {total}: {name}', { n: n, total: total, name: tr(st.title || '') })); }
+      else { if (o.onDone) o.onDone(ctl); if (fin.isConnected && !fin.contains(document.activeElement)) fin.focus({ preventScroll: true }); announce(tr('Done.')); }
     }
     // block(n, on): Continue stays off on step n until it is unblocked (a file not chosen yet, a box not ticked)
     var block = function (n, on) { blocked[n] = !!on; var b = foot.querySelector('.ix-st-next'); if (b && n === cur && !busy) b.disabled = !!on; };

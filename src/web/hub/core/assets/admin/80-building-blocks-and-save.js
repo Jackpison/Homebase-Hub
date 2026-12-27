@@ -10,7 +10,7 @@
         return fail(j._status === 401 ? 'You were logged out. Log in again, then save.' : j._status === 403 ? 'Security check failed. Reload the page, then save again.' : saveFail(j, 'Nothing was saved.'));
       }
       b.textContent = 'Save Settings'; $('#ix-sferr').textContent = '';
-      if ((j.state.lang || 'en') !== (S.lang || 'en')) { Object.assign(S, j.state); remember(S); location.reload(); return; }   // (1.89.21) a new language: everything is drawn again
+      if ((j.state.lang || 'en') !== (S.lang || 'en')) { Object.assign(S, j.state); remember(S); location.reload(); return; }   // (1.90.0) a new language: everything is drawn again
       if (j.state.theme !== S.theme) K.storeTheme(j.state.theme);   // a newly saved theme becomes this browser's theme too (shown on close)
       try { localStorage.setItem('hub-theme-site', j.state.theme); } catch (e) {}
       Object.assign(S, j.state); remember(S); applyAttrs(); applyColors(); applyFont(); applySizes(); redraw();

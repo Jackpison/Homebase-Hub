@@ -18,10 +18,10 @@ function renderTabs() {
     wrap.append(h('div', { class: 'tabi' + (active ? ' on' : ''), 'data-t': t.id, role: 'none' },
       h('a', { class: 'tab' + (active ? ' active' : ''), href: '#' + encodeURIComponent(t.id), 'data-tab': t.id, role: 'tab', style: isHex(t.ribbon) ? `--tc:${t.ribbon}` : null, 'aria-selected': active ? 'true' : 'false',
         onclick: e => { if (tabDrag.justDragged()) { e.preventDefault(); return; } if (S.editing && active) { e.preventDefault(); editTab(t); return; } if (S.q) { $('#q').value = ''; S.q = ''; } } }, tabIcon(t), h('span', {}, t.title), t.encrypted && (t.locked || t.bad) ? null : h('small', {}, String(t.categories.reduce((n, c) => n + linkCount(c), 0))),
-        h('span', { class: 'tslot', 'aria-label': t.private ? (t.encrypted ? 'encrypted' : 'private') : null, title: t.private ? (t.encrypted ? 'Encrypted: locked with your passphrase' : 'Private: visible only when logged in') : null, html: t.private ? (t.encrypted ? ICONS.safe : ICONS.lock) : '' })),
-      h('button', { class: 'pen', type: 'button', title: 'Edit Tab', 'aria-label': 'Edit tab ' + t.title, html: ICONS.edit, onclick: () => { if (!tabDrag.justDragged()) editTab(t); } })));
+        h('span', { class: 'tslot', 'aria-label': t.private ? tr(t.encrypted ? 'encrypted' : 'private') : null, title: t.private ? tr(t.encrypted ? 'Encrypted: locked with your passphrase' : 'Private: visible only when logged in') : null, html: t.private ? (t.encrypted ? ICONS.safe : ICONS.lock) : '' })),
+      h('button', { class: 'pen', type: 'button', title: tr('Edit Tab'), 'aria-label': tr('Edit tab {name}', { name: t.title }), html: ICONS.edit, onclick: () => { if (!tabDrag.justDragged()) editTab(t); } })));
   });
-  if (S.editing) wrap.append(h('button', { class: 'tab add', type: 'button', onclick: addTab, title: tabs.length >= MAX_TABS ? `You can have up to ${MAX_TABS} tabs` : 'New Tab' }, ribbon(true), 'New Tab'));   // (1.79.3) still there at the limit: it says why instead of vanishing
+  if (S.editing) wrap.append(h('button', { class: 'tab add', type: 'button', onclick: addTab, title: tabs.length >= MAX_TABS ? tr('You can have up to {n} tabs', { n: MAX_TABS }) : tr('New Tab') }, ribbon(true), tr('New Tab')));   // (1.79.3) still there at the limit: it says why instead of vanishing
   const act = wrap.querySelector('.tab.active');
   if (act && wrap.scrollWidth > wrap.clientWidth) act.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
@@ -42,10 +42,10 @@ function editTab(t) {
     async onSave(v, ctl) {
       const wantEnc = v.enc, wasEnc = !!(t && t.encrypted);
       if (wantEnc && !wasEnc && !(await ensureKey())) { ctl.say('Encryption was not turned on.'); return; }
-      if (!wantEnc && wasEnc && !confirm('Store this tab as readable text again? Its links will no longer be encrypted on the server.')) return;
+      if (!wantEnc && wasEnc && !confirm(tr('Store this tab as readable text again? Its links will no longer be encrypted on the server.'))) return;
       let tab = t;
       if (!tab) {
-        if (S.data.tabs.length >= MAX_TABS) { ctl.say(`You can have up to ${MAX_TABS} tabs.`); return; }
+        if (S.data.tabs.length >= MAX_TABS) { ctl.say(`You can have up to ${MAX_TABS} tabs`); return; }
         tab = { id: uid(), title: v.name, categories: [] };
         S.data.tabs.push(tab); S.tab = tab.id; history.replaceState(null, '', '#' + tab.id);
       }
@@ -69,7 +69,7 @@ function editTab(t) {
 }
 async function addCategory(col) {
   const t = curTab();
-  const n = await askName(`Add Category to ${t.title}`, '', 'Add Category'); if (!n) return;
+  const n = await askName(tr('Add Category to {name}', { name: t.title }), '', 'Add Category'); if (!n) return;
   t.categories.push({ id: uid(), title: n, links: [], col: col == null ? shortestCol(t) : col });
   persist(said(t, 'Category added', n));
 }
@@ -117,7 +117,7 @@ function rowMoves(cat, i) {
 }
 function catMenu(t, cat, at) {
   return [
-    { label: 'Rename', icon: 'edit', run: async () => { const n = await askName('Rename Category', cat.title, 'Save'); if (n) { cat.title = n; persist(said(t, 'Category renamed', n)); } } },
+    { label: 'Rename', icon: 'edit', run: async () => { const n = await askName(tr('Rename Category'), cat.title, 'Save'); if (n) { cat.title = n; persist(said(t, 'Category renamed', n)); } } },
     { label: 'Color…', icon: 'dot', tint: isHex(cat.color) ? cat.color : autoColors(t).get(cat.id), run: () => openMenu(at, catColors(t, cat, () => openMenu(at, catMenu(t, cat, at)))) },
     catMoves(t, cat).length > 0 && { label: 'Move…', icon: 'move', run: () => openMenu(at, catMoves(t, cat, () => openMenu(at, catMenu(t, cat, at)))) },
     { label: 'Add Divider', icon: 'line', run: () => { cat.links.push({ divider: true }); persist('Divider added'); } },
@@ -156,8 +156,8 @@ function renderCategory(t, cat, q, multi) {
       h('span', { class: 'ct' }, q && multi ? h('span', { class: 'from' }, t.title + ' / ') : null, cat.title),
       h('span', { class: 'count' }, String(q ? items.length : count)), q ? null : iconNodes(ICONS.chev))),
     !E ? null : h('div', { class: 'ctrl' },
-      ib('plus', 'Add Link to ' + cat.title, () => { if (shut.has(cat.id)) fold(); openLink(cat, -1); }, 'addl'),
-      moreBtn('More for ' + cat.title, at => catMenu(t, cat, at))));
+      ib('plus', tr('Add Link to {name}', { name: cat.title }), () => { if (shut.has(cat.id)) fold(); openLink(cat, -1); }, 'addl'),
+      moreBtn(tr('More for {name}', { name: cat.title }), at => catMenu(t, cat, at))));
 
   const ul = h('ul', { class: 'links', 'data-cat': cat.id });
   const dragHandle = () => E ? h('span', { class: 'lgrip', html: ICONS.lgrip, 'aria-hidden': 'true' }) : null;
@@ -167,8 +167,8 @@ function renderCategory(t, cat, q, multi) {
     if (l.divider) {
       ul.append(li = h('li', { class: 'divider-row', 'data-i': i }, dragHandle(), h('div', { class: 'divider', role: 'separator' }),
         !E ? null : h('div', { class: 'ctrl' },
-          ib('del', 'Remove Divider', () => removeDivider(cat, i), 'del pc'),
-          moreBtn('More for This Divider', () => [...rowMoves(cat, i), { sep: true }, { label: 'Remove', icon: 'bin', danger: true, run: () => removeDivider(cat, i) }], 'tch'))));
+          ib('del', tr('Remove Divider'), () => removeDivider(cat, i), 'del pc'),
+          moreBtn(tr('More for This Divider'), () => [...rowMoves(cat, i), { sep: true }, { label: 'Remove', icon: 'bin', danger: true, run: () => removeDivider(cat, i) }], 'tch'))));
       if (E) li.addEventListener('pointerdown', e => startLinkDrag(e, t, cat, l, li));
       continue;
     }
@@ -178,13 +178,13 @@ function renderCategory(t, cat, q, multi) {
       (l.extra || []).map(x => h('a', { class: 'extra', href: safeUrl(x.url), target: '_blank', rel: 'noopener noreferrer', title: x.url, 'data-u': t.encrypted ? null : x.url }, x.title)),
       t.encrypted ? null : visitBadge(l.url),   // at the end of the row, so the numbers line up (1.53.8)
       !E ? null : h('div', { class: 'ctrl' },
-        ib('edit', 'Edit Link', () => openLink(cat, i), 'pc'),
-        ib('del', 'Delete Link', () => removeLink(cat, i), 'del pc'),
-        moreBtn('More for ' + (l.title || l.url), () => [{ label: 'Edit', icon: 'edit', run: () => openLink(cat, i) }, ...rowMoves(cat, i), { sep: true },
+        ib('edit', tr('Edit Link'), () => openLink(cat, i), 'pc'),
+        ib('del', tr('Delete Link'), () => removeLink(cat, i), 'del pc'),
+        moreBtn(tr('More for {name}', { name: l.title || l.url }), () => [{ label: 'Edit', icon: 'edit', run: () => openLink(cat, i) }, ...rowMoves(cat, i), { sep: true },
           { label: 'Delete', icon: 'bin', danger: true, run: () => removeLink(cat, i) }], 'tch'))));
     if (E) li.addEventListener('pointerdown', e => startLinkDrag(e, t, cat, l, li));
   }
-  if (!cat.links.length) ul.append(h('li', { class: 'empty-cat' }, S.editing ? 'No links yet. Press + to add one.' : 'No links yet.'));
+  if (!cat.links.length) ul.append(h('li', { class: 'empty-cat' }, tr(S.editing ? 'No links yet. Press + to add one.' : 'No links yet.')));
 
   const sec = h('section', { class: 'cat' + (closed ? ' shut' : ''), 'data-id': cat.id, style: `--cat:${catColor(t, cat)}` }, head, ul);
   head.addEventListener('pointerdown', e => startDrag(e, t, cat, sec));

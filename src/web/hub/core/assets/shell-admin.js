@@ -489,7 +489,7 @@
     return '<' + (go ? 'button type="button" data-go="' + go + '"' : 'div') + ' class="ix-hc ' + (cls || '') + '"><span class="ix-hc-i" style="background:' + ic[1] + '">' + svg(ic[0]) + '</span>' +
       '<span class="ix-hc-t"><small>' + label + '</small><b>' + val + '</b><span>' + sub + '</span></span><i class="ix-hc-d" aria-hidden="true"></i></' + (go ? 'button' : 'div') + '>';
   }
-  /* (1.89.21) each language by its own name; Same as the Browser lets every visitor see their own */
+  /* (1.90.0) each language by its own name; Same as the Browser lets every visitor see their own */
   function langOptions(cur) {
     var own = function (c) { var n = ''; try { n = new Intl.DisplayNames([c], { type: 'language' }).of(c) || ''; } catch (e) {} return n ? n.charAt(0).toLocaleUpperCase(c) + n.slice(1) : c; };
     var opt = function (v, t) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + esc(t) + '</option>'; };
@@ -2070,7 +2070,7 @@
         return fail(j._status === 401 ? 'You were logged out. Log in again, then save.' : j._status === 403 ? 'Security check failed. Reload the page, then save again.' : saveFail(j, 'Nothing was saved.'));
       }
       b.textContent = 'Save Settings'; $('#ix-sferr').textContent = '';
-      if ((j.state.lang || 'en') !== (S.lang || 'en')) { Object.assign(S, j.state); remember(S); location.reload(); return; }   // (1.89.21) a new language: everything is drawn again
+      if ((j.state.lang || 'en') !== (S.lang || 'en')) { Object.assign(S, j.state); remember(S); location.reload(); return; }   // (1.90.0) a new language: everything is drawn again
       if (j.state.theme !== S.theme) K.storeTheme(j.state.theme);   // a newly saved theme becomes this browser's theme too (shown on close)
       try { localStorage.setItem('hub-theme-site', j.state.theme); } catch (e) {}
       Object.assign(S, j.state); remember(S); applyAttrs(); applyColors(); applyFont(); applySizes(); redraw();

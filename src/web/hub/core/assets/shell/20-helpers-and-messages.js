@@ -251,14 +251,14 @@
     var c = document.createElement('div'), kind = noteKind(msg, bad, act);
     c.className = 'ix-nc' + (bad ? ' bad' : ''); c.dataset.msg = msg; c.dataset.at = String(Date.now()); c.style.setProperty('--pc', noteColor({ a: APP }));
     c.innerHTML = noteTile({ m: msg, b: bad, k: kind }) + '<div class="ix-nb"><div class="ix-nm"></div><small>' + esc(noteP(noteWhere().p)) + ' · ' + tr('now') + '</small></div><button type="button" class="ix-nx" aria-label="' + tr('Close message') + '">×</button>';
-    c.querySelector('.ix-nm').textContent = tr(msg);   // (1.89.21) the message itself stays English inside (its icon and Logs go by its words)
+    c.querySelector('.ix-nm').textContent = trm(msg);   // (1.90.0) the message itself stays English inside (its icon and Logs go by its words)
     var gone = function () { clearTimeout(+c.dataset.tm); c.classList.remove('in'); setTimeout(function () { flip(t, function () { c.remove(); }); if (!t.querySelector('.ix-nc')) { t.classList.remove('on'); } noteBell(); }, 160); };
     var arm = function (ms) { clearTimeout(+c.dataset.tm); if (!sticky) c.dataset.tm = String(setTimeout(gone, ms)); };
     if (act && act.label) {
       var ab = document.createElement('button'); ab.type = 'button'; ab.className = 'ix-tact'; ab.textContent = tr(act.label);
       ab.onclick = function () {
         if (!act.more) { gone(); act.run(); return; }
-        var o = document.createElement('p'); o.className = 'ix-nmore'; o.tabIndex = -1; o.textContent = act.more; ab.replaceWith(o); o.focus();
+        var o = document.createElement('p'); o.className = 'ix-nmore'; o.tabIndex = -1; o.textContent = trm(act.more); ab.replaceWith(o); o.focus();
       };
       if (act.more) c.querySelector('.ix-nb').appendChild(ab); else c.insertBefore(ab, c.querySelector('.ix-nx'));
     }

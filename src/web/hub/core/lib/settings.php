@@ -93,7 +93,7 @@ function hub_settings_default(): array {
         'fontCustom' => '',         // a font installed on the visitor's device, used when font = custom
         'backupEvery' => 7,         // days between backup reminders, 0 = off
         'tz'          => 'Asia/Kolkata',   // the site's time zone (India Standard Time by default): today, due times, reminders
-        'lang'        => 'en',             // (1.89.21) the language of the interface: one of HUB_LANGS, or auto (the visitor's browser)
+        'lang'        => 'en',             // (1.90.0) the language of the interface: one of HUB_LANGS, or auto (the visitor's browser)
         'backupLast'  => 0,
         'siteMade'    => 0,         // (1.86.19) when the password was first set: the first backup reminder counts from here, not from 1970
         'tools'    => ['title' => 'TOOLS', 'emoji' => '', 'logo' => '', 'favicon' => ''],

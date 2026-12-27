@@ -112,22 +112,22 @@ function ensureKey() {
   if (!v) { toast('Set an encryption passphrase first: Settings › Security › Encryption.', true); return Promise.resolve(false); }
   return new Promise(resolve => {
     const dlg = $('#keyDlg'); let done = false, legacy = !!v.login;   // legacy: still locked with the website password (set a passphrase to move it)
-    $('#keyText').textContent = legacy ? 'These tabs are still locked with your website password. Set an encryption passphrase in Settings › Security › Encryption to move them onto it.'
-      : 'Type your encryption passphrase to open the encrypted tabs in this browser.';
-    $('#keyPwLbl').textContent = legacy ? 'Website Password' : 'Passphrase or Recovery Key';
+    $('#keyText').textContent = tr(legacy ? 'These tabs are still locked with your website password. Set an encryption passphrase in Settings › Security › Encryption to move them onto it.'
+      : 'Type your encryption passphrase to open the encrypted tabs in this browser.');
+    $('#keyPwLbl').textContent = tr(legacy ? 'Website Password' : 'Passphrase or Recovery Key');
     $('#keyPw').autocomplete = legacy ? 'current-password' : 'off';
-    $('#keyGo').textContent = 'Unlock';
+    $('#keyGo').textContent = tr('Unlock');
     $('#keyOldBox').hidden = !legacy; $('#keyOldBox').open = false;
     $('#keyPw').value = ''; $('#keyOld').value = ''; $('#keyErr').textContent = ''; $('#keyKeep').checked = keepOn();
     dlg.addEventListener('close', () => { if (!done) resolve(false); }, { once: true });
     $('#keyGo').onclick = async e => {
       e.preventDefault();
       const pw = $('#keyPw').value, old = legacy ? $('#keyOld').value : '', err = $('#keyErr'), btn = $('#keyGo');
-      if (!pw) { err.textContent = legacy ? 'Type your website password.' : 'Type your encryption passphrase.'; return; }
-      btn.disabled = true; err.textContent = 'Unlocking…';
+      if (!pw) { err.textContent = tr(legacy ? 'Type your website password.' : 'Type your encryption passphrase.'); return; }
+      btn.disabled = true; err.textContent = tr('Unlocking…');
       try {
         const raw = await unwrapKey(v, old || pw);
-        if (!raw) { err.textContent = old ? "That earlier password doesn't open them." : legacy ? "That password doesn't open them. If you changed your password while these tabs were locked, open \"I changed my password\"." : "That passphrase isn't right."; btn.disabled = false; return; }
+        if (!raw) { err.textContent = tr(old ? "That earlier password doesn't open them." : legacy ? "That password doesn't open them. If you changed your password while these tabs were locked, open \"I changed my password\"." : "That passphrase isn't right."); btn.disabled = false; return; }
         if (old) {   // older site-password lock: moved to the current password
           const nv = await wrapKey(raw, pw), j = await api('save_vault', { vault: nv, prev: v.wrap, pw });
           S.data.settings.vault = j.vault; S.rev = j.rev;
@@ -138,7 +138,7 @@ function ensureKey() {
         await decryptAll();
         done = true; dlg.close(); render(); resolve(!!KEY);
       } catch (e2) {
-        err.textContent = e2.message || 'That did not work.';
+        err.textContent = trm(e2.message || 'That did not work.');
         if (e2.status === 409) await load();
       }
       btn.disabled = false;
@@ -188,9 +188,9 @@ async function load() {
   }
   catch (e) {
     if (HB && HB.snap) HB.snap.stale(false);
-    if (S.data.tabs.length) { toast('Could not reach the server: ' + e.message, true); return; }
+    if (S.data.tabs.length) { toast('Could not reach the server: ' + trm(e.message), true); return; }
     $('#grid').innerHTML = '';
-    $('#grid').append(h('div', { class: 'loading' }, 'Could not load bookmarks: ' + e.message + '. Check that api.php is uploaded and PHP is enabled.'));
+    $('#grid').append(h('div', { class: 'loading' }, tr('Could not load bookmarks: {why} Check that api.php is uploaded and PHP is enabled.', { why: trm(e.message).replace(/([^.!?。？！])$/, '$1.') })));
     return;
   }
   S.auth = !!j.auth; S.setup = !!j.setup; S.locked = !!j.locked; S.rev = j.rev || '';
@@ -225,13 +225,13 @@ function takeImport() {
     links: (Array.isArray(c.links) ? c.links : []).filter((/** @type {any} */ l) => { if (!l || !/^https?:\/\//i.test(String(l.url))) return false; if (have.has(l.url)) { dup++; return false; } have.add(l.url); return true; })
       .map((/** @type {any} */ l) => ({ id: uid(), title: String(l.title || l.url).slice(0, 120), url: String(l.url) })) })).filter(c => c.links.length);
   const n = cats.reduce((a, c) => a + c.links.length, 0);
-  if (!n) { toast('Nothing new to add' + (dup ? ': every link is already in Links.' : '.')); return; }
+  if (!n) { toast(dup ? 'Nothing new to add: every link is already in Links.' : 'Nothing new to add.'); return; }
   /** @type {any} */
   let tab = null, added = null;
   if (S.data.tabs.length < MAX_TABS) { tab = { id: uid(), title: String(p.tab || 'Imported').slice(0, 40), categories: cats, private: true }; S.data.tabs.push(tab); S.tab = tab.id; added = tab; }
   else { tab = S.data.tabs.find(t => !t.encrypted); if (!tab) { toast('Every tab is locked: unlock one, or make room for a new tab.', true); return; } tab.categories.push(...cats); S.tab = tab.id; }
   persist('Imported');
-  const msg = 'Added ' + n + (n === 1 ? ' link' : ' links') + ' from ' + (p.src || 'the import') + '.' + (dup ? ' ' + dup + (dup === 1 ? ' was' : ' were') + ' already here.' : '');
+  const msg = 'Links added from ' + (p.src || 'a file') + ': ' + n + (dup ? '. Already here: ' + dup : '');
   if (HB.undo) HB.undo(msg, () => {
     if (added) { S.data.tabs = S.data.tabs.filter(t => t !== added); S.tab = S.data.tabs[0] ? S.data.tabs[0].id : ''; }
     else tab.categories = tab.categories.filter((/** @type {any} */ c) => !cats.includes(c));

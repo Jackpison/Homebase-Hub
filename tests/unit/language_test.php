@@ -1,5 +1,5 @@
 <?php
-// (1.89.21) The language setting: only a language the site has, or "auto"; anything else is English. Every visitor's browser gets it.
+// (1.90.0) The language setting: only a language the site has, or "auto"; anything else is English. Every visitor's browser gets it.
 [$self, $site] = $argv + [1 => ''];
 require __DIR__ . '/lib.php';
 require $site . '/web/hub/core/lib/boot.php';

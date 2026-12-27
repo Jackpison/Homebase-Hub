@@ -6,7 +6,7 @@
    or Glance and Expand (small widgets along the bottom; click one to open it).
    ====================================================================== */
 const svgI = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-/* (1.89.21) the site's language (shell.js): tr for the interface, never for what somebody typed */
+/* (1.90.0) the site's language (shell.js): tr for the interface, never for what somebody typed */
 const tr = (text, vars) => HUB.tr(text, vars), LOC = HUB.loc;
 const wText = x => tr(LOC && x === 'Clear' ? 'Clear sky' : x);   // "Clear" alone is also a button
 const msgP = (text, small) => `<p class="wmsg${small ? ' small' : ''}">${tr(text)}</p>`;

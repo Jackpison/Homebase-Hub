@@ -155,7 +155,7 @@ function dropLink(d) {
     // dropped on a ribbon: bottom of that tab's first category
     if (onTab === d.t) { render(); return; }
     target = [...onTab.categories].sort((a, b) => a.col - b.col)[0];
-    if (!target) { toast(`${onTab.title} has no categories yet. Add one first.`, true); render(); return; }
+    if (!target) { toast(tr('{name} has no categories yet. Add one first.', { name: onTab.title }), true); render(); return; }
     idx = target.links.length;
   } else {
     const ul = d.ph.parentElement;

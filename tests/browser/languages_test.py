@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The languages (1.89.21): Settings > General > Language, then the bar, the menu, the search, the login and Home in that language; what people typed is never
+"""The languages (1.90.0): Settings > General > Language, then the bar, the menu, the search, the login and Home in that language; what people typed is never
 translated; the file is fetched once; plural forms; "Same as the Browser"; English asks for nothing; every language fits a small phone.
     python3 tests/browser/languages_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8951)"""
 import json, os, re, sys
@@ -46,7 +46,21 @@ try:
         go(pg, s.base, '/web/links/', 'sv')
         typed = pg.evaluate("[document.querySelector('#tabs .tab span').textContent, document.querySelector('.cat .cat-title, .cat h2, .cat h3').textContent.trim().slice(0, 5), document.querySelector('.row .t').textContent, document.querySelector('#ix-bar .ix-brand, #ix-bar .ix-logo').textContent.trim()]")
         check('G4 names somebody typed stay as they are, even when they are words of the interface', typed[0].startswith('Settings') and typed[1] == 'Files' and typed[2] == 'Home', typed)
-        check('G5 the language file came once, then from this browser', len(asked) == 1 and asked[0].split('?')[0].endswith('/assets/lang/sv.js'), asked)
+        check('G5 the bar has one language file and Links its own; each came once, then from this browser', sorted(u.split('/assets/lang/')[1].split('?')[0] for u in asked) == ['links/sv.js', 'sv.js'], asked)
+        pg.reload(); wait_js(pg, READY % 'sv', 15000); check('G5b a reload asks for neither again', len(asked) == 2, asked)
+
+        # ---- Links: the page, its windows, its messages; the names somebody typed stay ----
+        text = lambda sel: pg.evaluate("s => [...document.querySelectorAll(s)].map(e => e.innerText).join(' | ')", sel)
+        pg.keyboard.press('e'); until(lambda: 'Lägg till kategori' in pg.evaluate("document.body.innerText"), 8000); body = pg.evaluate("document.body.innerText")
+        check('L1 Links while editing', 'Lägg till kategori' in body and 'Add Category' not in body and 'Files' in body, body[:700])
+        pg.hover('#grid .row'); pg.click('#grid .row button[aria-label="Redigera länk"]'); wait_js(pg, "document.getElementById('linkDlg').open", 5000); w = text('#linkDlg')
+        check('L2 the window of a link', all(x in w for x in ('Adress', 'Namn', 'Extra länkar', 'Spara länk')) and 'Save Link' not in w, w)
+        pg.locator('#linkDlg input').nth(1).fill('Save Link'); pg.click('#linkDlg .actions .primary')
+        said = until(lambda: (lambda t: t if 'Länken har sparats' in t else None)(pg.evaluate("document.body.innerText")), 8000) or ''
+        check('L3 the message is translated, the name in it is not', 'Länken har sparats: Save Link' in said, said[-400:])
+        pg.click('#tabs .pen'); w = until(lambda: (lambda t: t if 'Spara flik' in t else None)(text('dialog[open], .ix-dlg.open')), 6000) or ''
+        check('L4 the window of a tab', all(x in w for x in ('Redigera flik', 'Privat flik', 'Krypterad flik', 'Spara flik')) and 'Save Tab' not in w, w)
+        pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); go(pg, s.base, '/web/links/', 'sv')
         pg.click('#ix-bar [data-ix="account"]'); menu = until(lambda: (lambda t: t if 'Logga ut' in t else None)(pg.evaluate("document.body.innerText")), 5000) or ''
         check('G6 the gear menu', 'Redigera sidan' in menu and 'Logga ut' in menu and 'Log Out' not in menu, menu)
         pg.keyboard.press('Escape'); pg.keyboard.press('/'); wait_js(pg, "document.activeElement && document.activeElement.placeholder === 'Sök'", 5000)

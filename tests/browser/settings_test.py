@@ -157,7 +157,7 @@ try:
         check('S10b (1.88.0) Updates is one page: #updates, #changelog and #system all open it, with no tabs', not up and pg.evaluate("document.querySelectorAll('#ix-pane .ix-subt').length") == 0, up)
         ok = at('#general', "!!document.querySelector('#ix-name')")
         gen = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-rc-t b')].map(e => e.textContent), document.querySelectorAll('#ix-pane .ix-subt').length]")
-        check('S10c (1.87.1) General holds Site Name, Site Logo, Time Zone and Language (1.89.21), then At a Glance and Shortcuts, and no tabs: Start Here was removed in 1.78.0', ok and gen == [['Site Name', 'Site Logo', 'Time Zone', 'Language'], 0] and at('#setup', h2 + " === 'General'"), gen)
+        check('S10c (1.87.1) General holds Site Name, Site Logo, Time Zone and Language (1.90.0), then At a Glance and Shortcuts, and no tabs: Start Here was removed in 1.78.0', ok and gen == [['Site Name', 'Site Logo', 'Time Zone', 'Language'], 0] and at('#setup', h2 + " === 'General'"), gen)
         wait_js(pg, "document.querySelectorAll('#ix-gl .ix-hcards > *').length === 4", 8000)   # the tiles fill in after the pane opens
         gl_line = pg.evaluate("(() => { const b = document.querySelector('#ix-gl'); return b ? [getComputedStyle(b.parentElement).borderTopWidth, document.querySelectorAll('#ix-gl .ix-hcards > *').length] : null; })()")
         lines = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-rc-x, #ix-pc .ix-ec.ix-auto .ix-ec-b')].map(b => getComputedStyle(b).borderTopWidth)")   # (1.86.9) General is rows now

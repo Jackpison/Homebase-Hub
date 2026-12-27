@@ -102,7 +102,7 @@
     return '<' + (go ? 'button type="button" data-go="' + go + '"' : 'div') + ' class="ix-hc ' + (cls || '') + '"><span class="ix-hc-i" style="background:' + ic[1] + '">' + svg(ic[0]) + '</span>' +
       '<span class="ix-hc-t"><small>' + label + '</small><b>' + val + '</b><span>' + sub + '</span></span><i class="ix-hc-d" aria-hidden="true"></i></' + (go ? 'button' : 'div') + '>';
   }
-  /* (1.89.21) each language by its own name; Same as the Browser lets every visitor see their own */
+  /* (1.90.0) each language by its own name; Same as the Browser lets every visitor see their own */
   function langOptions(cur) {
     var own = function (c) { var n = ''; try { n = new Intl.DisplayNames([c], { type: 'language' }).of(c) || ''; } catch (e) {} return n ? n.charAt(0).toLocaleUpperCase(c) + n.slice(1) : c; };
     var opt = function (v, t) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + esc(t) + '</option>'; };

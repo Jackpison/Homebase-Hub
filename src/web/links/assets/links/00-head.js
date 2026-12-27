@@ -8,6 +8,8 @@
  */
 // @ts-check
 (() => {
+const tr = HUB.tr, trm = HUB.trm;   // (1.90.0) the site's language: only for texts of the page, never for what somebody typed
+HUB.trDom(document);   // the page's own HTML, before anything of yours is on it
 const API = 'api.php';
 const MAX_TABS = 20, COLS = 4;
 const DEFAULT_COLORS = { dark: { bg: '#1a1a1a', accent: '#d9a85b' }, light: { bg: '#f4f4f5', accent: '#a5701c' } };

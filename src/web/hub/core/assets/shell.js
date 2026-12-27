@@ -334,11 +334,11 @@
   applyFont();
   applySizes();
 
-  /* ---------- 2b. the language (1.89.21) ----------
+  /* ---------- 2b. the language (1.90.0) ----------
      The English text is the key: tr('Log In') gives the text in the site's language, or the same English when it has no translation
      yet. tr('{n} task|{n} tasks', { n: 3 }) picks the form the language uses for that number (Intl.PluralRules; a language file lists its
      forms in the order of its own "_forms"). Only the interface goes through tr: never a name, a title or a note somebody typed.
-     One file per language (assets/lang/<code>.js), fetched once per version and then kept in this browser, so it is there before anything
+     One file per language (assets/lang/<code>.js) and one more for a page's own texts, fetched once per version and then kept in this browser, so it is there before anything
      is drawn. English fetches nothing. Settings > General > Language picks it; "auto" follows the browser. */
   var LANGS = 'sv da nb fi de nl fr es pt-BR it pl cs hu ro el uk ru tr hi bn id vi th ja ko zh-Hans zh-Hant'.split(' ');
   function langPick(want) {
@@ -355,18 +355,21 @@
     return found;
   }
   var LANG = langPick(S.lang || 'en'), LOC = LANG === 'en' ? undefined : LANG, DICT = {}, FORMS = null;   // LOC: the language dates and numbers are written in (English keeps the browser's own way)
-  (function () {
-    if (LANG === 'en') { ls.set('hub-lang', null); return; }
+  var LANG_PAGES = ['links'];   // the pages with their own texts: assets/lang/<page>/<code>.js, read on that page only
+  function langPart(store, file) {
+    if (LANG === 'en') { ls.set(store, null); return {}; }
     var ver = ((me && /\?v=([^&#]+)/.exec(me.src)) || ['', ''])[1], key = LANG + ' ' + ver, kept = null;
-    try { kept = JSON.parse(ls.get('hub-lang') || 'null'); } catch (e) {}
+    try { kept = JSON.parse(ls.get(store) || 'null'); } catch (e) {}
     if (!kept || kept.k !== key) {
       try {   // the one time it waits for the file: the first page after choosing a language or updating the site
-        var x = new XMLHttpRequest(); x.open('GET', ASSETS + 'lang/' + LANG + '.js?v=' + ver, false); x.send();
-        if (x.status === 200) { kept = { k: key, d: JSON.parse(x.responseText.slice(x.responseText.indexOf('{'), x.responseText.lastIndexOf('}') + 1)) }; ls.set('hub-lang', JSON.stringify(kept)); }
+        var x = new XMLHttpRequest(); x.open('GET', ASSETS + 'lang/' + file + '.js?v=' + ver, false); x.send();
+        if (x.status === 200) { kept = { k: key, d: JSON.parse(x.responseText.slice(x.responseText.indexOf('{'), x.responseText.lastIndexOf('}') + 1)) }; ls.set(store, JSON.stringify(kept)); }
       } catch (e) {}
     }
-    DICT = (kept && kept.d) || {}; FORMS = DICT._forms || null;
-  })();
+    return (kept && kept.d) || {};
+  }
+  DICT = langPart('hub-lang', LANG); FORMS = DICT._forms || null;
+  if (LANG_PAGES.indexOf(APP) >= 0) Object.assign(DICT, langPart('hub-lang-' + APP, APP + '/' + LANG));
   function tr(text, vars) {
     text = String(text == null ? '' : text);
     var own = Object.prototype.hasOwnProperty.call(DICT, text) && typeof DICT[text] === 'string', out = own ? DICT[text] : text;
@@ -377,6 +380,58 @@
       out = f[Math.min(i, f.length - 1)];
     }
     return out.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] == null ? m : String(vars[k]); });
+  }
+  /* A whole message that already has its names and numbers in it, such as "Link saved: Docs" or "Fetching icons: 3 of 9". Messages stay
+     English inside (their icon and Settings > Logs go by the words) and are put into the language where they are shown: the line itself,
+     else the words before the first ": ", else the line of the language file it was made from ("Fetching icons: {n} of {total}"). */
+  var MADE = null;
+  function trm(msg) {
+    msg = String(msg == null ? '' : msg);
+    var has = function (k) { return Object.prototype.hasOwnProperty.call(DICT, k); }, c = msg.indexOf(': '), hit = null;
+    if (!LOC || !msg || has(msg)) return tr(msg);
+    if (!MADE) {
+      MADE = [];
+      Object.keys(DICT).forEach(function (k) {
+        if (k.indexOf('{') < 0) return;
+        k.split(/ \| /.test(k) ? /$^/ : '|').forEach(function (f) {
+          var names = [], re = f.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(\w+)\}/g, function (m, w) { names.push(w); return w === 'n' ? '(\\d+)' : '([^]+?)'; }), plain = f.replace(/\{\w+\}/g, '');
+          if (/[a-z]{3}/i.test(plain)) MADE.push({ k: k, names: names, re: new RegExp('^' + re + '$'), w: plain.length });
+        });
+      });
+      MADE.sort(function (a, b) { return b.w - a.w; });
+    }
+    MADE.some(function (x) {
+      var m = x.re.exec(msg); if (!m) return false;
+      var v = {}; x.names.forEach(function (w, i) { v[w] = m[i + 1]; }); hit = tr(x.k, v); return true;
+    });
+    if (hit != null) return hit;
+    return c > 0 && has(msg.slice(0, c)) ? tr(msg.slice(0, c)) + ': ' + msg.slice(c + 2) : msg;
+  }
+  /* The texts written in a page's own HTML (its windows, buttons and fields), once, before anything of yours is on the page. A row keeps
+     its English words in data-rt: its icon is chosen by them. The edit bar's buttons are read by the bar, which translates them itself. */
+  function trDom(root) {
+    if (!LOC || !root) return;
+    var norm = function (t) { return t.replace(/\s+/g, ' ').trim(); }, skip = 'script,style,svg,textarea,[data-hub-ebar],[data-notr]';
+    [].forEach.call(root.querySelectorAll('.ix-srow:not([data-rt]),.g-row:not([data-rt])'), function (r) {
+      var lab = r.querySelector('.g-label') || r.querySelector('label,span'), t = lab && lab.firstChild ? norm(lab.firstChild.textContent) : '';
+      if (t) r.setAttribute('data-rt', t);
+    });
+    [].forEach.call(root.querySelectorAll('[aria-label],[placeholder],[title]'), function (el) {
+      if (el.closest('[data-hub-ebar],[data-notr]')) return;
+      ['aria-label', 'placeholder', 'title'].forEach(function (a) { var v = el.getAttribute(a); if (v && tr(v) !== v) el.setAttribute(a, tr(v)); });
+    });
+    var walk = function (el) {
+      if (el.matches(skip)) return;
+      if (el.querySelector(':scope>b') && [].every.call(el.children, function (k) { return k.tagName === 'B'; })) {   // a sentence with a bold word: one text
+        var h = norm(el.innerHTML), t = tr(h); if (t !== h) { el.innerHTML = t; return; }
+      }
+      [].slice.call(el.childNodes).forEach(function (n) {
+        if (n.nodeType === 1) { walk(n); return; }
+        if (n.nodeType !== 3) return;
+        var v = norm(n.nodeValue), w = v && tr(v); if (w && w !== v) n.nodeValue = n.nodeValue.replace(/^(\s*)[^]*?(\s*)$/, function (m, a, b) { return a + w + b; });
+      });
+    };
+    walk(root.nodeType === 9 ? root.body : root);
   }
   /* the site's language was changed (here or on another device) since this page was drawn: draw it again, unless you are in the middle of something */
   function langFollow() {
@@ -638,14 +693,14 @@
     var c = document.createElement('div'), kind = noteKind(msg, bad, act);
     c.className = 'ix-nc' + (bad ? ' bad' : ''); c.dataset.msg = msg; c.dataset.at = String(Date.now()); c.style.setProperty('--pc', noteColor({ a: APP }));
     c.innerHTML = noteTile({ m: msg, b: bad, k: kind }) + '<div class="ix-nb"><div class="ix-nm"></div><small>' + esc(noteP(noteWhere().p)) + ' · ' + tr('now') + '</small></div><button type="button" class="ix-nx" aria-label="' + tr('Close message') + '">×</button>';
-    c.querySelector('.ix-nm').textContent = tr(msg);   // (1.89.21) the message itself stays English inside (its icon and Logs go by its words)
+    c.querySelector('.ix-nm').textContent = trm(msg);   // (1.90.0) the message itself stays English inside (its icon and Logs go by its words)
     var gone = function () { clearTimeout(+c.dataset.tm); c.classList.remove('in'); setTimeout(function () { flip(t, function () { c.remove(); }); if (!t.querySelector('.ix-nc')) { t.classList.remove('on'); } noteBell(); }, 160); };
     var arm = function (ms) { clearTimeout(+c.dataset.tm); if (!sticky) c.dataset.tm = String(setTimeout(gone, ms)); };
     if (act && act.label) {
       var ab = document.createElement('button'); ab.type = 'button'; ab.className = 'ix-tact'; ab.textContent = tr(act.label);
       ab.onclick = function () {
         if (!act.more) { gone(); act.run(); return; }
-        var o = document.createElement('p'); o.className = 'ix-nmore'; o.tabIndex = -1; o.textContent = act.more; ab.replaceWith(o); o.focus();
+        var o = document.createElement('p'); o.className = 'ix-nmore'; o.tabIndex = -1; o.textContent = trm(act.more); ab.replaceWith(o); o.focus();
       };
       if (act.more) c.querySelector('.ix-nb').appendChild(ab); else c.insertBefore(ab, c.querySelector('.ix-nx'));
     }
@@ -842,7 +897,7 @@
     home: { ver: true }
   };
   var ioHas = function () { return !!IO[APP] && S.admin === true; };
-  var ioName = function () { var p = pageList().filter(function (x) { return x[0] === APP; })[0]; return p ? p[1] : 'This Page'; };
+  var ioName = function () { var p = pageList().filter(function (x) { return x[0] === APP; })[0]; return p ? p[1] : tr('This Page'); };
   function ioGo(hash, only) {
     try { if (only) sessionStorage.setItem('ix-bkonly', only); } catch (e) {}
     location.href = ROOT + 'web/settings/#' + hash;
@@ -864,10 +919,10 @@
       html += '<h4>Export</h4>';
       exps.forEach(function (it, i) { html += row('export', it.label, it.el.getAttribute('data-hub-desc') || '', 'Download', 'data-io="x" data-i="' + i + '"'); });
     }
-    html += '<h4>Back Up</h4>' + row('back up', 'Back Up ' + name, 'One file with only ' + name + ' in it.', 'Back Up', 'data-io="bk"');
+    html += '<h4>Back Up</h4>' + row('back up', tr('Back Up {page}', { page: name }), tr('One file with only {page} in it.', { page: name }), 'Back Up', 'data-io="bk"');
     if (cfg.ver) html += row('earlier versions', 'Earlier Versions', 'Copies kept while you edit. Bring one back.', 'Open', 'data-io="ver"');
     html += '<div class="act"><button type="button" class="btn" data-close>Close</button></div></form>';
-    d = document.createElement('dialog'); d.id = 'ix-io'; d.className = 'ix-sdlg ix-pset'; d.innerHTML = html;
+    d = document.createElement('dialog'); d.id = 'ix-io'; d.className = 'ix-sdlg ix-pset'; d.innerHTML = html; trDom(d);
     document.body.appendChild(d); sdlgBuild(d);
     d.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || !d.contains(b)) return;
@@ -939,7 +994,7 @@
     var foot = kids.slice().reverse().filter(function (k) { return k.matches('.act,.actions'); })[0];
     if (!t || !foot) return;
     var h = document.createElement('div'); h.className = 'ix-sh';
-    var x = document.createElement('button'); x.type = 'button'; x.className = 'ix-sx'; x.setAttribute('aria-label', 'Close');
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'ix-sx'; x.setAttribute('aria-label', tr('Close'));
     x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     x.addEventListener('click', function () {
       var cb = foot.querySelector('[data-close],[value=cancel],[data-r=cancel],[id$=cancel],[id$=Cancel]');
@@ -1114,30 +1169,30 @@
   function stdRow(r) {
     var i = esc(r.id), sw = '<input type="checkbox" class="ix-sw" id="' + i + '">';
     return ({
-      title: ['Page Title', 'Shown in the browser tab.', '<input id="' + i + '" maxlength="' + (r.max || 60) + '" autocomplete="off"' + (r.ph ? ' placeholder="' + esc(r.ph) + '"' : '') + '>', 1],
-      tour: [r.page + ' Tour', '', '<button type="button" class="btn" id="' + i + '" data-hub-tour>Take the Tour</button>', 1],
+      title: ['Page Title', 'Shown in the browser tab.', '<input id="' + i + '" maxlength="' + (r.max || 60) + '" autocomplete="off"' + (r.ph ? ' placeholder="' + esc(tr(r.ph)) + '"' : '') + '>', 1],
+      tour: [tr('{page} Tour', { page: tr(r.page) }), '', '<button type="button" class="btn" id="' + i + '" data-hub-tour>' + tr('Take the Tour') + '</button>', 1],
       hide: ['Hide From Visitors', 'Visitors must log in first. They see nothing of this page.', sw, 1],
-      always: ['Hide From Visitors', 'Visitors must log in to see ' + r.page + '. This cannot be turned off.', '<span class="ix-always" id="' + i + '">Always On</span>'],
-      sizes: ['Text Sizes', '', '<button type="button" id="' + i + '" data-hub-action="sizes">Change</button>'],
-      editbar: ['Edit Bar', 'Icons Only shows each name on hover.', '<select id="' + i + '" data-ix-editbar><option value="icons">Icons Only</option><option value="text">Icons and Text</option></select>', 1]
+      always: ['Hide From Visitors', tr('Visitors must log in to see {page}. This cannot be turned off.', { page: tr(r.page) }), '<span class="ix-always" id="' + i + '">' + tr('Always On') + '</span>'],
+      sizes: ['Text Sizes', '', '<button type="button" id="' + i + '" data-hub-action="sizes">' + tr('Change') + '</button>'],
+      editbar: ['Edit Bar', 'Icons Only shows each name on hover.', '<select id="' + i + '" data-ix-editbar><option value="icons">' + tr('Icons Only') + '</option><option value="text">' + tr('Icons and Text') + '</option></select>', 1]
     })[r.std];
   }
   // A row: {std} for a shared one, or {title, desc, id} with a control: sw (a switch), opts ([[value, text]...], a list; seg: drawn as buttons) or ctl (the page's own markup).
   function settingsRow(r) {
     var d = r.std ? stdRow(r) : [], i = esc(r.id || ''), t = r.title || d[0], ds = r.desc || d[1];
-    var ctl = r.ctl || (r.sw ? '<input type="checkbox" class="ix-sw" id="' + i + '">' : r.opts ? '<select id="' + i + '"' + (r.seg ? ' data-ix-seg' : '') + '>' + r.opts.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('') + '</select>' : d[2] || '');
+    var ctl = r.ctl || (r.sw ? '<input type="checkbox" class="ix-sw" id="' + i + '">' : r.opts ? '<select id="' + i + '"' + (r.seg ? ' data-ix-seg' : '') + '>' + r.opts.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(tr(o[1])) + '</option>'; }).join('') + '</select>' : d[2] || '');
     var lab = r.label || (d[3] || r.sw || r.opts ? r.id : '');
-    return hubRow({ win: true, rt: r.rt, text: t, id: r.rowId ? esc(r.rowId) : '', label: lab ? esc(lab) : '', title: esc(t), desc: ds ? esc(ds) : '', act: ctl });
+    return hubRow({ win: true, rt: r.rt || (LOC ? t : ''), text: t, id: r.rowId ? esc(r.rowId) : '', label: lab ? esc(lab) : '', title: esc(tr(t)), desc: ds ? esc(tr(ds)) : '', act: ctl });
   }
   function settingsParts(parts) {   // the parts of a window: each a heading and its rows (a string row is the page's own markup)
-    return parts.map(function (p) { return '<h3>' + esc(p.name) + '</h3>' + p.rows.map(function (r) { return typeof r === 'string' ? r : settingsRow(r); }).join(''); }).join('');
+    return parts.map(function (p) { return '<h3>' + esc(tr(p.name)) + '</h3>' + p.rows.map(function (r) { return typeof r === 'string' ? r : settingsRow(r); }).join(''); }).join('');
   }
   // spec: {title, parts: [{name, rows}], after: markup under the parts, foot: {cancel, save, saveText, btn: the page's button class, pri: its main-button class}, form: {id, method}}.
   // In a form, Save submits it; with method "dialog", Cancel closes the window as the browser's own cancel does.
   function settingsWindow(d, spec) {
     if (typeof d === 'string') d = document.getElementById(d);
     var f = spec.foot || {}, fm = spec.form, dlgForm = fm && fm.method === 'dialog';
-    var html = '<h2>' + esc(spec.title) + '</h2>' + settingsParts(spec.parts) + (spec.after || '') + '<div class="act"><button ' + (dlgForm ? 'value="cancel" formnovalidate' : 'type="button"') + (f.btn ? ' class="' + esc(f.btn) + '"' : '') + ' id="' + esc(f.cancel) + '">Cancel</button><button type="' + (fm ? 'submit' : 'button') + '" class="' + esc((f.btn ? f.btn + ' ' : '') + (f.pri || 'pri')) + '" id="' + esc(f.save) + '" data-ix-save>' + esc(f.saveText || 'Save Settings') + '</button></div>';
+    var html = '<h2>' + esc(tr(spec.title)) + '</h2>' + settingsParts(spec.parts) + (spec.after || '') + '<div class="act"><button ' + (dlgForm ? 'value="cancel" formnovalidate' : 'type="button"') + (f.btn ? ' class="' + esc(f.btn) + '"' : '') + ' id="' + esc(f.cancel) + '">' + tr('Cancel') + '</button><button type="' + (fm ? 'submit' : 'button') + '" class="' + esc((f.btn ? f.btn + ' ' : '') + (f.pri || 'pri')) + '" id="' + esc(f.save) + '" data-ix-save>' + esc(tr(f.saveText || 'Save Settings')) + '</button></div>';
     d.innerHTML = fm ? '<form' + (fm.id ? ' id="' + esc(fm.id) + '"' : '') + (dlgForm ? ' method="dialog"' : '') + '>' + html + '</form>' : html;
     d._ixS = false; sdlgBuild(d);
     return d;
@@ -2496,7 +2551,7 @@
     var foot = document.createElement('div'); foot.className = 'ix-st-foot';
     var panes = steps.map(function (st, i) {
       var p = document.createElement('div'); p.className = 'ix-st-pane'; p.tabIndex = -1; p.hidden = i > 0;
-      p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Step ' + (i + 1) + ' of ' + steps.length + ': ' + (st.title || ''));
+      p.setAttribute('role', 'group'); p.setAttribute('aria-label', tr('Step {n} of {total}: {name}', { n: i + 1, total: steps.length, name: tr(st.title || '') }));
       p.innerHTML = (st.html || '') + '<p class="ix-err ix-st-err" role="alert"></p>'; view.appendChild(p); return p;
     });
     var fin = document.createElement('div'); fin.className = 'ix-st-pane ix-st-done'; fin.hidden = true; fin.tabIndex = -1; view.appendChild(fin);
@@ -2506,10 +2561,10 @@
     function drawHead() {
       if (kind === 'dots') {
         head.innerHTML = '<div class="ix-st-dots">' + steps.map(function (st, i) { var n = i + 1;
-          return '<button type="button" data-n="' + n + '" data-s="' + status(n) + '" aria-label="Step ' + n + ': ' + esc(st.title) + '"' + (n === cur ? ' aria-current="step"' : '') + (can(n) ? '' : ' disabled') + '><i></i></button>'; }).join('') + '</div>';
+          return '<button type="button" data-n="' + n + '" data-s="' + status(n) + '" aria-label="' + esc(tr('Step {n} of {total}: {name}', { n: n, total: total, name: tr(st.title) })) + '"' + (n === cur ? ' aria-current="step"' : '') + (can(n) ? '' : ' disabled') + '><i></i></button>'; }).join('') + '</div>';
       } else {
         if (!head.firstChild) head.innerHTML = '<div class="ix-st-track"><span class="ix-st-glider" aria-hidden="true"></span>' + steps.map(function (st, i) {
-          return '<button type="button" class="ix-st-seg" data-n="' + (i + 1) + '"><span class="ix-st-badge"></span><span class="ix-st-name">' + esc(st.title) + '</span><span class="ix-st-sr"></span></button>'; }).join('') + '</div>';
+          return '<button type="button" class="ix-st-seg" data-n="' + (i + 1) + '"><span class="ix-st-badge"></span><span class="ix-st-name">' + esc(tr(st.title)) + '</span><span class="ix-st-sr"></span></button>'; }).join('') + '</div>';
         head.querySelectorAll('.ix-st-seg').forEach(function (b) {
           var n = +b.dataset.n, s = status(n), bd = b.firstChild; b.dataset.s = s; b.disabled = !can(n);
           b.querySelector('.ix-st-sr').textContent = s === 'done' ? ', done' : '';   // the name is what shows (number and title), plus ", done"
@@ -2531,10 +2586,10 @@
     function drawFoot() {
       if (cur > total) { foot.hidden = true; return; }
       var last = cur === total;
-      foot.innerHTML = '<button type="button" class="ix-btn ix-st-back"' + (cur <= 1 ? ' data-h' : '') + '>' + esc(o.back || 'Back') + '</button>' +
-        (o.skip ? '<button type="button" class="ix-btn ix-st-skip">' + esc(o.skipText || 'Skip') + '</button>' : '') +
+      foot.innerHTML = '<button type="button" class="ix-btn ix-st-back"' + (cur <= 1 ? ' data-h' : '') + '>' + esc(tr(o.back || 'Back')) + '</button>' +
+        (o.skip ? '<button type="button" class="ix-btn ix-st-skip">' + esc(tr(o.skipText || 'Skip')) + '</button>' : '') +
         '<button type="button" class="ix-btn ' + (last && o.danger ? 'danger' : 'pri') + (last && o.lastClass ? ' ' + o.lastClass : '') + ' ix-st-next"' + (last && o.lastId ? ' id="' + o.lastId + '"' : '') + (blocked[cur] ? ' disabled' : '') + '>' +
-          (last && o.lastHtml ? o.lastHtml : esc(last ? (o.complete || 'Done') : (o.cont || 'Continue'))) + '</button>';
+          (last && o.lastHtml ? o.lastHtml : esc(tr(last ? (o.complete || 'Done') : (o.cont || 'Continue')))) + '</button>';
       foot.querySelector('.ix-st-back').onclick = function () { go(cur - 1); };
       foot.querySelector('.ix-st-next').onclick = forward;
       if (o.skip) foot.querySelector('.ix-st-skip').onclick = function () { o.skip(ctl); };
@@ -2546,7 +2601,7 @@
       err('');
       var r = st.next ? st.next(panes[cur - 1], ctl) : true;
       if (r && typeof r.then === 'function') {
-        busy = true; b.disabled = true; if (!o.lastHtml || cur < total) b.textContent = 'Working…';
+        busy = true; b.disabled = true; if (!o.lastHtml || cur < total) b.textContent = tr('Working…');
         r.then(function (ok) { busy = false; if (b.isConnected) { b.disabled = !!blocked[cur]; b.innerHTML = label; } if (ok !== false) go(cur + 1); },
           function (e) { busy = false; if (b.isConnected) { b.disabled = !!blocked[cur]; b.innerHTML = label; } err((e && e.message) || "Can't reach the server."); });
       } else if (r !== false) go(cur + 1);
@@ -2566,8 +2621,8 @@
         if (Math.abs(to - from) > 1) view.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: 420, easing: 'cubic-bezier(.34,1.3,.64,1)' });
       }
       drawHead(); drawFoot();
-      if (n <= total) { var st = steps[n - 1]; if (st.enter) st.enter(now, ctl); var f = now.querySelector('input:not([type=hidden]):not([disabled]),select,textarea'); (f || now).focus({ preventScroll: true }); announce('Step ' + n + ' of ' + total + ': ' + (st.title || '')); }
-      else { if (o.onDone) o.onDone(ctl); if (fin.isConnected && !fin.contains(document.activeElement)) fin.focus({ preventScroll: true }); announce('Done.'); }
+      if (n <= total) { var st = steps[n - 1]; if (st.enter) st.enter(now, ctl); var f = now.querySelector('input:not([type=hidden]):not([disabled]),select,textarea'); (f || now).focus({ preventScroll: true }); announce(tr('Step {n} of {total}: {name}', { n: n, total: total, name: tr(st.title || '') })); }
+      else { if (o.onDone) o.onDone(ctl); if (fin.isConnected && !fin.contains(document.activeElement)) fin.focus({ preventScroll: true }); announce(tr('Done.')); }
     }
     // block(n, on): Continue stays off on step n until it is unblocked (a file not chosen yet, a box not ticked)
     var block = function (n, on) { blocked[n] = !!on; var b = foot.querySelector('.ix-st-next'); if (b && n === cur && !busy) b.disabled = !!on; };
@@ -2868,8 +2923,8 @@
   }
   function ufCopied(b, ok) {
     var tip = b.querySelector('.ix-uf-tip');
-    clearTimeout(b.__t); var was = b.classList.contains('done'); b.classList.toggle('done', ok); if (was !== ok) { var sv = b.querySelector('svg'); if (sv) sv.outerHTML = ok ? UF_CHECK : UF_COPY; } if (tip) tip.textContent = ok ? 'COPIED' : 'COPY';
-    b.setAttribute('aria-label', ok ? 'Copied' : 'Copy'); if (ok) announce('Copied');
+    clearTimeout(b.__t); var was = b.classList.contains('done'); b.classList.toggle('done', ok); if (was !== ok) { var sv = b.querySelector('svg'); if (sv) sv.outerHTML = ok ? UF_CHECK : UF_COPY; } if (tip) tip.textContent = ok ? tr('COPIED') : tr('COPY');
+    b.setAttribute('aria-label', tr(ok ? 'Copied' : 'Copy')); if (ok) announce(tr('Copied'));
     if (ok) b.__t = setTimeout(function () { ufCopied(b, false); }, 1600);
   }
   /* the older copy command, for pages without the clipboard API: a hidden box holds the exact text (the field may show it spaced) */
@@ -3040,7 +3095,7 @@
     refresh();
   }
   window.HUB = {
-    app: APP, tr: tr, loc: LOC, lang: LANG, langs: LANGS, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, undo: function (msg, run, ms) { toast(msg, false, false, { label: 'Undo', run: run, ms: ms }); }, theme: themeNow, setTheme: setTheme,
+    app: APP, tr: tr, trm: trm, trDom: trDom, loc: LOC, lang: LANG, langs: LANGS, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, undo: function (msg, run, ms) { toast(msg, false, false, { label: 'Undo', run: run, ms: ms }); }, theme: themeNow, setTheme: setTheme,
     isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, privateScreen: privateScreen, fetch: hubFetch, esc: esc, isHex: isHex, failWhy: failWhy,   // (1.86.20) one reason for a failed upload or save, on every page
     bufB64u: bufB64u, b64uBuf: b64uBuf, bookmarksHtml: bookmarksHtml,   // (1.61.0) for the passkey screens of Settings
     api: api,   // (1.60) the core API with the security token, for pages without their own (Tools' presets)

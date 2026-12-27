@@ -68,7 +68,7 @@ try:
         # read back by the importer in the same window
         pg.set_input_files('#impFile', f2); wait_js(pg, "document.querySelector('#impPrev').textContent || document.querySelector('#impErr').textContent", 10000)
         pv = pg.inner_text('#impPrev')
-        check('U9 Links\' own importer reads the file back: 3 links, the folders as tabs and categories', 'Found 3 links' in pv and 'Daily' in pv and 'Money' in pv, pv)
+        check('U9 Links\' own importer reads the file back: 3 links, the folders as tabs and categories', 'Found: 3 links' in pv and 'Daily' in pv and 'Money' in pv, pv)
         # (1.69.0) Preview -> Where -> Import; (1.69.1) each step is waited for (CI clicked on while the step was still sliding in)
         pg.click('#impDlg .ix-st-next'); wait_js(pg, "!document.querySelector('#impWhere').closest('.ix-st-pane').hidden", 5000)
         pg.fill('#impName', 'Round Trip')

@@ -66,8 +66,8 @@
   }
   function ufCopied(b, ok) {
     var tip = b.querySelector('.ix-uf-tip');
-    clearTimeout(b.__t); var was = b.classList.contains('done'); b.classList.toggle('done', ok); if (was !== ok) { var sv = b.querySelector('svg'); if (sv) sv.outerHTML = ok ? UF_CHECK : UF_COPY; } if (tip) tip.textContent = ok ? 'COPIED' : 'COPY';
-    b.setAttribute('aria-label', ok ? 'Copied' : 'Copy'); if (ok) announce('Copied');
+    clearTimeout(b.__t); var was = b.classList.contains('done'); b.classList.toggle('done', ok); if (was !== ok) { var sv = b.querySelector('svg'); if (sv) sv.outerHTML = ok ? UF_CHECK : UF_COPY; } if (tip) tip.textContent = ok ? tr('COPIED') : tr('COPY');
+    b.setAttribute('aria-label', tr(ok ? 'Copied' : 'Copy')); if (ok) announce(tr('Copied'));
     if (ok) b.__t = setTimeout(function () { ufCopied(b, false); }, 1600);
   }
   /* the older copy command, for pages without the clipboard API: a hidden box holds the exact text (the field may show it spaced) */

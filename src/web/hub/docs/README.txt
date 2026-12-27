@@ -142,7 +142,7 @@ and Tools (rename, reorder or hide them in Settings > Appearance > Bar).
   Options changes its colours and speed. Hyperspeed and Aero Shards are for computers only. With Reduce Motion on only the designs that can
   stand still are used. The files keep the React Bits licence (MIT + Commons Clause), not the GPL: see THIRD-PARTY.md.
 - Languages: Settings, General, Language shows the bar, the menus, the search, the login, the messages and Home in one of 27 languages
-  (or Same as the Browser, so every visitor sees their own). The other pages and Settings are still in English. What you typed is never
+  (or Same as the Browser, so every visitor sees their own). Links is translated too. The other pages and Settings are still in English. What you typed is never
   translated. The texts are in web/hub/core/assets/lang/, one file per language; corrections are welcome on GitHub.
 - Settings is a page of its own (web/settings/, the gear in the bar). A menu on the left in four groups: Your Site (General,
   Appearance, Features), Keep Safe (Security, Backup & Restore), Messages (Notifications, Logs) and Upkeep (Updates, Health). A label
