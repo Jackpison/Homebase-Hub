@@ -100,7 +100,7 @@ t('only the name of a copy is accepted, and a missing one is said plainly', !cl_
 t('the sizes in the WebDAV list are the real ones', (cl_dav_sizes(cl_load(), ['Backups'])[$name] ?? -1) === filesize($file));
 // a hostile answer to the list: nothing is deleted
 $d = cl_load(); $d['dir'] = 'evil'; cl_save($d);
-$names = cl_dav_list(cl_load(), ['evil']);
+$names = cl_dav_sizes(cl_load(), ['evil']);
 t('a server answer with an entity or DOCTYPE is not read (no file read, no address opened) and so nothing is deleted', $names === null);
 // a redirect is not followed
 [$s, , $e] = cl_http('GET', 'http://127.0.0.1:' . $port . '/redir/x', ['user' => 'u', 'pass' => 'p']);

@@ -202,11 +202,6 @@ function cl_dav_sizes(array $cfg, array $parts): ?array {
     }
     return $names;
 }
-/** The names inside the backup folder. null = could not read. */
-function cl_dav_list(array $cfg, array $parts): ?array {
-    $z = cl_dav_sizes($cfg, $parts);
-    return $z === null ? null : array_map('strval', array_keys($z));
-}
 /** The names this feature made, newest first (date in the name). Nothing else is ever listed here, so nothing else is ever deleted. */
 function cl_own_names(array $names, string $slug): array {
     $mine = [];

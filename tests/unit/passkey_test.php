@@ -141,9 +141,9 @@ $keys[0]['cnt'] = 0;
 t('a device that never counts (counter 0 every time, like a synced passkey) is accepted', $login($es, ['cnt' => 0])['cnt'] === 0);
 
 /* ---------- what is stored ---------- */
-t('nothing is stored yet, and the login box does not offer passkeys', !pk_any() && pk_keys() === [] && !hub_public_state()['passkeys']);
+t('nothing is stored yet, and the login box does not offer passkeys', pk_keys() === [] && !hub_public_state()['passkeys']);
 pk_save([$cred, $rcred]); $u1 = pk_uid(); pk_save([$cred, $rcred, $rcred]);
-t('keys are stored in a guarded file (public keys only), with a stable account id', pk_any() && strncmp((string)file_get_contents(hub_jpath(pk_file())), '<?php', 5) === 0 && pk_uid() === $u1 && strlen(pk_unb64u($u1)) === 16 && count(pk_keys()) === 2 && hub_public_state()['passkeys'] === true);
+t('keys are stored in a guarded file (public keys only), with a stable account id', pk_keys() !== [] && strncmp((string)file_get_contents(hub_jpath(pk_file())), '<?php', 5) === 0 && pk_uid() === $u1 && strlen(pk_unb64u($u1)) === 16 && count(pk_keys()) === 2 && hub_public_state()['passkeys'] === true);
 $raw = (string)file_get_contents(hub_jpath(pk_file()));
 t('...no private key, and nothing that could log anyone in', strpos($raw, 'PRIVATE') === false && strpos($raw, 'password') === false);
 t('what Settings is shown has the id, the name and the dates only (no key)', array_keys(pk_view()[0]) === ['id', 'name', 'at', 'last'] && strpos(json_encode(pk_view()), 'BEGIN') === false);
@@ -153,8 +153,8 @@ $many = []; for ($i = 0; $i < PK_MAX_KEYS + 3; $i++) { $c = $cred; $c['id'] = pk
 pk_save($many);
 t('at most ' . PK_MAX_KEYS . ' passkeys are kept', count(pk_keys()) === PK_MAX_KEYS);
 pk_save([]);
-t('with none left the file is gone and the login box stops offering a passkey', !is_file(hub_jpath(pk_file())) && !pk_any() && !hub_public_state()['passkeys']);
+t('with none left the file is gone and the login box stops offering a passkey', !is_file(hub_jpath(pk_file())) && pk_keys() === [] && !hub_public_state()['passkeys']);
 t('the site\'s address for passkeys is its host without the port, and its origin keeps the port', (function () { $_SERVER['HTTP_HOST'] = 'Hub.Example.com:8443'; $r = pk_rp() === 'hub.example.com' && pk_origin() === 'http://hub.example.com:8443'; $_SERVER['HTTP_HOST'] = '[::1]:80'; return $r && pk_rp() === '::1'; })());
 require $site . '/web/hub/core/lib/backup.php';
 pk_save([$cred]); @file_put_contents(hub_jpath(pk_chal_file()), HUB_GUARD . '{}');
-t('Start Over removes the passkeys and their challenges', in_array('Passkeys', bk_reset_all(), true) && !pk_any() && !is_file(hub_jpath(pk_chal_file())));
+t('Start Over removes the passkeys and their challenges', in_array('Passkeys', bk_reset_all(), true) && pk_keys() === [] && !is_file(hub_jpath(pk_chal_file())));
