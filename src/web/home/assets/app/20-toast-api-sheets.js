@@ -49,7 +49,7 @@ $$('dialog.sheet').forEach(d => d.addEventListener('click', e => { if (e.target 
 function confirmBox(title, text, yes = 'Delete'){
   return new Promise(res => {
     const d = $('#confirmSheet');
-    $('#confirmTitle').textContent = title; $('#confirmText').textContent = text; $('#confirmYes').textContent = yes;
+    $('#confirmTitle').textContent = tr(title); $('#confirmText').textContent = trm(text); $('#confirmYes').textContent = tr(yes);
     d.returnValue = '';
     d.addEventListener('close', () => res(d.returnValue === 'yes'), { once:true });
     d.showModal();

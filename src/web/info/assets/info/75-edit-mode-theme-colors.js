@@ -5,7 +5,7 @@ function setEdit(on){
 }
 function renderAuth(){
   $("eLogout").hidden=!(server&&locked&&authed);
-  const b=$("editBtn");b.textContent=EDIT?"Done":"Edit";b.classList.toggle("primary",EDIT);b.setAttribute("aria-pressed",String(EDIT));
+  const b=$("editBtn");b.textContent=tr(EDIT?"Done":"Edit");b.classList.toggle("primary",EDIT);b.setAttribute("aria-pressed",String(EDIT));
   b.hidden=!!(server&&locked&&!authed)&&document.documentElement.hasAttribute("data-ix-bar");   // a visitor logs in from the site's bar
 }
 $("editBtn").onclick=()=>{
@@ -41,7 +41,7 @@ const MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 function renderTheme(){
   const light=document.documentElement.dataset.theme==="light",b=$("themeBtn");
   b.innerHTML=light?MOON:SUN; // the icon shows the mode you'll switch to
-  b.title=light?"Switch to Dark Mode":"Switch to Light Mode";b.setAttribute("aria-label",b.title);
+  b.title=tr(light?"Switch to Dark Mode":"Switch to Light Mode");b.setAttribute("aria-label",b.title);
 }
 $("themeBtn").onclick=()=>{
   const light=document.documentElement.dataset.theme!=="light";
@@ -75,7 +75,7 @@ kdlg.addEventListener("input",e=>{const x=e.target;if(x.type!=="color")return;KD
 kdlg.addEventListener("close",()=>{if(!kSaved)applyColors(PAGE.colors)}); // Cancel or esc puts the page back
 $("kcancel").onclick=()=>{applyColors(PAGE.colors);kdlg.close()};
 $("kdef").onclick=()=>{KDRAFT=JSON.parse(JSON.stringify(DEF_COLORS));kInputs().forEach(x=>x.value=KDRAFT[x.dataset.m][x.dataset.k]);applyColors(KDRAFT);
-  $("kmsg").textContent="Default colors restored. Click Save colors to keep them."};
+  $("kmsg").textContent=tr("Default colors restored. Press Save Colors to keep them.")};
 async function saveColors(){
   const colors=kDiff();$("kmsg").textContent="";
   if(!server){PAGE.colors=normColors(colors);keepLocal();kSaved=true;kdlg.close();return}
@@ -83,11 +83,11 @@ async function saveColors(){
   try{
     const r=await api({action:"save_colors",colors});
     if(r.status===403){dropAuth();setStatus(savedMsg());guard(saveColors);return}
-    if(r.status===429){$("kmsg").textContent="Too many wrong password tries. Wait a few minutes, then try again.";return}
+    if(r.status===429){$("kmsg").textContent=tr("Too many wrong password tries. Wait a few minutes, then try again.");return}
     if(!r.ok)throw await failErr(r);
     const j=await r.json();PAGE.colors=normColors(j.page.colors);keepLocal();
     kSaved=true;applyColors(PAGE.colors);kdlg.close();setStatus(savedMsg());
-  }catch(e){$("kmsg").textContent=whyOr(e,"Couldn't reach the server, so the colors weren't saved.","The colors weren't saved.")}
+  }catch(e){$("kmsg").textContent=whyOr(e,"The colors weren't saved.")}
   finally{$("ksave").disabled=false}
 }
 $("kform").addEventListener("submit",e=>{e.preventDefault();saveColors()});

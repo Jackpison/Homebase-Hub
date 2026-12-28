@@ -59,10 +59,10 @@ function ap_start(bool $trusted = false): array {
     if ($n['token'] === '' || $n['chat'] === '') return ['skip' => true];
     $id = bin2hex(random_bytes(8)); $nonce = bin2hex(random_bytes(24));
     $ctx = ['ip' => hub_ip(), 'country' => preg_replace('/[^A-Z]/', '', strtoupper((string)($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ''))), 'ua' => substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 300)];
-    $msg = '🔐 <b>Approve this login?</b>' . "\n" . nt_h(hub_settings()['siteName']) . "\n\n🕒 " . nt_h(date('l, j M Y, g:i A')) .
-           "\n🌍 " . nt_h($ctx['ip']) . ($ctx['country'] !== '' && $ctx['country'] !== 'XX' ? ' (' . nt_h($ctx['country']) . ')' : '') . "\n💻 " . nt_h(nt_device($ctx['ua'])) .
-           "\n\nThe password was right. Approve only if this is you; the request ends in 5 minutes.";
-    $r = nt_send($n, $msg, ['inline_keyboard' => [[['text' => '✅ Approve', 'callback_data' => 'ap:ok:' . $id], ['text' => '❌ Deny', 'callback_data' => 'ap:no:' . $id]]]]);
+    $msg = '🔐 <b>' . say('Approve this login?') . '</b>' . "\n" . nt_h(hub_settings()['siteName']) . "\n\n🕒 " . nt_h(say_date('full', time())) .
+           "\n🌍 " . nt_h(nt_place($ctx)) . "\n💻 " . nt_h(nt_device_text($ctx['ua'])) .
+           "\n\n" . say('The password was right. Approve only if this is you; the request ends in 5 minutes.');
+    $r = nt_send($n, $msg, ['inline_keyboard' => [[['text' => '✅ ' . say('Approve'), 'callback_data' => 'ap:ok:' . $id], ['text' => '❌ ' . say('Deny'), 'callback_data' => 'ap:no:' . $id]]]]);
     if (empty($r['ok'])) return ['skip' => true, 'note' => 'Telegram could not be reached, so the login went through without approval.'];
     ap_update(function (&$d) use ($id, $nonce, $ctx, $r) {
         $d['pending'][$id] = $ctx + ['nh' => hash('sha256', $nonce), 't' => time(), 'state' => 'wait', 'msg' => (int)($r['result']['message_id'] ?? 0)];
@@ -82,10 +82,10 @@ function ap_mine(string $id): ?array {
 function ap_answer(string $id, bool $ok): string {
     return ap_update(function (&$d) use ($id, $ok) {
         $p = $d['pending'][$id] ?? null;
-        if (!$p || $p['t'] < time() - AP_WAIT) return '⌛ This request has ended.';
-        if ($p['state'] !== 'wait') return $p['state'] === 'ok' ? '✅ Already approved.' : '❌ Already denied.';
+        if (!$p || $p['t'] < time() - AP_WAIT) return '⌛ ' . say('This request has ended.');
+        if ($p['state'] !== 'wait') return $p['state'] === 'ok' ? '✅ ' . say('Already approved.') : '❌ ' . say('Already denied.');
         $d['pending'][$id]['state'] = $ok ? 'ok' : 'no';
-        return $ok ? '✅ Approved. The browser is logging in.' : '❌ Denied. That browser was not let in.';
+        return $ok ? '✅ ' . say('Approved. The browser is logging in.') : '❌ ' . say('Denied. That browser was not let in.');
     });
 }
 /** Adds a browser to the trusted list (in $d) and gives it the cookie. */

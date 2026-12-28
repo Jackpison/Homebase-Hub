@@ -1,5 +1,5 @@
 // Screenshot Beautifier: a screenshot on a gradient, with padding, rounded corners, a shadow and an optional window frame.
-import { h, seg, range, button, dropzone, panel, busy, field } from '../ui.js';
+import { h, seg, range, button, dropzone, panel, busy, field, tr } from '../ui.js';
 import { ACCEPT, decode, encode, canvas, outName, results, preview } from '../lib/image.js';
 
 const BG = { sunset: ['#ff7e5f', '#feb47b'], ocean: ['#2193b0', '#6dd5ed'], forest: ['#11998e', '#38ef7d'], candy: ['#ee9ca7', '#ffdde1'], night: ['#232526', '#414345'], gold: ['#f7971e', '#ffd200'] };
@@ -18,15 +18,15 @@ export function beautify(src, o) {
 }
 export default function (root) {
   let file = null, src = null;
-  const bg = seg('Background', [['sunset', 'Sunset'], ['ocean', 'Ocean'], ['forest', 'Forest'], ['candy', 'Candy'], ['night', 'Night'], ['gold', 'Gold'], ['custom', 'Your Colours']], 'ocean', () => draw());
+  const bg = seg(tr('Background'), [['sunset', tr('Sunset')], ['ocean', tr('Ocean')], ['forest', tr('Forest')], ['candy', tr('Candy')], ['night', tr('Night')], ['gold', tr('Gold')], ['custom', tr('Your Colours')]], 'ocean', () => draw());
   const c1 = h('input', { type: 'color', value: '#6a11cb', onInput: () => draw() }), c2 = h('input', { type: 'color', value: '#2575fc', onInput: () => draw() });
-  const pad = range('Padding', 0, 200, 4, 64, (v) => v + ' px', () => draw()), radius = range('Rounded corners', 0, 40, 1, 12, (v) => v + ' px', () => draw()), shadow = range('Shadow', 0, 100, 1, 60, (v) => v + '%', () => draw());
-  const frame = seg('Window frame', [['none', 'None'], ['light', 'Light'], ['dark', 'Dark']], 'dark', () => draw()), scale = seg('Size', [['1', 'Normal'], ['2', 'Double (sharp on big screens)']], '1');
-  const view = h('div', { class: 'preview' }, h('p', { class: 'hint', text: 'Your screenshot shows here. You can also paste one.' })), out = h('div');
+  const pad = range(tr('Padding'), 0, 200, 4, 64, (v) => v + ' px', () => draw()), radius = range(tr('Rounded corners'), 0, 40, 1, 12, (v) => v + ' px', () => draw()), shadow = range(tr('Shadow'), 0, 100, 1, 60, (v) => v + '%', () => draw());
+  const frame = seg(tr('Window frame'), [['none', tr('None')], ['light', tr('Light')], ['dark', tr('Dark')]], 'dark', () => draw()), scale = seg(tr('Size'), [['1', tr('Normal')], ['2', tr('Double (sharp on big screens)')]], '1');
+  const view = h('div', { class: 'preview' }, h('p', { class: 'hint', text: tr('Your screenshot shows here. You can also paste one.') })), out = h('div');
   const opts = (s = 1) => ({ bg: bg.value, c1: c1.value, c2: c2.value, pad: pad.value, radius: radius.value, shadow: shadow.value, frame: frame.value, scale: s });
   function draw() { if (src) view.replaceChildren(preview(beautify(src, opts(1)), 760)); }
-  const go = button('Save PNG', { primary: true, icon: 'download' });
+  const go = button(tr('Save PNG'), { primary: true, icon: 'download' });
   go.addEventListener('click', () => busy(go, async () => { if (src) results(out, [{ name: outName(file.name || 'screenshot.png', 'png', 'beautified'), blob: await encode(beautify(src, opts(+scale.value)), 'png') }]); }));
-  root.append(dropzone({ accept: ACCEPT, label: 'Choose or paste a screenshot', onFiles: async ([f]) => { file = f; src = await decode(f); draw(); } }),
-    h('div', { class: 'cols' }, panel(bg.el, h('div', { class: 'row' }, field('From', c1), field('To', c2)), pad.el, radius.el, shadow.el, frame.el, scale.el, go, out), panel(view)));
+  root.append(dropzone({ accept: ACCEPT, label: tr('Choose or paste a screenshot'), onFiles: async ([f]) => { file = f; src = await decode(f); draw(); } }),
+    h('div', { class: 'cols' }, panel(bg.el, h('div', { class: 'row' }, field(tr('From'), c1), field(tr('To'), c2)), pad.el, radius.el, shadow.el, frame.el, scale.el, go, out), panel(view)));
 }

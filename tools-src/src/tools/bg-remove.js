@@ -1,11 +1,11 @@
 // Background Remover: on-device AI (U-2-Net on ONNX Runtime) finds the subject; touch it up, then keep it clear or put in a colour.
-import { h, seg, range, button, dropzone, panel, busy, note, field } from '../ui.js';
+import { h, seg, range, button, dropzone, panel, busy, note, field, tr } from '../ui.js';
 import { ACCEPT, decode, encode, canvas, outName, results, scaled } from '../lib/image.js';
 
 let SESSION = null, ORT = null;
 async function model(say) {
   if (SESSION) return SESSION;
-  say('Loading the AI model (about 17 MB the first time; after that it comes from this browser)…');
+  say(tr('Loading the AI model (about 17 MB the first time; after that it comes from this browser)…'));
   ORT = await import('onnxruntime-web/wasm');
   // only the .wasm comes from assets/: the glue code is already in this bundle
   ORT.env.wasm.wasmPaths = { wasm: new URL('./ort-wasm-simd-threaded.wasm', import.meta.url).href }; ORT.env.wasm.numThreads = 1; ORT.env.wasm.proxy = false;
@@ -16,7 +16,7 @@ async function model(say) {
 /** A mask canvas (white, its alpha = how much of the subject is there) the size of src. */
 export async function findSubject(src, say = () => {}) {
   const s = await model(say), N = 320, c = canvas(N, N), x = c.getContext('2d');
-  say('Finding the subject…');
+  say(tr('Finding the subject…'));
   x.drawImage(src, 0, 0, N, N); const d = x.getImageData(0, 0, N, N).data, arr = new Float32Array(3 * N * N);
   const mean = [0.485, 0.456, 0.406], std = [0.229, 0.224, 0.225];
   for (let i = 0; i < N * N; i++) for (let k = 0; k < 3; k++) arr[k * N * N + i] = (d[i * 4 + k] / 255 - mean[k]) / std[k];
@@ -44,16 +44,16 @@ export function compose(src, mask, { edge = 30, bg = null }) {
 }
 export default function (root) {
   let file = null, src = null, mask = null, small = null, smallMask = null;
-  const status = h('p', { class: 'hint', 'aria-live': 'polite' }), view = h('div', { class: 'preview checker' }, h('p', { class: 'hint', text: 'Your photo shows here.' })), out = h('div');
-  const bgMode = seg('Background', [['none', 'See-through'], ['color', 'A colour']], 'none', () => draw()), bg = h('input', { type: 'color', value: '#ffffff', onInput: () => draw() });
-  const edge = range('Edge', 0, 100, 1, 30, (v) => (v < 20 ? 'Soft' : v < 70 ? 'Medium' : 'Sharp'), () => draw());
-  const brush = seg('Touch up', [['off', 'Off'], ['erase', 'Erase'], ['keep', 'Bring back']], 'off'), bsize = range('Brush size', 4, 120, 1, 30, (v) => v + ' px');
+  const status = h('p', { class: 'hint', 'aria-live': 'polite' }), view = h('div', { class: 'preview checker' }, h('p', { class: 'hint', text: tr('Your photo shows here.') })), out = h('div');
+  const bgMode = seg(tr('Background'), [['none', tr('See-through')], ['color', tr('A colour')]], 'none', () => draw()), bg = h('input', { type: 'color', value: '#ffffff', onInput: () => draw() });
+  const edge = range(tr('Edge'), 0, 100, 1, 30, (v) => (v < 20 ? tr('Soft') : v < 70 ? tr('Medium') : tr('Sharp')), () => draw());
+  const brush = seg(tr('Touch up'), [['off', tr('Off')], ['erase', tr('Erase')], ['keep', tr('Bring back')]], 'off'), bsize = range(tr('Brush size'), 4, 120, 1, 30, (v) => v + ' px');
   const opts = () => ({ edge: edge.value, bg: bgMode.value === 'color' ? bg.value : null });
   let pv = null;
   function draw() {
     if (!mask) return;
     smallMask = scaled(mask, small.width / mask.width);
-    pv = compose(small, smallMask, opts()); pv.setAttribute('role', 'img'); pv.setAttribute('aria-label', 'Preview without the background');
+    pv = compose(small, smallMask, opts()); pv.setAttribute('role', 'img'); pv.setAttribute('aria-label', tr('Preview without the background'));
     pv.addEventListener('pointerdown', paintStart); pv.addEventListener('pointermove', paintMove); pv.addEventListener('pointerup', () => { painting = false; });
     view.replaceChildren(pv);
   }
@@ -65,16 +65,16 @@ export default function (root) {
   }
   function paintStart(e) { if (brush.value === 'off') return; painting = true; pv.setPointerCapture(e.pointerId); paintAt(e); draw(); }
   function paintMove(e) { if (painting) { paintAt(e); requestAnimationFrame(draw); } }
-  const go = button('Save', { primary: true, icon: 'download' });
+  const go = button(tr('Save'), { primary: true, icon: 'download' });
   go.addEventListener('click', () => busy(go, async () => {
     if (!mask) return; const o = opts(), fmt = o.bg ? 'jpg' : 'png';
     results(out, [{ name: outName(file.name, fmt, 'no-background'), blob: await encode(compose(src, mask, o), fmt, 0.95, o.bg || '#ffffff') }]);
   }));
-  root.append(dropzone({ accept: ACCEPT, label: 'Choose a photo', hint: 'People, pets and products against a plain background work best.', onFiles: async ([f]) => {
+  root.append(dropzone({ accept: ACCEPT, label: tr('Choose a photo'), hint: tr('People, pets and products against a plain background work best.'), onFiles: async ([f]) => {
     file = f; out.replaceChildren(); src = await decode(f); small = src.width > 900 ? scaled(src, 900 / src.width) : src;
-    view.replaceChildren(h('p', { class: 'hint', text: 'Working…' }));
-    try { mask = await findSubject(src, (m) => { status.textContent = m; }); draw(); } catch (e) { console.error(e); status.textContent = ''; view.replaceChildren(note('The AI model could not run in this browser. Try Chrome, Edge or Firefox.', true)); }
+    view.replaceChildren(h('p', { class: 'hint', text: tr('Working…') }));
+    try { mask = await findSubject(src, (m) => { status.textContent = m; }); draw(); } catch (e) { console.error(e); status.textContent = ''; view.replaceChildren(note(tr('The AI model could not run in this browser. Try Chrome, Edge or Firefox.'), true)); }
   } }), status,
-  h('div', { class: 'cols' }, panel(view, h('p', { class: 'hint', text: 'With Touch up on, paint on the picture: Erase removes more, Bring back restores parts the AI took away.' })),
-    panel(bgMode.el, field('Colour', bg), edge.el, brush.el, bsize.el, go, out, note('Everything runs on your device. The photo is never uploaded.'))));
+  h('div', { class: 'cols' }, panel(view, h('p', { class: 'hint', text: tr('With Touch up on, paint on the picture: Erase removes more, Bring back restores parts the AI took away.') })),
+    panel(bgMode.el, field(tr('Colour'), bg), edge.el, brush.el, bsize.el, go, out, note(tr('Everything runs on your device. The photo is never uploaded.')))));
 }

@@ -12,6 +12,7 @@
 // @ts-check
 (function () {
   'use strict';
+  const tr = window.HUB.tr, trm = window.HUB.trm;   // (1.90.0) the site's language
   const MAX_BYTES = 5 * 1048576, MAX_LINKS = 5000, MAX_SAVE = 2900000;   // the server takes saves up to 3 MB
   const MAX_TITLE = 200, MAX_CAT = 80;
   const OK_SCHEMES = ['http:', 'https:', 'ftp:'];
@@ -129,7 +130,7 @@
     for (const [k, v] of [...out.cats]) if (!v.length) out.cats.delete(k);
     out.mapping = out.mapping.filter(([, name]) => out.cats.has(name));
     if (!out.links && !out.skipped.scheme && !out.skipped.dupFile) throw new Error('No bookmarks were found in that file.');
-    if (out.links > MAX_LINKS) throw new Error('That file has ' + out.links + ' links. Import up to ' + MAX_LINKS + ' at a time: export one folder at a time from your browser.');
+    if (out.links > MAX_LINKS) throw new Error(tr('That file has {n} links. Import up to {max} at a time: export one folder at a time from your browser.', { n: out.links, max: MAX_LINKS }));
     return out;
   }
 
@@ -143,8 +144,8 @@
     for (const c of kids) if (c != null) e.append(c);
     return e;
   };
-  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
-  const today = () => new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const linksN = n => tr('{n} link|{n} links', { n }), cats = n => tr('{n} category|{n} categories', { n }), imported = () => tr('Imported {when}', { when: today() });
+  const today = () => new Date().toLocaleDateString(window.HUB.loc, { day: 'numeric', month: 'short', year: 'numeric' });
 
   let dlg = null, parts = null;
   /* (1.69.0) Import is a flow of four steps in the Stepper (shell.js): File -> Preview -> Where -> Import. Export stays below it. */
@@ -153,8 +154,8 @@
     const form = el('form', { method: 'dialog' });
     parts = {
       // (1.61.6) one short line and a button; the file input itself stays (hidden) so the browser's own picker is used
-      file: el('div', { class: 'ix-srow ix-swrap' }, el('span', {}, 'Bookmarks File', el('small', { id: 'impFileName', text: 'Export bookmarks from your browser (.html), then pick the file.' })),
-        el('button', { class: 'btn', type: 'button', id: 'impPick', text: 'Choose File' }), el('input', { id: 'impFile', type: 'file', accept: '.html,.htm,text/html', hidden: true })),
+      file: el('div', { class: 'ix-srow ix-swrap', 'data-rt': 'Bookmarks File' }, el('span', {}, tr('Bookmarks File'), el('small', { id: 'impFileName', text: tr('Export bookmarks from your browser (.html), then pick the file.') })),
+        el('button', { class: 'btn', type: 'button', id: 'impPick', text: tr('Choose File') }), el('input', { id: 'impFile', type: 'file', accept: '.html,.htm,text/html', hidden: true })),
       prev: el('div', { id: 'impPrev', class: 'imp-prev', role: 'status', 'aria-live': 'polite' }),
       where: el('fieldset', { id: 'impWhere', class: 'imp-where' },
         el('legend', { text: 'Where They Go' }),
@@ -177,9 +178,9 @@
       el('div', { class: 'ix-srow' }, el('label', { for: 'impExPriv' }, 'Include Private Tabs', el('small', { text: 'Keep that file safe.' })), el('input', { type: 'checkbox', class: 'ix-sw', id: 'impExPriv' })),
       el('p', { class: 'hint', id: 'impExNote', role: 'status', 'aria-live': 'polite' }),
       el('div', { class: 'actions' },
-        el('button', { class: 'btn', value: 'cancel', formnovalidate: true, id: 'impClose', text: 'Cancel' })));
+        el('button', { class: 'btn', value: 'cancel', formnovalidate: true, id: 'impClose', text: tr('Cancel') })));
     dlg.append(form);
-    document.body.append(dlg);
+    document.body.append(dlg); window.HUB.trDom(dlg);
     if (window.HUB && HUB.settingsWindow) HUB.settingsWindow(dlg);   // the Settings window look: title and X, cards, Cancel at the bottom
     parts.file.querySelector('#impPick').onclick = () => parts.file.querySelector('#impFile').click();
   }
@@ -195,7 +196,7 @@
       steps: [
         { title: 'File' },
         { title: 'Preview' },
-        { title: 'Where', next: () => { if (where() === 'tab' && !$('#impTab').value) { $('#impErr').textContent = 'Pick a tab.'; return false; } } },
+        { title: 'Where', next: () => { if (where() === 'tab' && !$('#impTab').value) { $('#impErr').textContent = tr('Pick a tab.'); return false; } } },
         { title: 'Import', enter: () => summary(), next: () => doImport() }],
       onDone: c => { c.fin.textContent = ''; c.fin.append(parts.done); } });
     st.pane(1).prepend(parts.file); st.pane(2).prepend(parts.prev); st.pane(3).prepend(parts.where); st.pane(4).prepend(parts.sum);
@@ -205,21 +206,21 @@
       const pick = tabs.filter(t => !(t.encrypted && (t.locked || t.bad)) && (withPriv || !t.private));
       const n = pick.reduce((a, t) => a + (t.categories || []).reduce((c, g) => c + (g.links || []).filter(l => !l.divider).length, 0), 0);
       const note = $('#impExNote');
-      if (!n) { note.textContent = 'Nothing to export yet' + (locked ? ' (locked tabs are left out).' : '.'); return; }
+      if (!n) { note.textContent = tr(locked ? 'Nothing to export yet (locked tabs are left out).' : 'Nothing to export yet.'); return; }
       const blob = new Blob([window.HUB.bookmarksHtml(pick, BM.title())], { type: 'text/html' });
       const a = el('a', { href: URL.createObjectURL(blob), download: 'bookmarks-' + new Date().toISOString().slice(0, 10) + '.html' });
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      note.textContent = 'Exported ' + n + ' bookmark' + (n === 1 ? '' : 's') + (locked ? '. ' + locked + ' locked tab' + (locked === 1 ? ' was' : 's were') + ' left out.' : '.');
+      note.textContent = tr('Exported {n} bookmark.|Exported {n} bookmarks.', { n }) + (locked ? ' ' + tr('Locked tabs left out: {n}.', { n: locked }) : '');
     };
-    $('#impFile').value = ''; $('#impFileName').textContent = 'Export bookmarks from your browser (.html), then pick the file.'; $('#impPrev').textContent = ''; $('#impErr').textContent = '';
-    $('#impDone').hidden = true; $('#impDone').textContent = ''; $('#impClose').textContent = 'Cancel';
-    $('#impName').value = 'Imported ' + today(); $('#impPrivate').checked = false;
+    $('#impFile').value = ''; $('#impFileName').textContent = tr('Export bookmarks from your browser (.html), then pick the file.'); $('#impPrev').textContent = ''; $('#impErr').textContent = '';
+    $('#impDone').hidden = true; $('#impDone').textContent = ''; $('#impClose').textContent = tr('Cancel');
+    $('#impName').value = imported(); $('#impPrivate').checked = false;
     const sel = $('#impTab'); sel.textContent = '';
     for (const t of plain()) sel.append(el('option', { value: t.id, text: t.title || 'Untitled' }));
     const full = BM.tabs().length >= BM.maxTabs, none = !plain().length;
     $('#impToNew').disabled = full; $('#impToTab').disabled = none;
     $('#impToNew').checked = !full; $('#impToTab').checked = full && !none;
-    $('#impTabNote').textContent = full ? 'Links already has ' + BM.maxTabs + ' tabs, the most it holds, so the links go into an existing tab.' : (BM.tabs().length > plain().length ? 'Encrypted tabs are not listed: an import never writes into them.' : '');
+    $('#impTabNote').textContent = full ? tr('Links already has {n} tabs, the most it holds, so the links go into an existing tab.', { n: BM.maxTabs }) : (BM.tabs().length > plain().length ? tr('Encrypted tabs are not listed: an import never writes into them.') : '');
     const sync = () => { const n = where() === 'new'; $('#impName').disabled = !n; $('#impPrivate').disabled = !n; sel.disabled = n; preview(); };
     $('#impToNew').onchange = $('#impToTab').onchange = sel.onchange = sync;
 
@@ -235,12 +236,12 @@
       if (!plan) return;
       const p = plan.parsed, inLinks = allKeys();
       const already = [...p.cats.values()].flat().filter(l => inLinks.has(l.key)).length;
-      box.append(el('p', { style: 'margin:0', text: 'Found ' + plural(p.links, 'link') + ' in ' + plural(p.cats.size, 'category', 'categories') + ' (from ' + plural(p.folders, 'folder') + '). ' + (already ? plural(already, 'link is', 'links are') + ' already in Links.' : 'None of them are in Links yet.') }));
+      box.append(el('p', { style: 'margin:0', text: tr('Found: {links}, {cats}, {folders}.', { links: linksN(p.links), cats: cats(p.cats.size), folders: tr('{n} folder|{n} folders', { n: p.folders }) }) + ' ' + (already ? tr('Already in Links: {n}.', { n: already }) : tr('None of them are in Links yet.')) }));
       const skip = [];
-      if (p.skipped.scheme) skip.push(plural(p.skipped.scheme, 'address that is not a web link', 'addresses that are not web links') + ' (javascript:, file:, browser pages and the like)');
-      if (p.skipped.dupFile) skip.push(plural(p.skipped.dupFile, 'link listed twice', 'links listed twice') + ' in the file');
-      if (skip.length) box.append(el('p', { style: 'margin:6px 0 0', text: 'Skipped: ' + skip.join('; ') + '.' }));
-      const ul = el('ul', { 'aria-label': 'Folders and the categories they become' });
+      if (p.skipped.scheme) skip.push(tr('{n} address that is not a web link (javascript:, file:, browser pages and the like)|{n} addresses that are not web links (javascript:, file:, browser pages and the like)', { n: p.skipped.scheme }));
+      if (p.skipped.dupFile) skip.push(tr('{n} link listed twice in the file|{n} links listed twice in the file', { n: p.skipped.dupFile }));
+      if (skip.length) box.append(el('p', { style: 'margin:6px 0 0', text: tr('Skipped: {list}.', { list: skip.join('; ') }) }));
+      const ul = el('ul', { 'aria-label': tr('Folders and the categories they become') });
       for (const [from, to] of p.mapping) ul.append(el('li', { text: from === to ? to : from + ' → ' + to }));
       box.append(ul);
       st.block(2, !p.links);
@@ -250,32 +251,32 @@
       if (!plan) return;
       const toNew = where() === 'new', tab = toNew ? null : plain().find(t => t.id === sel.value), have = existingKeys(tab);
       const links = [...plan.parsed.cats.values()].flat(), fresh = links.filter(l => !have.has(l.key)).length;
-      $('#impSum').textContent = plural(fresh, 'link') + ' in ' + plural(plan.parsed.cats.size, 'category', 'categories') + ' will go into ' +
-        (toNew ? 'a new tab "' + (clean($('#impName').value, 40) || 'Imported ' + today()) + '"' + ($('#impPrivate').checked ? ' (private)' : '') : '"' + ((tab && tab.title) || 'the tab') + '"') +
-        (links.length - fresh ? '. ' + plural(links.length - fresh, 'link is', 'links are') + ' already there and stay as they are.' : '.');
+      $('#impSum').textContent = tr(!toNew ? '{links} in {cats} will go into "{tab}".' : $('#impPrivate').checked ? '{links} in {cats} will go into a new private tab, "{tab}".' : '{links} in {cats} will go into a new tab, "{tab}".',
+        { links: linksN(fresh), cats: cats(plan.parsed.cats.size), tab: toNew ? clean($('#impName').value, 40) || imported() : (tab && tab.title) || '' }) +
+        (links.length - fresh ? ' ' + tr('Already there, left as they are: {n}.', { n: links.length - fresh }) : '');
     }
 
     $('#impFile').onchange = async () => {
       plan = null; $('#impErr').textContent = ''; $('#impPrev').textContent = ''; $('#impDone').hidden = true; st.block(1, true);
       const f = $('#impFile').files[0]; if (!f) return;
       $('#impFileName').textContent = f.name;
-      if (f.size > MAX_BYTES) { $('#impErr').textContent = 'That file is larger than 5 MB. Export one folder at a time from your browser.'; return; }
+      if (f.size > MAX_BYTES) { $('#impErr').textContent = tr('That file is larger than 5 MB. Export one folder at a time from your browser.'); return; }
       try {
         const text = await f.text();
-        plan = { parsed: parse(text, clean('Imported ' + today(), MAX_CAT)) };
+        plan = { parsed: parse(text, clean(imported(), MAX_CAT)) };
         preview(); st.block(1, false);
         if (st.step() === 1) st.go(2);   // a good file: straight on to its preview
-      } catch (/** @type {any} */ e) { $('#impErr').textContent = e && e.message ? e.message : 'That file could not be read.'; }
+      } catch (/** @type {any} */ e) { $('#impErr').textContent = trm(e && e.message ? e.message : 'That file could not be read.'); }
     };
 
     async function doImport() {
       if (!plan) return false;
       $('#impErr').textContent = '';
       const toNew = where() === 'new';
-      const name = clean($('#impName').value, 40) || 'Imported ' + today();
+      const name = clean($('#impName').value, 40) || imported();
       let tab = toNew ? null : plain().find(t => t.id === sel.value);
-      if (!toNew && !tab) { $('#impErr').textContent = 'Pick a tab.'; return false; }
-      if (toNew && BM.tabs().length >= BM.maxTabs) { $('#impErr').textContent = 'Links already has ' + BM.maxTabs + ' tabs. Pick an existing tab.'; return false; }
+      if (!toNew && !tab) { $('#impErr').textContent = tr('Pick a tab.'); return false; }
+      if (toNew && BM.tabs().length >= BM.maxTabs) { $('#impErr').textContent = tr('Links already has {n} tabs. Pick an existing tab.', { n: BM.maxTabs }); return false; }
       const have = existingKeys(tab);
       let added = 0, there = 0, cut = 0;
       const newCats = [], into = new Map();   // existing categories of the target tab, by name, get the links of the same name
@@ -299,10 +300,10 @@
         }
       }
       if (!added) {
-        $('#impErr').textContent = there ? 'Every link in the file is already in ' + (target.title || 'that tab') + '. Nothing was changed.' : 'There is no room left in Links for these links. Nothing was changed.';
+        $('#impErr').textContent = there ? tr('Every link in the file is already in {tab}. Nothing was changed.', { tab: target.title }) : tr('There is no room left in Links for these links. Nothing was changed.');
         return false;
       }
-      $('#impSum').textContent = 'Saving…';
+      $('#impSum').textContent = tr('Saving…');
       const apply = () => {
         if (newTab) BM.tabs().push(newTab);
         for (const c of newCats) { c.col = BM.shortestCol(target); target.categories.push(c); }
@@ -316,17 +317,17 @@
       try { await BM.save(apply, undo); }
       catch (/** @type {any} */ err) {
         summary();
-        $('#impErr').textContent = 'Nothing was imported: ' + (err && err.message ? err.message : 'the save failed.');
+        $('#impErr').textContent = tr('Nothing was imported.') + ' ' + trm(err && err.message ? err.message : 'That did not work.');
         return false;
       }
       BM.showTab(target.id);
       const skipped = plan.parsed.skipped.scheme + plan.parsed.skipped.dupFile + cut;
       const done = $('#impDone'); done.textContent = ''; done.hidden = false;
-      done.append(el('p', { text: plural(added, 'link') + ' added to ' + (target.title || 'the tab') + '. ' + there + ' ' + (there === 1 ? 'was' : 'were') + ' already there. ' + skipped + ' ' + (skipped === 1 ? 'was' : 'were') + ' skipped.' }));
-      if (cut) done.append(el('p', { text: cut + ' of the skipped links did not fit: Links saves at most 3 MB. Import the rest into another tab, or remove links you no longer need.' }));
-      done.append(el('p', { text: 'Their icons: choose Fetch Icons in the same menu. To undo the import: Settings › Backup & Restore › Go Back in Time (a copy of Links was kept just before).' }));
-      $('#impClose').textContent = 'Close';
-      BM.toast(plural(added, 'link') + ' imported');
+      done.append(el('p', { text: tr('Added to {tab}: {n}. Already there: {there}. Skipped: {skipped}.', { tab: target.title, n: added, there, skipped }) }));
+      if (cut) done.append(el('p', { text: tr('Skipped links that did not fit: {n}. Links saves at most 3 MB. Import the rest into another tab, or remove links you no longer need.', { n: cut }) }));
+      done.append(el('p', { text: tr('Their icons: choose Fetch Icons in the same menu. To undo the import: Settings › Backup & Restore › Go Back in Time (a copy of Links was kept just before).') }));
+      $('#impClose').textContent = tr('Close');
+      BM.toast(tr('{n} link imported|{n} links imported', { n: added }));
       return true;
     }
     sync();

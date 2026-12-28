@@ -1,22 +1,22 @@
   /* Settings > Notifications (1.89.13; Phone Notifications and Telegram were two pages): where they go (your devices, turned on where you hold
      them, and your own Telegram bot), what you get (each kind once, a switch for each place), what only the bot can do, and the schedule
      both need. Everything saves straight away. */
-  function hourLabel(h) { return (h % 12 || 12) + ':00 ' + (h < 12 ? 'AM' : 'PM'); }
+  function hourLabel(h) { return K.loc ? new Intl.DateTimeFormat(K.loc, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1, h))) : (h % 12 || 12) + ':00 ' + (h < 12 ? 'AM' : 'PM'); }
   function hourSel(id, hour, label) {
-    return '<select id="' + id + '" class="ix-sel" aria-label="' + label + '">' + Array.apply(null, Array(24)).map(function (x, h) { return '<option value="' + h + '"' + (hour === h ? ' selected' : '') + '>At ' + hourLabel(h) + '</option>'; }).join('') + '</select>';
+    return '<select id="' + id + '" class="ix-sel" aria-label="' + label + '">' + Array.apply(null, Array(24)).map(function (x, h) { return '<option value="' + h + '"' + (hour === h ? ' selected' : '') + '>' + esc(tr('At {time}', { time: hourLabel(h) })) + '</option>'; }).join('') + '</select>';
   }
   function schedRunning(n) { return !!(n.cronLast && n.now - n.cronLast < 1800); }
   function schedWarn(n) {
-    return (n.cronLast ? '<b>The schedule has stopped.</b> It last ran ' + esc(ago(n.cronLast)) + ', so nothing goes out on time.' : '<b>No schedule yet.</b> Messages only go out while one of your pages is open.') +
-      ' <button type="button" class="ix-linkbtn" data-go="sch">Show the Command</button>';
+    return (n.cronLast ? tr('<b>The schedule has stopped.</b> It last ran {when}, so nothing goes out on time.', { when: esc(ago(n.cronLast)) }) : tr('<b>No schedule yet.</b> Messages only go out while one of your pages is open.')) +
+      ' <button type="button" class="ix-linkbtn" data-go="sch">' + tr('Show the Command') + '</button>';
   }
   function schedBox(n) {
-    return '<p>In your hosting panel (cPanel › Cron Jobs), add this to run <b>every 5 minutes</b>:</p>' +
-      linkField({ id: 'nt-cmd', value: n.cronCmd, prefix: 'Cron', readonly: true, label: 'Cron job command', cls: 'ix-uf-gap' }) +   // (1.69.1) the link field
-      '<p>If your host only accepts a web address, use this one instead and keep it private:</p>' +
+    return '<p>' + tr('In your hosting panel (cPanel › Cron Jobs), add this to run <b>every 5 minutes</b>:') + '</p>' +
+      linkField({ id: 'nt-cmd', value: n.cronCmd, prefix: tr('Cron'), readonly: true, label: tr('Cron job command'), cls: 'ix-uf-gap' }) +   // (1.69.1) the link field
+      '<p>' + tr('If your host only accepts a web address, use this one instead and keep it private:') + '</p>' +
       // the key in the address shows as dots; Copy gives the whole line
       linkField({ id: 'nt-url', value: n.cronUrl, show: String(n.cronUrl).replace(/([?&]key=)[^&]+/, '$1•••••'), prefix: 'curl', readonly: true,
-        copyText: 'curl -s "' + n.cronUrl + '"', label: 'Cron job web address', cls: 'ix-uf-gap' });
+        copyText: 'curl -s "' + n.cronUrl + '"', label: tr('Cron job web address'), cls: 'ix-uf-gap' });
   }
   function pushReg() {   // the worker that shows them (web/hub/share-sw.js), once it is running
     return navigator.serviceWorker.register(K.ROOT + 'web/hub/share-sw.js', { scope: K.ROOT + 'web/hub/' }).then(function (r) {
@@ -43,9 +43,9 @@
     var push = K.push(), n, u, chats = null, jump = TABSEL.notifications || ''; delete TABSEL.notifications;
     var opened = { setup: jump === 'setup' || undefined, sch: jump === 'schedule', ask: jump === 'ask' };
     var apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // an iPad says it is a Mac
-    var BK_TXT = { 1: 'Every day', 3: 'Every 3 days', 7: 'Every week', 14: 'Every 2 weeks', 30: 'Every month' };
-    var CMDS = [['See What Is Coming', [['/today', 'Overdue and today, with Done buttons'], ['/week', 'The next 7 days'], ['/next', 'The next 10 tasks'], ['/status', 'A quick check of the site']]],
-      ['Get Things Done', [['/add Netflix 649 monthly 5 Nov', 'A new task. Price, repeat, date and time are optional'], ['/done Netflix', 'Mark a task done'], ['/snooze Netflix 2h', 'Pause its reminders'], ['/backup', 'Send a backup file now']]]];
+    var BK_TXT = { 1: tr('Every day'), 3: tr('Every 3 days'), 7: tr('Every week'), 14: tr('Every 2 weeks'), 30: tr('Every month') };
+    var CMDS = [[tr('See What Is Coming'), [['/today', tr('Overdue and today, with Done buttons')], ['/week', tr('The next 7 days')], ['/next', tr('The next 10 tasks')], ['/status', tr('A quick check of the site')]]],
+      [tr('Get Things Done'), [['/add Netflix 649 monthly 5 Nov', tr('A new task. Price, repeat, date and time are optional')], ['/done Netflix', tr('Mark a task done')], ['/snooze Netflix 2h', tr('Pause its reminders')], ['/backup', tr('Send a backup file now')]]]];
     var btn = function (id, t, x) { return '<button type="button" class="ix-btn' + (x === 'pri' ? ' pri' : '') + '" id="' + id + '">' + t + '</button>'; };
     var xbtn = function (o, t, c, x) { return '<button type="button" class="ix-btn' + (x || '') + '" id="nt-x-' + o + '" data-xo="' + o + '" data-xc="' + c + '">' + t + '</button>'; };
     var pill = function (t, k) { return ' <span class="ix-pill ' + (k || '') + '">' + t + '</span>'; };
@@ -53,47 +53,47 @@
     /* what this device can do now: [title, text, button, what is under it] */
     function here() {
       var others = u.devices.filter(function (d) { return !isMine(d); }).length;
-      if (u.devices.some(isMine)) return ['Your Devices', 'This device gets them' + (others ? ', and ' + plural(others, 'other') : '') + ', also when the site is closed.', btn('pu-test', 'Send a Test')];
-      if (u.note) return ['Not in the Demo', esc(u.note), ''];   // website/demo/sw.js adds the note
-      if (!u.can) return ['Your Server Can’t Send Them Yet', 'PHP needs the curl and openssl extensions. Ask your host to turn them on.', btn('pu-health', 'Open Health')];
-      if (!window.isSecureContext) return ['Your Site Needs HTTPS First', 'Browsers only allow notifications on a secure address.', btn('pu-health', 'Open Health')];
-      if (!push.can() && apple) return ['Add the Site to Your Home Screen First', 'An iPhone or iPad only shows notifications from sites on its home screen.', '',
-        '<ol class="ix-pusteps"><li>In Safari, press <b>Share</b>, then <b>Add to Home Screen</b>.</li><li>Open the site from its new icon and log in.</li><li>Come back to this page there and press <b>Turn On</b>.</li></ol><p class="ix-note">This needs iOS 16.4 or newer.</p>'];
-      if (!push.can()) return ['This Browser Can’t Show Notifications', 'Try Chrome, Edge, Firefox or Safari.', ''];
-      if (Notification.permission === 'denied') return ['Notifications Are Blocked Here', 'Allow them for this site in your browser’s or phone’s settings, then reload this page.', ''];
-      return ['Get Notifications on This Device', 'Straight from your site. No other app needed.', btn('pu-on', 'Turn On', 'pri')];
+      if (u.devices.some(isMine)) return [tr('Your Devices'), others ? tr('This device and {n} other get them, also when the site is closed.|This device and {n} others get them, also when the site is closed.', { n: others }) : tr('This device gets them, also when the site is closed.'), btn('pu-test', tr('Send a Test'))];
+      if (u.note) return [tr('Not in the Demo'), esc(trm(u.note)), ''];   // website/demo/sw.js adds the note
+      if (!u.can) return [tr('Your Server Can’t Send Them Yet'), tr('PHP needs the curl and openssl extensions. Ask your host to turn them on.'), btn('pu-health', tr('Open Health'))];
+      if (!window.isSecureContext) return [tr('Your Site Needs HTTPS First'), tr('Browsers only allow notifications on a secure address.'), btn('pu-health', tr('Open Health'))];
+      if (!push.can() && apple) return [tr('Add the Site to Your Home Screen First'), tr('An iPhone or iPad only shows notifications from sites on its home screen.'), '',
+        '<ol class="ix-pusteps"><li>' + tr('In Safari, press <b>Share</b>, then <b>Add to Home Screen</b>.') + '</li><li>' + tr('Open the site from its new icon and log in.') + '</li><li>' + tr('Come back to this page there and press <b>Turn On</b>.') + '</li></ol><p class="ix-note">' + tr('This needs iOS 16.4 or newer.') + '</p>'];
+      if (!push.can()) return [tr('This Browser Can’t Show Notifications'), tr('Try Chrome, Edge, Firefox or Safari.'), ''];
+      if (Notification.permission === 'denied') return [tr('Notifications Are Blocked Here'), tr('Allow them for this site in your browser’s or phone’s settings, then reload this page.'), ''];
+      return [tr('Get Notifications on This Device'), tr('Straight from your site. No other app needed.'), btn('pu-on', tr('Turn On'), 'pri')];
     }
     function deviceList() {
       return '<div class="ix-ntd">' + u.devices.map(function (d) {
         var me = isMine(d);
-        return '<div><span><b>' + esc(d.name) + '</b><small>' + (me ? 'This device. ' : '') + 'Added ' + esc(ago(d.added)) + '. ' + (d.last ? 'Last notification ' + esc(ago(d.last)) + '.' : 'Nothing sent yet.') + '</small></span>' +
-          (me ? btn('pu-off', 'Turn Off') : '<button type="button" class="ix-btn" data-rm="' + esc(d.id) + '" aria-label="Remove ' + esc(d.name) + '">Remove</button>') + '</div>';
+        return '<div><span><b>' + esc(d.name) + '</b><small>' + (me ? tr('This device.') + ' ' : '') + esc(tr('Added {when}.', { when: ago(d.added) })) + ' ' + (d.last ? esc(tr('Last notification {when}.', { when: ago(d.last) })) : tr('Nothing sent yet.')) + '</small></span>' +
+          (me ? btn('pu-off', tr('Turn Off')) : '<button type="button" class="ix-btn" data-rm="' + esc(d.id) + '" aria-label="' + esc(tr('Remove {name}', { name: d.name })) + '">' + tr('Remove') + '</button>') + '</div>';
       }).join('') + '</div>';
     }
     function setup() {
       var d1 = !!n.hasToken, d2 = !!n.chat;
       // (1.78.1) each step has its number, what to do and its state on the left, the fields and buttons on the right
       var step = function (num, done, open, title, desc, body) {
-        return '<div class="ix-srow' + (done ? ' done' : '') + '"><div class="ix-srow-h"><span class="ix-srow-n">' + (done ? '✓' : num) + '</span><div><div class="ix-srow-t">' + title + pill(done ? 'Done' : open ? 'Next' : 'Waiting', done ? 'good' : open ? 'warn' : '') + '</div><div class="ix-srow-d">' + desc + '</div></div></div><div class="ix-srow-b">' + body + '</div></div>';
+        return '<div class="ix-srow' + (done ? ' done' : '') + '"><div class="ix-srow-h"><span class="ix-srow-n">' + (done ? '✓' : num) + '</span><div><div class="ix-srow-t">' + title + pill(done ? tr('Done') : open ? tr('Next') : tr('Waiting'), done ? 'good' : open ? 'warn' : '') + '</div><div class="ix-srow-d">' + desc + '</div></div></div><div class="ix-srow-b">' + body + '</div></div>';
       };
-      return step(1, d1, !d1, 'Create Your Bot', d1 ? 'Token saved (' + esc(n.tokenHint || 'hidden') + '). Paste a new one to replace it.' :
-          'In Telegram, open <b>@BotFather</b>, send <code>/newbot</code> and answer its questions. It gives you a <b>token</b>, a long line of letters and numbers. Paste it here.',
-          '<div class="ix-fact ix-fbot"><div class="ix-fd ix-fdw"><label for="nt-tok">Bot Token</label><input type="password" id="nt-tok" autocomplete="off" spellcheck="false" placeholder="' + esc(n.tokenHint || '123456789:AAE…') + '"></div>' +
-            '<button type="button" class="ix-btn' + (d1 ? '' : ' pri') + '" id="nt-st">' + (d1 ? 'Replace Token' : 'Save Token') + '</button>' + (d1 ? '<button type="button" data-hold class="ix-btn" id="nt-rm">Remove</button>' : '') + '</div>' +
-            '<p class="ix-note">It stays on your server and is only used to talk to Telegram.</p>') +
-        step(2, d2, d1, 'Connect Your Chat', d2 ? 'Connected to <b>' + esc(n.chatName || n.chat) + '</b>. To use another chat, send <code>/start</code> from it and look again.' :
-          'Open your new bot in Telegram, send it <code>/start</code>, then press <b>Find My Chat</b>.',
-          '<div class="ix-row"><button type="button" class="ix-btn' + (d1 && !d2 ? ' pri' : '') + '" id="nt-find"' + (d1 ? '' : ' disabled') + '>Find My Chat</button></div>' +
-            (chats && chats.length > 1 ? '<div class="ix-row" style="margin-top:10px">' + chats.map(function (c) { return '<button type="button" class="ix-btn" data-chat="' + esc(c.id) + '" data-name="' + esc(c.name) + '">Use ' + esc(c.name || c.id) + '</button>'; }).join('') + '</div>' : ''));
+      return step(1, d1, !d1, tr('Create Your Bot'), d1 ? esc(n.tokenHint ? tr('Token saved ({hint}). Paste a new one to replace it.', { hint: n.tokenHint }) : tr('Token saved. Paste a new one to replace it.')) :
+          tr('In Telegram, open {bot}, send {command} and answer its questions. It gives you a <b>token</b>, a long line of letters and numbers. Paste it here.', { bot: '<b>@BotFather</b>', command: '<code>/newbot</code>' }),
+          '<div class="ix-fact ix-fbot"><div class="ix-fd ix-fdw"><label for="nt-tok">' + tr('Bot Token') + '</label><input type="password" id="nt-tok" autocomplete="off" spellcheck="false" placeholder="' + esc(n.tokenHint || '123456789:AAE…') + '"></div>' +
+            '<button type="button" class="ix-btn' + (d1 ? '' : ' pri') + '" id="nt-st">' + (d1 ? tr('Replace Token') : tr('Save Token')) + '</button>' + (d1 ? '<button type="button" data-hold class="ix-btn" id="nt-rm">' + tr('Remove') + '</button>' : '') + '</div>' +
+            '<p class="ix-note">' + tr('It stays on your server and is only used to talk to Telegram.') + '</p>') +
+        step(2, d2, d1, tr('Connect Your Chat'), d2 ? tr('Connected to {name}. To use another chat, send {command} from it and look again.', { name: '<b>' + esc(n.chatName || n.chat) + '</b>', command: '<code>/start</code>' }) :
+          tr('Open your new bot in Telegram, send it {command}, then press <b>Find My Chat</b>.', { command: '<code>/start</code>' }),
+          '<div class="ix-row"><button type="button" class="ix-btn' + (d1 && !d2 ? ' pri' : '') + '" id="nt-find"' + (d1 ? '' : ' disabled') + '>' + tr('Find My Chat') + '</button></div>' +
+            (chats && chats.length > 1 ? '<div class="ix-row" style="margin-top:10px">' + chats.map(function (c) { return '<button type="button" class="ix-btn" data-chat="' + esc(c.id) + '" data-name="' + esc(c.name) + '">' + esc(tr('Use {name}', { name: c.name || c.id })) + '</button>'; }).join('') + '</div>' : ''));
     }
     /* only what is wrong gets a line of its own */
     function wrongs(used, running, tg) {
       var rows = [], hi = n.hookInfo || {}, line = function (t) { rows.push(checkRow('warn', '!', '', t)); };
       if (used && !running) line(schedWarn(n));
-      if (u.devices.length && u.lastError) line('<b>Last problem on your devices:</b> ' + esc(u.lastError));
-      if (tg && n.lastError) line('<b>Last problem in Telegram:</b> ' + esc(n.lastError));
-      if (tg && n.bkEvery && n.bkError) line('<b>The last backup to Telegram failed:</b> ' + esc(n.bkError));
-      if (tg && n.hook && hi.error) line('<b>Instant replies have a problem:</b> ' + esc(hi.error) + (hi.errorAt ? ' (' + esc(ago(hi.errorAt)) + ')' : ''));
+      if (u.devices.length && u.lastError) line('<b>' + tr('Last problem on your devices:') + '</b> ' + esc(trm(u.lastError)));
+      if (tg && n.lastError) line('<b>' + tr('Last problem in Telegram:') + '</b> ' + esc(trm(n.lastError)));
+      if (tg && n.bkEvery && n.bkError) line('<b>' + tr('The last backup to Telegram failed:') + '</b> ' + esc(trm(n.bkError)));
+      if (tg && n.hook && hi.error) line('<b>' + tr('Instant replies have a problem:') + '</b> ' + esc(hi.error) + (hi.errorAt ? ' (' + esc(ago(hi.errorAt)) + ')' : ''));
       return rows.length ? '<div class="ix-checks">' + rows.join('') + '</div>' : '';
     }
     function draw(err) {
@@ -103,41 +103,41 @@
       var head = function (id, t) { return '<div class="ix-sect" id="ix-nt-' + id + '">' + t + '</div>'; };
       var sw = function (at, k, label, on, can) { return '<input type="checkbox" class="ix-sw" data-' + at + '="' + k + '" aria-label="' + label + '"' + (on && can ? ' checked' : '') + (can ? '' : ' disabled') + '>'; };
       var kind = function (k, ic, c, title, desc) {
-        return '<div class="ix-ntr"><div class="ix-ntt"><i style="--c:' + c + '" aria-hidden="true">' + svg(ic) + '</i><b>' + title + '</b><small>' + desc + '</small></div><span>' + sw('u', k, title + ' on Your Devices', u[k], dev) + '</span>' +
-          (off ? '' : '<span class="tg">' + sw('k', k, title + ' in Telegram', n[k], tg) + '</span>') + '</div>';
+        return '<div class="ix-ntr"><div class="ix-ntt"><i style="--c:' + c + '" aria-hidden="true">' + svg(ic) + '</i><b>' + title + '</b><small>' + desc + '</small></div><span>' + sw('u', k, tr('{name} on Your Devices', { name: title }), u[k], dev) + '</span>' +
+          (off ? '' : '<span class="tg">' + sw('k', k, tr('{name} in Telegram', { name: title }), n[k], tg) + '</span>') + '</div>';
       };
       var col = function (c, ic, t) { return '<span aria-hidden="true"><i style="--c:' + c + '">' + svg(ic) + '</i>' + t + '</span>'; };
-      p.innerHTML = '<div class="ix-ntf">' + head('where', 'Where They Go') + '<div class="ix-autob ix-secb">' +
-          rowCard({ cls: 'ix-ntme', ic: ICON.device, k: '#8b5cf6', title: h[0] + (dev ? pill(u.devices.length, 'good') : ''), desc: h[1], act: h[2] + (dev && !h[3] ? xbtn('dev', 'Devices', 'Close') : ''), body: (h[3] || '') + (dev ? deviceList() : ''), hide: !h[3] }) +
-          (off ? rowCard({ cls: 'ix-nttg', ic: ICON.send, k: SEC_TILE.telegram[0], title: 'Telegram' + pill('Off'), desc: 'Turned off in Features, so the bot sends and answers nothing.', act: btn('nt-feat', 'Open Features') }) :
-            rowCard({ cls: 'ix-nttg', ic: ICON.send, k: SEC_TILE.telegram[0], title: tg ? 'Telegram' + (n.on ? pill('On', 'good') : pill('Paused', 'warn')) : n.hasToken ? 'One More Step: Connect Your Chat' : 'Telegram',
-              desc: tg ? (n.on ? 'Sends to ' + esc(n.chatName || n.chat) + '. ' + (n.lastSent ? 'Last message ' + esc(ago(n.lastSent)) + '.' : 'Nothing sent yet.') : 'Paused: the bot still answers you, but sends nothing by itself.') : 'Your own bot. It can answer you and send backups too. It takes about two minutes.',
-              act: (tg ? btn('nt-test', 'Send a Test') + xbtn('setup', 'Setup', 'Close') + sw('k', 'on', 'Telegram Messages', n.on, true) : xbtn('setup', 'Set Up', 'Close', dev ? '' : ' pri')), body: setup(), hide: true })) + '</div>' +
-        (err ? '<p class="ix-err" role="alert">' + esc(err) + '</p>' : '') + wrongs(dev || (tg && n.on), running, tg) +
-        '<div class="ix-autob ix-ntm' + (off ? ' one' : '') + (tg && !n.on ? ' paused' : '') + '" id="ix-nt-what"><div class="ix-ntr ix-nth"><h3>What You Get</h3>' + col('#8b5cf6', ICON.device, 'Devices') + (off ? '' : col(SEC_TILE.telegram[0], ICON.send, 'Telegram')) + '</div>' +
-          '<div class="ix-ntg"><h4>Every Day</h4>' + hourSel('nt-hour', u.hour, 'When the daily notifications go out') + '<small>' + esc(String(n.tz).replace(/_/g, ' ')) + ' time</small></div>' +
-          kind('tasks', ICON.check, '#f43f5e', 'Daily Digest', 'What is overdue, due today and coming up.') +
-          kind('backup', ICON.archive, '#f97316', 'Backup Reminder', 'When a backup is due, or Cloud Backup fails.') +
-          kind('secsum', ICON.shield, '#22c55e', 'Security Summary', 'Only after a day with wrong passwords.') +
-          '<div class="ix-ntg"><h4>Straight Away</h4></div>' +
-          kind('timed', ICON.clock, '#8b5cf6', 'Due Now', 'When the time of a task comes.') +
-          kind('login', ICON.key || ICON.lock, '#eab308', 'Login Alerts', 'Logins, password changes and restores.') + '</div>' +
-        (tg ? head('ask', 'Only in Telegram') + '<div class="ix-autob ix-secb">' +
-          rowCard({ ic: ICON.bolt, k: '#14b8a6', title: 'Instant Replies', desc: n.hook ? 'Your bot answers within a second, and Approve logs you in at once.' : 'Off. Your bot still answers, but within a few minutes.' + (S.https ? '' : ' Turning this on needs your site on https.'),
-            act: '<input type="checkbox" class="ix-sw" id="nt-hook" aria-label="Instant Replies"' + (n.hook ? ' checked' : '') + '>' }) +
-          rowCard({ ic: ICON.check, k: '#f43f5e', title: 'Digest Now', desc: 'Today’s tasks in your chat, without waiting for the hour.', act: btn('nt-today', 'Send It Now') }) +
-          rowCard({ ic: ICON.down, k: '#6366f1', title: 'Backup File', desc: n.bkEvery ? (BK_TXT[n.bkEvery] || 'On') + ', the whole site as one file' + (n.encReady ? ', locked.' : '. Not locked: set a passphrase in Security.') + (n.bkLast ? ' Last one ' + esc(ago(n.bkLast)) + '.' : '') : 'Off. It can send the whole site as one file.', act: btn('nt-bk', 'Change') }) +
-          rowCard({ cls: 'ix-ntask', ic: ICON.log, k: '#64748b', title: 'What You Can Ask', desc: '/today, /week, /add and ' + (CMDS[0][1].length + CMDS[1][1].length - 3) + ' more commands.', act: xbtn('ask', 'Show', 'Hide'), hide: true,
+      p.innerHTML = '<div class="ix-ntf">' + head('where', tr('Where They Go')) + '<div class="ix-autob ix-secb">' +
+          rowCard({ cls: 'ix-ntme', ic: ICON.device, k: '#8b5cf6', title: h[0] + (dev ? pill(u.devices.length, 'good') : ''), desc: h[1], act: h[2] + (dev && !h[3] ? xbtn('dev', tr('Devices'), tr('Close')) : ''), body: (h[3] || '') + (dev ? deviceList() : ''), hide: !h[3] }) +
+          (off ? rowCard({ cls: 'ix-nttg', ic: ICON.send, k: SEC_TILE.telegram[0], title: 'Telegram' + pill(tr('Off')), desc: tr('Turned off in Features, so the bot sends and answers nothing.'), act: btn('nt-feat', tr('Open Features')) }) :
+            rowCard({ cls: 'ix-nttg', ic: ICON.send, k: SEC_TILE.telegram[0], title: tg ? 'Telegram' + (n.on ? pill(tr('On'), 'good') : pill(tr('Paused'), 'warn')) : n.hasToken ? tr('One More Step: Connect Your Chat') : 'Telegram',
+              desc: tg ? (n.on ? esc(tr('Sends to {name}.', { name: n.chatName || n.chat })) + ' ' + (n.lastSent ? esc(tr('Last message {when}.', { when: ago(n.lastSent) })) : tr('Nothing sent yet.')) : tr('Paused: the bot still answers you, but sends nothing by itself.')) : tr('Your own bot. It can answer you and send backups too. It takes about two minutes.'),
+              act: (tg ? btn('nt-test', tr('Send a Test')) + xbtn('setup', tr('Setup'), tr('Close')) + sw('k', 'on', tr('Telegram Messages'), n.on, true) : xbtn('setup', tr('Set Up'), tr('Close'), dev ? '' : ' pri')), body: setup(), hide: true })) + '</div>' +
+        (err ? '<p class="ix-err" role="alert">' + esc(trm(err)) + '</p>' : '') + wrongs(dev || (tg && n.on), running, tg) +
+        '<div class="ix-autob ix-ntm' + (off ? ' one' : '') + (tg && !n.on ? ' paused' : '') + '" id="ix-nt-what"><div class="ix-ntr ix-nth"><h3>' + tr('What You Get') + '</h3>' + col('#8b5cf6', ICON.device, tr('Devices')) + (off ? '' : col(SEC_TILE.telegram[0], ICON.send, 'Telegram')) + '</div>' +
+          '<div class="ix-ntg"><h4>' + tr('Every Day') + '</h4>' + hourSel('nt-hour', u.hour, tr('When the daily notifications go out')) + '<small>' + esc(tr('{zone} time', { zone: String(n.tz).replace(/_/g, ' ') })) + '</small></div>' +
+          kind('tasks', ICON.check, '#f43f5e', tr('Daily Digest'), tr('What is overdue, due today and coming up.')) +
+          kind('backup', ICON.archive, '#f97316', tr('Backup Reminder'), tr('When a backup is due, or Cloud Backup fails.')) +
+          kind('secsum', ICON.shield, '#22c55e', tr('Security Summary'), tr('Only after a day with wrong passwords.')) +
+          '<div class="ix-ntg"><h4>' + tr('Straight Away') + '</h4></div>' +
+          kind('timed', ICON.clock, '#8b5cf6', tr('Due Now'), tr('When the time of a task comes.')) +
+          kind('login', ICON.key || ICON.lock, '#eab308', tr('Login Alerts'), tr('Logins, password changes and restores.')) + '</div>' +
+        (tg ? head('ask', tr('Only in Telegram')) + '<div class="ix-autob ix-secb">' +
+          rowCard({ ic: ICON.bolt, k: '#14b8a6', title: tr('Instant Replies'), desc: n.hook ? tr('Your bot answers within a second, and Approve logs you in at once.') : tr('Off. Your bot still answers, but within a few minutes.') + (S.https ? '' : ' ' + tr('Turning this on needs your site on https.')),
+            act: '<input type="checkbox" class="ix-sw" id="nt-hook" aria-label="' + tr('Instant Replies') + '"' + (n.hook ? ' checked' : '') + '>' }) +
+          rowCard({ ic: ICON.check, k: '#f43f5e', title: tr('Digest Now'), desc: tr('Today’s tasks in your chat, without waiting for the hour.'), act: btn('nt-today', tr('Send It Now')) }) +
+          rowCard({ ic: ICON.down, k: '#6366f1', title: tr('Backup File'), desc: n.bkEvery ? tr(n.encReady ? '{often}: the whole site as one file, locked.' : '{often}: the whole site as one file. Not locked: set a passphrase in Security.', { often: BK_TXT[n.bkEvery] || tr('On') }) + (n.bkLast ? ' ' + esc(tr('Last one {when}.', { when: ago(n.bkLast) })) : '') : tr('Off. It can send the whole site as one file.'), act: btn('nt-bk', tr('Change')) }) +
+          rowCard({ cls: 'ix-ntask', ic: ICON.log, k: '#64748b', title: tr('What You Can Ask'), desc: tr('{list} and {n} more command.|{list} and {n} more commands.', { list: '/today, /week, /add', n: CMDS[0][1].length + CMDS[1][1].length - 3 }), act: xbtn('ask', tr('Show'), tr('Hide')), hide: true,
             body: '<div class="ix-cmds">' + CMDS.map(function (g) {
               return '<div><h4>' + g[0] + '</h4>' + g[1].map(function (c) {
-                return '<button type="button" class="ix-cmdc" data-cmd="' + esc(c[0]) + '" aria-label="Copy ' + esc(c[0]) + ': ' + esc(c[1]) + '"><span><code>' + esc(c[0]) + '</code><small>' + esc(c[1]) + '</small></span>' + svg(ICON.copy) + '</button>'; }).join('') + '</div>'; }).join('') + '</div>' +
-              '<div class="ix-cmdn"><p>Type <code>/</code> in your chat and Telegram lists these for you. Press one here to copy it. Only your own chat is answered.</p>' +
-              (n.hook ? '<details class="ix-how"><summary>Behind Cloudflare?</summary><p>If replies stop, add a WAF rule that skips <code>/web/hub/core/telegram.php</code>.</p></details>' : '') + '</div>' }) + '</div>' : '') +
-        head('how', 'How It Works') + '<div class="ix-autob ix-secb">' +
-          rowCard({ ic: ICON.clock, k: '#3b82f6', title: 'Schedule' + (running ? pill('Running', 'good') : n.cronLast ? pill('Stopped', 'warn') : pill('Not Set Up', 'warn')),
-            desc: (n.cronLast ? 'Last ran ' + esc(ago(n.cronLast)) + '. ' : '') + 'A small job on your host sends everything on time.', act: xbtn('sch', 'Show the Command', 'Hide the Command'),
-            body: schedBox(n) + (tg ? '<div class="ix-row">' + btn('nt-now', 'Check Now') + '<span class="ix-note">Sends what is due in Telegram right now.</span></div>' : ''), hide: true }) +
-          rowCard({ ic: ICON.lock, k: '#22c55e', title: 'Private', desc: 'On your devices, each one is encrypted: Apple, Google, Mozilla and Microsoft pass it on but can’t read it. Logging out stops them on that device. Telegram can read what your bot sends.' }) + '</div></div>';
+                return '<button type="button" class="ix-cmdc" data-cmd="' + esc(c[0]) + '" aria-label="' + esc(tr('Copy {name}', { name: c[0] })) + ': ' + esc(c[1]) + '"><span><code>' + esc(c[0]) + '</code><small>' + esc(c[1]) + '</small></span>' + svg(ICON.copy) + '</button>'; }).join('') + '</div>'; }).join('') + '</div>' +
+              '<div class="ix-cmdn"><p>' + tr('Type {key} in your chat and Telegram lists these for you. Press one here to copy it. Only your own chat is answered.', { key: '<code>/</code>' }) + '</p>' +
+              (n.hook ? '<details class="ix-how"><summary>' + tr('Behind Cloudflare?') + '</summary><p>' + tr('If replies stop, add a WAF rule that skips {path}.', { path: '<code>/web/hub/core/telegram.php</code>' }) + '</p></details>' : '') + '</div>' }) + '</div>' : '') +
+        head('how', tr('How It Works')) + '<div class="ix-autob ix-secb">' +
+          rowCard({ ic: ICON.clock, k: '#3b82f6', title: tr('Schedule') + (running ? pill(tr('Running'), 'good') : n.cronLast ? pill(tr('Stopped'), 'warn') : pill(tr('Not Set Up'), 'warn')),
+            desc: (n.cronLast ? esc(tr('Last ran {when}.', { when: ago(n.cronLast) })) + ' ' : '') + tr('A small job on your host sends everything on time.'), act: xbtn('sch', tr('Show the Command'), tr('Hide the Command')),
+            body: schedBox(n) + (tg ? '<div class="ix-row">' + btn('nt-now', tr('Check Now')) + '<span class="ix-note">' + tr('Sends what is due in Telegram right now.') + '</span></div>' : ''), hide: true }) +
+          rowCard({ ic: ICON.lock, k: '#22c55e', title: tr('Private'), desc: tr('On your devices, each one is encrypted: Apple, Google, Mozilla and Microsoft pass it on but can’t read it. Logging out stops them on that device. Telegram can read what your bot sends.') }) + '</div></div>';
       bindRows(p, opened);
       if (keep) { var kf = p.querySelector(keep); if (kf) kf.focus({ preventScroll: true }); }
       if (jump) { var jt = p.querySelector({ schedule: '#nt-x-sch', ask: '#ix-nt-ask', what: '#ix-nt-what' }[jump] || '#none'); if (jt) jt.scrollIntoView({ block: jump === 'schedule' ? 'center' : 'start' }); jump = ''; }
@@ -187,7 +187,7 @@
       on('#nt-find', function (b) {
         call('notify_find', {}, b).then(function (j) {
           if (!j) return;
-          chats = j.chats || []; var none = 'No messages found. Open your bot in Telegram, send /start, then try again.';
+          chats = j.chats || []; var none = ('No messages found. Open your bot in Telegram, send /start, then try again.');
           draw(chats.length ? '' : none); toast(!chats.length ? none : chats.length === 1 ? 'Found your chat. Send a Test shows that it works.' : 'Several chats wrote to the bot. Pick yours.', !chats.length);
         });
       });
@@ -196,7 +196,7 @@
       }; });
       on('#nt-test', function (b) { call('notify_test', {}, b).then(function (j) { say(j, 'Test message sent. Check Telegram.'); }); });
       on('#nt-now', function (b) { call('notify_run', {}, b).then(function (j) { say(j, (j && j.note) || 'Done.'); }); });
-      on('#nt-today', function (b) { b.textContent = 'Sending…'; call('notify_today', {}, b, { timeout: 30000 }).then(function (j) { b.textContent = 'Send It Now'; if (j) toast('Sent. Check Telegram.'); }); });
+      on('#nt-today', function (b) { b.textContent = tr('Sending…'); call('notify_today', {}, b, { timeout: 30000 }).then(function (j) { b.textContent = tr('Send It Now'); if (j) toast('Sent. Check Telegram.'); }); });
       var hk = p.querySelector('#nt-hook');
       if (hk) hk.onchange = function () { call('tg_hook', { on: hk.checked }, hk).then(function (j) { say(j, n.hook ? 'Instant replies are on. Send /help to your bot to try it.' : 'Instant replies are off; the site checks every few minutes.'); }); };
       // press a command to copy it
@@ -207,9 +207,9 @@
     }
     Promise.all([api('notify'), api('push')]).then(function (r) {
       var bad = r.filter(function (x) { return !x || !x.ok; })[0];
-      if (bad || !r[0] || !r[1]) { p.innerHTML = '<p class="ix-err">' + esc((bad && bad.error) || 'Could not load.') + '</p>'; return; }
+      if (bad || !r[0] || !r[1]) { p.innerHTML = '<p class="ix-err">' + esc(trm((bad && bad.error) || 'Could not load.')) + '</p>'; return; }
       n = r[0]; u = r[1];
       if (push.id() && u.mine !== push.id() && u.key && push.can() && Notification.permission === 'granted') return pushOn(u.key, true).then(function (j) { if (j.ok) u = j; draw(); }, function () { draw(); });   // it was on here before the last login
       draw();
-    }, function () { p.innerHTML = '<p class="ix-err">Could not load. Check your connection.</p>'; });
+    }, function () { p.innerHTML = '<p class="ix-err">' + tr('Could not load. Check your connection.') + '</p>'; });
   }

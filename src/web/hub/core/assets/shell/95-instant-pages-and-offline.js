@@ -88,7 +88,7 @@
     var n = document.getElementById('ix-offl');
     if (on && !n && document.body) {
       n = document.createElement('div'); n.id = 'ix-offl'; n.setAttribute('role', 'status');
-      n.textContent = 'Offline: showing your last copy. Changes can’t be saved until you are back online.';
+      n.textContent = tr('Offline: showing your last copy. Changes can’t be saved until you are back online.');
       document.body.appendChild(n);
     } else if (!on && n) n.remove();
     clearTimeout(backTimer);
@@ -128,13 +128,13 @@
 
   /* (1.87.3) The one "this page is private" screen, for a visitor on Cards, Tasks or Files (each page had its own copy, and Files its own look). */
   function privateScreen(title, why) {
-    document.body.innerHTML = '<div id="ix-private"><div class="ix-ico"><svg viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h1></h1><p>This page is private. Log in to see it.</p><button type="button">Log In</button></div>';
-    document.querySelector('#ix-private h1').textContent = title;
+    document.body.innerHTML = '<div id="ix-private"><div class="ix-ico"><svg viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h1></h1><p>' + tr('This page is private. Log in to see it.') + '</p><button type="button">' + tr('Log In') + '</button></div>';
+    document.querySelector('#ix-private h1').textContent = tr(title);
     document.querySelector('#ix-private button').onclick = function () { login(why).then(function () { location.reload(); }, function () {}); };
     refresh();
   }
   window.HUB = {
-    app: APP, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, undo: function (msg, run, ms) { toast(msg, false, false, { label: 'Undo', run: run, ms: ms }); }, theme: themeNow, setTheme: setTheme,
+    app: APP, tr: tr, trm: trm, trDom: trDom, loc: LOC, langFor: langFor, langMore: langMore, lang: LANG, langs: LANGS, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, undo: function (msg, run, ms) { toast(msg, false, false, { label: 'Undo', run: run, ms: ms }); }, theme: themeNow, setTheme: setTheme,
     isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, privateScreen: privateScreen, fetch: hubFetch, esc: esc, isHex: isHex, failWhy: failWhy,   // (1.86.20) one reason for a failed upload or save, on every page
     bufB64u: bufB64u, b64uBuf: b64uBuf, bookmarksHtml: bookmarksHtml,   // (1.61.0) for the passkey screens of Settings
     api: api,   // (1.60) the core API with the security token, for pages without their own (Tools' presets)
@@ -158,9 +158,9 @@
       var el = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
       var wrap = el('div', 'ix-gate'), card = el('div', 'ix-gcard'), img = el('img', 'ix-llogo'), btn = el('button', 'ix-btn pri ix-wide');
       img.alt = ''; img.src = S.logo ? ROOT + S.logo : CORE + 'assets/brand/logo-192.png';
-      btn.type = 'button'; btn.id = 'ix-glg'; var NS = 'http://www.w3.org/2000/svg', ic = document.createElementNS(NS, 'svg'), pa = document.createElementNS(NS, 'path'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true'); pa.setAttribute('d', ICON.key); ic.appendChild(pa); btn.appendChild(ic); btn.appendChild(document.createTextNode(S.setup ? ' Set Up Your Site' : ' Log In'));
+      btn.type = 'button'; btn.id = 'ix-glg'; var NS = 'http://www.w3.org/2000/svg', ic = document.createElementNS(NS, 'svg'), pa = document.createElementNS(NS, 'path'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true'); pa.setAttribute('d', ICON.key); ic.appendChild(pa); btn.appendChild(ic); btn.appendChild(document.createTextNode(' ' + tr(S.setup ? 'Set Up Your Site' : 'Log In')));
       btn.onclick = function () { login().then(function () { location.reload(); }, function () {}); };
-      card.append(img, el('h1', '', title), el('p', '', text), btn); wrap.appendChild(card);
+      card.append(img, el('h1', '', tr(title)), el('p', '', tr(text)), btn); wrap.appendChild(card);
       host.replaceChildren(wrap);
     },
     showKeys: function () { showKeys(); },   // (1.65.1) Settings > General opens the list too
@@ -171,12 +171,12 @@
        "Saved to your server" and "Saving" stay in the page for the page's own code, but are not shown. */
     /* (1.89.16) the currencies Cards and Tasks offer, [code, name]; the browser knows the names */
     currencies: function () {
-      var n = null; try { n = new Intl.DisplayNames(['en'], { type: 'currency' }); } catch (e) {}
+      var n = null; try { n = new Intl.DisplayNames([LOC || 'en'], { type: 'currency' }); } catch (e) {}
       return 'INR USD EUR GBP AED AUD BRL CAD CHF CNY CZK DKK HKD HUF IDR ILS JPY KRW MXN MYR NOK NZD PHP PLN SAR SEK SGD THB TRY TWD VND ZAR'.split(' ').map(function (c) { return [c, (n ? n.of(c) + ' ' : '') + '(' + c + ')']; });
     },
     copy: copyText,
     savedLine: function (el, text) {
-      el.textContent = text;
+      el.textContent = trm(text);   // (what follows goes by the English words)
       el.hidden = !text || /^(Saved (to your|on the) server|Saving…|Loading…|Checking for updates…|Locked$)/.test(text);
     },
     /* (1.65.0) Numbers roll up to their value when a page opens (about 0.6 s): the first number in each element, in its own format (Indian or

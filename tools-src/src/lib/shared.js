@@ -1,7 +1,7 @@
 // Files sent to this site from the phone's Share button (1.61.0). The site's share worker keeps them in this browser (Cache "hub-share") and
 // the Files page sends them here with ?shared=<id>. They wait for the next tool that asks for a file of that kind, and are removed when
 // used or discarded. Nothing here talks to the server.
-import { h } from '../ui.js';
+import { h, tr } from '../ui.js';
 
 const CACHE = 'hub-share';
 let pending = null;   // { id, files: File[] }
@@ -19,8 +19,8 @@ function drawNote() {
   told();
   if (!pending || !pending.files.length || home()) return;
   note = h('div', { class: 'shnote', role: 'status' },
-    h('span', { text: 'Shared with you: ' + pending.files.map((f) => f.name).join(', ') + '. Open a tool that takes this kind of file and it goes in.' }),
-    h('button', { type: 'button', class: 'btn sm', text: 'Discard', onClick: () => { const id = pending.id; pending = null; drop(id); drawNote(); } }));
+    h('span', { text: tr('Shared with you: {names}. Open a tool that takes this kind of file and it goes in.', { names: pending.files.map((f) => f.name).join(', ') }) }),
+    h('button', { type: 'button', class: 'btn sm', text: tr('Discard'), onClick: () => { const id = pending.id; pending = null; drop(id); drawNote(); } }));
   document.body.append(note);
 }
 

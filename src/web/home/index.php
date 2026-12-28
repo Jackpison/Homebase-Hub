@@ -71,15 +71,15 @@ if (!empty($site['private']) && !hub_admin()) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title><?= $h($site['title']) ?></title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.89.20">
-<script src="../hub/core/assets/shell.js?v=1.89.20" data-app="home"></script>
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.90.0">
+<script src="../hub/core/assets/shell.js?v=1.90.0" data-app="home"></script>
 <link rel="icon" href="<?= $h($favicon) ?>" type="<?= $iconType ?>" sizes="any">
 <link rel="manifest" href="../hub/core/api.php?action=manifest">
 <link rel="stylesheet" href="<?= $v('assets/app.css') ?>">
 </head>
 <body class="onlyme">
 <main class="onlyme-card"><h1>This Page Is Private</h1><p>Log in to see it.</p><button type="button" class="btn primary" id="onlymeLogin">Log In</button></main>
-<script nonce="<?= $nonce ?>">document.getElementById('onlymeLogin').addEventListener('click',function(){HUB.login();});document.addEventListener('hub:login',function(){location.reload();});</script>
+<script nonce="<?= $nonce ?>">document.getElementById('onlymeLogin').addEventListener('click',function(){HUB.login();});document.addEventListener('hub:login',function(){location.reload();});if(HUB.loc){var c=document.querySelector('.onlyme-card');document.documentElement.lang=HUB.lang;c.children[0].textContent=HUB.tr('Home');c.children[1].textContent=HUB.tr('This page is private. Log in to see it.');c.children[2].textContent=HUB.tr('Log In');}</script>
 </body>
 </html>
 <?php
@@ -94,8 +94,8 @@ if (!empty($site['private']) && !hub_admin()) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title><?= $h($site['title']) ?></title>
-<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.89.20">
-<script src="../hub/core/assets/shell.js?v=1.89.20" data-app="home"></script>
+<link rel="stylesheet" href="../hub/core/assets/shell.css?v=1.90.0">
+<script src="../hub/core/assets/shell.js?v=1.90.0" data-app="home"></script>
 <link rel="icon" id="favicon" href="<?= $h($favicon) ?>" type="<?= $iconType ?>" sizes="any">
 <?php if ($logoOk): ?><link rel="apple-touch-icon" href="<?= $h($favicon) ?>"><?php else: ?><link rel="apple-touch-icon" href="../hub/core/assets/brand/apple-touch-icon.png"><?php endif; ?>
 <!-- install on a phone or computer: Settings > General > Install on Your Phone -->
@@ -290,7 +290,7 @@ if (!empty($site['private']) && !hub_admin()) {
       <div class="bgp" role="tabpanel" id="bgp-animated" aria-labelledby="bgt-animated" hidden>
       <section>
         <h3>Animated Designs</h3>
-        <p class="hint">Backgrounds drawn live, from <a href="https://reactbits.dev" target="_blank" rel="noopener noreferrer">React Bits</a>. Switch a design off to leave it out of the rotation. The heaviest ones are for computers only, and with Reduce Motion on they stand still.</p>
+        <p class="hint">Backgrounds drawn live. Switch a design off to leave it out of the rotation. The heaviest ones are for computers only, and with Reduce Motion on they stand still. <a href="https://reactbits.dev" target="_blank" rel="noopener noreferrer">From React Bits</a></p>
         <div class="designs" id="designRows"></div>
       </section>
       </div>
@@ -301,7 +301,7 @@ if (!empty($site['private']) && !hub_admin()) {
         <div class="group" id="sourceRows"></div>
         <label class="field"><span>Keywords for Wallhaven, Unsplash, Pixabay and custom sources</span>
           <input type="text" id="bgQuery" maxlength="450" placeholder="mountains, ocean, northern lights">
-          <small class="hint">Separate with commas, up to <?= MAX_KEYWORDS ?>. A keyword can be more than one word, like <i>northern lights</i>. Photos are shared evenly between keywords.</small></label>
+          <small class="hint" data-most="<?= MAX_KEYWORDS ?>">Separate with commas, up to {n}. A keyword can be more than one word, like “northern lights”. Photos are shared evenly between keywords.</small></label>
       </section>
       <section>
         <h3>API Keys</h3>
@@ -310,7 +310,7 @@ if (!empty($site['private']) && !hub_admin()) {
       </section>
       <section>
         <h3>Custom Sources</h3>
-        <p class="hint">Add any photo or video service with a JSON API, or any address that returns a new image each time. Up to <?= MAX_CUSTOM_SOURCES ?>.</p>
+        <p class="hint" data-most="<?= MAX_CUSTOM_SOURCES ?>">Add any photo or video service with a JSON API, or any address that returns a new image each time. Up to {n}.</p>
         <div class="group" id="customRows"></div>
         <button type="button" class="btn" id="addCustom">Add Custom Source</button>
       </section>
@@ -320,7 +320,7 @@ if (!empty($site['private']) && !hub_admin()) {
         <h3>Your Uploads</h3>
         <div class="drop" id="drop" tabindex="0" role="button">
           <strong>Drop Images or Videos Here</strong>
-          <span>or click to choose. JPG, PNG, WebP, GIF, AVIF, MP4, WebM, up to <?= MAX_UPLOAD_MB ?> MB</span>
+          <span data-most="<?= MAX_UPLOAD_MB ?>">or click to choose. JPG, PNG, WebP, GIF, AVIF, MP4, WebM, up to {n} MB</span>
           <input type="file" id="bgFile" accept="image/*,video/mp4,video/webm" multiple hidden>
         </div>
         <div class="prog" id="prog"><i></i></div>
@@ -393,7 +393,7 @@ if (!empty($site['private']) && !hub_admin()) {
       </div>
       <label class="field"><span>Address</span>
         <input type="text" id="cUrl" placeholder="https://api.example.com/search?q={keyword}&page={page}" spellcheck="false" required>
-        <small class="hint">You can use <code>{keyword}</code> (one of your keywords), <code>{page}</code> (1 to 5), <code>{random}</code> and <code>{width}</code>.</small></label>
+        <small class="hint">You can use {keyword} (one of your keywords), {page} (1 to 5), {random} and {width}.</small></label>
       <div data-kind="json">
         <label class="field"><span>Headers <small class="hint">optional, one per line</small></span>
           <textarea id="cHeaders" rows="2" placeholder="Authorization: your-api-key" spellcheck="false"></textarea></label>

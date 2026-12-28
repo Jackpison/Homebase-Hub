@@ -32,8 +32,8 @@ $('#wBody').addEventListener('change', async e => {
   cb.disabled = true;
   try {
     const r = await siteJSON('../tasks/api.php', { action:'done', id:cb.dataset.done, due:cb.dataset.due });
-    const name = (WD.tasks || []).find(x => x.id === cb.dataset.done)?.name || 'Task';
-    toast(String(r.result || '').startsWith('next:') ? `Done. ${name} comes back on ${dLong(r.result.slice(5))}.` : `Done: ${name}`);
+    const name = (WD.tasks || []).find(x => x.id === cb.dataset.done)?.name || tr('Task');
+    toast(String(r.result || '').startsWith('next:') ? tr('Done. {name} comes back on {date}.', { name, date:dLong(r.result.slice(5)) }) : tr('Done: {name}', { name }));
   } catch (err){ toast(err.message, true); }
   loadTasks();
 });
@@ -45,7 +45,7 @@ $('#wBody').addEventListener('submit', async e => {
   inp.disabled = true;
   try {
     const r = await siteJSON('../tasks/api.php', { action:'quick_add', text });
-    toast(`Added: ${r.task.name}, ${r.task.due === siteToday() ? 'today' : dLong(r.task.due)}`);
+    toast(tr('Added: {name}', { name:`${r.task.name}, ${r.task.due === siteToday() ? tr('today') : dLong(r.task.due)}` }));
     inp.value = '';
     await loadTasks();
   } catch (err){ toast(err.message, true); }
@@ -61,12 +61,12 @@ async function savePad(keepalive = false){
   try {
     const r = await api('pad', { text:el.value }, false, keepalive);
     WD.pad = { text:el.value, saved:r.saved };
-    if (st) st.textContent = 'Saved';
-  } catch (err){ padDirty = true; if (st) st.textContent = 'Not saved: ' + err.message; }
+    if (st) st.textContent = tr('Saved');
+  } catch (err){ padDirty = true; if (st) st.textContent = tr('Not saved. Try again.') + ' ' + tr(err.message); }
 }
 $('#wBody').addEventListener('input', e => {
   if (e.target.id !== 'wPad') return;
-  padDirty = true; $('#wPadState').textContent = 'Saving…';
+  padDirty = true; $('#wPadState').textContent = tr('Saving…');
   clearTimeout(padT); padT = setTimeout(savePad, 800);
 });
 $('#wBody').addEventListener('focusout', e => { if (e.target.id === 'wPad') savePad(); });

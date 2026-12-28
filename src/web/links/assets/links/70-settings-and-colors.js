@@ -25,16 +25,16 @@ function commitDraft(dlg, msg) { const redraw = drawnBy(S.data.settings) !== dra
 /* colors */
 for (const m of ['dark', 'light']) {
   for (const [k, label] of COLOR_KEYS.filter(c => c[0] !== 'bg' && c[0] !== 'accent')) $('#' + m + (k[0] === 'c' ? 'Colors4' : 'Colors')).append(h('div', { class: 'ix-srow ix-nt' },
-    h('span', { class: 'lbl' }, k === 'ribbon' ? 'Ribbon' : label),
-    h('span', { class: 'cprev', 'data-p': `${m}.${k}` }, k === 'ribbon' ? '▮ Tab' : 'Category'),
-    h('button', { type: 'button', class: 'crst', 'data-rst': `${m}.${k}`, title: 'Back to the Default', 'aria-label': `Reset ${label}` }, '↺'),
+    h('span', { class: 'lbl' }, tr(k === 'ribbon' ? 'Ribbon' : label)),
+    h('span', { class: 'cprev', 'data-p': `${m}.${k}` }, k === 'ribbon' ? '▮ ' + tr('Tab') : tr('Category')),
+    h('button', { type: 'button', class: 'crst', 'data-rst': `${m}.${k}`, title: tr('Back to the Default'), 'aria-label': tr('Reset {name}', { name: tr(label) }) }, '↺'),
     h('label', { class: 'swatch' }, h('input', { type: 'color', 'data-k': `${m}.${k}` }),
       h('input', { type: 'text', 'data-k': `${m}.${k}`, maxlength: 7, 'aria-label': `${m} ${label} hex` }))));
 }
 const colorInputs = () => /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('#colorDlg input[data-k]')]);
 function fillColorInputs() {
   colorInputs().forEach(inp => { if (inp === document.activeElement && inp.type === 'text') return; const [m, k] = inp.dataset.k.split('.'); inp.value = colorsFor(m, draft)[k]; });
-  document.querySelectorAll('#colorDlg [data-p]').forEach((/** @type {HTMLElement} */ el) => { const [m, k] = el.dataset.p.split('.'); const own = k === 'ribbon' || !!(draft[m] && isHex(draft[m][k])); el.style.color = own ? colorsFor(m, draft)[k] : ''; if (k !== 'ribbon') el.textContent = own ? 'Category' : 'Automatic'; });
+  document.querySelectorAll('#colorDlg [data-p]').forEach((/** @type {HTMLElement} */ el) => { const [m, k] = el.dataset.p.split('.'); const own = k === 'ribbon' || !!(draft[m] && isHex(draft[m][k])); el.style.color = own ? colorsFor(m, draft)[k] : ''; if (k !== 'ribbon') el.textContent = tr(own ? 'Category' : 'Automatic'); });
   document.querySelectorAll('#colorDlg [data-rst]').forEach((/** @type {HTMLElement} */ b) => { const [m, k] = b.dataset.rst.split('.'); b.style.visibility = draft[m] && isHex(draft[m][k]) ? 'visible' : 'hidden'; });
 }
 // one mode at a time: the one the page shows now first
@@ -64,7 +64,7 @@ $('#colorSave').onclick = e => { e.preventDefault(); commitDraft($('#colorDlg'),
 
 /* text: separate sizes for tabs, categories and links (the font is one site-wide setting in Settings > Appearance) */
 for (const [k, label, min, max] of SIZE_KEYS) $('#xSizes').append(h('div', { class: 'ix-srow', 'data-rt': 'text size' },
-  h('label', { for: 'xSize-' + k }, label),
+  h('label', { for: 'xSize-' + k }, tr(label)),
   h('div', { class: 'range' }, h('input', { type: 'range', id: 'xSize-' + k, min, max, step: 1 }), h('output', { id: 'xOut-' + k }))));
 function fillTextForm() {
   const z = sizesFor(draft);
@@ -83,7 +83,7 @@ $('#xSizes').addEventListener('input', readTextForm);
 $('#textReset').onclick = () => { delete draft.font; delete draft.fontCustom; delete draft.sizes; delete draft.fontSize; fillTextForm(); };
 $('#textSave').onclick = e => {
   e.preventDefault(); readTextForm();
-  if (draft.font === 'custom' && !draft.fontCustom) { $('#textErr').textContent = 'Type a font name, or pick one from the list.'; return; }
+  if (draft.font === 'custom' && !draft.fontCustom) { $('#textErr').textContent = tr('Type a font name, or pick one from the list.'); return; }
   if (!draft.font || draft.font === 'trebuchet') delete draft.font;
   if (draft.font !== 'custom') delete draft.fontCustom;
   if (SIZE_KEYS.every(([k, , , , def]) => draft.sizes[k] === def)) delete draft.sizes;
@@ -131,19 +131,19 @@ $('#setSave').onclick = e => {
 $('#versionsBtn').onclick = async () => {
   const list = $('#verList'); list.innerHTML = ''; $('#verErr').textContent = '';
   $('#verDlg').showModal();
-  list.append(h('li', {}, 'Loading…'));
+  list.append(h('li', {}, tr('Loading…')));
   try {
     const j = await api('backups'); list.innerHTML = '';
-    if (!j.backups.length) list.append(h('li', {}, 'No earlier versions yet. They appear as you edit.'));
+    if (!j.backups.length) list.append(h('li', {}, tr('No earlier versions yet. They appear as you edit.')));
     for (const b of j.backups) list.append(h('li', {},
-      h('div', { class: 'when' }, new Date(b.time * 1000).toLocaleString(), h('small', {}, `${b.tabs} tab${b.tabs === 1 ? '' : 's'}, ${b.links} links`)),
+      h('div', { class: 'when' }, new Date(b.time * 1000).toLocaleString(HUB.loc), h('small', {}, tr('{n} tab|{n} tabs', { n: b.tabs }) + ', ' + tr('{n} link|{n} links', { n: b.links }))),
       h('button', { class: 'btn', type: 'button', onclick: async ev => {
-        if (!confirm(`Restore the version from ${new Date(b.time * 1000).toLocaleString()}? The current version is kept as a backup too.`)) return;
+        if (!confirm(tr('Restore the version from {when}? The current version is kept as a backup too.', { when: new Date(b.time * 1000).toLocaleString(HUB.loc) }))) return;
         ev.currentTarget.disabled = true;
         try { await api('rollback', { name: b.name }); $('#verDlg').close(); draftSaved = true; $('#setDlg').close(); await load(); toast('Earlier version restored'); }
-        catch (err) { $('#verErr').textContent = err.message; ev.currentTarget.disabled = false; }
-      } }, 'Restore')));
-  } catch (err) { list.innerHTML = ''; $('#verErr').textContent = err.message; }
+        catch (err) { $('#verErr').textContent = trm(err.message); ev.currentTarget.disabled = false; }
+      } }, tr('Restore'))));
+  } catch (err) { list.innerHTML = ''; $('#verErr').textContent = trm(err.message); }
 };
 
 /* export (inside settings) */
@@ -156,7 +156,7 @@ $('#exportBtn').onclick = async e => {
     const a = h('a', { href: URL.createObjectURL(blob), download: `bookmarks-backup-${new Date().toISOString().slice(0, 10)}.json` });
     document.body.append(a); a.click(); a.remove();
     toast('Backup downloaded');
-  } catch (err) { $('#setErr').textContent = err.message; }
+  } catch (err) { $('#setErr').textContent = trm(err.message); }
   btn.disabled = false; btn.textContent = 'Export Backup';
 };
 $('#importBtn').onclick = () => $('#importFile').click();
@@ -177,7 +177,7 @@ $('#importFile').onchange = async () => {
     draftSaved = true; $('#setDlg').close();
     toast(`Backup imported: ${nLinks} links, ${j.icons} icons`);
     await load(); setEditing(true);
-  } catch (err) { $('#setErr').textContent = err.message; }
+  } catch (err) { $('#setErr').textContent = trm(err.message); }
   btn.disabled = false; btn.textContent = 'Import Backup';
 };
 

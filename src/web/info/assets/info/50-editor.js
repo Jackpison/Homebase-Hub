@@ -40,22 +40,22 @@ async function save(b,force){
   const prev={title:b.title,notes:b.notes};
   busy.add(b.key);
   Object.assign(b,{notes:text,title});hideEditor(b);renderBox(b);setStatus("Saving…");
-  const back=msg=>{busy.delete(b.key);Object.assign(b,prev);renderBox(b);openEditor(b,text,title);e.msg.textContent=msg};
+  const back=msg=>{busy.delete(b.key);Object.assign(b,prev);renderBox(b);openEditor(b,text,title);e.msg.textContent=trm(msg)};
   try{
     const enc=tabOfBox(b).enc;
-    if(enc&&!KEY){back("This tab is locked. Unlock it, then save again.");setStatus("Not saved yet.");return}
+    if(enc&&!KEY){back("This tab is locked. Unlock it, then save again.");setStatus("Not saved to the server.");return}
     const r=await api({action:"save",tab:b.tabId,box:b.id,title:enc?await seal(title):title,notes:enc?await seal(text):text,rev:b.rev,force});
     if(r.status===403){dropAuth();back("");setStatus(savedMsg());guard(()=>save(b,force));return}
-    if(r.status===429){back("Too many wrong password tries. Wait a few minutes, then save again.");setStatus(savedMsg());return}
+    if(r.status===429){back("Too many wrong password tries. Wait a few minutes, then try again.");setStatus(savedMsg());return}
     if(r.status===409){const j=await r.json();back("");b.theirs=await openTheirs(b,j.box);e.conflict.hidden=false;setStatus("Not saved yet. Choose which version to keep.");return}
-    if(r.status===404){back("This tab was removed on another device, so this text can't be saved here. Copy it before you leave the page.");setStatus("Not saved");return}
+    if(r.status===404){back("This tab was removed on another device, so this text can't be saved here. Copy it before you leave the page.");setStatus("Not saved to the server.");return}
     if(!r.ok)throw await failErr(r);
     const j=await r.json();
     busy.delete(b.key);
     intake(b,j.box,tabOfBox(b).enc);
     dSet(b,null);keepLocal();renderBox(b);setStatus(savedMsg());HUB.toast("Box saved"+(tabOfBox(b).enc?"":": "+(b.title||"Untitled")));   // (1.89.19) never the title from an encrypted tab: messages are kept on the server, in Logs
   }catch(err){
-    back(whyOr(err,"Couldn't reach the server. Your text is kept in this browser; try Save again.","Your text is kept in this browser; try Save again."));
+    back(whyOr(err,"Your text is kept in this browser; try Save again."));
     setStatus("Not saved to the server.");
   }finally{busy.delete(b.key)}
 }
@@ -79,7 +79,7 @@ async function copyBox(b,btn){
   if(!t.trim()){tell("There is nothing to copy in this box yet.");return}
   if(!await copyText(t)){tell("Your browser didn't let the page copy. Select the text and copy it yourself.");return}
   // (1.89.3) the icon turns into a check for a moment, and a screen reader hears "Copied"
-  btn.classList.add("ok");btn.title="Copied";btn.setAttribute("aria-label","Copied");clearTimeout(btn._t);
-  btn._t=setTimeout(()=>{btn.classList.remove("ok");btn.title="Copy";btn.setAttribute("aria-label","Copy "+(b.title||"Untitled"))},1600);
+  btn.classList.add("ok");btn.title=tr("Copied");btn.setAttribute("aria-label",btn.title);clearTimeout(btn._t);
+  btn._t=setTimeout(()=>{btn.classList.remove("ok");btn.title=tr("Copy");btn.setAttribute("aria-label",tr("Copy {name}",{name:b.title||tr("Untitled")}))},1600);
 }
 

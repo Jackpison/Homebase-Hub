@@ -157,13 +157,13 @@ try:
         check('S10b (1.88.0) Updates is one page: #updates, #changelog and #system all open it, with no tabs', not up and pg.evaluate("document.querySelectorAll('#ix-pane .ix-subt').length") == 0, up)
         ok = at('#general', "!!document.querySelector('#ix-name')")
         gen = pg.evaluate("[[...document.querySelectorAll('#ix-pc .ix-rc-t b')].map(e => e.textContent), document.querySelectorAll('#ix-pane .ix-subt').length]")
-        check('S10c (1.87.1) General holds Site Name, Site Logo and Time Zone, then At a Glance and Shortcuts, and no tabs: Start Here was removed in 1.78.0', ok and gen == [['Site Name', 'Site Logo', 'Time Zone'], 0] and at('#setup', h2 + " === 'General'"), gen)
+        check('S10c (1.87.1) General holds Site Name, Site Logo, Time Zone and Language (1.90.0), then At a Glance and Shortcuts, and no tabs: Start Here was removed in 1.78.0', ok and gen == [['Site Name', 'Site Logo', 'Time Zone', 'Language'], 0] and at('#setup', h2 + " === 'General'"), gen)
         wait_js(pg, "document.querySelectorAll('#ix-gl .ix-hcards > *').length === 4", 8000)   # the tiles fill in after the pane opens
         gl_line = pg.evaluate("(() => { const b = document.querySelector('#ix-gl'); return b ? [getComputedStyle(b.parentElement).borderTopWidth, document.querySelectorAll('#ix-gl .ix-hcards > *').length] : null; })()")
         lines = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-rc-x, #ix-pc .ix-ec.ix-auto .ix-ec-b')].map(b => getComputedStyle(b).borderTopWidth)")   # (1.86.9) General is rows now
         check('S10l (1.84.7, 1.84.8) General > Overview shows its four status tiles, and no Settings card has a line between its title and its content', gl_line is not None and gl_line[0] == '0px' and gl_line[1] == 4 and lines and all(x == '0px' for x in lines), (gl_line, lines))
         rows = pg.evaluate("[...document.querySelectorAll('#ix-pc .ix-rc')].map(c => [c.querySelector('.ix-rc-t b').textContent, !!c.querySelector(':scope > .ix-rc-a') && !c.querySelector(':scope > .ix-rc-x')])")
-        check('S10i (1.79.7) Site Name and Site Logo are slim rows with the field at the right; Time Zone also shows the time there now (1.87.1)', rows == [['Site Name', True], ['Site Logo', True], ['Time Zone', False]], rows)
+        check('S10i (1.79.7) Site Name and Site Logo are slim rows with the field at the right; Time Zone also shows the time there now (1.87.1)', rows == [['Site Name', True], ['Site Logo', True], ['Time Zone', False], ['Language', True]], rows)
         gq = pg.evaluate("[[...document.querySelectorAll('#ix-pc > .ix-gng > .ix-sect')].map(x => x.textContent), [...document.querySelectorAll('#ix-pc .ix-gnq b')].map(x => x.textContent), /\\d:\\d\\d/.test((document.querySelector('#ix-gnct') || {}).textContent || '')]")
         check('S10t (1.87.1) General: Your Site, At a Glance and Shortcuts parts; four shortcuts; the Time Zone row shows the time at the site', gq[0] == ['Your Site', 'At a Glance', 'Shortcuts'] and gq[1] == ['Back Up', 'Updates', 'Change Password', 'Features'] and gq[2], gq)
         pg.click('#ix-pc .ix-gnq[data-go="updates"]'); gup = until(lambda: pg.evaluate("location.hash.indexOf('updates') >= 0"), 5000)
@@ -348,7 +348,7 @@ try:
         pg.evaluate("(() => { const r = document.querySelector('#ix-dlg.open input[type=range]'); r.value = r.max; r.dispatchEvent(new Event('input')); })()")
         rk = pg.evaluate("document.querySelector('#ix-dlg.open input[type=range]').dataset.k"); rmax = pg.evaluate("+document.querySelector('#ix-dlg.open input[type=range]').max")
         pg.click('#ix-tzs'); until(lambda: ((s.get('state').get('sizes') or {}).get('cards') or {}).get(rk) == rmax, 5000)
-        check('S13b Look > Cards Text Sizes opens the Cards sizes (title, sliders, sample) and saves them for Cards', tsz[0] == 'Cards Text Sizes' and tsz[1] >= 2 and tsz[2] and ((s.get('state').get('sizes') or {}).get('cards') or {}).get(rk) == rmax, (tsz, s.get('state').get('sizes')))
+        check('S13b Look > Cards Text Sizes opens the Cards sizes (title, sliders, sample) and saves them for Cards', tsz[0] == 'Cards: Text Sizes' and tsz[1] >= 2 and tsz[2] and ((s.get('state').get('sizes') or {}).get('cards') or {}).get(rk) == rmax, (tsz, s.get('state').get('sizes')))
         wait_js(pg, "!document.querySelector('#ix-dlg.open')", 5000)   # the window has closed before the next section opens
         s.post('settings', {'settings': {'sizes': {}}})
         at('#colors', "!!document.querySelector('#ix-pc .ix-apk')")

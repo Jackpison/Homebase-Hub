@@ -1,7 +1,7 @@
 /* ---------- Boxes: add, resize, move and delete ---------- */
 // Saves the box list of one tab: [{id or null for a new box, w, h}] in the order wanted. done(before) gets the ids that existed before.
 /* (1.80.6) what a box change did, said in a message: added, removed, or just moved or resized */
-function boxSaid(t,before,list){const now=new Set(list.map(e=>e.id)),added=list.filter(e=>!before.has(e.id)).length,gone=[...before].filter(id=>!now.has(id)).length;HUB.toast(added?"Box added to "+t.name+".":gone?(gone===1?"Box deleted from ":gone+" boxes deleted from ")+t.name+".":"Boxes updated in "+t.name+".")}
+function boxSaid(t,before,list){const now=new Set(list.map(e=>e.id)),added=list.filter(e=>!before.has(e.id)).length,gone=[...before].filter(id=>!now.has(id)).length;HUB.toast(added?"Box added to "+t.name+".":gone===1?"Box deleted from "+t.name+".":"Boxes updated in "+t.name+".")}
 async function saveBoxList(t,list,say,done,quiet=false){   // quiet: the caller shows its own message, with Undo
   const before=new Set(t.boxes.map(b=>b.id));
   if(!server){
@@ -18,7 +18,7 @@ async function saveBoxList(t,list,say,done,quiet=false){   // quiet: the caller 
     const j=await r.json(),keep=new Set(j.data.tabs.flatMap(x=>x.boxes.map(b=>x.id+"-"+b.id)));
     t.boxes.forEach(b=>{if(!keep.has(b.key))dSet(b,null)});   // the text of a removed box is gone, so its unsaved draft goes too
     mergeTabs(j.data);setStatus(savedMsg());if(!quiet)boxSaid(t,before,list);if(done)done(before);
-  }catch(e){say(whyOr(e,"Couldn't reach the server, so nothing was changed.","Nothing was changed."))}
+  }catch(e){say(whyOr(e,"Nothing was changed."))}
 }
 function addBox(t){
   if(!t||t.boxes.length>=MAXBOX)return;
@@ -36,16 +36,16 @@ function openBoxDlg(b){
   const t=TABS.find(x=>x.id===b.tabId);if(!t)return;
   if(b.editing){setStatus("Save or cancel this box first.");return}
   BX={t,b,w:b.w,h:b.h,hc:b.hc||"",pin:!!b.pin,rem:b.rem||"",pos:t.boxes.indexOf(b),armed:false};
-  $("bxname").textContent=b.sealed?"Locked box":b.title;
-  $("bxmsg").textContent="";$("bxdel").textContent="Delete Box";$("bxdel").hidden=t.boxes.length<2;bxUI();bxdlg.showModal();
+  $("bxname").textContent=b.sealed?tr("Locked Box"):b.title;
+  $("bxmsg").textContent="";$("bxdel").hidden=t.boxes.length<2;bxUI();bxdlg.showModal();
 }
 function bxUI(){
   for(const [id,key] of [["bxw","w"],["bxh","h"]])document.querySelectorAll("#"+id+" .opt").forEach((/** @type {HTMLElement} */ x)=>{const on=x.dataset.v===BX[key];x.classList.toggle("on",on);x.setAttribute("aria-checked",String(on))});
-  const n=BX.t.boxes.length;$("bxpos").textContent="Position "+(BX.pos+1)+" of "+n;$("bxleft").disabled=BX.pos<1;$("bxright").disabled=BX.pos>=n-1;
+  const n=BX.t.boxes.length;$("bxpos").textContent=tr("Position {n} of {total}",{n:BX.pos+1,total:n});$("bxleft").disabled=BX.pos<1;$("bxright").disabled=BX.pos>=n-1;
   $("bxhc").value=BX.hc||"#ffffff";$("bxhcdef").disabled=!BX.hc;
   document.querySelectorAll("#bxsw .swc").forEach((/** @type {HTMLElement} */ x)=>x.setAttribute("aria-pressed",String(!!BX.hc&&x.dataset.c===BX.hc)));
-  $("bxpin").checked=BX.pin;$("bxrem").value=BX.rem;$("bxrem").disabled=BX.t.enc;$("bxremclear").disabled=!BX.rem;$("bxremhint").textContent=BX.t.enc?"A locked tab can't have a reminder.":"Shows in Today on Home from that day.";
-  $("bxwhint").textContent=BX.w?"":"Auto means "+(BX.t.layout==="doc"?"the full width of the page.":"half the width.");
+  $("bxpin").checked=BX.pin;$("bxrem").value=BX.rem;$("bxrem").disabled=BX.t.enc;$("bxremclear").disabled=!BX.rem;$("bxremhint").textContent=tr(BX.t.enc?"A locked tab can't have a reminder.":"Shows in Today on Home from that day.");
+  $("bxwhint").textContent=BX.w?"":tr(BX.t.layout==="doc"?"Auto means the full width of the page.":"Auto means half the width.");
 }
 $("bxw").addEventListener("click",e=>{const x=/** @type {any} */ (e.target).closest(".opt");if(x){BX.w=okW(x.dataset.v);bxUI()}});
 $("bxh").addEventListener("click",e=>{const x=/** @type {any} */ (e.target).closest(".opt");if(x){BX.h=okH(x.dataset.v);bxUI()}});
@@ -66,8 +66,8 @@ function bxList(remove){
   return list;
 }
 $("bxdel").onclick=()=>{
-  const t=BX.t,gone=rawBox(BX.b,t.enc),at=t.boxes.indexOf(BX.b),what=t.enc?"":": "+(BX.b.title||"Box");
-  saveBoxList(t,bxList(true),x=>$("bxmsg").textContent=x,()=>{bxdlg.close();if(window.HUB&&HUB.undo)HUB.undo("Box deleted"+what+" (in "+(t.name||"Tab")+").",()=>undoBox(t.id,gone,at))},!!(window.HUB&&HUB.undo));
+  const t=BX.t,gone=rawBox(BX.b,t.enc),at=t.boxes.indexOf(BX.b),tab=t.name||tr("Tab");
+  saveBoxList(t,bxList(true),x=>$("bxmsg").textContent=trm(x),()=>{bxdlg.close();if(window.HUB&&HUB.undo)HUB.undo(t.enc?"Box deleted (in "+tab+").":"Box deleted: "+(BX.b.title||tr("Untitled"))+" (in "+tab+").",()=>undoBox(t.id,gone,at))},!!(window.HUB&&HUB.undo));
 };
 // (1.62.0) Undo after a delete: what the server sent is kept for 7 seconds (a locked tab's text stays locked) and sent back as "restore"
 const rawBox=(b,enc)=>({id:b.id,w:b.w,h:b.h,hc:b.hc||"",pin:!!b.pin,rem:b.rem||"",title:enc?b.ct:b.title,notes:enc?b.cn:b.notes});
@@ -79,5 +79,5 @@ function undoBox(tabId,gone,at){
   list.splice(Math.min(at,list.length),0,{id:gone.id,w:gone.w,h:gone.h,hc:gone.hc||"",restore:{title:gone.title,notes:gone.notes,hc:gone.hc||"",pin:!!gone.pin,rem:gone.rem||""}});
   guard(()=>saveBoxList(t,list,setStatus,()=>setStatus("Box is back.")));
 }
-$("bxform").addEventListener("submit",e=>{e.preventDefault();saveBoxList(BX.t,bxList(false),x=>$("bxmsg").textContent=x,()=>bxdlg.close())});
+$("bxform").addEventListener("submit",e=>{e.preventDefault();saveBoxList(BX.t,bxList(false),x=>$("bxmsg").textContent=trm(x),()=>bxdlg.close())});
 

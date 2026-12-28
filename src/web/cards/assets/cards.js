@@ -7,9 +7,10 @@
  * See the GNU General Public License (the LICENSE file) for more details.
  */
 // @ts-check
+const tr=HUB.tr,trm=HUB.trm;HUB.trDom(document);   // (1.90.0) the site's language
 const SEED=[]; // no built-in cards: data only comes from the server after login
 
-let sort={k:null,d:1},B={},pw="",D=[],P=[],NOTES="",active="All",editing=null,server=false,pt,pending=null;
+let sort={k:null,d:1},B={},D=[],P=[],NOTES="",active="All",editing=null,server=false,pt,pending=null;
 /** @type {(id: string) => any} */   // (any: the page knows which element each id is)
 const $=id=>document.getElementById(id);
 const dlg=$("dlg"),hdlg=$("hdlg"),idlg=$("idlg");
@@ -22,13 +23,13 @@ function setCur(c){
   CUR=/^[A-Z]{3}$/.test(c||"")?c:"USD";
   try{NF=new Intl.NumberFormat(CUR==="INR"?"en-IN":"en-US",{style:"currency",currency:CUR,maximumFractionDigits:0})}catch(e){CUR="USD";NF=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0})}
   SYM=(NF.formatToParts(1).find(p=>p.type==="currency")||{value:CUR}).value;
-  document.querySelectorAll(".cur").forEach(e=>{e.textContent=SYM});
+  document.querySelectorAll(".cur").forEach(e=>{e.textContent="("+SYM+")"});
 }
 const money=n=>(NF||(setCur(CUR),NF)).format(Number(n));
 const esc=HUB.esc;   // the shell's HTML escaper (shell.js, loaded first)
 const normExp=v=>{v=String(v||"").trim();if(!v)return"";const m=/^(\d{1,2})\s*[\/\-.]\s*(\d{4})$/.exec(v)||/^(\d{2})(\d{4})$/.exec(v);if(!m||+m[1]<1||+m[1]>12)return null;return String(+m[1]).padStart(2,"0")+"/"+m[2]};
 const expKey=e=>{const m=/^(\d{2})\/(\d{4})$/.exec(e||"");return m?+m[2]*100+ +m[1]:null};
-const feeTxt=c=>c.fee===0?"Free":c.fee?money(c.fee)+"/yr":"—";
+const feeTxt=c=>c.fee===0?tr("Free"):c.fee?tr("{sum}/yr",{sum:money(c.fee)}):"—";
 const num=v=>{const n=parseInt(String(v).replace(/[^0-9]/g,""),10);return isNaN(n)?null:n};
 const snap=()=>({cards:D,people:P,notes:NOTES,banks:B,settings:{...ST,currency:CUR}});
 const setStatus=t=>HUB.savedLine($("sync"),t);
@@ -44,9 +45,23 @@ function apply(s){
   $("oldnote").hidden=!NOTES.trim();
 }
 const HF=HUB.fetch;   // the site's fetch: longer timeout and a quiet retry on slow hosts
-const api=body=>HF("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+/* (1.90.0) One save after the other, each saying which version of the cards it started from (REV): changed elsewhere meanwhile, the server refuses it (409). */
+let REV="",line=Promise.resolve();
+function api(body){
+  const p=line.then(async()=>{
+    const r=await HF("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...body,rev:REV})});
+    if(r.ok){const j=await r.clone().json().catch(()=>({}));if(typeof j.rev==="string")REV=j.rev}
+    return r;
+  });
+  line=p.then(()=>{},()=>{});return p;
+}
+function changedElsewhere(){
+  dropPlain();if(HUB.snap)HUB.snap.put("cards",null);
+  HUB.toast("Cards were changed in another window. Showing the latest version; make your change again.",true);return load();
+}
 // (1.86.20) a save the server refused says why (the shell's one message for every page)
 const failErr=async r=>{const j=await r.json().catch(()=>({}));return{why:window.HUB&&HUB.failWhy?HUB.failWhy(r.status,j.error):"The server answered "+r.status+"."}};
+const whyOr=(e,tail)=>trm(e&&e.why||"Couldn't reach the server.")+" "+trm(tail);
 const savedMsg=()=>"Saved to your server";
 /* 1.61.0: when encryption is on, the cards are locked in this browser with the site key (HubSite, shell.js) before they are sent, and no plain copy
    is kept in this browser. ENC says whether Cards is locked; the server then holds only {enc, kid, title}. */
@@ -65,9 +80,10 @@ function persist(){
       try{
         const r=await sendLocked();
         if(r.status===403){setStatus("You were logged out. Log in again to save your change.");if(window.HUB)HUB.login("You were logged out. Log in to save your change.").then(()=>persist(),()=>{});return}
+        if(r.status===409){await changedElsewhere();return}
         if(!r.ok)throw await failErr(r);
         setStatus("Saved to your server, locked");
-      }catch(e){setStatus(e&&e.code==="cancel"?"Not saved: unlock Cards to save your change.":e&&e.why?"Not saved. "+e.why:"Server save failed. Your change is not saved yet.")}
+      }catch(e){setStatus(e&&e.code==="cancel"?"Not saved: unlock Cards to save your change.":whyOr(e,"Your change is not saved yet."))}
     },300);
     return;
   }
@@ -76,11 +92,12 @@ function persist(){
   setStatus("Saving…");clearTimeout(pt);
   pt=setTimeout(async()=>{
     try{
-      const r=await api({...snap(),pw});
+      const r=await api(snap());
       if(r.status===403){setStatus("You were logged out. Log in again; this change is kept on this device.");if(window.HUB)HUB.login("You were logged out. Log in to save your change.").then(()=>persist(),()=>{});return}
+      if(r.status===409){await changedElsewhere();return}
       if(!r.ok)throw await failErr(r);
       setStatus(savedMsg());
-    }catch(e){setStatus(e&&e.why?e.why+" Kept in this browser.":"Server save failed. Kept in this browser.")}
+    }catch(e){setStatus(whyOr(e,"Kept in this browser."))}
   },300);
 }
 document.addEventListener("hub:retry",()=>persist());   // (1.89.15) a save the host's firewall blocked, sent again when you come back (00-head.js)
@@ -108,6 +125,7 @@ async function load(){
     if(!r.ok)throw 0;
     const j=await r.json();
     if(!j||typeof j!=="object")throw 0;
+    REV=typeof j.rev==="string"?j.rev:"";
     server=true;if(HB&&HB.snap){HB.snap.put("cards",j.auth&&Array.isArray(j.cards)&&typeof j.enc!=="string"?j:null);HB.snap.stale(false)}
     if(j.private&&!j.auth){privateScreen(j);return}     // visitors: no card data is ever sent
     if(typeof j.enc==="string"){   // locked in the browser: open it here (the passphrase is asked for once)
@@ -117,7 +135,7 @@ async function load(){
         try{sessionStorage.setItem("hub-find-cards",JSON.stringify(D.map(c=>({bank:c.bank||"",name:c.name||"",owner:c.owner||"",net:c.network||""}))))}catch(x){}}
       catch(e){lockedScreen(e);return}
     }
-    else if(Array.isArray(j.cards)&&Array.isArray(j.people)){apply(j);setStatus(savedMsg());offerLock()}
+    else if(ENC=false,Array.isArray(j.cards)&&Array.isArray(j.people)){apply(j);setStatus(savedMsg());offerLock()}
     else{apply({cards:[],people:[],notes:""});setStatus(savedMsg());offerLock()}
   }catch(e){
     // offline: only this device's own copy, which exists only while you're logged in here
@@ -141,7 +159,7 @@ function takeImport(){
     ids.push(next++);
   }
   if(ids.length){persist();render()}
-  const msg=(ids.length?"Added "+ids.length+(ids.length===1?" card":" cards")+" from "+(p.src||"the import")+".":"Nothing new to add.")+(dup?" "+dup+(dup===1?" was":" were")+" already here.":"");
+  const msg=ids.length?"Added "+ids.length+(ids.length===1?" card from ":" cards from ")+(p.src||"a file")+"."+(dup?" Already here: "+dup+".":""):dup?"Nothing new to add. Already here: "+dup+".":"Nothing new to add.";
   if(ids.length&&window.HUB&&HUB.undo)HUB.undo(msg,()=>{D=D.filter(c=>!ids.includes(c.id));P=P.filter(x=>!newP.includes(x)||D.some(c=>c.owner===x));persist();render()});else if(window.HUB)HUB.toast(msg);
 }
 
@@ -150,8 +168,8 @@ function lockedScreen(e){
   const code=e&&e.code,msg=code==="nopass"?"Cards are locked with your encryption passphrase, which is not set on this site now. Set it in Settings, Security, Encryption.":
     code==="wrongkey"?"Your key does not open these cards. If you restored a backup from another site, use the passphrase of that site.":
     code==="insecure"?"Locked cards need a secure (https) connection to open.":"Type your encryption passphrase to open your cards. They are locked in this browser, so the server only holds scrambled data.";
-  $("list").innerHTML='<div class="lockedbox"><h2>Your cards are locked</h2><p></p><button type="button" class="pri" id="unlockBtn">Unlock</button></div>';
-  $("list").querySelector("p").textContent=msg;
+  $("list").innerHTML='<div class="lockedbox"><h2>'+esc(tr("Your cards are locked"))+'</h2><p></p><button type="button" class="pri" id="unlockBtn">'+esc(tr("Unlock"))+'</button></div>';
+  $("list").querySelector("p").textContent=tr(msg);
   setStatus("Locked");
   $("unlockBtn").onclick=()=>{if(code==="nopass"&&window.HUB)HUB.settings("security/encryption");else location.reload()};
 }
@@ -214,20 +232,21 @@ const hasF=()=>!!(F.q.trim()||F.bank||F.net||F.kind||active!=="All");
 function fillSel(id,key,any,vals){
   if(F[key]&&!vals.includes(F[key]))F[key]="";
   const el=$(id);
-  el.innerHTML=`<option value="">${any}</option>`+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("");
+  el.innerHTML=`<option value="">${esc(tr(any))}</option>`+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("");
   el.value=F[key];
 }
 function view(){
   const q=F.q.trim().toLowerCase();
   const l=(active==="All"?D:D.filter(c=>c.owner===active)).filter(c=>
     (!F.bank||c.bank===F.bank)&&(!F.net||c.network===F.net)&&(!F.kind||(c.kind||"Credit")===F.kind)&&
-    (!q||[c.bank,c.name,c.owner,c.network,c.variant,c.type,c.kind,c.remark].join(" ").toLowerCase().includes(q)));
+    (!q||[c.bank,c.name,c.owner,c.network,c.variant,c.type,c.kind,tr(c.kind),c.remark].join(" ").toLowerCase().includes(q)));
   return sorted(l);
 }
 const COLDEF=[
  {k:"bank",l:"Bank",w:"1fr"},{k:"name",l:"Card",w:"1.3fr"},{k:"network",l:"Network",w:".8fr"},{k:"variant",l:"Variant",w:".8fr"},
  {k:"limit",l:"Limit",w:".8fr"},{k:"owner",l:"Holder",w:".8fr"},{k:"kind",l:"Type",w:".7fr"},{k:"type",l:"Base",w:".7fr"},
  {k:"fee",l:"Charges",w:".8fr"},{k:"expiry",l:"Expiry",w:".8fr"},{k:"remark",l:"Remark",w:"1fr",ns:true}];
+COLDEF.forEach(c=>{c.l=tr(c.l)});
 const COLS=COLDEF.filter(c=>!c.ns).map(c=>[c.k,c.l]);
 const DEFAULT_ORDER=COLDEF.map(c=>c.k);
 let ST={};
@@ -240,7 +259,7 @@ const hh=t=>{let h=0;for(const ch of String(t))h=(h*31+ch.charCodeAt(0))>>>0;ret
 const hsl=h=>`hsl(${h} 82% var(--tl))`;
 const netColor=n=>hsl(NETH[nk(n)]??hh(n||""));
 const holderColor=o=>hsl(HOLDERH[nk(o)]??hh(o));
-const favEl=$("fav"),touchEl=$("touch"),DEF_FAV=favEl.href,DEF_TOUCH=touchEl.href,DEF_TITLE="Cards";
+const favEl=$("fav"),touchEl=$("touch"),DEF_FAV=favEl.href,DEF_TOUCH=touchEl.href,DEF_TITLE=tr("Cards");
 const pageTitle=()=>ST.title||DEF_TITLE;
 function applySettings(){const t=pageTitle();document.title=t;$("ptitle").textContent=t;favEl.href=DEF_FAV;touchEl.href=DEF_TOUCH}
 const SORTER=new Intl.Collator(undefined,{sensitivity:"base",numeric:true});   // (1.64.11) made once: localeCompare with options built a new one for every comparison
@@ -257,8 +276,8 @@ function sorted(list){
 try{const t=JSON.parse(localStorage.getItem("sort4")||"null");if(t&&COLS.some(c=>c[0]===t.k)&&(t.d===1||t.d===-1))sort={k:t.k,d:t.d}}catch(e){}
 const saveSort=()=>{try{localStorage.setItem("sort4",JSON.stringify(sort))}catch(e){}};
 (function(){
-  let o='<option value="">Your Order</option>';
-  COLS.forEach(([k,l])=>{o+=`<option value="${k}:1">${l}, A to Z / low to high</option><option value="${k}:-1">${l}, Z to A / high to low</option>`});
+  let o=`<option value="">${esc(tr("Your Order"))}</option>`;
+  COLS.forEach(([k,l])=>{o+=`<option value="${k}:1">${esc(tr("{name}, A to Z / low to high",{name:l}))}</option><option value="${k}:-1">${esc(tr("{name}, Z to A / high to low",{name:l}))}</option>`});
   $("sortSel").innerHTML=o;
   $("sortSel").onchange=e=>{const v=e.target.value;if(!v)sort={k:null,d:1};else{const[a,b]=v.split(":");sort={k:a,d:+b}}saveSort();render()};
 })();
@@ -271,18 +290,17 @@ try{const v=localStorage.getItem("cards-view");VIEW=v==="holder"||v==="wallet"?v
 const grouped=()=>VIEW==="holder"&&P.length>1&&active==="All";
 const totals=l=>({n:l.length,debit:l.filter(c=>c.kind==="Debit").length,limit:l.reduce((s,c)=>s+(c.limit||0),0),fee:l.reduce((s,c)=>s+(c.fee||0),0),
   soon:l.filter(c=>expState(c)==="soon").length,past:l.filter(c=>expState(c)==="past").length});
-const plural=(n,one,many)=>n+" "+(n===1?one:many);
 const dot=o=>`<i class="dot" style="background:${holderColor(o)}" aria-hidden="true"></i>`;
-const feeCell=c=>c.fee?`<span class="warn">${money(c.fee)}/yr</span>`:c.fee===0?"Free":"—";
-const expCell=c=>{const st=expState(c);return !c.expiry?"—":st==="past"?`<span class="bad" title="Expired">${esc(c.expiry)}, expired</span>`:st==="soon"?`<span class="warn" title="Expires soon">${esc(c.expiry)}</span>`:esc(c.expiry)};
+const feeCell=c=>c.fee?`<span class="warn">${esc(feeTxt(c))}</span>`:feeTxt(c);
+const expCell=c=>{const st=expState(c);return !c.expiry?"—":st==="past"?`<span class="bad" title="${esc(tr("Expired"))}">${esc(tr("{date}, expired",{date:c.expiry}))}</span>`:st==="soon"?`<span class="warn" title="${esc(tr("Expires Soon"))}">${esc(c.expiry)}</span>`:esc(c.expiry)};
 const pills=c=>{const net=[c.network,c.variant].filter(Boolean).join(" ");
-  return (net?`<span class="net"${c.network?` style="color:${netColor(c.network)}"`:""}>${esc(net)}</span>`:"")+(c.type&&c.type!=="NA"?`<span class="pill">${esc(c.type)}</span>`:"")+((c.kind||"Credit")==="Debit"?'<span class="pill">Debit</span>':"")};
+  return (net?`<span class="net"${c.network?` style="color:${netColor(c.network)}"`:""}>${esc(net)}</span>`:"")+(c.type&&c.type!=="NA"?`<span class="pill">${esc(tr(c.type))}</span>`:"")+((c.kind||"Credit")==="Debit"?`<span class="pill">${esc(tr("Debit"))}</span>`:"")};
 /* each bank has its own colour, on the small card in a row and on the Wallet cards (dark enough for white words) */
 const FACES=["#2563eb","#0b7d5e","#7c3aed","#c2410c","#0e7490","#a21caf","#4f46e5","#be123c","#4d7c0f","#334155"];
 let FACE=new Map();
 const face=c=>FACE.get(nk(c.bank))||FACES[0];
-const HEADS=[["name","Card"],["owner","Holder"],["limit","Limit","num"],["fee","Charges","num"],["expiry","Expiry"],["","Network"]];
-const noLimit=c=>(c.kind||"Credit")==="Debit"?"Debit":"—";
+const HEADS=[["name","Card"],["owner","Holder"],["limit","Limit","num"],["fee","Charges","num"],["expiry","Expiry"],["","Network"]].map(h=>[h[0],tr(h[1]),h[2]]);
+const noLimit=c=>(c.kind||"Credit")==="Debit"?esc(tr("Debit")):"—";
 function rowHtml(c){
   const rem=c.remark?`<span class="rm"> · ${esc(c.remark)}</span>`:"",fee=feeCell(c),exp=expCell(c);
   return `<div class="row item" data-id="${esc(c.id)}">
@@ -294,14 +312,14 @@ function rowHtml(c){
     <div class="ce">${exp}</div>
     <div class="cd">${pills(c)}</div>
     <div class="ph2">${fee} · ${exp}</div>
-    <div class="ced"><button type="button" class="rowedit" data-id="${esc(c.id)}" aria-label="Open ${esc(c.bank)} ${esc(c.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div class="ced"><button type="button" class="rowedit" data-id="${esc(c.id)}" aria-label="${esc(tr("Open {name}",{name:c.bank+" "+c.name}))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
   </div>`;
 }
 function walletHtml(c){
-  const st=expState(c),part=(l,v)=>`<span><small>${l}</small>${v}</span>`;
+  const st=expState(c),part=(l,v)=>`<span><small>${esc(tr(l))}</small>${v}</span>`;
   return `<button type="button" class="wcard item" data-id="${esc(c.id)}" style="--b:${face(c)}">
     <span class="wt"><span>${esc(c.bank)}</span><span>${esc([c.network,c.variant].filter(Boolean).join(" "))}</span></span>
-    <span class="wc"><i aria-hidden="true"></i>${c.type&&c.type!=="NA"?`<em>${esc(c.type)}</em>`:""}${(c.kind||"Credit")==="Debit"?"<em>Debit</em>":""}</span>
+    <span class="wc"><i aria-hidden="true"></i>${c.type&&c.type!=="NA"?`<em>${esc(tr(c.type))}</em>`:""}${(c.kind||"Credit")==="Debit"?`<em>${esc(tr("Debit"))}</em>`:""}</span>
     <span class="wn">${esc(c.name)}</span>
     <span class="wf">${part("Limit",c.limit?money(c.limit):"—")}${part("Charges",esc(feeTxt(c)))}${part(st==="past"?"Expired":st==="soon"?"Expires Soon":"Expires",esc(c.expiry)||"—")}${part("Holder",esc(c.owner))}</span>
   </button>`;
@@ -312,11 +330,12 @@ const FACTS={cards:["#8b5cf6","M3 6h18v12H3zM3 10h18M7 15h3"],limit:["#0ea5e9","
 function factsHtml(list){
   const t=totals(list),withFee=list.filter(c=>c.fee).length,near=list.filter(c=>expState(c)===(t.past?"past":"soon")).sort((a,b)=>Number(expKey(a.expiry))-Number(expKey(b.expiry)));
   const one=(k,big,small)=>`<div class="stat s-${k}"><span class="ix-rt" style="--c:${k==="exp"&&t.past?"#dc2626":FACTS[k][0]}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${FACTS[k][1]}"/></svg></span><span class="st"><b>${big}</b><small>${small}</small></span></div>`;
-  const who=near.length?esc(near[0].name)+", "+esc(near[0].expiry)+(near.length>1?` and ${near.length-1} more`:""):`Next ${SOON_MONTHS} months`;
-  return one("cards",plural(t.n,"Card","Cards"),`${t.n-t.debit} credit, ${t.debit} debit`)+one("limit",money(t.limit),"Total limit")+
-    one("fee",money(t.fee)+" a Year",withFee?`${withFee} with a fee, ${t.n-withFee} free`:"Every card is free")+
-    one("exp",t.past?t.past+" Expired":t.soon?t.soon+' Expiring<span class="wide"> Soon</span>':"None Expiring",who);
+  const who=near.length?esc(near.length>1?tr("{name}, {date} and {n} more",{name:near[0].name,date:near[0].expiry,n:near.length-1}):near[0].name+", "+near[0].expiry):tr("Next {n} month|Next {n} months",{n:SOON_MONTHS});
+  return one("cards",tr("{n} Card|{n} Cards",{n:t.n}),tr("{a} credit, {b} debit",{a:t.n-t.debit,b:t.debit}))+one("limit",money(t.limit),tr("Total limit"))+
+    one("fee",esc(tr("{sum} a Year",{sum:money(t.fee)})),withFee?tr("{a} with a fee, {b} free",{a:withFee,b:t.n-withFee}):tr("Every card is free"))+
+    one("exp",t.past?tr("{n} Expired|{n} Expired",{n:t.past}):t.soon?(PHONE?tr("{n} Expiring|{n} Expiring",{n:t.soon}):tr("{n} Expiring Soon|{n} Expiring Soon",{n:t.soon})):tr("None Expiring"),who);
 }
+const PHONE=matchMedia("(max-width:760px)").matches;   // shorter words there
 const ROW_BATCH=60;let cardJob=0,statsRolled=false;   // rows drawn per frame; a newer drawing stops an older one that is still adding rows
 function render(){
   cardJob++;
@@ -329,19 +348,19 @@ function render(){
   if(F.bank||F.net||F.kind)$("fx").hidden=false;
   $("fmore").setAttribute("aria-expanded",String(!$("fx").hidden));
   const vw=VIEW==="holder"&&P.length<2?"list":VIEW,per=o=>D.filter(c=>c.owner===o).length;
-  $("fchips").innerHTML=P.length>1?["All",...P].map(p=>`<button type="button" class="chip" data-h="${esc(p)}" aria-pressed="${active===p}">${p==="All"?"All":dot(p)+esc(p)}<small>${p==="All"?D.length:per(p)}</small></button>`).join(""):"";
+  $("fchips").innerHTML=P.length>1?["All",...P].map(p=>`<button type="button" class="chip" data-h="${esc(p)}" aria-pressed="${active===p}">${p==="All"?esc(tr("All")):dot(p)+esc(p)}<small>${p==="All"?D.length:per(p)}</small></button>`).join(""):"";
   $("fview").querySelectorAll("[data-v]").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.v===vw));b.hidden=b.dataset.v==="holder"&&P.length<2});
   $("fclear").hidden=!hasF();
   const nf=[F.bank,F.net,F.kind].filter(Boolean).length;
-  $("fdot").textContent=nf?String(nf):"";$("fmore").setAttribute("aria-label",nf?`Filters, ${nf} on`:"Filters");
+  $("fdot").textContent=nf?String(nf):"";$("fmore").setAttribute("aria-label",nf?tr("Filters, {n} on",{n:nf}):tr("Filters"));
   $("sortSel").value=sort.k?sort.k+":"+sort.d:"";
   FACE=new Map([...new Set(D.map(c=>nk(c.bank)))].map((b,k)=>[b,FACES[k%FACES.length]]));
   $("stats").innerHTML=D.length?factsHtml(list):"";
   if(!statsRolled&&D.length&&window.HUB&&HUB.countUp){statsRolled=true;HUB.countUp($("stats").querySelectorAll(".stat b"))}   // (1.65.0) the numbers roll up once, when the page opens
   const g=grouped();
   $("list").classList.toggle("grouped",g);$("list").classList.toggle("wallet",vw==="wallet"&&list.length>0);
-  const head=vw==="wallet"?"":`<div class="row head"><span></span>`+HEADS.map(([k,l,c])=>`<span class="h-${k||"d"}${c?" "+c:""}">${k?`<button class="sh" data-k="${k}" data-on="${sort.k===k?1:0}" aria-label="Sort by ${l}">${l}${sort.k===k?(sort.d===1?" ▲":" ▼"):""}</button>`:l}</span>`).join("")+`<span></span></div>`;
-  if(!list.length){$("list").innerHTML=`<div class="empty">${hasF()?"No cards match these filters. Press Clear to show them all.":`<b>No cards yet</b><span>Add the cards you carry, with their fees and dates. Never the card number, CVV or PIN.</span><button type="button" class="btn pri" id="firstcard">Add Your First Card</button>`}</div>`;{const b=$("firstcard");if(b)b.onclick=()=>guard(()=>{P.length?openCard(null):openHolders()})}return}
+  const head=vw==="wallet"?"":`<div class="row head"><span></span>`+HEADS.map(([k,l,c])=>`<span class="h-${k||"d"}${c?" "+c:""}">${k?`<button class="sh" data-k="${k}" data-on="${sort.k===k?1:0}" aria-label="${esc(tr("Sort by {name}",{name:l}))}">${l}${sort.k===k?(sort.d===1?" ▲":" ▼"):""}</button>`:l}</span>`).join("")+`<span></span></div>`;
+  if(!list.length){$("list").innerHTML=`<div class="empty">${D.length&&hasF()?esc(tr("No cards match these filters. Press Clear to show them all.")):`<b>${esc(tr("No cards yet"))}</b><span>${esc(tr("Add the cards you carry, with their fees and dates. Never the card number, CVV or PIN."))}</span><button type="button" class="btn pri" id="firstcard">${esc(tr("Add Your First Card"))}</button>`}</div>`;{const b=$("firstcard");if(b)b.onclick=()=>guard(()=>{P.length?openCard(null):openHolders()})}return}
   if(!g){   // (1.64.11) a long list shows its first rows at once and adds the rest over the next frames
     const el=$("list"),rows=list.map(vw==="wallet"?walletHtml:rowHtml),job=cardJob;
     el.innerHTML=head+rows.slice(0,ROW_BATCH).join("");
@@ -353,8 +372,8 @@ function render(){
     const l=list.filter(c=>c.owner===o);if(!l.length)return"";
     const s=totals(l),open=!FOLD.includes(o);
     return `<section class="grp"><button type="button" class="gh" data-fold="${esc(o)}" aria-expanded="${open}"><span class="gn">${dot(o)}${esc(o)}</span>`+
-      `<span>${plural(s.n,"card","cards")}</span><span>${money(s.limit)} limit</span><span>${money(s.fee)} a year</span>`+
-      (s.soon?`<span class="warn">${s.soon} expiring soon</span>`:"")+(s.past?`<span class="bad">${s.past} expired</span>`:"")+`<i class="chev2" aria-hidden="true"></i></button>`+
+      `<span>${esc(tr("{n} card|{n} cards",{n:s.n}))}</span><span>${esc(tr("{sum} limit",{sum:money(s.limit)}))}</span><span>${esc(tr("{sum} a year",{sum:money(s.fee)}))}</span>`+
+      (s.soon?`<span class="warn">${esc(tr("{n} expiring soon|{n} expiring soon",{n:s.soon}))}</span>`:"")+(s.past?`<span class="bad">${esc(tr("{n} expired|{n} expired",{n:s.past}))}</span>`:"")+`<i class="chev2" aria-hidden="true"></i></button>`+
       (open?l.map(rowHtml).join(""):"")+`</section>`;
   }).join("");
 }
@@ -363,8 +382,8 @@ function openCard(c){
   editing=c;
   $("owner").innerHTML=P.map(p=>`<option>${esc(p)}</option>`).join("");
   const d=c||{bank:"",name:"",network:"",variant:"",kind:"Credit",type:"LTF",limit:null,fee:0,expiry:"",remark:"",owner:active!=="All"?active:P[0]};
-  $("dt").textContent=c?`Edit ${c.bank} ${c.name}`:"Add Card";
-  $("saveBtn").textContent=c?"Save Changes":"Add Card";
+  $("dt").textContent=c?tr("Edit {name}",{name:c.bank+" "+c.name}):tr("Add Card");
+  $("saveBtn").textContent=tr(c?"Save Changes":"Add Card");
   $("bank").value=d.bank;$("name").value=d.name;$("network").value=d.network;$("variant").value=d.variant;
   $("kind").value=d.kind||"Credit";$("expiry").value=d.expiry||"";$("expiry").setCustomValidity("");$("type").value=d.type;$("limit").value=d.limit??"";$("fee").value=d.fee??"";
   $("owner").value=d.owner;$("remark").value=d.remark||"";$("url").value=d.url||"";
@@ -376,9 +395,9 @@ let HD=[];   // [{was: old name or null for a new one, name}]
 const cardsOf=n=>D.filter(c=>c.owner===n).length;
 function drawHolders(){
   $("hlist").innerHTML=HD.length?HD.map((h,i)=>{const n=h.was===null?0:cardsOf(h.was);
-    return `<div class="hrow"><input data-hi="${i}" value="${esc(h.name)}" maxlength="60" aria-label="Holder name"><span class="hn">${n===1?"1 card":n+" cards"}</span>`+
-      `<button type="button" class="hdel btn" data-hd="${i}"${n?` disabled title="Move or delete this holder's cards first"`:""} aria-label="Delete ${esc(h.name)}">Delete</button></div>`}).join("")
-    :`<p class="hnone">No holders yet. Add the first one below.</p>`;
+    return `<div class="hrow"><input data-hi="${i}" value="${esc(h.name)}" maxlength="60" aria-label="${esc(tr("Holder Name"))}"><span class="hn">${esc(tr("{n} card|{n} cards",{n}))}</span>`+
+      `<button type="button" class="hdel btn" data-hd="${i}"${n?` disabled title="${esc(tr("Move or delete this holder's cards first"))}"`:""} aria-label="${esc(tr("Delete {name}",{name:h.name}))}">${esc(tr("Delete"))}</button></div>`}).join("")
+    :`<p class="hnone">${esc(tr("No holders yet. Add the first one below."))}</p>`;
 }
 function openHolders(){
   HD=P.map(p=>({was:p,name:p}));drawHolders();
@@ -388,7 +407,7 @@ function openHolders(){
 }
 function addHolderRow(){
   const n=$("hname").value.trim();if(!n)return;
-  if(HD.some(h=>h.name.trim().toLowerCase()===n.toLowerCase())){$("hmsg").textContent=`${n} is already a holder.`;return}
+  if(HD.some(h=>h.name.trim().toLowerCase()===n.toLowerCase())){$("hmsg").textContent=tr("{name} is already a holder.",{name:n});return}
   HD.push({was:null,name:n});$("hname").value="";$("hmsg").textContent="";drawHolders();$("hname").focus();
 }
 
@@ -453,7 +472,7 @@ $("form").addEventListener("submit",()=>{
   persist();render();
   if(window.HUB)HUB.toast((was?"Card saved: ":"Card added: ")+nm+".");   // (1.80.1) says which card
 });
-$("expiry").addEventListener("input",()=>{const v=$("expiry").value;$("expiry").setCustomValidity(v.trim()===""||normExp(v)!==null?"":"Use MM/YYYY, for example 03/2033")});
+$("expiry").addEventListener("input",()=>{const v=$("expiry").value;$("expiry").setCustomValidity(v.trim()===""||normExp(v)!==null?"":tr("Use MM/YYYY, for example 03/2033"))});
 $("del").onclick=()=>{
   const gone=editing,at=D.indexOf(gone);D=D.filter(c=>c!==gone);persist();dlg.close();render();
   // (1.61.9) a deleted card can come back for 7 seconds: Undo puts it where it was and saves again
@@ -468,9 +487,9 @@ $("hform").addEventListener("submit",e=>{
   if($("hname").value.trim())addHolderRow();   // a name typed but not added yet is added too
   const names=HD.map(h=>h.name.trim()),low=names.map(n=>n.toLowerCase());
   const bad=names.findIndex(n=>!n),dup=low.findIndex((n,i)=>low.indexOf(n)!==i);
-  if(bad>=0||dup>=0){e.preventDefault();$("hmsg").textContent=bad>=0?"A holder needs a name.":`${names[dup]} is there twice.`;return}
+  if(bad>=0||dup>=0){e.preventDefault();$("hmsg").textContent=bad>=0?tr("A holder needs a name."):tr("{name} is there twice.",{name:names[dup]});return}
   const keep=new Set(HD.filter(h=>h.was!==null).map(h=>h.was));
-  if(P.some(p=>!keep.has(p)&&cardsOf(p))){e.preventDefault();$("hmsg").textContent="A holder with cards cannot be deleted.";return}
+  if(P.some(p=>!keep.has(p)&&cardsOf(p))){e.preventDefault();$("hmsg").textContent=tr("A holder with cards cannot be deleted.");return}
   HD.forEach((h,i)=>{if(h.was!==null&&h.was!==names[i]){D.forEach(c=>{if(c.owner===h.was)c.owner=names[i]});if(active===h.was)active=names[i]}});
   if(active!=="All"&&!names.includes(active))active="All";
   const added=HD.length>P.length||HD.some(h=>h.was===null);
@@ -482,8 +501,8 @@ $("hform").addEventListener("submit",e=>{
 const curList=()=>view();
 const stamp=()=>new Date().toISOString().slice(0,10);
 const slug=()=>(active==="All"?"all":active).toLowerCase().replace(/[^a-z0-9]+/g,"-");
-const EXV={bank:c=>c.bank,name:c=>c.name,network:c=>c.network,variant:c=>c.variant,limit:c=>c.limit??"",owner:c=>c.owner,kind:c=>c.kind||"Credit",type:c=>c.type,fee:c=>c.fee===0?"Free":(c.fee??""),expiry:c=>c.expiry||"",remark:c=>c.remark};
-const PV={bank:c=>esc(c.bank),name:c=>esc(c.name),network:c=>esc(c.network),variant:c=>esc(c.variant),limit:c=>c.limit?money(c.limit):"—",owner:c=>esc(c.owner),kind:c=>esc(c.kind||"Credit"),type:c=>esc(c.type),fee:c=>feeTxt(c),expiry:c=>esc(c.expiry)||"—",remark:c=>esc(c.remark)};
+const EXV={bank:c=>c.bank,name:c=>c.name,network:c=>c.network,variant:c=>c.variant,limit:c=>c.limit??"",owner:c=>c.owner,kind:c=>tr(c.kind||"Credit"),type:c=>tr(c.type),fee:c=>c.fee===0?tr("Free"):(c.fee??""),expiry:c=>c.expiry||"",remark:c=>c.remark};
+const PV={bank:c=>esc(c.bank),name:c=>esc(c.name),network:c=>esc(c.network),variant:c=>esc(c.variant),limit:c=>c.limit?money(c.limit):"—",owner:c=>esc(c.owner),kind:c=>esc(tr(c.kind||"Credit")),type:c=>esc(tr(c.type)),fee:c=>feeTxt(c),expiry:c=>esc(c.expiry)||"—",remark:c=>esc(c.remark)};
 const XW={bank:14,name:24,network:13,variant:12,limit:12,owner:12,kind:9,type:9,fee:11,expiry:10,remark:32};
 function saveBlob(blob,name){
   const l=document.createElement("a");l.href=URL.createObjectURL(blob);l.download=name;
@@ -533,20 +552,20 @@ const XL=(()=>{
 })();
 function exportXlsx(){
   const l=curList(),order=colOrder(),total=l.reduce((s,c)=>s+(c.limit||0),0),yearly=l.reduce((s,c)=>s+(c.fee||0),0);
-  const tot=order.map((k,i)=>k==="limit"?(total||""):k==="fee"?(yearly||""):(i===0?"Totals":""));
+  const tot=order.map((k,i)=>k==="limit"?(total||""):k==="fee"?(yearly||""):(i===0?tr("Totals"):""));
   const rows=[order.map(k=>defOf(k).l),...l.map(c=>order.map(k=>EXV[k](c))),[],tot];
   const money=new Set(order.map((k,i)=>k==="limit"||k==="fee"?i:-1).filter(i=>i>=0));
   /** @type {any[]} */
-  const sheets=[{name:"Cards",rows,widths:order.map(k=>XW[k]),money,header:true}];
+  const sheets=[{name:tr("Cards"),rows,widths:order.map(k=>XW[k]),money,header:true}];
   saveBlob(XL.book(sheets),`cards-${slug()}-${stamp()}.xlsx`);
 }
 function exportPdf(){
   const l=curList(),order=colOrder(),total=l.reduce((s,c)=>s+(c.limit||0),0),yearly=l.reduce((s,c)=>s+(c.fee||0),0);
-  const who=active==="All"?"All holders":active;
-  const tr=l.map(c=>`<tr>${order.map(k=>`<td>${PV[k](c)}</td>`).join("")}</tr>`).join("");
-  const tot=order.map((k,i)=>`<td>${k==="limit"?(total?money(total):"—"):k==="fee"?money(yearly):(i===0?"Totals":"")}</td>`).join("");
-  $("printArea").innerHTML=`<h1>${esc(pageTitle())}</h1><p>${esc(who)}, ${l.length} cards, ${stamp()}</p>
-    <table><thead><tr>${order.map(k=>`<th>${defOf(k).l}</th>`).join("")}</tr></thead><tbody>${tr}<tr class="tot">${tot}</tr></tbody></table>`;
+  const who=active==="All"?tr("All Holders"):active;
+  const lines=l.map(c=>`<tr>${order.map(k=>`<td>${PV[k](c)}</td>`).join("")}</tr>`).join("");
+  const tot=order.map((k,i)=>`<td>${k==="limit"?(total?money(total):"—"):k==="fee"?money(yearly):(i===0?tr("Totals"):"")}</td>`).join("");
+  $("printArea").innerHTML=`<h1>${esc(pageTitle())}</h1><p>${esc(who)}, ${esc(tr("{n} card|{n} cards",{n:l.length}))}, ${stamp()}</p>
+    <table><thead><tr>${order.map(k=>`<th>${defOf(k).l}</th>`).join("")}</tr></thead><tbody>${lines}<tr class="tot">${tot}</tr></tbody></table>`;
   window.print();
 }
 
@@ -555,9 +574,9 @@ const bdlg=$("bdlg");let BD=[];   // [{was, name, url}]
 function drawBanks(){
   $("blist").innerHTML=BD.map((b,i)=>{const n=D.filter(c=>c.bank===b.was).length,hue=[...b.was].reduce((s,ch)=>(s*31+ch.charCodeAt(0))%360,7);
     return `<div class="brow"><span class="bi" aria-hidden="true" style="--h:${hue}">${esc([...b.name.trim()][0]||"?")}</span>`+
-      `<div class="bf"><input data-bi="${i}" data-bf="name" value="${esc(b.name)}" maxlength="60" aria-label="Bank name">`+
-      `<input data-bi="${i}" data-bf="url" value="${esc(b.url)}" inputmode="url" placeholder="${esc(BANK_URL[nk(b.was)]||"https://…")}" aria-label="Website link for ${esc(b.name)}"></div>`+
-      `<span class="hn">${n===1?"1 card":n+" cards"}</span></div>`}).join("");
+      `<div class="bf"><input data-bi="${i}" data-bf="name" value="${esc(b.name)}" maxlength="60" aria-label="${esc(tr("Bank Name"))}">`+
+      `<input data-bi="${i}" data-bf="url" value="${esc(b.url)}" inputmode="url" placeholder="${esc(BANK_URL[nk(b.was)]||"https://…")}" aria-label="${esc(tr("Website link for {name}",{name:b.name}))}"></div>`+
+      `<span class="hn">${esc(tr("{n} card|{n} cards",{n}))}</span></div>`}).join("");
 }
 function openBank(){
   const banks=[...new Set(D.map(c=>c.bank).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
@@ -569,9 +588,9 @@ $("bcancel").onclick=()=>bdlg.close();
 $("bform").addEventListener("submit",e=>{
   const names=BD.map(b=>b.name.trim()),low=names.map(n=>n.toLowerCase());
   const bad=names.findIndex(n=>!n),dup=low.findIndex((n,i)=>low.indexOf(n)!==i);
-  if(bad>=0||dup>=0){e.preventDefault();$("bmsg").textContent=bad>=0?"A bank needs a name.":`${names[dup]} is there twice.`;return}
+  if(bad>=0||dup>=0){e.preventDefault();$("bmsg").textContent=bad>=0?tr("A bank needs a name."):tr("{name} is there twice.",{name:names[dup]});return}
   const urls=BD.map(b=>b.url.trim()),wrong=urls.findIndex(u=>u&&!safeUrl(u));
-  if(wrong>=0){e.preventDefault();$("bmsg").textContent=`${names[wrong]}: enter a full link starting with https://`;return}
+  if(wrong>=0){e.preventDefault();$("bmsg").textContent=tr("{name}: enter a full link starting with https://",{name:names[wrong]});return}
   BD.forEach((b,i)=>{
     if(names[i]!==b.was)D.forEach(c=>{if(c.bank===b.was)c.bank=names[i]});
     delete B[nk(b.was)];
@@ -583,7 +602,7 @@ $("bform").addEventListener("submit",e=>{
 /* reorder columns */
 const odlg=$("odlg");let wo=[];
 function drawOrder(){
-  $("olist").innerHTML=wo.map((k,i)=>`<div class="orow"><span>${i+1}. ${defOf(k).l}</span><span><button type="button" data-m="${i}:-1" aria-label="Move Up"${i===0?" disabled":""}>▲</button><button type="button" data-m="${i}:1" aria-label="Move Down"${i===wo.length-1?" disabled":""}>▼</button></span></div>`).join("");
+  $("olist").innerHTML=wo.map((k,i)=>`<div class="orow"><span>${i+1}. ${defOf(k).l}</span><span><button type="button" data-m="${i}:-1" aria-label="${esc(tr("Move Up"))}"${i===0?" disabled":""}>▲</button><button type="button" data-m="${i}:1" aria-label="${esc(tr("Move Down"))}"${i===wo.length-1?" disabled":""}>▼</button></span></div>`).join("");
 }
 function openOrder(){wo=colOrder();drawOrder();odlg.showModal()}
 $("olist").addEventListener("click",e=>{
@@ -629,8 +648,8 @@ $("file").onchange=async e=>{
     const j=JSON.parse(await f.text());
     if(!Array.isArray(j.cards)||!Array.isArray(j.people))throw 0;
     pending=j;$("iok").hidden=false;
-    $("imsg").textContent=`This backup has ${j.cards.length} cards and ${j.people.length} holders. It will replace everything currently on the page.`;
-  }catch(err){pending=null;$("iok").hidden=true;$("imsg").textContent="That file isn't a valid backup."}
+    $("imsg").textContent=tr("Cards in this backup: {n}. Holders: {m}. It replaces everything on this page.",{n:j.cards.length,m:j.people.length});
+  }catch(err){pending=null;$("iok").hidden=true;$("imsg").textContent=tr("That file isn't a valid backup.")}
   idlg.showModal();
 };
 $("iform").addEventListener("submit",()=>{
@@ -646,7 +665,7 @@ $("ondel").onclick=()=>guard(()=>{
   set("");HUB.undo("Old Information text deleted.",()=>set(was));
 });
 
-if(matchMedia("(max-width:760px)").matches)/** @type {HTMLInputElement} */ ($("fq")).placeholder=innerWidth<350?"Find":"Find a Card";   // the full hint does not fit there
+if(PHONE)/** @type {HTMLInputElement} */ ($("fq")).placeholder=tr(innerWidth<350?"Find":"Find a Card");   // the full hint does not fit there
 $("lockBtn").onclick=lockNow;
 $("fq").addEventListener("input",e=>{F.q=e.target.value;render()});
 {const hq=/^#q=(.+)$/.exec(location.hash);if(hq){try{F.q=decodeURIComponent(hq[1])}catch(e){F.q=""}$("fq").value=F.q;history.replaceState(null,"",location.pathname+location.search)}}   // (1.72.0) a search result
@@ -660,7 +679,7 @@ const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 const MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
 const isLight=()=>document.documentElement.getAttribute("data-theme")==="light";
 function syncTheme(){
-  const t=isLight()?"Switch to Dark Mode":"Switch to Light Mode";
+  const t=tr(isLight()?"Switch to Dark Mode":"Switch to Light Mode");
   $("themeBtn").innerHTML=isLight()?MOON:SUN;$("themeBtn").title=t;$("themeBtn").setAttribute("aria-label",t);
 }
 $("themeBtn").onclick=()=>{

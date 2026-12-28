@@ -9,7 +9,7 @@
 :root{color-scheme:dark light;--bg:#000;--box:#0e0e0e;--line:#262626;--fg:#f2f2f2;--mute:#a0a0a0;--acc:#ffc21a;--ink:#000;--bad:#ff6b6b;font-family:"Trebuchet MS","Lucida Grande",Tahoma,system-ui,sans-serif}
 @media (prefers-color-scheme:light){:root{--bg:#f6f5f1;--box:#fff;--line:#e2dfd6;--fg:#141414;--mute:#5f5b54;--bad:#c62828}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);padding:20px;line-height:1.45}
+body{margin:0;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:var(--bg);color:var(--fg);padding:20px;line-height:1.45}
 .card{width:min(680px,100%);background:var(--box);border:1px solid var(--line);border-radius:18px;padding:28px 24px;text-align:center}
 .ico{display:grid;place-items:center;width:60px;height:60px;margin:0 auto 12px;border-radius:16px;background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc)}
 .ico svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -29,8 +29,9 @@ p{margin:0 0 14px;color:var(--mute)}
 .ico.fc{width:auto;height:auto;background:none;margin-bottom:14px;padding-right:10px}
 /* (1.80.0) a link with a password */
 .pwf{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:6px 0 12px}
+.pwf[hidden]{display:none}
 .pwf label{position:absolute;left:-9999px}
-.pwf input{height:42px;min-width:220px;border-radius:11px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 12px;font:inherit}
+.pwf input{height:42px;width:220px;max-width:100%;border-radius:11px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 12px;font:inherit}
 .pwf input:focus{outline:2px solid var(--acc);outline-offset:1px}
 /* (1.80.1) a gallery link */
 .card.gal{width:min(1100px,100%)}

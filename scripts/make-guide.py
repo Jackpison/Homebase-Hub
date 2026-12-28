@@ -218,9 +218,10 @@ story += chapter('8', 'Tasks', 'Bills, renewals and chores: anything with a due 
  *sub('Tasks Settings'),
  P('The gear, then %s, has three parts: %s (the default currency, and how many days before a task counts as due soon), %s (the list it opens on, what it shows, the sort and the week strip) and %s (the first day of the week, how dates look, the edit bar, and amounts in the side panel).' % (C('Tasks Settings'), C('General'), C('When the Page Opens'), C('Look'))),
  shot('tasks-settings', 'Tasks Settings.'),
- *sub('Calendar Link'),
- P('Turn on %s in Tasks Settings for a secret link. Add it to Google Calendar, Apple Calendar or Outlook (the buttons next to it do this for you) and your tasks appear there. A new link ends the old one, and the feature is off until you turn it on.' % C('Calendar Link')),
- shot('tasks-calendar-link', 'Tasks Settings, Calendar Link.', 130),
+ *sub('Connect a Calendar'),
+ P('In the Calendar view press %s. %s adds the events of a Google, Apple or Outlook calendar, of a school or a club, or the public holidays of a country; the window shows where to find the address. The events are only for reading, are checked every hour, and a tick beside the lists shows or hides each calendar.' % (C('Connect a Calendar'), C('Show Another Calendar Here'))),
+ P('%s makes a secret link that Google Calendar, Apple Calendar or Outlook reads, so your tasks appear there. A new link ends the old one, and nothing is shared until you make a link.' % C('Show My Tasks Elsewhere')),
+ shot('tasks-calendar-link', 'Connect a Calendar: your tasks in another calendar.', 130),
  Tip('Anyone who has the link can see your task names, so treat it like a password. Telegram can remind you when something is due (Settings, Notifications). Analytics also makes a Year in Review PDF.'))
 
 story += chapter('9', 'Files', 'Your files in folders on your own server, locked in your browser before they are sent.',

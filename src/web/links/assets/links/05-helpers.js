@@ -96,7 +96,7 @@ const MENU_ICON = {
   move: 'M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4', left: 'M19 12H5M11 6l-6 6 6 6', right: 'M5 12h14M13 6l6 6-6 6', line: 'M4 12h16',
   bin: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', mup: 'M12 19V5M6 11l6-6 6 6', mdown: 'M12 5v14M6 13l6 6 6-6',
 };
-const openMenu = (at, items) => { if (window.HUB && HUB.menu) HUB.menu(at, items.filter(Boolean).map(it => ({ ...it, icon: MENU_ICON[it.icon] || it.icon }))); };
+const openMenu = (at, items) => { if (window.HUB && HUB.menu) HUB.menu(at, items.filter(Boolean).map(it => ({ ...it, label: tr(it.label), icon: MENU_ICON[it.icon] || it.icon }))); };
 const moreBtn = (label, items, cls = '') => { const b = h('button', { class: 'ib more ' + cls, type: 'button', title: label, 'aria-label': label, 'aria-haspopup': 'menu', 'aria-expanded': 'false', html: ICONS.more, onclick: () => openMenu(b, items(b)) }); return b; };
 const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return false; [arr[i], arr[j]] = [arr[j], arr[i]]; return true; };
 const curTab = () => S.data.tabs.find(t => t.id === S.tab) || S.data.tabs[0] || { id: '', title: '', categories: [] };

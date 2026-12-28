@@ -27,6 +27,8 @@ $file = $dir . '/cards.php';   // guarded: answers 404 if opened in a browser
 
 
 $admin = hub_admin();
+/** What is saved now, as one short name ("" = nothing yet). A page sends the one it started from; another one means the cards changed elsewhere. */
+function cards_rev(string $file): string { return is_file($file) ? md5(hub_jraw($file)) : ''; }
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $j = is_file($file) ? json_decode(hub_jraw($file), true) : null;
@@ -38,11 +40,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         hub_json(200, ['private' => true, 'auth' => false, 'locked' => true, 'settings' => ['title' => $title]]);
     }
     if (is_string($j['enc'] ?? null)) {   // 1.61.0: locked in the browser with the site key; the server never sees the cards
-        echo json_encode(['enc' => $j['enc'], 'kid' => (string)($j['kid'] ?? ''), 'saved' => (int)($j['saved'] ?? 0), 'title' => (string)($j['title'] ?? ''), 'locked' => true, 'auth' => true], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        echo json_encode(['enc' => $j['enc'], 'kid' => (string)($j['kid'] ?? ''), 'saved' => (int)($j['saved'] ?? 0), 'title' => (string)($j['title'] ?? ''), 'locked' => true, 'auth' => true, 'rev' => cards_rev($file)], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
     $j['locked'] = true;
-    $j['auth'] = true;
+    $j['auth'] = true; $j['rev'] = cards_rev($file);
     if (!isset($j['cards'])) { $j['cards'] = []; $j['people'] = []; $j['empty'] = true; }
     echo json_encode($j, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
@@ -83,13 +85,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($json === false) hub_json(400, ['ok' => false, 'error' => 'bad data']);
     $lk = @fopen($dir . '/cards.lock', 'c'); if ($lk) flock($lk, LOCK_EX);   // two saves at once: one after the other, never mixed
     $before = is_file($file) ? json_decode(hub_jraw($file), true) : null;
+    // (1.90.0) changed in another window or on another device since this page read it: nothing is overwritten. The same save sent twice (its first
+    // answer got lost) is fine.
+    $now = cards_rev($file);
+    if (is_string($d['rev'] ?? null) && $d['rev'] !== $now) {
+        $same = is_array($before) && array_diff_key((array)json_decode($json, true), ['saved' => 1]) == array_diff_key($before, ['saved' => 1]);
+        if ($lk) { flock($lk, LOCK_UN); fclose($lk); }
+        hub_json($same ? 200 : 409, $same ? ['ok' => true, 'rev' => $now] : ['ok' => false, 'error' => 'conflict']);
+    }
     if (!$lockedIn) $fewer = is_array($before) && count($outData['cards']) < count($before['cards'] ?? []);   // deleting cards always keeps an earlier version first
     cards_snapshot($dir, $file, $fewer);
     $ok = hub_jput($file, $json);
     if ($ok && $lockedIn && !empty($d['purgePlain'])) cards_purge_plain($dir);   // Lock Cards: earlier copies that can be read are deleted
     if ($lk) { flock($lk, LOCK_UN); fclose($lk); }
     if (!$ok) hub_json(500, ['ok' => false, 'error' => 'write failed']);
-    hub_json(200, ['ok' => true]);
+    hub_json(200, ['ok' => true, 'rev' => md5($json)]);
 }
 
 hub_json(405, ['ok' => false]);

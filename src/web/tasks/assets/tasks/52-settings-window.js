@@ -13,12 +13,5 @@ HUB.settingsWindow("sdlg",{title:"Tasks Settings",form:{id:"sform",method:"dialo
     {title:"Show",desc:"Which tasks the list starts with.",id:"s-range",opts:[["","Where I Left Off"],["all","Tasks"],["week","This Week"],["month","This Month"],["year","This Year"]]},
     {title:"Sort By",desc:"The order of the list.",id:"s-sort",opts:[["","Where I Left Off"],["due","Due Date"],["due-","Latest First"],["price-","Price, High to Low"],["price","Price, Low to High"],["name","Name, A to Z"],["cat","Category"]]},
     {title:"Week Strip",desc:"The row of days above the list.",id:"s-cal",seg:1,opts:[["","Where I Left Off"],["on","Shown"],["off","Hidden"]]}]},
-  {name:"Calendars",rows:[{title:"Calendar Link",desc:"A secret link for Google, Apple or Outlook.",id:"s-calon",sw:1},
-    '<div id="s-calbox" hidden><label class="fl">Your Link<input id="s-calurl" readonly aria-label="Calendar link" autocomplete="off" spellcheck="false"></label>'
-    +'<div class="fl">Add It To<div class="df2"><a class="btn" id="s-calgoogle" target="_blank" rel="noopener noreferrer">Google Calendar</a><a class="btn" id="s-calapple">Apple or Outlook</a></div></div>'
-    +'<div class="df2"><button type="button" class="btn" id="s-calcopy">Copy Link</button><button type="button" class="btn" id="s-calnew">Make a New Link</button></div>'
-    +'<p class="hint">Anyone with the link sees your task names. A new link ends the old one.</p></div>',
-    {title:"Calendars You Follow",rt:"calendar",desc:"Another calendar's events, read-only: Google (its secret address in iCal format), Apple (a public link), Outlook, a school or a team. Fetched now and every 6 hours."},
-    '<div id="s-subs" class="subs"></div><div class="subadd"><input id="s-suburl" type="url" maxlength="2000" placeholder="https:// or webcal:// address" aria-label="Calendar Address" autocomplete="off" spellcheck="false">'
-    +'<input id="s-subname" maxlength="40" placeholder="Name, like Family" aria-label="Calendar Name" autocomplete="off"><input type="color" id="s-subcol" value="#4cc9f0" aria-label="Colour of Its Events">'
-    +'<button type="button" class="btn" id="s-subadd">Follow</button></div>']}]});
+  {name:"Calendars",rows:[{title:"Other Calendars",rt:"calendar",desc:"Show Google, Apple or Outlook events here, or your tasks there.",ctl:'<button type="button" class="btn" id="s-calopen">'+esc(tr("Connect a Calendar"))+'</button>'}]}]});
+if(GL)$("s-dates").closest(".ix-rcw").hidden=true;   // the language says how a date is written

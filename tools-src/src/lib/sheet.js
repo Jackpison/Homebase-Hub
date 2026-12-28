@@ -1,6 +1,7 @@
 // Tables in and out (1.60): CSV and TSV (RFC 4180, with quotes), JSON, and Excel .xlsx (read and write, with fflate).
 // A table is a list of rows; a row is a list of cells (strings, numbers, true/false or null).
 import { unzipSync, zipSync, strToU8, strFromU8 } from 'fflate';
+import { tr } from '../ui.js';
 
 /** Which separator a CSV-like text uses: the one that appears most, the same number of times, in the first lines. */
 export function sniff(text) {
@@ -33,7 +34,7 @@ export const toCsv = (rows, d = ',') => rows.map((r) => r.map((v) => q(v, d)).jo
 export function fromJson(text) {
   let v = JSON.parse(text);
   if (v && !Array.isArray(v) && typeof v === 'object') { const arr = Object.values(v).find(Array.isArray); v = arr || [v]; }
-  if (!Array.isArray(v)) throw new Error('This JSON is not a list of rows.');
+  if (!Array.isArray(v)) throw new Error(tr('This JSON is not a list of rows.'));
   const cell = (x) => x == null ? null : typeof x === 'object' ? JSON.stringify(x) : x;
   if (v.every(Array.isArray)) return { rows: v.map((r) => r.map(cell)), head: false };
   const keys = []; for (const o of v) if (o && typeof o === 'object') for (const k of Object.keys(o)) if (!keys.includes(k)) keys.push(k);
@@ -56,7 +57,7 @@ const DATE_IDS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 45, 46, 47]);
 /** The sheets of an .xlsx file: [{ name, rows }]. */
 export function readXlsx(buf) {
   const z = unzipSync(new Uint8Array(buf)), get = (p) => z[p] ? strFromU8(z[p]) : null;
-  if (!get('xl/workbook.xml')) throw new Error('This is not an Excel (.xlsx) file.');
+  if (!get('xl/workbook.xml')) throw new Error(tr('This is not an Excel (.xlsx) file.'));
   const ss = get('xl/sharedStrings.xml') ? kids(X(get('xl/sharedStrings.xml')), 'si').map((si) => kids(si, 't').filter((t) => t.parentNode.nodeName !== 'rPh').map((t) => t.textContent).join('')) : [];
   const dateStyle = [];
   if (get('xl/styles.xml')) {

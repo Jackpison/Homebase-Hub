@@ -6,6 +6,8 @@
    or Glance and Expand (small widgets along the bottom; click one to open it).
    ====================================================================== */
 const svgI = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const wText = x => tr(LOC && x === 'Clear' ? 'Clear sky' : x);   // "Clear" alone is also a button
+const msgP = (text, small) => `<p class="wmsg${small ? ' small' : ''}">${tr(text)}</p>`;
 const W_META = {
   today:     { name:'Today',          short:'Today',     icon:'<path d="M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M8.5 15.5l2.2 2.2 4.8-4.8"/>' },
   countdown: { name:'Countdown',      short:'Countdown', icon:'<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/>' },
@@ -29,6 +31,7 @@ const W_META = {
   convert:   { name:'Converter',      short:'Convert',   icon:'<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>' },
   weather:   { name:'Weather',        short:'Weather',   icon:'<path d="M8 3v1.5M3.5 8H2M4.8 4.8l1 1M12 6.5A4 4 0 0 0 5 9"/><path d="M8 20h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.6A2.8 2.8 0 0 0 8 20z"/>' },
 };
+for (const m of Object.values(W_META)){ m.rt = m.name; m.name = tr(m.name); m.short = tr(m.short); }   // rt: the English name, which picks the icon of its row
 let WCFG = PUB.widgets || null;   // null: a visitor, or logged out
 const WD = { tasks:null, tasksErr:'', set:{}, info:null, infoErr:'', tools:null, pad:null, padErr:'', weather:null, weatherErr:'', events:[], recent:null, files:null, status:null, statusErr:'', most:null, mostErr:'', rem:[] };
 let wOpen = '', calMonth = '';
@@ -49,15 +52,15 @@ const dStr = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.
 const dDiff = (a, b) => Math.round((+dParse(a) - +dParse(b)) / 86400000);   // days from b to a
 /* (1.80.3) dates read "November 15th 2026, Sunday" */
 const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1:'st', 2:'nd', 3:'rd' })[n % 10] || 'th');
-const dFull = d => d.toLocaleDateString('en-US', { month:'long' }) + ' ' + ordinal(d.getDate()) + ' ' + d.getFullYear() + ', ' + d.toLocaleDateString('en-US', { weekday:'long' });
+const dFull = d => LOC ? d.toLocaleDateString(LOC, { weekday:'long', day:'numeric', month:'long', year:'numeric' }) : d.toLocaleDateString('en-US', { month:'long' }) + ' ' + ordinal(d.getDate()) + ' ' + d.getFullYear() + ', ' + d.toLocaleDateString('en-US', { weekday:'long' });
 const dLong = s => dFull(dParse(s));
-const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
 /* ---------- the clock ---------- */
 /* a time the way this browser writes it; a 24-hour clock always has two digits for the hour (00:23, not 0:23) */
-const H24 = (() => { try { return new Intl.DateTimeFormat([], { hour:'numeric' }).resolvedOptions().hour12 === false; } catch { return false; } })();
+const H24 = (() => { try { return new Intl.DateTimeFormat(LOC || [], { hour:'numeric' }).resolvedOptions().hour12 === false; } catch { return false; } })();
 /** @type {(d: Date, more?: Intl.DateTimeFormatOptions) => string} */
-const timeOf = (d, more) => d.toLocaleTimeString([], { minute:'2-digit', ...(H24 ? { hour:'2-digit', hourCycle:'h23' } : { hour:'numeric' }), ...more });
+const hmOf = (/** @type {any} */ s) => s ? timeOf(new Date(2026, 0, 1, +s.slice(0, 2), +s.slice(3, 5))) : '';   // the time of a task or an event, "21:30", as the clock writes it
+const timeOf = (d, more) => d.toLocaleTimeString(LOC || [], { minute:'2-digit', ...(H24 ? { hour:'2-digit', hourCycle:'h23' } : { hour:'numeric' }), ...more });
 let clockT = 0, secT = 0;
 function renderClock(){
   clearTimeout(clockT);
@@ -69,7 +72,7 @@ function renderClock(){
   if (cell){ document.body.style.setProperty('--cx', String(cell.x)); document.body.style.setProperty('--cy', String(cell.y)); document.body.style.setProperty('--cs', String((WCFG ? WCFG.pos && WCFG.pos.clockScale : PUB.clockScale) || 1)); }
   if (!on) return;
   const now = new Date(), h = now.getHours();
-  $('#greet').textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Good night';
+  $('#greet').textContent = tr(h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Good night');
   $('#time').textContent = timeOf(now, { second:'2-digit' });   // (1.79.9) with seconds
   $('#date').textContent = dFull(now);
   clockT = setTimeout(() => (WCFG ? renderWidgets(true) : renderClock()), 60500 - now.getSeconds() * 1000 - now.getMilliseconds());
@@ -127,8 +130,8 @@ function billsNow(){
   const tot = {}; l.forEach(x => { const c = x.cur || cur; tot[c] = (tot[c] || 0) + x.price; });
   return { list:l, tot, over:l.filter(x => x.due < t).length };
 }
-function moneyW(v, c){ try { return new Intl.NumberFormat(c === 'INR' ? 'en-IN' : undefined, c ? { style:'currency', currency:c, maximumFractionDigits:2, minimumFractionDigits:0 } : { maximumFractionDigits:2 }).format(v); } catch { return String(v); } }
-const dShortW = s => dParse(s).toLocaleDateString(undefined, { day:'numeric', month:'short' });
+function moneyW(v, c){ try { return new Intl.NumberFormat(c === 'INR' ? 'en-IN' : LOC, c ? { style:'currency', currency:c, maximumFractionDigits:2, minimumFractionDigits:0 } : { maximumFractionDigits:2 }).format(v); } catch { return String(v); } }
+const dShortW = s => dParse(s).toLocaleDateString(LOC, { day:'numeric', month:'short' });
 /* (1.82.6) Info reminders: boxes with a reminder date that has come (never from a locked tab) show in Today */
 async function loadRem(){
   try {
@@ -152,6 +155,7 @@ async function loadTools(){
     const list = await siteJSON('../tools/assets/tools-list.json');
     const by = Object.fromEntries((list.tools || []).map(t => [t.id, t.name]));
     WD.tools = ids.filter(id => by[id]).map(id => ({ id, name:by[id] }));
+    if (WD.tools.length) HUB.langFor(['tools'], renderWidgets);   // their names in the site's language
   } catch { WD.tools = []; }
   renderWidgets();
 }

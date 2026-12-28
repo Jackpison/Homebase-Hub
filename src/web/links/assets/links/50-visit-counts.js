@@ -6,7 +6,7 @@ const fmtVisits = n => n >= 10000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (n 
 function visitBadge(url) {
   const n = (S.visits || {})[url] | 0;
   if (!showVisits() || !n) return null;
-  return h('span', { class: 'vc', 'data-vu': url, title: `Opened ${n} time${n === 1 ? '' : 's'}`, 'aria-label': `${n} visit${n === 1 ? '' : 's'}` }, fmtVisits(n));
+  return h('span', { class: 'vc', 'data-vu': url, title: tr('Opened {n} time|Opened {n} times', { n }), 'aria-label': tr('{n} visit|{n} visits', { n }) }, fmtVisits(n));
 }
 function countVisit(a) {
   const url = a.dataset.u; if (!url || S.editing) return;
@@ -48,7 +48,7 @@ function mostUsed() {
   }
   const top = all.sort((a, b) => (vis[b.url] | 0) - (vis[a.url] | 0)).slice(0, mostCount(S.data.settings));
   if (top.length < 2) return null;
-  return h('div', { class: 'most', style: '--n:' + top.length }, h('span', { class: 'ml' }, 'Most Used'), top.map(l => h('a', { href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: `${l.title}\n${l.url}`, 'data-u': l.url },
+  return h('div', { class: 'most', style: '--n:' + top.length }, h('span', { class: 'ml' }, tr('Most Used')), top.map(l => h('a', { href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: `${l.title}\n${l.url}`, 'data-u': l.url },
     linkIcon(l, false), h('span', { class: 't' }, l.title), visitBadge(l.url))));
 }
 /* (1.86.20) A redraw replaces the buttons, so the one you were on (Add Link, after its window closed) was gone and the focus fell to the page.
@@ -85,27 +85,27 @@ function draw() {
   document.body.classList.toggle('is-locked', S.locked);
   document.body.classList.toggle('searching', !!S.q);
   document.body.classList.toggle('can-drag', n === COLS && !S.q);
-  const eb = $('#editBtn'); eb.classList.toggle('primary', S.editing); eb.textContent = S.editing ? 'Done' : 'Edit'; eb.setAttribute('aria-pressed', String(S.editing));
+  const eb = $('#editBtn'); eb.classList.toggle('primary', S.editing); eb.textContent = tr(S.editing ? 'Done' : 'Edit'); eb.setAttribute('aria-pressed', String(S.editing));
   eb.hidden = !S.auth && root.hasAttribute('data-ix-bar');   // a visitor logs in from the site's bar
   const grid = $('#grid'); grid.innerHTML = '';
   if (S.locked || !S.data.tabs.length) {
     grid.append(h('div', { class: 'locked' },
-      S.locked ? 'This page is private. Log in to see the bookmarks.' : 'There is nothing to show here yet.',
-      S.auth ? null : h('button', { class: 'btn primary', type: 'button', onclick: () => $('#editBtn').click() }, S.setup ? 'Create password' : 'Log in')));
+      tr(S.locked ? 'This page is private. Log in to see the bookmarks.' : 'There is nothing to show here yet.'),
+      S.auth ? null : h('button', { class: 'btn primary', type: 'button', onclick: () => $('#editBtn').click() }, tr(S.setup ? 'Create Password' : 'Log In'))));
     return;
   }
   const q = S.q.toLowerCase(), cur = curTab(), multi = S.data.tabs.length > 1;
   const tabsShown = q ? S.data.tabs : [cur];
-  if (!q && S.opening && cur.encrypted && (cur.locked || cur.bad)) { grid.append(h('div', { class: 'skel', role: 'status', 'aria-label': 'Loading' }, h('i'), h('i'), h('i'))); return; }   // the kept key is being opened
+  if (!q && S.opening && cur.encrypted && (cur.locked || cur.bad)) { grid.append(h('div', { class: 'skel', role: 'status', 'aria-label': tr('Loading') }, h('i'), h('i'), h('i'))); return; }   // the kept key is being opened
   if (!q && cur.encrypted && (cur.locked || cur.bad)) {   // an encrypted tab nobody has opened yet in this browser
     const what = vault() && vault().login ? 'website password' : 'encryption passphrase';
-    grid.append(h('div', { class: 'gate' }, h('span', { class: 'lk', html: ICONS.safe }), h('h3', {}, 'Encrypted Tab'),
-      h('p', {}, cur.bad ? `This tab couldn't be opened with the key this browser kept. Unlock it with your ${what}.` : `This tab is encrypted. Unlock it with your ${what} to view and edit it.`),
-      h('button', { class: 'pill', type: 'button', onclick: () => ensureKey() }, 'Unlock')));
+    grid.append(h('div', { class: 'gate' }, h('span', { class: 'lk', html: ICONS.safe }), h('h3', {}, tr('Encrypted Tab')),
+      h('p', {}, tr(cur.bad ? "This tab couldn't be opened with the key this browser kept. Unlock it with your {what}." : 'This tab is encrypted. Unlock it with your {what} to view and edit it.', { what: tr(what) })),
+      h('button', { class: 'pill', type: 'button', onclick: () => ensureKey() }, tr('Unlock'))));
     return;
   }
   if (!q && cur.encrypted && !cur.locked) grid.append(h('div', { class: 'encbar' }, h('span', { class: 'lk', html: ICONS.safe }),
-    h('span', {}, `Encrypted tab, unlocked on this device until you ${keepOn() ? '' : 'reload, '}log out or lock it.`), h('button', { type: 'button', onclick: lockNow }, 'Lock Now')));
+    h('span', {}, tr(keepOn() ? 'Encrypted tab, unlocked on this device until you log out or lock it.' : 'Encrypted tab, unlocked on this device until you reload, log out or lock it.')), h('button', { type: 'button', onclick: lockNow }, tr('Lock Now'))));
 
   const board = h('div', { class: 'board', style: `--cols:${n}` });
   const cols = Array.from({ length: n }, (_, i) => h('div', { class: 'col', 'data-col': i }));
@@ -124,17 +124,17 @@ function draw() {
     }
   }
   if (later.length) fillLater(later, job, multi);
-  if (n === COLS) cols.forEach((col, i) => col.append(h('button', { class: 'col-add', type: 'button', 'aria-label': 'Add Category to column ' + (i + 1), onclick: () => addCategory(i) }, 'Add Category')));   // (1.86.20) which column, for a screen reader
-  else cols[0].append(h('button', { class: 'col-add', type: 'button', onclick: () => addCategory(null) }, 'Add Category'));
+  if (n === COLS) cols.forEach((col, i) => col.append(h('button', { class: 'col-add', type: 'button', 'aria-label': tr('Add Category to column {n}', { n: i + 1 }), onclick: () => addCategory(i) }, tr('Add Category'))));   // (1.86.20) which column, for a screen reader
+  else cols[0].append(h('button', { class: 'col-add', type: 'button', onclick: () => addCategory(null) }, tr('Add Category')));
   board.append(...cols);
 
-  if (q && !shown) grid.append(h('div', { class: 'nores' }, `Nothing matches "${S.q}". Press Esc to clear the search.`));
+  if (q && !shown) grid.append(h('div', { class: 'nores' }, tr('Nothing matches "{text}". Press Esc to clear the search.', { text: S.q })));
   if (!q && !cur.categories.length) grid.append(h('div', { class: 'nores first' },
-    h('b', {}, S.editing ? 'This tab has no categories yet' : 'This tab is empty'),
-    h('span', {}, S.editing ? 'Add one to any column below.' : 'Add a category, then your first links.'),
+    h('b', {}, tr(S.editing ? 'This tab has no categories yet' : 'This tab is empty')),
+    h('span', {}, tr(S.editing ? 'Add one to any column below.' : 'Add a category, then your first links.')),
     S.auth && !S.editing ? h('div', { class: 'firstbtns' },
-      h('button', { class: 'btn primary', type: 'button', onclick: () => { const t = /** @type {HTMLElement} */ (document.querySelector('[data-hub=toggle]')); if (t) t.click(); } }, 'Add Your First Links'),
-      h('button', { class: 'btn', type: 'button', onclick: () => { const t = document.getElementById('importBmBtn'); if (t) t.click(); } }, 'Import From Your Browser')) : null));   // (1.86.21) or bring the browser's bookmarks in
+      h('button', { class: 'btn primary', type: 'button', onclick: () => { const t = /** @type {HTMLElement} */ (document.querySelector('[data-hub=toggle]')); if (t) t.click(); } }, tr('Add Your First Links')),
+      h('button', { class: 'btn', type: 'button', onclick: () => { const t = document.getElementById('importBmBtn'); if (t) t.click(); } }, tr('Import From Your Browser'))) : null));   // (1.86.21) or bring the browser's bookmarks in
   if (!q && n === 1 && cur.categories.length > 1) grid.append(jumpRow(cur));
   const most = !q && !cur.encrypted ? mostUsed() : null; if (most) grid.append(most);
   grid.append(board);
@@ -142,7 +142,7 @@ function draw() {
 // (1.89.19) On a phone: every category's name in one row that stays at the top. Pressing one goes there (it may still be waiting to be drawn).
 function jumpRow(t) {
   const go = (id, tries) => { const el = document.querySelector(`#grid section.cat[data-id="${CSS.escape(id)}"]`); if (el) el.scrollIntoView({ block: 'start', behavior: 'instant' }); else if (tries) requestAnimationFrame(() => go(id, tries - 1)); };
-  return h('nav', { class: 'jump', 'aria-label': 'Jump to a Category' }, [...t.categories].sort((a, b) => a.col - b.col).map(c => h('button', { type: 'button', style: `--cat:${catColor(t, c)}`, onclick: () => go(c.id, 60) }, c.title)));
+  return h('nav', { class: 'jump', 'aria-label': tr('Jump to a Category') }, [...t.categories].sort((a, b) => a.col - b.col).map(c => h('button', { type: 'button', style: `--cat:${catColor(t, c)}`, onclick: () => go(c.id, 60) }, c.title)));
 }
 let lastCols = visibleCols();
 addEventListener('resize', () => { const n = visibleCols(); if (n !== lastCols && !drag) { lastCols = n; render(); } });

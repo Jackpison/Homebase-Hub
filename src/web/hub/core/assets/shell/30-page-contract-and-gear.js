@@ -3,7 +3,7 @@
      so adding an option to a page never means touching this file. */
   var HAS_EDIT = APP !== 'settings';   // Settings has nothing to edit: no pencil there (1.53.5)
   /* options a page has no buttons for (Tools is a separate app): [label, icon, action] */
-  var EXTRA = { tools: [{ label: 'Tools Settings', pageIcon: 'tools', run: function () { location.hash = '#/settings'; } }] }[APP] || [];
+  var EXTRA = { tools: [{ label: tr('Tools Settings'), pageIcon: 'tools', run: function () { location.hash = '#/settings'; } }] }[APP] || [];
   var q1 = function (kind) { return document.querySelector('[data-hub="' + kind + '"]'); };
   function hubItems() {
     return [].slice.call(document.querySelectorAll('[data-hub="item"]')).map(function (el, i) {
@@ -17,13 +17,13 @@
     hubItems().filter(function (it) { return !mainOnly || it.main; }).forEach(function (it) {
       var run = function () { if (t && !editing()) startEdit(it.label); else it.el.click(); };
       if (it.sep && !mainOnly) out.push({ sep: true });   // the two-item pencil menu has no lines
-      if (!it.group) { out.push({ label: it.label, icon: it.icon, run: run }); return; }
+      if (!it.group) { out.push({ label: tr(it.label), en: it.label, icon: it.icon, run: run }); return; }
       var g = groups[it.group];
       if (!g) {
-        g = groups[it.group] = { label: it.group + '…', icon: it.icon, sub: [], run: function () { popMenu(anchor, [{ label: 'Back', icon: ICON.back, run: function () { backToMenu(anchor); } }, { sep: true }].concat(g.sub), { corner: anchor.getAttribute('data-ix') === 'corner' }); } };
+        g = groups[it.group] = { label: tr(it.group) + '…', en: it.group, icon: it.icon, sub: [], run: function () { popMenu(anchor, [{ label: tr('Back'), icon: ICON.back, run: function () { backToMenu(anchor); } }, { sep: true }].concat(g.sub), { corner: anchor.getAttribute('data-ix') === 'corner' }); } };
         out.push(g);
       }
-      g.sub.push({ label: it.label, icon: it.icon, run: run });
+      g.sub.push({ label: tr(it.label), en: it.label, icon: it.icon, run: run });
     });
     return out;
   }
@@ -54,13 +54,13 @@
     whenKnown(function () {
       var items = [], t = q1('toggle');
       if (canEdit()) items.push(editing()
-        ? { label: 'Done Editing', icon: ICON.check, accent: true, run: doneEdit }
-        : { label: 'Edit This Page', icon: ICON.edit, tint: pageColor(APP), run: function () { startEdit(); } });
-      itemEntries(anchor, t, true).forEach(function (x) { if (/ Settings$/.test(x.label) && PAGE_TILE[APP]) x.pageIcon = APP; items.push(x); });
+        ? { label: tr('Done Editing'), icon: ICON.check, accent: true, run: doneEdit }
+        : { label: tr('Edit This Page'), icon: ICON.edit, tint: pageColor(APP), run: function () { startEdit(); } });
+      itemEntries(anchor, t, true).forEach(function (x) { if (/ Settings$/.test(x.en) && PAGE_TILE[APP]) x.pageIcon = APP; items.push(x); });
       EXTRA.forEach(function (x) { items.push(x); });
       if (items.length) items.push({ sep: true });
-      items.push({ label: 'Site Settings', icon: ICON.gear, run: function () { settings(); } });
-      items.push({ label: 'Log Out', icon: ICON.out, danger: true, run: logout });   // (1.79.7) on every page, like the start page's menu
+      items.push({ label: tr('Site Settings'), icon: ICON.gear, run: function () { settings(); } });
+      items.push({ label: tr('Log Out'), icon: ICON.out, danger: true, run: logout });   // (1.79.7) on every page, like the start page's menu
       popMenu(anchor, items);
     });
   }
@@ -68,9 +68,9 @@
   function editMenu(anchor) {
     var items = [], t = q1('toggle');
     if (canEdit()) items.push(editing()
-      ? { label: 'Done Editing', icon: ICON.check, accent: true, run: doneEdit }
-      : { label: 'Edit This Page', icon: ICON.edit, tint: pageColor(APP), run: function () { startEdit(); } });
-    itemEntries(anchor, t, true).forEach(function (x) { if (/ Settings$/.test(x.label) && PAGE_TILE[APP]) x.pageIcon = APP; items.push(x); });   // (1.79.2) the page's own Settings wears the page's icon, like its tab in the bar
+      ? { label: tr('Done Editing'), icon: ICON.check, accent: true, run: doneEdit }
+      : { label: tr('Edit This Page'), icon: ICON.edit, tint: pageColor(APP), run: function () { startEdit(); } });
+    itemEntries(anchor, t, true).forEach(function (x) { if (/ Settings$/.test(x.en) && PAGE_TILE[APP]) x.pageIcon = APP; items.push(x); });   // (1.79.2) the page's own Settings wears the page's icon, like its tab in the bar
     EXTRA.forEach(function (x) { items.push(x); });
     if (!items.length) { toast('There is nothing to edit on this page.'); return; }
     popMenu(anchor, items);

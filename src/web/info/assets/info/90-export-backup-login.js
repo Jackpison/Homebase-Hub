@@ -14,17 +14,19 @@ function exportParts(all){   // [{tab, boxes:[{title, notes}]}], plus how many l
   let locked=0;const tabs=exportTabs(all).map(t=>({name:t.name,boxes:t.boxes.filter(b=>{if(b.sealed||b.bad){locked++;return false}return true}).map(b=>({title:b.title,notes:String(b.notes||"").replace(/\r/g,"").trim()}))}));
   return{tabs,locked};
 }
-const lockedNote=n=>n?n+(n===1?" locked box was":" locked boxes were")+" left out. Unlock the encrypted tab first to include "+(n===1?"it.":"them."):"";
+const LOCKED="{n} locked box was left out. Unlock the encrypted tab first to include it.|{n} locked boxes were left out. Unlock the encrypted tab first to include them.";
+const lockedNote=n=>n?tr(LOCKED,{n}):"";
+const savedAs=(name,n)=>setStatus((tr("Saved {name}.",{name})+" "+lockedNote(n)).trim());
 function exportText(all){
   const {tabs,locked}=exportParts(all),out=[];
   if(!tabs.length){setStatus("There is nothing to export.");return}
   for(const t of tabs){
     out.push(t.name,"=".repeat(Math.min(60,Math.max(3,t.name.length))),"");
-    for(const b of t.boxes){out.push(b.title,"-".repeat(Math.min(60,Math.max(3,b.title.length))),b.notes||"(empty)","")}
+    for(const b of t.boxes){out.push(b.title,"-".repeat(Math.min(60,Math.max(3,b.title.length))),b.notes||"("+tr("empty")+")","")}
   }
   if(locked)out.push("("+lockedNote(locked)+")");
   const name=exportName(all,"txt");saveFile(name,new Blob([out.join("\n")],{type:"text/plain;charset=utf-8"}));
-  bkdlg.close();setStatus("Saved "+name+". "+lockedNote(locked));
+  bkdlg.close();savedAs(name,locked);
 }
 let pdfLoad=null;
 function loadPdfLib(){
@@ -45,15 +47,16 @@ async function exportPdf(all){
     const lines=doc.splitTextToSize(pdfSafe(txt),W-2*M),lh=size*0.42;
     for(const ln of lines){room(lh);doc.text(ln,M,y+lh*0.8);y+=lh}y+=gap};
   para(PAGE.title||"Info",20,"bold",1);
+  // the PDF font has only Latin letters, so its own few words stay English
   para((all?"All tabs":"One tab")+" · exported "+new Date().toLocaleString(),9,"normal",6,110);
   tabs.forEach((t,i)=>{
     if(i){room(16);doc.setDrawColor(200);doc.setLineWidth(0.3);doc.line(M,y,W-M,y);y+=6}
     para(t.name,16,"bold",3);
     for(const b of t.boxes){room(12);para(b.title,12,"bold",1.5);para(b.notes||"(empty)",10.5,"normal",5,40)}
   });
-  if(locked)para("("+lockedNote(locked)+")",9,"italic",0,110);
+  if(locked)para("("+LOCKED.split("|")[locked===1?0:1].replace("{n}",String(locked))+")",9,"italic",0,110);
   const name=exportName(all,"pdf");saveFile(name,doc.output("blob"));
-  setStatus("Saved "+name+". "+lockedNote(locked));
+  savedAs(name,locked);
 }
 
 /* Backup panel: exports, full backup, reminder and earlier versions */

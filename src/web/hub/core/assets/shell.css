@@ -180,9 +180,11 @@ html[data-ix-app="home"][data-ix-nav="dock"] .ix-pill{background:color-mix(in sr
 #ix-drawer nav>a:not(.ix-brand)[aria-current="page"],#ix-drawer nav>a:not(.ix-brand):hover{color:var(--ix-accent-tx);background:var(--ix-soft)}
 #ix-drawer svg{width:20px;height:20px}
 .ix-psearch{display:flex;align-items:center;gap:10px;width:100%;height:46px;padding:0 14px;margin:0 0 10px;border-radius:12px;border:1px solid var(--ix-line2);background:var(--ix-field);color:var(--ix-mu2);font:inherit;font-size:15px;cursor:pointer;text-align:left}
-.ix-pfoot{margin-top:auto;display:flex;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--ix-line)}
-.ix-pbtn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:46px;border-radius:12px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);font:inherit;font-size:14px;cursor:pointer}
-#ix-drawer .ix-pfoot .ix-ib{width:46px;height:46px;border-radius:50%;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);cursor:pointer}
+.ix-pfoot{margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--ix-line)}
+.ix-pbtn{flex:1 0 auto;padding:0 4px;display:flex;align-items:center;justify-content:center;gap:8px;height:46px;border-radius:12px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);font:inherit;font-size:14px;cursor:pointer}
+#ix-drawer .ix-pfoot .ix-ib{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);cursor:pointer}
+#ix-drawer[lang] .ix-pbtn{flex-basis:calc(50% - 4px)}   /* longer words: the two labels share a row, the round buttons sit under them */
+@media (max-width:360px){.ix-pbtn{flex-basis:calc(50% - 4px)}}
 /* ---------- the sheet from the bottom (the dock on phones) ---------- */
 .ix-shp{position:absolute;left:0;right:0;bottom:0;background:var(--ix-s1);border-top:1px solid var(--ix-line2);border-radius:24px 24px 0 0;padding:10px 16px max(22px,env(safe-area-inset-bottom));
   display:flex;flex-direction:column;gap:14px;animation:ix-up .28s cubic-bezier(.2,.8,.2,1)}
@@ -596,7 +598,7 @@ dialog.ix-sdlg>form{display:flex;flex-direction:column;min-height:0;flex:1;paddi
 .ix-sdlg .ix-sb label>input:not([type=checkbox]),.ix-sdlg .ix-sb label>select{margin-top:5px}
 .ix-sdlg .ix-sb>p:not(.hint,.err){font-size:14px;line-height:1.45;margin:0 0 12px}   /* (1.89.4) the line under a title: one size in every window */
 .ix-sdlg .ix-sb .hint,.ix-sdlg .ix-sb p.hint{font-size:13px;color:color-mix(in srgb,currentColor 80%,transparent);margin:-6px 0 12px}
-.ix-sdlg .ix-sf,.ix-sdlg>form>.act,.ix-sdlg>form>.actions,.ix-sdlg .df{flex:none;display:flex;justify-content:flex-end;gap:10px;margin:0;padding:12px 20px 16px;border-top:1px solid color-mix(in srgb,currentColor 12%,transparent)}
+.ix-sdlg .ix-sf,.ix-sdlg>form>.act,.ix-sdlg>form>.actions,.ix-sdlg .df{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin:0;padding:12px 20px 16px;border-top:1px solid color-mix(in srgb,currentColor 12%,transparent)}
 .ix-sdlg .ix-sf .left{margin-right:auto}
 .ix-sdlg .ix-sb>:is(.err,[id$=Err],[id$=msg]):empty{display:none}   /* (1.89.4) a message line takes room only when it says something */
 /* (1.89.4) windows and what scrolls inside them have a thin scroll bar in the window's own colour (Windows draws a wide one with arrows, white on Home) */
@@ -940,7 +942,7 @@ html[data-theme="light"] .ix-st-glider{background:linear-gradient(180deg,#fff,#f
 .ix-st-pane:not(#\#){outline:none!important;box-shadow:none!important}   /* (1.89.4) the step gets the focus only so a screen reader reads it; a Focus Ring here was cut off to two lines */
 .ix-st-pane>:first-child{margin-top:0}
 .ix-st-err:empty{display:none}
-.ix-st-foot{display:flex;align-items:center;gap:10px;padding-top:16px}
+.ix-st-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:16px}
 .ix-st-foot .ix-st-back[data-h]{visibility:hidden}
 .ix-st-foot .ix-st-next{margin-left:auto}
 .ix-st-foot .ix-st-skip{background:none;border-color:transparent;color:var(--ix-mu)}
@@ -951,10 +953,11 @@ html[data-theme="light"] .ix-st-glider{background:linear-gradient(180deg,#fff,#f
 .ix-st-big svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .ix-st-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* the Stepper's own buttons, for pages that do not style .ix-btn (Links, Files, Home); Settings and the shared windows keep theirs */
-.ix-st-foot .ix-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ix-tx) 14%,transparent);
+.ix-st-foot .ix-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ix-tx) 14%,transparent);
   background:color-mix(in srgb,var(--ix-tx) 7%,transparent);color:var(--ix-tx);font:600 13.5px/1 var(--ix-font,inherit);cursor:pointer;transition:filter .2s,transform .2s}
 .ix-st-foot .ix-btn.pri{background:var(--ix-accent);border-color:transparent;color:var(--ix-ink,#111)}
 .ix-st-foot .ix-btn.danger{background:#e5484d;border-color:transparent;color:#fff}
+@media (max-width:360px){.ix-st-foot{gap:6px}.ix-st-foot .ix-btn{padding:0 11px}.ix-st-foot .ix-st-next{flex:1 0 auto}}
 .ix-st-foot .ix-btn:disabled{opacity:.45;cursor:not-allowed}
 @media (hover:hover){.ix-st-foot .ix-btn:not(:disabled):hover{filter:brightness(1.08)}}
 .ix-st-foot .ix-btn:not(:disabled):active{transform:scale(.97)}
@@ -1399,7 +1402,7 @@ html[data-ix-mot] *,html[data-ix-mot] ::before,html[data-ix-mot] ::after{animati
 .ix-apvr input[type=text]{height:36px;padding:0 12px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);border-radius:10px;font:inherit;font-size:13px}
 
 /* (1.84.4) Page tours (Take the Tour in a page's Settings): the same card as the Home Tour, and the lit part of the page */
-.ix-tour{position:fixed;z-index:2147483005;left:50%;bottom:max(110px,calc(env(safe-area-inset-bottom) + 96px));transform:translateX(-50%);width:min(420px,calc(100% - 32px));color:#fff}
+.ix-tour{position:fixed;z-index:2147483005;left:50%;bottom:max(110px,calc(env(safe-area-inset-bottom) + 96px));transform:translateX(-50%);width:min(420px,calc(100% - 32px));color:#fff;font-family:var(--ix-font)}
 .ix-tour .ix-st-frame{--ix-tx:#fff;--ix-mu:rgba(255,255,255,.72)}
 .ix-tour-h{margin:0 0 4px;font-size:17px}.ix-tour-p{margin:0;font-size:14px;line-height:1.5;opacity:.85}
 .ix-spot{outline:2px solid var(--ix-accent,#ffc21a)!important;outline-offset:6px;border-radius:16px;box-shadow:0 0 0 8px color-mix(in srgb,var(--ix-accent,#ffc21a) 25%,transparent)!important;transition:outline-offset .3s}

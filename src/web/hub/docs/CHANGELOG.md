@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.90.0 | 27 languages, tasks that read the time you type, calendars from Google, Apple and Outlook, and safer saving |
 | 1.89.20 | Links and Info: tab colors are back, a calmer Refined and Panels, Most Used without lines |
 | 1.89.19 | Links redesigned in three styles; Info with the same tabs; Cloud Backup tests its own copies; one press to delete, with Undo |
 | 1.89.18 | Test a Backup; HTTPS on Unraid with its Tailscale switch; a smaller download |
@@ -258,6 +259,33 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.90.0
+
+### Languages
+
+- **The site in 27 languages:** the menus, the search, every page, Settings, all the tools, the tours and the hints. Choose one in Settings, General, Language. **Same as the Browser** shows each visitor their own.
+- **Telegram and notifications** come in your language too, with its own dates and times. What you type to the bot, like `/add Rent tomorrow`, stays in English.
+- **A shared file** opens in the language of the visitor's browser.
+- What you typed yourself is never translated. The notes of each version stay in English. If a word is wrong in your language, please tell us on GitHub.
+
+### Tasks and Calendars
+
+- **Type the time:** "this needs to be done at 9.30pm" now saves the time. "noon", "every Friday" and "the 5th" work too, and the line under the box shows what was understood. Telegram and Home read tasks the same way.
+- **Connect a Calendar:** steps for Google, Apple, Outlook, holidays or any other calendar address. Tasks and events show together, and each calendar can be shown or hidden.
+- **The calendar link** now includes your time zone. Before, tasks could show at the wrong hour in Google Calendar. Bills on the 31st no longer skip the short months there.
+
+### Fixes
+
+- **Cards:** a window left open for a long time could overwrite newer cards. It now shows the latest cards and says so.
+- **Tasks:** an edit or an Undo made during a save could get lost.
+- **Tasks turned off in Features** now also stops its reminders and its calendar link.
+- **Cloud Backup:** a saved password is only ever sent to the server it was saved for. A new address asks for it again.
+- **Two schedules at the same moment** could report a failed cloud backup when nothing was wrong.
+- **Shared files:** a link without a password no longer shows a password box.
+- **Small phones:** long words wrap instead of being cut, and no page is wider than the screen.
 
 ---
 

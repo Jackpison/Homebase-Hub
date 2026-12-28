@@ -32,8 +32,8 @@ foreach (['home/index.php', 'links/index.html', 'info/index.html', 'cards/index.
 }
 $fj = (string)file_get_contents($site . '/web/files/assets/files.js');
 t('(1.86.6) Files takes its Settings parts from the shared builder, Edit Bar included', strpos($fj, 'HUB.settingsParts([') !== false && preg_match('/std: "editbar", id: "deb"/', $fj) === 1 && strpos($fj, '"data-ix-editbar"') === false);
-t('(1.86.5) the shared builder draws the Edit Bar choice and a Save button that the shell saves with', strpos($js, 'data-ix-editbar><option value="icons">Icons Only</option><option value="text">Icons and Text</option></select>') !== false
-  && strpos($js, 'data-ix-save>\' + esc(f.saveText') !== false);
+t('(1.86.5) the shared builder draws the Edit Bar choice and a Save button that the shell saves with', strpos($js, 'data-ix-editbar><option value="icons">\' + tr(\'Icons Only\') + \'</option><option value="text">\' + tr(\'Icons and Text\') + \'</option></select>') !== false
+  && strpos($js, 'data-ix-save>\' + esc(tr(f.saveText') !== false);
 // 1.53.8: Trust This Browser starts unticked, also on the "Approve in Telegram" step (the browser test sees only the code step)
 t('Trust This Browser is never ticked by itself (code step and Approve in Telegram)', strpos($js, '<input type="checkbox" id="ix-ltrust">') !== false
   && strpos($js, "(trust === true ? ' checked' : '')") !== false && strpos($js, 'approvalWait(j.approval, pw, twoStep && $(\'#ix-ltrust\').checked') !== false);

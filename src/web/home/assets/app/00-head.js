@@ -16,6 +16,10 @@ const $  = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc=HUB.esc;   // the shell's HTML escaper (shell.js, loaded first)
 const pick = a => a[Math.floor(Math.random() * a.length)];
+/* (1.90.0) the site's language (shell.js): tr for the interface, never for what somebody typed; trm for a finished message */
+const tr = (text, vars) => HUB.tr(text, vars), trm = HUB.trm, LOC = HUB.loc;
+HUB.trDom(document); $$('[data-most]').forEach(e => { e.textContent = tr(e.textContent.trim(), { n:e.dataset.most }); });   // [data-most]: a sentence with a limit in it
+if (LOC) document.documentElement.lang = HUB.lang;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let PUB = /** @type {any} */ (window).PUB;      // what visitors see
 let ADMIN = null;          // full data while logged in

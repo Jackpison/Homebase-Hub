@@ -22,7 +22,7 @@ def spot(loc):
 
 
 def findings(data):
-    """[(rule, file:line, message, [where the data comes from])], each source once."""
+    """[(rule, file:line, message, [where the data comes from, then the steps to the line])], each once."""
     out = []
     for run in data.get('runs', []):
         for r in run.get('results', []):
@@ -31,6 +31,8 @@ def findings(data):
                 for t in flow.get('threadFlows', []):
                     first = spot(t['locations'][0]['location']) if t.get('locations') else ''
                     if first and first not in src: src.append(first)
+                    path = ' > '.join(dict.fromkeys(spot(x['location']).rsplit('/', 1)[-1] for x in t.get('locations', [])))
+                    if path.count(' > ') > 1 and not any(' > ' in x for x in src): src.append('path: ' + path)
             out.append((r.get('ruleId', '?'), spot((r.get('locations') or [{}])[0]), r.get('message', {}).get('text', '').split('\n')[0], src))
     return out
 
@@ -68,7 +70,7 @@ def main(where, root=ROOT):
         path, line = at.rsplit(':', 1)
         print('::error file=%s,line=%s,title=%s::%s' % (path, line, rule, text))
         print('%s  %s  %s' % (at, rule, text))
-        for s in src: print('    comes from ' + s)
+        for s in src: print('    ' + s if s.startswith('path: ') else '    comes from ' + s)
     print('%d finding(s) to fix, %d looked at before, in %d result file(s)' % (len(new), len(found) - len(new), len(files)))
     for x in blind: print('::error title=CodeQL could not read a file::' + x)
     return 1 if new or blind else 0

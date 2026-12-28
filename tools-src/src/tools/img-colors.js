@@ -1,5 +1,5 @@
 // Color Picker and Palette: pick any colour from an image, and see its main colours as HEX, RGB and HSL.
-import { h, button, dropzone, panel, copyText } from '../ui.js';
+import { h, button, dropzone, panel, copyText, tr } from '../ui.js';
 import { ACCEPT, decode, canvas } from '../lib/image.js';
 
 const hex = (r, g, b) => '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
@@ -25,24 +25,24 @@ export function palette(src, k = 8) {
 
 export default function (root) {
   let full = null;
-  const view = h('div', { class: 'preview' }, h('p', { class: 'hint', text: 'Your image shows here. Click on it to pick a colour.' })), picked = h('div', { 'aria-live': 'polite' }), pal = h('div');
+  const view = h('div', { class: 'preview' }, h('p', { class: 'hint', text: tr('Your image shows here. Click on it to pick a colour.') })), picked = h('div', { 'aria-live': 'polite' }), pal = h('div');
   const values = (r, g, b) => [['HEX', hex(r, g, b)], ['RGB', 'rgb(' + r + ', ' + g + ', ' + b + ')'], ['HSL', hsl(r, g, b)]];
   const swatch = (r, g, b, big) => { const s = h('span', { class: 'sw' + (big ? ' big' : '') }); s.style.background = hex(r, g, b); return s; };
   function pick(r, g, b) {
-    picked.replaceChildren(h('div', { class: 'row' }, swatch(r, g, b, true), h('ul', { class: 'flist grow' }, values(r, g, b).map(([n, v]) => h('li', {}, h('b', { text: n }), h('span', { class: 'out', text: v }), h('button', { type: 'button', class: 'ib', 'aria-label': 'Copy ' + n, onClick: () => copyText(v) }, '⧉'))))));
+    picked.replaceChildren(h('div', { class: 'row' }, swatch(r, g, b, true), h('ul', { class: 'flist grow' }, values(r, g, b).map(([n, v]) => h('li', {}, h('b', { text: n }), h('span', { class: 'out', text: v }), h('button', { type: 'button', class: 'ib', 'aria-label': tr('Copy {name}', { name: n }), onClick: () => copyText(v) }, '⧉'))))));
   }
   function show() {
     const f = Math.min(1, 760 / full.width), c = canvas(full.width * f, full.height * f); c.getContext('2d').drawImage(full, 0, 0, c.width, c.height);
-    c.className = 'pick'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Your image. Click a point to pick its colour.');
+    c.className = 'pick'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', tr('Your image. Click a point to pick its colour.'));
     c.addEventListener('click', (e) => { const r = c.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * full.width), y = Math.floor((e.clientY - r.top) / r.height * full.height); const d = full.getContext('2d').getImageData(x, y, 1, 1).data; pick(d[0], d[1], d[2]); });
     view.replaceChildren(c);
     const p = palette(full);
-    pal.replaceChildren(h('h2', { text: 'Main colours' }), h('ul', { class: 'flist' }, p.map(({ rgb: [r, g, b], share }) => h('li', {}, swatch(r, g, b), h('span', { class: 'out', text: hex(r, g, b) + '   ' + Math.round(share * 100) + '%' }),
-      h('button', { type: 'button', class: 'ib', 'aria-label': 'Pick ' + hex(r, g, b), onClick: () => pick(r, g, b) }, '→')))),
-      h('div', { class: 'row' }, button('Copy as CSS Variables', { icon: 'copy', onClick: () => copyText(':root {\n' + p.map(({ rgb }, i) => '  --color-' + (i + 1) + ': ' + hex(...rgb) + ';').join('\n') + '\n}') }),
-        button('Copy as a List', { icon: 'copy', onClick: () => copyText(p.map(({ rgb }) => hex(...rgb)).join('\n')) })));
+    pal.replaceChildren(h('h2', { text: tr('Main colours') }), h('ul', { class: 'flist' }, p.map(({ rgb: [r, g, b], share }) => h('li', {}, swatch(r, g, b), h('span', { class: 'out', text: hex(r, g, b) + '   ' + Math.round(share * 100) + '%' }),
+      h('button', { type: 'button', class: 'ib', 'aria-label': tr('Pick {name}', { name: hex(r, g, b) }), onClick: () => pick(r, g, b) }, '→')))),
+      h('div', { class: 'row' }, button(tr('Copy as CSS Variables'), { icon: 'copy', onClick: () => copyText(':root {\n' + p.map(({ rgb }, i) => '  --color-' + (i + 1) + ': ' + hex(...rgb) + ';').join('\n') + '\n}') }),
+        button(tr('Copy as a List'), { icon: 'copy', onClick: () => copyText(p.map(({ rgb }) => hex(...rgb)).join('\n')) })));
     const [r, g, b] = p[0] ? p[0].rgb : [0, 0, 0]; pick(r, g, b);
   }
-  root.append(dropzone({ accept: ACCEPT, label: 'Choose an image', onFiles: async ([f]) => { full = await decode(f); show(); } }),
-    h('div', { class: 'cols' }, panel(view), panel(h('h2', { text: 'Picked colour' }), picked, pal)));
+  root.append(dropzone({ accept: ACCEPT, label: tr('Choose an image'), onFiles: async ([f]) => { full = await decode(f); show(); } }),
+    h('div', { class: 'cols' }, panel(view), panel(h('h2', { text: tr('Picked colour') }), picked, pal)));
 }

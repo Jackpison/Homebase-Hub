@@ -35,7 +35,8 @@
   };
   function pageTour() {
     var spec = PAGE_TOURS[APP]; if (!spec || document.getElementById('ix-tour')) return;
-    var box = document.createElement('div'); box.id = 'ix-tour'; box.className = 'ix-tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', spec.name + ' Tour');
+    langMore('help');
+    var box = document.createElement('div'); box.id = 'ix-tour'; box.className = 'ix-tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', tr('{page} Tour', { page: tr(spec.name) }));
     document.body.appendChild(box);
     var lit = null;
     function spot(sel) {
@@ -46,7 +47,7 @@
     }
     function close() { spot(null); box.remove(); }
     stepper(box, { kind: 'dots', frame: true, complete: 'Done', skip: close, done: '', onDone: close,
-      steps: spec.steps.map(function (st) { return { title: st.h, html: '<h3 class="ix-tour-h">' + esc(st.h) + '</h3><p class="ix-tour-p">' + esc(st.p) + '</p>', enter: function () { spot(st.spot); } }; }) });
+      steps: spec.steps.map(function (st) { return { title: st.h, html: '<h3 class="ix-tour-h">' + esc(tr(st.h)) + '</h3><p class="ix-tour-p">' + esc(tr(st.p)) + '</p>', enter: function () { spot(st.spot); } }; }) });
     box.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   }
   document.addEventListener('click', function (e) {

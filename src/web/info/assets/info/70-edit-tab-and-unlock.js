@@ -1,5 +1,5 @@
 /* Edit Tab / New Tab: the window itself is shared with Links (tabs.js); what saving does is Info's own. */
-function nextTabName(){let n=TABS.length+1;const names=new Set(TABS.map(t=>t.name.trim().toLowerCase()));while(names.has("tab "+n))n++;return"Tab "+n}
+function nextTabName(){let n=TABS.length+1;const names=new Set(TABS.map(t=>t.name.trim().toLowerCase()));while(names.has(tr("Tab {n}",{n}).toLowerCase()))n++;return tr("Tab {n}",{n})}
 // A tab as the server takes it. The colors that come from a tab's position are fixed first, so tabs keep their colors when positions change.
 const tabItem=(t,i)=>({id:t.id,name:t.name,color:tabColor(t,i),hc:t.hc,layout:t.layout,icon:t.icon,private:t.private,enc:t.enc});
 function openTabEditor(id){
@@ -7,7 +7,7 @@ function openTabEditor(id){
   if(!t&&TABS.length>=MAXTAB)return;
   const pos=t?i:TABS.length,noPw=server&&!locked;
   // Encrypt needs a password, a secure (https) page and the server; an encrypted tab is always private.
-  const encWhy=!CAN_ENC?"Encryption needs the page to be opened over a secure (https) connection."
+  const encWhy=!CAN_ENC?"Encryption needs a secure (https) connection."
     :!server?"Encryption needs the server, which can't be reached right now."
     :!locked?"Create a password first (in Settings), then you can encrypt tabs."
     :!PAGE.vault&&!(t&&t.enc)?"Set an encryption passphrase first: Settings › Security › Encryption.":"";
@@ -67,7 +67,7 @@ async function convertTab(t,encrypt,say){
       if(r.status===403){dropAuth();say("Log in again, then try again.");return false}
       if(!r.ok)throw await failErr(r);
       intake(b,(await r.json()).box,encrypt);
-    }catch(err){say(whyOr(err,"Couldn't reach the server. The tab wasn't changed.","The tab wasn't changed."));return false}
+    }catch(err){say(whyOr(err,"The tab wasn't changed."));return false}
   }
   return true;
 }
@@ -85,10 +85,10 @@ function ensureKey(say){
 function openUnlock(){
   return new Promise(res=>{ulDone=res;$("ulin").value="";$("ulmsg").textContent="";
     const lg=VAULT_LOGIN();
-    $("ullbl").textContent=lg?"Website Password":"Passphrase or Recovery Key";
+    $("ullbl").textContent=tr(lg?"Website Password":"Passphrase or Recovery Key");
     $("ulin").autocomplete=lg?"current-password":"off";
-    $("ulintro").textContent=lg?"These tabs are still locked with your website password. Set an encryption passphrase in Settings › Security › Encryption to move them onto it."
-      :"Type your encryption passphrase to open the encrypted tabs in this browser.";
+    $("ulintro").textContent=tr(lg?"These tabs are still locked with your website password. Set an encryption passphrase in Settings › Security › Encryption to move them onto it."
+      :"Type your encryption passphrase to open the encrypted tabs in this browser.");
     $("ulkeep").checked=keepOn();
     uldlg.showModal();$("ulin").focus()});
 }
@@ -96,10 +96,10 @@ $("ulcancel").onclick=()=>uldlg.close();
 uldlg.addEventListener("close",()=>{if(ulDone){const f=ulDone;ulDone=null;f(!!KEY)}});
 $("ulform").addEventListener("submit",async e=>{
   e.preventDefault();
-  $("ulsave").disabled=true;$("ulmsg").textContent="Unlocking…";
+  $("ulsave").disabled=true;$("ulmsg").textContent=tr("Unlocking…");
   const raw=await unwrapKey(PAGE.vault,$("ulin").value);
   $("ulsave").disabled=false;
-  if(!raw){$("ulmsg").textContent=VAULT_LOGIN()?"That password doesn't open them. If you changed your password while Info wasn't open, use the previous one, or set an encryption passphrase in Settings › Security › Encryption.":"That passphrase isn't right.";return}
+  if(!raw){$("ulmsg").textContent=tr(VAULT_LOGIN()?"That password doesn't open them. If you changed your password while Info wasn't open, use the previous one, or set an encryption passphrase in Settings › Security › Encryption.":"That passphrase isn't right.");return}
   setKeep($("ulkeep").checked);
   if($("ulkeep").checked)await devSave(raw);else devClear();
   KEY=await useKey(raw);raw.fill(0);$("ulin").value="";

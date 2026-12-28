@@ -53,7 +53,7 @@
     var foot = kids.slice().reverse().filter(function (k) { return k.matches('.act,.actions'); })[0];
     if (!t || !foot) return;
     var h = document.createElement('div'); h.className = 'ix-sh';
-    var x = document.createElement('button'); x.type = 'button'; x.className = 'ix-sx'; x.setAttribute('aria-label', 'Close');
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'ix-sx'; x.setAttribute('aria-label', tr('Close'));
     x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     x.addEventListener('click', function () {
       var cb = foot.querySelector('[data-close],[value=cancel],[data-r=cancel],[id$=cancel],[id$=Cancel]');
@@ -228,30 +228,30 @@
   function stdRow(r) {
     var i = esc(r.id), sw = '<input type="checkbox" class="ix-sw" id="' + i + '">';
     return ({
-      title: ['Page Title', 'Shown in the browser tab.', '<input id="' + i + '" maxlength="' + (r.max || 60) + '" autocomplete="off"' + (r.ph ? ' placeholder="' + esc(r.ph) + '"' : '') + '>', 1],
-      tour: [r.page + ' Tour', '', '<button type="button" class="btn" id="' + i + '" data-hub-tour>Take the Tour</button>', 1],
+      title: ['Page Title', 'Shown in the browser tab.', '<input id="' + i + '" maxlength="' + (r.max || 60) + '" autocomplete="off"' + (r.ph ? ' placeholder="' + esc(tr(r.ph)) + '"' : '') + '>', 1],
+      tour: [tr('{page} Tour', { page: tr(r.page) }), '', '<button type="button" class="btn" id="' + i + '" data-hub-tour>' + tr('Take the Tour') + '</button>', 1],
       hide: ['Hide From Visitors', 'Visitors must log in first. They see nothing of this page.', sw, 1],
-      always: ['Hide From Visitors', 'Visitors must log in to see ' + r.page + '. This cannot be turned off.', '<span class="ix-always" id="' + i + '">Always On</span>'],
-      sizes: ['Text Sizes', '', '<button type="button" id="' + i + '" data-hub-action="sizes">Change</button>'],
-      editbar: ['Edit Bar', 'Icons Only shows each name on hover.', '<select id="' + i + '" data-ix-editbar><option value="icons">Icons Only</option><option value="text">Icons and Text</option></select>', 1]
+      always: ['Hide From Visitors', tr('Visitors must log in to see {page}. This cannot be turned off.', { page: tr(r.page) }), '<span class="ix-always" id="' + i + '">' + tr('Always On') + '</span>'],
+      sizes: ['Text Sizes', '', '<button type="button" id="' + i + '" data-hub-action="sizes">' + tr('Change') + '</button>'],
+      editbar: ['Edit Bar', 'Icons Only shows each name on hover.', '<select id="' + i + '" data-ix-editbar><option value="icons">' + tr('Icons Only') + '</option><option value="text">' + tr('Icons and Text') + '</option></select>', 1]
     })[r.std];
   }
   // A row: {std} for a shared one, or {title, desc, id} with a control: sw (a switch), opts ([[value, text]...], a list; seg: drawn as buttons) or ctl (the page's own markup).
   function settingsRow(r) {
     var d = r.std ? stdRow(r) : [], i = esc(r.id || ''), t = r.title || d[0], ds = r.desc || d[1];
-    var ctl = r.ctl || (r.sw ? '<input type="checkbox" class="ix-sw" id="' + i + '">' : r.opts ? '<select id="' + i + '"' + (r.seg ? ' data-ix-seg' : '') + '>' + r.opts.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('') + '</select>' : d[2] || '');
+    var ctl = r.ctl || (r.sw ? '<input type="checkbox" class="ix-sw" id="' + i + '">' : r.opts ? '<select id="' + i + '"' + (r.seg ? ' data-ix-seg' : '') + '>' + r.opts.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(tr(o[1])) + '</option>'; }).join('') + '</select>' : d[2] || '');
     var lab = r.label || (d[3] || r.sw || r.opts ? r.id : '');
-    return hubRow({ win: true, rt: r.rt, text: t, id: r.rowId ? esc(r.rowId) : '', label: lab ? esc(lab) : '', title: esc(t), desc: ds ? esc(ds) : '', act: ctl });
+    return hubRow({ win: true, rt: r.rt || (LOC ? t : ''), text: t, id: r.rowId ? esc(r.rowId) : '', label: lab ? esc(lab) : '', title: esc(tr(t)), desc: ds ? esc(tr(ds)) : '', act: ctl });
   }
   function settingsParts(parts) {   // the parts of a window: each a heading and its rows (a string row is the page's own markup)
-    return parts.map(function (p) { return '<h3>' + esc(p.name) + '</h3>' + p.rows.map(function (r) { return typeof r === 'string' ? r : settingsRow(r); }).join(''); }).join('');
+    return parts.map(function (p) { return '<h3>' + esc(tr(p.name)) + '</h3>' + p.rows.map(function (r) { return typeof r === 'string' ? r : settingsRow(r); }).join(''); }).join('');
   }
   // spec: {title, parts: [{name, rows}], after: markup under the parts, foot: {cancel, save, saveText, btn: the page's button class, pri: its main-button class}, form: {id, method}}.
   // In a form, Save submits it; with method "dialog", Cancel closes the window as the browser's own cancel does.
   function settingsWindow(d, spec) {
     if (typeof d === 'string') d = document.getElementById(d);
     var f = spec.foot || {}, fm = spec.form, dlgForm = fm && fm.method === 'dialog';
-    var html = '<h2>' + esc(spec.title) + '</h2>' + settingsParts(spec.parts) + (spec.after || '') + '<div class="act"><button ' + (dlgForm ? 'value="cancel" formnovalidate' : 'type="button"') + (f.btn ? ' class="' + esc(f.btn) + '"' : '') + ' id="' + esc(f.cancel) + '">Cancel</button><button type="' + (fm ? 'submit' : 'button') + '" class="' + esc((f.btn ? f.btn + ' ' : '') + (f.pri || 'pri')) + '" id="' + esc(f.save) + '" data-ix-save>' + esc(f.saveText || 'Save Settings') + '</button></div>';
+    var html = '<h2>' + esc(tr(spec.title)) + '</h2>' + settingsParts(spec.parts) + (spec.after || '') + '<div class="act"><button ' + (dlgForm ? 'value="cancel" formnovalidate' : 'type="button"') + (f.btn ? ' class="' + esc(f.btn) + '"' : '') + ' id="' + esc(f.cancel) + '">' + tr('Cancel') + '</button><button type="' + (fm ? 'submit' : 'button') + '" class="' + esc((f.btn ? f.btn + ' ' : '') + (f.pri || 'pri')) + '" id="' + esc(f.save) + '" data-ix-save>' + esc(tr(f.saveText || 'Save Settings')) + '</button></div>';
     d.innerHTML = fm ? '<form' + (fm.id ? ' id="' + esc(fm.id) + '"' : '') + (dlgForm ? ' method="dialog"' : '') + '>' + html + '</form>' : html;
     d._ixS = false; sdlgBuild(d);
     return d;

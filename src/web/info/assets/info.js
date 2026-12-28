@@ -7,7 +7,7 @@
  * See the GNU General Public License (the LICENSE file) for more details.
  */
 // @ts-check
-const MAXTAB=20;
+const MAXTAB=20,tr=HUB.tr,trm=HUB.trm,LOC=HUB.loc;HUB.trDom(document);HUB.trDom(/** @type {any} */ (document.getElementById("boxTpl")).content.firstElementChild);   // (1.90.0) the site's language
 let TABS=[],REV=0,PAGE={title:"",icon:""},TIMER={every:7*86400,last:0},active="",locked=false,server=false,
     authed=false,EDIT=false,CLOSED=false,WAIT=false; // WAIT: logged in, waiting for the server to send private content // logged in? editing mode? whole page private and not logged in?
 /** @type {(id: string) => any} */   // (any: the page knows which element each id is)
@@ -32,14 +32,14 @@ const HF=HUB.fetch;   // the site's fetch: longer timeout and a quiet retry on s
 const api=body=>HF("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
 // (1.86.20) a save the server refused says why (the shell's one message for every page); "Couldn't reach" is only for no answer at all
 const failErr=async r=>{const j=await r.json().catch(()=>({}));return{why:window.HUB&&HUB.failWhy?HUB.failWhy(r.status,j.error):"The server answered "+r.status+"."}};
-const whyOr=(e,msg,tail)=>e&&e.why?e.why+" "+tail:msg;
+const whyOr=(e,tail)=>trm(e&&e.why||"Couldn't reach the server.")+" "+trm(tail);
 let whenFmt=null;   // (1.82.7) one formatter for every box: toLocaleString made a new one each time
-const when=t=>{if(!t)return"";if(!whenFmt)whenFmt=new Intl.DateTimeFormat(undefined,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});return whenFmt.format(new Date(t*1000))};
+const when=t=>{if(!t)return"";if(!whenFmt)whenFmt=new Intl.DateTimeFormat(LOC,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});return whenFmt.format(new Date(t*1000))};
 /* (1.86.17) the short time on a box: "Today, 8:41 PM", "Yesterday, 9:02 AM", "Dec 18" or "Dec 18, 2025"; the full date is its hint */
-const whenF={};const wf=(k,o)=>whenF[k]||(whenF[k]=new Intl.DateTimeFormat(undefined,o));
-const whenShort=t=>{if(!t)return"";const d=new Date(t*1000),n=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),ago=Math.round((day(n)-day(d))/864e5);
-  if(ago===0||ago===1)return(ago?"Yesterday, ":"Today, ")+wf("t",{hour:"numeric",minute:"2-digit"}).format(d);
-  return d.getFullYear()===n.getFullYear()?wf("dm",{day:"numeric",month:"short"}).format(d):wf("dmy",{day:"numeric",month:"short",year:"numeric"}).format(d)};
+const whenF={};const wf=(k,o)=>whenF[k]||(whenF[k]=new Intl.DateTimeFormat(LOC,o));
+const whenShort=t=>{if(!t)return["",""];const d=new Date(t*1000),n=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),ago=Math.round((day(n)-day(d))/864e5);
+  if(ago===0||ago===1)return[tr(ago?"Yesterday":"Today"),", "+wf("t",{hour:"numeric",minute:"2-digit"}).format(d)];
+  return[d.getFullYear()===n.getFullYear()?wf("dm",{day:"numeric",month:"short"}).format(d):wf("dmy",{day:"numeric",month:"short",year:"numeric"}).format(d),""]};   // the day, and the hour when it was today or yesterday
 const savedMsg=()=>"Saved to your server"+(locked&&authed?". You're logged in.":".");
 const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,"0")).join("");
 
@@ -90,15 +90,16 @@ async function unsealDeep(s){
   return{text:s,layers:n};
 }
 function decGet(s){let n=0;while(isEnc(s)&&DEC.has(s)&&n<5){s=DEC.get(s);n++}return isEnc(s)?undefined:s}
+const boxN=k=>tr("Box {n}",{n:k+1});   // a box without a title
 const tabOfBox=b=>TABS.find(t=>t.id===b.tabId)||{};
 // Takes a box's stored values in. For encrypted tabs it keeps the ciphertext (ct, cn) and shows the text once decrypted.
 function intake(b,src,enc){
   b.rev=src.rev|0;b.saved=src.saved|0;b.bad=false;
-  if(!enc){b.title=str(src.title)||"Box "+(b.k+1);b.notes=str(src.notes);b.ct=b.cn=null;b.sealed=false;return}
+  if(!enc){b.title=str(src.title)||boxN(b.k);b.notes=str(src.notes);b.ct=b.cn=null;b.sealed=false;return}
   b.ct=str(src.title);b.cn=str(src.notes);
   const t=isEnc(b.ct)?decGet(b.ct):b.ct,n=isEnc(b.cn)?decGet(b.cn):b.cn;
-  if(t!=null&&n!=null){b.title=t||"Box "+(b.k+1);b.notes=n;b.sealed=false}
-  else{b.title="Box "+(b.k+1);b.notes="";b.sealed=true;if(KEY)queueDecrypt()}
+  if(t!=null&&n!=null){b.title=t||boxN(b.k);b.notes=n;b.sealed=false}
+  else{b.title=boxN(b.k);b.notes="";b.sealed=true;if(KEY)queueDecrypt()}
 }
 let decJob=null;
 function queueDecrypt(){
@@ -107,9 +108,9 @@ function queueDecrypt(){
     await null;
     const fix=[];
     for(const t of TABS)if(t.enc)for(const b of t.boxes)if(b.sealed&&KEY){
-      try{const ti=await unsealDeep(b.ct),n=await unsealDeep(b.cn);b.title=ti.text||"Box "+(b.k+1);b.notes=n.text;b.sealed=false;
+      try{const ti=await unsealDeep(b.ct),n=await unsealDeep(b.cn);b.title=ti.text||boxN(b.k);b.notes=n.text;b.sealed=false;
         if(ti.layers>1||n.layers>1)fix.push(b)}
-      catch(e){b.bad=true;b.sealed=false;b.title="Box "+(b.k+1);b.notes=""}
+      catch(e){b.bad=true;b.sealed=false;b.title=boxN(b.k);b.notes=""}
       if(b.el)renderBox(b);
     }
     decJob=null;renderGates();
@@ -129,7 +130,7 @@ async function repairLayers(list){
       if(r.ok){intake(b,(await r.json()).box,true);done++}
     }catch(e){}finally{busy.delete(b.key)}
   }
-  if(done)setStatus(`Repaired ${done} ${done===1?"box":"boxes"} that had been encrypted twice.`);
+  if(done)setStatus("Repaired "+done+(done===1?" box that had been encrypted twice.":" boxes that had been encrypted twice."));
 }
 // Locked encrypted tabs show an Unlock card instead of their boxes; unlocked ones show a Lock now bar.
 function renderGates(){
@@ -139,7 +140,7 @@ function renderGates(){
 function lockEnc(){
   if(TABS.some(t=>t.enc&&t.boxes.some(b=>b.editing||busy.has(b.key)))){setStatus("Save or cancel the encrypted box you're editing first.");return false}
   KEY=null;DEC.clear();devClear();
-  for(const t of TABS)if(t.enc)for(const b of t.boxes){b.title="Box "+(b.k+1);b.notes="";b.sealed=true;if(b.el)renderBox(b)}
+  for(const t of TABS)if(t.enc)for(const b of t.boxes){b.title=boxN(b.k);b.notes="";b.sealed=true;if(b.el)renderBox(b)}
   renderGates();if(HL)setHighlight(HL);return true;
 }
 
@@ -159,7 +160,7 @@ const okColor=c=>typeof c==="string"&&HUB.isHex(c)?c.toLowerCase():"";
 function mkTab(src){
   src=src||{};const id=/^[a-f0-9]{8}$/.test(src.id)?src.id:rid(),bx=Array.isArray(src.boxes)?src.boxes:[];
   const enc=!!src.enc||bx.some(b=>b&&(isEnc(b.title)||isEnc(b.notes))); // encrypted text always means an encrypted tab
-  return{id,name:str(src.name)||"Tab",color:okColor(src.color),hc:okColor(src.hc),layout:okLay(src.layout),icon:okIcon(src.icon),private:!!src.private||enc,enc,boxes:(bx.length?bx:[{},{}]).slice(0,MAXBOX).map((x,k)=>mkBox(id,k,x,enc))};
+  return{id,name:str(src.name)||tr("Tab"),color:okColor(src.color),hc:okColor(src.hc),layout:okLay(src.layout),icon:okIcon(src.icon),private:!!src.private||enc,enc,boxes:(bx.length?bx:[{},{}]).slice(0,MAXBOX).map((x,k)=>mkBox(id,k,x,enc))};
 }
 /* tab colors: the first tab is gold, the rest get distinct colors; each can be changed in Edit tabs */
 const PALETTE=["#d4a72c","#e5484d","#0090ff","#46a758","#8e4ec6","#f76b15","#12a594","#e93d82","#3e63dd","#99d52a",
@@ -205,7 +206,7 @@ function buildBox(b){
     // (1.86.20) Escape closes an editor with nothing changed; with changes it says how to keep or drop them (typing is never thrown away by one key)
     if(e.key==="Escape"&&!e.isComposing){e.preventDefault();e.stopPropagation();
       if(b.el.ta.value===b.notes&&b.el.tin.value.trim()===b.title)closeEditor(b);
-      else b.el.msg.textContent="Press Save to keep your changes, or Cancel to drop them.";return}
+      else b.el.msg.textContent=tr("Press Save to keep your changes, or Cancel to drop them.");return}
     if(e.key==="Enter"&&e.target===b.el.ta&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing){if(continueList(b))e.preventDefault();return}
     if(!(e.ctrlKey||e.metaKey))return;
     const k=e.key.toLowerCase(),inTa=e.target===b.el.ta;
@@ -245,9 +246,9 @@ function setHead(t){
 /* The outline of the document layout: one entry per box, taken from the box titles shown on the page. */
 function renderOutline(t){
   const m=$("panel-"+t.id),o=m&&m.querySelector(".outline");if(!o)return;
-  const titles=[...m.querySelectorAll(".box .title")].map((e,k)=>e.textContent.trim()||"Box "+(k+1));
+  const titles=[...m.querySelectorAll(".box .title")].map((e,k)=>e.textContent.trim()||boxN(k));
   const sig=titles.join("\u0001");if(o.dataset.sig===sig)return;o.dataset.sig=sig;
-  o.innerHTML='<div class="oh">Outline</div>'+titles.map((x,k)=>`<button type="button" data-k="${k}">${esc(x)}</button>`).join("");
+  o.innerHTML='<div class="oh">'+esc(tr("Outline"))+'</div>'+titles.map((x,k)=>`<button type="button" data-k="${k}">${esc(x)}</button>`).join("");
   spyOutline();
 }
 // the outline entry of the box you are reading lights up
@@ -273,9 +274,9 @@ function syncDom(){
   for(const t of TABS){
     if($("panel-"+t.id)){syncBoxes(t);continue}
     const m=document.createElement("main");m.className="boxes";m.id="panel-"+t.id;m.dataset.tab=t.id;m.setAttribute("role","tabpanel");m.hidden=true;
-    m.insertAdjacentHTML("beforeend",`<div class="gate">${IMG_SAFE}<h3>Encrypted Tab</h3><p>This tab is encrypted. Unlock it with your ${VAULT_LOGIN()?"website password":"encryption passphrase"} to view and edit it.</p>`+
-      `<button type="button" class="mbtn" data-unlock="1">Unlock</button></div>`+
-      `<div class="encbar">${IMG_SAFE}<span>Encrypted tab, unlocked on this device until you ${keepOn()?"":"reload, "}log out or lock it.</span><button type="button" data-lockenc="1">Lock Now</button></div><nav class="outline" aria-label="Outline"></nav><div class="bxs"><button type="button" class="addbox" data-addbox="1">+ Add Box</button></div>`);
+    m.insertAdjacentHTML("beforeend",`<div class="gate">${IMG_SAFE}<h3>${esc(tr("Encrypted Tab"))}</h3><p>${esc(tr(VAULT_LOGIN()?"This tab is encrypted. Unlock it with your website password to view and edit it.":"This tab is encrypted. Unlock it with your encryption passphrase to view and edit it."))}</p>`+
+      `<button type="button" class="mbtn" data-unlock="1">${esc(tr("Unlock"))}</button></div>`+
+      `<div class="encbar">${IMG_SAFE}<span>${esc(tr(keepOn()?"Encrypted tab, unlocked on this device until you log out or lock it.":"Encrypted tab, unlocked on this device until you reload, log out or lock it."))}</span><button type="button" data-lockenc="1">${esc(tr("Lock Now"))}</button></div><nav class="outline" aria-label="${esc(tr("Outline"))}"></nav><div class="bxs"><button type="button" class="addbox" data-addbox="1">${"+ "+esc(tr("Add Box"))}</button></div>`);
     $("panels").appendChild(m);syncBoxes(t);setHead(t);
   }
   renderTabs();renderGates();
@@ -299,8 +300,8 @@ $("panels").addEventListener("click",e=>{
   const ck=/** @type {any} */ (e.target).closest(".ck>.mk");
   if(ck&&!ck.closest(".prev")){const b=findBox(ck.closest(".box").dataset.key);if(b&&canTick())tick(b,+ck.parentElement.dataset.ln);return}
   const cc=/** @type {any} */ (e.target).closest(".cbc");
-  if(cc){copyText(cc.previousElementSibling.textContent).then(ok=>{cc.textContent=ok?"Copied":"Copy failed";cc.classList.toggle("ok",ok);
-    setTimeout(()=>{cc.textContent="Copy";cc.classList.remove("ok")},1500)});return}
+  if(cc){copyText(cc.previousElementSibling.textContent).then(ok=>{cc.textContent=tr(ok?"Copied":"Copy Failed");cc.classList.toggle("ok",ok);
+    setTimeout(()=>{cc.textContent=tr("Copy");cc.classList.remove("ok")},1500)});return}
   const an=/** @type {any} */ (e.target).closest("[data-addnote]");
   if(an){const b=findBox(an.closest(".box").dataset.key);if(b&&!busy.has(b.key)){if(!EDIT)setEdit(true);guard(()=>openEditor(b))}return}
   const ab=/** @type {any} */ (e.target).closest("[data-addbox]");if(ab){addBox(TABS.find(t=>t.id===ab.closest(".boxes").dataset.tab));return}
@@ -385,7 +386,7 @@ function rich(t){
     const L=lines[i];let m;const ind=s=>Math.min(6,Math.floor(s.replace(/\t/g,"  ").length/2));
     if(LINE.fence.test(L)){
       const buf=[];while(++i<lines.length&&!LINE.fence.test(lines[i]))buf.push(lines[i]);
-      out.push(`<div class="cbw"><pre>${esc(buf.join("\n"))}</pre><button type="button" class="cbc">Copy</button></div>`);
+      out.push(`<div class="cbw"><pre>${esc(buf.join("\n"))}</pre><button type="button" class="cbc">${esc(tr("Copy"))}</button></div>`);
     }
     else if(m=L.match(LINE.heading))out.push(`<div class="h h${m[1].length}">${inline(m[2])}</div>`);
     else if(LINE.hr.test(L))out.push("<hr>");
@@ -485,7 +486,7 @@ function fmt(bx,f,btn){
   else if(f==="help"){bx.el.help.hidden=!bx.el.help.hidden;btn&&btn.classList.toggle("on",!bx.el.help.hidden);return}
   else if(f==="preview"){
     const on=bx.el.prev.hidden;
-    bx.el.prev.innerHTML=on?(ta.value.trim()?rich(ta.value):'<span class="empty">Nothing to preview.</span>'):"";
+    bx.el.prev.innerHTML=on?(ta.value.trim()?rich(ta.value):'<span class="empty">'+esc(tr("Nothing to preview."))+'</span>'):"";
     bx.el.prev.hidden=!on;ta.hidden=on;btn&&btn.classList.toggle("on",on);
     bx.el.tools.querySelectorAll("[data-f]").forEach(x=>{if(!/^(help|preview)$/.test(x.dataset.f))x.disabled=on});
     if(!on){ta.focus();grow(ta)}
@@ -521,22 +522,22 @@ async function tick(b,ln){
     else if(r.status===403){b.notes=prev;dropAuth();setStatus("Log in to check off items.")}
     else if(!r.ok)throw await failErr(r);
     else{const j=await r.json();intake(b,j.box,enc);setStatus(savedMsg())}
-  }catch(e){b.notes=prev;setStatus(whyOr(e,"Couldn't reach the server, so the change wasn't saved.","The change wasn't saved."))}
+  }catch(e){b.notes=prev;setStatus(whyOr(e,"The change wasn't saved."))}
   finally{busy.delete(b.key);keepLocal();renderBox(b)}
 }
 // (1.89.3) the time in a box's heading: "Today" on a phone, with the hour on a computer; a press shows the whole date, another one the short time
 function showWhen(b,full){
-  const m=b.el.meta,saving=busy.has(b.key),short=whenShort(b.saved),day=/^(Today|Yesterday)(, .+)$/.exec(short);
-  m.hidden=!saving&&!b.saved;m.dataset.full=full?"1":"";m.title=b.saved?"Updated "+when(b.saved):"";
-  m.textContent=saving?"Saving…":full?when(b.saved):day?day[1]:short;
-  if(!saving&&!full&&day){const h=document.createElement("span");h.className="hr";h.textContent=day[2];m.append(h)}
+  const m=b.el.meta,saving=busy.has(b.key),[day,hour]=whenShort(b.saved);
+  m.hidden=!saving&&!b.saved;m.dataset.full=full?"1":"";m.title=b.saved?tr("Updated {when}",{when:when(b.saved)}):"";
+  m.textContent=saving?tr("Saving…"):full?when(b.saved):day;
+  if(!saving&&!full&&hour){const h=document.createElement("span");h.className="hr";h.textContent=hour;m.append(h)}
 }
 function renderBox(b){
   const e=b.el;if(!e)return;
   e.title.textContent=b.title;
-  {const n=b.title||"Untitled";e.copy.setAttribute("aria-label","Copy "+n);e.edit.setAttribute("aria-label","Edit "+n);e.cfg.setAttribute("aria-label","Box Settings: "+n)}   // (1.86.20) a screen reader hears which box, not "Edit" six times
-  e.info.innerHTML=b.bad?'<span class="bad">This box couldn\'t be decrypted. Lock and unlock again, or check the passphrase.</span>'
-    :b.notes.trim()?rich(b.notes):'<span class="empty">Nothing here yet.</span>'+(authed?'<button type="button" class="addnote" data-addnote>Add Notes</button>':'');   // (1.86.21) an empty box says how to fill it
+  {const n=b.title||tr("Untitled");e.copy.setAttribute("aria-label",tr("Copy {name}",{name:n}));e.edit.setAttribute("aria-label",tr("Edit {name}",{name:n}));e.cfg.setAttribute("aria-label",tr("Box Settings: {name}",{name:n}))}   // (1.86.20) a screen reader hears which box, not "Edit" six times
+  e.info.innerHTML=b.bad?'<span class="bad">'+esc(tr("This box couldn't be decrypted. Lock and unlock again, or check the passphrase."))+'</span>'
+    :b.notes.trim()?rich(b.notes):'<span class="empty">'+esc(tr("Nothing here yet."))+'</span>'+(authed?'<button type="button" class="addnote" data-addnote>'+esc(tr("Add Notes"))+'</button>':'');   // (1.86.21) an empty box says how to fill it
   e.info.classList.toggle("can-tick",canTick());
   if(HL&&b.notes.trim())markText(e.info,HL);
   showWhen(b,false);
@@ -629,7 +630,7 @@ async function load(){
   if(lost.length)guard(()=>lost.forEach(([b,d],n)=>{
     if(!n){showTab(b.tabId);setEdit(true)}
     openEditor(b,d.text,d.title);if(typeof d.rev==="number")b.rev=d.rev;
-    b.el.msg.textContent="Your last edit wasn't saved, so it's back in the editor. Save it now to keep it.";
+    b.el.msg.textContent=tr("Your last edit wasn't saved, so it's back in the editor. Save it now to keep it.");
   }));
 }
 
@@ -675,22 +676,22 @@ async function save(b,force){
   const prev={title:b.title,notes:b.notes};
   busy.add(b.key);
   Object.assign(b,{notes:text,title});hideEditor(b);renderBox(b);setStatus("Saving…");
-  const back=msg=>{busy.delete(b.key);Object.assign(b,prev);renderBox(b);openEditor(b,text,title);e.msg.textContent=msg};
+  const back=msg=>{busy.delete(b.key);Object.assign(b,prev);renderBox(b);openEditor(b,text,title);e.msg.textContent=trm(msg)};
   try{
     const enc=tabOfBox(b).enc;
-    if(enc&&!KEY){back("This tab is locked. Unlock it, then save again.");setStatus("Not saved yet.");return}
+    if(enc&&!KEY){back("This tab is locked. Unlock it, then save again.");setStatus("Not saved to the server.");return}
     const r=await api({action:"save",tab:b.tabId,box:b.id,title:enc?await seal(title):title,notes:enc?await seal(text):text,rev:b.rev,force});
     if(r.status===403){dropAuth();back("");setStatus(savedMsg());guard(()=>save(b,force));return}
-    if(r.status===429){back("Too many wrong password tries. Wait a few minutes, then save again.");setStatus(savedMsg());return}
+    if(r.status===429){back("Too many wrong password tries. Wait a few minutes, then try again.");setStatus(savedMsg());return}
     if(r.status===409){const j=await r.json();back("");b.theirs=await openTheirs(b,j.box);e.conflict.hidden=false;setStatus("Not saved yet. Choose which version to keep.");return}
-    if(r.status===404){back("This tab was removed on another device, so this text can't be saved here. Copy it before you leave the page.");setStatus("Not saved");return}
+    if(r.status===404){back("This tab was removed on another device, so this text can't be saved here. Copy it before you leave the page.");setStatus("Not saved to the server.");return}
     if(!r.ok)throw await failErr(r);
     const j=await r.json();
     busy.delete(b.key);
     intake(b,j.box,tabOfBox(b).enc);
     dSet(b,null);keepLocal();renderBox(b);setStatus(savedMsg());HUB.toast("Box saved"+(tabOfBox(b).enc?"":": "+(b.title||"Untitled")));   // (1.89.19) never the title from an encrypted tab: messages are kept on the server, in Logs
   }catch(err){
-    back(whyOr(err,"Couldn't reach the server. Your text is kept in this browser; try Save again.","Your text is kept in this browser; try Save again."));
+    back(whyOr(err,"Your text is kept in this browser; try Save again."));
     setStatus("Not saved to the server.");
   }finally{busy.delete(b.key)}
 }
@@ -714,8 +715,8 @@ async function copyBox(b,btn){
   if(!t.trim()){tell("There is nothing to copy in this box yet.");return}
   if(!await copyText(t)){tell("Your browser didn't let the page copy. Select the text and copy it yourself.");return}
   // (1.89.3) the icon turns into a check for a moment, and a screen reader hears "Copied"
-  btn.classList.add("ok");btn.title="Copied";btn.setAttribute("aria-label","Copied");clearTimeout(btn._t);
-  btn._t=setTimeout(()=>{btn.classList.remove("ok");btn.title="Copy";btn.setAttribute("aria-label","Copy "+(b.title||"Untitled"))},1600);
+  btn.classList.add("ok");btn.title=tr("Copied");btn.setAttribute("aria-label",btn.title);clearTimeout(btn._t);
+  btn._t=setTimeout(()=>{btn.classList.remove("ok");btn.title=tr("Copy");btn.setAttribute("aria-label",tr("Copy {name}",{name:b.title||tr("Untitled")}))},1600);
 }
 
 /* tabs */
@@ -726,8 +727,8 @@ const PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 function renderTabs(){
   const empty=!TABS.length;
   $("closed").hidden=WAIT||!(CLOSED||(empty&&!authed));
-  $("closedT").textContent=CLOSED?"This page is private":"No public tabs yet";
-  $("closedP").textContent=CLOSED?"Log in to view this page.":"Log in to view the private tabs.";
+  $("closedT").textContent=tr(CLOSED?"This Page Is Private":"No Public Tabs Yet");
+  $("closedP").textContent=tr(CLOSED?"Log in to view this page.":"Log in to view the private tabs.");
   $("tabs").hidden=CLOSED;
   if(empty){$("tabs").innerHTML="";return}
   if(!TABS.some(t=>t.id===active))active=TABS[0].id;
@@ -735,10 +736,10 @@ function renderTabs(){
   $("tabs").innerHTML=TABS.map((t,i)=>{const c=tabColor(t,i),on=t.id===active,id=esc(t.id),nm=esc(t.name);
     return`<div class="tabi${on?" on":""}" role="none" data-t="${id}" style="--tc:${c};--tf:${textOn(c)}">`+
       `<button class="tab" role="tab" data-t="${id}" aria-selected="${on}">${HubTabs.iconSvg(t.icon||"doc","ti")}<span>${nm}</span><small>${t.boxes.length}</small>`+
-      (t.enc?`<span class="tslot" title="Encrypted: locked with your passphrase">${IMG_SAFE}</span>`
-       :t.private?`<span class="tslot" title="Private: visible only when logged in">${IMG_LOCK}</span>`:"")+`</button>`+
-      `<button class="pen" type="button" title="Edit Tab" aria-label="Edit tab ${nm}">${PEN}</button></div>`}).join("")+
-    (TABS.length<MAXTAB?`<button class="tab add" data-add="1" title="New Tab">${PLUS}New Tab</button>`:"");
+      (t.enc?`<span class="tslot" title="${esc(tr("Encrypted: locked with your passphrase"))}">${IMG_SAFE}</span>`
+       :t.private?`<span class="tslot" title="${esc(tr("Private: visible only when logged in"))}">${IMG_LOCK}</span>`:"")+`</button>`+
+      `<button class="pen" type="button" title="${esc(tr("Edit Tab"))}" aria-label="${esc(tr("Edit tab {name}",{name:t.name}))}">${PEN}</button></div>`}).join("")+
+    (TABS.length<MAXTAB?`<button class="tab add" data-add="1" title="${esc(tr("New Tab"))}">${PLUS}${esc(tr("New Tab"))}</button>`:"");
   for(const t of TABS){const m=$("panel-"+t.id);if(m){m.hidden=t.id!==active;m.style.setProperty("--tc",tabColor(t,TABS.indexOf(t)))}}
   spyOutline();
 }
@@ -797,7 +798,7 @@ function takeImport(){
   /** @type {any[]} */
   const now=TABS.map(t=>({id:t.id,name:t.name,color:t.color,hc:t.hc,layout:t.layout,icon:t.icon,private:t.private}));
   saveTabsList(now.concat([{name:String(p.tab||"Imported").slice(0,40),color:freeColor(TABS.map(t=>t.color)),private:true,restore:{boxes}}]),m=>HUB.toast(m,true),()=>{
-    const nt=TABS[TABS.length-1],msg="Added a tab with "+boxes.length+(boxes.length===1?" box":" boxes")+" from "+(p.src||"the import")+".";
+    const nt=TABS[TABS.length-1],msg="Added a tab with "+boxes.length+(boxes.length===1?" box from ":" boxes from ")+(p.src||"a file")+".";
     if(nt&&HUB.undo)HUB.undo(msg,()=>saveTabsList(TABS.filter(t=>t.id!==nt.id).map(t=>({id:t.id,name:t.name,color:t.color,hc:t.hc,layout:t.layout,icon:t.icon,private:t.private})),m=>HUB.toast(m,true)));else HUB.toast(msg);
   });
 }
@@ -822,13 +823,13 @@ async function saveTabsList(list,say,done){
     const keep=new Set(j.data.tabs.map(t=>t.id));
     TABS.filter(t=>!keep.has(t.id)).forEach(t=>t.boxes.forEach(b=>dSet(b,null)));
     mergeTabs(j.data);showNew();setStatus(savedMsg());tabSaid(before,list);if(done)done();
-  }catch(e){say(whyOr(e,"Couldn't reach the server, so the tabs weren't changed.","The tabs weren't changed."));renderTabs()}
+  }catch(e){say(whyOr(e,"The tabs weren't changed."));renderTabs()}
 }
 
 /* ---------- Boxes: add, resize, move and delete ---------- */
 // Saves the box list of one tab: [{id or null for a new box, w, h}] in the order wanted. done(before) gets the ids that existed before.
 /* (1.80.6) what a box change did, said in a message: added, removed, or just moved or resized */
-function boxSaid(t,before,list){const now=new Set(list.map(e=>e.id)),added=list.filter(e=>!before.has(e.id)).length,gone=[...before].filter(id=>!now.has(id)).length;HUB.toast(added?"Box added to "+t.name+".":gone?(gone===1?"Box deleted from ":gone+" boxes deleted from ")+t.name+".":"Boxes updated in "+t.name+".")}
+function boxSaid(t,before,list){const now=new Set(list.map(e=>e.id)),added=list.filter(e=>!before.has(e.id)).length,gone=[...before].filter(id=>!now.has(id)).length;HUB.toast(added?"Box added to "+t.name+".":gone===1?"Box deleted from "+t.name+".":"Boxes updated in "+t.name+".")}
 async function saveBoxList(t,list,say,done,quiet=false){   // quiet: the caller shows its own message, with Undo
   const before=new Set(t.boxes.map(b=>b.id));
   if(!server){
@@ -845,7 +846,7 @@ async function saveBoxList(t,list,say,done,quiet=false){   // quiet: the caller 
     const j=await r.json(),keep=new Set(j.data.tabs.flatMap(x=>x.boxes.map(b=>x.id+"-"+b.id)));
     t.boxes.forEach(b=>{if(!keep.has(b.key))dSet(b,null)});   // the text of a removed box is gone, so its unsaved draft goes too
     mergeTabs(j.data);setStatus(savedMsg());if(!quiet)boxSaid(t,before,list);if(done)done(before);
-  }catch(e){say(whyOr(e,"Couldn't reach the server, so nothing was changed.","Nothing was changed."))}
+  }catch(e){say(whyOr(e,"Nothing was changed."))}
 }
 function addBox(t){
   if(!t||t.boxes.length>=MAXBOX)return;
@@ -863,16 +864,16 @@ function openBoxDlg(b){
   const t=TABS.find(x=>x.id===b.tabId);if(!t)return;
   if(b.editing){setStatus("Save or cancel this box first.");return}
   BX={t,b,w:b.w,h:b.h,hc:b.hc||"",pin:!!b.pin,rem:b.rem||"",pos:t.boxes.indexOf(b),armed:false};
-  $("bxname").textContent=b.sealed?"Locked box":b.title;
-  $("bxmsg").textContent="";$("bxdel").textContent="Delete Box";$("bxdel").hidden=t.boxes.length<2;bxUI();bxdlg.showModal();
+  $("bxname").textContent=b.sealed?tr("Locked Box"):b.title;
+  $("bxmsg").textContent="";$("bxdel").hidden=t.boxes.length<2;bxUI();bxdlg.showModal();
 }
 function bxUI(){
   for(const [id,key] of [["bxw","w"],["bxh","h"]])document.querySelectorAll("#"+id+" .opt").forEach((/** @type {HTMLElement} */ x)=>{const on=x.dataset.v===BX[key];x.classList.toggle("on",on);x.setAttribute("aria-checked",String(on))});
-  const n=BX.t.boxes.length;$("bxpos").textContent="Position "+(BX.pos+1)+" of "+n;$("bxleft").disabled=BX.pos<1;$("bxright").disabled=BX.pos>=n-1;
+  const n=BX.t.boxes.length;$("bxpos").textContent=tr("Position {n} of {total}",{n:BX.pos+1,total:n});$("bxleft").disabled=BX.pos<1;$("bxright").disabled=BX.pos>=n-1;
   $("bxhc").value=BX.hc||"#ffffff";$("bxhcdef").disabled=!BX.hc;
   document.querySelectorAll("#bxsw .swc").forEach((/** @type {HTMLElement} */ x)=>x.setAttribute("aria-pressed",String(!!BX.hc&&x.dataset.c===BX.hc)));
-  $("bxpin").checked=BX.pin;$("bxrem").value=BX.rem;$("bxrem").disabled=BX.t.enc;$("bxremclear").disabled=!BX.rem;$("bxremhint").textContent=BX.t.enc?"A locked tab can't have a reminder.":"Shows in Today on Home from that day.";
-  $("bxwhint").textContent=BX.w?"":"Auto means "+(BX.t.layout==="doc"?"the full width of the page.":"half the width.");
+  $("bxpin").checked=BX.pin;$("bxrem").value=BX.rem;$("bxrem").disabled=BX.t.enc;$("bxremclear").disabled=!BX.rem;$("bxremhint").textContent=tr(BX.t.enc?"A locked tab can't have a reminder.":"Shows in Today on Home from that day.");
+  $("bxwhint").textContent=BX.w?"":tr(BX.t.layout==="doc"?"Auto means the full width of the page.":"Auto means half the width.");
 }
 $("bxw").addEventListener("click",e=>{const x=/** @type {any} */ (e.target).closest(".opt");if(x){BX.w=okW(x.dataset.v);bxUI()}});
 $("bxh").addEventListener("click",e=>{const x=/** @type {any} */ (e.target).closest(".opt");if(x){BX.h=okH(x.dataset.v);bxUI()}});
@@ -893,8 +894,8 @@ function bxList(remove){
   return list;
 }
 $("bxdel").onclick=()=>{
-  const t=BX.t,gone=rawBox(BX.b,t.enc),at=t.boxes.indexOf(BX.b),what=t.enc?"":": "+(BX.b.title||"Box");
-  saveBoxList(t,bxList(true),x=>$("bxmsg").textContent=x,()=>{bxdlg.close();if(window.HUB&&HUB.undo)HUB.undo("Box deleted"+what+" (in "+(t.name||"Tab")+").",()=>undoBox(t.id,gone,at))},!!(window.HUB&&HUB.undo));
+  const t=BX.t,gone=rawBox(BX.b,t.enc),at=t.boxes.indexOf(BX.b),tab=t.name||tr("Tab");
+  saveBoxList(t,bxList(true),x=>$("bxmsg").textContent=trm(x),()=>{bxdlg.close();if(window.HUB&&HUB.undo)HUB.undo(t.enc?"Box deleted (in "+tab+").":"Box deleted: "+(BX.b.title||tr("Untitled"))+" (in "+tab+").",()=>undoBox(t.id,gone,at))},!!(window.HUB&&HUB.undo));
 };
 // (1.62.0) Undo after a delete: what the server sent is kept for 7 seconds (a locked tab's text stays locked) and sent back as "restore"
 const rawBox=(b,enc)=>({id:b.id,w:b.w,h:b.h,hc:b.hc||"",pin:!!b.pin,rem:b.rem||"",title:enc?b.ct:b.title,notes:enc?b.cn:b.notes});
@@ -906,7 +907,7 @@ function undoBox(tabId,gone,at){
   list.splice(Math.min(at,list.length),0,{id:gone.id,w:gone.w,h:gone.h,hc:gone.hc||"",restore:{title:gone.title,notes:gone.notes,hc:gone.hc||"",pin:!!gone.pin,rem:gone.rem||""}});
   guard(()=>saveBoxList(t,list,setStatus,()=>setStatus("Box is back.")));
 }
-$("bxform").addEventListener("submit",e=>{e.preventDefault();saveBoxList(BX.t,bxList(false),x=>$("bxmsg").textContent=x,()=>bxdlg.close())});
+$("bxform").addEventListener("submit",e=>{e.preventDefault();saveBoxList(BX.t,bxList(false),x=>$("bxmsg").textContent=trm(x),()=>bxdlg.close())});
 
 /* ---------- (1.82.6) Pinned boxes, Recently Edited First, and reminders ----------
    A pinned box sits at the top of its tab. "Recently Edited First" orders the boxes of every tab by when they were saved (a view on this
@@ -923,19 +924,19 @@ const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMo
 function drawChips(b){
   const e=b.el&&b.el.chips;if(!e)return;
   const out=[];
-  if(b.pin)out.push('<span class="chip pin" title="Pinned to the top">Pinned</span>');
+  if(b.pin)out.push(`<span class="chip pin" title="${esc(tr("Pinned to the top"))}">${esc(tr("Pinned"))}</span>`);
   if(b.rem){
     const t=todayStr(),late=b.rem<t,now=b.rem===t,d=new Date(b.rem+"T12:00:00");
-    out.push('<span class="chip rem'+(late||now?" due":"")+'" title="Reminder">'+(now?"Due Today":late?"Overdue · ":"")+(now?"":esc(d.toLocaleDateString(undefined,{day:"numeric",month:"short"})))+"</span>");
+    out.push('<span class="chip rem'+(late||now?" due":"")+'" title="'+esc(tr("Reminder"))+'">'+(now?esc(tr("Due Today")):late?esc(tr("Overdue"))+" · ":"")+(now?"":esc(d.toLocaleDateString(LOC,{day:"numeric",month:"short"})))+"</span>");
   }
   e.innerHTML=out.join("");
 }
 const sortBtn=$("sortBtn");
-function sortUI(){sortBtn.setAttribute("aria-pressed",String(SORTR));sortBtn.textContent=SORTR?"Recently Edited First":"Sort: Tab Order"}
+function sortUI(){sortBtn.setAttribute("aria-pressed",String(SORTR));sortBtn.textContent=tr(SORTR?"Recently Edited First":"Sort: Tab Order")}
 sortBtn.addEventListener("click",()=>{SORTR=!SORTR;try{localStorage.setItem("ix-info-sort",SORTR?"recent":"")}catch(e){}sortUI();TABS.forEach(applyOrder)});
 sortUI();
 /* Edit Tab / New Tab: the window itself is shared with Links (tabs.js); what saving does is Info's own. */
-function nextTabName(){let n=TABS.length+1;const names=new Set(TABS.map(t=>t.name.trim().toLowerCase()));while(names.has("tab "+n))n++;return"Tab "+n}
+function nextTabName(){let n=TABS.length+1;const names=new Set(TABS.map(t=>t.name.trim().toLowerCase()));while(names.has(tr("Tab {n}",{n}).toLowerCase()))n++;return tr("Tab {n}",{n})}
 // A tab as the server takes it. The colors that come from a tab's position are fixed first, so tabs keep their colors when positions change.
 const tabItem=(t,i)=>({id:t.id,name:t.name,color:tabColor(t,i),hc:t.hc,layout:t.layout,icon:t.icon,private:t.private,enc:t.enc});
 function openTabEditor(id){
@@ -943,7 +944,7 @@ function openTabEditor(id){
   if(!t&&TABS.length>=MAXTAB)return;
   const pos=t?i:TABS.length,noPw=server&&!locked;
   // Encrypt needs a password, a secure (https) page and the server; an encrypted tab is always private.
-  const encWhy=!CAN_ENC?"Encryption needs the page to be opened over a secure (https) connection."
+  const encWhy=!CAN_ENC?"Encryption needs a secure (https) connection."
     :!server?"Encryption needs the server, which can't be reached right now."
     :!locked?"Create a password first (in Settings), then you can encrypt tabs."
     :!PAGE.vault&&!(t&&t.enc)?"Set an encryption passphrase first: Settings › Security › Encryption.":"";
@@ -1003,7 +1004,7 @@ async function convertTab(t,encrypt,say){
       if(r.status===403){dropAuth();say("Log in again, then try again.");return false}
       if(!r.ok)throw await failErr(r);
       intake(b,(await r.json()).box,encrypt);
-    }catch(err){say(whyOr(err,"Couldn't reach the server. The tab wasn't changed.","The tab wasn't changed."));return false}
+    }catch(err){say(whyOr(err,"The tab wasn't changed."));return false}
   }
   return true;
 }
@@ -1021,10 +1022,10 @@ function ensureKey(say){
 function openUnlock(){
   return new Promise(res=>{ulDone=res;$("ulin").value="";$("ulmsg").textContent="";
     const lg=VAULT_LOGIN();
-    $("ullbl").textContent=lg?"Website Password":"Passphrase or Recovery Key";
+    $("ullbl").textContent=tr(lg?"Website Password":"Passphrase or Recovery Key");
     $("ulin").autocomplete=lg?"current-password":"off";
-    $("ulintro").textContent=lg?"These tabs are still locked with your website password. Set an encryption passphrase in Settings › Security › Encryption to move them onto it."
-      :"Type your encryption passphrase to open the encrypted tabs in this browser.";
+    $("ulintro").textContent=tr(lg?"These tabs are still locked with your website password. Set an encryption passphrase in Settings › Security › Encryption to move them onto it."
+      :"Type your encryption passphrase to open the encrypted tabs in this browser.");
     $("ulkeep").checked=keepOn();
     uldlg.showModal();$("ulin").focus()});
 }
@@ -1032,10 +1033,10 @@ $("ulcancel").onclick=()=>uldlg.close();
 uldlg.addEventListener("close",()=>{if(ulDone){const f=ulDone;ulDone=null;f(!!KEY)}});
 $("ulform").addEventListener("submit",async e=>{
   e.preventDefault();
-  $("ulsave").disabled=true;$("ulmsg").textContent="Unlocking…";
+  $("ulsave").disabled=true;$("ulmsg").textContent=tr("Unlocking…");
   const raw=await unwrapKey(PAGE.vault,$("ulin").value);
   $("ulsave").disabled=false;
-  if(!raw){$("ulmsg").textContent=VAULT_LOGIN()?"That password doesn't open them. If you changed your password while Info wasn't open, use the previous one, or set an encryption passphrase in Settings › Security › Encryption.":"That passphrase isn't right.";return}
+  if(!raw){$("ulmsg").textContent=tr(VAULT_LOGIN()?"That password doesn't open them. If you changed your password while Info wasn't open, use the previous one, or set an encryption passphrase in Settings › Security › Encryption.":"That passphrase isn't right.");return}
   setKeep($("ulkeep").checked);
   if($("ulkeep").checked)await devSave(raw);else devClear();
   KEY=await useKey(raw);raw.fill(0);$("ulin").value="";
@@ -1050,7 +1051,7 @@ function setEdit(on){
 }
 function renderAuth(){
   $("eLogout").hidden=!(server&&locked&&authed);
-  const b=$("editBtn");b.textContent=EDIT?"Done":"Edit";b.classList.toggle("primary",EDIT);b.setAttribute("aria-pressed",String(EDIT));
+  const b=$("editBtn");b.textContent=tr(EDIT?"Done":"Edit");b.classList.toggle("primary",EDIT);b.setAttribute("aria-pressed",String(EDIT));
   b.hidden=!!(server&&locked&&!authed)&&document.documentElement.hasAttribute("data-ix-bar");   // a visitor logs in from the site's bar
 }
 $("editBtn").onclick=()=>{
@@ -1086,7 +1087,7 @@ const MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 function renderTheme(){
   const light=document.documentElement.dataset.theme==="light",b=$("themeBtn");
   b.innerHTML=light?MOON:SUN; // the icon shows the mode you'll switch to
-  b.title=light?"Switch to Dark Mode":"Switch to Light Mode";b.setAttribute("aria-label",b.title);
+  b.title=tr(light?"Switch to Dark Mode":"Switch to Light Mode");b.setAttribute("aria-label",b.title);
 }
 $("themeBtn").onclick=()=>{
   const light=document.documentElement.dataset.theme!=="light";
@@ -1120,7 +1121,7 @@ kdlg.addEventListener("input",e=>{const x=e.target;if(x.type!=="color")return;KD
 kdlg.addEventListener("close",()=>{if(!kSaved)applyColors(PAGE.colors)}); // Cancel or esc puts the page back
 $("kcancel").onclick=()=>{applyColors(PAGE.colors);kdlg.close()};
 $("kdef").onclick=()=>{KDRAFT=JSON.parse(JSON.stringify(DEF_COLORS));kInputs().forEach(x=>x.value=KDRAFT[x.dataset.m][x.dataset.k]);applyColors(KDRAFT);
-  $("kmsg").textContent="Default colors restored. Click Save colors to keep them."};
+  $("kmsg").textContent=tr("Default colors restored. Press Save Colors to keep them.")};
 async function saveColors(){
   const colors=kDiff();$("kmsg").textContent="";
   if(!server){PAGE.colors=normColors(colors);keepLocal();kSaved=true;kdlg.close();return}
@@ -1128,11 +1129,11 @@ async function saveColors(){
   try{
     const r=await api({action:"save_colors",colors});
     if(r.status===403){dropAuth();setStatus(savedMsg());guard(saveColors);return}
-    if(r.status===429){$("kmsg").textContent="Too many wrong password tries. Wait a few minutes, then try again.";return}
+    if(r.status===429){$("kmsg").textContent=tr("Too many wrong password tries. Wait a few minutes, then try again.");return}
     if(!r.ok)throw await failErr(r);
     const j=await r.json();PAGE.colors=normColors(j.page.colors);keepLocal();
     kSaved=true;applyColors(PAGE.colors);kdlg.close();setStatus(savedMsg());
-  }catch(e){$("kmsg").textContent=whyOr(e,"Couldn't reach the server, so the colors weren't saved.","The colors weren't saved.")}
+  }catch(e){$("kmsg").textContent=whyOr(e,"The colors weren't saved.")}
   finally{$("ksave").disabled=false}
 }
 $("kform").addEventListener("submit",e=>{e.preventDefault();saveColors()});
@@ -1171,10 +1172,10 @@ function drawResults(){
   sres.innerHTML=SR.length?SR.map((r,i)=>{
     const c=tabColor(r.t,r.ti);
     const name=r.nameAt>=0?snippet(r.t.name,r.nameAt,query.length):esc(r.t.name);   // a tab's later rows repeat its name so each row stands on its own
-    const sub=r.first?esc(r.first.b.title)+": "+(r.first.where==="title"?"(box title)":snippet(r.first.text,r.first.at,query.length)):"Tab name";
+    const sub=r.first?esc(r.first.b.title)+": "+(r.first.where==="title"?"("+esc(tr("box title"))+")":snippet(r.first.text,r.first.at,query.length)):esc(tr("Tab Name"));
     return`<button type="button" class="sr" role="option" id="sr${i}" data-i="${i}" aria-selected="${i===SI}"><i class="dot" style="background:${c}"></i>`+
       `<span class="sn"><b>${name}</b><span class="sx">${sub}</span></span><span class="sc">${r.count?r.count+(r.count===1?" match":" matches"):""}</span></button>`;
-  }).join(""):'<div class="snone">No Matches</div>';
+  }).join(""):'<div class="snone">'+esc(tr("No Matches"))+'</div>';
   sres.hidden=false;q.setAttribute("aria-expanded","true");
   if(SR.length)q.setAttribute("aria-activedescendant","sr"+SI);else q.removeAttribute("aria-activedescendant");
 }
@@ -1221,7 +1222,7 @@ document.addEventListener("keydown",e=>{
 
 /* page title and icon */
 const DEFAULT_ICON=$("favIcon").getAttribute("href");
-const pageName=()=>PAGE.title.trim()||"Information";
+const pageName=()=>PAGE.title.trim()||tr("Information");
 function renderPage(){
   /** @type {HTMLElement} */ (document.querySelector(".search")).hidden=CLOSED;
   $("ptitle").textContent=pageName();document.title=pageName();
@@ -1230,7 +1231,7 @@ function renderPage(){
 
 /* Settings: site title, icon, privacy and password. (1.86.6) The window is drawn by the shared builder from this description. */
 HUB.settingsWindow("setdlg",{title:"Info Settings",form:{id:"setform"},foot:{cancel:"setcancel",save:"setsave"},after:'<p id="setmsg"></p>',parts:[
-  {name:"General",rows:[{std:"title",id:"gin",ph:"Information"},{std:"tour",id:"sTour",page:"Info",desc:"A short look at boxes, search, pins and Edit."}]},
+  {name:"General",rows:[{std:"title",id:"gin",ph:tr("Information")},{std:"tour",id:"sTour",page:"Info",desc:"A short look at boxes, search, pins and Edit."}]},
   {name:"Privacy",rows:[{std:"hide",id:"spriv"},'<p class="hint" id="sprivnote"></p>']},
   {name:"Look",rows:[{std:"sizes",id:"setsizes",desc:"Make the tabs, box titles and text bigger or smaller."},{std:"editbar",id:"seditbar"}]}]});
 const setdlg=$("setdlg");
@@ -1242,8 +1243,7 @@ function openSettings(){
 function fillSettings(){
   const noPw=!server||!locked;
   $("spriv").checked=PAGE.private;$("spriv").disabled=noPw;
-  $("sprivnote").textContent=noPw?"Set a website password first."
-    :"";
+  $("sprivnote").textContent=noPw?tr("Set a website password first."):"";
 }
 $("setcancel").onclick=()=>setdlg.close();
 $("setsizes").onclick=()=>setdlg.close();   // the shell then opens Text Sizes (data-hub-action="sizes")
@@ -1256,15 +1256,14 @@ async function saveSettings(){
   // The window closes and the title changes at once; the server catches up. If it refuses, the old settings come back and the window opens again with the reason.
   const prev={title:PAGE.title,private:PAGE.private};
   Object.assign(PAGE,{title:p.title,private:p.private});renderPage();setStatus("Saving…");setdlg.close();
-  const back=msg=>{Object.assign(PAGE,prev);renderPage();openSettings();$("gin").value=p.title;$("spriv").checked=p.private;$("setmsg").textContent=msg};
+  const back=msg=>{Object.assign(PAGE,prev);renderPage();openSettings();$("gin").value=p.title;$("spriv").checked=p.private;$("setmsg").textContent=trm(msg)};
   try{
     const r=await api({action:"save_page",...p});
     if(r.status===403){dropAuth();back("");setStatus(savedMsg());guard(saveSettings);return}
-    if(r.status===429){back("Too many wrong password tries. Wait a few minutes, then try again.");setStatus("Not saved");return}
-    if(r.status===400){back("That icon couldn't be saved. Try a different image.");setStatus("Not saved");return}
+    if(r.status===429){back("Too many wrong password tries. Wait a few minutes, then try again.");setStatus("Not saved to the server.");return}
     if(!r.ok)throw await failErr(r);
     const j=await r.json();PAGE=normPage(j.page);PAGE.iconHash="";keepLocal();renderPage();setStatus(savedMsg());said();
-  }catch(e){back(whyOr(e,"Couldn't reach the server, so nothing was changed.","Nothing was changed."));setStatus("Not saved to the server.")}
+  }catch(e){back(whyOr(e,"Nothing was changed."));setStatus("Not saved to the server.")}
   finally{$("setsave").disabled=false}
 }
 $("setform").addEventListener("submit",e=>{e.preventDefault();saveSettings()});
@@ -1285,17 +1284,19 @@ function exportParts(all){   // [{tab, boxes:[{title, notes}]}], plus how many l
   let locked=0;const tabs=exportTabs(all).map(t=>({name:t.name,boxes:t.boxes.filter(b=>{if(b.sealed||b.bad){locked++;return false}return true}).map(b=>({title:b.title,notes:String(b.notes||"").replace(/\r/g,"").trim()}))}));
   return{tabs,locked};
 }
-const lockedNote=n=>n?n+(n===1?" locked box was":" locked boxes were")+" left out. Unlock the encrypted tab first to include "+(n===1?"it.":"them."):"";
+const LOCKED="{n} locked box was left out. Unlock the encrypted tab first to include it.|{n} locked boxes were left out. Unlock the encrypted tab first to include them.";
+const lockedNote=n=>n?tr(LOCKED,{n}):"";
+const savedAs=(name,n)=>setStatus((tr("Saved {name}.",{name})+" "+lockedNote(n)).trim());
 function exportText(all){
   const {tabs,locked}=exportParts(all),out=[];
   if(!tabs.length){setStatus("There is nothing to export.");return}
   for(const t of tabs){
     out.push(t.name,"=".repeat(Math.min(60,Math.max(3,t.name.length))),"");
-    for(const b of t.boxes){out.push(b.title,"-".repeat(Math.min(60,Math.max(3,b.title.length))),b.notes||"(empty)","")}
+    for(const b of t.boxes){out.push(b.title,"-".repeat(Math.min(60,Math.max(3,b.title.length))),b.notes||"("+tr("empty")+")","")}
   }
   if(locked)out.push("("+lockedNote(locked)+")");
   const name=exportName(all,"txt");saveFile(name,new Blob([out.join("\n")],{type:"text/plain;charset=utf-8"}));
-  bkdlg.close();setStatus("Saved "+name+". "+lockedNote(locked));
+  bkdlg.close();savedAs(name,locked);
 }
 let pdfLoad=null;
 function loadPdfLib(){
@@ -1316,15 +1317,16 @@ async function exportPdf(all){
     const lines=doc.splitTextToSize(pdfSafe(txt),W-2*M),lh=size*0.42;
     for(const ln of lines){room(lh);doc.text(ln,M,y+lh*0.8);y+=lh}y+=gap};
   para(PAGE.title||"Info",20,"bold",1);
+  // the PDF font has only Latin letters, so its own few words stay English
   para((all?"All tabs":"One tab")+" · exported "+new Date().toLocaleString(),9,"normal",6,110);
   tabs.forEach((t,i)=>{
     if(i){room(16);doc.setDrawColor(200);doc.setLineWidth(0.3);doc.line(M,y,W-M,y);y+=6}
     para(t.name,16,"bold",3);
     for(const b of t.boxes){room(12);para(b.title,12,"bold",1.5);para(b.notes||"(empty)",10.5,"normal",5,40)}
   });
-  if(locked)para("("+lockedNote(locked)+")",9,"italic",0,110);
+  if(locked)para("("+LOCKED.split("|")[locked===1?0:1].replace("{n}",String(locked))+")",9,"italic",0,110);
   const name=exportName(all,"pdf");saveFile(name,doc.output("blob"));
-  setStatus("Saved "+name+". "+lockedNote(locked));
+  savedAs(name,locked);
 }
 
 /* Backup panel: exports, full backup, reminder and earlier versions */

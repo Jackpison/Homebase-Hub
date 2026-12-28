@@ -8,6 +8,8 @@
  */
 // @ts-check
 (() => {
+const tr = HUB.tr, trm = HUB.trm;   // (1.90.0) the site's language: only for texts of the page, never for what somebody typed
+HUB.trDom(document);   // the page's own HTML, before anything of yours is on it
 const API = 'api.php';
 const MAX_TABS = 20, COLS = 4;
 const DEFAULT_COLORS = { dark: { bg: '#1a1a1a', accent: '#d9a85b' }, light: { bg: '#f4f4f5', accent: '#a5701c' } };
@@ -129,7 +131,7 @@ const MENU_ICON = {
   move: 'M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4', left: 'M19 12H5M11 6l-6 6 6 6', right: 'M5 12h14M13 6l6 6-6 6', line: 'M4 12h16',
   bin: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', mup: 'M12 19V5M6 11l6-6 6 6', mdown: 'M12 5v14M6 13l6 6 6-6',
 };
-const openMenu = (at, items) => { if (window.HUB && HUB.menu) HUB.menu(at, items.filter(Boolean).map(it => ({ ...it, icon: MENU_ICON[it.icon] || it.icon }))); };
+const openMenu = (at, items) => { if (window.HUB && HUB.menu) HUB.menu(at, items.filter(Boolean).map(it => ({ ...it, label: tr(it.label), icon: MENU_ICON[it.icon] || it.icon }))); };
 const moreBtn = (label, items, cls = '') => { const b = h('button', { class: 'ib more ' + cls, type: 'button', title: label, 'aria-label': label, 'aria-haspopup': 'menu', 'aria-expanded': 'false', html: ICONS.more, onclick: () => openMenu(b, items(b)) }); return b; };
 const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return false; [arr[i], arr[j]] = [arr[j], arr[i]]; return true; };
 const curTab = () => S.data.tabs.find(t => t.id === S.tab) || S.data.tabs[0] || { id: '', title: '', categories: [] };
@@ -230,7 +232,7 @@ function lookVars(m, s) {
 function setThemeBtn() {
   const tb = $('#themeBtn'), m = mode();
   tb.innerHTML = m === 'dark' ? ICONS.sun : ICONS.moon;
-  tb.title = m === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+  tb.title = m === 'dark' ? tr('Switch to Light Mode') : tr('Switch to Dark Mode');
   tb.setAttribute('aria-label', tb.title);
 }
 // (1.81.0) the page style and its two switches are classes on the page: lk-classic, lk-panels, lk-nohost (set again by links-boot.js before anything paints)
@@ -374,22 +376,22 @@ function ensureKey() {
   if (!v) { toast('Set an encryption passphrase first: Settings › Security › Encryption.', true); return Promise.resolve(false); }
   return new Promise(resolve => {
     const dlg = $('#keyDlg'); let done = false, legacy = !!v.login;   // legacy: still locked with the website password (set a passphrase to move it)
-    $('#keyText').textContent = legacy ? 'These tabs are still locked with your website password. Set an encryption passphrase in Settings › Security › Encryption to move them onto it.'
-      : 'Type your encryption passphrase to open the encrypted tabs in this browser.';
-    $('#keyPwLbl').textContent = legacy ? 'Website Password' : 'Passphrase or Recovery Key';
+    $('#keyText').textContent = tr(legacy ? 'These tabs are still locked with your website password. Set an encryption passphrase in Settings › Security › Encryption to move them onto it.'
+      : 'Type your encryption passphrase to open the encrypted tabs in this browser.');
+    $('#keyPwLbl').textContent = tr(legacy ? 'Website Password' : 'Passphrase or Recovery Key');
     $('#keyPw').autocomplete = legacy ? 'current-password' : 'off';
-    $('#keyGo').textContent = 'Unlock';
+    $('#keyGo').textContent = tr('Unlock');
     $('#keyOldBox').hidden = !legacy; $('#keyOldBox').open = false;
     $('#keyPw').value = ''; $('#keyOld').value = ''; $('#keyErr').textContent = ''; $('#keyKeep').checked = keepOn();
     dlg.addEventListener('close', () => { if (!done) resolve(false); }, { once: true });
     $('#keyGo').onclick = async e => {
       e.preventDefault();
       const pw = $('#keyPw').value, old = legacy ? $('#keyOld').value : '', err = $('#keyErr'), btn = $('#keyGo');
-      if (!pw) { err.textContent = legacy ? 'Type your website password.' : 'Type your encryption passphrase.'; return; }
-      btn.disabled = true; err.textContent = 'Unlocking…';
+      if (!pw) { err.textContent = tr(legacy ? 'Type your website password.' : 'Type your encryption passphrase.'); return; }
+      btn.disabled = true; err.textContent = tr('Unlocking…');
       try {
         const raw = await unwrapKey(v, old || pw);
-        if (!raw) { err.textContent = old ? "That earlier password doesn't open them." : legacy ? "That password doesn't open them. If you changed your password while these tabs were locked, open \"I changed my password\"." : "That passphrase isn't right."; btn.disabled = false; return; }
+        if (!raw) { err.textContent = tr(old ? "That earlier password doesn't open them." : legacy ? "That password doesn't open them. If you changed your password while these tabs were locked, open \"I changed my password\"." : "That passphrase isn't right."); btn.disabled = false; return; }
         if (old) {   // older site-password lock: moved to the current password
           const nv = await wrapKey(raw, pw), j = await api('save_vault', { vault: nv, prev: v.wrap, pw });
           S.data.settings.vault = j.vault; S.rev = j.rev;
@@ -400,7 +402,7 @@ function ensureKey() {
         await decryptAll();
         done = true; dlg.close(); render(); resolve(!!KEY);
       } catch (e2) {
-        err.textContent = e2.message || 'That did not work.';
+        err.textContent = trm(e2.message || 'That did not work.');
         if (e2.status === 409) await load();
       }
       btn.disabled = false;
@@ -450,9 +452,9 @@ async function load() {
   }
   catch (e) {
     if (HB && HB.snap) HB.snap.stale(false);
-    if (S.data.tabs.length) { toast('Could not reach the server: ' + e.message, true); return; }
+    if (S.data.tabs.length) { toast('Could not reach the server: ' + trm(e.message), true); return; }
     $('#grid').innerHTML = '';
-    $('#grid').append(h('div', { class: 'loading' }, 'Could not load bookmarks: ' + e.message + '. Check that api.php is uploaded and PHP is enabled.'));
+    $('#grid').append(h('div', { class: 'loading' }, tr('Could not load bookmarks: {why} Check that api.php is uploaded and PHP is enabled.', { why: trm(e.message).replace(/([^.!?。？！])$/, '$1.') })));
     return;
   }
   S.auth = !!j.auth; S.setup = !!j.setup; S.locked = !!j.locked; S.rev = j.rev || '';
@@ -487,13 +489,13 @@ function takeImport() {
     links: (Array.isArray(c.links) ? c.links : []).filter((/** @type {any} */ l) => { if (!l || !/^https?:\/\//i.test(String(l.url))) return false; if (have.has(l.url)) { dup++; return false; } have.add(l.url); return true; })
       .map((/** @type {any} */ l) => ({ id: uid(), title: String(l.title || l.url).slice(0, 120), url: String(l.url) })) })).filter(c => c.links.length);
   const n = cats.reduce((a, c) => a + c.links.length, 0);
-  if (!n) { toast('Nothing new to add' + (dup ? ': every link is already in Links.' : '.')); return; }
+  if (!n) { toast(dup ? 'Nothing new to add: every link is already in Links.' : 'Nothing new to add.'); return; }
   /** @type {any} */
   let tab = null, added = null;
   if (S.data.tabs.length < MAX_TABS) { tab = { id: uid(), title: String(p.tab || 'Imported').slice(0, 40), categories: cats, private: true }; S.data.tabs.push(tab); S.tab = tab.id; added = tab; }
   else { tab = S.data.tabs.find(t => !t.encrypted); if (!tab) { toast('Every tab is locked: unlock one, or make room for a new tab.', true); return; } tab.categories.push(...cats); S.tab = tab.id; }
   persist('Imported');
-  const msg = 'Added ' + n + (n === 1 ? ' link' : ' links') + ' from ' + (p.src || 'the import') + '.' + (dup ? ' ' + dup + (dup === 1 ? ' was' : ' were') + ' already here.' : '');
+  const msg = 'Links added from ' + (p.src || 'a file') + ': ' + n + (dup ? '. Already here: ' + dup : '');
   if (HB.undo) HB.undo(msg, () => {
     if (added) { S.data.tabs = S.data.tabs.filter(t => t !== added); S.tab = S.data.tabs[0] ? S.data.tabs[0].id : ''; }
     else tab.categories = tab.categories.filter((/** @type {any} */ c) => !cats.includes(c));
@@ -641,19 +643,19 @@ const fetchMissingIcons = auto => fetchIcons('missing', auto);   // runs by itse
 
 /* "Fetch icons" dialog: choose which links, watch the progress, read what happened */
 function iconSummary(n) {
-  if (!n.total) return 'Nothing to fetch: every link already has an icon.';
+  if (!n.total) return tr('Nothing to fetch: every link already has an icon.');
   const parts = [];
-  if (n.saved) parts.push(`${n.saved} saved from the sites`);
-  if (n.service) parts.push(`${n.service} using the favicon service`);
-  if (n.none) parts.push(`${n.none} with no icon found`);
+  if (n.saved) parts.push(tr('{n} saved from the sites', { n: n.saved }));
+  if (n.service) parts.push(tr('{n} using the favicon service', { n: n.service }));
+  if (n.none) parts.push(tr('{n} with no icon found', { n: n.none }));
   let t = parts.join(', ') + '.';
-  if (n.service && !n.saved) t += ' Your host could not reach those sites, so the favicon service address was saved instead. Settings > Health > Check Again shows why.';
-  else if (n.none && n.reason) t += ' ' + n.reason;
+  if (n.service && !n.saved) t += ' ' + tr('Your host could not reach those sites, so the favicon service address was saved instead. Settings > Health > Check Again shows why.');
+  else if (n.none && n.reason) t += ' ' + trm(n.reason);
   return t;
 }
 function openIconDlg() {
   const c1 = iconTargets('missing').length, c2 = iconTargets('all').length;
-  $('#iconCnt1').textContent = `${c1} link${c1 === 1 ? '' : 's'}`; $('#iconCnt2').textContent = `${c2} link${c2 === 1 ? '' : 's'}`;
+  $('#iconCnt1').textContent = tr('{n} link|{n} links', { n: c1 }); $('#iconCnt2').textContent = tr('{n} link|{n} links', { n: c2 });
   $('#iconProg').hidden = true; $('#iconStat').textContent = ''; $('#iconGo').disabled = false;
   $('#iconDlg').showModal();
 }
@@ -661,8 +663,8 @@ $('#iconGo').onclick = async e => {
   e.preventDefault();
   if (bulkRunning) return;
   const mode = /** @type {HTMLInputElement} */ (document.querySelector('input[name=iconMode]:checked')).value;
-  $('#iconGo').disabled = true; $('#iconProg').hidden = false; $('#iconBar').style.width = '0%'; $('#iconStat').textContent = 'Starting…';
-  const n = await fetchIcons(mode, false, (d, t) => { $('#iconBar').style.width = Math.round(d / t * 100) + '%'; $('#iconStat').textContent = `Fetching icons: ${d} of ${t}`; });
+  $('#iconGo').disabled = true; $('#iconProg').hidden = false; $('#iconBar').style.width = '0%'; $('#iconStat').textContent = tr('Starting…');
+  const n = await fetchIcons(mode, false, (d, t) => { $('#iconBar').style.width = Math.round(d / t * 100) + '%'; $('#iconStat').textContent = tr('Fetching icons: {n} of {total}', { n: d, total: t }); });
   $('#iconGo').disabled = false;
   if (!n) return;
   $('#iconBar').style.width = '100%'; $('#iconStat').textContent = iconSummary(n);
@@ -689,7 +691,7 @@ function openImport() {
   if (!S.auth) return toast('Log in to import bookmarks.', true);
   importer ||= new Promise((ok, no) => {
     const s = document.createElement('script');
-    s.src = 'assets/links-import.js?v=1.89.20';
+    s.src = 'assets/links-import.js?v=1.90.0';
     s.onload = () => window.LinksImport ? ok(window.LinksImport) : no(new Error('The importer did not start.'));
     s.onerror = () => no(new Error('Could not load the importer. Check your connection and try again.'));
     document.head.append(s);
@@ -718,10 +720,10 @@ function renderTabs() {
     wrap.append(h('div', { class: 'tabi' + (active ? ' on' : ''), 'data-t': t.id, role: 'none' },
       h('a', { class: 'tab' + (active ? ' active' : ''), href: '#' + encodeURIComponent(t.id), 'data-tab': t.id, role: 'tab', style: isHex(t.ribbon) ? `--tc:${t.ribbon}` : null, 'aria-selected': active ? 'true' : 'false',
         onclick: e => { if (tabDrag.justDragged()) { e.preventDefault(); return; } if (S.editing && active) { e.preventDefault(); editTab(t); return; } if (S.q) { $('#q').value = ''; S.q = ''; } } }, tabIcon(t), h('span', {}, t.title), t.encrypted && (t.locked || t.bad) ? null : h('small', {}, String(t.categories.reduce((n, c) => n + linkCount(c), 0))),
-        h('span', { class: 'tslot', 'aria-label': t.private ? (t.encrypted ? 'encrypted' : 'private') : null, title: t.private ? (t.encrypted ? 'Encrypted: locked with your passphrase' : 'Private: visible only when logged in') : null, html: t.private ? (t.encrypted ? ICONS.safe : ICONS.lock) : '' })),
-      h('button', { class: 'pen', type: 'button', title: 'Edit Tab', 'aria-label': 'Edit tab ' + t.title, html: ICONS.edit, onclick: () => { if (!tabDrag.justDragged()) editTab(t); } })));
+        h('span', { class: 'tslot', 'aria-label': t.private ? tr(t.encrypted ? 'encrypted' : 'private') : null, title: t.private ? tr(t.encrypted ? 'Encrypted: locked with your passphrase' : 'Private: visible only when logged in') : null, html: t.private ? (t.encrypted ? ICONS.safe : ICONS.lock) : '' })),
+      h('button', { class: 'pen', type: 'button', title: tr('Edit Tab'), 'aria-label': tr('Edit tab {name}', { name: t.title }), html: ICONS.edit, onclick: () => { if (!tabDrag.justDragged()) editTab(t); } })));
   });
-  if (S.editing) wrap.append(h('button', { class: 'tab add', type: 'button', onclick: addTab, title: tabs.length >= MAX_TABS ? `You can have up to ${MAX_TABS} tabs` : 'New Tab' }, ribbon(true), 'New Tab'));   // (1.79.3) still there at the limit: it says why instead of vanishing
+  if (S.editing) wrap.append(h('button', { class: 'tab add', type: 'button', onclick: addTab, title: tabs.length >= MAX_TABS ? tr('You can have up to {n} tabs', { n: MAX_TABS }) : tr('New Tab') }, ribbon(true), tr('New Tab')));   // (1.79.3) still there at the limit: it says why instead of vanishing
   const act = wrap.querySelector('.tab.active');
   if (act && wrap.scrollWidth > wrap.clientWidth) act.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
@@ -742,10 +744,10 @@ function editTab(t) {
     async onSave(v, ctl) {
       const wantEnc = v.enc, wasEnc = !!(t && t.encrypted);
       if (wantEnc && !wasEnc && !(await ensureKey())) { ctl.say('Encryption was not turned on.'); return; }
-      if (!wantEnc && wasEnc && !confirm('Store this tab as readable text again? Its links will no longer be encrypted on the server.')) return;
+      if (!wantEnc && wasEnc && !confirm(tr('Store this tab as readable text again? Its links will no longer be encrypted on the server.'))) return;
       let tab = t;
       if (!tab) {
-        if (S.data.tabs.length >= MAX_TABS) { ctl.say(`You can have up to ${MAX_TABS} tabs.`); return; }
+        if (S.data.tabs.length >= MAX_TABS) { ctl.say(`You can have up to ${MAX_TABS} tabs`); return; }
         tab = { id: uid(), title: v.name, categories: [] };
         S.data.tabs.push(tab); S.tab = tab.id; history.replaceState(null, '', '#' + tab.id);
       }
@@ -769,7 +771,7 @@ function editTab(t) {
 }
 async function addCategory(col) {
   const t = curTab();
-  const n = await askName(`Add Category to ${t.title}`, '', 'Add Category'); if (!n) return;
+  const n = await askName(tr('Add Category to {name}', { name: t.title }), '', 'Add Category'); if (!n) return;
   t.categories.push({ id: uid(), title: n, links: [], col: col == null ? shortestCol(t) : col });
   persist(said(t, 'Category added', n));
 }
@@ -817,7 +819,7 @@ function rowMoves(cat, i) {
 }
 function catMenu(t, cat, at) {
   return [
-    { label: 'Rename', icon: 'edit', run: async () => { const n = await askName('Rename Category', cat.title, 'Save'); if (n) { cat.title = n; persist(said(t, 'Category renamed', n)); } } },
+    { label: 'Rename', icon: 'edit', run: async () => { const n = await askName(tr('Rename Category'), cat.title, 'Save'); if (n) { cat.title = n; persist(said(t, 'Category renamed', n)); } } },
     { label: 'Color…', icon: 'dot', tint: isHex(cat.color) ? cat.color : autoColors(t).get(cat.id), run: () => openMenu(at, catColors(t, cat, () => openMenu(at, catMenu(t, cat, at)))) },
     catMoves(t, cat).length > 0 && { label: 'Move…', icon: 'move', run: () => openMenu(at, catMoves(t, cat, () => openMenu(at, catMenu(t, cat, at)))) },
     { label: 'Add Divider', icon: 'line', run: () => { cat.links.push({ divider: true }); persist('Divider added'); } },
@@ -856,8 +858,8 @@ function renderCategory(t, cat, q, multi) {
       h('span', { class: 'ct' }, q && multi ? h('span', { class: 'from' }, t.title + ' / ') : null, cat.title),
       h('span', { class: 'count' }, String(q ? items.length : count)), q ? null : iconNodes(ICONS.chev))),
     !E ? null : h('div', { class: 'ctrl' },
-      ib('plus', 'Add Link to ' + cat.title, () => { if (shut.has(cat.id)) fold(); openLink(cat, -1); }, 'addl'),
-      moreBtn('More for ' + cat.title, at => catMenu(t, cat, at))));
+      ib('plus', tr('Add Link to {name}', { name: cat.title }), () => { if (shut.has(cat.id)) fold(); openLink(cat, -1); }, 'addl'),
+      moreBtn(tr('More for {name}', { name: cat.title }), at => catMenu(t, cat, at))));
 
   const ul = h('ul', { class: 'links', 'data-cat': cat.id });
   const dragHandle = () => E ? h('span', { class: 'lgrip', html: ICONS.lgrip, 'aria-hidden': 'true' }) : null;
@@ -867,8 +869,8 @@ function renderCategory(t, cat, q, multi) {
     if (l.divider) {
       ul.append(li = h('li', { class: 'divider-row', 'data-i': i }, dragHandle(), h('div', { class: 'divider', role: 'separator' }),
         !E ? null : h('div', { class: 'ctrl' },
-          ib('del', 'Remove Divider', () => removeDivider(cat, i), 'del pc'),
-          moreBtn('More for This Divider', () => [...rowMoves(cat, i), { sep: true }, { label: 'Remove', icon: 'bin', danger: true, run: () => removeDivider(cat, i) }], 'tch'))));
+          ib('del', tr('Remove Divider'), () => removeDivider(cat, i), 'del pc'),
+          moreBtn(tr('More for This Divider'), () => [...rowMoves(cat, i), { sep: true }, { label: 'Remove', icon: 'bin', danger: true, run: () => removeDivider(cat, i) }], 'tch'))));
       if (E) li.addEventListener('pointerdown', e => startLinkDrag(e, t, cat, l, li));
       continue;
     }
@@ -878,13 +880,13 @@ function renderCategory(t, cat, q, multi) {
       (l.extra || []).map(x => h('a', { class: 'extra', href: safeUrl(x.url), target: '_blank', rel: 'noopener noreferrer', title: x.url, 'data-u': t.encrypted ? null : x.url }, x.title)),
       t.encrypted ? null : visitBadge(l.url),   // at the end of the row, so the numbers line up (1.53.8)
       !E ? null : h('div', { class: 'ctrl' },
-        ib('edit', 'Edit Link', () => openLink(cat, i), 'pc'),
-        ib('del', 'Delete Link', () => removeLink(cat, i), 'del pc'),
-        moreBtn('More for ' + (l.title || l.url), () => [{ label: 'Edit', icon: 'edit', run: () => openLink(cat, i) }, ...rowMoves(cat, i), { sep: true },
+        ib('edit', tr('Edit Link'), () => openLink(cat, i), 'pc'),
+        ib('del', tr('Delete Link'), () => removeLink(cat, i), 'del pc'),
+        moreBtn(tr('More for {name}', { name: l.title || l.url }), () => [{ label: 'Edit', icon: 'edit', run: () => openLink(cat, i) }, ...rowMoves(cat, i), { sep: true },
           { label: 'Delete', icon: 'bin', danger: true, run: () => removeLink(cat, i) }], 'tch'))));
     if (E) li.addEventListener('pointerdown', e => startLinkDrag(e, t, cat, l, li));
   }
-  if (!cat.links.length) ul.append(h('li', { class: 'empty-cat' }, S.editing ? 'No links yet. Press + to add one.' : 'No links yet.'));
+  if (!cat.links.length) ul.append(h('li', { class: 'empty-cat' }, tr(S.editing ? 'No links yet. Press + to add one.' : 'No links yet.')));
 
   const sec = h('section', { class: 'cat' + (closed ? ' shut' : ''), 'data-id': cat.id, style: `--cat:${catColor(t, cat)}` }, head, ul);
   head.addEventListener('pointerdown', e => startDrag(e, t, cat, sec));
@@ -899,7 +901,7 @@ const fmtVisits = n => n >= 10000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (n 
 function visitBadge(url) {
   const n = (S.visits || {})[url] | 0;
   if (!showVisits() || !n) return null;
-  return h('span', { class: 'vc', 'data-vu': url, title: `Opened ${n} time${n === 1 ? '' : 's'}`, 'aria-label': `${n} visit${n === 1 ? '' : 's'}` }, fmtVisits(n));
+  return h('span', { class: 'vc', 'data-vu': url, title: tr('Opened {n} time|Opened {n} times', { n }), 'aria-label': tr('{n} visit|{n} visits', { n }) }, fmtVisits(n));
 }
 function countVisit(a) {
   const url = a.dataset.u; if (!url || S.editing) return;
@@ -941,7 +943,7 @@ function mostUsed() {
   }
   const top = all.sort((a, b) => (vis[b.url] | 0) - (vis[a.url] | 0)).slice(0, mostCount(S.data.settings));
   if (top.length < 2) return null;
-  return h('div', { class: 'most', style: '--n:' + top.length }, h('span', { class: 'ml' }, 'Most Used'), top.map(l => h('a', { href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: `${l.title}\n${l.url}`, 'data-u': l.url },
+  return h('div', { class: 'most', style: '--n:' + top.length }, h('span', { class: 'ml' }, tr('Most Used')), top.map(l => h('a', { href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: `${l.title}\n${l.url}`, 'data-u': l.url },
     linkIcon(l, false), h('span', { class: 't' }, l.title), visitBadge(l.url))));
 }
 /* (1.86.20) A redraw replaces the buttons, so the one you were on (Add Link, after its window closed) was gone and the focus fell to the page.
@@ -978,27 +980,27 @@ function draw() {
   document.body.classList.toggle('is-locked', S.locked);
   document.body.classList.toggle('searching', !!S.q);
   document.body.classList.toggle('can-drag', n === COLS && !S.q);
-  const eb = $('#editBtn'); eb.classList.toggle('primary', S.editing); eb.textContent = S.editing ? 'Done' : 'Edit'; eb.setAttribute('aria-pressed', String(S.editing));
+  const eb = $('#editBtn'); eb.classList.toggle('primary', S.editing); eb.textContent = tr(S.editing ? 'Done' : 'Edit'); eb.setAttribute('aria-pressed', String(S.editing));
   eb.hidden = !S.auth && root.hasAttribute('data-ix-bar');   // a visitor logs in from the site's bar
   const grid = $('#grid'); grid.innerHTML = '';
   if (S.locked || !S.data.tabs.length) {
     grid.append(h('div', { class: 'locked' },
-      S.locked ? 'This page is private. Log in to see the bookmarks.' : 'There is nothing to show here yet.',
-      S.auth ? null : h('button', { class: 'btn primary', type: 'button', onclick: () => $('#editBtn').click() }, S.setup ? 'Create password' : 'Log in')));
+      tr(S.locked ? 'This page is private. Log in to see the bookmarks.' : 'There is nothing to show here yet.'),
+      S.auth ? null : h('button', { class: 'btn primary', type: 'button', onclick: () => $('#editBtn').click() }, tr(S.setup ? 'Create Password' : 'Log In'))));
     return;
   }
   const q = S.q.toLowerCase(), cur = curTab(), multi = S.data.tabs.length > 1;
   const tabsShown = q ? S.data.tabs : [cur];
-  if (!q && S.opening && cur.encrypted && (cur.locked || cur.bad)) { grid.append(h('div', { class: 'skel', role: 'status', 'aria-label': 'Loading' }, h('i'), h('i'), h('i'))); return; }   // the kept key is being opened
+  if (!q && S.opening && cur.encrypted && (cur.locked || cur.bad)) { grid.append(h('div', { class: 'skel', role: 'status', 'aria-label': tr('Loading') }, h('i'), h('i'), h('i'))); return; }   // the kept key is being opened
   if (!q && cur.encrypted && (cur.locked || cur.bad)) {   // an encrypted tab nobody has opened yet in this browser
     const what = vault() && vault().login ? 'website password' : 'encryption passphrase';
-    grid.append(h('div', { class: 'gate' }, h('span', { class: 'lk', html: ICONS.safe }), h('h3', {}, 'Encrypted Tab'),
-      h('p', {}, cur.bad ? `This tab couldn't be opened with the key this browser kept. Unlock it with your ${what}.` : `This tab is encrypted. Unlock it with your ${what} to view and edit it.`),
-      h('button', { class: 'pill', type: 'button', onclick: () => ensureKey() }, 'Unlock')));
+    grid.append(h('div', { class: 'gate' }, h('span', { class: 'lk', html: ICONS.safe }), h('h3', {}, tr('Encrypted Tab')),
+      h('p', {}, tr(cur.bad ? "This tab couldn't be opened with the key this browser kept. Unlock it with your {what}." : 'This tab is encrypted. Unlock it with your {what} to view and edit it.', { what: tr(what) })),
+      h('button', { class: 'pill', type: 'button', onclick: () => ensureKey() }, tr('Unlock'))));
     return;
   }
   if (!q && cur.encrypted && !cur.locked) grid.append(h('div', { class: 'encbar' }, h('span', { class: 'lk', html: ICONS.safe }),
-    h('span', {}, `Encrypted tab, unlocked on this device until you ${keepOn() ? '' : 'reload, '}log out or lock it.`), h('button', { type: 'button', onclick: lockNow }, 'Lock Now')));
+    h('span', {}, tr(keepOn() ? 'Encrypted tab, unlocked on this device until you log out or lock it.' : 'Encrypted tab, unlocked on this device until you reload, log out or lock it.')), h('button', { type: 'button', onclick: lockNow }, tr('Lock Now'))));
 
   const board = h('div', { class: 'board', style: `--cols:${n}` });
   const cols = Array.from({ length: n }, (_, i) => h('div', { class: 'col', 'data-col': i }));
@@ -1017,17 +1019,17 @@ function draw() {
     }
   }
   if (later.length) fillLater(later, job, multi);
-  if (n === COLS) cols.forEach((col, i) => col.append(h('button', { class: 'col-add', type: 'button', 'aria-label': 'Add Category to column ' + (i + 1), onclick: () => addCategory(i) }, 'Add Category')));   // (1.86.20) which column, for a screen reader
-  else cols[0].append(h('button', { class: 'col-add', type: 'button', onclick: () => addCategory(null) }, 'Add Category'));
+  if (n === COLS) cols.forEach((col, i) => col.append(h('button', { class: 'col-add', type: 'button', 'aria-label': tr('Add Category to column {n}', { n: i + 1 }), onclick: () => addCategory(i) }, tr('Add Category'))));   // (1.86.20) which column, for a screen reader
+  else cols[0].append(h('button', { class: 'col-add', type: 'button', onclick: () => addCategory(null) }, tr('Add Category')));
   board.append(...cols);
 
-  if (q && !shown) grid.append(h('div', { class: 'nores' }, `Nothing matches "${S.q}". Press Esc to clear the search.`));
+  if (q && !shown) grid.append(h('div', { class: 'nores' }, tr('Nothing matches "{text}". Press Esc to clear the search.', { text: S.q })));
   if (!q && !cur.categories.length) grid.append(h('div', { class: 'nores first' },
-    h('b', {}, S.editing ? 'This tab has no categories yet' : 'This tab is empty'),
-    h('span', {}, S.editing ? 'Add one to any column below.' : 'Add a category, then your first links.'),
+    h('b', {}, tr(S.editing ? 'This tab has no categories yet' : 'This tab is empty')),
+    h('span', {}, tr(S.editing ? 'Add one to any column below.' : 'Add a category, then your first links.')),
     S.auth && !S.editing ? h('div', { class: 'firstbtns' },
-      h('button', { class: 'btn primary', type: 'button', onclick: () => { const t = /** @type {HTMLElement} */ (document.querySelector('[data-hub=toggle]')); if (t) t.click(); } }, 'Add Your First Links'),
-      h('button', { class: 'btn', type: 'button', onclick: () => { const t = document.getElementById('importBmBtn'); if (t) t.click(); } }, 'Import From Your Browser')) : null));   // (1.86.21) or bring the browser's bookmarks in
+      h('button', { class: 'btn primary', type: 'button', onclick: () => { const t = /** @type {HTMLElement} */ (document.querySelector('[data-hub=toggle]')); if (t) t.click(); } }, tr('Add Your First Links')),
+      h('button', { class: 'btn', type: 'button', onclick: () => { const t = document.getElementById('importBmBtn'); if (t) t.click(); } }, tr('Import From Your Browser'))) : null));   // (1.86.21) or bring the browser's bookmarks in
   if (!q && n === 1 && cur.categories.length > 1) grid.append(jumpRow(cur));
   const most = !q && !cur.encrypted ? mostUsed() : null; if (most) grid.append(most);
   grid.append(board);
@@ -1035,7 +1037,7 @@ function draw() {
 // (1.89.19) On a phone: every category's name in one row that stays at the top. Pressing one goes there (it may still be waiting to be drawn).
 function jumpRow(t) {
   const go = (id, tries) => { const el = document.querySelector(`#grid section.cat[data-id="${CSS.escape(id)}"]`); if (el) el.scrollIntoView({ block: 'start', behavior: 'instant' }); else if (tries) requestAnimationFrame(() => go(id, tries - 1)); };
-  return h('nav', { class: 'jump', 'aria-label': 'Jump to a Category' }, [...t.categories].sort((a, b) => a.col - b.col).map(c => h('button', { type: 'button', style: `--cat:${catColor(t, c)}`, onclick: () => go(c.id, 60) }, c.title)));
+  return h('nav', { class: 'jump', 'aria-label': tr('Jump to a Category') }, [...t.categories].sort((a, b) => a.col - b.col).map(c => h('button', { type: 'button', style: `--cat:${catColor(t, c)}`, onclick: () => go(c.id, 60) }, c.title)));
 }
 let lastCols = visibleCols();
 addEventListener('resize', () => { const n = visibleCols(); if (n !== lastCols && !drag) { lastCols = n; render(); } });
@@ -1197,7 +1199,7 @@ function dropLink(d) {
     // dropped on a ribbon: bottom of that tab's first category
     if (onTab === d.t) { render(); return; }
     target = [...onTab.categories].sort((a, b) => a.col - b.col)[0];
-    if (!target) { toast(`${onTab.title} has no categories yet. Add one first.`, true); render(); return; }
+    if (!target) { toast(tr('{name} has no categories yet. Add one first.', { name: onTab.title }), true); render(); return; }
     idx = target.links.length;
   } else {
     const ul = d.ph.parentElement;
@@ -1223,7 +1225,7 @@ document.addEventListener('dragstart', e => { if (S.editing) e.preventDefault();
 function askName(title, value, btn) {
   return new Promise(res => {
     const d = $('#nameDlg');
-    $('#nameDlgTitle').textContent = title; $('#nameSave').textContent = btn || 'Save';
+    $('#nameDlgTitle').textContent = title; $('#nameSave').textContent = tr(btn || 'Save');
     $('#nameInput').value = value || '';
     let result = null;
     $('#nameSave').onclick = e => { e.preventDefault(); const v = $('#nameInput').value.trim(); if (!v) return; result = v; d.close(); };
@@ -1272,7 +1274,7 @@ const linkSet = u => { if (window.HUB && HUB.linkSet) HUB.linkSet($('#lUrl'), u)
 function openLink(cat, i) {
   const l = i >= 0 ? cat.links[i] : {};
   linkCtx = { cat, i, oldHost: host(l.url || ''), oldIcon: l.icon || '' };
-  $('#linkDlgTitle').textContent = i >= 0 ? 'Edit Link' : `Add Link to ${cat.title}`;
+  $('#linkDlgTitle').textContent = i >= 0 ? tr('Edit Link') : tr('Add Link to {name}', { name: cat.title });
   $('#lTitle').value = l.title || '';
   linkSet(l.url || '');
   $('#lIcon').value = l.icon || ''; showIconPreview();
@@ -1283,8 +1285,8 @@ function openLink(cat, i) {
   $('#lOptIcon').open = !!l.icon; $('#lOptExtra').open = !!(l.extra && l.extra.length);   // a link that has them shows them
   $('#linkErr').textContent = '';
   titleSeq++; titleUrl = '';
-  $('#lTitleFetch').disabled = false; $('#lTitleFetch').textContent = 'Get Title';
-  $('#lTitle').placeholder = 'Filled in from the page title';
+  $('#lTitleFetch').disabled = false; $('#lTitleFetch').textContent = tr('Get Title');
+  $('#lTitle').placeholder = tr('Filled in from the page title');
   $('#linkDlg').showModal(); (i >= 0 ? $('#lTitle') : $('#lUrl')).focus();
 }
 $('#lIcon').addEventListener('change', showIconPreview);
@@ -1298,17 +1300,17 @@ function autoTitle(force) {
   if (!force && (name.value.trim() || titleUrl === url)) return; // has a name, or already on its way
   const seq = ++titleSeq, btn = $('#lTitleFetch');
   titleUrl = url;
-  name.placeholder = 'Getting the page title…'; btn.disabled = true; btn.textContent = 'Getting…';
+  name.placeholder = tr('Getting the page title…'); btn.disabled = true; btn.textContent = tr('Getting…');
   fetchTitle(url).then(t => {
     if (seq !== titleSeq || !$('#linkDlg').open) return;
     if (force || !name.value.trim()) { name.value = t; if (document.activeElement === name) name.select(); }
   }).catch(err => {
     if (seq !== titleSeq || !$('#linkDlg').open) return;
-    if (force) $('#linkErr').textContent = err.message;
+    if (force) $('#linkErr').textContent = trm(err.message);
     else if (!name.value.trim()) name.value = nameGuess(url); // the site hid its title: use the domain
   }).finally(() => {
     if (seq !== titleSeq) return;
-    titleUrl = ''; btn.disabled = false; btn.textContent = 'Get Title'; name.placeholder = 'Filled in from the page title';
+    titleUrl = ''; btn.disabled = false; btn.textContent = tr('Get Title'); name.placeholder = tr('Filled in from the page title');
   });
 }
 $('#lUrl').addEventListener('change', () => autoTitle(false));
@@ -1316,16 +1318,16 @@ $('#lUrl').addEventListener('paste', () => setTimeout(() => autoTitle(false)));
 $('#lTitleFetch').onclick = () => { $('#linkErr').textContent = ''; autoTitle(true); };
 $('#lIconFetch').onclick = async e => {
   const btn = e.currentTarget, url = urlNow();
-  if (!url) { $('#linkErr').textContent = 'Enter the URL first.'; return; }
-  btn.disabled = true; btn.textContent = 'Fetching…'; $('#linkErr').textContent = '';
+  if (!url) { $('#linkErr').textContent = tr('Enter the URL first.'); return; }
+  btn.disabled = true; btn.textContent = tr('Fetching…'); $('#linkErr').textContent = '';
   try { $('#lIcon').value = await fetchIcon(url); showIconPreview(); }
-  catch (err) { $('#linkErr').textContent = err.message; }
-  btn.disabled = false; btn.textContent = 'Fetch';
+  catch (err) { $('#linkErr').textContent = trm(err.message); }
+  btn.disabled = false; btn.textContent = tr('Fetch');
 };
 $('#linkSave').onclick = e => {
   e.preventDefault();
   const url = urlNow();
-  if (!url) { $('#linkErr').textContent = 'Enter the URL.'; return; }
+  if (!url) { $('#linkErr').textContent = tr('Enter the URL.'); return; }
   // saved before the page title arrived: keep the quick guess now, swap in the real title when it comes
   const typed = $('#lTitle').value.trim();
   const title = typed || nameGuess(url) || url;
@@ -1333,7 +1335,7 @@ $('#linkSave').onclick = e => {
   const extra = [];
   for (const line of $('#lExtra').value.split('\n').map(s => s.trim()).filter(Boolean)) {
     const k = line.indexOf('|');
-    if (k < 1) { $('#linkErr').textContent = `Extra link "${line}" needs the format: label | URL`; return; }
+    if (k < 1) { $('#linkErr').textContent = tr('Extra link "{text}" needs the format: label | URL', { text: line }); return; }
     extra.push({ title: line.slice(0, k).trim(), url: safeUrl(line.slice(k + 1)) });
   }
   const link = { title, url: safeUrl(url) };
@@ -1383,16 +1385,16 @@ function commitDraft(dlg, msg) { const redraw = drawnBy(S.data.settings) !== dra
 /* colors */
 for (const m of ['dark', 'light']) {
   for (const [k, label] of COLOR_KEYS.filter(c => c[0] !== 'bg' && c[0] !== 'accent')) $('#' + m + (k[0] === 'c' ? 'Colors4' : 'Colors')).append(h('div', { class: 'ix-srow ix-nt' },
-    h('span', { class: 'lbl' }, k === 'ribbon' ? 'Ribbon' : label),
-    h('span', { class: 'cprev', 'data-p': `${m}.${k}` }, k === 'ribbon' ? '▮ Tab' : 'Category'),
-    h('button', { type: 'button', class: 'crst', 'data-rst': `${m}.${k}`, title: 'Back to the Default', 'aria-label': `Reset ${label}` }, '↺'),
+    h('span', { class: 'lbl' }, tr(k === 'ribbon' ? 'Ribbon' : label)),
+    h('span', { class: 'cprev', 'data-p': `${m}.${k}` }, k === 'ribbon' ? '▮ ' + tr('Tab') : tr('Category')),
+    h('button', { type: 'button', class: 'crst', 'data-rst': `${m}.${k}`, title: tr('Back to the Default'), 'aria-label': tr('Reset {name}', { name: tr(label) }) }, '↺'),
     h('label', { class: 'swatch' }, h('input', { type: 'color', 'data-k': `${m}.${k}` }),
       h('input', { type: 'text', 'data-k': `${m}.${k}`, maxlength: 7, 'aria-label': `${m} ${label} hex` }))));
 }
 const colorInputs = () => /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('#colorDlg input[data-k]')]);
 function fillColorInputs() {
   colorInputs().forEach(inp => { if (inp === document.activeElement && inp.type === 'text') return; const [m, k] = inp.dataset.k.split('.'); inp.value = colorsFor(m, draft)[k]; });
-  document.querySelectorAll('#colorDlg [data-p]').forEach((/** @type {HTMLElement} */ el) => { const [m, k] = el.dataset.p.split('.'); const own = k === 'ribbon' || !!(draft[m] && isHex(draft[m][k])); el.style.color = own ? colorsFor(m, draft)[k] : ''; if (k !== 'ribbon') el.textContent = own ? 'Category' : 'Automatic'; });
+  document.querySelectorAll('#colorDlg [data-p]').forEach((/** @type {HTMLElement} */ el) => { const [m, k] = el.dataset.p.split('.'); const own = k === 'ribbon' || !!(draft[m] && isHex(draft[m][k])); el.style.color = own ? colorsFor(m, draft)[k] : ''; if (k !== 'ribbon') el.textContent = tr(own ? 'Category' : 'Automatic'); });
   document.querySelectorAll('#colorDlg [data-rst]').forEach((/** @type {HTMLElement} */ b) => { const [m, k] = b.dataset.rst.split('.'); b.style.visibility = draft[m] && isHex(draft[m][k]) ? 'visible' : 'hidden'; });
 }
 // one mode at a time: the one the page shows now first
@@ -1422,7 +1424,7 @@ $('#colorSave').onclick = e => { e.preventDefault(); commitDraft($('#colorDlg'),
 
 /* text: separate sizes for tabs, categories and links (the font is one site-wide setting in Settings > Appearance) */
 for (const [k, label, min, max] of SIZE_KEYS) $('#xSizes').append(h('div', { class: 'ix-srow', 'data-rt': 'text size' },
-  h('label', { for: 'xSize-' + k }, label),
+  h('label', { for: 'xSize-' + k }, tr(label)),
   h('div', { class: 'range' }, h('input', { type: 'range', id: 'xSize-' + k, min, max, step: 1 }), h('output', { id: 'xOut-' + k }))));
 function fillTextForm() {
   const z = sizesFor(draft);
@@ -1441,7 +1443,7 @@ $('#xSizes').addEventListener('input', readTextForm);
 $('#textReset').onclick = () => { delete draft.font; delete draft.fontCustom; delete draft.sizes; delete draft.fontSize; fillTextForm(); };
 $('#textSave').onclick = e => {
   e.preventDefault(); readTextForm();
-  if (draft.font === 'custom' && !draft.fontCustom) { $('#textErr').textContent = 'Type a font name, or pick one from the list.'; return; }
+  if (draft.font === 'custom' && !draft.fontCustom) { $('#textErr').textContent = tr('Type a font name, or pick one from the list.'); return; }
   if (!draft.font || draft.font === 'trebuchet') delete draft.font;
   if (draft.font !== 'custom') delete draft.fontCustom;
   if (SIZE_KEYS.every(([k, , , , def]) => draft.sizes[k] === def)) delete draft.sizes;
@@ -1489,19 +1491,19 @@ $('#setSave').onclick = e => {
 $('#versionsBtn').onclick = async () => {
   const list = $('#verList'); list.innerHTML = ''; $('#verErr').textContent = '';
   $('#verDlg').showModal();
-  list.append(h('li', {}, 'Loading…'));
+  list.append(h('li', {}, tr('Loading…')));
   try {
     const j = await api('backups'); list.innerHTML = '';
-    if (!j.backups.length) list.append(h('li', {}, 'No earlier versions yet. They appear as you edit.'));
+    if (!j.backups.length) list.append(h('li', {}, tr('No earlier versions yet. They appear as you edit.')));
     for (const b of j.backups) list.append(h('li', {},
-      h('div', { class: 'when' }, new Date(b.time * 1000).toLocaleString(), h('small', {}, `${b.tabs} tab${b.tabs === 1 ? '' : 's'}, ${b.links} links`)),
+      h('div', { class: 'when' }, new Date(b.time * 1000).toLocaleString(HUB.loc), h('small', {}, tr('{n} tab|{n} tabs', { n: b.tabs }) + ', ' + tr('{n} link|{n} links', { n: b.links }))),
       h('button', { class: 'btn', type: 'button', onclick: async ev => {
-        if (!confirm(`Restore the version from ${new Date(b.time * 1000).toLocaleString()}? The current version is kept as a backup too.`)) return;
+        if (!confirm(tr('Restore the version from {when}? The current version is kept as a backup too.', { when: new Date(b.time * 1000).toLocaleString(HUB.loc) }))) return;
         ev.currentTarget.disabled = true;
         try { await api('rollback', { name: b.name }); $('#verDlg').close(); draftSaved = true; $('#setDlg').close(); await load(); toast('Earlier version restored'); }
-        catch (err) { $('#verErr').textContent = err.message; ev.currentTarget.disabled = false; }
-      } }, 'Restore')));
-  } catch (err) { list.innerHTML = ''; $('#verErr').textContent = err.message; }
+        catch (err) { $('#verErr').textContent = trm(err.message); ev.currentTarget.disabled = false; }
+      } }, tr('Restore'))));
+  } catch (err) { list.innerHTML = ''; $('#verErr').textContent = trm(err.message); }
 };
 
 /* export (inside settings) */
@@ -1514,7 +1516,7 @@ $('#exportBtn').onclick = async e => {
     const a = h('a', { href: URL.createObjectURL(blob), download: `bookmarks-backup-${new Date().toISOString().slice(0, 10)}.json` });
     document.body.append(a); a.click(); a.remove();
     toast('Backup downloaded');
-  } catch (err) { $('#setErr').textContent = err.message; }
+  } catch (err) { $('#setErr').textContent = trm(err.message); }
   btn.disabled = false; btn.textContent = 'Export Backup';
 };
 $('#importBtn').onclick = () => $('#importFile').click();
@@ -1535,7 +1537,7 @@ $('#importFile').onchange = async () => {
     draftSaved = true; $('#setDlg').close();
     toast(`Backup imported: ${nLinks} links, ${j.icons} icons`);
     await load(); setEditing(true);
-  } catch (err) { $('#setErr').textContent = err.message; }
+  } catch (err) { $('#setErr').textContent = trm(err.message); }
   btn.disabled = false; btn.textContent = 'Import Backup';
 };
 

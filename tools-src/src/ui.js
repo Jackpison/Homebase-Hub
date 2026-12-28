@@ -3,6 +3,14 @@
 import { icon } from './icons.js';
 import { takeShared } from './lib/shared.js';
 
+/** The site's languages (shell/12-language.js): a whole sentence, with {name} for what is filled in. The bar's script runs before this one. A file name, a preset's name or anything typed never goes through it as the text. */
+export const tr = (text, vars) => window.HUB.tr(text, vars);
+/** A finished message from the server or a library: put into the language when it is one the site knows. */
+export const trm = (msg) => window.HUB.trm(msg);
+
+/** The language dates are written in (undefined: the browser's own, when the site is in English). */
+export const loc = () => window.HUB.loc;
+
 let uid = 0;
 export const nextId = (p = 'f') => p + '-' + (++uid);
 
@@ -78,13 +86,13 @@ export function seg(label, options, value, onChange) {
 }
 
 /** A place to drop, pick or paste files. onFiles(File[]) */
-export function dropzone({ accept = '', multiple = false, label = 'Choose a file', hint = '', onFiles }) {
+export function dropzone({ accept = '', multiple = false, label = tr('Choose a file'), hint = '', onFiles }) {
   const id = nextId('d');
   const inp = h('input', { type: 'file', id, accept, multiple, class: 'sr', onChange: () => { if (inp.files.length) onFiles([...inp.files]); inp.value = ''; } });
   const zone = h('label', { class: 'drop', for: id },
-    icon('upload', 'big'), h('b', { text: label }), h('span', { text: hint || (multiple ? 'Drop files here, or click to choose. You can also paste.' : 'Drop a file here, or click to choose. You can also paste.') }));
+    icon('upload', 'big'), h('b', { text: label }), h('span', { text: hint || (multiple ? tr('Drop files here, or click to choose. You can also paste.') : tr('Drop a file here, or click to choose. You can also paste.')) }));
   const ok = (f) => !accept || accept.split(',').some((a) => { a = a.trim().toLowerCase(); return a.startsWith('.') ? f.name.toLowerCase().endsWith(a) : a.endsWith('/*') ? (f.type || '').startsWith(a.slice(0, -1)) : f.type === a; });
-  const take = (list) => { let files = [...list].filter(ok); if (!multiple) files = files.slice(0, 1); if (files.length) onFiles(files); else toast('That file type does not fit this tool.', true); };
+  const take = (list) => { let files = [...list].filter(ok); if (!multiple) files = files.slice(0, 1); if (files.length) onFiles(files); else toast(tr('That file type does not fit this tool.'), true); };
   zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over'); });
   zone.addEventListener('dragleave', () => zone.classList.remove('over'));
   zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); if (e.dataTransfer.files.length) take(e.dataTransfer.files); });
@@ -111,7 +119,7 @@ export function toast(msg, bad = false) {
 
 export async function copyText(text) {
   const ok = await window.HUB.copy(text);   // the shell's, which also works at a plain http address
-  toast(ok ? 'Copied' : 'Copying is not allowed here. Select the text and copy it yourself.', !ok);
+  toast(ok ? tr('Copied') : tr('Copying is not allowed here. Select the text and copy it yourself.'), !ok);
 }
 
 export function bytes(n) {
@@ -129,7 +137,7 @@ export const note = (text, bad) => h('p', { class: 'note' + (bad ? ' bad' : ''),
 export async function busy(btn, job) {
   btn.disabled = true; btn.classList.add('busy');
   try { return await job(); }
-  catch (e) { console.error(e); toast(e && e.message ? e.message : 'Something went wrong.', true); }
+  catch (e) { console.error(e); toast(e && e.message ? e.message : tr('Something went wrong.'), true); }
   finally { btn.disabled = false; btn.classList.remove('busy'); }
 }
 

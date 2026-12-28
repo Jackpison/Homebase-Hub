@@ -119,6 +119,16 @@ try:
         check('PN12 another device is listed by name; Remove is one press (1.89.19), and takes only that one', two == ['Remove Chrome on Android'] and both and gone and pg.evaluate(TITLE) == 'Your Devices', (two, both, gone))
         answer[0] = 503; pg.click('#pu-test'); said = until(lambda: pg.evaluate("[...document.querySelectorAll('.ix-toast,#ix-toast')].map(t => t.textContent).join(' ')").find('503') >= 0, 8000)
         check('PN13 a push service that refuses is said in words, and the device stays', said and len(devices()) == 1, devices())
+        # (1.90.0) what the site sends is in its language, the buttons on it too; "Same as the Browser" keeps the language of the browser it was chosen in
+        answer[0] = 201; got.clear(); before = worker().evaluate(COUNT); s.post('settings', {'settings': {'lang': 'de'}})
+        s.php("require_once HUB_WEB . '/tasks/lib.php'; tasks_modify(function (&$d) { $d['tasks'][] = ['id' => 'cccccc03', 'name' => 'Zahnarzt', 'due' => date('Y-m-d'), 'time' => '00:00', 'status' => 'active']; return true; });"); s.post('notify_save', {'hour': 0}); cron(); sent = len(got)
+        while got: arrive()
+        de = {x['g']: x for x in shown(before + sent)}.get('task-cccccc03', {})
+        pg.set_extra_http_headers({'Accept-Language': 'fr-CA,fr;q=0.9,en;q=0.5'}); pg.goto('about:blank'); pg.goto(s.base + '/web/settings/#general'); wait_js(pg, "!!document.querySelector('#ix-lang')", 20000)
+        pg.select_option('#ix-lang', 'auto'); wait_js(pg, "!document.getElementById('ix-save').disabled", 5000); pg.click('#ix-save'); until(lambda: json.loads(s.php("echo json_encode(hub_settings()['langMsg']);")) == 'fr', 8000); pg.set_extra_http_headers({})
+        s.post('push_test', {'id': devices()[0]['id']}); fr = until(lambda: got, 8000) and json.loads(opened(got.pop(0)[2]))
+        check('PN21 notifications and their buttons are in the language of the site, or of the browser that chose Same as the Browser', de.get('a') == ['Fertig', 'Morgen'] and de.get('b', '').startswith('Jetzt fällig, 00:00') and fr and fr['t'] == 'Les notifications fonctionnent', (de, fr))
+        s.post('settings', {'settings': {'lang': 'en'}}); page()
         answer[0] = 410; pg.click('#pu-test'); back = until(lambda: pg.evaluate(TITLE) == 'Get Notifications on This Device', 8000); answer[0] = 201
         check('PN14 a device the push service no longer knows is removed, and the page offers Turn On again', back and devices() == [], devices())
         pg.click('#pu-on'); wait_js(pg, "!!document.querySelector('#pu-test')", 15000); got.clear()

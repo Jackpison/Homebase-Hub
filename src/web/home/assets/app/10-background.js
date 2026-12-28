@@ -51,7 +51,7 @@ const BG = {
 
   credit(text, link){
     const a = $('#creditText');
-    a.textContent = text || '';
+    a.textContent = text === 'Your upload' || text === 'From React Bits' ? tr(text) : text || '';
     if (link) a.href = link; else a.removeAttribute('href');
   },
   busy(on){ $('#nextBg').classList.toggle('spin', on); },

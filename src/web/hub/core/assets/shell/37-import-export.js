@@ -11,7 +11,7 @@
     home: { ver: true }
   };
   var ioHas = function () { return !!IO[APP] && S.admin === true; };
-  var ioName = function () { var p = pageList().filter(function (x) { return x[0] === APP; })[0]; return p ? p[1] : 'This Page'; };
+  var ioName = function () { var p = pageList().filter(function (x) { return x[0] === APP; })[0]; return p ? p[1] : tr('This Page'); };
   function ioGo(hash, only) {
     try { if (only) sessionStorage.setItem('ix-bkonly', only); } catch (e) {}
     location.href = ROOT + 'web/settings/#' + hash;
@@ -33,10 +33,10 @@
       html += '<h4>Export</h4>';
       exps.forEach(function (it, i) { html += row('export', it.label, it.el.getAttribute('data-hub-desc') || '', 'Download', 'data-io="x" data-i="' + i + '"'); });
     }
-    html += '<h4>Back Up</h4>' + row('back up', 'Back Up ' + name, 'One file with only ' + name + ' in it.', 'Back Up', 'data-io="bk"');
+    html += '<h4>Back Up</h4>' + row('back up', tr('Back Up {page}', { page: name }), tr('One file with only {page} in it.', { page: name }), 'Back Up', 'data-io="bk"');
     if (cfg.ver) html += row('earlier versions', 'Earlier Versions', 'Copies kept while you edit. Bring one back.', 'Open', 'data-io="ver"');
     html += '<div class="act"><button type="button" class="btn" data-close>Close</button></div></form>';
-    d = document.createElement('dialog'); d.id = 'ix-io'; d.className = 'ix-sdlg ix-pset'; d.innerHTML = html;
+    d = document.createElement('dialog'); d.id = 'ix-io'; d.className = 'ix-sdlg ix-pset'; d.innerHTML = html; trDom(d);
     document.body.appendChild(d); sdlgBuild(d);
     d.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || !d.contains(b)) return;

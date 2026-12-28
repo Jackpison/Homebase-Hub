@@ -14,7 +14,8 @@ def check(name, ok, extra=''):
 # CSS classes a script builds from pieces: tasks.js ("s-" + status, "k-" + list, "gk-" + n, "mg r" + rows), the Settings page ("ix-tss-" + style),
 # Cards ("h-" + column), Info ("c-" + colour name).
 DYNAMIC = re.compile(r'^(gk-\d|k-[a-z]+|s-(late|paused|today|up)|r[56]|ix-tss-[a-z]+|ix-sd-(building|ready|error|queued|live)|h-(expiry|owner)|c-(red|orange|yellow|green|blue|purple|grey)|b-(image|video|audio|doc|zip|other|trash)|lb-(red|orange|yellow|green|blue|purple|gray))$')
-SKIP = ('src/web/tools/', '/vendor/', '/assets/admin/', '/assets/shell/', '/assets/app/', '/assets/tasks/', '/assets/links/', '/assets/info/')   # the parts of shell-admin.js and of the five big page scripts, which are read joined
+SKIP = ('src/web/tools/', '/vendor/', '/assets/admin/', '/assets/shell/', '/assets/app/', '/assets/tasks/', '/assets/links/', '/assets/info/',
+        '/assets/lang/')   # the parts of shell-admin.js and of the five big page scripts, which are read joined; the translations name no code
 IMG = ('.png', '.jpg', '.webp', '.woff2', '.pdf', '.heic', '.zip', '.ico', '.svg')
 
 
@@ -81,12 +82,12 @@ for f in site:
         dead_js += ['%s %s' % (f.split('src/web/')[-1], n) for n in js_functions(read(f)) if CNT_JS.get(n, 0) <= 1]
 check('D4 every PHP function and constant is used somewhere', not dead_php, dead_php)
 check('D5 every top-level JavaScript function is used somewhere', not dead_js, dead_js)
-nocss = '\n'.join(read(f) for f in every if not f.endswith('.css'))
+named_in = set(re.findall(r'[\w-]+', '\n'.join(read(f) for f in every if not f.endswith('.css'))))   # every whole word once
 dead_css = []
 for f in site:
     if f.endswith('.css'):
         for cl in sorted(css_classes(read(f))):
-            if not DYNAMIC.match(cl) and not re.search(r'(?<![\w-])' + re.escape(cl) + r'(?![\w-])', nocss): dead_css.append('%s .%s' % (f.split('src/web/')[-1], cl))
+            if not DYNAMIC.match(cl) and cl not in named_in: dead_css.append('%s .%s' % (f.split('src/web/')[-1], cl))
 check('D6 every CSS class is named by a page or a script (or is built from pieces, see DYNAMIC)', not dead_css, dead_css)
 own = []
 for f in glob.glob(ROOT + '/src/web/*/assets/*.js'):

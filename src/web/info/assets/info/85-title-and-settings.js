@@ -1,6 +1,6 @@
 /* page title and icon */
 const DEFAULT_ICON=$("favIcon").getAttribute("href");
-const pageName=()=>PAGE.title.trim()||"Information";
+const pageName=()=>PAGE.title.trim()||tr("Information");
 function renderPage(){
   /** @type {HTMLElement} */ (document.querySelector(".search")).hidden=CLOSED;
   $("ptitle").textContent=pageName();document.title=pageName();
@@ -9,7 +9,7 @@ function renderPage(){
 
 /* Settings: site title, icon, privacy and password. (1.86.6) The window is drawn by the shared builder from this description. */
 HUB.settingsWindow("setdlg",{title:"Info Settings",form:{id:"setform"},foot:{cancel:"setcancel",save:"setsave"},after:'<p id="setmsg"></p>',parts:[
-  {name:"General",rows:[{std:"title",id:"gin",ph:"Information"},{std:"tour",id:"sTour",page:"Info",desc:"A short look at boxes, search, pins and Edit."}]},
+  {name:"General",rows:[{std:"title",id:"gin",ph:tr("Information")},{std:"tour",id:"sTour",page:"Info",desc:"A short look at boxes, search, pins and Edit."}]},
   {name:"Privacy",rows:[{std:"hide",id:"spriv"},'<p class="hint" id="sprivnote"></p>']},
   {name:"Look",rows:[{std:"sizes",id:"setsizes",desc:"Make the tabs, box titles and text bigger or smaller."},{std:"editbar",id:"seditbar"}]}]});
 const setdlg=$("setdlg");
@@ -21,8 +21,7 @@ function openSettings(){
 function fillSettings(){
   const noPw=!server||!locked;
   $("spriv").checked=PAGE.private;$("spriv").disabled=noPw;
-  $("sprivnote").textContent=noPw?"Set a website password first."
-    :"";
+  $("sprivnote").textContent=noPw?tr("Set a website password first."):"";
 }
 $("setcancel").onclick=()=>setdlg.close();
 $("setsizes").onclick=()=>setdlg.close();   // the shell then opens Text Sizes (data-hub-action="sizes")
@@ -35,15 +34,14 @@ async function saveSettings(){
   // The window closes and the title changes at once; the server catches up. If it refuses, the old settings come back and the window opens again with the reason.
   const prev={title:PAGE.title,private:PAGE.private};
   Object.assign(PAGE,{title:p.title,private:p.private});renderPage();setStatus("Saving…");setdlg.close();
-  const back=msg=>{Object.assign(PAGE,prev);renderPage();openSettings();$("gin").value=p.title;$("spriv").checked=p.private;$("setmsg").textContent=msg};
+  const back=msg=>{Object.assign(PAGE,prev);renderPage();openSettings();$("gin").value=p.title;$("spriv").checked=p.private;$("setmsg").textContent=trm(msg)};
   try{
     const r=await api({action:"save_page",...p});
     if(r.status===403){dropAuth();back("");setStatus(savedMsg());guard(saveSettings);return}
-    if(r.status===429){back("Too many wrong password tries. Wait a few minutes, then try again.");setStatus("Not saved");return}
-    if(r.status===400){back("That icon couldn't be saved. Try a different image.");setStatus("Not saved");return}
+    if(r.status===429){back("Too many wrong password tries. Wait a few minutes, then try again.");setStatus("Not saved to the server.");return}
     if(!r.ok)throw await failErr(r);
     const j=await r.json();PAGE=normPage(j.page);PAGE.iconHash="";keepLocal();renderPage();setStatus(savedMsg());said();
-  }catch(e){back(whyOr(e,"Couldn't reach the server, so nothing was changed.","Nothing was changed."));setStatus("Not saved to the server.")}
+  }catch(e){back(whyOr(e,"Nothing was changed."));setStatus("Not saved to the server.")}
   finally{$("setsave").disabled=false}
 }
 $("setform").addEventListener("submit",e=>{e.preventDefault();saveSettings()});

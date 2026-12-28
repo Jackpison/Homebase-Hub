@@ -65,7 +65,7 @@ function rowBand(){
 }
 function rowShow(/** @type {any} */ d, /** @type {boolean} */ on){
   let b = document.getElementById('mvRow');
-  if (!b){ b = document.createElement('div'); b.id = 'mvRow'; b.setAttribute('aria-hidden', 'true'); b.innerHTML = '<i class="mb"><b>Drop Here to Put It Back in the Row</b></i><i class="mi"></i>'; document.body.append(b); }
+  if (!b){ b = document.createElement('div'); b.id = 'mvRow'; b.setAttribute('aria-hidden', 'true'); b.innerHTML = `<i class="mb"><b>${tr('Drop Here to Put It Back in the Row')}</b></i><i class="mi"></i>`; document.body.append(b); }
   b.hidden = !d; if (!d) return;
   const r = rowBand(), bb = /** @type {HTMLElement} */ (b.firstElementChild), mi = /** @type {HTMLElement} */ (b.lastElementChild);
   bb.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
@@ -173,12 +173,12 @@ document.addEventListener('keydown', e => {
   if (!WCFG || editing || !freeOk() || !t.closest) return;
   // (1.82.3) M on a focused card or the clock handle starts Move mode: arrows move it, Plus and Minus resize it, Enter or Escape puts it down
   const onPiece = !!t.closest('.pgrip, .crs, .wcard[data-w]');
-  if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'm' && onPiece){ e.preventDefault(); kb = !kb; say(kb ? 'Move mode. Arrow keys move, Plus and Minus resize, Backspace puts it back in the row, Enter puts it down.' : 'Placed.'); return; }
+  if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'm' && onPiece){ e.preventDefault(); kb = !kb; say(kb ? tr('Move mode. Arrow keys move, Plus and Minus resize, Backspace puts it back in the row, Enter puts it down.') : tr('Placed.')); return; }
   if ((kb || e.altKey) && onPiece && (e.key === 'Backspace' || e.key === 'Delete')){   // (1.83.3) a card with its own place goes back in the row
     const id = /** @type {HTMLElement | null} */ (t.closest('.wcard[data-w]'))?.dataset.w || '';
-    if (id && WCFG.pos && WCFG.pos.cards[id]){ e.preventDefault(); toRow(id).then(() => { say('Back in the row.'); /** @type {HTMLElement | null} */ (document.querySelector(`.wcard[data-w="${id}"]`))?.focus(); }); return; }
+    if (id && WCFG.pos && WCFG.pos.cards[id]){ e.preventDefault(); toRow(id).then(() => { say(tr('Back in the row')); /** @type {HTMLElement | null} */ (document.querySelector(`.wcard[data-w="${id}"]`))?.focus(); }); return; }
   }
-  if (kb && (e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); e.stopPropagation(); kb = false; say('Placed.'); return; }
+  if (kb && (e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); e.stopPropagation(); kb = false; say(tr('Placed.')); return; }
   if (!(e.altKey || (kb && onPiece)) || !e.key.startsWith('Arrow')) return;
   const grip = t.closest('.pgrip'), card = /** @type {HTMLElement | null} */ (t.closest('.wcard[data-w]'));
   if (!grip && !card) return;

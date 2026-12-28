@@ -14,7 +14,7 @@ const okColor=c=>typeof c==="string"&&HUB.isHex(c)?c.toLowerCase():"";
 function mkTab(src){
   src=src||{};const id=/^[a-f0-9]{8}$/.test(src.id)?src.id:rid(),bx=Array.isArray(src.boxes)?src.boxes:[];
   const enc=!!src.enc||bx.some(b=>b&&(isEnc(b.title)||isEnc(b.notes))); // encrypted text always means an encrypted tab
-  return{id,name:str(src.name)||"Tab",color:okColor(src.color),hc:okColor(src.hc),layout:okLay(src.layout),icon:okIcon(src.icon),private:!!src.private||enc,enc,boxes:(bx.length?bx:[{},{}]).slice(0,MAXBOX).map((x,k)=>mkBox(id,k,x,enc))};
+  return{id,name:str(src.name)||tr("Tab"),color:okColor(src.color),hc:okColor(src.hc),layout:okLay(src.layout),icon:okIcon(src.icon),private:!!src.private||enc,enc,boxes:(bx.length?bx:[{},{}]).slice(0,MAXBOX).map((x,k)=>mkBox(id,k,x,enc))};
 }
 /* tab colors: the first tab is gold, the rest get distinct colors; each can be changed in Edit tabs */
 const PALETTE=["#d4a72c","#e5484d","#0090ff","#46a758","#8e4ec6","#f76b15","#12a594","#e93d82","#3e63dd","#99d52a",
@@ -60,7 +60,7 @@ function buildBox(b){
     // (1.86.20) Escape closes an editor with nothing changed; with changes it says how to keep or drop them (typing is never thrown away by one key)
     if(e.key==="Escape"&&!e.isComposing){e.preventDefault();e.stopPropagation();
       if(b.el.ta.value===b.notes&&b.el.tin.value.trim()===b.title)closeEditor(b);
-      else b.el.msg.textContent="Press Save to keep your changes, or Cancel to drop them.";return}
+      else b.el.msg.textContent=tr("Press Save to keep your changes, or Cancel to drop them.");return}
     if(e.key==="Enter"&&e.target===b.el.ta&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing){if(continueList(b))e.preventDefault();return}
     if(!(e.ctrlKey||e.metaKey))return;
     const k=e.key.toLowerCase(),inTa=e.target===b.el.ta;
@@ -100,9 +100,9 @@ function setHead(t){
 /* The outline of the document layout: one entry per box, taken from the box titles shown on the page. */
 function renderOutline(t){
   const m=$("panel-"+t.id),o=m&&m.querySelector(".outline");if(!o)return;
-  const titles=[...m.querySelectorAll(".box .title")].map((e,k)=>e.textContent.trim()||"Box "+(k+1));
+  const titles=[...m.querySelectorAll(".box .title")].map((e,k)=>e.textContent.trim()||boxN(k));
   const sig=titles.join("\u0001");if(o.dataset.sig===sig)return;o.dataset.sig=sig;
-  o.innerHTML='<div class="oh">Outline</div>'+titles.map((x,k)=>`<button type="button" data-k="${k}">${esc(x)}</button>`).join("");
+  o.innerHTML='<div class="oh">'+esc(tr("Outline"))+'</div>'+titles.map((x,k)=>`<button type="button" data-k="${k}">${esc(x)}</button>`).join("");
   spyOutline();
 }
 // the outline entry of the box you are reading lights up
@@ -128,9 +128,9 @@ function syncDom(){
   for(const t of TABS){
     if($("panel-"+t.id)){syncBoxes(t);continue}
     const m=document.createElement("main");m.className="boxes";m.id="panel-"+t.id;m.dataset.tab=t.id;m.setAttribute("role","tabpanel");m.hidden=true;
-    m.insertAdjacentHTML("beforeend",`<div class="gate">${IMG_SAFE}<h3>Encrypted Tab</h3><p>This tab is encrypted. Unlock it with your ${VAULT_LOGIN()?"website password":"encryption passphrase"} to view and edit it.</p>`+
-      `<button type="button" class="mbtn" data-unlock="1">Unlock</button></div>`+
-      `<div class="encbar">${IMG_SAFE}<span>Encrypted tab, unlocked on this device until you ${keepOn()?"":"reload, "}log out or lock it.</span><button type="button" data-lockenc="1">Lock Now</button></div><nav class="outline" aria-label="Outline"></nav><div class="bxs"><button type="button" class="addbox" data-addbox="1">+ Add Box</button></div>`);
+    m.insertAdjacentHTML("beforeend",`<div class="gate">${IMG_SAFE}<h3>${esc(tr("Encrypted Tab"))}</h3><p>${esc(tr(VAULT_LOGIN()?"This tab is encrypted. Unlock it with your website password to view and edit it.":"This tab is encrypted. Unlock it with your encryption passphrase to view and edit it."))}</p>`+
+      `<button type="button" class="mbtn" data-unlock="1">${esc(tr("Unlock"))}</button></div>`+
+      `<div class="encbar">${IMG_SAFE}<span>${esc(tr(keepOn()?"Encrypted tab, unlocked on this device until you log out or lock it.":"Encrypted tab, unlocked on this device until you reload, log out or lock it."))}</span><button type="button" data-lockenc="1">${esc(tr("Lock Now"))}</button></div><nav class="outline" aria-label="${esc(tr("Outline"))}"></nav><div class="bxs"><button type="button" class="addbox" data-addbox="1">${"+ "+esc(tr("Add Box"))}</button></div>`);
     $("panels").appendChild(m);syncBoxes(t);setHead(t);
   }
   renderTabs();renderGates();
@@ -154,8 +154,8 @@ $("panels").addEventListener("click",e=>{
   const ck=/** @type {any} */ (e.target).closest(".ck>.mk");
   if(ck&&!ck.closest(".prev")){const b=findBox(ck.closest(".box").dataset.key);if(b&&canTick())tick(b,+ck.parentElement.dataset.ln);return}
   const cc=/** @type {any} */ (e.target).closest(".cbc");
-  if(cc){copyText(cc.previousElementSibling.textContent).then(ok=>{cc.textContent=ok?"Copied":"Copy failed";cc.classList.toggle("ok",ok);
-    setTimeout(()=>{cc.textContent="Copy";cc.classList.remove("ok")},1500)});return}
+  if(cc){copyText(cc.previousElementSibling.textContent).then(ok=>{cc.textContent=tr(ok?"Copied":"Copy Failed");cc.classList.toggle("ok",ok);
+    setTimeout(()=>{cc.textContent=tr("Copy");cc.classList.remove("ok")},1500)});return}
   const an=/** @type {any} */ (e.target).closest("[data-addnote]");
   if(an){const b=findBox(an.closest(".box").dataset.key);if(b&&!busy.has(b.key)){if(!EDIT)setEdit(true);guard(()=>openEditor(b))}return}
   const ab=/** @type {any} */ (e.target).closest("[data-addbox]");if(ab){addBox(TABS.find(t=>t.id===ab.closest(".boxes").dataset.tab));return}

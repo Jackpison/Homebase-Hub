@@ -62,7 +62,7 @@ Start page, bookmarks, notes, cards, tasks, files and browser tools behind one l
 | 🔖&nbsp;**[Links](https://jackpison.github.io/Homebase-Hub/features/links/)** | A bookmark manager with tabs and categories. Import from any browser, icons saved on your server, encrypted tabs |
 | 📝&nbsp;**[Info](https://jackpison.github.io/Homebase-Hub/features/info/)** | Notes in boxes, or one document with an outline. Export as PDF or text |
 | 💳&nbsp;**[Cards](https://jackpison.github.io/Homebase-Hub/features/cards/)** | Your bank cards as a table or a wallet, with limits, yearly charges and expiry dates in your currency. No place for card numbers. Export to Excel |
-| ✅&nbsp;**[Tasks](https://jackpison.github.io/Homebase-Hub/features/tasks/)** | Bills, renewals and chores that repeat, with a calendar, analytics and a calendar link for Google, Apple or Outlook |
+| ✅&nbsp;**[Tasks](https://jackpison.github.io/Homebase-Hub/features/tasks/)** | Bills, renewals and chores that repeat, with analytics and a calendar that shows your Google, Apple or Outlook events too |
 | 📁&nbsp;**[Files](https://jackpison.github.io/Homebase-Hub/features/files/)** | Encrypted file storage, locked in your browser before upload. Folders, preview, Trash, and share links that end when you say |
 | 🧰&nbsp;**[Tools](https://jackpison.github.io/Homebase-Hub/features/tools/)** | 47 tools for images, photos, PDFs, documents, calculations and more. Drop a file to see what can use it. Nothing is uploaded |
 
@@ -70,6 +70,7 @@ Shared by every page:
 
 - **Search** everything with <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd>.
 - **155 ready-made looks**, or your own colours, font and bar, with a preview before you save.
+- **27 languages** and English, for the whole site or in the language of each visitor's browser.
 - **[Notifications](#notifications)** for due tasks and logins, straight from your site, without another app.
 - **[Telegram](#telegram)** reminders with Done, Skip and Snooze buttons, and backup files sent to your chat.
 - **Backups** to your device, Telegram, a WebDAV folder or an S3 bucket, and earlier versions of every page.

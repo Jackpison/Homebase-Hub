@@ -9,7 +9,7 @@ FOLDERS
     hub/             the site's own engine, your pictures and these notes
       core/          the engine shared by every page
         api.php cron.php telegram.php   the only PHP files a browser calls: site API, schedule, Telegram replies
-        lib/         PHP that other files load: boot (which loads auth, fetch, settings), backup, cleanup, cloud, notify, push, approval, health, update, ghupdate, overview, activity, notelog, passkey, vault, presets (blocked from the web)
+        lib/         PHP that other files load: boot (which loads auth, fetch, settings), backup, cleanup, cloud, notify, push, approval, health, update, ghupdate, overview, activity, notelog, passkey, vault, presets, say (the languages of the messages it sends; its texts are in lib/lang/) (blocked from the web)
         assets/      what every page loads: shell.js, shell.css, shell-admin.js, vendor/ (PDF, Excel and QR libraries)
         manifest.json  every file of this release with its fingerprint (made when the release is built; Updates uses it)
       media/         YOUR OWN FILES: brand (the site logo), home/photos, home/uploads, home/icons (start page) and links/icons
@@ -131,9 +131,12 @@ and Tools (rename, reorder or hide them in Settings > Appearance > Bar).
 - Keys: [ and ] open the page before and after (like a swipe on a phone).
 - Tasks (1.72.0): besides every N days, weeks, months or years, a task can repeat on chosen weekdays (Every Weekday, Mon/Wed/Fri),
   on the last day of the month, or on the nth weekday (the 2nd Tuesday, the last Friday); the calendar link carries these too.
-  Tasks Settings > Calendars You Follow: paste a calendar's address (Google's secret iCal address, an Apple public link, Outlook,
-  a school's calendar); the server fetches it then and every 6 hours (the cron job or an open Tasks page), and its events show
-  read-only in the Calendar, the day panel and Home's Today widget. Nothing is fetched until you add an address.
+- Other calendars (Tasks > Calendar > Connect a Calendar): paste a calendar's address (Google's secret iCal address, an Apple
+  public link, Outlook, a school's calendar) or choose a country's public holidays. The server fetches it then and every hour (the
+  cron job or an open Tasks page), and its events show read-only in the Calendar, the day panel, the Today list and Home's Today
+  widget. The same window makes the secret link that shows your tasks in another calendar. Nothing is fetched until you add one.
+- A task typed in plain words: "Call mum 9.30pm", "Pay rent 12000 every month on the 5th", "Gym every mon, wed and fri at 7". What
+  was understood shows under the box before you press Add. Telegram's /add and Home's Quick Add read the same words.
 - Home widgets (1.72.0, off until you switch them on in Edit > Settings > Widgets): Upcoming Bills (priced tasks still to pay
   this month), Recent Links (the links you opened on this device), Recent Files (once Files has opened them in that tab) and
   Server Status (the same overview as Settings).
@@ -141,6 +144,12 @@ and Tools (rename, reorder or hide them in Settings > Appearance > Bar).
   site still starts with the Starter photos, and Online Photos stays. Switch a design off to leave it out, press Preview to see it (nothing is saved until Save Background),
   Options changes its colours and speed. Hyperspeed and Aero Shards are for computers only. With Reduce Motion on only the designs that can
   stand still are used. The files keep the React Bits licence (MIT + Commons Clause), not the GPL: see THIRD-PARTY.md.
+- Languages: Settings, General, Language shows the bar, the menus, the search, the login, the messages, Home, Links, Info, Cards, Tasks,
+  Files, Tools, Settings, the tours and the hints in one of 27 languages (or Same as the Browser, so every visitor sees their own). The messages sent to
+  Telegram and your devices are in that language too (with Same as the Browser: the language of the browser you chose it in); what you write to the
+  bot, like /add Rent tomorrow, stays in English. The page behind a shared file link follows the browser of the person who opens it. The notes
+  of each version are in English. What you typed is never translated. The texts are in web/hub/core/assets/lang/ and web/hub/core/lib/lang/ (the messages the site sends),
+  one file per language; corrections are welcome on GitHub.
 - Settings is a page of its own (web/settings/, the gear in the bar). A menu on the left in four groups: Your Site (General,
   Appearance, Features), Keep Safe (Security, Backup & Restore), Messages (Notifications, Logs) and Upkeep (Updates, Health). A label
   beside a name says how it stands. A search box at the top of the menu jumps to any setting (press /). Old addresses still open the

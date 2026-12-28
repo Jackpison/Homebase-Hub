@@ -54,7 +54,7 @@
   window.addEventListener('beforeunload', function (e) { if (lost) { e.preventDefault(); e.returnValue = ''; } });
 })();
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.89.20" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.90.0" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health and Backup live in shell-admin.js, loaded the first time you open them
@@ -168,12 +168,12 @@
     PAGE_DEF.forEach(function (d) { def[d[0]] = d; });
     (Array.isArray(st.pages) ? st.pages : []).forEach(function (x) {
       var d = x && def[x.id]; if (!d || seen[x.id]) return; seen[x.id] = 1;
-      out.push([d[0], String(x.name || '').trim() || d[1], d[2], d[3], !!x.hide]);
+      out.push([d[0], String(x.name || '').trim() || tr(d[1]), d[2], d[3], !!x.hide]);
     });
     PAGE_DEF.forEach(function (d, i) {
       if (seen[d[0]]) return;
       var at = out.length; for (var k = 0; k < out.length; k++) if (PAGE_DEF.map(function (p) { return p[0]; }).indexOf(out[k][0]) > i) { at = k; break; }
-      out.splice(at, 0, [d[0], d[1], d[2], d[3], false]);
+      out.splice(at, 0, [d[0], tr(d[1]), d[2], d[3], false]);
     });
     return out;
   }

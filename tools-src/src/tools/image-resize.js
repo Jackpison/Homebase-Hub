@@ -1,10 +1,10 @@
 // Image Resizer: by pixels or percentage with the aspect ratio locked, social media sizes, and an optional size cap.
-import { h, seg, range, input, select, check, button, dropzone, panel, busy, field } from '../ui.js';
+import { h, seg, range, input, select, check, button, dropzone, panel, busy, field, tr } from '../ui.js';
 import { ACCEPT, FORMATS, decode, encode, toTarget, canvas, resized, sameFormat, outName, results, each } from '../lib/image.js';
 import { presetBar, controls } from '../lib/presets.js';
 
-const PRESETS = [['ig-sq', 'Instagram post, square (1080 × 1080)', 1080, 1080], ['ig-pt', 'Instagram post, portrait (1080 × 1350)', 1080, 1350], ['story', 'Story or Reel (1080 × 1920)', 1080, 1920],
-  ['x', 'X post (1600 × 900)', 1600, 900], ['fb', 'Facebook cover (1640 × 624)', 1640, 624], ['yt', 'YouTube thumbnail (1280 × 720)', 1280, 720], ['li', 'LinkedIn banner (1584 × 396)', 1584, 396], ['wa', 'WhatsApp profile (500 × 500)', 500, 500]];
+const PRESETS = [['ig-sq', tr('Instagram post, square (1080 × 1080)'), 1080, 1080], ['ig-pt', tr('Instagram post, portrait (1080 × 1350)'), 1080, 1350], ['story', tr('Story or Reel (1080 × 1920)'), 1080, 1920],
+  ['x', tr('X post (1600 × 900)'), 1600, 900], ['fb', tr('Facebook cover (1640 × 624)'), 1640, 624], ['yt', tr('YouTube thumbnail (1280 × 720)'), 1280, 720], ['li', tr('LinkedIn banner (1584 × 396)'), 1584, 396], ['wa', tr('WhatsApp profile (500 × 500)'), 500, 500]];
 /** New size for an image, following the chosen mode. */
 export function size(w, ht, o) {
   if (o.mode === 'pct') return [Math.max(1, Math.round(w * o.pct / 100)), Math.max(1, Math.round(ht * o.pct / 100))];
@@ -18,13 +18,13 @@ function place(src, W, H, fill) {
 }
 export default function (root) {
   let files = [];
-  const mode = seg('Resize by', [['px', 'Pixels'], ['pct', 'Percentage'], ['preset', 'Social sizes']], 'px', () => box());
-  const w = input({ type: 'number', min: 1, placeholder: 'Width', 'aria-label': 'Width' }), ht = input({ type: 'number', min: 1, placeholder: 'Height', 'aria-label': 'Height' }), lock = check('Keep the shape (aspect ratio)', true);
-  const pct = range('Percentage', 1, 400, 1, 50, (v) => v + '%'), preset = select(PRESETS.map((p) => [p[0], p[1]]), 'ig-sq'), fit = seg('Fit', [['fill', 'Fill and crop'], ['fit', 'Fit inside']], 'fill');
-  const capOn = check('Keep each file under', false), cap = input({ type: 'number', min: 10, value: 500, 'aria-label': 'Size cap in KB' });
-  const fmt = select([['same', 'Same as the original'], ...FORMATS], 'same'), b = h('div'), list = h('p', { class: 'hint' }), prog = h('p', { class: 'hint', 'aria-live': 'polite' }), out = h('div');
-  function box() { b.replaceChildren(...(mode.value === 'px' ? [h('div', { class: 'row' }, field('Width (px)', w), field('Height (px)', ht)), lock.el, h('p', { class: 'hint', text: 'Leave one empty and it follows the shape of each image.' })] : mode.value === 'pct' ? [pct.el] : [field('Size', preset), fit.el])); }
-  const go = button('Resize', { primary: true, icon: 'resize' });
+  const mode = seg(tr('Resize by'), [['px', tr('Pixels')], ['pct', tr('Percentage')], ['preset', tr('Social sizes')]], 'px', () => box());
+  const w = input({ type: 'number', min: 1, placeholder: tr('Width'), 'aria-label': tr('Width') }), ht = input({ type: 'number', min: 1, placeholder: tr('Height'), 'aria-label': tr('Height') }), lock = check(tr('Keep the shape (aspect ratio)'), true);
+  const pct = range(tr('Percentage'), 1, 400, 1, 50, (v) => v + '%'), preset = select(PRESETS.map((p) => [p[0], p[1]]), 'ig-sq'), fit = seg(tr('Fit'), [['fill', tr('Fill and crop')], ['fit', tr('Fit inside')]], 'fill');
+  const capOn = check(tr('Keep each file under'), false), cap = input({ type: 'number', min: 10, value: 500, 'aria-label': tr('Size cap in KB') });
+  const fmt = select([['same', tr('Same as the original')], ...FORMATS], 'same'), b = h('div'), list = h('p', { class: 'hint' }), prog = h('p', { class: 'hint', 'aria-live': 'polite' }), out = h('div');
+  function box() { b.replaceChildren(...(mode.value === 'px' ? [h('div', { class: 'row' }, field(tr('Width (px)'), w), field(tr('Height (px)'), ht)), lock.el, h('p', { class: 'hint', text: tr('Leave one empty and it follows the shape of each image.') })] : mode.value === 'pct' ? [pct.el] : [field(tr('Size'), preset), fit.el])); }
+  const go = button(tr('Resize'), { primary: true, icon: 'resize' });
   go.addEventListener('click', () => busy(go, async () => {
     if (!files.length) return;
     const o = { mode: mode.value, w: w.value, h: ht.value, lock: lock.value, pct: pct.value, preset: preset.value };
@@ -36,6 +36,6 @@ export default function (root) {
     }), 'resized.zip');
   }));
   box();
-  root.append(dropzone({ accept: ACCEPT, multiple: true, label: 'Choose images', onFiles: (fs) => { files = fs; list.textContent = fs.length + (fs.length === 1 ? ' image chosen.' : ' images chosen.'); out.replaceChildren(); } }),
-    panel(list, presetBar('resize', controls({ mode, w, ht, lock, pct, preset, fit, capOn, cap, fmt })), mode.el, b, h('div', { class: 'row' }, capOn.el, cap, h('span', { class: 'hint', text: 'KB' })), field('Save as', fmt), go, prog, out));
+  root.append(dropzone({ accept: ACCEPT, multiple: true, label: tr('Choose images'), onFiles: (fs) => { files = fs; list.textContent = tr('{n} image chosen.|{n} images chosen.', { n: fs.length }); out.replaceChildren(); } }),
+    panel(list, presetBar('resize', controls({ mode, w, ht, lock, pct, preset, fit, capOn, cap, fmt })), mode.el, b, h('div', { class: 'row' }, capOn.el, cap, h('span', { class: 'hint', text: 'KB' })), field(tr('Save as'), fmt), go, prog, out));
 }

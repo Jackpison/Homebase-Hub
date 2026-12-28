@@ -28,12 +28,17 @@ $data = ['tasks' => [
     $mk(['id' => 'aaaaaa4', 'name' => 'Done one', 'status' => 'done']),
     $mk(['id' => 'aaaaaa5', 'name' => str_repeat('Ünïcode ', 20), 'due' => '2026-12-31', 'repeat' => ['n' => 2, 'unit' => 'week']]),
 ], 'log' => [], 'settings' => []];
-$ics = tasks_ics($data, 'my.example.com', 'My Site Tasks');
+$ics = tasks_ics($data, 'my.example.com', 'My Site Tasks', 'Asia/Kolkata');
 t('the feed is a calendar with CRLF line ends', str_starts_with($ics, "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n") && str_ends_with($ics, "END:VCALENDAR\r\n") && substr_count($ics, "\n") === substr_count($ics, "\r\n"));
 t('every active task is an event, paused and done ones are not', substr_count($ics, 'BEGIN:VEVENT') === 3 && !str_contains($ics, 'Paused one') && !str_contains($ics, 'Done one'));
 t('a monthly task repeats monthly and says its price, category and link; the name is escaped', str_contains($ics, 'RRULE:FREQ=MONTHLY;INTERVAL=1') && str_contains($ics, 'SUMMARY:Rent\\, due\; "soon"') && str_contains($ics, 'Price: 1200.5 USD') && str_contains($ics, 'Category: Home') && str_contains($ics, 'URL:https://example.com/pay'));
 t('the notes never leave the server', !str_contains($ics, 'SECRET NOTE'));
-t('a task with a time is a 30-minute event, one without is an all-day event', str_contains($ics, "DTSTART:20261020T113000\r\nDTEND:20261020T120000") && str_contains($ics, "DTSTART;VALUE=DATE:20261101\r\nDTEND;VALUE=DATE:20261102"));
+t('a task with a time is a 30-minute event, one without is an all-day event', str_contains($ics, "DTSTART;TZID=Asia/Kolkata:20261020T113000\r\nDTEND;TZID=Asia/Kolkata:20261020T120000") && str_contains($ics, "DTSTART;VALUE=DATE:20261101\r\nDTEND;VALUE=DATE:20261102"));
+t('a time says its time zone, and the zone\'s rules are in the file, so Google shows 11:30 at 11:30', str_contains($ics, "BEGIN:VTIMEZONE\r\nTZID:Asia/Kolkata\r\n") && str_contains($ics, 'TZOFFSETTO:+0530') && substr_count($ics, 'BEGIN:DAYLIGHT') === 0);
+$ny = implode("\n", tasks_ics_vtimezone('America/New_York'));
+t('a zone with summer time lists its changes', str_contains($ny, "BEGIN:DAYLIGHT\nDTSTART:" . gmdate('Y', strtotime('+1 year')) . '03') && str_contains($ny, "TZOFFSETFROM:-0500\nTZOFFSETTO:-0400") && preg_match('/DTSTART:\d{4}03\d\dT020000/', $ny) === 1);
+$mineIcs = tasks_ics($data, 'my.example.com', 'Tasks', 'UTC', true);
+t('the file you download yourself has the notes, and a reminder on every task', str_contains($mineIcs, 'SECRET NOTE TEXT') && substr_count($mineIcs, 'BEGIN:VALARM') === 3);
 t('a fortnight task repeats every 2 weeks', str_contains($ics, 'RRULE:FREQ=WEEKLY;INTERVAL=2'));
 t('a reminder becomes an alarm', str_contains($ics, "TRIGGER:-P3D"));
 $long = true; foreach (explode("\r\n", $ics) as $l) if (strlen($l) > 75) $long = false;

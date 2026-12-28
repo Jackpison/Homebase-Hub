@@ -1,5 +1,5 @@
 // Collage Maker: 2 to 50 photos, 21 layouts, a title and a watermark. Export JPG, PNG, WebP or PDF.
-import { h, field, input, select, range, seg, button, dropzone, panel, busy, note, toast } from '../ui.js';
+import { h, field, input, select, range, seg, button, dropzone, panel, busy, note, toast, tr } from '../ui.js';
 import { ACCEPT, decode, encode, canvas, scaled, results } from '../lib/image.js';
 
 const grid = (n, x, y, w, ht, cols, g) => { cols = Math.max(1, Math.min(cols, n)); const rows = Math.ceil(n / cols), ch = (ht - g * (rows - 1)) / rows;
@@ -28,9 +28,9 @@ function featured(n, x, y, w, ht, side, g, share = 0.6) {
   return [big, ...grid(rest, ox, y, ow, ht, Math.max(1, autoCols(rest, ow, ht)), g)];
 }
 export const LAYOUTS = [
-  ['auto', 'Grid, automatic'], ...[2, 3, 4, 5, 6].map((c) => ['g' + c, 'Grid, ' + c + ' columns']), ...[2, 3, 4, 5].map((c) => ['m' + c, 'Masonry, ' + c + ' columns']),
-  ['j1', 'Rows, small'], ['j2', 'Rows, medium'], ['j3', 'Rows, large'], ['ftop', 'Featured photo on top'], ['fbottom', 'Featured photo at the bottom'], ['fleft', 'Featured photo on the left'], ['fright', 'Featured photo on the right'],
-  ['hero', 'Big photo with a strip below'], ['heroside', 'Big photo with a strip beside'], ['row', 'Film strip, one row'], ['col', 'Film strip, one column']];
+  ['auto', tr('Grid, automatic')], ...[2, 3, 4, 5, 6].map((c) => ['g' + c, tr('Grid, {n} columns', { n: c })]), ...[2, 3, 4, 5].map((c) => ['m' + c, tr('Masonry, {n} columns', { n: c })]),
+  ['j1', tr('Rows, small')], ['j2', tr('Rows, medium')], ['j3', tr('Rows, large')], ['ftop', tr('Featured photo on top')], ['fbottom', tr('Featured photo at the bottom')], ['fleft', tr('Featured photo on the left')], ['fright', tr('Featured photo on the right')],
+  ['hero', tr('Big photo with a strip below')], ['heroside', tr('Big photo with a strip beside')], ['row', tr('Film strip, one row')], ['col', tr('Film strip, one column')]];
 export function layout(kind, ars, x, y, w, ht, g) {
   const n = ars.length;
   if (kind === 'auto') return grid(n, x, y, w, ht, autoCols(n, w, ht), g);
@@ -43,7 +43,7 @@ export function layout(kind, ars, x, y, w, ht, g) {
   if (kind === 'row') return grid(n, x, y, w, ht, n, g);
   return grid(n, x, y, w, ht, 1, g);
 }
-const SIZES = [['sq', 'Square (2400 × 2400)', 2400, 2400], ['land', 'Landscape (3000 × 2000)', 3000, 2000], ['port', 'Portrait (2000 × 3000)', 2000, 3000], ['story', 'Story (1080 × 1920)', 1080, 1920], ['a4p', 'A4 portrait (300 dpi)', 2480, 3508], ['a4l', 'A4 landscape (300 dpi)', 3508, 2480]];
+const SIZES = [['sq', tr('Square (2400 × 2400)'), 2400, 2400], ['land', tr('Landscape (3000 × 2000)'), 3000, 2000], ['port', tr('Portrait (2000 × 3000)'), 2000, 3000], ['story', tr('Story (1080 × 1920)'), 1080, 1920], ['a4p', tr('A4 portrait (300 dpi)'), 2480, 3508], ['a4l', tr('A4 landscape (300 dpi)'), 3508, 2480]];
 export function render(imgs, o) {
   const [W, H] = SIZES.find((s) => s[0] === o.size).slice(2), sc = W / 1000, c = canvas(W, H), x = c.getContext('2d'), g = o.gap * sc, m = o.gap * sc;
   x.fillStyle = o.bg; x.fillRect(0, 0, W, H);
@@ -65,28 +65,28 @@ async function pdfOf(c, sizeKey) {
 export default function (root) {
   let imgs = [];
   const lay = select(LAYOUTS, 'auto', { onChange: () => draw() }), size = select(SIZES.map((s) => [s[0], s[1]]), 'sq', { onChange: () => draw() });
-  const gap = range('Spacing', 0, 60, 1, 12, (v) => String(v), () => draw()), radius = range('Rounded corners', 0, 60, 1, 8, (v) => String(v), () => draw()), bg = h('input', { type: 'color', value: '#ffffff', onInput: () => draw() });
-  const title = input({ placeholder: 'Optional', onInput: () => draw() }), titlePos = seg('Title place', [['top', 'Top'], ['bottom', 'Bottom']], 'top', () => draw()), titleColor = h('input', { type: 'color', value: '#1a1917', onInput: () => draw() });
-  const mark = input({ placeholder: 'Optional, e.g. © Your Name', onInput: () => draw() }), fmt = seg('Save as', [['jpg', 'JPG'], ['png', 'PNG'], ['webp', 'WebP'], ['pdf', 'PDF']], 'jpg');
-  const view = h('div', { class: 'preview' }, h('p', { class: 'hint', text: 'Your collage shows here.' })), thumbs = h('ul', { class: 'flist' }), out = h('div'), info = h('p', { class: 'hint', 'aria-live': 'polite' });
+  const gap = range(tr('Spacing'), 0, 60, 1, 12, (v) => String(v), () => draw()), radius = range(tr('Rounded corners'), 0, 60, 1, 8, (v) => String(v), () => draw()), bg = h('input', { type: 'color', value: '#ffffff', onInput: () => draw() });
+  const title = input({ placeholder: tr('Optional'), onInput: () => draw() }), titlePos = seg(tr('Title place'), [['top', tr('Top')], ['bottom', tr('Bottom')]], 'top', () => draw()), titleColor = h('input', { type: 'color', value: '#1a1917', onInput: () => draw() });
+  const mark = input({ placeholder: tr('Optional, e.g. © Your Name'), onInput: () => draw() }), fmt = seg(tr('Save as'), [['jpg', 'JPG'], ['png', 'PNG'], ['webp', 'WebP'], ['pdf', 'PDF']], 'jpg');
+  const view = h('div', { class: 'preview' }, h('p', { class: 'hint', text: tr('Your collage shows here.') })), thumbs = h('ul', { class: 'flist' }), out = h('div'), info = h('p', { class: 'hint', 'aria-live': 'polite' });
   const opts = () => ({ layout: lay.value, size: size.value, gap: gap.value, radius: radius.value, bg: bg.value, title: title.value.trim(), titlePos: titlePos.value, titleColor: titleColor.value, mark: mark.value.trim() });
   let timer = 0;
-  function draw() { clearTimeout(timer); timer = setTimeout(() => { if (!imgs.length) return; const pv = scaled(render(imgs.map((i) => i.small), opts()), 760 / SIZES.find((s) => s[0] === size.value)[2]); pv.setAttribute('role', 'img'); pv.setAttribute('aria-label', 'Collage preview'); view.replaceChildren(pv); }, 60); }
+  function draw() { clearTimeout(timer); timer = setTimeout(() => { if (!imgs.length) return; const pv = scaled(render(imgs.map((i) => i.small), opts()), 760 / SIZES.find((s) => s[0] === size.value)[2]); pv.setAttribute('role', 'img'); pv.setAttribute('aria-label', tr('Collage preview')); view.replaceChildren(pv); }, 60); }
   function list() {
-    info.textContent = imgs.length + (imgs.length === 1 ? ' photo' : ' photos') + (imgs.length > 50 ? ': only the first 50 are used.' : '');
+    info.textContent = tr('{n} photo|{n} photos', { n: imgs.length }) + (imgs.length > 50 ? '. ' + tr('Only the first 50 are used.') : '');
     thumbs.replaceChildren(...imgs.map((im, i) => h('li', {}, h('span', { text: (i + 1) + '. ' + im.name }),
-      h('button', { type: 'button', class: 'ib', 'aria-label': 'Move ' + im.name + ' up', disabled: i === 0, onClick: () => { [imgs[i - 1], imgs[i]] = [imgs[i], imgs[i - 1]]; list(); draw(); } }, '↑'),
-      h('button', { type: 'button', class: 'ib', 'aria-label': 'Remove ' + im.name, onClick: () => { imgs.splice(i, 1); list(); draw(); } }, '×'))));
+      h('button', { type: 'button', class: 'ib', 'aria-label': tr('Move {name} up', { name: im.name }), disabled: i === 0, onClick: () => { [imgs[i - 1], imgs[i]] = [imgs[i], imgs[i - 1]]; list(); draw(); } }, '↑'),
+      h('button', { type: 'button', class: 'ib', 'aria-label': tr('Remove {name}', { name: im.name }), onClick: () => { imgs.splice(i, 1); list(); draw(); } }, '×'))));
   }
-  const go = button('Save the Collage', { primary: true, icon: 'download' });
+  const go = button(tr('Save the Collage'), { primary: true, icon: 'download' });
   go.addEventListener('click', () => busy(go, async () => {
-    if (imgs.length < 2) { toast('Add at least 2 photos.', true); return; }
+    if (imgs.length < 2) { toast(tr('Add at least 2 photos.'), true); return; }
     const c = render(imgs.slice(0, 50).map((i) => i.full), opts()), f = fmt.value;
     results(out, [{ name: 'collage.' + f, blob: f === 'pdf' ? await pdfOf(c, size.value) : await encode(c, f, 0.92, bg.value) }]);
   }));
-  root.append(dropzone({ accept: ACCEPT, multiple: true, label: 'Add photos', hint: '2 to 50 photos. Drop more to add them.', onFiles: async (fs) => {
-    for (const f of fs) { if (imgs.length >= 50) break; try { const c = await decode(f), full = c.width > 2400 || c.height > 2400 ? scaled(c, 2400 / Math.max(c.width, c.height)) : c; imgs.push({ name: f.name, full, small: scaled(full, Math.min(1, 500 / Math.max(full.width, full.height))) }); } catch (e) { toast(f.name + ' could not be read.', true); } }
+  root.append(dropzone({ accept: ACCEPT, multiple: true, label: tr('Add photos'), hint: tr('2 to 50 photos. Drop more to add them.'), onFiles: async (fs) => {
+    for (const f of fs) { if (imgs.length >= 50) break; try { const c = await decode(f), full = c.width > 2400 || c.height > 2400 ? scaled(c, 2400 / Math.max(c.width, c.height)) : c; imgs.push({ name: f.name, full, small: scaled(full, Math.min(1, 500 / Math.max(full.width, full.height))) }); } catch (e) { toast(tr('{name} could not be read.', { name: f.name }), true); } }
     list(); draw(); } }),
-    h('div', { class: 'cols' }, panel(view, info, thumbs, button('Shuffle', { icon: 'refresh', onClick: () => { imgs.sort(() => Math.random() - 0.5); list(); draw(); } }), button('Remove All', { onClick: () => { imgs = []; list(); view.replaceChildren(h('p', { class: 'hint', text: 'Your collage shows here.' })); } })),
-      panel(field('Layout (21)', lay), field('Size', size), gap.el, radius.el, field('Background', bg), field('Title', title), titlePos.el, field('Title colour', titleColor), field('Watermark', mark), fmt.el, go, out, note('The PDF holds the collage as one page.'))));
+    h('div', { class: 'cols' }, panel(view, info, thumbs, button(tr('Shuffle'), { icon: 'refresh', onClick: () => { imgs.sort(() => Math.random() - 0.5); list(); draw(); } }), button(tr('Remove All'), { onClick: () => { imgs = []; list(); view.replaceChildren(h('p', { class: 'hint', text: tr('Your collage shows here.') })); } })),
+      panel(field(tr('Layout (21)'), lay), field(tr('Size'), size), gap.el, radius.el, field(tr('Background'), bg), field(tr('Title'), title), titlePos.el, field(tr('Title colour'), titleColor), field(tr('Watermark'), mark), fmt.el, go, out, note(tr('The PDF holds the collage as one page.')))));
 }

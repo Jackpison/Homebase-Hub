@@ -32,10 +32,10 @@ function drawResults(){
   sres.innerHTML=SR.length?SR.map((r,i)=>{
     const c=tabColor(r.t,r.ti);
     const name=r.nameAt>=0?snippet(r.t.name,r.nameAt,query.length):esc(r.t.name);   // a tab's later rows repeat its name so each row stands on its own
-    const sub=r.first?esc(r.first.b.title)+": "+(r.first.where==="title"?"(box title)":snippet(r.first.text,r.first.at,query.length)):"Tab name";
+    const sub=r.first?esc(r.first.b.title)+": "+(r.first.where==="title"?"("+esc(tr("box title"))+")":snippet(r.first.text,r.first.at,query.length)):esc(tr("Tab Name"));
     return`<button type="button" class="sr" role="option" id="sr${i}" data-i="${i}" aria-selected="${i===SI}"><i class="dot" style="background:${c}"></i>`+
       `<span class="sn"><b>${name}</b><span class="sx">${sub}</span></span><span class="sc">${r.count?r.count+(r.count===1?" match":" matches"):""}</span></button>`;
-  }).join(""):'<div class="snone">No Matches</div>';
+  }).join(""):'<div class="snone">'+esc(tr("No Matches"))+'</div>';
   sres.hidden=false;q.setAttribute("aria-expanded","true");
   if(SR.length)q.setAttribute("aria-activedescendant","sr"+SI);else q.removeAttribute("aria-activedescendant");
 }

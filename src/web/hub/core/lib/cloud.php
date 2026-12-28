@@ -60,6 +60,16 @@ function cl_view(array $d): array {
             'lastSize' => (int)$d['lastSize'], 'error' => (string)$d['error'], 'note' => (string)$d['note'], 'check' => (bool)$d['check'], 'tested' => (string)$d['tested'], 'testNote' => (string)$d['testNote'], 'encReady' => (bool)bk_key(), 'now' => time()];
 }
 
+/** (1.90.0) Does the saved password belong to what is asked for? It is kept only for the kind of server and the address it was typed for, so
+ *  someone at an open browser can't have it sent to a server of their own. (An S3 secret is never sent, so a new address needs nothing.) */
+const CL_NEW_SERVER = 'This is another server, so type its password too.';
+function cl_pass_fits(array $was, string $type, string $url): bool {
+    if ($was['pass'] === '') return true;
+    if ($type !== $was['type']) return false;
+    $at = function (string $u): string { $p = parse_url(trim($u)) ?: []; $s = strtolower((string)($p['scheme'] ?? '')); return $s . '://' . strtolower((string)($p['host'] ?? '')) . ':' . (int)($p['port'] ?? ($s === 'http' ? 80 : 443)); };
+    return $type === 's3' || $at($url) === $at((string)$was['url']);
+}
+
 /* ---------- the address ---------- */
 /** An address on your own network (a NAS, a Nextcloud at home). Loopback, link-local, multicast and reserved ranges are not. */
 function cl_ip_private_ok(string $ip): bool {
@@ -191,11 +201,6 @@ function cl_dav_sizes(array $cfg, array $parts): ?array {
         $names[$n] = $l ? max(0, (int)$l->textContent) : 0;
     }
     return $names;
-}
-/** The names inside the backup folder. null = could not read. */
-function cl_dav_list(array $cfg, array $parts): ?array {
-    $z = cl_dav_sizes($cfg, $parts);
-    return $z === null ? null : array_map('strval', array_keys($z));
 }
 /** The names this feature made, newest first (date in the name). Nothing else is ever listed here, so nothing else is ever deleted. */
 function cl_own_names(array $names, string $slug): array {
@@ -421,6 +426,7 @@ function cl_check(array $cfg, array $parts, string $name, string $sha): array {
 /** Tells you about a Cloud Backup that went wrong, where you get the Backup Reminder (your devices, Telegram). */
 function cl_tell(string $title, string $text): void {
     require_once __DIR__ . '/notify.php';
+    $title = say($title); $text = say_made($text);
     if (pu_on() && pu_load()['backup']) { try { pu_send(pu_msg($title, $text, 'web/settings/#backup', 'cloud')); } catch (Throwable $e) {} }
     $n = nt_load();
     if (!hub_feature_off('telegram') && $n['on'] && $n['backup'] && $n['token'] !== '' && $n['chat'] !== '') { try { nt_send($n, '☁️ <b>' . nt_h($title) . '</b>' . "\n\n" . nt_h($text)); } catch (Throwable $e) {} }
@@ -432,7 +438,7 @@ function cl_run(): array {
     $parts = cl_dir_parts((string)$d['dir']);
     if ($parts === null) return ['ok' => false, 'message' => cl_dir_problem((string)$d['dir'])];
     $lock = @fopen(hub_dir('core') . '/cloud.lock', 'c');
-    if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) return ['ok' => false, 'message' => 'A cloud backup is already running.'];
+    if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) return ['ok' => false, 'busy' => true, 'message' => 'A cloud backup is already running.'];
     $r = ['ok' => false, 'message' => 'Not done.']; $tmp = '';
     try {
         [$ok, $data, $name, $note] = cl_make();
@@ -479,6 +485,7 @@ function cl_test(array $in): array {
     foreach (['url', 'user', 'region', 'bucket'] as $k) if (isset($in[$k])) $cfg[$k] = trim((string)$in[$k]);
     if (isset($in['type']) && in_array($in['type'], ['webdav', 's3'], true)) $cfg['type'] = (string)$in['type'];
     if (($in['pass'] ?? '') !== '') $cfg['pass'] = (string)$in['pass'];
+    elseif (!cl_pass_fits($d, (string)$cfg['type'], (string)$cfg['url'])) return ['ok' => false, 'message' => CL_NEW_SERVER];
     $dir = (string)($in['dir'] ?? $d['dir']);
     $parts = cl_dir_parts($dir);
     if ($cfg['user'] === '' || $cfg['pass'] === '') return ['ok' => false, 'message' => cl_is_s3($cfg) ? 'Add the access key and the secret key first.' : 'Add the user name and password first.'];
@@ -514,6 +521,7 @@ function cl_tick(): ?array {
     if ((int)date('G') < 2) return null;   // not in the first two hours of the day
     $d['tried'] = $today; cl_save($d);
     $r = cl_run(); $c = cl_load();
+    if (!empty($r['busy'])) return null;   // two schedules at the same moment: the other one is making it
     // said once, when it starts: not again every day for the same problem
     if (!$r['ok']) { if ($d['error'] === '') cl_tell('Cloud Backup Failed', $r['message']); }
     elseif ($c['tested'] === 'part' && $d['tested'] !== 'part') cl_tell('Cloud Backup Has a Problem', $c['testNote']);

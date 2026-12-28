@@ -59,7 +59,7 @@ try:
 
         pg.click('#ix-ghi'); wait_js(pg, "!!document.querySelector('#ix-upw')", 60000)
         staged = pg.evaluate("[document.querySelector('[data-body=zip] .ix-rc-t b').textContent, !document.querySelector('#ix-ghc'), document.querySelector('.ix-zipcard').textContent]")
-        staged[2] = 'version ' + NEXTV in staged[2] and 'SHA-256' in staged[2]
+        staged[2] = 'Version ' + NEXTV in staged[2] and 'SHA-256' in staged[2]
         check('U2 Download and Check stages the download for review: "Version %s Ready to Apply", its fingerprint shown, and nothing applied yet' % NEXTV,
               staged == ['Version %s Ready to Apply' % NEXTV, True, True] and s.version() == CURV, (staged, s.version()))
         pg.click('#ix-uap'); wait_js(pg, "/Type your website password/.test(document.getElementById('ix-ue').textContent)", 5000)

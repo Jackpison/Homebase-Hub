@@ -112,7 +112,6 @@ function pk_clean($d): array {
 function pk_keys(): array { return pk_clean(hub_jread(pk_file())); }
 /** The one account's id for passkeys (WebAuthn wants a stable opaque id): made from the site's own secret, so it never changes and nothing has to be kept. */
 function pk_uid(): string { return pk_b64u(substr(hash_hmac('sha256', 'passkey-account', (string)(hub_auth()['secret'] ?? 'no-secret-yet'), true), 0, 16)); }
-function pk_any(): bool { return is_file(hub_jpath(pk_file())) && pk_keys() !== []; }
 function pk_save(array $keys): bool {
     if (!$keys) { @unlink(hub_jpath(pk_file())); return true; }   // no passkeys left: no file, and the login box stops offering them
     return hub_jput(pk_file(), (string)json_encode(['keys' => array_values($keys)], JSON_UNESCAPED_SLASHES));

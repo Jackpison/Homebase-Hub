@@ -26,7 +26,7 @@ if (PHP_SAPI !== 'cli') {
 $out = [];
 $tgOff = hub_feature_off('telegram');   // (1.79.0) turned off in Settings > Features: no bot, no reminders, no Telegram backups
 if (!$tgOff) try { $n = nt_poll(); if ($n) $out[] = "Bot: $n message" . ($n === 1 ? '' : 's') . '.'; } catch (Throwable $e) { $out[] = 'Bot: ' . $e->getMessage(); }
-// (1.72.0) the calendars you follow in Tasks: fetched again every 6 hours (nothing happens while you follow none)
+// (1.72.0) the other calendars in Tasks: fetched again every hour (nothing happens while none is connected)
 try { require_once HUB_WEB . '/tasks/lib.php'; $n = tasks_subs_tick((string)(hub_settings()['tz'] ?? 'UTC')); if ($n) $out[] = "Calendars: $n fetched."; } catch (Throwable $e) { $out[] = 'Calendars: ' . $e->getMessage(); }
 try { require_once __DIR__ . '/lib/ghupdate.php'; gh_tick(); } catch (Throwable $e) { $out[] = 'GitHub check: ' . $e->getMessage(); }   // does nothing unless the daily check was switched on
 if (!$tgOff) { $r = nt_run(false); $out[] = $r['note']; } else $out[] = 'Telegram is turned off.';

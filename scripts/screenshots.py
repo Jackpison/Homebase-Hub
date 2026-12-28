@@ -150,7 +150,7 @@ with sync_playwright() as p:
             with pg.expect_download() as dl: pg.get_by_role('button', name='Download PNG', exact=True).click()
             qr = f'{OUT}/qr-in.png'; shutil.copy(dl.value.path(), qr)
             pg.get_by_role('button', name='Save as Preset', exact=True).click(); pg.get_by_label('Preset name').fill('Black and White'); pg.get_by_role('button', name='Save', exact=True).click(); pg.wait_for_timeout(800)
-            tool('pdf-sign'); pg.get_by_role('button', name='Type', exact=True).click(); pg.get_by_label('Your name', exact=True).fill('Asha Rao'); pg.wait_for_timeout(300)
+            tool('pdf-sign'); pg.get_by_role('button', name='Type', exact=True).click(); pg.get_by_label('Your Name', exact=True).fill('Asha Rao'); pg.wait_for_timeout(300)
             pg.get_by_role('button', name='Save as Preset', exact=True).click(); pg.get_by_label('Preset name').fill('My Signature'); pg.get_by_role('button', name='Save', exact=True).click(); pg.wait_for_timeout(4700)   # the message fades first
             pg.evaluate("document.querySelector('#root .pbar').scrollIntoView({block: 'center'})"); pg.wait_for_timeout(300); shot(pg, 'tools-preset')
             pg.goto(T + '#/settings'); pg.wait_for_timeout(1800); shot(pg, 'tools-settings')
@@ -212,10 +212,11 @@ with sync_playwright() as p:
     pg.mouse.move(700, 860); pg.evaluate("document.activeElement.blur(); window.scrollTo({ top: 0, behavior: 'instant' })"); pg.wait_for_timeout(400); shot(pg, 'files')
     pg.click('[data-ix=theme]:visible'); pg.mouse.move(700, 860); pg.wait_for_timeout(1500); shot(pg, 'files-light'); pg.click('[data-ix=theme]:visible'); pg.wait_for_timeout(1200)
     item(pg, 'Files Settings'); clean(pg); shot(pg, 'files-settings'); pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
-    # Tasks Settings: the calendar link
-    pg.goto(B + '/web/tasks/', wait_until='domcontentloaded'); pg.wait_for_selector('#sdlg', state='attached'); pg.wait_for_timeout(1200); pg.evaluate("document.getElementById('sdlg').showModal()")
-    pg.check('#s-calon'); waitjs(pg, "document.getElementById('s-calurl').value.includes('calendar.php?k=')", 10000)
-    pg.evaluate("document.getElementById('s-calurl').scrollIntoView({block: 'center'})"); pg.wait_for_timeout(500); shot(pg, 'tasks-calendar-link')
+    # Tasks: Connect a Calendar, the way out (the link)
+    pg.goto(B + '/web/tasks/', wait_until='domcontentloaded'); waitjs(pg, "typeof openCals === 'function' && loaded", 10000); pg.evaluate("setView('view','cal');openCals('out')"); pg.click('#cdlg [data-w=mk]'); pg.wait_for_selector('#cw-url', timeout=10000)
+    # the pictures are taken on 127.0.0.1: show the window as a site with a domain shows it
+    pg.evaluate("document.querySelectorAll('#cdlg .cwnow.bad').forEach(e => e.remove()); const u = document.getElementById('cw-url'); u.value = u.value.replace(/^https?:\\/\\/[^/]+/, 'https://hub.example.com')")
+    pg.wait_for_timeout(500); shot(pg, 'tasks-calendar-link')
     # Info: a deleted box and its Undo message
     pg.goto(B + '/web/info/', wait_until='domcontentloaded'); pg.wait_for_timeout(2000)
     pg.evaluate("[...document.querySelectorAll('.box')].find(b => b.offsetParent).querySelector('[data-r=cfg]').click()"); pg.wait_for_selector('#bxdlg[open]')

@@ -1,7 +1,7 @@
 /* ---------- dates and repeats ---------- */
 // (1.72.0) more repeats: weekly on chosen weekdays (wd: 0 Sunday .. 6 Saturday), monthly on the last day (on "last") or the nth weekday
 // (on "nth", nth 1..4 or -1 = the last, dow). The server works the next date out the same way (tasks/lib.php tasks_next_date).
-const DOW=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],ORD={"-1":"Last",1:"1st",2:"2nd",3:"3rd",4:"4th"};
+const ordinal=(n,tr=HUB.tr)=>[tr("1st"),tr("2nd"),tr("3rd"),tr("4th")][n-1];
 function nthWeekday(y,m,nth,dow){const dm=dim(y,m);if(nth<0){const last=new Date(y,m,dm,12).getDay();return dm-((last-dow+7)%7)}const first=new Date(y,m,1,12).getDay();return Math.min(dm,1+((dow-first+7)%7)+7*(nth-1))}
 function nextDate(s,rep,day){
   const d=parse(s),n=Math.max(1,rep.n|0);
@@ -30,18 +30,25 @@ function dates(t,from,to){
   while(s<=to&&guard++<3000){if(s>=from)out.push(s);if(out.length>=400)break;s=nextDate(s,t.repeat,t.day)}
   return out;
 }
-function repLabel(r){
+/** a repeat in words, in the site's language (or in English, for the PDF) */
+function repLabel(r,tr=HUB.tr,loc=GL,short=DSHORT,long=DOW){
   const n=r.n|0||1,u=r.unit;
-  if(u==="none")return"One-Time";
+  if(u==="none")return tr("One-Time");
   if(u==="week"&&Array.isArray(r.wd)&&r.wd.length){
-    if(n===1&&r.wd.join()==="1,2,3,4,5")return"Every Weekday";
-    const nm=r.wd.map(x=>DOW[x].slice(0,3)),list=nm.length>1?nm.slice(0,-1).join(", ")+" and "+nm[nm.length-1]:nm[0];
-    return(n===1?"Every ":"Every "+n+" Weeks on ")+list;
+    if(n===1&&r.wd.join()==="1,2,3,4,5")return tr("Every Weekday");
+    const nm=r.wd.map(x=>short[x]),days=loc?new Intl.ListFormat(loc,{type:"conjunction"}).format(nm):nm.length>1?nm.slice(0,-1).join(", ")+" and "+nm[nm.length-1]:nm[0];
+    return n===1?tr("Every {days}",{days}):tr("Every {n} Week on {days}|Every {n} Weeks on {days}",{n,days});
   }
-  if(u==="month"&&(r.on==="last"||r.on==="nth"))return(n===1?"Monthly":n===3?"Quarterly":"Every "+n+" Months")+" on the "+(r.on==="last"?"Last Day":ORD[r.nth]+" "+DOW[r.dow]);
-  if(n===1)return{day:"Daily",week:"Weekly",month:"Monthly",year:"Yearly"}[u];
-  if(u==="month"&&n===3)return"Quarterly";
-  return"Every "+n+" "+u[0].toUpperCase()+u.slice(1)+"s";
+  const often=n===1?{day:tr("Daily"),week:tr("Weekly"),month:tr("Monthly"),year:tr("Yearly")}[u]:u==="month"&&n===3?tr("Quarterly"):
+    u==="day"?tr("Every {n} Day|Every {n} Days",{n}):u==="week"?tr("Every {n} Week|Every {n} Weeks",{n}):u==="month"?tr("Every {n} Month|Every {n} Months",{n}):tr("Every {n} Year|Every {n} Years",{n});
+  if(u==="month"&&r.on==="last")return tr("{often} on the Last Day",{often});
+  if(u==="month"&&r.on==="nth")return r.nth<0?tr("{often} on the Last {day}",{often,day:long[r.dow]}):tr("{often} on the {nth} {day}",{often,nth:ordinal(r.nth,tr),day:long[r.dow]});
+  return often;
+}
+/** the same in English */
+function repEnglish(r){
+  const fill=(s,v={})=>(s.includes("|")?s.split("|")[v.n===1?0:1]:s).replace(/\{(\w+)\}/g,(m,k)=>v[k]??m);
+  return repLabel(r,fill,"",weekdays("short","en-US"),weekdays("long","en-US"));
 }
 function repKind(r){
   if(r.unit==="none")return"none";
@@ -51,7 +58,8 @@ function repKind(r){
 }
 const perYear=r=>({day:365,week:52.18,month:12,year:1}[r.unit]||0)*(r.unit==="week"&&Array.isArray(r.wd)&&r.wd.length?r.wd.length:1)/(r.n||1);
 const lead=t=>t.remind>=0?t.remind:SET.soon;
-const REMIND={"-1":"Page Default","0":"On the Day","1":"1 Day Before","3":"3 Days Before","7":"1 Week Before","14":"2 Weeks Before","30":"1 Month Before","60":"2 Months Before"};
+const REMIND={0:"On the Day",1:"1 Day Before",3:"3 Days Before",7:"1 Week Before",14:"2 Weeks Before",30:"1 Month Before",60:"2 Months Before"};
+const remindText=n=>REMIND[n]?tr(REMIND[n]):tr("{n} Day Before|{n} Days Before",{n});
 /** late | today | soon | up | paused | done. A task due today whose time has passed is overdue. */
 function stateOf(t,date){
   if(t.status==="done")return"done";
@@ -63,14 +71,13 @@ function stateOf(t,date){
 }
 function whenText(st,date,t){
   const d=days(parse(date),today());
-  if(st==="done")return"Done";
-  if(st==="paused")return"Paused";
-  if(d===0)return st==="late"?"Overdue Since "+t12(t.time):"Due Today";
-  if(d===1)return"Tomorrow";
-  if(d===-1)return"1 Day Overdue";
-  if(d<0)return(-d)+" Days Overdue";
-  if(d<45)return"In "+d+" Days";
-  const m=Math.round(d/30.4);return m<18?"In "+m+" Months":"In "+Math.round(d/365)+" Years";
+  if(st==="done")return tr("Done");
+  if(st==="paused")return tr("Paused");
+  if(d===0)return st==="late"?tr("Overdue Since {time}",{time:t12(t.time)}):tr("Due Today");
+  if(d===1)return tr("Tomorrow");
+  if(d<0)return tr("{n} Day Overdue|{n} Days Overdue",{n:-d});
+  if(d<45)return tr("In {n} Day|In {n} Days",{n:d});
+  const m=Math.round(d/30.4);return m<18?tr("In {n} Month|In {n} Months",{n:m}):tr("In {n} Year|In {n} Years",{n:Math.round(d/365)});
 }
 /** each category keeps one of eight colors */
 function catColor(c){let h=0;for(const ch of String(c).toLowerCase())h=(h*31+ch.codePointAt(0))>>>0;return"var(--c"+(h%8)+")"}

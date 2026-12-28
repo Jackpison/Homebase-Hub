@@ -253,7 +253,7 @@ function up_check(string $name): array {
         $add($okp, $okp ? 'This server\'s PHP is new enough.' : 'This server\'s PHP is too old for it.', $okp ? 'It needs PHP ' . $mp . ' or newer; this server runs ' . PHP_VERSION . '.' : 'It needs PHP ' . $mp . ' or newer; this server runs ' . PHP_VERSION . '. Choose a newer PHP in your hosting panel (in cPanel: MultiPHP Manager), then try again.');
     }
     $rel = version_compare($man['version'], HUB);
-    $add($rel >= 0, $rel > 0 ? 'It is newer than yours.' : 'It is the same version as yours.', $rel > 0 ? HUB . ' to ' . $man['version'] . '.' : ($rel === 0 ? 'Applying it repairs the files of ' . HUB . '.' : 'This is ' . $man['version'] . ' and you have ' . HUB . '. To go back, use Go Back.'));
+    $add($rel >= 0, $rel > 0 ? 'It is newer than yours.' : 'It is the same version as yours.', $rel > 0 ? HUB . ' → ' . $man['version'] . '.' : ($rel === 0 ? 'Applying it repairs the files of ' . HUB . '.' : 'This is ' . $man['version'] . ' and you have ' . HUB . '. To go back, use Go Back.'));
     $un = up_unwritable();
     $add(!$un, 'This server lets the site replace its own files.', $un ? 'It cannot write in: ' . implode(', ', $un) . '. Ask your host, or update with the File Manager.' : 'Tested just now.');
     $add(true, 'Your current version is saved first.', 'So you can go back in one click.');

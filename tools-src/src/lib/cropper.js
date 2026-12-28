@@ -1,12 +1,12 @@
 // An adjustable crop box over an image: drag to move, drag a corner to resize, or use the arrow keys (Shift + arrows resizes).
 // The box is kept in the image's own pixels; get() returns {x, y, w, h}.
-import { h } from '../ui.js';
+import { h, tr } from '../ui.js';
 import { canvas } from './image.js';
 
 export function cropper(src, { ratio = null, round = false, onChange } = {}) {
   const f = Math.min(1, 900 / src.width), disp = canvas(src.width * f, src.height * f); disp.getContext('2d').drawImage(src, 0, 0, disp.width, disp.height);
   disp.setAttribute('aria-hidden', 'true');
-  const box = h('div', { class: 'cbox' + (round ? ' round' : ''), tabindex: '0', role: 'group', 'aria-label': 'Crop area. Arrow keys move it; Shift and arrow keys change its size.' },
+  const box = h('div', { class: 'cbox' + (round ? ' round' : ''), tabindex: '0', role: 'group', 'aria-label': tr('Crop area. Arrow keys move it; Shift and arrow keys change its size.') },
     ...['nw', 'ne', 'sw', 'se'].map((k) => h('span', { class: 'ch ' + k, dataset: { k } })));
   const wrap = h('div', { class: 'crop' }, disp, box);
   const W = src.width, H = src.height;

@@ -18,40 +18,40 @@
   /* every time zone the browser knows, the saved one and this device's own first; each with its current offset from UTC.
      (1.82.7) Only the first group is built when Settings opens: the other ~400 zones (each one costs a time formatter) are added by tzMore below. */
   function tzOptions(cur) {
-    return '<optgroup label="Saved and This Device">' + tzTop(cur).map(function (z) { return tzOpt(cur, z, z === 'Asia/Kolkata' ? 'India Standard Time, IST' : ''); }).join('') + '</optgroup><optgroup label="All Time Zones"></optgroup>';
+    return '<optgroup label="' + tr('Saved and This Device') + '">' + tzTop(cur).map(function (z) { return tzOpt(cur, z, z === 'Asia/Kolkata' ? 'India Standard Time, IST' : ''); }).join('') + '</optgroup><optgroup label="' + tr('All Time Zones') + '"></optgroup>';
   }
   /* (1.70.0) Overview > Start Here: under Guided Setup, Install on Your Phone and Keyboard Shortcuts (they were in General; they are help, not settings) */
   function helpCards(p) {
     // (1.87.0) five small tiles on Features (the ids stay: links and tests point at them)
     var tipsOff = K.tips.isOff(), hintsOn = K.hints.isOn();
     p.innerHTML = '<div class="ix-htiles">' +
-      htile({ id: 'ix-tiph', c: '#f59e0b', ic: ICON.bell, title: 'First-Use Tips', desc: tipsOff ? 'Off. Turn them on and they show again, one at a time, as you visit each page.' : 'A short note next to a feature the first time you see it, one per visit.',
-        act: '<button type="button" class="ix-btn" id="ix-tipall">' + (tipsOff ? 'Turn Tips On' : 'Show All Again') + '</button>' + (tipsOff ? '' : '<button type="button" class="ix-linkbtn" id="ix-tipoff">Turn Off</button>') }) +
-      htile({ id: 'ix-hinth', c: '#8b5cf6', cls: 'ix-kbonly', ic: ICON.info, title: 'Hover Hints', top: '<input type="checkbox" class="ix-sw" id="ix-hintonoff"' + (hintsOn ? ' checked' : '') + ' aria-label="Hover Hints">',
-        desc: 'A short sentence when you point at a setting or a button and wait a moment.',
-        act: '<select class="ix-sel" id="ix-hintdelay" aria-label="How fast hints appear"' + (hintsOn ? '' : ' disabled') + '><option value="fast">Fast</option><option value="normal">Normal</option><option value="slow">Slow</option></select>' }) +
-      htile({ id: 'ix-keyh', c: '#64748b', cls: 'ix-kbonly', ic: ICON.keyboard, title: 'Keyboard Shortcuts', desc: 'Search, go to a page and edit from the keyboard. Press <kbd>?</kbd> on any page.',
-        act: '<button type="button" class="ix-btn" id="ix-keysb">View Shortcuts</button>' }) +
-      htile({ id: 'ix-install', c: '#22c55e', ic: ICON.down, title: 'Install on Your Phone', desc: 'Opens like an app, with its own icon.',
-        act: '<button type="button" class="ix-btn pri" id="ix-inst" hidden>' + svg(ICON.down) + 'Install</button>' +
-          '<details class="ix-how"><summary>How to Install</summary><div class="ix-steps"><h4>iPhone or iPad</h4><p>In Safari, tap Share, then Add to Home Screen.</p>' +
-          '<h4>Android</h4><p>In Chrome, open the menu (the three dots), then Install App or Add to Home Screen.</p>' +
-          '<h4>Computer</h4><p>In Chrome or Edge, click the install icon at the right end of the address bar, or open the menu and choose Install.</p></div></details>' }) +
+      htile({ id: 'ix-tiph', c: '#f59e0b', ic: ICON.bell, title: tr('First-Use Tips'), desc: tipsOff ? tr('Off. Turn them on and they show again, one at a time, as you visit each page.') : tr('A short note next to a feature the first time you see it, one per visit.'),
+        act: '<button type="button" class="ix-btn" id="ix-tipall">' + (tipsOff ? tr('Turn Tips On') : tr('Show All Again')) + '</button>' + (tipsOff ? '' : '<button type="button" class="ix-linkbtn" id="ix-tipoff">' + tr('Turn Off') + '</button>') }) +
+      htile({ id: 'ix-hinth', c: '#8b5cf6', cls: 'ix-kbonly', ic: ICON.info, title: tr('Hover Hints'), top: '<input type="checkbox" class="ix-sw" id="ix-hintonoff"' + (hintsOn ? ' checked' : '') + ' aria-label="' + tr('Hover Hints') + '">',
+        desc: tr('A short sentence when you point at a setting or a button and wait a moment.'),
+        act: '<select class="ix-sel" id="ix-hintdelay" aria-label="' + tr('How fast hints appear') + '"' + (hintsOn ? '' : ' disabled') + '><option value="fast">' + tr('Fast') + '</option><option value="normal">' + tr('Normal') + '</option><option value="slow">' + tr('Slow') + '</option></select>' }) +
+      htile({ id: 'ix-keyh', c: '#64748b', cls: 'ix-kbonly', ic: ICON.keyboard, title: tr('Keyboard Shortcuts'), desc: tr('Search, go to a page and edit from the keyboard. Press {key} on any page.', { key: '<kbd>?</kbd>' }),
+        act: '<button type="button" class="ix-btn" id="ix-keysb">' + tr('View Shortcuts') + '</button>' }) +
+      htile({ id: 'ix-install', c: '#22c55e', ic: ICON.down, title: tr('Install on Your Phone'), desc: tr('Opens like an app, with its own icon.'),
+        act: '<button type="button" class="ix-btn pri" id="ix-inst" hidden>' + svg(ICON.down) + tr('Install') + '</button>' +
+          '<details class="ix-how"><summary>' + tr('How to Install') + '</summary><div class="ix-steps"><h4>' + tr('iPhone or iPad') + '</h4><p>' + tr('In Safari, tap Share, then Add to Home Screen.') + '</p>' +
+          '<h4>' + tr('Android') + '</h4><p>' + tr('In Chrome, open the menu (the three dots), then Install App or Add to Home Screen.') + '</p>' +
+          '<h4>' + tr('Computer') + '</h4><p>' + tr('In Chrome or Edge, click the install icon at the right end of the address bar, or open the menu and choose Install.') + '</p></div></details>' }) +
       // (1.72.0) Offline Reading: one switch for this device (the copy stays in this browser only)
-      htile({ id: 'ix-offh', c: '#0ea5e9', ic: ICON.box, title: 'Offline Reading', top: '<input type="checkbox" class="ix-sw" id="ix-offsw"' + (OFFL().on() ? ' checked' : '') + (OFFL().can() ? '' : ' disabled') + ' aria-label="Offline Reading on this device">',
-        desc: 'Home, Links, Info, Cards and Tasks without a connection, read-only, on this device. Log Out deletes the copy.',
-        act: '<small id="ix-offst">' + (OFFL().can() ? 'Off' : 'Needs a secure (https) connection.') + '</small>' }) + '</div>';
+      htile({ id: 'ix-offh', c: '#0ea5e9', ic: ICON.box, title: tr('Offline Reading'), top: '<input type="checkbox" class="ix-sw" id="ix-offsw"' + (OFFL().on() ? ' checked' : '') + (OFFL().can() ? '' : ' disabled') + ' aria-label="' + tr('Offline Reading on this device') + '">',
+        desc: tr('Home, Links, Info, Cards and Tasks without a connection, read-only, on this device. Log Out deletes the copy.'),
+        act: '<small id="ix-offst">' + (OFFL().can() ? tr('Off') : tr('Needs a secure (https) connection.')) + '</small>' }) + '</div>';
     var redo = function () { helpCards(p); };
     p.querySelector('#ix-tipall').onclick = function () { K.tips.reset(); toast(tipsOff ? 'Tips are on.' : 'The tips will show again, one at a time.'); redo(); };
     if (p.querySelector('#ix-tipoff')) p.querySelector('#ix-tipoff').onclick = function () { K.tips.setOff(true); toast('Tips are off.'); redo(); };
     p.querySelector('#ix-hintonoff').onchange = function (e) { K.hints.setOn(e.target.checked); toast(e.target.checked ? 'Hints are on.' : 'Hints are off.'); p.querySelector('#ix-hintdelay').disabled = !e.target.checked; };
     var sel = p.querySelector('#ix-hintdelay'); sel.value = K.hints.delay();
-    sel.onchange = function () { K.hints.setDelay(sel.value); toast('Hints appear ' + sel.value.toLowerCase() + '.'); };
+    sel.onchange = function () { K.hints.setDelay(sel.value); toast(sel.value === 'fast' ? 'Hints appear fast.' : sel.value === 'slow' ? 'Hints appear slowly.' : 'Hints appear at normal speed.'); };
     p.querySelector('#ix-keysb').onclick = function () { window.HUB.showKeys(); };
     var offSt = function () {
       var st = p.querySelector('#ix-offst'); if (!st || !OFFL().can()) return;
-      if (!OFFL().on()) { st.textContent = 'Off'; return; }
-      OFFL().count().then(function (n) { st.textContent = n ? 'On: ' + n + ' pages and files kept on this device.' : 'On: pages are kept as you open them.'; });
+      if (!OFFL().on()) { st.textContent = tr('Off'); return; }
+      OFFL().count().then(function (n) { st.textContent = n ? tr('On: {n} page or file kept on this device.|On: {n} pages and files kept on this device.', { n: n }) : tr('On: pages are kept as you open them.'); });
     };
     p.querySelector('#ix-offsw').onchange = function (e) {
       var on = e.target.checked; e.target.disabled = true;
@@ -74,25 +74,25 @@
     Promise.all([ovGet(), api('activity').catch(function () { return null; })]).then(function (r) {
       var ov = r[0], ac = r[1];
       if (!box.isConnected) return;
-      if (!ov || !ov.ok) { box.innerHTML = '<p class="ix-err">Could not load.</p>'; return; }
+      if (!ov || !ov.ok) { box.innerHTML = '<p class="ix-err">' + tr('Could not load.') + '</p>'; return; }
       var login = ac && ac.ok ? (ac.events.filter(function (e) { return e.ev === 'login'; })[0] || null) : null, due = ov.backup.last && ov.backup.every && (Date.now() / 1000 - ov.backup.last) / 86400 >= ov.backup.every;
       var next = ov.protect.next, left = ov.protect.total - ov.protect.on;
-      var cards = hCard('Last Backup', ov.backup.last ? esc(ago(ov.backup.last)) : 'Never', ov.backup.enc ? 'Encrypted' : 'Not encrypted', !ov.backup.last || due ? 'warn' : 'good', 'backup') +
-        hCard('Last Login', login ? esc(ago(login.t)) : 'None Yet', login ? esc(login.who || '') + (login.ip ? ' · ' + esc(login.ip) : '') : 'Logins appear after you log in again', login ? 'good' : '', 'logsign') +
-        hCard('Security', ov.protect.on + ' of ' + ov.protect.total, next ? esc(next.title + ' is off') : left ? left + ' to turn on' : 'Everything is on', left || next ? 'warn' : 'good', 'security') +   // (1.86.0) the Security card names HTTPS while it is off, though it is not counted
-        hCard('Version', esc(ov.version), ov.update.newer ? esc(ov.update.newer) + ' is available' : 'Up to date', ov.update.newer ? 'warn' : 'good', 'updates');
+      var cards = hCard('Last Backup', ov.backup.last ? esc(ago(ov.backup.last)) : tr('Never'), ov.backup.enc ? tr('Encrypted') : tr('Not encrypted'), !ov.backup.last || due ? 'warn' : 'good', 'backup') +
+        hCard('Last Login', login ? esc(ago(login.t)) : tr('None Yet'), login ? esc(login.who || '') + (login.ip ? ' · ' + esc(login.ip) : '') : tr('Logins appear after you log in again'), login ? 'good' : '', 'logsign') +
+        hCard('Security', tr('{a} of {b}', { a: ov.protect.on, b: ov.protect.total }), next ? esc(tr('Off: {name}', { name: tr(next.title) })) : left ? tr('{n} to turn on|{n} to turn on', { n: left }) : tr('Everything is on'), left || next ? 'warn' : 'good', 'security') +   // (1.86.0) the Security card names HTTPS while it is off, though it is not counted
+        hCard('Version', esc(ov.version), ov.update.newer ? esc(tr('{version} is available', { version: ov.update.newer })) : tr('Up to Date'), ov.update.newer ? 'warn' : 'good', 'updates');
       var told = ov.alerts.map(function (a) { return a.need; }), rest = ov.needs.filter(function (k) { return told.indexOf(k) < 0; }).length;   // (1.89.1) what only Health lists, so General never says "nothing" while Health has something
-      var need = ov.alerts.slice(0, 4).concat(rest ? [{ level: 'info', go: 'health', text: 'Health has ' + plural(rest, 'thing') + ' to fix.' }] : []).map(function (a) { return '<div class="ix-fix"><span class="ix-fixm ' + (a.level === 'warn' ? 'warn' : 'info') + '" aria-hidden="true">!</span><div class="ix-fixt"><span>' + esc(a.text) + '</span></div><button type="button" class="ix-btn" data-gl="' + esc(a.go) + '">Open</button></div>'; }).join('');
+      var need = ov.alerts.slice(0, 4).concat(rest ? [{ level: 'info', go: 'health', text: tr('Health has {n} thing to fix.|Health has {n} things to fix.', { n: rest }) }] : []).map(function (a) { return '<div class="ix-fix"><span class="ix-fixm ' + (a.level === 'warn' ? 'warn' : 'info') + '" aria-hidden="true">!</span><div class="ix-fixt"><span>' + esc(trm(a.text)) + '</span></div><button type="button" class="ix-btn" data-gl="' + esc(a.go) + '">' + tr('Open') + '</button></div>'; }).join('');
       var recent = ac && ac.ok ? ac.events.slice(0, 3).map(actRow).join('') : '';
       box.innerHTML = '<div class="ix-hcards">' + cards + '</div>' +
-        '<div class="ix-sect">Needs You</div>' + (need || '<div class="ix-fix good"><span class="ix-fixm good" aria-hidden="true">✓</span><div class="ix-fixt"><span>Nothing needs you right now.</span></div></div>') +
-        (recent ? '<div class="ix-sect">Recent Activity</div><div class="ix-checks">' + recent + '</div><div class="ix-row"><button type="button" class="ix-btn" data-gl="logsign">Open Logs</button></div>' : '');
+        '<div class="ix-sect">' + tr('Needs You') + '</div>' + (need || '<div class="ix-fix good"><span class="ix-fixm good" aria-hidden="true">✓</span><div class="ix-fixt"><span>' + tr('Nothing needs you right now.') + '</span></div></div>') +
+        (recent ? '<div class="ix-sect">' + tr('Recent Activity') + '</div><div class="ix-checks">' + recent + '</div><div class="ix-row"><button type="button" class="ix-btn" data-gl="logsign">' + tr('Open Logs') + '</button></div>' : '');
       [].forEach.call(box.querySelectorAll('[data-go],[data-gl]'), function (b) { b.onclick = function () { go(b.dataset.go || b.dataset.gl); }; });
-    }, function () { if (box.isConnected) box.innerHTML = '<p class="ix-err">Can\'t reach the server.</p>'; });
+    }, function () { if (box.isConnected) box.innerHTML = '<p class="ix-err">' + tr('Can\'t reach the server.') + '</p>'; });
   }
   /* (1.87.1) General: Your Site (name, logo, time zone with the time there now), then the site at a glance and a few shortcuts */
   function gnZoneName(z) {
-    var n = ''; try { n = (new Intl.DateTimeFormat('en-US', { timeZone: z, timeZoneName: 'long' }).formatToParts(new Date()).filter(function (x) { return x.type === 'timeZoneName'; })[0] || {}).value || ''; } catch (e) {}
+    var n = ''; try { n = (new Intl.DateTimeFormat(K.loc || 'en-US', { timeZone: z, timeZoneName: 'long' }).formatToParts(new Date()).filter(function (x) { return x.type === 'timeZoneName'; })[0] || {}).value || ''; } catch (e) {}
     return n && !/^GMT/.test(n) ? n : z.replace(/_/g, ' ').replace(/\//g, ' / ');   // a browser without zone names gives GMT+00:00: show the zone itself
   }
   /* General's At a Glance: a coloured tile with an icon, a status dot, the value big and a line under it */
@@ -100,25 +100,32 @@
   function hCard(label, val, sub, cls, go) {
     var ic = HC_ICON[label] || [ICON.pulse, '#888'];
     return '<' + (go ? 'button type="button" data-go="' + go + '"' : 'div') + ' class="ix-hc ' + (cls || '') + '"><span class="ix-hc-i" style="background:' + ic[1] + '">' + svg(ic[0]) + '</span>' +
-      '<span class="ix-hc-t"><small>' + label + '</small><b>' + val + '</b><span>' + sub + '</span></span><i class="ix-hc-d" aria-hidden="true"></i></' + (go ? 'button' : 'div') + '>';
+      '<span class="ix-hc-t"' + (go ? ' data-more="' + tr('Open') + ' ›"' : '') + '><small>' + tr(label) + '</small><b>' + val + '</b><span>' + sub + '</span></span><i class="ix-hc-d" aria-hidden="true"></i></' + (go ? 'button' : 'div') + '>';
+  }
+  /* (1.90.0) each language by its own name; Same as the Browser lets every visitor see their own */
+  function langOptions(cur) {
+    var own = function (c) { var n = ''; try { n = new Intl.DisplayNames([c], { type: 'language' }).of(c) || ''; } catch (e) {} return n ? n.charAt(0).toLocaleUpperCase(c) + n.slice(1) : c; };
+    var opt = function (v, t) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+    return opt('en', 'English') + opt('auto', tr('Same as the Browser')) + window.HUB.langs.map(function (c) { return [c, own(c)]; }).sort(function (a, b) { return a[1].localeCompare(b[1]); }).map(function (x) { return opt(x[0], x[1]); }).join('');
   }
   function pGeneral(p) {
     var mine = ''; try { mine = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
     p.innerHTML = '<div class="ix-gng">' +
-      '<div class="ix-sect">Your Site</div><div class="ix-autob ix-secb">' +
-      rowCard({ ic: ICON.tag, k: '#3b82f6', title: 'Site Name', desc: 'Shown in the bar, Telegram messages and backup names.', act: '<input type="text" id="ix-name" maxlength="30" value="' + esc(draft.siteName) + '" aria-label="Site Name">' }) +
-      rowCard({ cls: 'ix-gnlogo', ic: ICON.image, k: '#ec4899', title: 'Site Logo', desc: 'Shown in the bar and the browser tab. PNG, JPG, WebP or GIF. You can also drop a picture here.', act:
+      '<div class="ix-sect">' + tr('Your Site') + '</div><div class="ix-autob ix-secb">' +
+      rowCard({ ic: ICON.tag, k: '#3b82f6', title: tr('Site Name'), desc: tr('Shown in the bar, Telegram messages and backup names.'), act: '<input type="text" id="ix-name" maxlength="30" value="' + esc(draft.siteName) + '" aria-label="' + tr('Site Name') + '">' }) +
+      rowCard({ cls: 'ix-gnlogo', ic: ICON.image, k: '#ec4899', title: tr('Site Logo'), desc: tr('Shown in the bar and the browser tab. PNG, JPG, WebP or GIF. You can also drop a picture here.'), act:
         '<span class="ix-logoprev" id="ix-lp">' + (S.logo ? '<img src="' + esc(ROOT + S.logo) + '" alt="">' : '<span>' + esc((S.siteName || 'M').charAt(0).toUpperCase()) + '</span>') + '</span>' +
-        '<button type="button" class="ix-btn" id="ix-lu">' + svg(ICON.upload) + 'Change Logo</button><button type="button" class="ix-btn" id="ix-lx"' + (S.logo ? '' : ' hidden') + '>Remove</button>' +
+        '<button type="button" class="ix-btn" id="ix-lu">' + svg(ICON.upload) + tr('Change Logo') + '</button><button type="button" class="ix-btn" id="ix-lx"' + (S.logo ? '' : ' hidden') + '>' + tr('Remove') + '</button>' +
         '<input type="file" id="ix-lf2" accept="image/png,image/jpeg,image/webp,image/gif" hidden>' }) +
-      rowCard({ ic: ICON.globe, k: '#f59e0b', title: 'Time Zone', desc: 'Today, due times, backups and Telegram all follow it.', act: '<select id="ix-tz" class="ix-sel" aria-label="Time Zone">' + tzOptions(draft.tz || 'Asia/Kolkata') + '</select>',
+      rowCard({ ic: ICON.globe, k: '#f59e0b', title: tr('Time Zone'), desc: tr('Today, due times, backups and Telegram all follow it.'), act: '<select id="ix-tz" class="ix-sel" aria-label="' + tr('Time Zone') + '">' + tzOptions(draft.tz || 'Asia/Kolkata') + '</select>',
         body: '<div class="ix-gnclk"><span class="ix-gnclk-t" id="ix-gnct">--:--</span><span class="ix-gnclk-d"><b id="ix-gncd"></b><small id="ix-gncz"></small></span></div>' +
-          (mine ? '<div class="ix-gntz" hidden>This device is set to ' + esc(mine.replace(/_/g, ' ')) + '.<button type="button" class="ix-linkbtn" id="ix-tzme" data-z="' + esc(mine) + '">Use This Zone</button></div>' : '') }) +
+          (mine ? '<div class="ix-gntz" hidden>' + esc(tr('This device is set to {zone}.', { zone: mine.replace(/_/g, ' ') })) + '<button type="button" class="ix-linkbtn" id="ix-tzme" data-z="' + esc(mine) + '">' + tr('Use This Zone') + '</button></div>' : '') }) +
+      rowCard({ ic: ICON.type, k: '#0ea5e9', title: tr('Language'), desc: tr('For the bar, menus, search, login, messages and every page.'), act: '<select id="ix-lang" class="ix-sel" aria-label="' + tr('Language') + '">' + langOptions(draft.lang || 'en') + '</select>' }) +
       '</div>' +
-      '<div class="ix-sect">At a Glance</div><div id="ix-gl">' + spinRow('Looking…') + '</div>' +
-      '<div class="ix-sect">Shortcuts</div><div class="ix-gnqa">' +
-        [['backup', ICON.box, '#f97316', 'Back Up', 'Download or schedule a backup'], ['updates', ICON.up, '#14b8a6', 'Updates', 'Check for a new version'],
-         ['security/password', ICON.lock, '#22c55e', 'Change Password', 'The website password'], ['features', ICON.grid, '#8b5cf6', 'Features', 'Turn pages on or off']].map(function (q) {
+      '<div class="ix-sect">' + tr('At a Glance') + '</div><div id="ix-gl">' + spinRow(tr('Looking…')) + '</div>' +
+      '<div class="ix-sect">' + tr('Shortcuts') + '</div><div class="ix-gnqa">' +
+        [['backup', ICON.box, '#f97316', tr('Back Up'), tr('Download or schedule a backup')], ['updates', ICON.up, '#14b8a6', tr('Updates'), tr('Check for a new version')],
+         ['security/password', ICON.lock, '#22c55e', tr('Change Password'), tr('The website password')], ['features', ICON.grid, '#8b5cf6', tr('Features'), tr('Turn pages on or off')]].map(function (q) {
           return '<button type="button" class="ix-gnq" data-go="' + q[0] + '"><span class="ix-gnqi ix-ic" style="--tc:' + q[2] + '">' + svg(q[1]) + '</span><span><b>' + q[3] + '</b><small>' + q[4] + '</small></span></button>'; }).join('') +
       '</div></div>';
     [].forEach.call(p.querySelectorAll('.ix-gnq'), function (b) { b.onclick = function () { go(b.dataset.go); }; });
@@ -130,8 +137,8 @@
       if (!p.isConnected || !p.querySelector('#ix-gnct')) return;
       var z = draft.tz || 'Asia/Kolkata', d = new Date();
       try {
-        p.querySelector('#ix-gnct').textContent = new Intl.DateTimeFormat('en-US', { timeZone: z, hour: 'numeric', minute: '2-digit' }).format(d);
-        p.querySelector('#ix-gncd').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: z, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+        p.querySelector('#ix-gnct').textContent = new Intl.DateTimeFormat(K.loc || 'en-US', { timeZone: z, hour: 'numeric', minute: '2-digit' }).format(d);
+        p.querySelector('#ix-gncd').textContent = new Intl.DateTimeFormat(K.loc || 'en-GB', { timeZone: z, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
       } catch (e) {}
       p.querySelector('#ix-gncz').textContent = gnZoneName(z) + ' · ' + (tzOff(z).replace('GMT', 'UTC') || 'UTC');
       var me = p.querySelector('#ix-tzme'); if (me) me.parentNode.hidden = me.dataset.z === z;
@@ -172,6 +179,7 @@
     ['focus', 'pointerenter', 'touchstart', 'keydown'].forEach(function (ev) { tzSel.addEventListener(ev, tzFill, { once: true }); });
     if (window.requestIdleCallback) requestIdleCallback(function () { tzMore(false); }, { timeout: 1500 }); else setTimeout(function () { tzMore(false); }, 400);
     tzSel.onchange = function (e) { draft.tz = e.target.value; };
+    p.querySelector('#ix-lang').onchange = function (e) { draft.lang = e.target.value; };
     p.querySelector('#ix-name').oninput = function (e) { draft.siteName = e.target.value; };
     p.querySelector('#ix-lu').onclick = function () { p.querySelector('#ix-lf2').click(); };
     function upLogo(f) {

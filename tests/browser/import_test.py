@@ -82,7 +82,7 @@ try:
         check('I3 the importer is loaded once, on first use', len(loads) == 1, loads)
         check('I4 the dialog opens with focus on Choose File', pg.evaluate("document.activeElement && document.activeElement.id") == 'impPick')
         pv, er = choose('chrome.html')
-        check('I5 Chrome: the preview counts 6 links in 4 categories from 4 folders and names the skipped address', 'Found 6 links in 4 categories (from 4 folders)' in pv and '1 address that is not a web link' in pv and not er, (pv, er))
+        check('I5 Chrome: the preview counts 6 links in 4 categories from 4 folders and names the skipped address', 'Found: 6 links, 4 categories, 4 folders.' in pv and '1 address that is not a web link' in pv and not er, (pv, er))
         check('I6 the preview shows which folder becomes which category', 'Bookmarks bar / Work / Projects → Work / Projects' in pv and 'Other bookmarks' in pv, pv)
         pg.keyboard.press('Shift')   # the keyboard was used last, so the browser shows focus
         ring = pg.evaluate("(() => { const r = document.documentElement, was = r.getAttribute('data-ix-foc'), p = document.querySelector('#impDlg .ix-st-pane:not([hidden])'), back = document.activeElement; p.focus(); const seen = p.matches(':focus-visible'); const o = ['', '1', '2', '3', '4'].map(k => { if (k) r.setAttribute('data-ix-foc', k); else r.removeAttribute('data-ix-foc'); const c = getComputedStyle(p); return c.outlineStyle + ' ' + c.boxShadow; }); if (was === null) r.removeAttribute('data-ix-foc'); else r.setAttribute('data-ix-foc', was); if (back) back.focus(); return [seen, o]; })()")
@@ -90,7 +90,7 @@ try:
         check('I7 the default target is a new tab named "Imported" and the date', pg.is_checked('#impToNew') and pg.input_value('#impName').startswith('Imported '))
         pg.fill('#impName', 'From Chrome')
         done, er = go()
-        check('I8 the result says what happened', re.search(r'6 links added to From Chrome\. 0 were already there\. 1 was skipped\.', done) and 'Fetch Icons' in done and 'Go Back in Time' in done, (done, er))
+        check('I8 the result says what happened', re.search(r'Added to From Chrome: 6\. Already there: 0\. Skipped: 1\.', done) and 'Fetch Icons' in done and 'Go Back in Time' in done, (done, er))
         d = links_data(s); t = tab_named(d, 'From Chrome')
         want = {'Bookmarks bar': [('Example News', 'https://news.example.com/')], 'Work': [('Mail', 'https://mail.example.com/'), ('Calendar', 'https://calendar.example.com/week')],
                 'Work / Projects': [('Team Repo', 'https://git.example.com/team/repo')], 'Other bookmarks': [('Recipes', 'https://recipes.example.org/'), ('Old FTP', 'ftp://files.example.org/pub/')]}
@@ -110,7 +110,7 @@ try:
 
         # ----- Firefox export into the existing tab, made private -----
         open_dlg(); pv, er = choose('firefox.html')
-        check('I13 Firefox: 3 links (the folder description and place: are handled), loose links go into a category named after the import', 'Found 3 links' in pv and '(Top of the File) → Imported' in pv and '1 address that is not a web link' in pv, pv)
+        check('I13 Firefox: 3 links (the folder description and place: are handled), loose links go into a category named after the import', 'Found: 3 links' in pv and '(Top of the File) → Imported' in pv and '1 address that is not a web link' in pv, pv)
         pg.check('#impToTab'); pg.select_option('#impTab', 'daily')
         done, er = go()
         d = links_data(s); t = tab_named(d, 'Daily'); c = cats(t)
@@ -119,7 +119,7 @@ try:
 
         # ----- Safari, private new tab -----
         open_dlg(); pv, er = choose('safari.html')
-        check('I15 Safari: top folders without an outer list are read; nested folder becomes "Travel / Hotels"', 'Found 4 links' in pv and 'Travel / Hotels' in pv, pv)
+        check('I15 Safari: top folders without an outer list are read; nested folder becomes "Travel / Hotels"', 'Found: 4 links' in pv and 'Travel / Hotels' in pv, pv)
         pg.fill('#impName', 'From Safari'); pg.check('#impPrivate'); done, er = go()
         t = tab_named(links_data(s), 'From Safari')
         check('I16 "Make the New Tab Private" makes it private', t and t.get('private') is True and cats(t).get('Travel / Hotels') == [('Lake House', 'https://stay.example.com/lake')], t)
@@ -129,10 +129,10 @@ try:
 
         # ----- duplicates against the file and the target tab -----
         open_dlg(); pv, er = choose('duplicates.html')
-        check('I18 duplicates in the file (host case, slash at the end, #part) are counted; one is already in Links', 'Found 4 links' in pv and '2 links listed twice' in pv and '1 link is already in Links' in pv, pv)
+        check('I18 duplicates in the file (host case, slash at the end, #part) are counted; one is already in Links', 'Found: 4 links' in pv and '2 links listed twice' in pv and 'Already in Links: 1.' in pv, pv)
         pg.check('#impToTab'); pg.select_option('#impTab', 'daily'); done, er = go()
         c = cats(tab_named(links_data(s), 'Daily'))
-        check('I19 the link already in the tab is not added again; http and a ?query are different addresses', re.search(r'3 links added to Daily\. 1 was already there\. 2 were skipped\.', done) and sorted(u for _, u in c['Dupes']) == ['http://example.com/page', 'https://already.example.com/', 'https://example.com/page/', 'https://example.com/page?x=1'], (done, c.get('Dupes')))
+        check('I19 the link already in the tab is not added again; http and a ?query are different addresses', re.search(r'Added to Daily: 3\. Already there: 1\. Skipped: 2\.', done) and sorted(u for _, u in c['Dupes']) == ['http://example.com/page', 'https://already.example.com/', 'https://example.com/page/', 'https://example.com/page?x=1'], (done, c.get('Dupes')))
         close()
 
         # ----- deep nesting -----
@@ -143,7 +143,7 @@ try:
 
         # ----- hostile file -----
         open_dlg(); pv, er = choose('hostile.html')
-        check('I21 hostile file: 4 addresses that are not web links are skipped (javascript:, data:, file:, about:)', 'Found 9 links' in pv and '4 addresses that are not web links' in pv, pv)
+        check('I21 hostile file: 4 addresses that are not web links are skipped (javascript:, data:, file:, about:)', 'Found: 9 links' in pv and '4 addresses that are not web links' in pv, pv)
         check('I22 a folder name with markup shows as text in the preview', 'Evil <b>Folder</b>' in pv and pg.evaluate("document.querySelectorAll('#impPrev b, #impPrev img, #impPrev script').length") == 0, pv[:200])
         pg.fill('#impName', 'Hostile'); done, er = go()
         t = tab_named(links_data(s), 'Hostile'); ls = [l for c in t['categories'] for l in c['links']]
@@ -175,10 +175,10 @@ try:
         k3 = os.path.join(TMP, 'k3.html')
         open(k3, 'w').write('<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<DL><p>\n' + ''.join('<DT><H3>Folder %d</H3>\n<DL><p>\n' % f + ''.join('<DT><A HREF="https://k.example.com/%d/%d">Bookmark %d-%d</A>\n' % (f, i, f, i) for i in range(100)) + '</DL><p>\n' for f in range(30)) + '</DL><p>\n')
         open_dlg(); pv, er = choose(k3)
-        check('I33 3,000 links in 30 folders: the preview reads them', 'Found 3000 links in 30 categories' in pv, pv[:120])
+        check('I33 3,000 links in 30 folders: the preview reads them', 'Found: 3000 links, 30 categories' in pv, pv[:120])
         pg.check('#impToTab'); pg.select_option('#impTab', 'daily'); done, er = go()
         n = sum(len(c['links']) for c in tab_named(links_data(s), 'Daily')['categories'])
-        check('I34 ...and they are saved', '3000 links added' in done and n >= 3000, (done, er, n))
+        check('I34 ...and they are saved', 'Added to Daily: 3000.' in done and n >= 3000, (done, er, n))
         close()
 
         # ----- six tabs: the new-tab choice is off, existing tabs offered -----

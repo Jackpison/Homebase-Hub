@@ -58,7 +58,7 @@ try:
         check('DM5 the icons of the links come from the visitor\'s copy', pic == [200, 'image/png'], pic)
 
         pg.goto(B + 'web/tasks/'); started(pg); pg.locator('#qadd').wait_for(timeout=15000)
-        pg.fill('#qadd', 'Try the demo tomorrow'); pg.press('#qadd', 'Enter'); pg.get_by_text('Try the demo', exact=False).first.wait_for(timeout=15000)
+        pg.fill('#qadd', 'Try the demo tomorrow'); pg.press('#qadd', 'Enter'); pg.locator('#list').get_by_text('Try the demo', exact=False).first.wait_for(timeout=15000)
         TASKS = "async () => (await (await fetch('%sweb/tasks/api.php')).text()).includes('Try the demo')" % B
         kept = until(lambda: pg.evaluate(TASKS), 10000)
         if BROWSER == 'chromium':   # stop the service worker, as the browser does after half a minute without work
