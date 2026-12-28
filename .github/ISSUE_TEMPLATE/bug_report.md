@@ -1,8 +1,9 @@
 ---
 name: Bug report
 about: Something does not work as it should
+labels: bug
 ---
-**Version** (Settings > Changelog):
+**Version** (Settings > Updates):
 
 **What I did:**
 
@@ -12,4 +13,4 @@ about: Something does not work as it should
 
 **Browser and hosting** (if it matters):
 
-Ideas and questions are welcome on Telegram: @Jackpison.
+If it is something major, like a site that no longer opens or missing data, also message @Jackpison on Telegram or X.

@@ -433,7 +433,7 @@ FAQ = [
     ('Does Telegram have to be set up?', 'No, it is optional. When you set it up, the bot only answers your own chat.'),
     ('Can I move the site to another host?', 'Yes. Copy the whole site folder, data included, or export a backup and import it on the new site.'),
     ('Which browsers is it tested in?', 'The pages, Tools and this website are tested in Chromium (Chrome, Edge), Firefox and WebKit (Safari) engines, and checked for accessibility.'),
-    ('How do I report a problem or ask something?', 'To report a problem, open an issue on GitHub. For anything else, message @Jackpison on Telegram.'),
+    ('How do I report a problem or ask for a feature?', 'Open an issue on GitHub, for a problem or for a feature you would like. If something major happens, like a site that no longer opens or missing data, message @Jackpison directly on Telegram or X. Please report a security problem privately, as the Security page explains.'),
     ('Is it really free?', 'Yes. Homebase Hub is free software under the GPL-3.0 licence: you may use it, study it, change it and share it.'),
 ]
 
@@ -442,7 +442,7 @@ def faq():
     items = ''.join('<details><summary>%s</summary><p>%s</p></details>' % (e(q), e(a)) for q, a in FAQ)
     body = f'''<div class="page"><h1>Questions and answers</h1><p class="lead">Short answers about hosting, updates, privacy and more. Search to narrow them down.</p>
 <label class="sr" for="faq-q">Search the questions</label><input class="search" id="faq-q" type="search" placeholder="Try update, password, hosting" autocomplete="off"><p class="count mt1" id="faq-count" role="status" aria-live="polite">{len(FAQ)} answers</p>
-<div class="faq">{items}</div><p class="none" id="faq-none" hidden>No answer matches that. Ask on <a href="https://t.me/Jackpison">Telegram</a>.</p></div>'''
+<div class="faq">{items}</div><p class="none" id="faq-none" hidden>No answer matches that. <a href="https://github.com/Jackpison/Homebase-Hub/issues/new/choose">Open an issue</a> or ask on <a href="https://t.me/Jackpison">Telegram</a>.</p></div>'''
     return dict(slug='faq', title=SEO['faq'][0], cls='', desc=SEO['faq'][1], body=body, wide=True)
 
 

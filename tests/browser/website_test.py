@@ -68,6 +68,7 @@ def target(page_rel, href):
     """(file, anchor) a link points at inside the site, or None for other sites."""
     if re.match(r'^(https?:|mailto:|data:)', href): return None
     u = urllib.parse.urlparse(urllib.parse.urljoin('http://x/' + page_rel, href))
+    if page_rel and not href.startswith(('/', '#')) and os.path.normpath(os.path.join(os.path.dirname(page_rel), u0 := urllib.parse.urlparse(href).path or '.')).startswith('..'): return 'outside the site: ' + u0, ''   # one ../ too many: works at the top of a test server, not under /Homebase-Hub/
     path = urllib.parse.unquote(u.path).lstrip('/')
     if path == '' or path.endswith('/'): path += 'index.html'
     return path, u.fragment

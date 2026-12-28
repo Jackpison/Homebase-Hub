@@ -14,7 +14,7 @@ FILES = '''---
 - **Unraid:** search for *Homebase-Hub* in the *Apps* tab.
 - **The guide, to read offline:** `Homebase-Hub-Guide.pdf`.
 
-Other systems (Synology, TrueNAS, CasaOS, Proxmox, YunoHost) are in the [Install guide](https://jackpison.github.io/Homebase-Hub/install/). If something does not work, please [open an issue](https://github.com/Jackpison/Homebase-Hub/issues).
+Other systems (Synology, TrueNAS, CasaOS, Proxmox, YunoHost) are in the [Install guide](https://jackpison.github.io/Homebase-Hub/install/). Something does not work, or is a feature missing? Please [open an issue](https://github.com/Jackpison/Homebase-Hub/issues/new/choose).
 
 The SHA-256 checksum of the zip is in `site-update-X.Y.Z.zip.sha256`.
 '''
