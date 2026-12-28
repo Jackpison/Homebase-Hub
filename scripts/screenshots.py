@@ -214,6 +214,8 @@ with sync_playwright() as p:
     item(pg, 'Files Settings'); clean(pg); shot(pg, 'files-settings'); pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     # Tasks: Connect a Calendar, the way out (the link)
     pg.goto(B + '/web/tasks/', wait_until='domcontentloaded'); waitjs(pg, "typeof openCals === 'function' && loaded", 10000); pg.evaluate("setView('view','cal');openCals('out')"); pg.click('#cdlg [data-w=mk]'); pg.wait_for_selector('#cw-url', timeout=10000)
+    # the pictures are taken on 127.0.0.1: show the window as a site with a domain shows it
+    pg.evaluate("document.querySelectorAll('#cdlg .cwnow.bad').forEach(e => e.remove()); const u = document.getElementById('cw-url'); u.value = u.value.replace(/^https?:\\/\\/[^/]+/, 'https://hub.example.com')")
     pg.wait_for_timeout(500); shot(pg, 'tasks-calendar-link')
     # Info: a deleted box and its Undo message
     pg.goto(B + '/web/info/', wait_until='domcontentloaded'); pg.wait_for_timeout(2000)
