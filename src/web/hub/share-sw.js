@@ -53,14 +53,15 @@ async function take(req) {
 
 /* ---------- Notifications on this device ----------
    The site sends each one encrypted for this device (lib/push.php). t title, b text, u the page it opens (inside this site), g tag: a newer
-   one with the same tag replaces the old; k {id, due} a task, which gets Done and Tomorrow where the browser shows buttons. */
+   one with the same tag replaces the old; k {id, due, done, later} a task, which gets
+   the buttons Done and Tomorrow, in the site's language, where the browser shows them. */
 const site = (u) => { const x = new URL(String(u || ''), root); return x.href.startsWith(root.href) ? x.href : root.href; };   // never a page of another site
 self.addEventListener('push', (e) => {
   let m = {}; try { m = e.data.json(); } catch (err) { /* nothing readable: the plain line below */ }
   e.waitUntil(self.registration.showNotification(m.t || 'Homebase Hub', {
     body: m.b || 'Something needs a look.', tag: m.g || 'hub', renotify: true, data: { u: site(m.u), k: m.k || null },
     icon: new URL('web/hub/core/assets/brand/logo-192.png', root).href,
-    actions: m.k ? [{ action: 'done', title: 'Done' }, { action: 'tomorrow', title: 'Tomorrow' }] : [],
+    actions: m.k ? [{ action: 'done', title: m.k.done || 'Done' }, { action: 'tomorrow', title: m.k.later || 'Tomorrow' }] : [],
   }));
 });
 self.addEventListener('notificationclick', (e) => {

@@ -426,6 +426,7 @@ function cl_check(array $cfg, array $parts, string $name, string $sha): array {
 /** Tells you about a Cloud Backup that went wrong, where you get the Backup Reminder (your devices, Telegram). */
 function cl_tell(string $title, string $text): void {
     require_once __DIR__ . '/notify.php';
+    $title = say($title); $text = say_made($text);
     if (pu_on() && pu_load()['backup']) { try { pu_send(pu_msg($title, $text, 'web/settings/#backup', 'cloud')); } catch (Throwable $e) {} }
     $n = nt_load();
     if (!hub_feature_off('telegram') && $n['on'] && $n['backup'] && $n['token'] !== '' && $n['chat'] !== '') { try { nt_send($n, '☁️ <b>' . nt_h($title) . '</b>' . "\n\n" . nt_h($text)); } catch (Throwable $e) {} }

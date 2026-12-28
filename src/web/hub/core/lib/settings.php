@@ -69,6 +69,17 @@ function hub_links_enc_clean(array &$data): bool {
 
 /** The languages in web/hub/core/assets/lang/ (the same list as LANGS in shell/12-language.js; tests/repo/languages_test.py compares them). */
 const HUB_LANGS = ['sv', 'da', 'nb', 'fi', 'de', 'nl', 'fr', 'es', 'pt-BR', 'it', 'pl', 'cs', 'hu', 'ro', 'el', 'uk', 'ru', 'tr', 'hi', 'bn', 'id', 'vi', 'th', 'ja', 'ko', 'zh-Hans', 'zh-Hant'];
+/** The first language of a browser's Accept-Language that the site has (as langPick() in shell/12-language.js does), else English. */
+function hub_lang_asked(string $accept): string {
+    foreach (explode(',', strtolower($accept)) as $l) {
+        $l = trim(explode(';', $l)[0]); $b = explode('-', $l)[0];
+        if ($b === 'en') return 'en';
+        if ($b === 'zh') return preg_match('/hant|tw|hk|mo/', $l) ? 'zh-Hant' : 'zh-Hans';
+        $b = ['pt' => 'pt-BR', 'no' => 'nb', 'nn' => 'nb'][$b] ?? $b;
+        if (in_array($b, HUB_LANGS, true)) return $b;
+    }
+    return 'en';
+}
 function hub_settings_default(): array {
     return [
         'siteName' => 'Homebase Hub',   // new installs; an install that kept the old default 'My Site' keeps it
@@ -94,6 +105,7 @@ function hub_settings_default(): array {
         'backupEvery' => 7,         // days between backup reminders, 0 = off
         'tz'          => 'Asia/Kolkata',   // the site's time zone (India Standard Time by default): today, due times, reminders
         'lang'        => 'en',             // (1.90.0) the language of the interface: one of HUB_LANGS, or auto (the visitor's browser)
+        'langMsg'     => 'en',             // (1.90.0) with auto: the language messages from the server are in (the browser's, when auto was chosen)
         'backupLast'  => 0,
         'siteMade'    => 0,         // (1.86.19) when the password was first set: the first backup reminder counts from here, not from 1970
         'tools'    => ['title' => 'TOOLS', 'emoji' => '', 'logo' => '', 'favicon' => ''],
@@ -114,6 +126,7 @@ function hub_clean_settings(array $in): array {
     // the logo lives in the media folder's brand/; every address a logo had before (web/hub/media/brand, core/media/brand, core/brand) is still read, so it is not lost
     $o['logo']     = preg_match('#^(?:web/)?(?:core(?:-data)?|hub)/(?:media/)?brand/(logo-[a-z0-9]+\\.(?:png|jpg|webp|gif|ico))$#', (string)($in['logo'] ?? ''), $lm) ? HUB_LAYOUT_HERE['media'] . '/brand/' . $lm[1] : '';
     $o['lang']     = in_array($in['lang'] ?? '', [...HUB_LANGS, 'auto'], true) ? $in['lang'] : 'en';
+    $o['langMsg']  = in_array($in['langMsg'] ?? '', HUB_LANGS, true) ? $in['langMsg'] : 'en';
     $o['nav']      = in_array($in['nav'] ?? '', ['top', 'side', 'dock'], true) ? $in['nav'] : 'top';
     $o['theme']    = in_array($in['theme'] ?? '', ['dark', 'light', 'auto'], true) ? $in['theme'] : 'dark';
     $o['accent']   = preg_match('/^#[0-9a-f]{6}$/i', (string)($in['accent'] ?? '')) ? strtolower($in['accent']) : $d['accent'];

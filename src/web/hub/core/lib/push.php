@@ -187,25 +187,25 @@ function pu_digest(): ?array {
     $n = nt_load();
     [$late, $today, $soon] = array_map(function ($l) use ($n) { return nt_unsnoozed($n, $l); }, array_slice(nt_due_lists(), 0, 3));
     $all = array_merge($late, $today, $soon); if (!$all) return null;
-    $head = array_filter([$late ? count($late) . ' Overdue' : '', $today ? count($today) . ' Due Today' : '']);
-    $title = $head ? implode(', ', $head) : 'Coming Up: ' . count($soon) . (count($soon) === 1 ? ' Task' : ' Tasks');
+    $head = array_filter([$late ? say('{n} Overdue|{n} Overdue', ['n' => count($late)]) : '', $today ? say('{n} Due Today|{n} Due Today', ['n' => count($today)]) : '']);
+    $title = $head ? implode(', ', $head) : say('Coming Up: {n} Task|Coming Up: {n} Tasks', ['n' => count($soon)]);
     $lines = [];
     foreach (array_slice($all, 0, 5) as $t) $lines[] = $t['name'] . ' · ' . nt_days_text($t);
-    if (count($all) > 5) $lines[] = 'and ' . (count($all) - 5) . ' more';
+    if (count($all) > 5) $lines[] = say('and {n} more|and {n} more', ['n' => count($all) - 5]);
     return pu_msg($title, implode("\n", $lines), 'web/tasks/', 'digest');
 }
 /** A task whose time has come, with Done and Tomorrow on it where the browser shows buttons. */
 function pu_due_now(array $t): array {
-    $info = array_filter(['Due now' . ($t['time'] !== '' ? ', ' . nt_time($t['time']) : ''), nt_money($t['price'], $t['curx']), $t['repeat']['unit'] !== 'none' ? tasks_repeat_label($t['repeat']) : '']);
-    return pu_msg($t['name'], implode(' · ', $info), 'web/tasks/#task=' . $t['id'], 'task-' . $t['id'], 6 * 3600, 'high', ['id' => $t['id'], 'due' => $t['due']]);
+    $info = array_filter([$t['time'] !== '' ? say('Due now, {time}', ['time' => nt_time($t['time'])]) : say('Due Now'), nt_money($t['price'], $t['curx']), $t['repeat']['unit'] !== 'none' ? tasks_repeat_label($t['repeat']) : '']);
+    return pu_msg($t['name'], implode(' · ', $info), 'web/tasks/#task=' . $t['id'], 'task-' . $t['id'], 6 * 3600, 'high', ['id' => $t['id'], 'due' => $t['due'], 'done' => say('Done'), 'later' => say('Tomorrow')]);
 }
 function pu_backup_msg(array $s): array {
     $days = (int)($s['backupLast'] ?? 0) ? (int)floor((time() - (int)$s['backupLast']) / 86400) : -1;
-    return pu_msg('Backup Reminder', $days < 0 ? 'There is no full backup of your site yet.' : 'Your last full backup was ' . $days . ($days === 1 ? ' day' : ' days') . ' ago.', 'web/settings/#backup', 'backup');
+    return pu_msg(say('Backup Reminder'), $days < 0 ? say('There is no full backup of your site yet.') : say('Your last full backup was {n} day ago.|Your last full backup was {n} days ago.', ['n' => $days]), 'web/settings/#backup', 'backup');
 }
 function pu_secsum_msg(): ?array {
     [$n, , $ok] = nt_secsum_counts(); if (!$n) return null;
-    return pu_msg('Security Summary', $n . ' wrong password' . ($n === 1 ? '' : 's') . ' or paused login' . ($n === 1 ? '' : 's') . ' in the last 24 hours, ' . $ok . ' login' . ($ok === 1 ? '' : 's') . ' that worked.', 'web/settings/#logsign', 'secsum');
+    return pu_msg(say('Security Summary'), strip_tags(nt_secsum_text($n, $ok)), 'web/settings/#logsign', 'secsum');
 }
 /** A security alert (queued by hub_alert). Devices that were just logged out get this one, then they are removed. */
 function pu_security(array $c): void {
@@ -213,7 +213,7 @@ function pu_security(array $c): void {
     $d = pu_load();
     if ($d['login'] && $d['devices']) {
         [, $title, $text] = nt_security_text($c);
-        pu_send(pu_msg($title, trim($text . "\n" . nt_device($c['ua']) . ' · ' . ($c['ip'] ?: 'Unknown Address') . ($c['country'] !== '' && $c['country'] !== 'XX' ? ' (' . $c['country'] . ')' : '')),
+        pu_send(pu_msg($title, trim($text . "\n" . nt_device_text($c['ua']) . ' · ' . nt_place($c)),
             'web/settings/#security/devices', 'login-' . $c['what'], 86400, 'high'), function () { return true; });
     }
     pu_drop(function ($x) { return isset($x['end']); });

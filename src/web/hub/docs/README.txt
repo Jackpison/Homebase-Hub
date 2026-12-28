@@ -9,7 +9,7 @@ FOLDERS
     hub/             the site's own engine, your pictures and these notes
       core/          the engine shared by every page
         api.php cron.php telegram.php   the only PHP files a browser calls: site API, schedule, Telegram replies
-        lib/         PHP that other files load: boot (which loads auth, fetch, settings), backup, cleanup, cloud, notify, push, approval, health, update, ghupdate, overview, activity, notelog, passkey, vault, presets (blocked from the web)
+        lib/         PHP that other files load: boot (which loads auth, fetch, settings), backup, cleanup, cloud, notify, push, approval, health, update, ghupdate, overview, activity, notelog, passkey, vault, presets, say (the languages of the messages it sends; its texts are in lib/lang/) (blocked from the web)
         assets/      what every page loads: shell.js, shell.css, shell-admin.js, vendor/ (PDF, Excel and QR libraries)
         manifest.json  every file of this release with its fingerprint (made when the release is built; Updates uses it)
       media/         YOUR OWN FILES: brand (the site logo), home/photos, home/uploads, home/icons (start page) and links/icons
@@ -145,8 +145,11 @@ and Tools (rename, reorder or hide them in Settings > Appearance > Bar).
   Options changes its colours and speed. Hyperspeed and Aero Shards are for computers only. With Reduce Motion on only the designs that can
   stand still are used. The files keep the React Bits licence (MIT + Commons Clause), not the GPL: see THIRD-PARTY.md.
 - Languages: Settings, General, Language shows the bar, the menus, the search, the login, the messages, Home, Links, Info, Cards, Tasks,
-  Files and Settings in one of 27 languages (or Same as the Browser, so every visitor sees their own). Tools, the tours, the page behind a
-  shared file link, the messages sent to Telegram and your devices, and the notes of each version are still in English. What you typed is never translated. The texts are in web/hub/core/assets/lang/, one file per language; corrections are welcome on GitHub.
+  Files and Settings in one of 27 languages (or Same as the Browser, so every visitor sees their own). The messages sent to
+  Telegram and your devices are in that language too (with Same as the Browser: the language of the browser you chose it in); what you write to the
+  bot, like /add Rent tomorrow, stays in English. Tools, the tours, the page behind a shared file link and the notes of each version are still in
+  English. What you typed is never translated. The texts are in web/hub/core/assets/lang/ and web/hub/core/lib/lang/ (the messages the site sends),
+  one file per language; corrections are welcome on GitHub.
 - Settings is a page of its own (web/settings/, the gear in the bar). A menu on the left in four groups: Your Site (General,
   Appearance, Features), Keep Safe (Security, Backup & Restore), Messages (Notifications, Logs) and Upkeep (Updates, Health). A label
   beside a name says how it stands. A search box at the top of the menu jumps to any setting (press /). Old addresses still open the

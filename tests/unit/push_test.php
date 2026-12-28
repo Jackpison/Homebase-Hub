@@ -84,7 +84,7 @@ nt_update(function (&$x) { $x['hour'] = 0; }); pu_update(function (&$x) { $x['ba
 $r = pu_run(); $g = got();
 $dig = array_values(array_filter($g, function ($x) { return $x[3]['g'] === 'digest'; })); $due = array_values(array_filter($g, function ($x) { return $x[3]['g'] === 'task-bbbbbb02'; }));
 t('the digest counts and names what is due, in plain text', count($dig) === 1 && $dig[0][1] === '2 Overdue' && strpos($dig[0][2], 'Pay "Rent" & <b>Water</b> · 2 Days Overdue') !== false && $dig[0][3]['u'] === 'web/tasks/', json_encode($g));
-t('a task whose time came has its own notification, with what its buttons need', count($due) === 1 && $due[0][1] === 'Call Mum' && $due[0][3]['u'] === 'web/tasks/#task=bbbbbb02' && $due[0][3]['k'] === ['id' => 'bbbbbb02', 'due' => $today] && $due[0][4]['urgency'] === 'high');
+t('a task whose time came has its own notification, with what its buttons need', count($due) === 1 && $due[0][1] === 'Call Mum' && $due[0][3]['u'] === 'web/tasks/#task=bbbbbb02' && $due[0][3]['k'] === ['id' => 'bbbbbb02', 'due' => $today, 'done' => 'Done', 'later' => 'Tomorrow'] && $due[0][4]['urgency'] === 'high');
 t('it is encrypted, signed and kept for a while by the push service', $due[0][4]['enc'] === 'aes128gcm' && strpos($due[0][4]['auth'], 'vapid t=') === 0 && (int)$due[0][4]['ttl'] > 0 && strpos(base64_decode($due[0][4]['body']), 'Call Mum') === false);
 pu_run(); t('each is sent once', got() === []);
 
@@ -110,7 +110,7 @@ pu_update(function (&$x) { $x['tasks'] = $x['timed'] = false; $x['sent'] = []; }
 pu_update(function (&$x) { $x['backup'] = true; }); pu_run(); $g = got(); t('the backup reminder follows what is due', count($g) === (hub_backup_due(hub_settings(), time()) ? 1 : 0), json_encode($g));
 hub_jput(act_file(), (string)json_encode([['t' => time() - 60, 'ev' => 'failed', 'ip' => '203.0.113.9'], ['t' => time() - 50, 'ev' => 'login', 'ip' => '203.0.113.9']]));
 pu_update(function (&$x) { $x['secsum'] = true; $x['backup'] = false; }); pu_run(); $g = got();
-t('the security summary counts wrong passwords', count($g) === 1 && strpos($g[0][2], '1 wrong password or paused login in the last 24 hours, 1 login that worked') === 0, json_encode($g));
+t('the security summary counts wrong passwords', count($g) === 1 && strpos($g[0][2], '1 wrong password or paused login in the last 24 hours. 1 login that worked.') === 0, json_encode($g));
 
 /* ---- login alerts, and logins that end ---- */
 $ctx = ['what' => 'login', 'extra' => '', 'time' => time(), 'ip' => '203.0.113.9', 'country' => 'IN', 'ua' => $iph];

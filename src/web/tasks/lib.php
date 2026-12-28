@@ -502,23 +502,23 @@ function tasks_subs_view(string $from, string $to): array {
     }
     return ['cals' => $cals, 'events' => $evs, 'stale' => $stale];
 }
-function tasks_repeat_label(array $r): string {
+function tasks_repeat_label(array $r): string {   // the same words as repLabel() in the page
+    require_once HUB_CORE . '/lib/say.php';
     $n = max(1, (int)($r['n'] ?? 1)); $u = $r['unit'] ?? 'none';
-    if ($u === 'none') return 'One-Time';
-    $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    if ($u === 'none') return say('One-Time');
     if ($u === 'week' && !empty($r['wd'])) {
-        $names = array_map(function ($d) use ($days) { return substr($days[$d], 0, 3); }, $r['wd']);
-        $list = count($names) > 1 ? implode(', ', array_slice($names, 0, -1)) . ' and ' . end($names) : $names[0];
-        if ($r['wd'] === [1, 2, 3, 4, 5] && $n === 1) return 'Every Weekday';
-        return ($n === 1 ? 'Every ' : 'Every ' . $n . ' Weeks on ') . $list;
+        if ($r['wd'] === [1, 2, 3, 4, 5] && $n === 1) return say('Every Weekday');
+        $days = say_list(array_map(function ($d) { return say_day((int)$d, true); }, $r['wd']));
+        return $n === 1 ? say('Every {days}', ['days' => $days]) : say('Every {n} Week on {days}|Every {n} Weeks on {days}', ['n' => $n, 'days' => $days]);
     }
-    if ($u === 'month' && in_array($r['on'] ?? 'day', ['last', 'nth'], true)) {
-        $what = $r['on'] === 'last' ? 'the Last Day' : 'the ' . ([-1 => 'Last', 1 => '1st', 2 => '2nd', 3 => '3rd', 4 => '4th'][(int)$r['nth']] ?? '') . ' ' . $days[(int)$r['dow']];
-        return ($n === 1 ? 'Monthly' : ($n === 3 ? 'Quarterly' : 'Every ' . $n . ' Months')) . ' on ' . $what;
-    }
-    if ($n === 1) return ['day' => 'Daily', 'week' => 'Weekly', 'month' => 'Monthly', 'year' => 'Yearly'][$u] ?? '';
-    if ($u === 'month' && $n === 3) return 'Quarterly';
-    return 'Every ' . $n . ' ' . ucfirst($u) . 's';
+    if ($n === 1) $often = ['day' => say('Daily'), 'week' => say('Weekly'), 'month' => say('Monthly'), 'year' => say('Yearly')][$u] ?? '';
+    elseif ($u === 'month' && $n === 3) $often = say('Quarterly');
+    else $often = $u === 'day' ? say('Every {n} Day|Every {n} Days', ['n' => $n]) : ($u === 'week' ? say('Every {n} Week|Every {n} Weeks', ['n' => $n]) : ($u === 'month' ? say('Every {n} Month|Every {n} Months', ['n' => $n]) : say('Every {n} Year|Every {n} Years', ['n' => $n])));
+    if ($u !== 'month' || !in_array($r['on'] ?? 'day', ['last', 'nth'], true)) return $often;
+    if ($r['on'] === 'last') return say('{often} on the Last Day', ['often' => $often]);
+    $v = ['often' => $often, 'day' => say_day((int)$r['dow'])]; $k = (int)$r['nth'];
+    if ($k < 0) return say('{often} on the Last {day}', $v);
+    return say('{often} on the {nth} {day}', $v + ['nth' => [1 => say('1st'), 2 => say('2nd'), 3 => say('3rd'), 4 => say('4th')][$k] ?? '']);
 }
 function tasks_read(): array { return tasks_clean(hub_jread(tasks_file()) ?? []); }
 

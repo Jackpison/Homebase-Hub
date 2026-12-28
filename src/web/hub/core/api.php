@@ -169,7 +169,7 @@ case 'notify_today':
     }
     if ($d['chat'] === '') hub_json(400, ['ok' => false, 'error' => 'Find your chat first (send /start to your bot, then click Find My Chat).']);
     if ($action === 'notify_test') {
-        $r = nt_send($d, '✅ <b>' . nt_h(hub_settings()['siteName']) . '</b>: reminders will arrive in this chat.');
+        $r = nt_send($d, '✅ ' . say('<b>{name}</b>: reminders will arrive in this chat.', ['name' => nt_h(hub_settings()['siteName'])]));
         if (empty($r['ok'])) hub_json(400, ['ok' => false, 'error' => 'Telegram: ' . ($r['description'] ?? 'no answer')]);
         if (isset($b['chatName']) && $d['chatName'] === '') $d['chatName'] = mb_substr(strip_tags((string)$b['chatName']), 0, 80);
         nt_save_keys($d, NT_USER_KEYS); nt_menu($d);
@@ -224,7 +224,7 @@ case 'push_act':    // {do: done|tomorrow, id, due}: a button on a notification 
         foreach (PU_FLAGS as $k) if (isset($b[$k])) $d[$k] = !empty($b[$k]);
     });
     if ($action === 'push_test') {
-        $r = pu_send(pu_msg('Notifications Work', 'Reminders and alerts will look like this.', 'web/settings/#notifications', 'test', 600, 'high'), function ($x) use ($pid) { return $x['id'] === $pid; });
+        $r = pu_send(pu_msg(say('Notifications Work'), say('Reminders and alerts will look like this.'), 'web/settings/#notifications', 'test', 600, 'high'), function ($x) use ($pid) { return $x['id'] === $pid; });
         if (!$r['sent']) hub_json(400, ['ok' => false, 'error' => $r['error'] !== '' ? $r['error'] : 'This device is no longer registered. Turn notifications on again.', 'gone' => $r['gone'] > 0] + pu_view(pu_load()));
     }
     hub_json(200, pu_view(pu_load()));
@@ -449,9 +449,11 @@ case 'settings':
     // only what Settings edits; the backup date and logo always come from the file as it is now
     unset($in['backupLast'], $in['siteMade'], $in['logo']);
     $changed = [];
+    unset($in['langMsg']);
+    if (($in['lang'] ?? '') === 'auto') $in['langMsg'] = hub_lang_asked((string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));   // messages have no browser to ask later
     $s = hub_settings_update(function ($cur) use ($in, &$changed) {
         $changed = [];
-        foreach ($in as $k => $v) if (!array_key_exists($k, $cur) || $cur[$k] !== $v) $changed[] = (string)$k;
+        foreach ($in as $k => $v) if (!array_key_exists($k, $cur) || $cur[$k] !== $v) { if ($k !== 'langMsg') $changed[] = (string)$k; }
         return array_replace($cur, $in);
     });
     if ($changed) hub_act('settings', implode(', ', $changed));   // which settings, never their values
