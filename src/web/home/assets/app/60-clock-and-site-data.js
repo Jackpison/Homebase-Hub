@@ -155,6 +155,7 @@ async function loadTools(){
     const list = await siteJSON('../tools/assets/tools-list.json');
     const by = Object.fromEntries((list.tools || []).map(t => [t.id, t.name]));
     WD.tools = ids.filter(id => by[id]).map(id => ({ id, name:by[id] }));
+    if (WD.tools.length) HUB.langFor(['tools'], renderWidgets);   // their names in the site's language
   } catch { WD.tools = []; }
   renderWidgets();
 }

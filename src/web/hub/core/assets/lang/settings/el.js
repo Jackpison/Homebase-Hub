@@ -125,7 +125,7 @@ window.HUB_LANG = {
  "This device is set to {zone}.": "Αυτή η συσκευή είναι στη ζώνη {zone}.",
  "Use This Zone": "Χρήση αυτής της ζώνης",
  "Language": "Γλώσσα",
- "For the bar, menus, search, login, messages, Home, the pages and Settings. Tools are still in English.": "Για την μπάρα, τα μενού, την αναζήτηση, τη σύνδεση, τα μηνύματα, την Αρχική, τις σελίδες και τις Ρυθμίσεις. Τα Εργαλεία είναι ακόμη στα αγγλικά.",
+ "For the bar, menus, search, login, messages and every page. The tours are still in English.": "Για τη γραμμή, τα μενού, την αναζήτηση, τη σύνδεση, τα μηνύματα και όλες τις σελίδες. Οι ξεναγήσεις είναι ακόμη στα αγγλικά.",
  "Looking…": "Αναζήτηση…",
  "Download or schedule a backup": "Λήψη ή προγραμματισμός αντιγράφου",
  "Check for a new version": "Έλεγχος για νέα έκδοση",

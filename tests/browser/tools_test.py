@@ -401,8 +401,8 @@ try:
 
         # Documents
         tool('text-compare'); pg.get_by_label('Original text').fill('one\ntwo\nthree\nfour'); pg.get_by_label('Changed text').fill('one\n2\nthree\nfour\nfive')
-        until(lambda: '2 lines added, 1 removed' in txt(), 3000)
-        check('C16 Text Compare: line by line it finds 2 added and 1 removed', '2 lines added, 1 removed' in txt() and pg.evaluate("document.querySelectorAll('#root .diff .del').length") == 1, txt()[-200:])
+        until(lambda: 'Lines added: 2. Lines removed: 1.' in txt(), 3000)
+        check('C16 Text Compare: line by line it finds 2 added and 1 removed', 'Lines added: 2. Lines removed: 1.' in txt() and pg.evaluate("document.querySelectorAll('#root .diff .del').length") == 1, txt()[-200:])
         pg.get_by_role('button', name='Word by Word', exact=True).click(); pg.get_by_label('Original text').fill('the quick brown fox'); pg.get_by_label('Changed text').fill('the slow brown fox')
         until(lambda: pg.evaluate("[...document.querySelectorAll('#root del.dw')].map(x => x.textContent).join()") == 'quick', 3000)
         check('C17 ...word by word it marks "quick" removed and "slow" added', pg.evaluate("[...document.querySelectorAll('#root ins.dw')].map(x => x.textContent).join()") == 'slow')
@@ -546,7 +546,7 @@ try:
         until(lambda: pp.input_value('#root input[type=color] >> nth=0') == '#1a3fa0', 3000)
         check('R3 QR Code Generator: Save as Preset keeps the colours on the server; after a reload, choosing it brings them back', before == '#000000' and pp.input_value('#root input[type=color] >> nth=0') == '#1a3fa0', before)
         pp.goto(U + '#/tool/pdf-sign'); until(lambda: pp.evaluate("!!document.querySelector('#root .pbar select')"), 8000)
-        pp.get_by_role('button', name='Type', exact=True).click(); pp.get_by_label('Your name', exact=True).fill('Asha Rao')
+        pp.get_by_role('button', name='Type', exact=True).click(); pp.get_by_label('Your Name', exact=True).fill('Asha Rao')
         pp.get_by_role('button', name='Save as Preset', exact=True).click(); pp.get_by_label('Preset name').fill('My Signature'); pp.get_by_role('button', name='Save', exact=True).click()
         until(lambda: 'sign' in (s.get('presets').get('kinds') or {}), 5000)
         sg = (s.get('presets').get('kinds') or {}).get('sign', [{}])[0]
@@ -561,7 +561,7 @@ try:
         check('R5 Invoice Generator: your business details come back from a preset', empty == '' and pp.get_by_label('Tax ID', exact=True).input_value() == '27AAAAA0000A1Z5', empty)
         pp.goto(U + '#/settings'); until(lambda: pp.evaluate("document.querySelectorAll('#root .pgroup').length") == 3, 8000)
         groups = pp.evaluate("[...document.querySelectorAll('#root .pgroup h3')].map(x => x.textContent)")
-        check('R6 Tools Settings > Presets lists every preset by tool', groups == ['Sign PDF: Signatures', 'QR Code Styles', 'Invoice: Your Business'], groups)
+        check('R6 Tools Settings > Presets lists every preset by tool', groups == ['Sign PDF', 'QR Code Generator', 'Invoice Generator'], groups)
         pp.get_by_role('button', name='Rename Blue Code', exact=True).click(); pp.get_by_label('New name for Blue Code').fill('Navy Code'); pp.keyboard.press('Enter')
         until(lambda: 'Navy Code' in pp.inner_text('#root .view'), 5000)
         pp.get_by_role('button', name='Delete My Signature', exact=True).click(); until(lambda: pp.evaluate("document.querySelectorAll('#root .pgroup').length") == 2, 5000)

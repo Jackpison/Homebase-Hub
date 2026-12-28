@@ -114,7 +114,7 @@ function summary(id){
   }
   if (id === 'tools'){
     if (!WD.tools) return { small:'…' };
-    return { small: WD.tools.length ? WD.tools.map(t => t.name).join(' · ') : tr('Tools you open show up here') };
+    return { small: WD.tools.length ? WD.tools.map(t => tr(t.name)).join(' · ') : tr('Tools you open show up here') };
   }
   if (id === 'calendar'){
     const t = siteToday();

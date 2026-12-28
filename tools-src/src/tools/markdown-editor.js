@@ -1,7 +1,7 @@
 // Markdown Editor: write on the left, see it on the right; save as .md or .html, or print it as a PDF.
 // The preview is built from elements (never from markup), links work only for http, https and mailto, and pictures are shown as
 // links: the page never loads anything from another website by itself. The draft stays in this browser.
-import { h, panel, textarea, button, toast, download } from '../ui.js';
+import { h, panel, textarea, button, toast, download, tr } from '../ui.js';
 
 const KEY = 'tools.markdown.v1';
 const SAMPLE = '# My Notes\n\nWrite **bold**, *italic*, ~~struck~~ and `code`.\n\n## A List\n\n- Milk\n- Bread\n  - Brown\n- [x] Pay rent\n- [ ] Call the bank\n\n1. First\n2. Second\n\n> A quote.\n\n| Item | Price |\n|---|---:|\n| Tea | 40 |\n| Cake | 120 |\n\n[A link](https://example.com)\n\n```\nsome code\n```\n';
@@ -69,7 +69,7 @@ export function blocks(src) {
       const list = h(ordered ? 'ol' : 'ul', { start: ordered && parseInt(m[2], 10) !== 1 ? parseInt(m[2], 10) : null });
       for (const it of items) {
         let first = it[0], box = null; const t = /^\[([ xX])\]\s+(.*)$/.exec(first);
-        if (t) { first = t[2]; box = h('input', { type: 'checkbox', disabled: true, checked: t[1] !== ' ', 'aria-label': t[1] !== ' ' ? 'Done' : 'Not done' }); }
+        if (t) { first = t[2]; box = h('input', { type: 'checkbox', disabled: true, checked: t[1] !== ' ', 'aria-label': t[1] !== ' ' ? tr('Done') : tr('Not done') }); }
         const rest = it.slice(1), simple = rest.every((x) => !x.trim() || !starts(x.trim(), undefined)) && !rest.some((x) => !x.trim());
         const li = h('li', { class: box ? 'task' : null }, box, box ? ' ' : null);
         // a tight item with a list under it keeps its first line as plain text (not a paragraph), so the gaps stay small
@@ -87,7 +87,7 @@ export function blocks(src) {
 
 export default function (root) {
   let draft = ''; try { draft = localStorage.getItem(KEY) ?? SAMPLE; } catch (e) { draft = SAMPLE; }
-  const ed = textarea({ value: draft, 'aria-label': 'Markdown text', placeholder: 'Write Markdown here' }), view = h('article', { class: 'md', 'aria-label': 'Preview' });
+  const ed = textarea({ value: draft, 'aria-label': tr('Markdown text'), placeholder: tr('Write Markdown here') }), view = h('article', { class: 'md', 'aria-label': tr('Preview') });
   let t = 0;
   const draw = () => { view.replaceChildren(...blocks(ed.value)); try { localStorage.setItem(KEY, ed.value); } catch (e) { /* private mode */ } };
   ed.addEventListener('input', () => { clearTimeout(t); t = setTimeout(draw, 120); });
@@ -96,17 +96,17 @@ export default function (root) {
   const title = () => ((/^#\s+(.+)$/m.exec(ed.value) || [])[1] || 'document').trim();
   const fname = (ext) => title().replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase().slice(0, 60) + '.' + ext || 'document.' + ext;
   const htmlDoc = () => '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + title().replace(/[<&>"]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;', '"': '&quot;' })[c]) + '</title>\n<style>body{font:16px/1.6 system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#1a1917}code{font:.9em ui-monospace,monospace;background:#f3f1ec;padding:1px 5px;border-radius:5px}pre{background:#f3f1ec;padding:12px;border-radius:8px;overflow:auto}pre code{padding:0}blockquote{margin:0;padding:2px 14px;border-left:3px solid #ccc;color:#555}table{border-collapse:collapse}th,td{border:1px solid #ccc;padding:6px 10px}li.task{list-style:none}</style></head><body>\n' + view.innerHTML + '\n</body></html>\n';
-  const file = h('input', { type: 'file', accept: '.md,.markdown,.txt,text/markdown,text/plain', class: 'sr', 'aria-label': 'Open a Markdown file', onChange: async () => { const f = file.files[0]; if (f) { ed.value = await f.text(); draw(); toast('Opened ' + f.name); } file.value = ''; } });
+  const file = h('input', { type: 'file', accept: '.md,.markdown,.txt,text/markdown,text/plain', class: 'sr', 'aria-label': tr('Open a Markdown file'), onChange: async () => { const f = file.files[0]; if (f) { ed.value = await f.text(); draw(); toast(tr('Opened {name}', { name: f.name })); } file.value = ''; } });
   const tb = h('div', { class: 'row noprint' },
-    button('Bold', { small: true, onClick: wrap('**') }), button('Italic', { small: true, onClick: wrap('*') }), button('Heading', { small: true, onClick: line('## ') }),
-    button('List', { small: true, onClick: line('- ') }), button('Link', { small: true, onClick: wrap('[', '](https://)', 'link text') }), button('Code', { small: true, onClick: wrap('`') }), button('Quote', { small: true, onClick: line('> ') }));
+    button(tr('Bold'), { small: true, onClick: wrap('**') }), button(tr('Italic'), { small: true, onClick: wrap('*') }), button(tr('Heading'), { small: true, onClick: line('## ') }),
+    button(tr('List'), { small: true, onClick: line('- ') }), button(tr('Link'), { small: true, onClick: wrap('[', '](https://)', tr('link text')) }), button(tr('Code'), { small: true, onClick: wrap('`') }), button(tr('Quote'), { small: true, onClick: line('> ') }));
   const acts = h('div', { class: 'row noprint' }, file,
-    button('Open File', { icon: 'upload', onClick: () => file.click() }),
-    button('Save .md', { icon: 'download', onClick: () => download(new Blob([ed.value], { type: 'text/markdown' }), fname('md')) }),
-    button('Save .html', { icon: 'download', onClick: () => download(new Blob([htmlDoc()], { type: 'text/html' }), fname('html')) }),
-    button('Print or PDF', { icon: 'filepdf', primary: true, onClick: () => { document.body.classList.add('md-print'); const off = () => { document.body.classList.remove('md-print'); window.removeEventListener('afterprint', off); }; window.addEventListener('afterprint', off); window.print(); setTimeout(off, 1000); } }),
-    button('Clear', { ghost: true, onClick: () => { if (confirm('Clear the text? This cannot be undone.')) { ed.value = ''; draw(); } } }));
-  root.append(panel(acts, h('p', { class: 'hint noprint', text: 'Your text is kept in this browser until you clear it. Pictures show as links, so nothing is loaded from other websites.' })),
+    button(tr('Open File'), { icon: 'upload', onClick: () => file.click() }),
+    button(tr('Save .md'), { icon: 'download', onClick: () => download(new Blob([ed.value], { type: 'text/markdown' }), fname('md')) }),
+    button(tr('Save .html'), { icon: 'download', onClick: () => download(new Blob([htmlDoc()], { type: 'text/html' }), fname('html')) }),
+    button(tr('Print or PDF'), { icon: 'filepdf', primary: true, onClick: () => { document.body.classList.add('md-print'); const off = () => { document.body.classList.remove('md-print'); window.removeEventListener('afterprint', off); }; window.addEventListener('afterprint', off); window.print(); setTimeout(off, 1000); } }),
+    button(tr('Clear'), { ghost: true, onClick: () => { if (confirm(tr('Clear the text? This cannot be undone.'))) { ed.value = ''; draw(); } } }));
+  root.append(panel(acts, h('p', { class: 'hint noprint', text: tr('Your text is kept in this browser until you clear it. Pictures show as links, so nothing is loaded from other websites.') })),
     h('div', { class: 'mdgrid' }, panel(tb, ed), panel(view)));
   draw();
   return () => clearTimeout(t);

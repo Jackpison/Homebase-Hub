@@ -125,7 +125,7 @@ window.HUB_LANG = {
  "This device is set to {zone}.": "Ennek az eszköznek a beállítása: {zone}.",
  "Use This Zone": "Ezt az időzónát kérem",
  "Language": "Nyelv",
- "For the bar, menus, search, login, messages, Home, the pages and Settings. Tools are still in English.": "A sávhoz, a menükhöz, a kereséshez, a belépéshez, az üzenetekhez, a Kezdőlaphoz, az oldalakhoz és a Beállításokhoz. Az Eszközök még angolul vannak.",
+ "For the bar, menus, search, login, messages and every page. The tours are still in English.": "A sávhoz, a menükhöz, a kereséshez, a bejelentkezéshez, az üzenetekhez és minden oldalhoz. A bemutatók még angolul vannak.",
  "Looking…": "Keresés…",
  "Download or schedule a backup": "Mentés letöltése vagy ütemezése",
  "Check for a new version": "Új verzió keresése",

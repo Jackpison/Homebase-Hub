@@ -125,7 +125,7 @@ window.HUB_LANG = {
  "This device is set to {zone}.": "Den här enheten är inställd på {zone}.",
  "Use This Zone": "Använd den här zonen",
  "Language": "Språk",
- "For the bar, menus, search, login, messages, Home, the pages and Settings. Tools are still in English.": "För fältet, menyer, sökning, inloggning, meddelanden, Hem, sidorna och Inställningar. Verktygen är fortfarande på engelska.",
+ "For the bar, menus, search, login, messages and every page. The tours are still in English.": "För menyraden, menyer, sökning, inloggning, meddelanden och alla sidor. Rundturerna är fortfarande på engelska.",
  "Looking…": "Letar…",
  "Download or schedule a backup": "Ladda ner eller schemalägg en säkerhetskopia",
  "Check for a new version": "Sök efter en ny version",

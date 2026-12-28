@@ -1,6 +1,6 @@
 // Invoice Generator: your details and logo, the customer, the items, one tax rate (shown as one line or split into two halves),
 // and a clean A4 PDF. The draft stays in this browser.
-import { h, panel, field, input, textarea, select, check, button, toast, download, busy } from '../ui.js';
+import { h, panel, field, input, textarea, select, check, button, toast, download, busy, tr } from '../ui.js';
 import { CURRENCIES, money, parse } from '../lib/calc.js';
 import { lib, pdfBlob } from '../lib/pdf.js';
 import { decode, canvas } from '../lib/image.js';
@@ -34,58 +34,58 @@ export default function (root) {
   function ui() {
     sumsFn = sums;   // a function declaration below: hoisted
     // your business
-    const logoPrev = h('img', { class: 'logo-prev', alt: 'Your logo' }), logoIn = h('input', { type: 'file', accept: 'image/*', class: 'sr', 'aria-label': 'Choose a logo' });
+    const logoPrev = h('img', { class: 'logo-prev', alt: tr('Your logo') }), logoIn = h('input', { type: 'file', accept: 'image/*', class: 'sr', 'aria-label': tr('Choose a logo') });
     const showLogo = () => { logoPrev.hidden = !S.logo; if (S.logo) logoPrev.src = S.logo; rmLogo.hidden = !S.logo; };
     logoIn.addEventListener('change', async () => {
       const f = logoIn.files[0]; logoIn.value = ''; if (!f) return;
       try { const c = await decode(f), k = Math.min(1, 500 / Math.max(c.width, c.height)), o = canvas(c.width * k, c.height * k); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); S.logo = o.toDataURL('image/png'); keep(); showLogo(); }
-      catch (e) { toast('This picture could not be read.', true); }
+      catch (e) { toast(tr('That image could not be read.'), true); }
     });
-    const rmLogo = button('Remove', { small: true, ghost: true, onClick: () => { S.logo = ''; keep(); showLogo(); } });
-    const bizPanel = panel(h('h2', { text: 'From (Your Business)' }), tf('Business Name', S.biz, 'name'), ta('Address', S.biz, 'addr'),
-      h('div', { class: 'mini' }, tf('Tax ID Name', S.biz, 'taxLabel', { placeholder: 'GSTIN, VAT, EIN' }), tf('Tax ID', S.biz, 'taxId')),
-      h('div', { class: 'mini' }, tf('Phone', S.biz, 'phone', { type: 'tel' }), tf('Email', S.biz, 'email', { type: 'email' })),
-      h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Logo' }), h('div', { class: 'row' }, logoIn, logoPrev, button('Choose Logo', { small: true, icon: 'upload', onClick: () => logoIn.click() }), rmLogo)),
+    const rmLogo = button(tr('Remove'), { small: true, ghost: true, onClick: () => { S.logo = ''; keep(); showLogo(); } });
+    const bizPanel = panel(h('h2', { text: tr('From (Your Business)') }), tf(tr('Business Name'), S.biz, 'name'), ta(tr('Address'), S.biz, 'addr'),
+      h('div', { class: 'mini' }, tf(tr('Tax ID Name'), S.biz, 'taxLabel', { placeholder: 'GSTIN, VAT, EIN' }), tf(tr('Tax ID'), S.biz, 'taxId')),
+      h('div', { class: 'mini' }, tf(tr('Phone'), S.biz, 'phone', { type: 'tel' }), tf(tr('Email'), S.biz, 'email', { type: 'email' })),
+      h('div', { class: 'field' }, h('span', { class: 'lbl', text: tr('Logo') }), h('div', { class: 'row' }, logoIn, logoPrev, button(tr('Choose Logo'), { small: true, icon: 'upload', onClick: () => logoIn.click() }), rmLogo)),
       h('div', { 'data-presets': '' }));
-    const toPanel = panel(h('h2', { text: 'Bill To' }), tf('Customer Name', S.to, 'name'), ta('Address', S.to, 'addr'), tf('Customer Tax ID', S.to, 'taxId', { placeholder: 'Optional' }));
-    const curSel = bind(S, 'cur', select(CURRENCIES, S.cur), 'change'), colour = bind(S, 'colour', h('input', { type: 'color', 'aria-label': 'Colour' }));
-    const meta = panel(h('h2', { text: 'Invoice' }), h('div', { class: 'mini' }, tf('Invoice Number', S, 'no'), tf('Date', S, 'date', { type: 'date' }), tf('Due Date', S, 'due', { type: 'date' })),
-      h('div', { class: 'mini' }, field('Currency', curSel), field('Colour', colour)));
+    const toPanel = panel(h('h2', { text: tr('Bill To') }), tf(tr('Customer Name'), S.to, 'name'), ta(tr('Address'), S.to, 'addr'), tf(tr('Customer Tax ID'), S.to, 'taxId', { placeholder: tr('Optional') }));
+    const curSel = bind(S, 'cur', select(CURRENCIES, S.cur), 'change'), colour = bind(S, 'colour', h('input', { type: 'color', 'aria-label': tr('Colour') }));
+    const meta = panel(h('h2', { text: tr('Invoice') }), h('div', { class: 'mini' }, tf(tr('Invoice Number'), S, 'no'), tf(tr('Date'), S, 'date', { type: 'date' }), tf(tr('Due Date'), S, 'due', { type: 'date' })),
+      h('div', { class: 'mini' }, field(tr('Currency'), curSel), field(tr('Colour'), colour)));
 
     // items
     const list = h('div', { class: 'items' });
     function drawItems() {
-      list.replaceChildren(h('div', { class: 'irow hint', 'aria-hidden': 'true' }, h('span', { text: 'Description' }), h('span', { text: 'Qty' }), h('span', { text: 'Rate' }), h('b', { text: 'Amount' }), h('span')),
+      list.replaceChildren(h('div', { class: 'irow hint', 'aria-hidden': 'true' }, h('span', { text: tr('Description') }), h('span', { text: tr('Qty') }), h('span', { text: tr('Rate') }), h('b', { text: tr('Amount') }), h('span')),
         ...S.items.map((it, i) => {
           const amt = h('b', { class: 'amt' }), n = i + 1;
           const f = (k, ph, al, mode) => bind(it, k, input({ placeholder: ph, 'aria-label': al + ' ' + n, inputmode: mode }));
-          return h('div', { class: 'irow' }, f('d', 'Item or service', 'Description', null), f('q', '1', 'Quantity', 'decimal'), f('r', '0.00', 'Rate', 'decimal'), amt,
-            h('button', { type: 'button', class: 'ib', 'aria-label': 'Remove item ' + n, text: '×', onClick: () => { S.items.splice(i, 1); if (!S.items.length) S.items.push({ d: '', q: '1', r: '' }); keep(); drawItems(); } }));
+          return h('div', { class: 'irow' }, f('d', tr('Item or service'), tr('Description'), null), f('q', '1', tr('Quantity'), 'decimal'), f('r', '0.00', tr('Rate'), 'decimal'), amt,
+            h('button', { type: 'button', class: 'ib', 'aria-label': tr('Remove item {n}', { n }), text: '×', onClick: () => { S.items.splice(i, 1); if (!S.items.length) S.items.push({ d: '', q: '1', r: '' }); keep(); drawItems(); } }));
         }));
       sums();
     }
-    const items = panel(h('h2', { text: 'Items' }), list, button('Add Item', { icon: 'plus', small: true, onClick: () => { S.items.push({ d: '', q: '1', r: '' }); keep(); drawItems(); list.querySelector('.irow:last-child input')?.focus(); } }));
+    const items = panel(h('h2', { text: tr('Items') }), list, button(tr('Add Item'), { icon: 'plus', small: true, onClick: () => { S.items.push({ d: '', q: '1', r: '' }); keep(); drawItems(); list.querySelector('.irow:last-child input')?.focus(); } }));
 
     // tax and totals
-    const split = check('Split the tax into two halves', S.split, (v) => { S.split = v; halves.hidden = !v; keep(); });
-    const halves = h('div', { class: 'mini' }, tf('First Half', S, 'halfA'), tf('Second Half', S, 'halfB')); halves.hidden = !S.split;
-    const inWords = check('Write the total in words', S.words, (v) => { S.words = v; keep(); });
+    const split = check(tr('Split the tax into two halves'), S.split, (v) => { S.split = v; halves.hidden = !v; keep(); });
+    const halves = h('div', { class: 'mini' }, tf(tr('First Half'), S, 'halfA'), tf(tr('Second Half'), S, 'halfB')); halves.hidden = !S.split;
+    const inWords = check(tr('Write the total in words'), S.words, (v) => { S.words = v; keep(); });
     const sumBox = h('div', { 'aria-live': 'polite' });
-    const taxPanel = panel(h('h2', { text: 'Tax and Discount' }), h('div', { class: 'mini' }, tf('Tax Name', S, 'taxName'), tf('Tax %', S, 'tax', { inputmode: 'decimal' }), tf('Discount %', S, 'disc', { inputmode: 'decimal', placeholder: '0' })),
-      split.el, h('p', { class: 'hint', text: 'For example GST 18% as CGST 9% and SGST 9%. Leave Tax % empty for none.' }), halves, inWords.el, sumBox);
+    const taxPanel = panel(h('h2', { text: tr('Tax and Discount') }), h('div', { class: 'mini' }, tf(tr('Tax Name'), S, 'taxName'), tf(tr('Tax %'), S, 'tax', { inputmode: 'decimal' }), tf(tr('Discount %'), S, 'disc', { inputmode: 'decimal', placeholder: '0' })),
+      split.el, h('p', { class: 'hint', text: tr('For example GST 18% as CGST 9% and SGST 9%. Leave Tax % empty for none.') }), halves, inWords.el, sumBox);
     function sums() {
       const t = totals(S), c = S.cur, m = (x) => money(x, c, 2);
       list.querySelectorAll('.amt').forEach((b, i) => { b.textContent = m(t.lines[i] || 0); });
-      const r = [['Subtotal', m(t.sub)]];
-      if (t.disc) r.push(['Discount (' + t.dp + '%)', '− ' + m(t.disc)]);
+      const r = [[tr('Subtotal'), m(t.sub)]];
+      if (t.disc) r.push([tr('Discount ({p}%)', { p: t.dp }), '− ' + m(t.disc)]);
       if (t.tp) { if (S.split) r.push([S.halfA + ' (' + t.tp / 2 + '%)', m(t.half)], [S.halfB + ' (' + t.tp / 2 + '%)', m(t.half)]); else r.push([S.taxName + ' (' + t.tp + '%)', m(t.tax)]); }
-      sumBox.replaceChildren(h('table', { class: 'tbl' }, h('tbody', {}, r.map(([a, b]) => h('tr', {}, h('td', { text: a }), h('td', { text: b }))), h('tr', {}, h('td', {}, h('b', { text: 'Total' })), h('td', {}, h('b', { class: 'total', text: m(t.total) }))))));
+      sumBox.replaceChildren(h('table', { class: 'tbl' }, h('tbody', {}, r.map(([a, b]) => h('tr', {}, h('td', { text: a }), h('td', { text: b }))), h('tr', {}, h('td', {}, h('b', { text: tr('Total') })), h('td', {}, h('b', { class: 'total', text: m(t.total) }))))));
     }
-    const notes = panel(h('h2', { text: 'Notes' }), ta('Payment Details or Notes', S, 'notes', 4), ta('Footer', S, 'terms', 2));
-    const go = button('Download PDF', { icon: 'download', primary: true });
-    go.addEventListener('click', () => busy(go, async () => { const { bytes, lost } = await makePdf(S); download(pdfBlob(bytes), 'invoice-' + (S.no || 'draft').replace(/[^\w-]+/g, '-') + '.pdf'); if (lost) toast('Some letters are not in the PDF font and show as "?".', true); }));
-    const clear = button('New Invoice', { ghost: true, onClick: () => { if (!confirm('Start a new invoice? Your business details and logo stay.')) return; const keepBiz = { biz: S.biz, logo: S.logo, cur: S.cur, colour: S.colour, taxName: S.taxName, tax: S.tax, split: S.split, halfA: S.halfA, halfB: S.halfB, terms: S.terms }; const m = /^(.*?)(\d+)$/.exec(S.no || ''); S = { ...DEF(), ...keepBiz, no: m ? m[1] + String(+m[2] + 1).padStart(m[2].length, '0') : '' }; keep(); rebuild(); } });
-    root.append(h('div', { class: 'cols' }, bizPanel, toPanel), meta, items, h('div', { class: 'cols' }, taxPanel, notes), panel(h('div', { class: 'row' }, go, clear), h('p', { class: 'hint', text: 'The PDF uses a standard font: letters beyond Western European ones (for example Hindi or Chinese) show as "?".' })));
+    const notes = panel(h('h2', { text: tr('Notes') }), ta(tr('Payment Details or Notes'), S, 'notes', 4), ta(tr('Footer'), S, 'terms', 2));
+    const go = button(tr('Download PDF'), { icon: 'download', primary: true });
+    go.addEventListener('click', () => busy(go, async () => { const { bytes, lost } = await makePdf(S); download(pdfBlob(bytes), 'invoice-' + (S.no || 'draft').replace(/[^\w-]+/g, '-') + '.pdf'); if (lost) toast(tr('Some letters are not in the PDF font and show as "?".'), true); }));
+    const clear = button(tr('New Invoice'), { ghost: true, onClick: () => { if (!confirm(tr('Start a new invoice? Your business details and logo stay.'))) return; const keepBiz = { biz: S.biz, logo: S.logo, cur: S.cur, colour: S.colour, taxName: S.taxName, tax: S.tax, split: S.split, halfA: S.halfA, halfB: S.halfB, terms: S.terms }; const m = /^(.*?)(\d+)$/.exec(S.no || ''); S = { ...DEF(), ...keepBiz, no: m ? m[1] + String(+m[2] + 1).padStart(m[2].length, '0') : '' }; keep(); rebuild(); } });
+    root.append(h('div', { class: 'cols' }, bizPanel, toPanel), meta, items, h('div', { class: 'cols' }, taxPanel, notes), panel(h('div', { class: 'row' }, go, clear), h('p', { class: 'hint', text: tr('The PDF uses a standard font: letters beyond Western European ones (for example Hindi or Chinese) show as "?".') })));
     drawItems(); showLogo();
     bizPanel.querySelector('[data-presets]').replaceWith(presetBar('invoice', {
       get: () => ({ biz: { ...S.biz }, logo: S.logo, cur: S.cur, colour: S.colour, taxName: S.taxName, tax: S.tax, split: S.split, halfA: S.halfA, halfB: S.halfB, notes: S.notes, terms: S.terms }),

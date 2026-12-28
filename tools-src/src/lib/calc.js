@@ -1,8 +1,10 @@
 // Shared pieces for the calculators (1.60): money and number formatting, number fields, result tiles, a donut and bar chart,
 // tables and a CSV download. Everything is drawn with elements and SVG; text is only ever set as text.
-import { h, field, input, select, download, nextId } from '../ui.js';
+import { h, field, input, select, download, nextId, tr, loc } from '../ui.js';
 
-export const CURRENCIES = [['INR', '₹ Rupee'], ['USD', '$ Dollar'], ['EUR', '€ Euro'], ['GBP', '£ Pound'], ['AED', 'AED Dirham'], ['SGD', 'S$ Dollar'], ['AUD', 'A$ Dollar'], ['CAD', 'C$ Dollar'], ['JPY', '¥ Yen']];
+const names = loc() && new Intl.DisplayNames([loc()], { type: 'currency' });   // the browser knows the currencies' names in every language
+export const CURRENCIES = [['INR', '₹ Rupee'], ['USD', '$ Dollar'], ['EUR', '€ Euro'], ['GBP', '£ Pound'], ['AED', 'AED Dirham'], ['SGD', 'S$ Dollar'], ['AUD', 'A$ Dollar'], ['CAD', 'C$ Dollar'], ['JPY', '¥ Yen']]
+  .map(([c, t]) => [c, names ? t.split(' ')[0] + ' ' + names.of(c) : t]);
 const LOCALE = (cur) => (cur === 'INR' ? 'en-IN' : 'en-US');
 
 /** 1234567.8 -> "₹12,34,567.80" (Indian grouping for rupees). digits: the decimals to show (default 0 for big sums). */
@@ -27,7 +29,7 @@ export function numField(label, value, { hint, suffix, onInput } = {}) {
 }
 export function currencyField(value = 'INR', onChange) {
   const s = select(CURRENCIES, value, { onChange: () => onChange && onChange() });
-  return { el: field('Currency', s), get value() { return s.value; }, set value(v) { s.value = v; } };
+  return { el: field(tr('Currency'), s), get value() { return s.value; }, set value(v) { s.value = v; } };
 }
 
 /** Result tiles: [[label, value, accent?], ...] */
@@ -54,7 +56,7 @@ export function donut(parts, size = 170) {
 export function bars(rows, colours, names) {
   const max = Math.max(1, ...rows.map((r) => r[1] + r[2])), ns = 'http://www.w3.org/2000/svg', W = Math.max(rows.length * 22, 220), H = 140;
   const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + (H + 16)); svg.setAttribute('class', 'barsv'); svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', names.join(' and ') + ', year by year');
+  svg.setAttribute('aria-label', tr('{a} and {b}, year by year', { a: names[0], b: names[1] }));
   const bw = W / rows.length;
   rows.forEach(([l, a, b], i) => {
     const ha = a / max * H, hb = b / max * H, x = i * bw + bw * 0.18, w = bw * 0.64;
@@ -65,7 +67,7 @@ export function bars(rows, colours, names) {
 }
 
 /** A simple table: head [..], rows [[..]]. Numbers are given already formatted. */
-export function table(head, rows, label = 'Table') {
+export function table(head, rows, label = tr('Table')) {
   return h('div', { class: 'tblw', tabindex: '0', role: 'region', 'aria-label': label }, h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, head.map((t) => h('th', { text: t })))), h('tbody', {}, rows.map((r) => h('tr', {}, r.map((c) => h('td', { text: String(c) })))))));
 }
 /** Saves rows as a CSV file Excel opens (UTF-8 with a BOM, so ₹ shows). */

@@ -125,7 +125,7 @@ window.HUB_LANG = {
  "This device is set to {zone}.": "Bu cihazın saat dilimi: {zone}.",
  "Use This Zone": "Bu dilimi kullan",
  "Language": "Dil",
- "For the bar, menus, search, login, messages, Home, the pages and Settings. Tools are still in English.": "Çubuk, menüler, arama, giriş, mesajlar, Ana Sayfa, sayfalar ve Ayarlar için. Araçlar hâlâ İngilizce.",
+ "For the bar, menus, search, login, messages and every page. The tours are still in English.": "Çubuk, menüler, arama, giriş, mesajlar ve tüm sayfalar için. Turlar hâlâ İngilizce.",
  "Looking…": "Aranıyor…",
  "Download or schedule a backup": "Yedek indir veya zamanla",
  "Check for a new version": "Yeni sürüm var mı bak",

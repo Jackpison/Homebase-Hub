@@ -125,7 +125,7 @@ window.HUB_LANG = {
  "This device is set to {zone}.": "Este dispositivo está em {zone}.",
  "Use This Zone": "Usar este fuso",
  "Language": "Idioma",
- "For the bar, menus, search, login, messages, Home, the pages and Settings. Tools are still in English.": "Para a barra, os menus, a busca, o login, as mensagens, o Início, as páginas e as Configurações. As ferramentas ainda estão em inglês.",
+ "For the bar, menus, search, login, messages and every page. The tours are still in English.": "Para a barra, os menus, a busca, o login, as mensagens e todas as páginas. Os tours ainda estão em inglês.",
  "Looking…": "Procurando…",
  "Download or schedule a backup": "Baixar ou programar um backup",
  "Check for a new version": "Procurar uma nova versão",

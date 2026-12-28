@@ -145,9 +145,9 @@ and Tools (rename, reorder or hide them in Settings > Appearance > Bar).
   Options changes its colours and speed. Hyperspeed and Aero Shards are for computers only. With Reduce Motion on only the designs that can
   stand still are used. The files keep the React Bits licence (MIT + Commons Clause), not the GPL: see THIRD-PARTY.md.
 - Languages: Settings, General, Language shows the bar, the menus, the search, the login, the messages, Home, Links, Info, Cards, Tasks,
-  Files and Settings in one of 27 languages (or Same as the Browser, so every visitor sees their own). The messages sent to
+  Files, Tools and Settings in one of 27 languages (or Same as the Browser, so every visitor sees their own). The messages sent to
   Telegram and your devices are in that language too (with Same as the Browser: the language of the browser you chose it in); what you write to the
-  bot, like /add Rent tomorrow, stays in English. Tools, the tours, the page behind a shared file link and the notes of each version are still in
+  bot, like /add Rent tomorrow, stays in English. The tours, the page behind a shared file link and the notes of each version are still in
   English. What you typed is never translated. The texts are in web/hub/core/assets/lang/ and web/hub/core/lib/lang/ (the messages the site sends),
   one file per language; corrections are welcome on GitHub.
 - Settings is a page of its own (web/settings/, the gear in the bar). A menu on the left in four groups: Your Site (General,

@@ -17,13 +17,13 @@ ROOT = os.environ.get('HUB_REPO_ROOT') or os.path.dirname(os.path.dirname(os.pat
 SRC = os.path.join(ROOT, 'tools-src', 'src')
 
 STARTER = '''// {name}: {desc}
-import {{ h, panel, field, input, button, note }} from '../ui.js';
+import {{ h, panel, field, input, button, note, tr }} from '../ui.js';
 
 export default function (root) {{
-  const box = input({{ placeholder: 'Type here' }});
+  const box = input({{ placeholder: tr('Type here') }});
   const out = h('div', {{ 'aria-live': 'polite' }});
-  const run = () => out.replaceChildren(note(box.value ? 'You typed: ' + box.value : 'Type something first.', !box.value));
-  root.append(h('div', {{ class: 'cols' }}, panel(field('Input', box), button('Go', {{ primary: true, onClick: run }})), panel(h('h2', {{ text: 'Result' }}), out)));
+  const run = () => out.replaceChildren(note(box.value ? tr('You typed: {{text}}', {{ text: box.value }}) : tr('Type something first.'), !box.value));
+  root.append(h('div', {{ class: 'cols' }}, panel(field(tr('Input'), box), button(tr('Go'), {{ primary: true, onClick: run }})), panel(h('h2', {{ text: tr('Result') }}), out)));
 }}
 '''
 
@@ -46,4 +46,4 @@ def add(tid, name, cat, icon, desc, kw):
 if __name__ == '__main__':
     a = sys.argv[1:]
     if len(a) < 5: sys.exit(__doc__)
-    print('Added %s. Next: write it in %s, add its checks to tests/browser/tools_test.py, then python3 scripts/build-tools.py --install' % (a[0], add(a[0], a[1], a[2], a[3], a[4], a[5:])))
+    print('Added %s. Next: write it in %s, add its checks to tests/browser/tools_test.py, put its texts in tr(...) with a line in every file of src/web/hub/core/assets/lang/tools/, then python3 scripts/build-tools.py --install' % (a[0], add(a[0], a[1], a[2], a[3], a[4], a[5:])))

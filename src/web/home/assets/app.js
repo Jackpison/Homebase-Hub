@@ -1377,6 +1377,7 @@ async function loadTools(){
     const list = await siteJSON('../tools/assets/tools-list.json');
     const by = Object.fromEntries((list.tools || []).map(t => [t.id, t.name]));
     WD.tools = ids.filter(id => by[id]).map(id => ({ id, name:by[id] }));
+    if (WD.tools.length) HUB.langFor(['tools'], renderWidgets);   // their names in the site's language
   } catch { WD.tools = []; }
   renderWidgets();
 }
@@ -1521,7 +1522,7 @@ function summary(id){
   }
   if (id === 'tools'){
     if (!WD.tools) return { small:'…' };
-    return { small: WD.tools.length ? WD.tools.map(t => t.name).join(' · ') : tr('Tools you open show up here') };
+    return { small: WD.tools.length ? WD.tools.map(t => tr(t.name)).join(' · ') : tr('Tools you open show up here') };
   }
   if (id === 'calendar'){
     const t = siteToday();
@@ -1687,7 +1688,7 @@ function panelHTML(id){
   if (id === 'tools'){
     if (!WD.tools) return msgP('Loading…');
     if (!WD.tools.length) return msgP('Tools you open show up here') + more('../tools/', 'Open Tools');
-    return `<div class="wtools">${WD.tools.map(t => `<a href="../tools/#/tool/${encodeURIComponent(t.id)}">${esc(t.name)}</a>`).join('')}</div>${more('../tools/', 'Open Tools')}`;
+    return `<div class="wtools">${WD.tools.map(t => `<a href="../tools/#/tool/${encodeURIComponent(t.id)}">${esc(tr(t.name))}</a>`).join('')}</div>${more('../tools/', 'Open Tools')}`;
   }
   if (id === 'calendar') return calendarHTML();
   if (id === 'quote'){

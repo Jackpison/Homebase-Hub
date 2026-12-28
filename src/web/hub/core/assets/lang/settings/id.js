@@ -125,7 +125,7 @@ window.HUB_LANG = {
  "This device is set to {zone}.": "Perangkat ini memakai {zone}.",
  "Use This Zone": "Pakai zona ini",
  "Language": "Bahasa",
- "For the bar, menus, search, login, messages, Home, the pages and Settings. Tools are still in English.": "Untuk bilah, menu, pencarian, halaman masuk, pesan, Beranda, halaman, dan Pengaturan. Alat masih dalam bahasa Inggris.",
+ "For the bar, menus, search, login, messages and every page. The tours are still in English.": "Untuk bilah, menu, pencarian, login, pesan, dan semua halaman. Tur masih dalam bahasa Inggris.",
  "Looking…": "Mencari…",
  "Download or schedule a backup": "Unduh atau jadwalkan cadangan",
  "Check for a new version": "Periksa versi baru",

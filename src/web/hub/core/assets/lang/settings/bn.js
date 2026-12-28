@@ -125,7 +125,7 @@ window.HUB_LANG = {
  "This device is set to {zone}.": "এই ডিভাইসে {zone} দেওয়া আছে।",
  "Use This Zone": "এই অঞ্চল ব্যবহার করুন",
  "Language": "ভাষা",
- "For the bar, menus, search, login, messages, Home, the pages and Settings. Tools are still in English.": "বার, মেনু, অনুসন্ধান, লগইন, বার্তা, হোম, পেজ ও সেটিংসের জন্য। টুল এখনও ইংরেজিতে।",
+ "For the bar, menus, search, login, messages and every page. The tours are still in English.": "বার, মেনু, খোঁজা, লগইন, বার্তা ও সব পেজের জন্য। ট্যুরগুলো এখনো ইংরেজিতে।",
  "Looking…": "দেখা হচ্ছে…",
  "Download or schedule a backup": "ব্যাকআপ ডাউনলোড করুন বা সময় ঠিক করুন",
  "Check for a new version": "নতুন সংস্করণ আছে কি না দেখুন",

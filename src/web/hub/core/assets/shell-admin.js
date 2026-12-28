@@ -508,7 +508,7 @@
       rowCard({ ic: ICON.globe, k: '#f59e0b', title: tr('Time Zone'), desc: tr('Today, due times, backups and Telegram all follow it.'), act: '<select id="ix-tz" class="ix-sel" aria-label="' + tr('Time Zone') + '">' + tzOptions(draft.tz || 'Asia/Kolkata') + '</select>',
         body: '<div class="ix-gnclk"><span class="ix-gnclk-t" id="ix-gnct">--:--</span><span class="ix-gnclk-d"><b id="ix-gncd"></b><small id="ix-gncz"></small></span></div>' +
           (mine ? '<div class="ix-gntz" hidden>' + esc(tr('This device is set to {zone}.', { zone: mine.replace(/_/g, ' ') })) + '<button type="button" class="ix-linkbtn" id="ix-tzme" data-z="' + esc(mine) + '">' + tr('Use This Zone') + '</button></div>' : '') }) +
-      rowCard({ ic: ICON.type, k: '#0ea5e9', title: tr('Language'), desc: tr('For the bar, menus, search, login, messages, Home, the pages and Settings. Tools are still in English.'), act: '<select id="ix-lang" class="ix-sel" aria-label="' + tr('Language') + '">' + langOptions(draft.lang || 'en') + '</select>' }) +
+      rowCard({ ic: ICON.type, k: '#0ea5e9', title: tr('Language'), desc: tr('For the bar, menus, search, login, messages and every page. The tours are still in English.'), act: '<select id="ix-lang" class="ix-sel" aria-label="' + tr('Language') + '">' + langOptions(draft.lang || 'en') + '</select>' }) +
       '</div>' +
       '<div class="ix-sect">' + tr('At a Glance') + '</div><div id="ix-gl">' + spinRow(tr('Looking…')) + '</div>' +
       '<div class="ix-sect">' + tr('Shortcuts') + '</div><div class="ix-gnqa">' +

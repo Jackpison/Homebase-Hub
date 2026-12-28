@@ -125,7 +125,7 @@ window.HUB_LANG = {
  "This device is set to {zone}.": "Acest dispozitiv este setat la {zone}.",
  "Use This Zone": "Folosește acest fus",
  "Language": "Limbă",
- "For the bar, menus, search, login, messages, Home, the pages and Settings. Tools are still in English.": "Pentru bară, meniuri, căutare, autentificare, mesaje, Acasă, pagini și Setări. Instrumentele sunt încă în engleză.",
+ "For the bar, menus, search, login, messages and every page. The tours are still in English.": "Pentru bară, meniuri, căutare, conectare, mesaje și toate paginile. Tururile sunt încă în engleză.",
  "Looking…": "Se caută…",
  "Download or schedule a backup": "Descarcă sau programează o copie de rezervă",
  "Check for a new version": "Caută o versiune nouă",

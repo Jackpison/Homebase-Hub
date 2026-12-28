@@ -125,7 +125,7 @@ window.HUB_LANG = {
  "This device is set to {zone}.": "このデバイスは{zone}に設定されています。",
  "Use This Zone": "このタイムゾーンを使う",
  "Language": "言語",
- "For the bar, menus, search, login, messages, Home, the pages and Settings. Tools are still in English.": "バー、メニュー、検索、ログイン、メッセージ、ホーム、各ページ、設定に使われます。ツールはまだ英語です。",
+ "For the bar, menus, search, login, messages and every page. The tours are still in English.": "バー、メニュー、検索、ログイン、メッセージ、すべてのページに使われます。ツアーはまだ英語です。",
  "Looking…": "確認中…",
  "Download or schedule a backup": "バックアップをダウンロード、または予約する",
  "Check for a new version": "新しいバージョンを確認する",

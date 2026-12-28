@@ -116,7 +116,7 @@ function panelHTML(id){
   if (id === 'tools'){
     if (!WD.tools) return msgP('Loading…');
     if (!WD.tools.length) return msgP('Tools you open show up here') + more('../tools/', 'Open Tools');
-    return `<div class="wtools">${WD.tools.map(t => `<a href="../tools/#/tool/${encodeURIComponent(t.id)}">${esc(t.name)}</a>`).join('')}</div>${more('../tools/', 'Open Tools')}`;
+    return `<div class="wtools">${WD.tools.map(t => `<a href="../tools/#/tool/${encodeURIComponent(t.id)}">${esc(tr(t.name))}</a>`).join('')}</div>${more('../tools/', 'Open Tools')}`;
   }
   if (id === 'calendar') return calendarHTML();
   if (id === 'quote'){

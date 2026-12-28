@@ -1,16 +1,16 @@
 // A PDF page to put things on (signatures, text, ticks): page by page, click to place, drag to move, Delete to remove.
 // Items keep their place as fractions of the page; at() turns them into PDF points through pdf.js, so rotated pages work too.
-import { h, button } from '../ui.js';
+import { h, button, tr } from '../ui.js';
 import { renderPage } from './pdf.js';
 
 export function placer(doc, { onPlace, draw }) {
   let n = 1, vp = null, sel = -1, ptw = 595;
   const items = [];
-  const label = h('span', { class: 'hint', 'aria-live': 'polite' }), stage = h('div', { class: 'stage' }), layer = h('div', { class: 'layer', tabindex: '0', 'aria-label': 'The page. Click to place; select an item and use the arrow keys to move it, Delete to remove it.' });
-  const prev = button('', { icon: 'back', small: true, aria: 'Previous page', onClick: () => go(n - 1) }), next = button('', { icon: 'back', small: true, aria: 'Next page', onClick: () => go(n + 1) });
+  const label = h('span', { class: 'hint', 'aria-live': 'polite' }), stage = h('div', { class: 'stage' }), layer = h('div', { class: 'layer', tabindex: '0', 'aria-label': tr('The page. Click to place; select an item and use the arrow keys to move it, Delete to remove it.') });
+  const prev = button('', { icon: 'back', small: true, aria: tr('Previous page'), onClick: () => go(n - 1) }), next = button('', { icon: 'back', small: true, aria: tr('Next page'), onClick: () => go(n + 1) });
   next.querySelector('svg').style.transform = 'scaleX(-1)';
   async function go(k) {
-    n = Math.max(1, Math.min(doc.numPages, k)); label.textContent = 'Page ' + n + ' of ' + doc.numPages; prev.disabled = n === 1; next.disabled = n === doc.numPages;
+    n = Math.max(1, Math.min(doc.numPages, k)); label.textContent = tr('Page {i} of {total}', { i: n, total: doc.numPages }); prev.disabled = n === 1; next.disabled = n === doc.numPages;
     const r = await renderPage(doc, n, 760); vp = r.viewport; ptw = r.page.getViewport({ scale: 1 }).width; r.canvas.setAttribute('aria-hidden', 'true');
     stage.replaceChildren(r.canvas, layer); paint();
   }

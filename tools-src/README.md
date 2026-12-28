@@ -13,6 +13,8 @@ python3 scripts/build-tools.py              # or: a staging copy in build/tools-
 - `src/main.js`: the page around the tools (sections, search, favourites, recent, Organise, Settings). The table that maps each id to
   its module (`src/load.gen.js`, not kept in git) is written by `build.mjs` from `tools.json` (1.60). `src/state.js`: what is remembered in the browser (`tools.v3`; the first visit carries over favourites and
   recent tools from the old app). `src/ui.js`: shared pieces (fields, drop zones, downloads, notices). `src/icons.js`, `src/styles.css`.
+- Every text a person sees goes through `tr('…')` from `src/ui.js`, as a whole sentence with `{name}` for what is filled in. Its lines are in `src/web/hub/core/assets/lang/tools/`, one file
+  per language; `tests/repo/languages_test.py` fails until a new text has its line in all of them.
 - `src/tools/<id>.js`: one file per tool, `export default function (root, ctx)`, loaded only when the tool is opened.
 - `src/lib/image.js`: opening every image format (HEIC through libheif, TIFF through UTIF, the rest through the browser), saving as JPG, PNG, WebP or AVIF (the AVIF encoder's `avif_enc.wasm` is copied into `assets/` by `build.mjs`), shrinking to a target size, and the results list with Download All (ZIP).
 - `src/lib/cropper.js`: the crop box (drag, corners, arrow keys) used by Quick Crop, Circle Crop and the ID photo. `static/vendor/u2netp.onnx` is the background-removal model (U-2-Net small; since 1.89.18 its filters are stored as 16-bit numbers, each scaled by its largest value and turned back into 32-bit ones when it loads: half the size, the same cut-out); `build.mjs` also copies ONNX Runtime's `ort-wasm-simd-threaded.wasm` (its glue code is in the bundle, so only the .wasm path is set).

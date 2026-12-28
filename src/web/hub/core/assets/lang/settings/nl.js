@@ -125,7 +125,7 @@ window.HUB_LANG = {
  "This device is set to {zone}.": "Dit apparaat staat op {zone}.",
  "Use This Zone": "Deze zone gebruiken",
  "Language": "Taal",
- "For the bar, menus, search, login, messages, Home, the pages and Settings. Tools are still in English.": "Voor de balk, menu's, zoeken, inloggen, berichten, Start, de pagina's en Instellingen. Hulpmiddelen zijn nog in het Engels.",
+ "For the bar, menus, search, login, messages and every page. The tours are still in English.": "Voor de balk, menu's, zoeken, inloggen, meldingen en alle pagina's. De rondleidingen zijn nog in het Engels.",
  "Looking…": "Zoeken…",
  "Download or schedule a backup": "Back-up downloaden of plannen",
  "Check for a new version": "Naar een nieuwe versie zoeken",

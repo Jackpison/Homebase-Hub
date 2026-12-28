@@ -83,14 +83,42 @@ def pieced(k):
         m = re.fullmatch(pat, k)
         if m: return all(b in src for b in bits) and all("'" + g.replace("'", "\\'") + "'" in src for g in (m.groups() if pat.endswith('(.+)') else ()))
     return False
-gone = [k for k in keys if not pieced(k) and not shown(k) and not (plural(k) and all(shown(x) for x in k.split('|')))]
+def tools_texts():
+    """The texts of Tools: the plain strings in the first part of every tr(...) in tools-src, and the names and sentences of tools.json."""
+    src_, out = 'tools-src/src/', set()
+    for f in glob.glob(src_ + '*.js') + glob.glob(src_ + 'lib/*.js') + glob.glob(src_ + 'tools/*.js'):
+        s = read(f)
+        for m in re.finditer(r'(?<![\w.])tr\(', s):
+            deep, j, q = 0, m.end() - 1, ''
+            while True:   # up to its comma or its end
+                c = s[j]
+                if q:
+                    if c == '\\': j += 1
+                    elif c == q: q = ''
+                elif c in '\'"`': q = c
+                elif c in '([{': deep += 1
+                elif c in ')]}':
+                    deep -= 1
+                    if not deep: break
+                elif c == ',' and deep == 1: break
+                j += 1
+            for t in re.findall(r"'((?:[^'\\]|\\.)*)'", s[m.end():j]):
+                t = re.sub(r'\\(.)', lambda e: '\n' if e.group(1) == 'n' else e.group(1), t)
+                if re.search('[A-Za-z]{2}', t): out.add(t)
+    d = json.loads(read(src_ + 'tools.json'))
+    return out | {c[k] for c in d['categories'] for k in ('name', 'desc')} | {t[k] for t in d['tools'] for k in ('name', 'short', 'desc')}
+TOOLS = tools_texts()
+gone = [k for k in keys if k not in TOOLS and not pieced(k) and not shown(k) and not (plural(k) and all(shown(x) for x in k.split('|')))]
 check('L4 every line is a text the site still shows', not gone, gone)
 
 used = set()
-for f in ['src/web/hub/core/assets/shell.js', 'src/web/hub/core/assets/tabs.js', 'src/web/home/assets/app.js'] + ['src/web/%s/assets/%s.js' % (p, p) for p in PAGES if p != 'home'] + ['src/web/links/assets/links-import.js', 'src/web/hub/core/assets/shell-admin.js']:
+for f in ['src/web/hub/core/assets/shell.js', 'src/web/hub/core/assets/tabs.js', 'src/web/home/assets/app.js'] + ['src/web/%s/assets/%s.js' % (p, p) for p in PAGES if p not in ('home', 'tools')] + ['src/web/links/assets/links-import.js', 'src/web/hub/core/assets/shell-admin.js']:
     for m in re.finditer(r"\b(?:tr|msgP)\((?:'((?:\\.|[^'\\])*)'|\"((?:\\.|[^\"\\])*)\")\s*[,)]", read(f)):
         used.add((m.group(1) or m.group(2) or '').replace("\\'", "'"))
 LATER = {'Welcome!', 'Choose a password to begin.', 'Password (at least 8 characters)', 'Site Name', 'Create My Site', 'Later', 'Use at least 8 characters.', 'Could not save.'}   # the first set-up: before a language can be chosen
 missing = sorted(u for u in used if re.search('[A-Za-z]{2}', u) and u not in keys and u not in LATER)
+used |= TOOLS
+lacks = sorted(t for t in TOOLS if t not in KEYS['tools'] and t not in KEYS[''])   # Tools reads the common file and its own
+check('L6 every text of Tools has a line in the common file or in that of Tools (%d texts)' % len(TOOLS), len(TOOLS) > 1000 and not lacks, lacks)
 check('L5 every text given to tr() in the bar, on Home and on the translated pages has a line in the languages (%d texts)' % len(used), not missing, missing)
 sys.exit(check.done())
