@@ -308,7 +308,7 @@ html.ix-hide[data-ix-bar][data-ix-nav="top"] .side{transform:translateY(var(--ix
 
 .empty{border:1px dashed var(--line);border-radius:12px;padding:30px 20px;text-align:center;color:var(--mute)}
 .empty h2{color:var(--fg);margin:0 0 6px;font-size:17px}
-.empty p{margin:0 auto 14px;max-width:52ch}
+.empty p{margin:0 auto 14px;max-width:52ch}.empty .btn{max-width:100%;height:auto;min-height:36px;white-space:normal}
 .status{color:var(--mute);font-size:12px;margin-top:24px}
 
 /* completed */

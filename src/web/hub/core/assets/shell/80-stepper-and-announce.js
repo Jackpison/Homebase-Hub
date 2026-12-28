@@ -38,7 +38,7 @@
           return '<button type="button" class="ix-st-seg" data-n="' + (i + 1) + '"><span class="ix-st-badge"></span><span class="ix-st-name">' + esc(tr(st.title)) + '</span><span class="ix-st-sr"></span></button>'; }).join('') + '</div>';
         head.querySelectorAll('.ix-st-seg').forEach(function (b) {
           var n = +b.dataset.n, s = status(n), bd = b.firstChild; b.dataset.s = s; b.disabled = !can(n);
-          b.querySelector('.ix-st-sr').textContent = s === 'done' ? ', done' : '';   // the name is what shows (number and title), plus ", done"
+          b.querySelector('.ix-st-sr').textContent = s === 'done' ? ', ' + tr('Done') : '';   // the name is what shows (number and title), plus ", done"
           if (n === cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
           if (bd.dataset.s !== s) { bd.dataset.s = s; bd.innerHTML = s === 'done' ? TICK : String(n); }
         });

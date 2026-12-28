@@ -125,7 +125,7 @@ window.HUB_LANG = {
  "This device is set to {zone}.": "此裝置設為 {zone}。",
  "Use This Zone": "使用此時區",
  "Language": "語言",
- "For the bar, menus, search, login, messages and every page. The tours are still in English.": "用於導覽列、選單、搜尋、登入、訊息和所有頁面。導覽介紹仍為英文。",
+ "For the bar, menus, search, login, messages and every page.": "用於導覽列、選單、搜尋、登入、訊息和所有頁面。",
  "Looking…": "正在查看…",
  "Download or schedule a backup": "下載或排程備份",
  "Check for a new version": "檢查新版本",

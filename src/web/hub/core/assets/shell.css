@@ -942,7 +942,7 @@ html[data-theme="light"] .ix-st-glider{background:linear-gradient(180deg,#fff,#f
 .ix-st-pane:not(#\#){outline:none!important;box-shadow:none!important}   /* (1.89.4) the step gets the focus only so a screen reader reads it; a Focus Ring here was cut off to two lines */
 .ix-st-pane>:first-child{margin-top:0}
 .ix-st-err:empty{display:none}
-.ix-st-foot{display:flex;align-items:center;gap:10px;padding-top:16px}
+.ix-st-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:16px}
 .ix-st-foot .ix-st-back[data-h]{visibility:hidden}
 .ix-st-foot .ix-st-next{margin-left:auto}
 .ix-st-foot .ix-st-skip{background:none;border-color:transparent;color:var(--ix-mu)}
@@ -953,10 +953,11 @@ html[data-theme="light"] .ix-st-glider{background:linear-gradient(180deg,#fff,#f
 .ix-st-big svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .ix-st-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* the Stepper's own buttons, for pages that do not style .ix-btn (Links, Files, Home); Settings and the shared windows keep theirs */
-.ix-st-foot .ix-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ix-tx) 14%,transparent);
+.ix-st-foot .ix-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ix-tx) 14%,transparent);
   background:color-mix(in srgb,var(--ix-tx) 7%,transparent);color:var(--ix-tx);font:600 13.5px/1 var(--ix-font,inherit);cursor:pointer;transition:filter .2s,transform .2s}
 .ix-st-foot .ix-btn.pri{background:var(--ix-accent);border-color:transparent;color:var(--ix-ink,#111)}
 .ix-st-foot .ix-btn.danger{background:#e5484d;border-color:transparent;color:#fff}
+@media (max-width:360px){.ix-st-foot{gap:6px}.ix-st-foot .ix-btn{padding:0 11px}.ix-st-foot .ix-st-next{flex:1 0 auto}}
 .ix-st-foot .ix-btn:disabled{opacity:.45;cursor:not-allowed}
 @media (hover:hover){.ix-st-foot .ix-btn:not(:disabled):hover{filter:brightness(1.08)}}
 .ix-st-foot .ix-btn:not(:disabled):active{transform:scale(.97)}
@@ -1401,7 +1402,7 @@ html[data-ix-mot] *,html[data-ix-mot] ::before,html[data-ix-mot] ::after{animati
 .ix-apvr input[type=text]{height:36px;padding:0 12px;border:1px solid var(--ix-line2);background:var(--ix-s2);color:var(--ix-tx);border-radius:10px;font:inherit;font-size:13px}
 
 /* (1.84.4) Page tours (Take the Tour in a page's Settings): the same card as the Home Tour, and the lit part of the page */
-.ix-tour{position:fixed;z-index:2147483005;left:50%;bottom:max(110px,calc(env(safe-area-inset-bottom) + 96px));transform:translateX(-50%);width:min(420px,calc(100% - 32px));color:#fff}
+.ix-tour{position:fixed;z-index:2147483005;left:50%;bottom:max(110px,calc(env(safe-area-inset-bottom) + 96px));transform:translateX(-50%);width:min(420px,calc(100% - 32px));color:#fff;font-family:var(--ix-font)}
 .ix-tour .ix-st-frame{--ix-tx:#fff;--ix-mu:rgba(255,255,255,.72)}
 .ix-tour-h{margin:0 0 4px;font-size:17px}.ix-tour-p{margin:0;font-size:14px;line-height:1.5;opacity:.85}
 .ix-spot{outline:2px solid var(--ix-accent,#ffc21a)!important;outline-offset:6px;border-radius:16px;box-shadow:0 0 0 8px color-mix(in srgb,var(--ix-accent,#ffc21a) 25%,transparent)!important;transition:outline-offset .3s}

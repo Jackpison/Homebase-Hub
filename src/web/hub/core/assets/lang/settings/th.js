@@ -125,7 +125,7 @@ window.HUB_LANG = {
  "This device is set to {zone}.": "อุปกรณ์นี้ใช้ {zone}",
  "Use This Zone": "ใช้เขตเวลานี้",
  "Language": "ภาษา",
- "For the bar, menus, search, login, messages and every page. The tours are still in English.": "สำหรับแถบ เมนู การค้นหา การเข้าสู่ระบบ ข้อความ และทุกหน้า ทัวร์แนะนำยังเป็นภาษาอังกฤษ",
+ "For the bar, menus, search, login, messages and every page.": "สำหรับแถบ เมนู การค้นหา การเข้าสู่ระบบ ข้อความ และทุกหน้า",
  "Looking…": "กำลังดู…",
  "Download or schedule a backup": "ดาวน์โหลดหรือตั้งเวลาสำรองข้อมูล",
  "Check for a new version": "ตรวจหาเวอร์ชันใหม่",

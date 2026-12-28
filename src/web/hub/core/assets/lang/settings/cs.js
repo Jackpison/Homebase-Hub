@@ -125,7 +125,7 @@ window.HUB_LANG = {
  "This device is set to {zone}.": "Toto zařízení má nastaveno {zone}.",
  "Use This Zone": "Použít toto pásmo",
  "Language": "Jazyk",
- "For the bar, menus, search, login, messages and every page. The tours are still in English.": "Pro lištu, nabídky, hledání, přihlášení, zprávy a všechny stránky. Prohlídky jsou zatím v angličtině.",
+ "For the bar, menus, search, login, messages and every page.": "Pro lištu, nabídky, hledání, přihlášení, zprávy a všechny stránky.",
  "Looking…": "Hledám…",
  "Download or schedule a backup": "Stáhnout nebo naplánovat zálohu",
  "Check for a new version": "Zjistit, zda je nová verze",

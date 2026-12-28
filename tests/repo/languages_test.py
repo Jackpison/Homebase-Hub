@@ -18,15 +18,16 @@ LANG = 'src/web/hub/core/assets/lang/'
 PAGES = re.findall(r"'(\w+)'", re.search(r'LANG_PAGES = \[([^\]]*)\]', read('src/web/hub/core/assets/shell/12-language.js')).group(1))   # pages with their own lines
 codes = lambda d: sorted(os.path.basename(f)[:-3] for f in glob.glob(d + '*') if not os.path.isdir(f))
 files = codes(LANG)
+share_js = re.search(r'const LANGS = "([^"]+)"', read('src/web/files/assets/share.js')).group(1).split()   # the page of a shared file has its own list
 dirs = sorted(os.path.basename(f) for f in glob.glob(LANG + '*') if os.path.isdir(f))
-check('L1 the page, the server and the files list the same %d languages, for the bar and for each page' % len(js), js == php and sorted(js) == files and dirs == sorted(PAGES) and all(codes(LANG + p + '/') == files for p in PAGES), (js, php, files, dirs, PAGES))
+check('L1 the page, the server and the files list the same %d languages, for the bar and for each page' % len(js), js == php and sorted(js) == files and dirs == sorted(PAGES + ['share']) and all(codes(LANG + p + '/') == files for p in dirs) and sorted(share_js) == files, (js, php, files, dirs, PAGES))
 
 FORMS = {'pl': ['one', 'few', 'many'], 'uk': ['one', 'few', 'many'], 'ru': ['one', 'few', 'many'], 'cs': ['one', 'few', 'other'], 'ro': ['one', 'few', 'other']}
 for c in ('id', 'vi', 'th', 'ja', 'ko', 'zh-Hans', 'zh-Hant'): FORMS[c] = ['other']
 marks = lambda x: set(re.findall(r'\{\w+\}', x))
 plural = lambda k: '|' in k and ' | ' not in k   # "label | URL" is a text with a bar in it
 KEYS, broken, bad = {}, [], []
-for page in [''] + PAGES:
+for page in [''] + PAGES + ['share']:   # the page of a shared file reads only its own
     D = {}
     for c in files:
         t = read(LANG + (page + '/' if page else '') + c + '.js')
@@ -108,13 +109,28 @@ def tools_texts():
     d = json.loads(read(src_ + 'tools.json'))
     return out | {c[k] for c in d['categories'] for k in ('name', 'desc')} | {t[k] for t in d['tools'] for k in ('name', 'short', 'desc')}
 TOOLS = tools_texts()
-gone = [k for k in keys if k not in TOOLS and not pieced(k) and not shown(k) and not (plural(k) and all(shown(x) for x in k.split('|')))]
+def help_texts():
+    """The tours, the hover hints and the Quick Tips: lists in the code, shown through tr() where they are drawn."""
+    s, one = 'src/web/hub/core/assets/shell/', r"'((?:[^'\\]|\\.)*)'"
+    hints = read(s + '58-hints.js'); hints = hints[hints.index('var HINTS'):hints.index('HINT_STATE')]
+    out = re.findall('(?:h|p): ' + one, read(s + '82-page-tours.js')) + re.findall(r"^\s+'?[\w-]+'?: " + one, hints, re.M)
+    for t in re.findall(r'step\(' + one + ', ' + one, read('src/web/home/assets/app/70-tour.js')) + re.findall('title: ' + one + ', text: ' + one, read(s + '57-first-use-tips.js')): out += t
+    return {t.replace("\\'", "'") for t in out}
+def share_texts():
+    """The page of a shared file: the words of the page and of its script, and the two refusals the server words itself."""
+    api = read('src/web/files/api.php')
+    return set(re.findall(r'data-t>([^<]+)<', read('src/web/files/share.html'))) | set(re.findall(r'(?:\btr|\bfail)\((?:j0?\.error \|\| )?"([^"]+)"', read('src/web/files/assets/share.js'))) \
+        | {t for t in ('Too many wrong passwords. Wait ten minutes and try again.', 'This link needs its password.') if t in api}
+HELP, SHARE = help_texts(), share_texts()
+gone = [k for k in keys if k not in TOOLS and k not in HELP and k not in SHARE and not pieced(k) and not shown(k) and not (plural(k) and all(shown(x) for x in k.split('|')))]
 check('L4 every line is a text the site still shows', not gone, gone)
 
 used = set()
-for f in ['src/web/hub/core/assets/shell.js', 'src/web/hub/core/assets/tabs.js', 'src/web/home/assets/app.js'] + ['src/web/%s/assets/%s.js' % (p, p) for p in PAGES if p not in ('home', 'tools')] + ['src/web/links/assets/links-import.js', 'src/web/hub/core/assets/shell-admin.js']:
+for f in ['src/web/hub/core/assets/shell.js', 'src/web/hub/core/assets/tabs.js', 'src/web/home/assets/app.js'] + ['src/web/%s/assets/%s.js' % (p, p) for p in PAGES if p not in ('home', 'tools', 'help')] + ['src/web/links/assets/links-import.js', 'src/web/hub/core/assets/shell-admin.js']:
     for m in re.finditer(r"\b(?:tr|msgP)\((?:'((?:\\.|[^'\\])*)'|\"((?:\\.|[^\"\\])*)\")\s*[,)]", read(f)):
         used.add((m.group(1) or m.group(2) or '').replace("\\'", "'"))
+lacks = sorted(t for t in HELP if t not in KEYS['help'] and t not in KEYS['']) + sorted(SHARE ^ set(KEYS['share']))
+check('L7 every tour, hint and tip has a line, and the page of a shared file has exactly its own (%d and %d texts)' % (len(HELP), len(SHARE)), len(HELP) > 150 and len(SHARE) > 25 and not lacks, lacks)
 LATER = {'Welcome!', 'Choose a password to begin.', 'Password (at least 8 characters)', 'Site Name', 'Create My Site', 'Later', 'Use at least 8 characters.', 'Could not save.'}   # the first set-up: before a language can be chosen
 missing = sorted(u for u in used if re.search('[A-Za-z]{2}', u) and u not in keys and u not in LATER)
 used |= TOOLS

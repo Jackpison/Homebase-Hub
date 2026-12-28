@@ -355,7 +355,7 @@
     return found;
   }
   var LANG = langPick(S.lang || 'en'), LOC = LANG === 'en' ? undefined : LANG, DICT = {}, FORMS = null;   // LOC: the language dates and numbers are written in (English keeps the browser's own way)
-  var LANG_PAGES = ['links', 'info', 'cards', 'tasks', 'files', 'home', 'settings', 'tools'];   // the pages with their own texts: assets/lang/<page>/<code>.js, read on that page only
+  var LANG_PAGES = ['links', 'info', 'cards', 'tasks', 'files', 'home', 'settings', 'tools', 'help'];   // the pages with their own texts: assets/lang/<page>/<code>.js, read on that page only; help = the tours, hover hints and quick tips, read when the first one opens (langMore)
   var LANG_VER = ((me && /\?v=([^&#]+)/.exec(me.src)) || ['', ''])[1];
   function langPart(store, file) {
     if (LANG === 'en') { ls.set(store, null); return {}; }
@@ -1290,16 +1290,16 @@
      (a switch or a choice listed in HINT_STATE) also gets a footer with what it is now, like On now or Now: Refined. Built with DOM calls, so the
      hint text is never read as markup. */
   function hintCard(t, bt) {
-    t.textContent = '';
+    langMore('help'); t.textContent = '';
     var lab = bt.querySelector('.g-label, .ix-slabel, label'), name = lab ? (lab.firstChild ? lab.firstChild.textContent : '') : (bt.getAttribute('aria-label') || '');
     name = (name || '').trim(); if (name.length > 40) name = '';
     if (name) { var b = document.createElement('b'); b.className = 'hh'; b.textContent = name; t.appendChild(b); }
     var kind = bt.getAttribute('data-hint-kind');
-    if (kind) { var k = document.createElement('i'); k.className = 'hl'; k.textContent = kind === 'warn' ? 'Heads up' : 'Try this'; t.appendChild(k); }
-    var p = document.createElement('p'); p.className = 'hp'; p.textContent = bt.getAttribute('data-hint'); t.appendChild(p);
+    if (kind) { var k = document.createElement('i'); k.className = 'hl'; k.textContent = tr(kind === 'warn' ? 'Heads up' : 'Try this'); t.appendChild(k); }
+    var p = document.createElement('p'); p.className = 'hp'; p.textContent = tr(bt.getAttribute('data-hint')); t.appendChild(p);
     if (bt.hasAttribute('data-hint-key')) { var kb = document.createElement('kbd'); kb.className = 'hk'; kb.textContent = bt.getAttribute('data-hint-key'); t.appendChild(kb); }
     if (bt.hasAttribute('data-hint-state')) {
-      var cb = bt.querySelector('input[type=checkbox]'), sel = bt.querySelector('select'), now = cb ? (cb.checked ? 'On now' : 'Off now') : sel && sel.selectedIndex >= 0 ? 'Now: ' + sel.options[sel.selectedIndex].text : '';
+      var cb = bt.querySelector('input[type=checkbox]'), sel = bt.querySelector('select'), now = cb ? tr(cb.checked ? 'On now' : 'Off now') : sel && sel.selectedIndex >= 0 ? tr('Now: {choice}', { choice: sel.options[sel.selectedIndex].text }) : '';
       if (now) { var f = document.createElement('div'); f.className = 'hf'; f.textContent = now; t.appendChild(f); }
     }
   }
@@ -1661,7 +1661,7 @@
     { id: 'info-tabs', page: 'info', sel: '#tabs', title: 'Tabs Hold Notes', text: 'Each tab holds one to twelve boxes, or one long document with an outline. Closed tabs can be brought back.' },
     { id: 'cards-filter', page: 'cards', sel: '#fq, #filters', title: 'Filter Your Cards', text: 'Type to filter, or use the buttons to show only some kinds. Cards can be locked with a password.' },
     { id: 'cards-lock', page: 'cards', sel: '#lockBtn', title: 'Lock Your Cards', text: 'Lock Cards with its own password. Locked data is handled in your browser only.' },
-    { id: 'tasks-add', page: 'tasks', sel: '#qadd, #add', title: 'Add a Task Quickly', text: 'Type a task and press Enter. Plain words like "tomorrow" or "friday" set the date for you.' },
+    { id: 'tasks-add', page: 'tasks', sel: '#qadd, #add', title: 'Add a Task Quickly', text: 'Type a task and press Enter. Plain words like “tomorrow” or “friday” set the date for you.' },
     { id: 'tasks-views', page: 'tasks', sel: '#stats [data-view=cal]', title: 'List, Calendar and More', text: 'Switch between the list, the calendar and the charts. You can export as CSV or a calendar file.' },
     { id: 'files-up', page: 'files', sel: '#ix-bar [data-ix="edit"], #app, main', title: 'Your Files, Your Server', text: 'Upload by dragging files onto the page. A file can be shared with a link, and locked shares are encrypted in your browser.' },
     { id: 'tools-search', page: 'tools', sel: '#root', title: 'Tools That Run Here', text: 'Everything in Tools runs in your browser. Nothing you type or drop in is sent anywhere. Press / to search them.' },
@@ -1690,9 +1690,10 @@
       if (!e) return false; pick = t; target = e; return true;
     });
     if (!pick) return;
+    langMore('help');
     var el = document.createElement('div'); el.id = 'ix-ftip'; el.dataset.tip = pick.id; el.setAttribute('role', 'status');
-    el.innerHTML = '<i class="ftl"></i><b></b><p></p><div class="ix-ftip-a"><button type="button" class="ix-btn pri" data-ix-tip="ok">Got It</button><button type="button" class="ix-btn" data-ix-tip="off">Skip Tips</button></div>';
-    el.querySelector('.ftl').textContent = 'Quick Tip'; el.querySelector('b').textContent = pick.title; el.querySelector('p').textContent = pick.text;
+    el.innerHTML = '<i class="ftl"></i><b></b><p></p><div class="ix-ftip-a"><button type="button" class="ix-btn pri" data-ix-tip="ok">' + esc(tr('Got It')) + '</button><button type="button" class="ix-btn" data-ix-tip="off">' + esc(tr('Skip Tips')) + '</button></div>';
+    el.querySelector('.ftl').textContent = tr('Quick Tip'); el.querySelector('b').textContent = tr(pick.title); el.querySelector('p').textContent = tr(pick.text);
     el.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-ix-tip]') : null; if (!b) return; if (b.dataset.ixTip === 'off') tipsApi.setOff(true); firstTipHide(true); });
     document.body.appendChild(el);
     var r = target.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, below = r.bottom + 12 + h < innerHeight;
@@ -1760,11 +1761,11 @@
     's-start': 'The page that opens first when you open Tasks.',
     's-week': 'The day the calendar week starts on.',
     's-onlyme': 'Visitors must log in first. They see nothing of this page.',
-    qadd: 'Type a task and press Enter. Words like tomorrow, 9.30pm or every Friday are understood.',
+    qadd: 'Type a task and press Enter. Words like “tomorrow”, “9.30pm” or “every Friday” are understood.',
     xcsv: 'Downloads your tasks as a spreadsheet file.',
     xics: 'Downloads your due dates as a calendar file.',
     /* Files */
-    newb: 'Starts a new folder, a note or an upload, depending on the page.',
+    newb: 'Uploads files or a folder, or makes a new folder here.',
     stbtn: 'How much space your files use on the server.',
     sort: 'Changes the order of the list. It does not move files.',
     up: 'Pick files from this device. You can also drag them onto the page.',
@@ -1791,7 +1792,7 @@
     's-cur': 'The currency shown for a task that has a price but no currency of its own.',
     fgroup: 'Puts the tasks under headings, like Today and This Week, or by month, year or category.',
     'e-remind': 'When to remind you before the due date. Page Default uses the choice in Tasks settings.',
-    'e-rep': 'How often the task comes back. Doesn\u2019t Repeat keeps it a one-time task.',
+    'e-rep': 'How often the task comes back. Doesn’t Repeat keeps it a one-time task.',
     'e-on': 'For monthly or yearly tasks: the same date each time, the last day of the month, or a weekday like the 2nd Tuesday.',
     q: 'Type to search this page. Press / to jump here from anywhere.',
     /* Everywhere */
@@ -2591,7 +2592,7 @@
           return '<button type="button" class="ix-st-seg" data-n="' + (i + 1) + '"><span class="ix-st-badge"></span><span class="ix-st-name">' + esc(tr(st.title)) + '</span><span class="ix-st-sr"></span></button>'; }).join('') + '</div>';
         head.querySelectorAll('.ix-st-seg').forEach(function (b) {
           var n = +b.dataset.n, s = status(n), bd = b.firstChild; b.dataset.s = s; b.disabled = !can(n);
-          b.querySelector('.ix-st-sr').textContent = s === 'done' ? ', done' : '';   // the name is what shows (number and title), plus ", done"
+          b.querySelector('.ix-st-sr').textContent = s === 'done' ? ', ' + tr('Done') : '';   // the name is what shows (number and title), plus ", done"
           if (n === cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
           if (bd.dataset.s !== s) { bd.dataset.s = s; bd.innerHTML = s === 'done' ? TICK : String(n); }
         });
@@ -2696,7 +2697,8 @@
   };
   function pageTour() {
     var spec = PAGE_TOURS[APP]; if (!spec || document.getElementById('ix-tour')) return;
-    var box = document.createElement('div'); box.id = 'ix-tour'; box.className = 'ix-tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', spec.name + ' Tour');
+    langMore('help');
+    var box = document.createElement('div'); box.id = 'ix-tour'; box.className = 'ix-tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', tr('{page} Tour', { page: tr(spec.name) }));
     document.body.appendChild(box);
     var lit = null;
     function spot(sel) {
@@ -2707,7 +2709,7 @@
     }
     function close() { spot(null); box.remove(); }
     stepper(box, { kind: 'dots', frame: true, complete: 'Done', skip: close, done: '', onDone: close,
-      steps: spec.steps.map(function (st) { return { title: st.h, html: '<h3 class="ix-tour-h">' + esc(st.h) + '</h3><p class="ix-tour-p">' + esc(st.p) + '</p>', enter: function () { spot(st.spot); } }; }) });
+      steps: spec.steps.map(function (st) { return { title: st.h, html: '<h3 class="ix-tour-h">' + esc(tr(st.h)) + '</h3><p class="ix-tour-p">' + esc(tr(st.p)) + '</p>', enter: function () { spot(st.spot); } }; }) });
     box.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   }
   document.addEventListener('click', function (e) {
@@ -3119,7 +3121,7 @@
     refresh();
   }
   window.HUB = {
-    app: APP, tr: tr, trm: trm, trDom: trDom, loc: LOC, langFor: langFor, lang: LANG, langs: LANGS, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, undo: function (msg, run, ms) { toast(msg, false, false, { label: 'Undo', run: run, ms: ms }); }, theme: themeNow, setTheme: setTheme,
+    app: APP, tr: tr, trm: trm, trDom: trDom, loc: LOC, langFor: langFor, langMore: langMore, lang: LANG, langs: LANGS, state: function () { return S; }, login: login, logout: logout, settings: settings, toast: toast, undo: function (msg, run, ms) { toast(msg, false, false, { label: 'Undo', run: run, ms: ms }); }, theme: themeNow, setTheme: setTheme,
     isAdmin: function () { return !!S.admin; }, ready: function () { return refresh(); }, privateScreen: privateScreen, fetch: hubFetch, esc: esc, isHex: isHex, failWhy: failWhy,   // (1.86.20) one reason for a failed upload or save, on every page
     bufB64u: bufB64u, b64uBuf: b64uBuf, bookmarksHtml: bookmarksHtml,   // (1.61.0) for the passkey screens of Settings
     api: api,   // (1.60) the core API with the security token, for pages without their own (Tools' presets)

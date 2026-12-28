@@ -55,11 +55,11 @@
     's-start': 'The page that opens first when you open Tasks.',
     's-week': 'The day the calendar week starts on.',
     's-onlyme': 'Visitors must log in first. They see nothing of this page.',
-    qadd: 'Type a task and press Enter. Words like tomorrow, 9.30pm or every Friday are understood.',
+    qadd: 'Type a task and press Enter. Words like “tomorrow”, “9.30pm” or “every Friday” are understood.',
     xcsv: 'Downloads your tasks as a spreadsheet file.',
     xics: 'Downloads your due dates as a calendar file.',
     /* Files */
-    newb: 'Starts a new folder, a note or an upload, depending on the page.',
+    newb: 'Uploads files or a folder, or makes a new folder here.',
     stbtn: 'How much space your files use on the server.',
     sort: 'Changes the order of the list. It does not move files.',
     up: 'Pick files from this device. You can also drag them onto the page.',
@@ -86,7 +86,7 @@
     's-cur': 'The currency shown for a task that has a price but no currency of its own.',
     fgroup: 'Puts the tasks under headings, like Today and This Week, or by month, year or category.',
     'e-remind': 'When to remind you before the due date. Page Default uses the choice in Tasks settings.',
-    'e-rep': 'How often the task comes back. Doesn\u2019t Repeat keeps it a one-time task.',
+    'e-rep': 'How often the task comes back. Doesn’t Repeat keeps it a one-time task.',
     'e-on': 'For monthly or yearly tasks: the same date each time, the last day of the month, or a weekday like the 2nd Tuesday.',
     q: 'Type to search this page. Press / to jump here from anywhere.',
     /* Everywhere */

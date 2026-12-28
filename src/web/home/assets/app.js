@@ -2314,18 +2314,19 @@ document.addEventListener('click', e => {
    ====================================================================== */
 function tour(){
   if (!window.HUB || !HUB.stepper || $('#hlTour')) return;
-  const box = document.createElement('div'); box.id = 'hlTour'; box.className = 'hl-tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Home Tour');
+  HUB.langMore('help');
+  const box = document.createElement('div'); box.id = 'hlTour'; box.className = 'hl-tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', tr('{page} Tour', { page: tr('Home') }));
   document.body.append(box);
   let lit = null;
   const spot = sel => { if (lit) lit.classList.remove('hl-spot'); lit = sel ? $$(sel).find(e => e.offsetParent || e.getClientRects().length) || null : null; if (lit) lit.classList.add('hl-spot'); };
   const close = () => { spot(null); box.remove(); try { localStorage.setItem('hl-tour', '1'); localStorage.removeItem('hl-tour-due'); } catch (x) { /* nothing kept */ } };
-  const card = (h, p) => '<h3 class="hl-tour-h">' + h + '</h3><p class="hl-tour-p">' + p + '</p>';
+  const step = (title, p, sel) => ({ title, html: '<h3 class="hl-tour-h">' + tr(title) + '</h3><p class="hl-tour-p">' + tr(p) + '</p>', enter: () => spot(sel) });
   HUB.stepper(box, { kind: 'dots', frame: true, complete: 'Start', skip: close,
     steps: [
-      { title: 'Your Start Page', html: card('Your start page', 'The clock, a greeting and your photo. A new photo comes with the arrow, or set your own in Edit.'), enter: () => spot('.clock') },
-      { title: 'The Bar', html: card('The bar', 'Every page is one click away: Links, Info, Cards, Tasks, Files and Tools. On Home it can stay hidden behind the corner button.'), enter: () => spot('#ix-bar, [data-ix="corner"]') },
-      { title: 'Widgets', html: card('Widgets', 'Today, Countdown, Note, Calendar and more. Choose them under Edit › Widgets.'), enter: () => spot('#wChips:not([hidden]), #wDock:not([hidden]), .wcards, #editBtn') },
-      { title: 'Make It Yours', html: card('Make it yours', 'Settings › Appearance changes the theme, the colours and the glass. Edit changes this page.'), enter: () => spot('#editBtn, [data-ix="account"]') }],
+      step('Your Start Page', 'The clock, a greeting and your photo. A new photo comes with the arrow, or set your own in Edit.', '.clock'),
+      step('The Bar', 'Every page is one click away: Links, Info, Cards, Tasks, Files and Tools. On Home it can stay hidden behind the corner button.', '#ix-bar, [data-ix="corner"]'),
+      step('Widgets', 'Today, Countdown, Note, Calendar and more. Choose them under Edit › Widgets.', '#wChips:not([hidden]), #wDock:not([hidden]), .wcards, #editBtn'),
+      step('Make It Yours', 'Settings › Appearance changes the theme, the colours and the glass. Edit changes this page.', '#editBtn, [data-ix="account"]')],
     done: '', onDone: close });
   box.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 }

@@ -125,7 +125,7 @@ window.HUB_LANG = {
  "This device is set to {zone}.": "Thiết bị này dùng {zone}.",
  "Use This Zone": "Dùng múi giờ này",
  "Language": "Ngôn ngữ",
- "For the bar, menus, search, login, messages and every page. The tours are still in English.": "Cho thanh, menu, tìm kiếm, đăng nhập, thông báo và mọi trang. Các phần hướng dẫn vẫn bằng tiếng Anh.",
+ "For the bar, menus, search, login, messages and every page.": "Cho thanh, menu, tìm kiếm, đăng nhập, thông báo và mọi trang.",
  "Looking…": "Đang tìm…",
  "Download or schedule a backup": "Tải xuống hoặc hẹn giờ sao lưu",
  "Check for a new version": "Kiểm tra phiên bản mới",

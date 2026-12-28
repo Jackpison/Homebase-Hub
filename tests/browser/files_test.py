@@ -407,7 +407,7 @@ try:
         vp2.fill('#pw', 'wrong one'); vp2.click('#pwf button'); until(lambda: 'not right' in vp2.inner_text('#err'), 20000)
         check('B86 a wrong password is refused with a plain message', 'not right' in vp2.inner_text('#err'), vp2.inner_text('#err'))
         vp2.fill('#pw', 'open sesame'); vp2.click('#pwf button'); wait_js(vp2, "document.getElementById('name').textContent === 'pack.zip'", 30000)
-        check('B87 the right password opens the file, and it says one download is left', 'pack.zip' == vp2.inner_text('#name') and '1 download left' in vp2.inner_text('#info'), vp2.inner_text('#info'))
+        check('B87 the right password opens the file, and it says one download is left', 'pack.zip' == vp2.inner_text('#name') and 'Downloads left: 1' in vp2.inner_text('#info'), vp2.inner_text('#info'))
         with vp2.expect_download(timeout=30000) as d3: vp2.click('#dl')
         check('B88 Download works with the password', d3.value.suggested_filename == 'pack.zip', d3.value.suggested_filename)
         v3 = b.new_context(viewport={'width': 1000, 'height': 800}); vp3 = v3.new_page(); vp3.goto(plink); wait_js(vp3, "document.getElementById('err').textContent.length > 0", 30000)

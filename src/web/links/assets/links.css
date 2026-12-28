@@ -335,4 +335,4 @@ body.is-locked .search{display:none}
 }
 
 /* (1.86.21) an empty tab: Add Your First Links and Import From Your Browser side by side, stacked on a narrow phone */
-.nores.first .firstbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
+.nores.first .firstbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}.nores.first .firstbtns .btn{max-width:100%;white-space:normal}

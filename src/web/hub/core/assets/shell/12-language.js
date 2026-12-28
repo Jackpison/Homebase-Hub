@@ -19,7 +19,7 @@
     return found;
   }
   var LANG = langPick(S.lang || 'en'), LOC = LANG === 'en' ? undefined : LANG, DICT = {}, FORMS = null;   // LOC: the language dates and numbers are written in (English keeps the browser's own way)
-  var LANG_PAGES = ['links', 'info', 'cards', 'tasks', 'files', 'home', 'settings', 'tools'];   // the pages with their own texts: assets/lang/<page>/<code>.js, read on that page only
+  var LANG_PAGES = ['links', 'info', 'cards', 'tasks', 'files', 'home', 'settings', 'tools', 'help'];   // the pages with their own texts: assets/lang/<page>/<code>.js, read on that page only; help = the tours, hover hints and quick tips, read when the first one opens (langMore)
   var LANG_VER = ((me && /\?v=([^&#]+)/.exec(me.src)) || ['', ''])[1];
   function langPart(store, file) {
     if (LANG === 'en') { ls.set(store, null); return {}; }

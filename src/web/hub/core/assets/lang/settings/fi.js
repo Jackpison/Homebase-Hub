@@ -125,7 +125,7 @@ window.HUB_LANG = {
  "This device is set to {zone}.": "Tämän laitteen aikavyöhyke on {zone}.",
  "Use This Zone": "Käytä tätä vyöhykettä",
  "Language": "Kieli",
- "For the bar, menus, search, login, messages and every page. The tours are still in English.": "Palkille, valikoille, haulle, kirjautumiselle, viesteille ja kaikille sivuille. Esittelykierrokset ovat vielä englanniksi.",
+ "For the bar, menus, search, login, messages and every page.": "Palkille, valikoille, haulle, kirjautumiselle, viesteille ja kaikille sivuille.",
  "Looking…": "Etsitään…",
  "Download or schedule a backup": "Lataa tai ajasta varmuuskopio",
  "Check for a new version": "Tarkista, onko uutta versiota",

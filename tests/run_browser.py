@@ -20,7 +20,7 @@ import run_parallel   # noqa: E402
 GROUPS = {
     'pages': ['pages', 'nav', 'import', 'app', 'search', 'inert', 'settings', 'plain_http'],
     'home': ['home', 'a11y', 'settings_ui'],
-    'settings': ['settings_look', 'polish', 'windows', 'updates', 'tasks_more', 'tabs_kit', 'cards_money', 'links_look', 'languages'],
+    'settings': ['settings_look', 'polish', 'windows', 'updates', 'tasks_more', 'tabs_kit', 'cards_money', 'links_look', 'languages', 'help_languages'],
     'files': ['files', 'lock', 'tabs_lock', 'encrypt', 'passkey', 'share', 'push', 'offline', 'speed'],
     'tools': ['tools', 'tools_languages', 'website', 'importer', 'demo'],
     'designs': ['designs'],

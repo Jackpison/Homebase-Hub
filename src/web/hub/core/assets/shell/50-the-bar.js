@@ -53,16 +53,16 @@
      (a switch or a choice listed in HINT_STATE) also gets a footer with what it is now, like On now or Now: Refined. Built with DOM calls, so the
      hint text is never read as markup. */
   function hintCard(t, bt) {
-    t.textContent = '';
+    langMore('help'); t.textContent = '';
     var lab = bt.querySelector('.g-label, .ix-slabel, label'), name = lab ? (lab.firstChild ? lab.firstChild.textContent : '') : (bt.getAttribute('aria-label') || '');
     name = (name || '').trim(); if (name.length > 40) name = '';
     if (name) { var b = document.createElement('b'); b.className = 'hh'; b.textContent = name; t.appendChild(b); }
     var kind = bt.getAttribute('data-hint-kind');
-    if (kind) { var k = document.createElement('i'); k.className = 'hl'; k.textContent = kind === 'warn' ? 'Heads up' : 'Try this'; t.appendChild(k); }
-    var p = document.createElement('p'); p.className = 'hp'; p.textContent = bt.getAttribute('data-hint'); t.appendChild(p);
+    if (kind) { var k = document.createElement('i'); k.className = 'hl'; k.textContent = tr(kind === 'warn' ? 'Heads up' : 'Try this'); t.appendChild(k); }
+    var p = document.createElement('p'); p.className = 'hp'; p.textContent = tr(bt.getAttribute('data-hint')); t.appendChild(p);
     if (bt.hasAttribute('data-hint-key')) { var kb = document.createElement('kbd'); kb.className = 'hk'; kb.textContent = bt.getAttribute('data-hint-key'); t.appendChild(kb); }
     if (bt.hasAttribute('data-hint-state')) {
-      var cb = bt.querySelector('input[type=checkbox]'), sel = bt.querySelector('select'), now = cb ? (cb.checked ? 'On now' : 'Off now') : sel && sel.selectedIndex >= 0 ? 'Now: ' + sel.options[sel.selectedIndex].text : '';
+      var cb = bt.querySelector('input[type=checkbox]'), sel = bt.querySelector('select'), now = cb ? tr(cb.checked ? 'On now' : 'Off now') : sel && sel.selectedIndex >= 0 ? tr('Now: {choice}', { choice: sel.options[sel.selectedIndex].text }) : '';
       if (now) { var f = document.createElement('div'); f.className = 'hf'; f.textContent = now; t.appendChild(f); }
     }
   }
