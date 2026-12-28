@@ -9,9 +9,9 @@ Please report a security problem **privately**, not as a public issue:
 1. Open the repository's **Security** tab.
 2. Choose **Report a vulnerability**.
 
-Say which version you use (Settings > Changelog) and what you found. Steps to see it happen are the most useful part: a few lines are enough. Please give a fix a chance to ship before you share the details anywhere else.
+Say which version you use (Settings > Updates) and what you found. Steps to see it happen are the most useful part: a few lines are enough. Please give a fix a chance to ship before you share the details anywhere else.
 
-Everything that is not a security problem (a bug, a wrong label, an idea) belongs in a normal [issue](https://github.com/Jackpison/Homebase-Hub/issues/new/choose).
+Everything that is not a security problem (a bug, a wrong label, a feature request) belongs in a normal [issue](https://github.com/Jackpison/Homebase-Hub/issues/new/choose).
 
 ## Supported Versions
 

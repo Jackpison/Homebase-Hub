@@ -206,7 +206,7 @@ Optional. Set it up in **Settings > Notifications** and your site can message yo
 | ⏳&nbsp;**PHP support** | Settings tells you when your PHP stops getting security fixes. |
 | 🧰&nbsp;**Tools** | Every tool runs in your browser; files are not uploaded. The camera, microphone and screen sharing are allowed on the Tools page only, after you press a button. |
 
-More on the [Security page](https://jackpison.github.io/Homebase-Hub/security/). To report a problem, [open an issue](https://github.com/Jackpison/Homebase-Hub/issues/new/choose). For anything else, message me on Telegram: [@Jackpison](https://t.me/Jackpison).
+More on the [Security page](https://jackpison.github.io/Homebase-Hub/security/). Found a security problem? Please report it privately, as [SECURITY.md](.github/SECURITY.md) explains.
 
 ### Where things are stored
 
@@ -278,7 +278,7 @@ More answers are on the [website](https://jackpison.github.io/Homebase-Hub/faq/)
 
 ## Contributing
 
-Bug reports and ideas are welcome. Found a bug? [Open an issue](https://github.com/Jackpison/Homebase-Hub/issues/new/choose) with your version (Settings > Updates), what you did, what you expected and what happened. An idea or a question? Message [@Jackpison](https://t.me/Jackpison) on Telegram. [AGENTS.md](AGENTS.md) lists the rules and every check to run before a change.
+Bug reports and feature requests are welcome: [open an issue](https://github.com/Jackpison/Homebase-Hub/issues/new/choose). For a bug, add your version (Settings > Updates), what you did, what you expected and what happened. For a feature, say what you would like to do and why. [AGENTS.md](AGENTS.md) lists the rules and every check to run before a change.
 
 ### Support the project
 
@@ -305,9 +305,11 @@ Every version is in [CHANGELOG.md](CHANGELOG.md) and on the [website](https://ja
 
 ## Contact
 
-- 🐞 **Bugs and other problems:** [open an issue](https://github.com/Jackpison/Homebase-Hub/issues/new/choose)
+- 🐞 **Bugs and problems:** [open an issue](https://github.com/Jackpison/Homebase-Hub/issues/new/choose)
+- 💡 **Feature requests:** [open an issue](https://github.com/Jackpison/Homebase-Hub/issues/new/choose) too, so others can follow it and add their thoughts
+- 🚨 **Something major**, like a site that no longer opens or missing data: message me directly on Telegram [@Jackpison](https://t.me/Jackpison) or X [@Jackpison](https://x.com/Jackpison)
 - 🛡️ **Security problems:** report them privately, as [SECURITY.md](.github/SECURITY.md) explains
-- 💬 **Questions, feature requests and anything else:** Telegram [@Jackpison](https://t.me/Jackpison)
+- 💬 **Questions and anything else:** Telegram or X
 
 ## Licence and credits
 

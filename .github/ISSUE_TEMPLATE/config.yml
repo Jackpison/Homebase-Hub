@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Ideas, questions and anything else
+  - name: Something major, or a question
     url: https://t.me/Jackpison
-    about: Message @Jackpison on Telegram.
+    about: Your site no longer opens, or data is missing? Message @Jackpison on Telegram (or on X, x.com/Jackpison).
+  - name: Security problem
+    url: https://github.com/Jackpison/Homebase-Hub/security
+    about: Please report it privately, not as a public issue.
