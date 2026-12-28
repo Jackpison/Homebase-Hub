@@ -16,7 +16,7 @@ $src = '';
 foreach (['hub/core/lib/notify.php', 'hub/core/lib/push.php', 'hub/core/lib/approval.php', 'hub/core/lib/cloud.php', 'hub/core/api.php', 'tasks/lib.php'] as $f) $src .= file_get_contents($site . '/web/' . $f);
 preg_match_all("/\bsay\('((?:\\\\.|[^'\\\\])*)'/", $src, $m);
 $used = array_unique(array_merge(array_map('stripslashes', $m[1]), array_values(NT_COMMANDS), ['Cloud Backup Failed', 'Cloud Backup Has a Problem', 'A script or bot', 'A browser', 'Unknown device']));
-$have = array_map(function ($f) { return basename($f, '.php'); }, glob($lib . 'lang/*.php') ?: []); $want = HUB_LANGS; sort($have); sort($want);
+$have = array_map(function ($f) { return basename($f, '.json'); }, glob($lib . 'lang/*.json') ?: []); $want = HUB_LANGS; sort($have); sort($want);
 t('there is a file for each language of the site', $have === $want, implode(' ', array_merge(array_diff($want, $have), array_diff($have, $want))));
 $three = ['pl', 'uk', 'ru', 'cs', 'ro']; $one = ['id', 'vi', 'th', 'ja', 'ko', 'zh-Hans', 'zh-Hant']; $bad = [];
 $marks = function (string $x): array { preg_match_all('/\{\w+\}|\/[a-z]{3,}\b/', $x, $m); $m = array_unique($m[0]); sort($m); return $m; };

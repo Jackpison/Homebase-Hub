@@ -5,7 +5,7 @@ declare(strict_types=1);
  * devices, and what a backup or a login tells you there. The English text is the key, as in the pages (shell/12-language.js):
  *   say('Overdue')                                       the text in the site's language, else the same English
  *   say('{n} Hour|{n} Hours', ['n' => 3])                the form the language uses for that number
- * One file per language, lib/lang/<code>.php, read only here: a browser never gets it. A name, title or note somebody typed is never put
+ * One file per language, lib/lang/<code>.json, read only here: a browser never gets it. A name, title or note somebody typed is never put
  * through say(); it goes in as {name}. In a Telegram message what is filled in is escaped first (nt_h). Commands and what you type to the
  * bot stay in English, and so do the logs.
  */
@@ -20,7 +20,7 @@ function say_lang(): string {
 function say_file(string $lang): array {
     static $read = [];
     if ($lang === 'en') return [];
-    if (!isset($read[$lang])) { $f = __DIR__ . '/lang/' . $lang . '.php'; $read[$lang] = is_file($f) ? (array)require $f : []; }
+    if (!isset($read[$lang])) { $j = json_decode((string)@file_get_contents(__DIR__ . '/lang/' . $lang . '.json'), true); $read[$lang] = is_array($j) ? $j : []; }
     return $read[$lang];
 }
 /** Which form of a text with numbers: the rules of each language for whole numbers (Unicode CLDR). */
