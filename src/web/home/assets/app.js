@@ -238,7 +238,7 @@ const BG = {
     const phone = matchMedia('(pointer: coarse)').matches;
     if (phone && item.type === 'video') return;
     const go = () => {
-      if (this.cur !== current.url) return;   // something else is on screen by now
+      if (this.cur !== current.url || !designOk(item)) return;   // something else is on screen by now, or this design failed since it was picked
       const p = this.load(item);
       this.preloading = { item, promise:p };
       p.then(node => { if (this.preloading?.promise !== p) return; this.preloading = null; if (this.cur !== item.url) this.nextUp = { item, node }; })

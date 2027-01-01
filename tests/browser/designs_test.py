@@ -179,15 +179,20 @@ try:
             s.php("require '%s/web/home/lib.php'; $s = load_site(); $s['bg']['theme'] = 'designs'; $s['bg']['designs'] = []; foreach (array_keys(designs_registry()) as $i) $s['bg']['designs'][$i] = ['on' => in_array($i, %s, true)]; write_json(SITE_FILE, clean_site($s));" % (s.dir, json.dumps(ids)))
         # H13: the browser has WebGPU, the computer's graphics do not (no adapter): the design says so and Home goes on to another background
         only('aero-shards', 'orb')
-        na = b.new_context(viewport={'width': 1280, 'height': 800}); np = na.new_page()
-        np.add_init_script("window.__asked = 0; Object.defineProperty(Navigator.prototype, 'gpu', { configurable: true, get: () => ({ requestAdapter: async () => { window.__asked++; return null; }, getPreferredCanvasFormat: () => 'bgra8unorm' }) });")
-        np.goto(s.base + '/web/home/', wait_until='commit', timeout=90000); wait_js(np, "!!window.PUB && !!document.querySelector('#bg > .design')", 60000)
+        # the next background is loaded late (2.5 s) here, as on a slow computer: Aero Shards is picked while Orb is on screen, fails, and must not come back with that late load
+        SLOW = "window.requestIdleCallback = (f) => setTimeout(() => { f(); window.__late++; }, 2500); window.__late = 0; window.__asked = 0; Object.defineProperty(Navigator.prototype, 'gpu', { configurable: true, get: () => ({ requestAdapter: async () => { window.__asked++; return null; }, getPreferredCanvasFormat: () => 'bgra8unorm' }) });"
         AERO = "!!document.querySelector('#bg > .design .aero-shards')"; ORB = "!!document.querySelector('#bg > .design.on canvas') && !(%s)" % AERO
         press = lambda: (np.evaluate("document.getElementById('nextBg').click()"), until(lambda: not np.evaluate("document.getElementById('nextBg').classList.contains('spin')"), 15000))
-        if not np.evaluate("window.__asked"): press()   # Orb came first: the next one is Aero Shards
+        for _ in range(16):   # the server picks the first one by chance: a new visitor until it is Orb
+            na = b.new_context(viewport={'width': 1280, 'height': 800}); np = na.new_page(); np.add_init_script(SLOW)
+            np.goto(s.base + '/web/home/', wait_until='commit', timeout=90000); wait_js(np, "!!window.PUB && !!document.querySelector('#bg > .design')", 60000)
+            if np.evaluate("PUB.first.url") == 'design:orb': break
+            na.close()
+        press()
         tried = until(lambda: np.evaluate("window.__asked") > 0, 15000); other = until(lambda: np.evaluate(ORB), 30000)
+        late = until(lambda: np.evaluate('window.__late') > 0, 15000)   # the late load has had its turn
         asked = np.evaluate("window.__asked"); press(); press(); again = np.evaluate("window.__asked") - asked; still = until(lambda: np.evaluate(ORB), 15000)
-        check('H13 when the graphics of a computer cannot run WebGPU, Aero Shards gives way to the next background and is not tried again', tried and other and still and not again, (tried, other, still, again))
+        check('H13 when the graphics of a computer cannot run WebGPU, Aero Shards gives way to the next background and is not tried again', tried and other and late and still and not again, (tried, other, late, still, again))
         na.close(); b.close()
 
         # H12: Aero Shards needs WebGPU, which the browser above does not have; this one draws it by software
