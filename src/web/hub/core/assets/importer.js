@@ -91,7 +91,7 @@
   /* ---------- calendar (.ics) -> tasks ---------- */
   function ics(text) {
     text = String(text).replace(/\r?\n[ \t]/g, '');
-    var out = [], ev = null, depth = 0, t0 = today();
+    var out = [], /** @type {any} */ ev = null, depth = 0, t0 = today();
     text.split(/\r\n|\n|\r/).forEach(function (line) {
       if (/^BEGIN:VEVENT$/i.test(line)) { ev = {}; depth = 0; return; }
       if (!ev) return;

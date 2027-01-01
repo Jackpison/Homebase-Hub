@@ -690,7 +690,7 @@ function newMenu() {
 }
 
 /* ---------- the little menu ---------- */
-let pm = null;
+let /** @type {any} */ pm = null;
 function closeMenu() { if (pm) { const had = pm.contains(document.activeElement); pm.remove(); pm = null; if (had) setTimeout(() => placeBack(keyAt), 0); } }   // (1.86.20) back to the row's More button
 function menu(anchor, i, at) {
   closeMenu();
@@ -822,7 +822,7 @@ function movedMsg(msg, back) {
   });
 }
 function dragSetup() {
-  let ids = null, over = null;
+  let /** @type {any} */ ids = null, /** @type {any} */ over = null;
   /** @param {Event} e */
   const target = e => {
     if (!ids) return null;
@@ -911,7 +911,7 @@ function mdInline(text) {
 }
 function markdown(src) {
   const root = h("div", { class: "md" }), lines = src.replace(/\r/g, "").split("\n");
-  let k = 0, para = [], list = null;
+  let k = 0, para = [], /** @type {any} */ list = null;
   const flush = () => { if (para.length) { root.append(h("p", {}, mdInline(para.join(" ")))); para = []; } list = null; };
   while (k < lines.length) {
     const l = lines[k++]; let m;
@@ -972,7 +972,7 @@ async function pvShow(i) {
    browser), Uploading with its % and a thin bar, Failed (red, with ↻ to try again), Done ("Uploaded · 1.8 MB", stays until Clear Done or the
    box is closed). × takes a waiting file off the list, or stops one that is going (the half file is thrown away on the server: put_abort).
    At the top: "Uploading 2 of 5", one overall bar, Stop All and Clear Done. Downloads and zips use the same cards. */
-const ups = $("ups"); let upList = null, upHead = null, upAll = null;
+const ups = $("ups"); let /** @type {any} */ upList = null, /** @type {any} */ upHead = null, /** @type {any} */ upAll = null;
 /** @type {any[]} every card in the box, oldest first */
 const xfers = [];
 const XI = { wait: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", bad: "M12 8v5M12 16.5h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z", done: "M5 12.5l4.5 4.5L19 7",
@@ -1123,7 +1123,7 @@ async function sendPieces(file, fk, id, n, p, have, getSent, setSent, keep) {
       if (have.has(i)) { sent += Math.min(PIECE, file.size - i * PIECE); setSent(sent); p.add(sent, file.size || 1, true); continue; }
       const plain = await file.slice(i * PIECE, Math.min(file.size, (i + 1) * PIECE)).arrayBuffer();
       const body = await lockPiece(fk, plain, i, n);
-      let r = null;
+      let /** @type {any} */ r = null;
       for (let t = 0; t < 3 && !(r && r.ok); t++) { r = await HF("api.php?action=put_chunk&id=" + id + "&n=" + i, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body }).catch(() => null); if (r && !r.ok && r.status !== 502 && r.status !== 504) break; }
       if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; throw new Error(j.error || trm(failMsg(r ? r.status : 0)) + " " + tr("The upload stopped.")); }
       sent += plain.byteLength; setSent(sent); p.add(sent, file.size || 1, true);
@@ -1161,7 +1161,7 @@ const ENDS = [["0", tr("Never")], ...[1, 7, 30, 90].map(n => [String(n * 86400),
 /** a line about each link: password, downloads used, end date */
 const shareNote = x => [x.pw ? tr("Password") : "", x.lim ? tr("{a} of {n} download used|{a} of {n} downloads used", { a: x.dl, n: x.lim }) : "", x.exp ? tr("ends {date}", { date: when(x.exp * 1000) }) : tr("never ends")].filter(Boolean).join(" · ");
 /** (1.80.0) a QR code of a link, made here (the library is the one Settings uses) */
-let qrLoad = null;
+let /** @type {any} */ qrLoad = null;
 function qrMake(text, into) {
   if (!qrLoad) qrLoad = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "../hub/core/assets/vendor/qrcode.js"; sc.onload = res; sc.onerror = rej; document.head.append(sc); });
   return qrLoad.then(() => { const q = /** @type {any} */ (window).qrcode(0, "M"); q.addData(text); q.make(); into.innerHTML = q.createImgTag(5, 8); const im = into.querySelector("img"); if (im) im.setAttribute("alt", tr("QR code of the link")); }).catch(() => { into.textContent = tr("Could not make the QR code."); });
@@ -1317,7 +1317,7 @@ async function sharedBox(id) {
   await shareDrop(id);
 }
 async function load() {
-  let j = null;
+  let /** @type {any} */ j = null;
   await offScan(); let cached = false;
   try { const r = await HF("api.php?action=list", { cache: "no-store" }); j = await r.json(); } catch (e) { j = null; }
   if (!j && OFFSET.size) { try { const c = await offCache(), r = c && await c.match(offList()); if (r) { j = await r.json(); cached = true; } } catch (e) { j = null; } }
@@ -1361,7 +1361,7 @@ function keys(e) {
 }
 /** (1.80.0) On a phone: swipe a row left for Trash and right for Star, and pull the list down to reload it */
 function phone() {
-  let sx = 0, sy = 0, row1 = null, dx = 0, mode = "", pull = 0;
+  let sx = 0, sy = 0, /** @type {any} */ row1 = null, dx = 0, mode = "", pull = 0;
   const reset = () => { if (row1) { row1.style.transform = ""; row1.classList.remove("swl", "swr"); } row1 = null; mode = ""; dx = 0; };
   document.addEventListener("touchstart", e => {
     if (e.touches.length !== 1 || document.querySelector("dialog[open]")) return; const t = e.touches[0]; sx = t.clientX; sy = t.clientY; dx = 0; mode = ""; pull = 0;

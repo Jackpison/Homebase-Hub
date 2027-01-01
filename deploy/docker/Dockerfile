@@ -2,7 +2,7 @@
 # The release workflow builds this with that version's site-update zip copied in as site.zip (see README.md here).
 # The first start copies the site into /var/www/html, a volume: from then on Settings > Updates and Go Back work
 # as on any host, and a newer image updates the site when it starts (update-site.php; HUB_IMAGE_UPDATES=off turns that off).
-FROM php:8.6.0-apache-trixie@sha256:17e914da4f48db2a395f3a9e69206cd311b2d8dfdebc802477a31a69a246ecff
+FROM php:8.6.1-apache-trixie@sha256:e3165d36189834070b41574d388dbd831cc5ecfefe0e925e2bcc49dfdf42fca5
 
 # the PHP extensions Health looks for that the base image does not have: gd (pictures), zip (updates, backups), intl,
 # and mbstring (text), which the image has built in up to PHP 8.5 and not from 8.6 on

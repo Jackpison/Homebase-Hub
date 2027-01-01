@@ -60,7 +60,7 @@ jobs:
       - name: JavaScript lint and types
         run: npm run --silent lint && npm run --silent types
       - name: Python lint
-        run: python3 -m venv /tmp/rf && /tmp/rf/bin/pip install -q ruff==0.14.0 && /tmp/rf/bin/ruff check
+        run: python3 -m venv /tmp/rf && /tmp/rf/bin/pip install -q ruff==0.17.8 && /tmp/rf/bin/ruff check
       - name: Checks of the repository itself (tests/repo)
         run: python3 tests/repo/run.py
 
@@ -77,13 +77,13 @@ jobs:
         with: { node-version: '24', cache: npm }
       - name: PHPStan (the download is checked against its SHA-256)
         run: |
-          curl -fsSL -o phpstan.phar https://github.com/phpstan/phpstan/releases/download/2.1.33/phpstan.phar
-          echo "48caad125554d6b416159db71dd7fd890295ba1a24b3650b49e32752e24fd6a0  phpstan.phar" | sha256sum -c -
+          curl -fsSL -o phpstan.phar https://github.com/phpstan/phpstan/releases/download/2.4.1/phpstan.phar
+          echo "cffaef13a39181cf196706da6540a9a987430306716044860cb04677d5406690  phpstan.phar" | sha256sum -c -
           php -d memory_limit=1G phpstan.phar analyse -c tests/repo/phpstan.neon --no-progress
       - name: The bundled libraries are the ones we know
         run: python3 tests/repo/check_libraries.py
       - name: Workflow files, for security (zizmor, strictest setting)
-        run: python3 -m venv /tmp/zz && /tmp/zz/bin/pip install -q zizmor==1.30.1 && /tmp/zz/bin/zizmor --offline --persona=auditor .github/
+        run: python3 -m venv /tmp/zz && /tmp/zz/bin/pip install -q zizmor==1.33.1 && /tmp/zz/bin/zizmor --offline --persona=auditor .github/
       - name: Workflow files, for mistakes (actionlint; the download is checked against its SHA-256)
         run: |
           curl -fsSL -o actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz

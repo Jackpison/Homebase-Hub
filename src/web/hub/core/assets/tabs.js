@@ -48,7 +48,7 @@
      o.skip: selector of what inside a tab must not start a drag (the pencil). After a drag, o.justDragged() is true for one tick so the
      click that ends it is ignored (the page checks it in its click handler). */
   function drag(row, o) {
-    o = o || {}; var sel = o.item || '.tabi', skip = o.skip || '.pen', st = null, raf = 0, noClick = false;
+    o = o || {}; var sel = o.item || '.tabi', skip = o.skip || '.pen', /** @type {any} */ st = null, raf = 0, noClick = false;
     function ids() { return /** @type {any[]} */ ([]).map.call(row.querySelectorAll(sel), function (x) { return x.dataset.t; }); }
     function same(a, b) { return a.join() === b.join(); }
     row.addEventListener('pointerdown', function (e) {
@@ -134,7 +134,7 @@
   /* ---------- the Edit Tab window ---------- */
   var tr = window.HUB && HUB.tr || function (t) { return t || ''; }, trm = window.HUB && HUB.trm || tr;
   var hexOf = function (v) { v = String(v || '').trim().replace(/^#/, ''); if (/^[0-9a-f]{3}$/i.test(v)) v = v.replace(/./g, '$&$&'); return /^[0-9a-f]{6}$/i.test(v) ? '#' + v.toLowerCase() : ''; };
-  var dlg = null, cur = null;
+  var /** @type {any} */ dlg = null, /** @type {any} */ cur = null;
   function $(id) { return dlg.querySelector('#' + id); }
   function colorRow(key, label, hint, noWell) {   // noWell: the color well sits in the Name line instead of in this row
     return '<div class="ix-srow hubt-color" id="ht' + key + 'Row"><label for="ht' + key + '">' + esc(label) + '<small id="ht' + key + 'Hint">' + esc(hint || '') + '</small></label>' +
