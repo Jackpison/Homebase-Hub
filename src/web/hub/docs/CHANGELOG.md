@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.90.2 | PHP 8.6.1 in the Docker image, newer small libraries inside Tools, newer checking tools |
 | 1.90.1 | The Aero Shards background now draws, and no empty background when a computer cannot run it; newer libraries |
 | 1.90.0 | 27 languages, tasks that read the time you type, calendars from Google, Apple and Outlook, and safer saving |
 | 1.89.20 | Links and Info: tab colors are back, a calmer Refined and Panels, Most Used without lines |
@@ -260,6 +261,17 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.90.2
+
+### Maintenance
+
+- **Docker:** the image now uses PHP 8.6.1.
+- **Tools:** two small libraries inside the PDF tools are newer (html-entities 2.6.2, tslib 2.9.1). Nothing looks or works differently.
+- The list of third-party code names the versions that ship.
+- The tools that check the code are on newer versions too. They are not part of your site.
 
 ---
 
