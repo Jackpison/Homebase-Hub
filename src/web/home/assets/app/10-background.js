@@ -13,9 +13,10 @@ portraitMQ.addEventListener?.('change', () => document.querySelectorAll('#bg > i
    A design is drawn live in the browser (designs/<id>.js, with its small .css, loaded only when it is on screen). Computers only for the heavy
    ones; Reduce Motion keeps to the designs that can stand still; a phone gets a lower pixel ratio. */
 const isPhone = () => matchMedia('(pointer: coarse), (max-width: 699px), (max-height: 699px)').matches;   // (1.86.17) one media query: no layout read while loading
-const designOk = i => i.type !== 'design' || !((i.design.desktop && isPhone()) || (i.design.gpu === 'webgpu' && !(/** @type {any} */ (navigator).gpu)) || (REDUCED && !i.design.still));
+const designOk = i => i.type !== 'design' || !(DESIGNS.failed.has(i.design.id) || (i.design.desktop && isPhone()) || (i.design.gpu === 'webgpu' && !(/** @type {any} */ (navigator).gpu)) || (REDUCED && !i.design.still));
 const DESIGNS = {
   files: {},   // id -> the promise of its files
+  failed: new Set(),   // designs this computer could not draw: not picked again until the page is opened anew
   need(id){
     return this.files[id] ||= new Promise((res, rej) => {
       const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = `designs/${id}.css?v=${PUB.bg.dv || 0}`; css.onerror = () => {}; document.head.appendChild(css);
@@ -29,6 +30,8 @@ const DESIGNS = {
     const d = item.design; await this.need(d.id);
     const node = /** @type {any} */ (document.createElement('div')); node.className = 'design'; node.setAttribute('aria-hidden', 'true');
     const props = { ...d.props }; if (d.dpr) props.dpr = isPhone() ? 1.5 : 2;
+    // the browser has WebGPU but the graphics of this computer cannot run it: the design says so a moment after it starts, and the next background takes over (it used to stay empty)
+    props.onError = () => { this.failed.add(d.id); if (BG.cur === item.url) BG.next(); };
     node._start = () => {
       try {
         node._run = /** @type {any} */ (window).HubDesigns[d.id].start(node, props);
@@ -187,7 +190,7 @@ const BG = {
     const phone = matchMedia('(pointer: coarse)').matches;
     if (phone && item.type === 'video') return;
     const go = () => {
-      if (this.cur !== current.url) return;   // something else is on screen by now
+      if (this.cur !== current.url || !designOk(item)) return;   // something else is on screen by now, or this design failed since it was picked
       const p = this.load(item);
       this.preloading = { item, promise:p };
       p.then(node => { if (this.preloading?.promise !== p) return; this.preloading = null; if (this.cur !== item.url) this.nextUp = { item, node }; })

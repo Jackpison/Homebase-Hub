@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.90.1 | The Aero Shards background now draws, and no empty background when a computer cannot run it; newer libraries |
 | 1.90.0 | 27 languages, tasks that read the time you type, calendars from Google, Apple and Outlook, and safer saving |
 | 1.89.20 | Links and Info: tab colors are back, a calmer Refined and Panels, Most Used without lines |
 | 1.89.19 | Links redesigned in three styles; Info with the same tabs; Cloud Backup tests its own copies; one press to delete, with Undo |
@@ -259,6 +260,20 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.90.1
+
+### Home
+
+- **Aero Shards** (Background > Animated Designs) showed nothing: it stopped before it drew anything, on every computer, since 1.74.0. It now shows its drifting glass shards. It needs a computer and a browser with WebGPU.
+- **No empty background:** when a computer's graphics cannot run Aero Shards, the next background takes over.
+
+### Under the Hood
+
+- Newer versions of the libraries behind two Animated Designs (three 0.188.0 for Hyperspeed, vgpu 0.7.1 for Aero Shards).
+- The ready-made Docker setup with Tailscale uses Tailscale 1.106.6.
 
 ---
 

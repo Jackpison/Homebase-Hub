@@ -9,6 +9,7 @@ import hashlib, json, os, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src', 'web', 'home', 'designs-src')
 OUT = os.path.join(ROOT, 'src', 'web', 'home', 'designs')
+PREPARE = os.path.join(ROOT, 'scripts', 'prepare-shaders.mjs')   # vgpu takes only shaders prepared at build time
 MANIFEST = os.path.join(OUT, 'manifest.json')
 BANNER = ('/*! From React Bits by David Haz, https://reactbits.dev (https://github.com/DavidHDev/react-bits). Run without React for Homebase Hub (1.74.0). '
           'This file is NOT under Homebase Hub\'s GPL; it keeps the React Bits licence (MIT + Commons Clause), written out in full in web/hub/core/assets/glass.js and on the Security and Licence page. */')
@@ -18,8 +19,17 @@ def ids():
     return sorted(d for d in os.listdir(SRC) if os.path.isdir(os.path.join(SRC, d)))
 
 
+def component(i):
+    return os.path.join(SRC, i, [f for f in os.listdir(os.path.join(SRC, i)) if f.endswith('.jsx')][0])
+
+
+def uses_vgpu(i):
+    return "from 'vgpu'" in open(component(i), encoding='utf-8').read()
+
+
 def fingerprint(i):
     h = hashlib.sha256()
+    if uses_vgpu(i): h.update(open(PREPARE, 'rb').read())   # its shaders go through this script, so a change there needs a new build too
     for f in sorted(os.listdir(os.path.join(SRC, i))) + ['../_runtime.js', '../_react.js', '../_inject.js']:
         h.update(f.encode()); h.update(open(os.path.join(SRC, i, f), 'rb').read())
     lock = json.load(open(os.path.join(ROOT, 'package-lock.json')))['packages']
@@ -29,11 +39,15 @@ def fingerprint(i):
 
 
 def build(i):
-    comp = [f for f in os.listdir(os.path.join(SRC, i)) if f.endswith('.jsx')][0]
+    comp = component(i)
     tmp = os.path.join(ROOT, 'build', 'designs-tmp'); os.makedirs(tmp, exist_ok=True)
+    if uses_vgpu(i):
+        r = subprocess.run(['node', PREPARE, comp, tmp], cwd=ROOT, capture_output=True, text=True)
+        if r.returncode: sys.exit('build-designs.py: %s: its shaders could not be prepared:\n%s' % (i, r.stderr))
+        comp = os.path.join(tmp, os.path.basename(comp))
     entry = os.path.join(tmp, i + '.js')
     open(entry, 'w').write("import C from '%s';\nimport { define } from '%s';\ndefine('%s', C);\n" % (
-        os.path.join(SRC, i, comp), os.path.join(SRC, '_runtime.js'), i))
+        comp, os.path.join(SRC, '_runtime.js'), i))
     os.makedirs(OUT, exist_ok=True)
     r = subprocess.run(['npx', 'esbuild', entry, '--bundle', '--minify', '--format=iife', '--target=es2020', '--jsx=transform', '--jsx-factory=h',
                         '--jsx-fragment=Fragment', '--inject:' + os.path.join(SRC, '_inject.js'), '--alias:react=' + os.path.join(SRC, '_react.js'),
