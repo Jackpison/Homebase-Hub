@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Animated designs on Home (1.74.0): the React Bits backgrounds, run without React.
   * a new site shows one as its background, with the credit; no security-policy refusal and no page error
-  * every design (but the WebGPU one, which needs a real GPU) draws something when it starts
+  * every design draws something when it starts; the WebGPU one (Aero Shards) on Home itself, in a browser that draws WebGPU by software
+  * a computer whose graphics cannot run WebGPU gets the next background, never an empty page
   * Background > Animated Designs: Preview shows a design without saving; switching a design off and your options are kept by Save Background
   * a phone is never given the computers-only designs (their files are not even requested); Reduce Motion keeps to the designs that can stand still
     python3 tests/browser/designs_test.py build/site-update-X.Y.Z.zip [--full]     (Chromium only: it needs WebGL; port 8992)
@@ -17,6 +18,11 @@ if browser_name() != 'chromium': print('designs_test: WebGL here needs Chromium;
 ZIP = sys.argv[1]; check = Checks(); FULL = '--full' in sys.argv
 QUICK = {'iridescence', 'orb', 'balatro', 'crystalized-ball'}   # one that draws with plain WebGL, two shaders, one with the ogl library
 ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+GPU_ARGS = ['--no-sandbox', '--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+# a WebGPU canvas can be read only while its frame is being drawn
+CANVAS_COLORS = """() => new Promise(ok => requestAnimationFrame(() => { const c = document.querySelector('#bg > .design .aero-shards-canvas'); if (!c || !c.width) return ok(0);
+  const k = document.createElement('canvas'); k.width = 200; k.height = 125; const x = k.getContext('2d'); x.drawImage(c, 0, 0, 200, 125); const d = x.getImageData(0, 0, 200, 125).data, s = new Set();
+  for (let i = 0; i < d.length; i += 4) s.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); ok(s.size); }))"""
 COLORS = """async (b64) => { const bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
   const bm = await createImageBitmap(new Blob([a], { type: 'image/png' })), c = document.createElement('canvas'); c.width = 40; c.height = 25;
   const x = c.getContext('2d'); x.drawImage(bm, 0, 0, 40, 25); const d = x.getImageData(0, 0, 40, 25).data, s = new Set();
@@ -166,7 +172,37 @@ try:
         except Exception: moved = False
         check('H10 with a design on screen the corner menu stays open when pressed and takes you to another page', moved, nv.url)
         nv.close()
-        rm.close(); b.close()
+        rm.close()
+
+        def only(*ids):
+            """These designs alone are in the rotation."""
+            s.php("require '%s/web/home/lib.php'; $s = load_site(); $s['bg']['theme'] = 'designs'; $s['bg']['designs'] = []; foreach (array_keys(designs_registry()) as $i) $s['bg']['designs'][$i] = ['on' => in_array($i, %s, true)]; write_json(SITE_FILE, clean_site($s));" % (s.dir, json.dumps(ids)))
+        # H13: the browser has WebGPU, the computer's graphics do not (no adapter): the design says so and Home goes on to another background
+        only('aero-shards', 'orb')
+        na = b.new_context(viewport={'width': 1280, 'height': 800}); np = na.new_page()
+        np.add_init_script("window.__asked = 0; Object.defineProperty(Navigator.prototype, 'gpu', { configurable: true, get: () => ({ requestAdapter: async () => { window.__asked++; return null; }, getPreferredCanvasFormat: () => 'bgra8unorm' }) });")
+        np.goto(s.base + '/web/home/', wait_until='commit', timeout=90000); wait_js(np, "!!window.PUB && !!document.querySelector('#bg > .design')", 60000)
+        AERO = "!!document.querySelector('#bg > .design .aero-shards')"; ORB = "!!document.querySelector('#bg > .design.on canvas') && !(%s)" % AERO
+        press = lambda: (np.evaluate("document.getElementById('nextBg').click()"), until(lambda: not np.evaluate("document.getElementById('nextBg').classList.contains('spin')"), 15000))
+        if not np.evaluate("window.__asked"): press()   # Orb came first: the next one is Aero Shards
+        tried = until(lambda: np.evaluate("window.__asked") > 0, 15000); other = until(lambda: np.evaluate(ORB), 30000)
+        asked = np.evaluate("window.__asked"); press(); press(); again = np.evaluate("window.__asked") - asked; still = until(lambda: np.evaluate(ORB), 15000)
+        check('H13 when the graphics of a computer cannot run WebGPU, Aero Shards gives way to the next background and is not tried again', tried and other and still and not again, (tried, other, still, again))
+        na.close(); b.close()
+
+        # H12: Aero Shards needs WebGPU, which the browser above does not have; this one draws it by software
+        only('aero-shards')
+        b = p.chromium.launch(args=GPU_ARGS); gc = b.new_context(viewport={'width': 800, 'height': 720}); gc.add_init_script(CSP_REPORTER); gerr = []
+        gp = gc.new_page(); page_errors(gp, gerr); gp.on('console', lambda m: gerr.append(m.text[:200]) if m.type == 'error' else None)
+        gp.goto(s.base + '/web/home/', wait_until='commit', timeout=90000); wait_js(gp, "!!window.PUB", 60000)
+        gpu = gp.evaluate("async () => !!(navigator.gpu && await navigator.gpu.requestAdapter())")
+        most = [0]
+        def shards():
+            most[0] = max(most[0], gp.evaluate(CANVAS_COLORS)); return most[0] >= 100
+        until(shards, 45000, 300)
+        if os.environ.get('SHOT'): gp.screenshot(path=os.environ['SHOT'], timeout=90000)
+        check('H12 Aero Shards draws on Home (more than 100 colours on its own canvas), without an error', gpu and most[0] >= 100 and not gerr, (gpu, most[0], gerr[:4]))
+        b.close()
 finally:
     stop_all()
 sys.exit(check.done())
