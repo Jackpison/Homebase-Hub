@@ -147,7 +147,7 @@
   const linksN = n => tr('{n} link|{n} links', { n }), cats = n => tr('{n} category|{n} categories', { n }), imported = () => tr('Imported {when}', { when: today() });
   const today = () => new Date().toLocaleDateString(window.HUB.loc, { day: 'numeric', month: 'short', year: 'numeric' });
 
-  let dlg = null, parts = null;
+  let /** @type {any} */ dlg = null, /** @type {any} */ parts = null;
   /* (1.69.0) Import is a flow of four steps in the Stepper (shell.js): File -> Preview -> Where -> Import. Export stays below it. */
   function build() {
     dlg = el('dialog', { id: 'impDlg', 'aria-labelledby': 'impH' });
@@ -188,7 +188,7 @@
   function open(BM) {
     if (!dlg) build();
     const $ = s => dlg.querySelector(s) || Object.values(parts).map(p => p.matches(s) ? p : p.querySelector(s)).find(Boolean);
-    let plan = null;
+    let /** @type {any} */ plan = null;
     const plain = () => BM.tabs().filter(t => !t.encrypted && !t.enc);
     const where = () => $('#impToNew').checked ? 'new' : 'tab';
     // the four steps; the nodes above are moved into them (so their handlers and ids stay)

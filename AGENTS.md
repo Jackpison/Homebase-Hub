@@ -45,10 +45,10 @@ npm run lint && npm run types                                        # ESLint, a
 php tests/unit/run.php
 python3 scripts/release.py --check
 python3 tests/repo/run.py                                            # every check of the repository itself: secrets, dead code, nothing overwritten, workflows, versions...
-pip install ruff==0.14.0 && ruff check                               # Python lint for tests/ and scripts/ (rules in ruff.toml)
-pip install zizmor==1.30.1 && zizmor --offline --persona=auditor .github/
-curl -fsSL -o phpstan.phar https://github.com/phpstan/phpstan/releases/download/2.1.33/phpstan.phar
-echo "48caad125554d6b416159db71dd7fd890295ba1a24b3650b49e32752e24fd6a0  phpstan.phar" | sha256sum -c -
+pip install ruff==0.17.8 && ruff check                               # Python lint for tests/ and scripts/ (rules in ruff.toml)
+pip install zizmor==1.33.1 && zizmor --offline --persona=auditor .github/
+curl -fsSL -o phpstan.phar https://github.com/phpstan/phpstan/releases/download/2.4.1/phpstan.phar
+echo "cffaef13a39181cf196706da6540a9a987430306716044860cb04677d5406690  phpstan.phar" | sha256sum -c -
 php -d memory_limit=1G phpstan.phar analyse -c tests/repo/phpstan.neon --no-progress
 python3 tests/repo/check_libraries.py
 python3 scripts/build.py

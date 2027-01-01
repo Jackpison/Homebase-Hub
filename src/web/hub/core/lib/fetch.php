@@ -128,7 +128,7 @@ function hub_fetch(string $url, array $o = []): array {
         if (function_exists('curl_init')) {
             $insecure = !empty($o['insecure']) && !preg_match('~[?&#](key|api_?key|apikey|client_id|token|access_token|auth|sig|signature)=~i', $url);
             $ok = false; $err = ''; $over = false; $stopped = false;
-            for ($try = 0; $try < 2; $try++) {
+            foreach ([true, false] as $verify) {
                 $fh = null; $body = ''; $got = 0; $over = false; $stopped = false; $loc = ''; $type = '';
                 if ($save !== null && !($fh = @fopen($save, 'wb'))) return ['error' => 'Can\'t save the download (the temporary folder is not writable)', 'url' => $url];
                 $ch = curl_init($url);
@@ -136,7 +136,7 @@ function hub_fetch(string $url, array $o = []): array {
                 curl_setopt_array($ch, [
                     CURLOPT_FOLLOWLOCATION => false, CURLOPT_CONNECTTIMEOUT => (int)($o['connect'] ?? 6), CURLOPT_TIMEOUT => (int)($o['timeout'] ?? 12),
                     CURLOPT_HTTPHEADER => $headers, CURLOPT_ENCODING => '',
-                    CURLOPT_SSL_VERIFYPEER => $try === 0, CURLOPT_SSL_VERIFYHOST => $try === 0 ? 2 : 0,
+                    CURLOPT_SSL_VERIFYPEER => $verify, CURLOPT_SSL_VERIFYHOST => $verify ? 2 : 0,
                     CURLOPT_HEADERFUNCTION => function ($c, $h) use (&$loc, &$type) {
                         if (stripos($h, 'location:') === 0) $loc = trim(substr($h, 9));
                         if (stripos($h, 'content-type:') === 0) $type = trim(substr($h, 13));
@@ -157,7 +157,7 @@ function hub_fetch(string $url, array $o = []): array {
                 $ok = curl_exec($ch); $errno = curl_errno($ch); $err = curl_error($ch);
                 $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
                 if ($fh) fclose($fh);
-                if ($try === 0 && $insecure && in_array($errno, [35, 51, 58, 60, 77, 83], true)) continue;   // certificate trouble: once more without checking
+                if ($verify && $insecure && in_array($errno, [35, 51, 58, 60, 77, 83], true)) continue;   // certificate trouble: once more without checking
                 break;
             }
             if ($over && empty($o['cut'])) return ['error' => 'The answer is larger than ' . round($max / 1048576, 1) . ' MB', 'url' => $url];

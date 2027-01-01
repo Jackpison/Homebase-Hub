@@ -17,7 +17,7 @@ declare(strict_types=1);
 require __DIR__ . '/lib.php';
 hub_headers();
 header('Cross-Origin-Resource-Policy: cross-origin');   // a calendar app is not this site
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && ($_SERVER['REQUEST_METHOD'] ?? '') !== 'HEAD') { http_response_code(405); header('Allow: GET, HEAD'); exit; }
+if (!in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) { http_response_code(405); header('Allow: GET, HEAD'); exit; }
 if (!tasks_cal_ok((string)($_GET['k'] ?? ''))) {
     http_response_code(404); header('Content-Type: text/plain; charset=utf-8'); echo "Not found\n"; exit;
 }
