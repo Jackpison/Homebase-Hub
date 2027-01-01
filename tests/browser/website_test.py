@@ -141,7 +141,9 @@ check('W9 the website lists the %d tools of tools-src/src/tools.json, and every 
 # ---------- B. in a browser ----------
 socketserver.ThreadingTCPServer.allow_reuse_address = True
 class Quiet(http.server.SimpleHTTPRequestHandler):
+    served = []   # what the server was really asked for: WebKit announces a video it does not fetch yet
     def log_message(self, *a): pass
+    def do_GET(self): self.served.append(self.path); super().do_GET()
 H = functools.partial(Quiet, directory=SITE)
 srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
 B = 'http://127.0.0.1:%d' % srv.server_address[1]
@@ -251,13 +253,12 @@ try:
 
         # the short video: on Home and on Screenshots, with a poster, and nothing is downloaded until it is played
         for path, tag in (('/', 'Home'), ('/screenshots/', 'Screenshots')):
-            c6 = ctx(); pg = c6.new_page(); asked = []
-            pg.on('request', lambda rq, asked=asked: asked.append(rq.url) if '/video/tour.' in rq.url else None)
+            c6 = ctx(); pg = c6.new_page(); Quiet.served.clear(); asked = lambda: [u for u in Quiet.served if '/video/tour.' in u]
             pg.goto(B + path); settle(pg)
             v = pg.evaluate("(() => { const v = document.querySelector('video'); return v && {pre: v.preload, poster: !!v.poster, name: !!v.getAttribute('aria-label'), src: [...v.querySelectorAll('source')].map(s => s.getAttribute('type'))}; })()")
-            quiet = not asked; pg.evaluate("void document.querySelector('video').play().catch(() => {})")
+            quiet = not asked(); pg.evaluate("void document.querySelector('video').play().catch(() => {})")
             played = until(lambda: pg.evaluate("document.querySelector('video').currentTime > 0"), 10000)
-            check('W58 %s: the video has a poster, a name and two formats, is downloaded only when it is played, and plays' % tag, bool(v) and v['pre'] == 'none' and v['poster'] and v['name'] and v['src'] == ['video/mp4', 'video/webm'] and quiet and bool(asked) and played, (v, quiet, played)); c6.close()
+            check('W58 %s: the video has a poster, a name and two formats, is downloaded only when it is played, and plays' % tag, bool(v) and v['pre'] == 'none' and v['poster'] and v['name'] and v['src'] == ['video/mp4', 'video/webm'] and quiet and bool(asked()) and played, (v, quiet, played)); c6.close()
 
         # GitHub and Sponsor are in the header, and the menu stays on one line with it, down to the width where the menu button takes over
         spon = []

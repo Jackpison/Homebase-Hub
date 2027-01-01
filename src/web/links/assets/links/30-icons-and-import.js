@@ -16,10 +16,10 @@ const blackIcon = u => /^(https?:\/\/)?([a-z0-9-]+\.)*github\.com(\/|:|$)/i.test
 // (1.81.0) A logo that is almost all black vanishes on the dark theme (Ledger, X, Vercel, and many more), and an almost all white one on the light theme.
 // The icon is looked at once, small, on a canvas; it then gets the class "ainv" (turns white on dark) or "ainvl" (turns black on light); a dark square tile gets "ainvb" (a light edge instead). Always on. A picture from
 // another site cannot be read by the browser, so it is left alone (the saved icons are on your own server, so they can be read).
-function iconTone(img) {
+function iconTone(pic) {
   try {
     const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(img, 0, 0, 24, 24); const d = g.getImageData(0, 0, 24, 24).data; let all = 0, dark = 0, light = 0, solid = 0;
+    g.drawImage(pic, 0, 0, 24, 24); const d = g.getImageData(0, 0, 24, 24).data; let all = 0, dark = 0, light = 0, solid = 0;
     for (let i = 0; i < d.length; i += 4) {
       const a = d[i + 3]; if (a < 40) continue; solid++; const r = d[i], gg = d[i + 1], b = d[i + 2]; all += a;
       if (Math.max(r, gg, b) - Math.min(r, gg, b) > 48) continue;   // a coloured pixel keeps its colour
@@ -32,12 +32,12 @@ function iconTone(img) {
 }
 /* (1.89.19) The tile behind an icon takes the icon's own color. An icon in one flat color is drawn on it in white (Panels), and one that is a square of its
    own fills the tile. A picture from another site cannot be read, so its tile stays plain. */
-function iconTile(img) {
+function iconTile(img, pic) {
   const box = /** @type {HTMLElement | null} */ (img.closest('.ico')); if (!box) return;
   box.classList.remove('mono', 'lite', 'dim', 'full'); box.style.removeProperty('--b'); box.style.removeProperty('--tint');
   try {
     const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(img, 0, 0, 24, 24); const d = g.getImageData(0, 0, 24, 24).data, px = [];
+    g.drawImage(pic, 0, 0, 24, 24); const d = g.getImageData(0, 0, 24, 24).data, px = [];
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) px.push([d[i], d[i + 1], d[i + 2]]);
     if (!px.length) return;
     const mean = list => [0, 1, 2].map(k => Math.round(list.reduce((a, p) => a + p[k], 0) / list.length));
@@ -48,7 +48,15 @@ function iconTile(img) {
     box.style.setProperty('--b', rgb); box.style.setProperty('--tint', y < .22 || y > .86 ? 'var(--text)' : rgb);
   } catch { /* another site's picture */ }
 }
-function adaptIcon(img) { iconTile(img); img.classList.remove('ainv', 'ainvl', 'ainvb'); if (img.classList.contains('inv')) return; const t = iconTone(img); if (t) img.classList.add(t); }
+// Firefox draws an SVG without a width and height of its own squeezed into half the square, so a dark tile looked like a glyph and was turned white:
+// such a picture is first made 24 by 24 by the browser itself.
+const isSvg = src => /^data:image\/svg|\.svg(?=$|[?#])/i.test(src);
+async function adaptIcon(img) {
+  const src = img.src; let pic = img;
+  if (isSvg(src) && window.createImageBitmap) { try { pic = await createImageBitmap(img, { resizeWidth: 24, resizeHeight: 24 }); } catch { /* the picture as it is */ } }
+  if (img.src !== src) return;   // another picture came meanwhile: its own turn comes
+  iconTile(img, pic); img.classList.remove('ainv', 'ainvl', 'ainvb'); if (img.classList.contains('inv')) return; const t = iconTone(pic); if (t) img.classList.add(t);
+}
 function linkIcon(l, noWeb) {
   const src = iconSrc(l, noWeb);
   const fb = (l.title || '?').trim().charAt(0).toUpperCase();

@@ -1,5 +1,7 @@
 /* The small Demo button on every page of the live demo: what this is, Start Over, and where to get the real thing. */
 (function () {
+  // Firefox sends a request marked keepalive past the service worker, which is the server here, so a change was lost: the mark is taken off
+  var send = window.fetch; if (!send.hhDemo) { window.fetch = function (u, o) { return send.call(window, u, o && o.keepalive ? Object.assign({}, o, { keepalive: false }) : o); }; window.fetch.hhDemo = true; }
   if (window.top !== window || document.getElementById('hh-demo')) return;
   try { sessionStorage.removeItem('hh-demo-tries'); } catch (e) {}
   var root = new URL('./', document.currentScript ? document.currentScript.src : location.href);

@@ -164,7 +164,7 @@
       host.replaceChildren(wrap);
     },
     showKeys: function () { showKeys(); },   // (1.65.1) Settings > General opens the list too
-    mountSettings: function (host, hash) { return adminJs().then(function (m) { m.mount(host, hash); }); },   // the Settings page hands its element to the admin part
+    mountSettings: function (host, hash) { return adminJs().then(function (m) { m.mount(host, hash); }, function () {}); },   // the Settings page hands its element to the admin part
     tz: function () { return S.tz || 'Asia/Kolkata'; },   // the site's time zone (Settings > General)
     settingsWindow: function (d, spec) { if (spec) return settingsWindow(d, spec); d.classList.add('ix-sdlg'); sdlgBuild(d); },   // (1.86.5) with spec: drawn from plain data (40-settings-windows.js)
     /* (1.89.2) The line at the bottom of Info, Cards and Tasks: shown only when it says something you need to know (a save that failed, offline).

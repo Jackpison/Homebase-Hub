@@ -100,3 +100,4 @@ try:
         b.close()
 finally:
     stop_all()
+sys.exit(check.done())

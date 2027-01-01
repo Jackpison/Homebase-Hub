@@ -197,9 +197,21 @@ def browser_name(argv=None):
     return name
 
 
-def launch(p, name):
-    """Starts that browser. --no-sandbox is a Chromium switch (needed in containers); the others do not take it."""
-    return getattr(p, name).launch(args=['--no-sandbox'] if name == 'chromium' else [])
+def launch(p, name, ua='', tz='', worker=False):
+    """Starts that browser. --no-sandbox is a Chromium switch (needed in containers); the others do not take it.
+    ua: the made-up browser name the test's contexts use. Firefox sends its real name with a keepalive request all the same, and the
+    site, which ties a login to one browser, then logs it out: so there the whole browser gets that name.
+    tz: the time zone for the whole browser: a context's own time zone does not reach a service worker in Firefox.
+    worker: this test is about the site's service worker, so it runs in every browser (see below)."""
+    more = {}
+    if name == 'firefox' and ua: more['firefox_user_prefs'] = {'general.useragent.override': ua}
+    if name == 'firefox' and tz: more['env'] = dict(os.environ, TZ=tz)
+    b = getattr(p, name).launch(args=['--no-sandbox'] if name == 'chromium' else [], **more)
+    if name == 'webkit' and not worker:
+        # Once the site's service worker runs, WebKit no longer shows Playwright the requests of the page, so a made-up answer never
+        # arrives. So the worker stays off there, except in the tests that are about it.
+        new = b.new_context; b.new_context = lambda **k: new(**{'service_workers': 'block', **k})
+    return b
 
 
 # Every engine fires this event when its security policy refuses something; the message wording differs per engine.
@@ -337,6 +349,16 @@ def until(fn, timeout=10000, step=100):
 
 
 STALE = "document.documentElement.classList.contains('ix-stale')"
+
+
+def visit(pg, url):
+    """Opens a page. Playwright's WebKit now and then leaves a complete answer of the server unread when many pages open right after
+    each other (seen in the connection itself), and waits for ever: there, and only there, the page is asked for a second time."""
+    if pg.context.browser.browser_type.name != 'webkit': return pg.goto(url)
+    try: return pg.goto(url, timeout=12000)
+    except Exception as e:
+        if 'Timeout' not in str(e): raise
+        print('note: WebKit did not read the answer of %s, asked again' % url, flush=True); return pg.goto(url)
 
 
 def wait_js(pg, expr, timeout=15000, step=200, fresh=True):

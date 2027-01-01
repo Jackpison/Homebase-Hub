@@ -70,7 +70,7 @@ try:
     subprocess.run(['php', SEED, D], capture_output=True)
     ver = re.search(r"define\('HUB', '([^']+)'\)", open(D + '/web/hub/core/lib/boot.php').read()).group(1)
     with sync_playwright() as p:
-        b = launch(p, BROWSER); print('browser: %s %s' % (BROWSER, b.version))
+        b = launch(p, BROWSER, ua=UA); print('browser: %s %s' % (BROWSER, b.version))
         def block(r):
             u = r.request.url
             return r.continue_() if u.startswith(B) or u.startswith(('data:', 'blob:')) else r.abort()

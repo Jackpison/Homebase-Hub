@@ -55,7 +55,7 @@ try:
              ('Files', '/web/files/'), ('Settings: Appearance, Colors', '/web/settings/#colors'), ('Settings: Backup (Back Up)', '/web/settings/#backup'), ('Settings: Backup, Restore', '/web/settings/#backup/restore'),
              ('Settings: Backup, Export', '/web/settings/#backup/export'), ('Settings: Security, Passkeys', '/web/settings/#security/passkeys')]
     with sync_playwright() as p:
-        b = launch(p, BROWSER); print('browser: %s %s' % (BROWSER, b.version))
+        b = launch(p, BROWSER, ua=UA); print('browser: %s %s' % (BROWSER, b.version))
         for theme in ('dark', 'light'):
             ctx = b.new_context(bypass_csp=True, user_agent=UA, viewport={'width': 1280, 'height': 860})
             ctx.add_cookies([{'name': c.name, 'value': c.value, 'url': B + '/'} for c in cj])

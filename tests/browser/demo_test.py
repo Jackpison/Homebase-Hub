@@ -37,7 +37,7 @@ def started(pg, ms=60000): pg.wait_for_selector('#hh-demo', timeout=ms)
 
 try:
     with sync_playwright() as p:
-        b = launch(p, BROWSER); c = b.new_context(viewport={'width': 1360, 'height': 820}, timezone_id='Asia/Tokyo'); pg = c.new_page(); errs, out = [], []
+        b = launch(p, BROWSER, tz='Asia/Tokyo', worker=True); c = b.new_context(viewport={'width': 1360, 'height': 820}, timezone_id='Asia/Tokyo'); pg = c.new_page(); errs, out = [], []
         c.on('request', lambda r: out.append(r.url) if not r.url.startswith((B.split('/Home')[0], 'data:', 'blob:', 'about:')) else None)
         steps = []; pg.expose_function('saw', lambda t: steps.append(t))
         pg.add_init_script("addEventListener('DOMContentLoaded', () => { const s = document.getElementById('step'); if (s) new MutationObserver(() => saw(s.textContent)).observe(s, { childList: true }); })")
