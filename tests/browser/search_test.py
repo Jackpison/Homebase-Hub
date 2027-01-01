@@ -53,6 +53,12 @@ try:
         wait_js(pg, "!!document.querySelector('#ix-sres [data-recent-clear]')", 5000); pg.click('#ix-sres [data-recent-clear]'); pg.wait_for_timeout(200)
         left = pg.evaluate("localStorage.getItem('hub-srecent')")
         check('Q7 recent searches show in the empty box (on this device), a click searches again, Clear forgets them', rec[:1] == ['door code'] and left is None, (rec, left))
+        # ---- (1.90.3) the search box is used before the page knows that you are logged in (a slow server) ----
+        ep = ctx.new_page(); held = []; ep.route('**/core/api.php?action=state', lambda r: held.append(r)); ep.goto(s.base + '/web/links/', wait_until='commit')
+        wait_js(ep, "!!document.getElementById('ix-q') && !!(window.HUB && HUB.isAdmin)", 10000); ep.evaluate("document.getElementById('ix-q').focus()"); ep.fill('#ix-q', 'passphrase'); until(lambda: held, 5000); early = ep.evaluate("!!HUB.isAdmin()")
+        ep.unroute('**/core/api.php?action=state')   # this also lets the held request go on
+        late = until(lambda: ep.evaluate("[...document.querySelectorAll('#ix-sres .ix-rh')].some(h => /Settings/.test(h.textContent))"), 8000); ep.close()
+        check('Q7b typing before the page knows you are logged in still finds Settings, once it does', not early and bool(late), (early, late))
         # ---- (1.72.0) for screen readers: the search box, a step change, the copy; and the keys that do what a swipe does ----
         find('passphrase', "[...document.querySelectorAll('#ix-sres .ix-rh')].some(h => /Settings/.test(h.textContent))"); pg.wait_for_timeout(300)
         sr = pg.evaluate("(() => { const q = document.getElementById('ix-q'), a = document.getElementById(q.getAttribute('aria-activedescendant') || 'x'); return [q.getAttribute('role'), q.getAttribute('aria-expanded'), q.getAttribute('aria-controls'), !!a && a.getAttribute('aria-selected'), (document.getElementById('ix-live') || {}).textContent || '']; })()")
@@ -105,7 +111,8 @@ try:
         pg.fill('#ix-q', 'mail'); wait_js(pg, "!!document.querySelector('#ix-sres .ix-rx mark')", 8000)
         check('Q15 (1.89.4) every action and every result has its own icon tile or picture, no plain dots', tiles and pg.evaluate("[...document.querySelectorAll('#ix-sres a.ix-r')].every(a => a.querySelector(':scope > .ix-rt, :scope > img'))"), pg.inner_text('#ix-sres')[:200])
         whole = pg.evaluate("[!document.querySelector('#ix-sres .ix-ftabs')]")[0]
-        pg.fill('#ix-q', 'info: mail'); pg.click('#ix-sres [data-sf=scope][data-v=links]'); wait_js(pg, "!!document.querySelector('#ix-sres .ix-ftabs')", 5000)
+        pg.fill('#ix-q', 'info: mail'); wait_js(pg, "!!document.querySelector('#ix-sres .ix-ftabs')", 5000)   # drawn for what was typed, so the press below does not fall into the redraw
+        pg.click('#ix-sres [data-sf=scope][data-v=links]'); wait_js(pg, "document.getElementById('ix-q').value === 'mail' && !!document.querySelector('#ix-sres .ix-ftabs') && !!document.querySelector('#ix-sres a.ix-r')", 5000)
         n = pg.evaluate("[document.getElementById('ix-q').value, [...document.querySelectorAll('#ix-sres .ix-ftabs button')].map(b => b.textContent), document.querySelectorAll('#ix-sres a.ix-r').length]")
         other = pg.evaluate("(() => { const w = [...document.querySelectorAll('#ix-sres a.ix-r .ix-rx > span')].map(x => x.textContent.split(' · ').pop().split(' › ')[0]); const b = [...document.querySelectorAll('#ix-sres .ix-ftabs button')].slice(1).find(x => !w.includes(x.textContent)); b.click(); return b.textContent; })()")
         wait_js(pg, "!!document.querySelector('#ix-sres .ix-none')", 5000); none = pg.inner_text('#ix-sres .ix-none')

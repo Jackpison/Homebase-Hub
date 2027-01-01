@@ -10,7 +10,9 @@
   function plainNote(t) {
     return String(t || '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#*_`>~|]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
-  function loadSearchData() {
+  function loadSearchData(asked) {
+    // whether you are logged in may not be known yet, right after the page opens: without waiting, the search went without your tasks, cards and settings for a minute
+    if (S.admin === undefined && !asked) return new Promise(whenKnown).then(function () { return loadSearchData(true); });
     if (SX.p && Date.now() - SX.at < 60000) return SX.p;
     SX.at = Date.now();
     var get = function (url) { return hubFetch(url, { credentials: 'same-origin', cache: 'no-store' }, { timeout: 20000 }).then(function (r) { return r.json(); }).catch(function () { return null; }); };
