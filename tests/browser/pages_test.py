@@ -63,6 +63,23 @@ with page_site(__doc__, 8195) as k:
       document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })); delete document.activeElement; return document.activeElement.type || document.activeElement.tagName; })()""")
     gone = pg.evaluate("(async () => { const was = server; let said = ''; server = false; try { await saveBoxList({ id: 'no-such-tab', boxes: [] }, [], x => { said = x; }, null); } catch (e) { said = 'crash: ' + e.message; } server = was; return said; })()")
     check('P8b Info: "/" opens a search also when nothing has the focus, and saving the boxes of a tab that is gone says so', slash in ('search', 'text') and gone == "The tabs weren't changed." and not errs, (slash, gone, errs[:2]))
+    # (1.90.4) Info: the page threw itself up and slid back on Enter, on a paste and on deleting, because the box collapsed for a moment to be measured.
+    # Every frame is looked at for a move away and back (a page that got shorter may end higher): with the box sized by the browser, and measured by the page (browsers without field-sizing).
+    JUMP = """async () => { const frame = () => new Promise(requestAnimationFrame), b = TABS.flatMap(t => t.boxes).find(x => x.el && x.el.info.offsetParent);
+      const text = Array.from({ length: 60 }, (_, i) => 'Line ' + i).join('\\n'); openEditor(b, text, 'Jump'); const ta = b.el.ta, out = {};
+      for (const [name, from, put] of [['enter', 0, '\\n'], ['paste', 0, 'pasted\\n'.repeat(3)], ['delete', 120, '']]) {
+        ta.setSelectionRange(ta.value.length - from, ta.value.length); const r = ta.getBoundingClientRect(); scrollTo({ top: scrollY + r.bottom - innerHeight / 2, behavior: 'instant' }); await frame(); await frame();
+        const y = scrollY, tall = ta.offsetHeight, seen = [y]; if (put) document.execCommand('insertText', false, put); else document.execCommand('delete');
+        for (let n = 0; n < 40; n++) { await frame(); seen.push(scrollY); }
+        const away = Math.max(Math.min(y, scrollY) - Math.min(...seen), Math.max(...seen) - Math.max(y, scrollY)); out[name] = [Math.round(away), Math.sign(ta.offsetHeight - tall), ta.scrollHeight <= ta.clientHeight + 1]; }
+      closeEditor(b); return [typeof FITS === 'undefined' ? null : FITS, out]; }"""
+    jump = []
+    for old in (False, True):
+        jc = b.new_context(user_agent=UA, viewport={'width': 1280, 'height': 860}); jc.add_cookies(cookies); jc.route('**/*', handle)
+        if old: jc.add_init_script("{ const s = CSS.supports.bind(CSS); CSS.supports = (...a) => !String(a[0]).includes('field-sizing') && s(...a); addEventListener('DOMContentLoaded', () => { const c = new CSSStyleSheet(); c.replaceSync('textarea{field-sizing:fixed!important}'); document.adoptedStyleSheets = [c]; }); }")
+        jp = jc.new_page(); jp.goto(B + '/web/info/'); wait_js(jp, "document.querySelectorAll('.box').length > 0", 20000); jump.append(jp.evaluate(JUMP)); jc.close()
+    check('P8c (1.90.4) Info: the page never jumps away and back on Enter, on a paste or on deleting in a long box, and the box still fits its text', jump[1][0] is False
+          and all(r == {'enter': [0, 1, True], 'paste': [0, 1, True], 'delete': [0, -1, True]} for _, r in jump), jump)
     # P8: Text Sizes now opens from each page's own settings dialog, and is no longer its own item in the pencil menu
     p8 = []
     for app, dlg, btn, done in (('links', 'setDlg', 'sTextBtn', "document.getElementById('textDlg').open"),

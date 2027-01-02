@@ -1,9 +1,16 @@
 /* editor */
 /* Fits the box to its text. Measuring means setting the height to "auto" and reading it back, which lays out the whole page twice; doing that on
    every key made typing in a big box lag. So while typing (soft) nothing is measured as long as the text still fits and has not got shorter; the
-   rest waits for the next frame, once. */
+   rest waits for the next frame, once.
+   Newer browsers fit the box themselves (field-sizing in info.css) and keep the cursor in sight, so there nothing is measured. In the others the form
+   keeps its height while the box is measured: a page that gets shorter for a moment moves up, and then slides back down. */
+const FITS=CSS.supports("field-sizing","content");
 function grow(ta,soft){
-  const full=()=>{ta._raf=0;const y=window.scrollY;ta.style.height="auto";ta.style.height=ta.scrollHeight+2+"px";ta._len=ta.value.length;window.scrollTo(0,y)};
+  if(FITS)return;
+  const full=()=>{
+    const f=ta.parentElement;ta._raf=0;f.style.minHeight=f.offsetHeight+"px";
+    ta.style.height="auto";ta.style.height=ta.scrollHeight+2+"px";ta._len=ta.value.length;f.style.minHeight="";
+  };
   if(!soft){cancelAnimationFrame(ta._raf||0);full();return}
   if(ta.value.length>=(ta._len||0)&&ta.scrollHeight<=ta.clientHeight){ta._len=ta.value.length;return}
   if(!ta._raf)ta._raf=requestAnimationFrame(full);
@@ -19,7 +26,7 @@ function openEditor(b,text,title){
   e.ta.value=text??b.notes;e.tin.value=title||b.title;
   e.form.hidden=false;e.info.hidden=true;e.copy.hidden=true;e.edit.hidden=true;e.cfg.hidden=true;
   // Grow the box to fit the text and put the cursor at the start, so the page doesn't jump to the end.
-  grow(e.ta);e.ta.focus({preventScroll:true});e.ta.setSelectionRange(0,0);e.ta.scrollTop=0;window.scrollTo(0,y);
+  grow(e.ta);e.ta.focus({preventScroll:true});e.ta.setSelectionRange(0,0);e.ta.scrollTop=0;window.scrollTo({top:y,behavior:"instant"});
 }
 // The floating editing bar steps aside while a box is open, so it never covers Cancel and save.
 const syncBoxEdit=()=>document.body.classList.toggle("boxedit",TABS.some(t=>t.boxes.some(x=>x.editing)));

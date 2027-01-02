@@ -1810,7 +1810,7 @@
           if (!j.ok) { c.checked = !c.checked; er.textContent = trm(j.error || 'Could not save.'); return; }
           if (my !== offN) return;
           S.off = j.state.off || []; remember(S); decorateNav(); redraw();
-          if (p.isConnected) { var y = window.scrollY; pFeatures(p); window.scrollTo(0, y); var sw = p.querySelector('[data-off="' + c.dataset.off + '"]'); if (sw) sw.focus({ preventScroll: true }); }   // (1.87.0) the card says Off and drops Open
+          if (p.isConnected) { var y = window.scrollY; pFeatures(p); window.scrollTo({ top: y, behavior: 'instant' }); var sw = p.querySelector('[data-off="' + c.dataset.off + '"]'); if (sw) sw.focus({ preventScroll: true }); }   // (1.87.0) the card says Off and drops Open
           toast((c.checked ? 'Turned on again: ' : 'Turned off: ') + (OFFS.filter(function (o) { return o[0] === c.dataset.off; })[0] || [0, ''])[1] + '.');
         }, function () { c.checked = !c.checked; er.textContent = tr("Can't reach the server. Nothing was changed."); });
         offQ = offQ.then(null, function () {});
