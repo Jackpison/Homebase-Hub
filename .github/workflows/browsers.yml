@@ -59,7 +59,7 @@ jobs:
         run: python3 tests/run_browser.py build/site-update-*.zip designs --full --retry
 
   report:
-    # Opens, updates or closes the issue of each check (scripts/ci_issue.py). Only this job may write issues.
+    # Opens, updates or closes the issue of each check (scripts/ci/ci_issue.py). Only this job may write issues.
     name: report
     needs: [tests, designs]
     if: always()
@@ -76,6 +76,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - run: python3 scripts/ci_issue.py --jobs "browser tests (webkit" --title "WebKit browser tests failed" --label browsers
-      - run: python3 scripts/ci_issue.py --jobs "browser tests (firefox" --title "Firefox browser tests failed" --label browsers
-      - run: python3 scripts/ci_issue.py --jobs "Animated Designs" --title "Animated Designs test failed" --label browsers
+      - run: python3 scripts/ci/ci_issue.py --jobs "browser tests (webkit" --title "WebKit browser tests failed" --label browsers
+      - run: python3 scripts/ci/ci_issue.py --jobs "browser tests (firefox" --title "Firefox browser tests failed" --label browsers
+      - run: python3 scripts/ci/ci_issue.py --jobs "Animated Designs" --title "Animated Designs test failed" --label browsers

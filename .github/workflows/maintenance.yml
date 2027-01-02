@@ -1,7 +1,7 @@
 name: Update Tools libraries
 # Once a month (and on demand: Actions > Update Tools libraries > Run workflow) this keeps the libraries inside Tools current,
 # so the project keeps going with a few clicks and no programmer (see MAINTAINING.md):
-#   1. scripts/maintain.py plan asks npm for newer versions, within the same major version only (a new major is only listed);
+#   1. scripts/ci/maintain.py plan asks npm for newer versions, within the same major version only (a new major is only listed);
 #   2. if there is something to update: rebuild Tools, raise the version by one patch, write the changelog, check it all;
 #   3. push the result to a branch maintenance/YYYY-MM (never to main) and open a pull request;
 #   4. start CI on that branch (a pull request opened by this workflow does not start CI by itself).
@@ -33,7 +33,7 @@ jobs:
         with: { php-version: '8.3', extensions: 'curl, zip, mbstring' }
       - name: Which libraries have a newer version (same major only)
         id: plan
-        run: python3 scripts/maintain.py plan | tee "$RUNNER_TEMP/plan.log"
+        run: python3 scripts/ci/maintain.py plan | tee "$RUNNER_TEMP/plan.log"
       - name: Nothing to do this month
         if: steps.plan.outputs.changed != 'true'
         run: echo "Every Tools library is current (within its major version). Nothing to change."
@@ -45,15 +45,15 @@ jobs:
           git config user.name "homebase-maintenance[bot]"
           git config user.email "maintenance@users.noreply.github.com"
           npm ci --ignore-scripts
-          python3 scripts/maintain.py apply
-          python3 scripts/build-tools.py --install
+          python3 scripts/ci/maintain.py apply
+          python3 scripts/app/build-tools.py --install
           python3 tests/repo/check_libraries.py
           git add -A tools-src src
           git commit -m "Update the Tools libraries (monthly maintenance)"
-          NEXT=$(python3 scripts/maintain.py next)
-          python3 scripts/release.py "$NEXT"
-          python3 scripts/maintain.py notes
-          python3 scripts/release.py --check
+          NEXT=$(python3 scripts/ci/maintain.py next)
+          python3 scripts/release/release.py "$NEXT"
+          python3 scripts/ci/maintain.py notes
+          python3 scripts/release/release.py --check
           git add -A src CHANGELOG.md deploy/umbrel deploy/casaos   # everything release.py changes: the store files name the version too
           git commit -m "Release $NEXT: monthly maintenance"
           echo "next=$NEXT" >> "$GITHUB_OUTPUT"
@@ -86,7 +86,7 @@ jobs:
           gh workflow run ci.yml --repo "$REPO" --ref "$BRANCH"
 
   report:
-    # Opens, updates or closes the issue of each check (scripts/ci_issue.py). Only this job may write issues.
+    # Opens, updates or closes the issue of each check (scripts/ci/ci_issue.py). Only this job may write issues.
     name: report
     needs: [maintain]
     if: always()
@@ -104,5 +104,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: >-
-          python3 scripts/ci_issue.py --jobs "update the Tools libraries" --title "Update Tools libraries failed" --label maintenance
+          python3 scripts/ci/ci_issue.py --jobs "update the Tools libraries" --title "Update Tools libraries failed" --label maintenance
           --say "Nothing was changed on main, and your sites are safe. What to do is in MAINTAINING.md, under When something fails."

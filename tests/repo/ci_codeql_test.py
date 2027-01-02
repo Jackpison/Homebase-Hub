@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""scripts/ci_codeql.py, which makes a CodeQL finding fail the Code scanning run instead of only showing it under Security.
+"""scripts/ci/ci_codeql.py, which makes a CodeQL finding fail the Code scanning run instead of only showing it under Security.
   python3 tests/repo/ci_codeql_test.py"""
 import contextlib, io, json, os, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+sys.path.insert(0, os.path.join(ROOT, 'scripts', 'ci'))
 from ci_codeql import REVIEWED, main   # noqa: E402
 
 res = []

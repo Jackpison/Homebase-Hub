@@ -34,7 +34,7 @@ module.exports = [
     languageOptions: { globals: { TABS: 'readonly', showTab: 'readonly', setHighlight: 'readonly' } } },
   // The Tools page's source (tools-src/): ES modules bundled by esbuild.
   { files: ['tools-src/src/**/*.js', 'tools-src/build.mjs'], languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.browser, ...globals.node } }, rules },
-  // The live demo on the website (website/demo): its service worker is a module bundled by scripts/make-demo.py, the other two run in the page.
+  // The live demo on the website (website/demo): its service worker is a module bundled by scripts/website/make-demo.py, the other two run in the page.
   { files: ['website/demo/sw.js'], languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.serviceworker, __BUILD__: 'readonly', __WASM_SIZE__: 'readonly', __CSP__: 'readonly' } }, rules },
   { files: ['website/demo/loader.js', 'website/demo/demo-bar.js'], languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: globals.browser }, rules },
   // The Tools service worker runs in a worker, not a page.

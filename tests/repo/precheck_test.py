@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""scripts/precheck.py picks the right checks for what changed (the pre-push script). Pure logic only: nothing is run.
+"""scripts/ci/precheck.py picks the right checks for what changed (the pre-push script). Pure logic only: nothing is run.
     python3 tests/repo/precheck_test.py"""
 import importlib.util, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-spec = importlib.util.spec_from_file_location('precheck', os.path.join(ROOT, 'scripts', 'precheck.py'))
+spec = importlib.util.spec_from_file_location('precheck', os.path.join(ROOT, 'scripts', 'ci', 'precheck.py'))
 pc = importlib.util.module_from_spec(spec); spec.loader.exec_module(pc)
 res = []
 def check(name, ok, extra=''):
@@ -13,8 +13,8 @@ p, br, sv = pc.plan(['src/web/files/assets/files.js'], False, False)
 check('PR1 a Files change runs the Files browser test, lint and types', br == ['files_test'] and {'ESLint', 'TypeScript check'} <= {n for n, _ in p}, (br, [n for n, _ in p]))
 p, br, sv = pc.plan(['src/web/hub/core/assets/admin/60-changelog.js', 'src/web/hub/core/assets/shell-admin.js'], False, False)
 check('PR2 a Settings change runs the Settings tests', br[:3] == ['settings_test', 'settings_look_test', 'polish_test'], br)
-p, br, sv = pc.plan(['tests/server/apache_test.py', 'tests/server/docker_test.py', 'tests/server/fuzz_test.py'], False, False)
-check('PR11 (1.90.3) a changed server test runs itself, except those that need a web server or an image set up first', sv == ['fuzz_test'], sv)
+p, br, sv = pc.plan(['tests/server/apache_test.py', 'tests/server/docker_test.py', 'tests/server/update_test.py', 'tests/server/fuzz_test.py'], False, False)
+check('PR11 (1.90.3) a changed server test runs itself, except those that need a web server, an image or earlier releases first', sv == ['fuzz_test'], sv)
 p, br, sv = pc.plan(['src/web/links/assets/links/40-render.js'], False, False)
 check('PR10 (1.79.5) a change to a part of links.js runs the Links browser tests like the joined file', br == ['pages_test', 'tabs_kit_test', 'links_look_test', 'polish_test'], br)
 p, br, sv = pc.plan(['src/web/hub/core/assets/shell/50-the-bar.js'], False, False)

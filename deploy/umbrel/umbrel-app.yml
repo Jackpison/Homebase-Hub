@@ -1,5 +1,5 @@
 # Homebase Hub for umbrelOS. To list it in the Umbrel App Store these two files go into a folder named homebase-hub in a pull
-# request to github.com/getumbrel/umbrel-apps, with the image pinned by its digest: scripts/make-stores.py makes that folder. To use it before
+# request to github.com/getumbrel/umbrel-apps, with the image pinned by its digest: scripts/release/make-stores.py makes that folder. To use it before
 # that: a Community App Store (github.com/getumbrel/umbrel-community-app-store) with this folder in it.
 # release.py raises the version here and in docker-compose.yml with every release.
 manifestVersion: 1

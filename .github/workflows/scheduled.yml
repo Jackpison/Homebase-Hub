@@ -39,7 +39,7 @@ jobs:
         run: npm audit --audit-level=moderate
       - name: npm overrides that can go (a notice only)
         if: success() || failure()
-        run: python3 scripts/overrides.py --github
+        run: python3 scripts/ci/overrides.py --github
 
   next-php:
     name: next PHP version (development build)
@@ -61,7 +61,7 @@ jobs:
         run: php tests/unit/run.php
 
   report:
-    # Opens, updates or closes the issue of each check (scripts/ci_issue.py). Only this job may write issues.
+    # Opens, updates or closes the issue of each check (scripts/ci/ci_issue.py). Only this job may write issues.
     name: report
     needs: [security, next-php]
     if: always() && github.event.schedule != '0 8 15 11 *'
@@ -78,9 +78,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - run: python3 scripts/ci_issue.py --jobs "security check" --title "Weekly security check failed" --label security
+      - run: python3 scripts/ci/ci_issue.py --jobs "security check" --title "Weekly security check failed" --label security
       - run: >-
-          python3 scripts/ci_issue.py --jobs "next PHP version" --title "Next PHP version: something breaks" --label php
+          python3 scripts/ci/ci_issue.py --jobs "next PHP version" --title "Next PHP version: something breaks" --label php
           --say "Your sites are not affected yet, hosts offer this PHP later."
 
   remind:
@@ -106,8 +106,8 @@ jobs:
           - [ ] Compare `hub_php_eol()` in `src/web/hub/core/lib/boot.php` with https://www.php.net/supported-versions and add the row for the new version.
           - [ ] Decide whether `HUB_MIN_PHP` (same file) rises. The build carries it into the zip as `minPhp`.
           - [ ] CI tests every supported PHP by itself (`tests/repo/php_matrix.py`). Decide whether the version the other jobs use rises: `.github/actions/setup/action.yml` and `.github/workflows/`.
-          - [ ] Update every "PHP 8.x" sentence: `README.md`, `src/web/hub/docs/README.txt`, `scripts/site_pages.py`, `website/content/install.html`, and the guide (`scripts/make-guide.py`).
-          - [ ] Check test E6 in `tests/server/update_test.py` (it uses a fixed date) and the `hub_php_notice` checks in `tests/unit/logic_test.php`.
+          - [ ] Update every "PHP 8.x" sentence: `README.md`, `src/web/hub/docs/README.txt`, `scripts/website/site_pages.py`, `website/content/install.html`, and the guide (`scripts/website/make-guide.py`).
+          - [ ] Check test E6 in `tests/server/update_test.py` (it uses a fixed date) and the `hub_php_notice` checks in `tests/unit/site/logic_test.php`.
           - [ ] Changelog entry (in the next release).
           EOF
           sed -i 's/^          //' body.md

@@ -5,7 +5,7 @@
   options: --prev PREV.zip --old OLD.zip     zips for the update test (default: downloaded with tests/lib/releases.py)
            --browser firefox|webkit          browser tests in another engine (default chromium; what needs Chromium is left out)
            --apache                          also the Apache test (needs sudo; installs Apache)
-Build the zip first: python3 scripts/build.py. PHPStan runs when phpstan.phar is in the repo folder (see AGENTS.md); Semgrep runs when
+Build the zip first: python3 scripts/app/build.py. PHPStan runs when phpstan.phar is in the repo folder (see AGENTS.md); Semgrep runs when
 the semgrep command is installed (SEMGREP=/path/to/semgrep also works), with the same rules and options as CI.
 Exit 0 only when every check passed."""
 import os, re, shlex, shutil, subprocess, sys, time
@@ -38,13 +38,13 @@ def run(name, cmd, shell=False):
     rows.append((name, ok, counts, time.time() - t))
 
 
-if not os.path.isfile(ZIP): sys.exit('No zip at %s: build it first (python3 scripts/build.py).' % ZIP)
+if not os.path.isfile(ZIP): sys.exit('No zip at %s: build it first (python3 scripts/app/build.py).' % ZIP)
 b = ['--browser', BROWSER] if BROWSER else []
 
 run('ESLint', ['npm', 'run', '--silent', 'lint'])
 run('TypeScript check', ['npm', 'run', '--silent', 'types'])
 run('Unit tests', ['php', 'tests/unit/run.php'])
-run('Version agrees everywhere', [PY, 'scripts/release.py', '--check'])
+run('Version agrees everywhere', [PY, 'scripts/release/release.py', '--check'])
 run('Checks of the repository (tests/repo)', [PY, 'tests/repo/run.py'])
 run('Every supported PHP installed here', [PY, 'tests/repo/php_matrix.py'])
 run('Library check', [PY, 'tests/repo/check_libraries.py'])
@@ -69,7 +69,7 @@ run('Hostile input', [PY, 'tests/server/fuzz_test.py', ZIP])
 run('Files (server)', [PY, 'tests/server/files_test.py', ZIP])
 
 if not QUICK:
-    run('Website build', [PY, 'scripts/make-site.py', '--no-guide'])
+    run('Website build', [PY, 'scripts/website/make-site.py', '--no-guide'])
     for g in GROUPS:   # the one list of browser tests; the tests of a group run side by side
         if g == 'designs' and BROWSER not in (None, 'chromium'): continue
         run('browser/' + g + (' (%s)' % BROWSER if BROWSER else ''), [PY, 'tests/run_browser.py', ZIP, g] + b)

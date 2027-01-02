@@ -4,7 +4,7 @@
 # without data and goes on where it stopped, and each try has a time limit too, so the next one starts clean and keeps what is already there.
 # The packages stay in ~/.cache/apt-packages, which the setup keeps between runs: then nothing is downloaded at all.
 set -u
-( python3 scripts/build.py && if [ "${WEBSITE:-}" = true ]; then python3 scripts/make-site.py --no-guide; fi ) > build.log 2>&1 &
+( python3 scripts/app/build.py && if [ "${WEBSITE:-}" = true ]; then python3 scripts/website/make-site.py --no-guide; fi ) > build.log 2>&1 &
 build=$!
 ok=1
 if [ -n "${BROWSER:-}" ]; then

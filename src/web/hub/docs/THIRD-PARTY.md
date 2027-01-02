@@ -21,7 +21,7 @@ Every bundled component is compatible with GPL-3.0, with one exception the owner
 | ogl 1.0.11, three 0.188.0, vgpu 0.7.1 | bundled into Crystal Ball and Pattern Waves (ogl), Hyperspeed (three), Aero Shards (vgpu) | Unlicense (ogl); MIT (three, vgpu) | npm packages |
 | exifr 7.1.3, utif2 4.1.0, fflate 0.8.4, qrcode-generator 2.0.4, @noble/hashes 2.5.1 | Tools | MIT | npm packages |
 
-The Animated Designs are built from `src/web/home/designs-src/` by `scripts/build-designs.py` (versions pinned in `package-lock.json`); Tools is built from its source in `tools-src/` (pinned in `tools-src/package-lock.json`); the bundled files keep their licence comments.
+The Animated Designs are built from `src/web/home/designs-src/` by `scripts/app/build-designs.py` (versions pinned in `package-lock.json`); Tools is built from its source in `tools-src/` (pinned in `tools-src/package-lock.json`); the bundled files keep their licence comments.
 
 If you find an entry that is wrong, please open an issue.
 

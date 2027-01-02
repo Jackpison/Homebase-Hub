@@ -4,7 +4,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['website/**', 'scripts/make-*.py', 'tests/lib/seed_*.php', 'tests/lib/demo_data*', 'scripts/site_pages.py', 'tools-src/src/tools.json', 'CHANGELOG.md', '.github/workflows/pages.yml']
+    paths: ['website/**', 'scripts/website/**', 'scripts/release/make-latest.py', 'tests/lib/seed_*.php', 'tests/lib/demo_data*', 'tools-src/src/tools.json', 'CHANGELOG.md', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -61,15 +61,15 @@ jobs:
           SIZE: ${{ steps.rel.outputs.size }}
         run: |
           if [ -n "$TAG" ]; then
-            python3 scripts/make-site.py --latest Jackpison Homebase-Hub "$VER" "$SHA" "$SIZE"
+            python3 scripts/website/make-site.py --latest Jackpison Homebase-Hub "$VER" "$SHA" "$SIZE"
           else
-            python3 scripts/make-site.py
+            python3 scripts/website/make-site.py
           fi
       - name: The live demo (the app from the newest release, run in the visitor's browser)
         if: steps.rel.outputs.tag != ''
         env:
           VER: ${{ steps.rel.outputs.ver }}
-        run: python3 scripts/make-demo.py "/tmp/rel/site-update-$VER.zip" build/site
+        run: python3 scripts/website/make-demo.py "/tmp/rel/site-update-$VER.zip" build/site
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       # each attempt uploads under its own name: re-running the failed job used to find two artifacts called github-pages and fail
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

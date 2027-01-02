@@ -4,7 +4,7 @@
 import glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path[:0] = [os.path.join(ROOT, 'tests'), os.path.join(ROOT, 'scripts')]
+sys.path[:0] = [os.path.join(ROOT, 'tests'), os.path.join(ROOT, 'scripts', 'ci')]
 from run_browser import ALONE, CHROMIUM, GROUPS, PUSH, pick   # noqa: E402
 import precheck   # noqa: E402
 
@@ -24,7 +24,7 @@ skip = {n for n, t in files.items() if re.search(r"^if browser_name\(\) != 'chro
 check('B4 a test that says it needs Chromium is marked so in the list', skip <= CHROMIUM, sorted(skip - CHROMIUM))
 check('B5 names are found with and without _test, a group gives its tests, each once', pick(['files_test', 'files']) == GROUPS['files'])
 known = {t[:-5] for _, ts in precheck.BROWSER_MAP for t in ts}
-check('B6 scripts/precheck.py names only tests that exist', known <= set(files), sorted(known - set(files)))
+check('B6 scripts/ci/precheck.py names only tests that exist', known <= set(files), sorted(known - set(files)))
 mute = sorted(n for n, t in files.items() if not re.search(r'^\s*(sys\.exit\((check\.done\(\)|0 if|1 if|not )|k\.finish\(\))', t, re.M))
 check('B7 every browser test ends with a result code, so a FAIL line also fails the run', not mute, mute)
 print('\n%d/%d passed' % (sum(res), len(res)))

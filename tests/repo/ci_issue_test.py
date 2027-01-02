@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""scripts/ci_issue.py, which tells the owner what a calendar run found: one issue per check, opened, commented on and closed, against a stand-in for GitHub.
+"""scripts/ci/ci_issue.py, which tells the owner what a calendar run found: one issue per check, opened, commented on and closed, against a stand-in for GitHub.
   python3 tests/repo/ci_issue_test.py"""
 import contextlib, io, json, os, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+sys.path.insert(0, os.path.join(ROOT, 'scripts', 'ci'))
 from ci_issue import body, log_of, main, state, why   # noqa: E402
 
 res = []

@@ -1,7 +1,7 @@
 /* The live demo: this service worker answers every request under demo/ with the real site, its PHP code running in the visitor's own browser.
    No server is involved and nothing leaves the browser. Each visitor has their own copy with invented data: kept in this browser
    (IndexedDB), deleted by Start Over, and made fresh when it is older than a day or comes from another version.
-   Built by scripts/make-demo.py, which fills in BUILD. The pages' scripts, styles and pictures come straight from the website. */
+   Built by scripts/website/make-demo.py, which fills in BUILD. The pages' scripts, styles and pictures come straight from the website. */
 import { PHP, PHPRequestHandler, loadPHPRuntime } from '@php-wasm/universal';
 import * as loader from './node_modules/@php-wasm/web-8-4/asyncify/php_8_4.js';
 

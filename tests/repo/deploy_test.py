@@ -88,7 +88,7 @@ check('U3 CasaOS: the published image for amd64 and arm64, the site in /DATA/App
 n_tools = len(json.load(open(os.path.join(ROOT, 'tools-src', 'src', 'tools.json'), encoding='utf-8'))['tools'])
 said = {f: re.findall(r'(\d+\+?) tools', read(f)) for f in ('deploy/umbrel/umbrel-app.yml', 'deploy/casaos/docker-compose.yml', 'deploy/unraid/homebase-hub.xml', 'deploy/yunohost/manifest.toml', 'deploy/yunohost/doc/DESCRIPTION.md')}
 check('U4 every app store text gives the real number of tools (%d)' % n_tools, all(v == [str(n_tools)] for v in said.values()), said)
-r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'make-yunohost.py'), '--check'], capture_output=True, text=True)
+r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'release', 'make-yunohost.py'), '--check'], capture_output=True, text=True)
 check('Y1 the YunoHost nginx files are made from deploy/nginx/homebase-hub.conf and up to date', r.returncode == 0, r.stdout + r.stderr)
 yn = read('deploy/yunohost/conf/nginx.conf')
 heads = [h for h in ('Content-Security-Policy', 'X-Frame-Options', 'Permissions-Policy', 'X-Content-Type-Options') if 'more_set_headers "%s: $hub_y_' % h not in yn]

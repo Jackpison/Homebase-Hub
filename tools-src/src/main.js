@@ -11,7 +11,7 @@ import { loadShared, offer, waiting, onWaiting, redrawNote } from './lib/shared.
 import './styles.css';
 
 // LOAD (each tool's module, loaded when it is opened) is written from tools.json by build.mjs into load.gen.js (1.60): adding a tool
-// is its line in tools.json and its file in tools/ (scripts/new-tool.py does both).
+// is its line in tools.json and its file in tools/ (scripts/app/new-tool.py does both).
 
 
 // the names in the site's language; the English ones stay in `en`, so a search finds a tool by either
