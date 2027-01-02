@@ -10,13 +10,13 @@
 const tr=HUB.tr,trm=HUB.trm;HUB.trDom(document);   // (1.90.0) the site's language
 const SEED=[]; // no built-in cards: data only comes from the server after login
 
-let sort={k:null,d:1},B={},D=[],P=[],NOTES="",active="All",editing=null,server=false,pt,pending=null;
+let sort=/** @type {{k: string | null, d: number}} */ ({k:null,d:1}),B={},D=[],P=[],NOTES="",active="All",editing=/** @type {any} */ (null),server=false,pt,pending=null;
 /** @type {(id: string) => any} */   // (any: the page knows which element each id is)
 const $=id=>document.getElementById(id);
 const dlg=$("dlg"),hdlg=$("hdlg"),idlg=$("idlg");
 /* (1.89.16) one currency for the page (Cards Settings). Cards saved before this choice are in rupees; an empty page starts with the currency of
    this browser's country. One number formatter, not a new one for every amount (1.64.11). */
-let CUR="INR",NF=null,SYM="₹";
+let CUR="INR",NF=/** @type {Intl.NumberFormat | null} */ (null),SYM="₹";
 const homeCur=()=>{const r=(/-([A-Z]{2})\b/.exec(navigator.language||"")||[])[1]||"";
   return/^(AT|BE|CY|DE|EE|ES|FI|FR|GR|HR|IE|IT|LT|LU|LV|MT|NL|PT|SI|SK)$/.test(r)?"EUR":r&&(HUB.currencies().find(c=>c[0].startsWith(r))||[])[0]||"USD"};   // a currency's code starts with its country's
 function setCur(c){
@@ -25,7 +25,7 @@ function setCur(c){
   SYM=(NF.formatToParts(1).find(p=>p.type==="currency")||{value:CUR}).value;
   document.querySelectorAll(".cur").forEach(e=>{e.textContent="("+SYM+")"});
 }
-const money=n=>(NF||(setCur(CUR),NF)).format(Number(n));
+const money=n=>{if(!NF)setCur(CUR);return /** @type {Intl.NumberFormat} */ (NF).format(Number(n))};
 const esc=HUB.esc;   // the shell's HTML escaper (shell.js, loaded first)
 const normExp=v=>{v=String(v||"").trim();if(!v)return"";const m=/^(\d{1,2})\s*[\/\-.]\s*(\d{4})$/.exec(v)||/^(\d{2})(\d{4})$/.exec(v);if(!m||+m[1]<1||+m[1]>12)return null;return String(+m[1]).padStart(2,"0")+"/"+m[2]};
 const expKey=e=>{const m=/^(\d{2})\/(\d{4})$/.exec(e||"");return m?+m[2]*100+ +m[1]:null};
@@ -251,7 +251,7 @@ const COLS=COLDEF.filter(c=>!c.ns).map(c=>[c.k,c.l]);
 const DEFAULT_ORDER=COLDEF.map(c=>c.k);
 let ST={};
 const colOrder=()=>{const o=(Array.isArray(ST.order)?ST.order:[]).filter(k=>DEFAULT_ORDER.includes(k));DEFAULT_ORDER.forEach(k=>{if(!o.includes(k))o.push(k)});return[...new Set(o)]};
-const defOf=k=>COLDEF.find(c=>c.k===k);
+const defOf=k=>/** @type {any} */ (COLDEF.find(c=>c.k===k));   // k comes from colOrder(), which keeps only columns there are
 const NETH={visa:215,rupay:28,mastercard:2,amex:165,dinersclub:270};
 const PALH=[45,150,195,85,265,30];
 const HOLDERH={eti:330};
@@ -447,7 +447,7 @@ document.addEventListener("click",e=>{
   const h=/** @type {HTMLElement | null} */ (tg.closest(".sh"));
   if(h){
     const k=h.dataset.k;
-    if(sort.k!==k)sort={k,d:1};else if(sort.d===1)sort.d=-1;else sort={k:null,d:1};
+    if(sort.k!==k)sort={k:k||null,d:1};else if(sort.d===1)sort.d=-1;else sort={k:null,d:1};
     saveSort();render();return;
   }
   const fo=/** @type {HTMLElement | null} */ (tg.closest(".gh"));
@@ -455,7 +455,7 @@ document.addEventListener("click",e=>{
     render();const nb=[.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".gh"))].find(x=>x.dataset.fold===o);if(nb)nb.focus();return}
   // a click anywhere on a card (not on its links) opens it
   const r=/** @type {HTMLElement | null} */ (tg.closest(".rowedit,.wcard")||(!tg.closest("a,button,input,select")&&tg.closest(".row.item")));
-  if(r){const c=D.find(x=>x.id===+r.dataset.id);if(c)guard(()=>openCard(c))}
+  if(r){const id=r.dataset.id,c=D.find(x=>x.id===+(id||NaN));if(c)guard(()=>openCard(c))}
 });
 $("cancel").onclick=()=>dlg.close();
 $("attach").onclick=async()=>{try{const f=await HubSite.pickFile();if(f){$("url").value=f.link;HUB.toast("Linked to "+f.name+". Save the card to keep it.")}}catch(e){HUB.toast(e&&e.message?e.message:"Could not open your files.",true)}};
@@ -474,7 +474,8 @@ $("form").addEventListener("submit",()=>{
 });
 $("expiry").addEventListener("input",()=>{const v=$("expiry").value;$("expiry").setCustomValidity(v.trim()===""||normExp(v)!==null?"":tr("Use MM/YYYY, for example 03/2033"))});
 $("del").onclick=()=>{
-  const gone=editing,at=D.indexOf(gone);D=D.filter(c=>c!==gone);persist();dlg.close();render();
+  const gone=editing;if(!gone)return;
+  const at=D.indexOf(gone);D=D.filter(c=>c!==gone);persist();dlg.close();render();
   // (1.61.9) a deleted card can come back for 7 seconds: Undo puts it where it was and saves again
   if(window.HUB)HUB.undo("Card deleted: "+([gone.bank,gone.name].filter(Boolean).join(" ")||"Card")+".",()=>{if(!D.includes(gone))D.splice(Math.max(0,Math.min(at,D.length)),0,gone);persist();render()});
 };

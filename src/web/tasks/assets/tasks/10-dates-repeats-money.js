@@ -80,7 +80,7 @@ function whenText(st,date,t){
   const m=Math.round(d/30.4);return m<18?tr("In {n} Month|In {n} Months",{n:m}):tr("In {n} Year|In {n} Years",{n:Math.round(d/365)});
 }
 /** each category keeps one of eight colors */
-function catColor(c){let h=0;for(const ch of String(c).toLowerCase())h=(h*31+ch.codePointAt(0))>>>0;return"var(--c"+(h%8)+")"}
+function catColor(c){let h=0;for(const ch of String(c).toLowerCase())h=(h*31+(ch.codePointAt(0)||0))>>>0;return"var(--c"+(h%8)+")"}
 
 /* ---------- money: every task can have its own currency ---------- */
 const CURS=HUB.currencies();   // the shell's list, the same as in Cards

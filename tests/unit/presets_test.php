@@ -57,7 +57,7 @@ $bad = $bk; $bad['parts']['tools']['kinds']['sign'][0]['data']['img'] = 'https:/
 bk_import($bad['parts'], ['tools' => true]);
 t('a backup file cannot slip in a picture from another website', strpos(json_encode(pr_load()), 'evil.example') === false);
 t('Start Over removes them', in_array('Tools presets', bk_reset_all(), true) && pr_load() === ['kinds' => []]);
-$api = (string)file_get_contents($site . '/web/hub/core/api.php');
+$api = core_api_src($site);
 t('the API: reading needs the login; changing needs POST, the login and the security token', preg_match("/case 'presets':.*?need_admin\(false\).*?need_post\(\); need_admin\(\);/s", $api) === 1);
 
 

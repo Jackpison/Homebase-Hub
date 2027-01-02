@@ -33,7 +33,7 @@ const api=body=>HF("api.php",{method:"POST",headers:{"Content-Type":"application
 // (1.86.20) a save the server refused says why (the shell's one message for every page); "Couldn't reach" is only for no answer at all
 const failErr=async r=>{const j=await r.json().catch(()=>({}));return{why:window.HUB&&HUB.failWhy?HUB.failWhy(r.status,j.error):"The server answered "+r.status+"."}};
 const whyOr=(e,tail)=>trm(e&&e.why||"Couldn't reach the server.")+" "+trm(tail);
-let whenFmt=null;   // (1.82.7) one formatter for every box: toLocaleString made a new one each time
+let whenFmt=/** @type {Intl.DateTimeFormat | null} */ (null);   // (1.82.7) one formatter for every box: toLocaleString made a new one each time
 const when=t=>{if(!t)return"";if(!whenFmt)whenFmt=new Intl.DateTimeFormat(LOC,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});return whenFmt.format(new Date(t*1000))};
 /* (1.86.17) the short time on a box: "Today, 8:41 PM", "Yesterday, 9:02 AM", "Dec 18" or "Dec 18, 2025"; the full date is its hint */
 const whenF={};const wf=(k,o)=>whenF[k]||(whenF[k]=new Intl.DateTimeFormat(LOC,o));
@@ -101,7 +101,7 @@ function intake(b,src,enc){
   if(t!=null&&n!=null){b.title=t||boxN(b.k);b.notes=n;b.sealed=false}
   else{b.title=boxN(b.k);b.notes="";b.sealed=true;if(KEY)queueDecrypt()}
 }
-let decJob=null;
+let decJob=/** @type {Promise<void> | null} */ (null);
 function queueDecrypt(){
   if(decJob)return decJob;
   decJob=(async()=>{
@@ -179,7 +179,7 @@ const stored=(t,b)=>t.enc?{title:b.ct??b.title,notes:b.cn??b.notes}:{title:b.tit
 const plainTabs=()=>TABS.map(t=>({id:t.id,name:t.name,color:t.color,hc:t.hc,layout:t.layout,icon:t.icon,private:t.private,enc:t.enc,boxes:t.boxes.map(b=>({...stored(t,b),id:b.id,w:b.w,h:b.h,hc:b.hc,pin:b.pin,rem:b.rem,rev:b.rev,saved:b.saved}))}));
 // The copy kept in this browser for instant loading. Private tabs (and everything, when the page is private)
 // are left out, so private text is never stored on the device. The icon is stored separately and only when it changes.
-let savedIcon=null;
+let savedIcon=/** @type {string | null} */ (null);
 function keepLocal(){
   const {icon,vault,...page}=PAGE;
   lsSet(LS,JSON.stringify({tabs:PAGE.private?[]:plainTabs().filter(t=>!t.private),rev:REV,page,timer:TIMER,closed:CLOSED}));
@@ -231,7 +231,7 @@ function syncBoxes(t){
     const n=boxNode(b);n.dataset.w=b.w||"";n.dataset.h=b.h||"";if(b.hc)n.style.setProperty("--hc",b.hc);else n.style.removeProperty("--hc");   // (1.79.3) each box has its own headline color
   });
   // order: each box right before the Add Box tile, in list order (only boxes that are out of place are moved)
-  let prev=null;
+  let prev=/** @type {any} */ (null);
   t.boxes.forEach(b=>{const n=boxNode(b),nextWanted=prev?prev.nextElementSibling:bx.firstElementChild;if(n!==nextWanted)bx.insertBefore(n,nextWanted);prev=n});
   add.hidden=t.boxes.length>=MAXBOX;applyOrder(t);
   fresh.forEach(b=>renderBox(b));renderOutline(t);
@@ -259,7 +259,7 @@ function spyOutline(){
   const bx=[...m.querySelectorAll(".box")],y=window.innerHeight*0.3;let cur=0;
   bx.forEach((b,k)=>{if(b.getBoundingClientRect().top<=y)cur=k});
   if(bx.length&&window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-4)cur=bx.length-1;   // at the very bottom: the last section, even a short one
-  m.querySelectorAll(".outline button").forEach((/** @type {HTMLElement} */ x)=>x.classList.toggle("on",+x.dataset.k===cur));
+  m.querySelectorAll(".outline button").forEach((/** @type {any} */ x)=>x.classList.toggle("on",+x.dataset.k===cur));
 }
 addEventListener("scroll",()=>spyOutline(),{passive:true});
 $("panels").addEventListener("click",e=>{
@@ -290,7 +290,7 @@ function renderSoon(){
   const rest=TABS.filter(t=>t!==now).flatMap(t=>t.boxes);
   /** @type {any} */
   const idle=window.requestIdleCallback||(f=>setTimeout(()=>f({timeRemaining:()=>8}),30));
-  if(idleJob&&window.cancelIdleCallback)cancelIdleCallback(idleJob);
+  if(idleJob&&"cancelIdleCallback" in window)cancelIdleCallback(idleJob);
   const step=d=>{while(rest.length&&d.timeRemaining()>2){const b=rest.shift();if(b.el)renderBox(b)}if(rest.length)idleJob=idle(step);else idleJob=0};
   if(rest.length)idleJob=idle(step);
 }
@@ -595,7 +595,7 @@ if(window.HUB&&HUB.findHook)HUB.findHook(()=>{const out=[];if(!KEY)return out;
 async function load(){
   renderPage(); // default title and icon right away, even on a first visit
   lsSet("info3-tok",null);   // an old per-page login token (before the one site login): no longer used (1.59)
-  let local=null;
+  let local=/** @type {any} */ (null);
   try{
     const l=JSON.parse(lsGet(LS)||"null");
     if(l&&Array.isArray(l.tabs)){local=l;if(local.page&&!local.page.icon)local.page.icon=savedIcon=lsGet(ICONK)||""}
@@ -833,7 +833,7 @@ function boxSaid(t,before,list){const now=new Set(list.map(e=>e.id)),added=list.
 async function saveBoxList(t,list,say,done,quiet=false){   // quiet: the caller shows its own message, with Undo
   const before=new Set(t.boxes.map(b=>b.id));
   if(!server){
-    const pt=plainTabs(),x=pt.find(y=>y.id===t.id);
+    const pt=plainTabs(),x=pt.find(y=>y.id===t.id);if(!x){say(tr("The tabs weren't changed."));return}   // removed meanwhile, in another window
     x.boxes=list.map(e=>{const o=x.boxes.find(b=>b.id===e.id);return o?{...o,w:e.w,h:e.h,hc:e.hc!=null?e.hc:o.hc,pin:e.pin!=null?e.pin:o.pin,rem:e.rem!=null?e.rem:o.rem}:{id:e.restore&&e.id?e.id:rid(),title:e.restore?e.restore.title:"",notes:e.restore?e.restore.notes:"",rev:0,saved:0,w:e.w,h:e.h,hc:e.hc||"",pin:!!(e.restore&&e.restore.pin),rem:e.restore?okRem(e.restore.rem):""}});
     mergeTabs({rev:REV+1,tabs:pt});if(!quiet)boxSaid(t,before,list);if(done)done(before);return;
   }
@@ -859,7 +859,7 @@ function addBox(t){
     });
   });
 }
-const bxdlg=$("bxdlg");let BX=null;
+const bxdlg=$("bxdlg");let BX=/** @type {any} */ (null);
 function openBoxDlg(b){
   const t=TABS.find(x=>x.id===b.tabId);if(!t)return;
   if(b.editing){setStatus("Save or cancel this box first.");return}
@@ -868,10 +868,10 @@ function openBoxDlg(b){
   $("bxmsg").textContent="";$("bxdel").hidden=t.boxes.length<2;bxUI();bxdlg.showModal();
 }
 function bxUI(){
-  for(const [id,key] of [["bxw","w"],["bxh","h"]])document.querySelectorAll("#"+id+" .opt").forEach((/** @type {HTMLElement} */ x)=>{const on=x.dataset.v===BX[key];x.classList.toggle("on",on);x.setAttribute("aria-checked",String(on))});
+  for(const [id,key] of [["bxw","w"],["bxh","h"]])document.querySelectorAll("#"+id+" .opt").forEach((/** @type {any} */ x)=>{const on=x.dataset.v===BX[key];x.classList.toggle("on",on);x.setAttribute("aria-checked",String(on))});
   const n=BX.t.boxes.length;$("bxpos").textContent=tr("Position {n} of {total}",{n:BX.pos+1,total:n});$("bxleft").disabled=BX.pos<1;$("bxright").disabled=BX.pos>=n-1;
   $("bxhc").value=BX.hc||"#ffffff";$("bxhcdef").disabled=!BX.hc;
-  document.querySelectorAll("#bxsw .swc").forEach((/** @type {HTMLElement} */ x)=>x.setAttribute("aria-pressed",String(!!BX.hc&&x.dataset.c===BX.hc)));
+  document.querySelectorAll("#bxsw .swc").forEach((/** @type {any} */ x)=>x.setAttribute("aria-pressed",String(!!BX.hc&&x.dataset.c===BX.hc)));
   $("bxpin").checked=BX.pin;$("bxrem").value=BX.rem;$("bxrem").disabled=BX.t.enc;$("bxremclear").disabled=!BX.rem;$("bxremhint").textContent=tr(BX.t.enc?"A locked tab can't have a reminder.":"Shows in Today on Home from that day.");
   $("bxwhint").textContent=BX.w?"":tr(BX.t.layout==="doc"?"Auto means the full width of the page.":"Auto means half the width.");
 }
@@ -1011,7 +1011,7 @@ async function convertTab(t,encrypt,say){
 
 
 /* passphrase: unlock. The passphrase is set (and removed) in Settings › Security › Encryption; this page only opens the tabs with it. */
-const uldlg=$("uldlg");let ulDone=null;
+const uldlg=$("uldlg");let ulDone=/** @type {((opened: boolean) => void) | null} */ (null);
 // Makes sure the key is available: unlocks it. Resolves true when ready.
 function ensureKey(say){
   if(KEY)return Promise.resolve(true);
@@ -1152,7 +1152,7 @@ function findAll(query){
   TABS.forEach((t,ti)=>{
     let count=0;const hits=[],nameAt=t.name.toLowerCase().indexOf(n);
     t.boxes.forEach(b=>{
-      let mine=null;   // (1.82.6) every box with a match gets its own row (up to four per tab)
+      let mine=/** @type {any} */ (null);   // (1.82.6) every box with a match gets its own row (up to four per tab)
       for(const [where,text] of [["title",b.title],["text",plain(b.notes)]]){
         const low=text.toLowerCase();let i=low.indexOf(n);
         if(i>=0&&!mine)mine={b,where,text,at:i};
@@ -1182,8 +1182,8 @@ function drawResults(){
 // Wraps every match inside an element's text in <mark>, leaving links and formatting intact.
 function markText(root,query){
   const n=query.toLowerCase(),nodes=[],w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,
-    {acceptNode:x=>x.parentElement.closest("button")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
-  while(w.nextNode())if(w.currentNode.nodeValue.toLowerCase().includes(n))nodes.push(w.currentNode);
+    {acceptNode:x=>x.parentElement&&x.parentElement.closest("button")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  while(w.nextNode())if((w.currentNode.nodeValue||"").toLowerCase().includes(n))nodes.push(w.currentNode);
   for(const node of nodes){
     const v=node.nodeValue,low=v.toLowerCase(),f=document.createDocumentFragment();let i=0,j;
     while((j=low.indexOf(n,i))>=0){f.append(v.slice(i,j));const m=document.createElement("mark");m.textContent=v.slice(j,j+n.length);f.append(m);i=j+n.length}
@@ -1216,7 +1216,7 @@ $("qclear").onclick=()=>{q.value="";drawResults();setHighlight("");q.focus()};
 document.addEventListener("click",e=>{if(!/** @type {any} */ (e.target).closest(".search")){sres.hidden=true;q.setAttribute("aria-expanded","false")}});
 // "/" or Ctrl+K jumps to search, unless you're typing somewhere
 document.addEventListener("keydown",e=>{
-  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)||document.querySelector("dialog[open]");
+  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?document.activeElement.tagName:"")||document.querySelector("dialog[open]");
   if(!typing&&(e.key==="/"||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"))){e.preventDefault();q.focus();q.select()}
 });
 
@@ -1298,7 +1298,7 @@ function exportText(all){
   const name=exportName(all,"txt");saveFile(name,new Blob([out.join("\n")],{type:"text/plain;charset=utf-8"}));
   bkdlg.close();savedAs(name,locked);
 }
-let pdfLoad=null;
+let pdfLoad=/** @type {Promise<any> | null} */ (null);
 function loadPdfLib(){
   return pdfLoad||(pdfLoad=new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="../hub/core/assets/vendor/jspdf.umd.min.js?v=4.2.1";
     sc.onload=()=>/** @type {any} */ (window).jspdf&&/** @type {any} */ (window).jspdf.jsPDF?ok(/** @type {any} */ (window).jspdf.jsPDF):no(new Error("PDF library missing"));sc.onerror=()=>{pdfLoad=null;no(new Error("PDF library could not load"))};document.head.appendChild(sc)}));

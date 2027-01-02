@@ -57,6 +57,12 @@ with page_site(__doc__, 8195) as k:
     why7 = browser_login(p7, B, PW); p7.goto(B + '/web/cards/'); until(lambda: p7.evaluate("!!(window.HUB && HUB.isAdmin && HUB.isAdmin())"), 10000)
     check('P7 logged in on a second page without the test routing', p7.evaluate("!!(window.HUB && HUB.isAdmin && HUB.isAdmin())"), why7)
     c7.close()
+    # (1.90.3) Info: two small crashes the strict type check pointed at
+    pg.goto(B + '/web/info/', wait_until='domcontentloaded'); until(lambda: pg.evaluate("document.querySelectorAll('.box').length > 0"), 10000); settle(pg); errs.clear()
+    slash = pg.evaluate("""(() => { Object.defineProperty(document, 'activeElement', { configurable: true, get: () => null });
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })); delete document.activeElement; return document.activeElement.type || document.activeElement.tagName; })()""")
+    gone = pg.evaluate("(async () => { const was = server; let said = ''; server = false; try { await saveBoxList({ id: 'no-such-tab', boxes: [] }, [], x => { said = x; }, null); } catch (e) { said = 'crash: ' + e.message; } server = was; return said; })()")
+    check('P8b Info: "/" opens a search also when nothing has the focus, and saving the boxes of a tab that is gone says so', slash in ('search', 'text') and gone == "The tabs weren't changed." and not errs, (slash, gone, errs[:2]))
     # P8: Text Sizes now opens from each page's own settings dialog, and is no longer its own item in the pencil menu
     p8 = []
     for app, dlg, btn, done in (('links', 'setDlg', 'sTextBtn', "document.getElementById('textDlg').open"),

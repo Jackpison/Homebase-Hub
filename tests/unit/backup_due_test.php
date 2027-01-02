@@ -16,7 +16,7 @@ t('a backup counts from its own day, not the day the site was made', !hub_backup
   && hub_backup_due(['backupEvery' => 7, 'backupLast' => $now - 8 * $day, 'siteMade' => $now - 90 * $day], $now));
 t('reminders off (0 days) is never due', !hub_backup_due(['backupEvery' => 0, 'backupLast' => 0, 'siteMade' => 0], $now));
 t('hub_backup_from: the backup if there is one, else the day the site was made', hub_backup_from(['backupLast' => 5, 'siteMade' => 9]) === 5 && hub_backup_from(['backupLast' => 0, 'siteMade' => 9]) === 9);
-$api = (string)file_get_contents($site . '/web/hub/core/api.php');
+$api = core_api_src($site);
 t('setup writes the day the site was made', strpos($api, "\$s['siteMade'] = time();") !== false);
 t('Settings cannot change siteMade (the server keeps it, like backupLast)', strpos($api, "unset(\$in['backupLast'], \$in['siteMade'], \$in['logo'])") !== false);
 

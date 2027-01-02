@@ -9,7 +9,7 @@ res = []
 def check(name, ok, extra=''):
     res.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + ('' if ok or not extra else '  -> ' + str(extra)[:400]))
 
-CONFIGS = ('tests/types/tsconfig.json', 'tests/types/tsconfig.links.json', 'tests/types/tsconfig.home.json', 'tests/types/tsconfig.cards.json', 'tests/types/tsconfig.tasks.json', 'tests/types/tsconfig.info.json')   # the strict one, and one looser one for each page script
+CONFIGS = ('tests/types/tsconfig.json', 'tests/types/tsconfig.links.json', 'tests/types/tsconfig.home.json', 'tests/types/tsconfig.cards.json', 'tests/types/tsconfig.tasks.json', 'tests/types/tsconfig.info.json')   # one for each page script: Links and Home are looser, the others strict
 listed = [os.path.normpath(os.path.join(os.path.dirname(c), f)).replace(os.sep, '/') for c in CONFIGS for f in json.load(open(os.path.join(ROOT, c)))['files'] if f.endswith('.js')]   # paths in a config are relative to the config's own folder (config/)
 flagged = []
 PARTS = ('src/web/hub/core/assets/admin', 'src/web/hub/core/assets/shell', 'src/web/home/assets/app', 'src/web/tasks/assets/tasks', 'src/web/links/assets/links', 'src/web/info/assets/info')   # labelled parts (make-admin.py, make-parts.py): the joined file is the one that is checked

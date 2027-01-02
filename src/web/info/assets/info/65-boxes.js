@@ -5,7 +5,7 @@ function boxSaid(t,before,list){const now=new Set(list.map(e=>e.id)),added=list.
 async function saveBoxList(t,list,say,done,quiet=false){   // quiet: the caller shows its own message, with Undo
   const before=new Set(t.boxes.map(b=>b.id));
   if(!server){
-    const pt=plainTabs(),x=pt.find(y=>y.id===t.id);
+    const pt=plainTabs(),x=pt.find(y=>y.id===t.id);if(!x){say(tr("The tabs weren't changed."));return}   // removed meanwhile, in another window
     x.boxes=list.map(e=>{const o=x.boxes.find(b=>b.id===e.id);return o?{...o,w:e.w,h:e.h,hc:e.hc!=null?e.hc:o.hc,pin:e.pin!=null?e.pin:o.pin,rem:e.rem!=null?e.rem:o.rem}:{id:e.restore&&e.id?e.id:rid(),title:e.restore?e.restore.title:"",notes:e.restore?e.restore.notes:"",rev:0,saved:0,w:e.w,h:e.h,hc:e.hc||"",pin:!!(e.restore&&e.restore.pin),rem:e.restore?okRem(e.restore.rem):""}});
     mergeTabs({rev:REV+1,tabs:pt});if(!quiet)boxSaid(t,before,list);if(done)done(before);return;
   }
@@ -31,7 +31,7 @@ function addBox(t){
     });
   });
 }
-const bxdlg=$("bxdlg");let BX=null;
+const bxdlg=$("bxdlg");let BX=/** @type {any} */ (null);
 function openBoxDlg(b){
   const t=TABS.find(x=>x.id===b.tabId);if(!t)return;
   if(b.editing){setStatus("Save or cancel this box first.");return}
@@ -40,10 +40,10 @@ function openBoxDlg(b){
   $("bxmsg").textContent="";$("bxdel").hidden=t.boxes.length<2;bxUI();bxdlg.showModal();
 }
 function bxUI(){
-  for(const [id,key] of [["bxw","w"],["bxh","h"]])document.querySelectorAll("#"+id+" .opt").forEach((/** @type {HTMLElement} */ x)=>{const on=x.dataset.v===BX[key];x.classList.toggle("on",on);x.setAttribute("aria-checked",String(on))});
+  for(const [id,key] of [["bxw","w"],["bxh","h"]])document.querySelectorAll("#"+id+" .opt").forEach((/** @type {any} */ x)=>{const on=x.dataset.v===BX[key];x.classList.toggle("on",on);x.setAttribute("aria-checked",String(on))});
   const n=BX.t.boxes.length;$("bxpos").textContent=tr("Position {n} of {total}",{n:BX.pos+1,total:n});$("bxleft").disabled=BX.pos<1;$("bxright").disabled=BX.pos>=n-1;
   $("bxhc").value=BX.hc||"#ffffff";$("bxhcdef").disabled=!BX.hc;
-  document.querySelectorAll("#bxsw .swc").forEach((/** @type {HTMLElement} */ x)=>x.setAttribute("aria-pressed",String(!!BX.hc&&x.dataset.c===BX.hc)));
+  document.querySelectorAll("#bxsw .swc").forEach((/** @type {any} */ x)=>x.setAttribute("aria-pressed",String(!!BX.hc&&x.dataset.c===BX.hc)));
   $("bxpin").checked=BX.pin;$("bxrem").value=BX.rem;$("bxrem").disabled=BX.t.enc;$("bxremclear").disabled=!BX.rem;$("bxremhint").textContent=tr(BX.t.enc?"A locked tab can't have a reminder.":"Shows in Today on Home from that day.");
   $("bxwhint").textContent=BX.w?"":tr(BX.t.layout==="doc"?"Auto means the full width of the page.":"Auto means half the width.");
 }

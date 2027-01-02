@@ -32,7 +32,7 @@ function openYear(){
   };
   draw(years[0]);$("ydlg").showModal();
 }
-let pdfLib=null;
+let pdfLib=/** @type {any} */ (null);
 function loadPdf(){
   if(/** @type {any} */ (window).jspdf)return Promise.resolve(/** @type {any} */ (window).jspdf.jsPDF);
   return pdfLib||(pdfLib=new Promise((ok,no)=>{const s=document.createElement("script");s.src="../hub/core/assets/vendor/jspdf.umd.min.js?v=4.2.1";

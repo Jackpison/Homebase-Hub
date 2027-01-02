@@ -28,8 +28,8 @@ bad, public, count, lock = [], [], [0], threading.Lock()
 
 
 def actions(path):
-    """Every action name a page's api.php mentions: its cases, its documented calls and its comparisons."""
-    t = open(path).read()
+    """Every action name a page's api.php mentions (the core's has a file per subject, lib/api-*.php): its cases, its documented calls and its comparisons."""
+    t = '\n'.join(open(f).read() for f in [path] + sorted(glob.glob(os.path.dirname(path) + '/lib/api-*.php')))
     names = set(re.findall(r"case '([a-z_0-9]+)'", t)) | set(re.findall(r'action: "([a-z_0-9]+)"', t))
     names |= set(re.findall(r"action=([a-z_0-9]+)", t)) | set(re.findall(r"\$action === '([a-z_0-9]+)'", t))
     return sorted(names - SKIP)

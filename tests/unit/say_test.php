@@ -13,7 +13,8 @@ $lib = $site . '/web/hub/core/lib/';
 
 /* ---- the files ---- */
 $src = '';
-foreach (['hub/core/lib/notify.php', 'hub/core/lib/push.php', 'hub/core/lib/approval.php', 'hub/core/lib/cloud.php', 'hub/core/api.php', 'tasks/lib.php'] as $f) $src .= file_get_contents($site . '/web/' . $f);
+foreach (['hub/core/lib/notify.php', 'hub/core/lib/push.php', 'hub/core/lib/approval.php', 'hub/core/lib/cloud.php', 'tasks/lib.php'] as $f) $src .= file_get_contents($site . '/web/' . $f);
+$src .= core_api_src($site);
 preg_match_all("/\bsay\('((?:\\\\.|[^'\\\\])*)'/", $src, $m);
 $used = array_unique(array_merge(array_map('stripslashes', $m[1]), array_values(NT_COMMANDS), ['Cloud Backup Failed', 'Cloud Backup Has a Problem', 'A script or bot', 'A browser', 'Unknown device']));
 $have = array_map(function ($f) { return basename($f, '.json'); }, glob($lib . 'lang/*.json') ?: []); $want = HUB_LANGS; sort($have); sort($want);

@@ -112,7 +112,7 @@ function drawAnalytics(){
   box.querySelectorAll(".col[data-month]").forEach(c=>c.onclick=()=>{V.calV="month";V.calM=c.dataset.month;V.calSel="";setView("view","cal")});
 }
 /* a small tooltip for chart marks (data-tt) */
-let ttEl=null;
+let ttEl=/** @type {any} */ (null);
 function anTip(el,ev){
   if(!ttEl){ttEl=document.createElement("div");ttEl.className="antt";ttEl.setAttribute("role","tooltip");document.body.appendChild(ttEl)}
   ttEl.textContent=el.dataset.tt;ttEl.hidden=false;

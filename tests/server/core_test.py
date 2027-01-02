@@ -250,7 +250,7 @@ try:
 
     # ===== E. The security token on every changing action =====
     s = Site(ZIP, 8740)
-    src = open(s.dir + '/web/hub/core/api.php').read()
+    src = '\n'.join(open(f).read() for f in [s.dir + '/web/hub/core/api.php'] + sorted(glob.glob(s.dir + '/web/hub/core/lib/api-*.php')))   # one file per subject since 1.90.3
     blocks = re.split(r'\n(?=case \')', src)
     acts = []
     for bl in blocks:
@@ -262,7 +262,7 @@ try:
         if post: r = s.req(s.api + '?action=' + n, data=b'{}', method='POST', hdr={'Content-Type': 'application/json'})
         else: r = s.req(s.api + '?action=' + n)
         if r.get('_status') != 403: nocsrf.append((n, r.get('_status')))
-    check('E1 every changing action (%d found in api.php) refuses a request without the security token' % len(acts), len(acts) >= 30 and not nocsrf, nocsrf)
+    check('E1 every changing action (%d found in the core API) refuses a request without the security token' % len(acts), len(acts) >= 30 and not nocsrf, nocsrf)
     bad = []
     for n, post in acts:
         r = s.req(s.api + '?action=' + n, data=b'{}', method='POST', hdr={'Content-Type': 'application/json', 'X-Hub-CSRF': 'f' * 64})

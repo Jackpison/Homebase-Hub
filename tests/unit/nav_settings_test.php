@@ -19,7 +19,7 @@ $bad = hub_setup_defaults(hub_clean_settings([]), ['tz' => 'Mars/Olympus', 'them
 t('an unknown time zone or theme from setup is ignored', $bad['tz'] === 'Asia/Kolkata' && $bad['theme'] === 'dark');
 t('a setup that sends nothing changes nothing', hub_setup_defaults(['tz' => 'UTC', 'theme' => 'dark'], []) === ['tz' => 'UTC', 'theme' => 'dark']);
 
-$api = file_get_contents($site . '/web/hub/core/api.php');
+$api = core_api_src($site);
 t('the setup action uses these defaults and the new-site look', strpos($api, 'return hub_new_site_look(hub_setup_defaults($s, $b));') !== false);
 
 $look = hub_new_site_look(hub_clean_settings(['tz' => 'UTC', 'colors' => ['pg' => ['links' => ['dark' => '#123456']]]]));

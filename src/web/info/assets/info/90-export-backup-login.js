@@ -28,7 +28,7 @@ function exportText(all){
   const name=exportName(all,"txt");saveFile(name,new Blob([out.join("\n")],{type:"text/plain;charset=utf-8"}));
   bkdlg.close();savedAs(name,locked);
 }
-let pdfLoad=null;
+let pdfLoad=/** @type {Promise<any> | null} */ (null);
 function loadPdfLib(){
   return pdfLoad||(pdfLoad=new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="../hub/core/assets/vendor/jspdf.umd.min.js?v=4.2.1";
     sc.onload=()=>/** @type {any} */ (window).jspdf&&/** @type {any} */ (window).jspdf.jsPDF?ok(/** @type {any} */ (window).jspdf.jsPDF):no(new Error("PDF library missing"));sc.onerror=()=>{pdfLoad=null;no(new Error("PDF library could not load"))};document.head.appendChild(sc)}));

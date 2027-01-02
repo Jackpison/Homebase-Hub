@@ -20,5 +20,5 @@ t('nothing was overwritten', file_get_contents($p1) === 'first' && file_get_cont
 array_map('unlink', glob("$d/*")); rmdir($d);
 
 // The bug this fixes: restoring a version made in the same second used to overwrite that version first, then "restore" the current data.
-$api = file_get_contents($site . '/web/hub/core/api.php');
+$api = core_api_src($site);
 t('version_restore keeps the current data under a free name', strpos($api, "hub_version_path(\$dir, \$app === 'links' ? 'bookmarks-' : '')") !== false && strpos($api, "'bookmarks-' . date('Ymd-His') . '.php' : date('Ymd-His')") === false);

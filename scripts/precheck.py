@@ -36,7 +36,7 @@ BROWSER_MAP = [
     ('src/web/hub/core/lib/*.php', ['pages_test', 'home_test', 'app_test']),
     ('src/web/home/designs*', ['designs_test']),
     ('src/web/home/*', ['home_test']),
-    ('src/web/links/*', ['pages_test', 'tabs_kit_test']),
+    ('src/web/links/*', ['pages_test', 'tabs_kit_test', 'links_look_test', 'polish_test']),
     ('src/web/info/*', ['pages_test', 'tabs_kit_test']),
     ('src/web/cards/*', ['pages_test']),
     ('src/web/tasks/*', ['pages_test', 'tasks_more_test']),
@@ -50,14 +50,18 @@ BROWSER_MAP = [
     ('scripts/make-site.py', ['website_test']),
     ('scripts/site_pages.py', ['website_test']),
 ]
+# these need a server or an image set up first (see AGENTS.md, Checks), so they are not started from here
+OWN_SERVER = {'apache_test', 'docker_test', 'vps_test'}
 # server tests (take the zip) for PHP that handles updates and files
 SERVER_MAP = [
     ('src/web/hub/core/lib/update.php', ['update_attack_test']),
     ('src/web/hub/core/lib/ghupdate.php', ['update_attack_test']),
+    ('src/web/hub/core/lib/api-updates.php', ['update_attack_test']),
     ('src/web/hub/core/lib/*', ['core_test']),
     ('src/web/hub/core/*.php', ['core_test']),
     ('src/web/files/*.php', ['files_test']),
     ('src/web/*/api.php', ['fuzz_test']),
+    ('src/web/hub/core/lib/api-*', ['fuzz_test']),
 ]
 
 
@@ -139,7 +143,7 @@ def plan(files, fast, all_browser):
             m = re.match(r'tests/browser/(\w+_test)\.py$', f)
             if m and m.group(1) not in br: br.append(m.group(1))
             m = re.match(r'tests/server/(\w+_test)\.py$', f)
-            if m and m.group(1) not in sv: sv.append(m.group(1))
+            if m and m.group(1) not in sv and m.group(1) not in OWN_SERVER: sv.append(m.group(1))
         if all_browser and not br:
             br = [t + '_test' for g in PUSH for t in GROUPS[g]]
         if src and not br and not any(f.startswith('tools-src/') for f in files) and any(f.startswith('src/web/') for f in files):

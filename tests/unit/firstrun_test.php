@@ -12,5 +12,5 @@ t('an empty Tasks page already offers its first step', str_contains($src('tasks/
 require_once $site . '/web/hub/core/lib/boot.php';
 $st = hub_public_state();
 t('a new site says it needs setting up, and writes no code file', $st['setup'] === true && !isset($st['setupFile']) && !is_file(hub_dir('core') . '/SETUP-CODE.php'));
-$api = (string)file_get_contents($site . '/web/hub/core/api.php'); $su = explode("case 'login':", explode("case 'setup':", $api)[1])[0];
+$api = core_api_src($site); $su = explode("case 'login':", explode("case 'setup':", $api)[1])[0];
 t('setup asks for a password only, refuses when one is set, and is safe when two people press the button at once', !str_contains($su, "\$b['code']") && str_contains($su, 'hub_auth() !== null') && str_contains($su, "hub_auth_file(), 'x'") && str_contains($su, 'HUB_MIN_PASSWORD'));

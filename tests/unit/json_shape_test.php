@@ -20,6 +20,6 @@ t('the code may be a string', (hub_json_body('400', ['error' => 'x'])['ok'] ?? n
 
 $home = (string)file_get_contents($site . '/web/home/api.php');
 t('Home sends every answer through the core hub_json', preg_match('/function out\(array \$d, int \$code = 200\): never \{ hub_json\(\$code, \$d\); \}/', $home) === 1);
-$core = (string)file_get_contents($site . '/web/hub/core/api.php');
+$core = core_api_src($site);
 t('a missing changelog file is a 404 with ok:false, not a 200', strpos($core, "hub_json(404, ['ok' => false, 'error' => 'The changelog file is not on your server") !== false);
 t('no answer sends ok:false with HTTP 200 except the approval wait', substr_count($core, "hub_json(200, ['ok' => false") === 1 && strpos($core, "hub_json(200, ['ok' => false, 'wait' => true") !== false);

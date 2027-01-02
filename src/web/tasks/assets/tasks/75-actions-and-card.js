@@ -1,11 +1,11 @@
 /* ---------- actions on a task ---------- */
 const find=id=>T.find(t=>t.id===id);
-let snackT=null;
+let snackT=/** @type {any} */ (null);
 function snack(msg,undo){
   document.querySelector(".snack")?.remove();clearTimeout(snackT);
   const s=document.createElement("div");s.className="snack";s.setAttribute("role","status");
-  s.innerHTML='<span></span>'+(undo?'<button type="button">'+tr("Undo")+'</button>':"");s.firstChild.textContent=msg;
-  if(undo)s.querySelector("button").onclick=()=>{undo();s.remove()};
+  s.innerHTML='<span></span>'+(undo?'<button type="button">'+tr("Undo")+'</button>':"");/** @type {any} */ (s.firstChild).textContent=msg;
+  if(undo)/** @type {any} */ (s.querySelector("button")).onclick=()=>{undo();s.remove()};
   document.body.appendChild(s);snackT=setTimeout(()=>s.remove(),7000);
 }
 function withUndo(msg,fn){const before=JSON.stringify([T,LOG]);fn();touch();snack(msg,()=>{[T,LOG]=JSON.parse(before);touch();snack(tr("Undone."))})}
@@ -33,7 +33,7 @@ const act={
 /* (1.65.0) On a touch screen a task can be swiped: to the left for Done, to the right for Skip (a repeating task; a one-off task only goes
    left). Past about a third of the row it happens, with the usual Undo; less, the row springs back. Up and down still scrolls the page
    (rows let the browser pan vertically), and a swipe never opens the task. */
-let swipe=null,swiped=0;
+let swipe=/** @type {any} */ (null),swiped=0;
 $("list").addEventListener("pointerdown",e=>{
   if(e.pointerType!=="touch")return;
   const row=/** @type {any} */ (e.target).closest('.row[data-id]');if(!row||row.classList.contains("s-done"))return;
@@ -79,7 +79,7 @@ $("list").onclick=e=>{
 $("list").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("gh")){e.preventDefault();e.target.click();return}if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("row")){e.preventDefault();const t=find(e.target.dataset.id);if(t)openCard(t)}};
 
 /* small menu (⋯) */
-let popEl=null;
+let popEl=/** @type {any} */ (null);
 function closePop(){if(popEl){popEl.remove();popEl=null;document.removeEventListener("click",outside,true)}}
 function outside(e){if(popEl&&!popEl.contains(e.target))closePop()}
 function menu(anchor,items,run){

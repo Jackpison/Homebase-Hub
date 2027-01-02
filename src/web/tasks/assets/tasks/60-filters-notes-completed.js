@@ -52,7 +52,7 @@ $("chips").onclick=e=>{
 };
 
 /* ---------- notes on hover ---------- */
-let tipEl=null;
+let tipEl=/** @type {any} */ (null);
 function showTip(el){
   const t=find(el.dataset.tip);if(!t||!t.notes)return;
   hideTip();tipEl=document.createElement("div");tipEl.className="tip";tipEl.setAttribute("role","tooltip");
@@ -73,7 +73,7 @@ function drawDone(){
   const q=V.dq.trim().toLowerCase(),years=[...new Set(LOG.map(e=>tsDay(e.t).slice(0,4)))].sort().reverse();
   if(V.dyear&&!years.includes(V.dyear))V.dyear="";
   $("dyear").innerHTML='<option value="">'+tr("Any Year")+'</option>'+years.map(y=>'<option'+(V.dyear===y?" selected":"")+'>'+y+'</option>').join("");
-  document.querySelectorAll("#dkind button").forEach((/** @type {HTMLElement} */ b)=>b.setAttribute("aria-pressed",String(b.dataset.k===V.dk)));
+  document.querySelectorAll("#dkind button").forEach((/** @type {any} */ b)=>b.setAttribute("aria-pressed",String(b.dataset.k===V.dk)));
   const rows=LOG.filter(e=>(!V.dk||e.k===V.dk)&&(!V.dyear||tsDay(e.t).startsWith(V.dyear))&&(!q||(e.name+" "+e.cat).toLowerCase().includes(q))).slice().sort((a,b)=>b.t-a.t);
   if(!LOG.length){$("dcount").textContent="";$("dlist").innerHTML='<div class="empty"><h2>'+tr("Nothing Completed Yet")+'</h2><p>'+tr("When you mark a task done (or skip a date), it shows up here with the date and price. The last {n} are kept.",{n:LOG_MAX})+'</p></div>';return}
   const paid={};rows.forEach(e=>{if(e.k==="paid"&&e.p!=null){const c=e.cur||SET.currency;paid[c]=(paid[c]||0)+e.p}});

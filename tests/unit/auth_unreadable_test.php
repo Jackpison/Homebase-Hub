@@ -16,7 +16,7 @@ hub_write_guarded($f, hub_new_auth('correct horse battery 9')); unset($GLOBALS['
 t('a readable login file is not "unreadable", and the right password logs in', !hub_auth_unreadable() && hub_check_login('correct horse battery 9')['ok'] === true);
 $msg = hub_auth_unreadable_msg();
 t('the message names the file and what to do, in one line', strpos($msg, '/core/auth.php') !== false && strpos($msg, '755') !== false && strpos($msg, "\n") === false && strlen($msg) < 300, $msg);
-$api = (string)file_get_contents($site . '/web/hub/core/api.php');
+$api = core_api_src($site);
 t('setup is refused while the login file is there but unreadable', strpos($api, "if (hub_auth_unreadable()) hub_json(500, ['ok' => false, 'error' => hub_auth_unreadable_msg()]);") !== false);
 t('the site state does not offer Set Up then', strpos((string)file_get_contents($site . '/web/hub/core/lib/settings.php'), "'setup' => hub_auth() === null && !hub_auth_unreadable()") !== false);
 
