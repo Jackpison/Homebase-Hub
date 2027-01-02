@@ -27,7 +27,7 @@ x-casaos:
     - amd64
     - arm64
   id: io.github.jackpison.homebase-hub
-  version: "1.90.2"
+  version: "1.90.3"
   main: hub
   author: Jackpison
   developer: Jackpison

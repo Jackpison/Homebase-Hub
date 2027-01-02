@@ -17,6 +17,7 @@ Nothing to migrate by hand unless an entry says so.
 
 | Version | What it brought |
 | --- | --- |
+| 1.90.3 | Search finds tasks, cards and settings right after a page opens; dark link logos right in Firefox; the site API in one file per subject |
 | 1.90.2 | PHP 8.6.1 in the Docker image, newer small libraries inside Tools, newer checking tools |
 | 1.90.1 | The Aero Shards background now draws, and no empty background when a computer cannot run it; newer libraries |
 | 1.90.0 | 27 languages, tasks that read the time you type, calendars from Google, Apple and Outlook, and safer saving |
@@ -261,6 +262,23 @@ Nothing to migrate by hand unless an entry says so.
 | 1.7.0 – 1.9.2 | Text sizes, page backgrounds, Tools tabs, typed colors |
 | 1.1.0 – 1.6.x | Earlier work (summarized) |
 | 1.0.0 – 1.0.1 | First combined release (2026-10-12) |
+
+---
+
+## 1.90.3
+
+### Fixes
+
+- **Search:** typing right after a page opened could leave out your tasks, cards and settings for up to a minute. Search now waits until the page knows you are logged in.
+- **Links, in Firefox:** a dark square logo could turn into a plain white square on the dark theme. It keeps its picture now.
+- **Info:** saving the boxes of a tab that is already gone now says so, instead of stopping with an error.
+- **Settings:** no more hidden script error when its file cannot load. The message on the screen is the same.
+
+### Under the Hood
+
+- **Tools:** the library that makes AVIF pictures is newer (@jsquash/avif 2.1.2). Nothing looks different.
+- The server file behind login, settings, backups, updates and notifications is now one small file per subject. They do the same as before.
+- Cards, Info and Tasks are checked more strictly before each version.
 
 ---
 
