@@ -33,7 +33,7 @@ const stored=(t,b)=>t.enc?{title:b.ct??b.title,notes:b.cn??b.notes}:{title:b.tit
 const plainTabs=()=>TABS.map(t=>({id:t.id,name:t.name,color:t.color,hc:t.hc,layout:t.layout,icon:t.icon,private:t.private,enc:t.enc,boxes:t.boxes.map(b=>({...stored(t,b),id:b.id,w:b.w,h:b.h,hc:b.hc,pin:b.pin,rem:b.rem,rev:b.rev,saved:b.saved}))}));
 // The copy kept in this browser for instant loading. Private tabs (and everything, when the page is private)
 // are left out, so private text is never stored on the device. The icon is stored separately and only when it changes.
-let savedIcon=null;
+let savedIcon=/** @type {string | null} */ (null);
 function keepLocal(){
   const {icon,vault,...page}=PAGE;
   lsSet(LS,JSON.stringify({tabs:PAGE.private?[]:plainTabs().filter(t=>!t.private),rev:REV,page,timer:TIMER,closed:CLOSED}));
@@ -85,7 +85,7 @@ function syncBoxes(t){
     const n=boxNode(b);n.dataset.w=b.w||"";n.dataset.h=b.h||"";if(b.hc)n.style.setProperty("--hc",b.hc);else n.style.removeProperty("--hc");   // (1.79.3) each box has its own headline color
   });
   // order: each box right before the Add Box tile, in list order (only boxes that are out of place are moved)
-  let prev=null;
+  let prev=/** @type {any} */ (null);
   t.boxes.forEach(b=>{const n=boxNode(b),nextWanted=prev?prev.nextElementSibling:bx.firstElementChild;if(n!==nextWanted)bx.insertBefore(n,nextWanted);prev=n});
   add.hidden=t.boxes.length>=MAXBOX;applyOrder(t);
   fresh.forEach(b=>renderBox(b));renderOutline(t);
@@ -113,7 +113,7 @@ function spyOutline(){
   const bx=[...m.querySelectorAll(".box")],y=window.innerHeight*0.3;let cur=0;
   bx.forEach((b,k)=>{if(b.getBoundingClientRect().top<=y)cur=k});
   if(bx.length&&window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-4)cur=bx.length-1;   // at the very bottom: the last section, even a short one
-  m.querySelectorAll(".outline button").forEach((/** @type {HTMLElement} */ x)=>x.classList.toggle("on",+x.dataset.k===cur));
+  m.querySelectorAll(".outline button").forEach((/** @type {any} */ x)=>x.classList.toggle("on",+x.dataset.k===cur));
 }
 addEventListener("scroll",()=>spyOutline(),{passive:true});
 $("panels").addEventListener("click",e=>{
@@ -144,7 +144,7 @@ function renderSoon(){
   const rest=TABS.filter(t=>t!==now).flatMap(t=>t.boxes);
   /** @type {any} */
   const idle=window.requestIdleCallback||(f=>setTimeout(()=>f({timeRemaining:()=>8}),30));
-  if(idleJob&&window.cancelIdleCallback)cancelIdleCallback(idleJob);
+  if(idleJob&&"cancelIdleCallback" in window)cancelIdleCallback(idleJob);
   const step=d=>{while(rest.length&&d.timeRemaining()>2){const b=rest.shift();if(b.el)renderBox(b)}if(rest.length)idleJob=idle(step);else idleJob=0};
   if(rest.length)idleJob=idle(step);
 }

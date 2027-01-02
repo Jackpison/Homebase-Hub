@@ -23,7 +23,7 @@ try:
     s = Site(ZIP, 8984)
     subprocess.run(['php', SEED, s.dir], capture_output=True)
     with sync_playwright() as p:
-        b = launch(p, BROWSER); print('browser: %s %s' % (BROWSER, b.version))
+        b = launch(p, BROWSER, worker=True); print('browser: %s %s' % (BROWSER, b.version))
         ctx = b.new_context(viewport={'width': 1280, 'height': 900}); errs = []
         # a log of how each page was reached and, for a page change a script started, where in the script (for F7, see STATE)
         ctx.add_init_script("""(() => { try { const add = (x) => { const l = JSON.parse(sessionStorage.getItem('navlog') || '[]'); l.push(x); sessionStorage.setItem('navlog', JSON.stringify(l.slice(-12))); };

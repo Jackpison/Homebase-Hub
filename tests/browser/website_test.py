@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests the built website (build/site, from  python3 scripts/make-site.py --no-guide):
+"""Tests the built website (build/site, from  python3 scripts/website/make-site.py --no-guide):
   * every link, image and in-page anchor resolves, in every page and in the README's links to the website; the sitemap lists real pages;
   * the site's security policy is respected: no inline style or script, no event handler attributes, nothing from other sites;
   * page basics: a title, a description, one h1, alt text on every image, a canonical address;
@@ -24,7 +24,7 @@ BASE = 'https://jackpison.github.io/Homebase-Hub/'
 AXE = open(os.path.join(ROOT, 'node_modules', 'axe-core', 'axe.min.js'), encoding='utf-8').read()
 RUN = "async()=>{const r=await axe.run(document,{resultTypes:['violations'],runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return r.violations.map(v=>v.id+' x'+v.nodes.length+' '+v.nodes[0].target.join(' '))}"
 check = Checks()
-if not os.path.isfile(os.path.join(SITE, 'index.html')): sys.exit('No website in %s: build it first with  python3 scripts/make-site.py --no-guide' % SITE)
+if not os.path.isfile(os.path.join(SITE, 'index.html')): sys.exit('No website in %s: build it first with  python3 scripts/website/make-site.py --no-guide' % SITE)
 
 
 class Page(html.parser.HTMLParser):
@@ -86,7 +86,7 @@ for rel, p in parsed.items():
         t = target(rel, href) if rel != '404.html' else (target('', href) if not href.startswith(BASE) else (href[len(BASE):] or 'index.html', ''))
         if t is None: continue
         f, frag = t
-        if f == 'demo/index.html': demos.add(rel); continue   # made by scripts/make-demo.py from the release zip
+        if f == 'demo/index.html': demos.add(rel); continue   # made by scripts/website/make-demo.py from the release zip
         if f.endswith('/') or os.path.isdir(os.path.join(SITE, f)): f = f.rstrip('/') + '/index.html'
         if not os.path.isfile(os.path.join(SITE, f)): broken.append('%s -> %s' % (rel, href)); continue
         if frag and f.endswith('.html'):
@@ -141,7 +141,9 @@ check('W9 the website lists the %d tools of tools-src/src/tools.json, and every 
 # ---------- B. in a browser ----------
 socketserver.ThreadingTCPServer.allow_reuse_address = True
 class Quiet(http.server.SimpleHTTPRequestHandler):
+    served = []   # what the server was really asked for: WebKit announces a video it does not fetch yet
     def log_message(self, *a): pass
+    def do_GET(self): self.served.append(self.path); super().do_GET()
 H = functools.partial(Quiet, directory=SITE)
 srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
 B = 'http://127.0.0.1:%d' % srv.server_address[1]
@@ -251,13 +253,12 @@ try:
 
         # the short video: on Home and on Screenshots, with a poster, and nothing is downloaded until it is played
         for path, tag in (('/', 'Home'), ('/screenshots/', 'Screenshots')):
-            c6 = ctx(); pg = c6.new_page(); asked = []
-            pg.on('request', lambda rq, asked=asked: asked.append(rq.url) if '/video/tour.' in rq.url else None)
+            c6 = ctx(); pg = c6.new_page(); Quiet.served.clear(); asked = lambda: [u for u in Quiet.served if '/video/tour.' in u]
             pg.goto(B + path); settle(pg)
             v = pg.evaluate("(() => { const v = document.querySelector('video'); return v && {pre: v.preload, poster: !!v.poster, name: !!v.getAttribute('aria-label'), src: [...v.querySelectorAll('source')].map(s => s.getAttribute('type'))}; })()")
-            quiet = not asked; pg.evaluate("void document.querySelector('video').play().catch(() => {})")
+            quiet = not asked(); pg.evaluate("void document.querySelector('video').play().catch(() => {})")
             played = until(lambda: pg.evaluate("document.querySelector('video').currentTime > 0"), 10000)
-            check('W58 %s: the video has a poster, a name and two formats, is downloaded only when it is played, and plays' % tag, bool(v) and v['pre'] == 'none' and v['poster'] and v['name'] and v['src'] == ['video/mp4', 'video/webm'] and quiet and bool(asked) and played, (v, quiet, played)); c6.close()
+            check('W58 %s: the video has a poster, a name and two formats, is downloaded only when it is played, and plays' % tag, bool(v) and v['pre'] == 'none' and v['poster'] and v['name'] and v['src'] == ['video/mp4', 'video/webm'] and quiet and bool(asked()) and played, (v, quiet, played)); c6.close()
 
         # GitHub and Sponsor are in the header, and the menu stays on one line with it, down to the width where the menu button takes over
         spon = []
@@ -319,7 +320,7 @@ try:
         check('W38 the header slides away while scrolling down and comes back on a scroll up', hid and back, (hid, back)); c2.close()
 
         # the Screenshots page: every picture is there, tabs switch, a picture opens full size, Dark and Light swap
-        sys.path.insert(0, os.path.join(ROOT, 'scripts')); import site_pages
+        sys.path.insert(0, os.path.join(ROOT, 'scripts', 'website')); import site_pages
         missing = [f for f in site_pages.gallery_pics() if not os.path.isfile(os.path.join(ROOT, 'website', 'img', f))]
         check('W39 every picture on the Screenshots page (%d, with light copies) is in website/img' % len(site_pages.gallery_pics()), not missing, missing[:4])
         c2 = ctx('dark', 1280); pg = c2.new_page(); pg.goto(B + '/screenshots/'); settle(pg)

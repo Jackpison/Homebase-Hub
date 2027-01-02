@@ -54,7 +54,7 @@
   window.addEventListener('beforeunload', function (e) { if (lost) { e.preventDefault(); e.returnValue = ''; } });
 })();
 /* Hub shell. Loaded first in the <head> of every page:
- *   <script src="../hub/core/assets/shell.js?v=1.90.2" data-app="links"></script>
+ *   <script src="../hub/core/assets/shell.js?v=1.90.3" data-app="links"></script>
  * It draws the shared bar (top, side or dock), keeps ONE theme across pages, handles the one login,
  * the unified search and the Edit menu.  window.HUB is the small API pages use.
  * Settings, Security, Telegram, Health and Backup live in shell-admin.js, loaded the first time you open them
@@ -1846,7 +1846,9 @@
   function plainNote(t) {
     return String(t || '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#*_`>~|]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
-  function loadSearchData() {
+  function loadSearchData(asked) {
+    // whether you are logged in may not be known yet, right after the page opens: without waiting, the search went without your tasks, cards and settings for a minute
+    if (S.admin === undefined && !asked) return new Promise(whenKnown).then(function () { return loadSearchData(true); });
     if (SX.p && Date.now() - SX.at < 60000) return SX.p;
     SX.at = Date.now();
     var get = function (url) { return hubFetch(url, { credentials: 'same-origin', cache: 'no-store' }, { timeout: 20000 }).then(function (r) { return r.json(); }).catch(function () { return null; }); };
@@ -3151,7 +3153,7 @@
       host.replaceChildren(wrap);
     },
     showKeys: function () { showKeys(); },   // (1.65.1) Settings > General opens the list too
-    mountSettings: function (host, hash) { return adminJs().then(function (m) { m.mount(host, hash); }); },   // the Settings page hands its element to the admin part
+    mountSettings: function (host, hash) { return adminJs().then(function (m) { m.mount(host, hash); }, function () {}); },   // the Settings page hands its element to the admin part
     tz: function () { return S.tz || 'Asia/Kolkata'; },   // the site's time zone (Settings > General)
     settingsWindow: function (d, spec) { if (spec) return settingsWindow(d, spec); d.classList.add('ix-sdlg'); sdlgBuild(d); },   // (1.86.5) with spec: drawn from plain data (40-settings-windows.js)
     /* (1.89.2) The line at the bottom of Info, Cards and Tasks: shown only when it says something you need to know (a save that failed, offline).

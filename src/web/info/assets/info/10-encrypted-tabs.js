@@ -56,7 +56,7 @@ function intake(b,src,enc){
   if(t!=null&&n!=null){b.title=t||boxN(b.k);b.notes=n;b.sealed=false}
   else{b.title=boxN(b.k);b.notes="";b.sealed=true;if(KEY)queueDecrypt()}
 }
-let decJob=null;
+let decJob=/** @type {Promise<void> | null} */ (null);
 function queueDecrypt(){
   if(decJob)return decJob;
   decJob=(async()=>{

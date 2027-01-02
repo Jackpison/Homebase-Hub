@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""scripts/overrides.py (1.72.0): it says when an npm override in package.json is no longer needed, and never says so by mistake.
+"""scripts/ci/overrides.py (1.72.0): it says when an npm override in package.json is no longer needed, and never says so by mistake.
   python3 tests/repo/overrides_test.py"""
 import importlib.util, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-spec = importlib.util.spec_from_file_location('overrides', os.path.join(ROOT, 'scripts', 'overrides.py'))
+spec = importlib.util.spec_from_file_location('overrides', os.path.join(ROOT, 'scripts', 'ci', 'overrides.py'))
 ov = importlib.util.module_from_spec(spec); spec.loader.exec_module(ov)
 res = []
 def check(name, ok, extra=''):
@@ -25,7 +25,7 @@ check('O3 every package accepts the pinned version by itself: the override can g
 check('O4 no overrides: nothing to report', ov.report({}, lock) == [])
 
 wf = open(os.path.join(ROOT, '.github', 'workflows', 'scheduled.yml')).read()
-check('O5 the weekly security check (scheduled.yml) runs scripts/overrides.py --github (a notice, never a failure)', 'scripts/overrides.py --github' in wf)
+check('O5 the weekly security check (scheduled.yml) runs scripts/ci/overrides.py --github (a notice, never a failure)', 'scripts/ci/overrides.py --github' in wf)
 
 print('\n%d/%d passed' % (sum(res), len(res)))
 sys.exit(0 if all(res) else 1)

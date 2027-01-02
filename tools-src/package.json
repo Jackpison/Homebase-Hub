@@ -1,12 +1,12 @@
 {
   "name": "homebase-hub-tools",
   "private": true,
-  "description": "Source of the Tools page (web/tools). Built with esbuild by scripts/build-tools.py; the output goes into src/web/tools/.",
+  "description": "Source of the Tools page (web/tools). Built with esbuild by scripts/app/build-tools.py; the output goes into src/web/tools/.",
   "license": "GPL-3.0-only",
   "type": "module",
   "dependencies": {
     "@cantoo/pdf-lib": "2.11.1",
-    "@jsquash/avif": "2.1.1",
+    "@jsquash/avif": "2.1.2",
     "@neslinesli93/qpdf-wasm": "0.3.1",
     "@noble/hashes": "2.5.1",
     "exifr": "7.1.3",

@@ -36,7 +36,7 @@ try:
     s.php("""hub_write_guarded(hub_dir('links') . '/bookmarks.php', ['settings' => [], 'tabs' => [
       ['id' => 'daily', 'title' => 'Daily', 'categories' => [['id' => 'c1', 'title' => 'Dupes', 'col' => 0, 'links' => [['title' => 'Already', 'url' => 'https://already.example.com/']]]]]]]);""")
     with sync_playwright() as p:
-        b = launch(p, BROWSER); print('browser: %s %s' % (BROWSER, b.version))
+        b = launch(p, BROWSER, ua='ImportTest/1.0'); print('browser: %s %s' % (BROWSER, b.version))
         ctx = b.new_context(user_agent='ImportTest/1.0', viewport={'width': 1280, 'height': 900})
         ctx.add_init_script(CSP_REPORTER)
         ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(s.host) or r.request.url.startswith(('data:', 'blob:')) else r.abort())

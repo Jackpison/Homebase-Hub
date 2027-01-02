@@ -33,7 +33,7 @@ const api=body=>HF("api.php",{method:"POST",headers:{"Content-Type":"application
 // (1.86.20) a save the server refused says why (the shell's one message for every page); "Couldn't reach" is only for no answer at all
 const failErr=async r=>{const j=await r.json().catch(()=>({}));return{why:window.HUB&&HUB.failWhy?HUB.failWhy(r.status,j.error):"The server answered "+r.status+"."}};
 const whyOr=(e,tail)=>trm(e&&e.why||"Couldn't reach the server.")+" "+trm(tail);
-let whenFmt=null;   // (1.82.7) one formatter for every box: toLocaleString made a new one each time
+let whenFmt=/** @type {Intl.DateTimeFormat | null} */ (null);   // (1.82.7) one formatter for every box: toLocaleString made a new one each time
 const when=t=>{if(!t)return"";if(!whenFmt)whenFmt=new Intl.DateTimeFormat(LOC,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});return whenFmt.format(new Date(t*1000))};
 /* (1.86.17) the short time on a box: "Today, 8:41 PM", "Yesterday, 9:02 AM", "Dec 18" or "Dec 18, 2025"; the full date is its hint */
 const whenF={};const wf=(k,o)=>whenF[k]||(whenF[k]=new Intl.DateTimeFormat(LOC,o));

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Tests scripts/ci_status.py's decision (the release waits for CI and refuses unless every job passed), with made-up check runs.
+"""Tests scripts/ci/ci_status.py's decision (the release waits for CI and refuses unless every job passed), with made-up check runs.
   python3 tests/repo/ci_status_test.py"""
 import os, sys
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'scripts'))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'scripts', 'ci'))
 from ci_status import WORKFLOWS, decide, jobs_of
 
 res = []

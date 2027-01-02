@@ -4,7 +4,7 @@ translated; the file is fetched once; plural forms; "Same as the Browser"; Engli
     python3 tests/browser/languages_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8951)"""
 import json, os, re, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_encrypt_on, browser_unlock, page_errors, settle
+from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, browser_encrypt_on, browser_unlock, page_errors, settle, visit
 from playwright.sync_api import sync_playwright
 
 if len(sys.argv) < 2: sys.exit(__doc__)
@@ -17,7 +17,7 @@ $w['countdown'] = ['name' => 'Home', 'date' => date('Y-m-d', time() + 86400 * %d
 
 
 def go(pg, base, path, lang):
-    pg.goto(base + path); wait_js(pg, HERE % lang if '/home/' in path else READY % lang, 15000); settle(pg)
+    visit(pg, base + path); wait_js(pg, HERE % lang if '/home/' in path else READY % lang, 15000); settle(pg)
 
 
 try:
@@ -34,7 +34,7 @@ try:
         check('G1 a new site is in English and fetches no language file', en[:2] == ['Links', 'Info'] and not asked and pg.evaluate("localStorage.getItem('hub-lang')") is None, (en, asked))
 
         # ---- choosing it ----
-        pg.goto(s.base + '/web/settings/#general'); wait_js(pg, "!!document.querySelector('#ix-lang')", 20000)
+        visit(pg, s.base + '/web/settings/#general'); wait_js(pg, "!!document.querySelector('#ix-lang')", 20000)
         opts = pg.evaluate("[...document.querySelectorAll('#ix-lang option')].map(o => [o.value, o.textContent])")
         check('G2 Settings lists English, Same as the Browser and 27 languages by their own names', len(opts) == 29 and opts[0][1] == 'English' and opts[1] == ['auto', 'Same as the Browser'] and ['sv', 'Svenska'] in opts and ['de', 'Deutsch'] in opts and ['ja', '日本語'] in opts, opts)
         pg.select_option('#ix-lang', 'sv'); wait_js(pg, "!document.getElementById('ix-sf').hidden && !document.getElementById('ix-save').disabled", 5000)
@@ -88,7 +88,8 @@ try:
         # ---- Tasks: an empty page, a new task, its repeat, the views and the settings ----
         go(pg, s.base, '/web/tasks/', 'sv'); first = until(lambda: (lambda t: t if 'Inga uppgifter ännu' in t else None)(pg.evaluate("document.body.innerText")), 8000) or ''
         check('T1 the empty Tasks page', 'Lägg till din första uppgift' in first and 'No Tasks Yet' not in first and 'Analys' in first, first[:600])
-        pg.click('text=Lägg till din första uppgift'); wait_js(pg, "document.getElementById('dlg').open", 5000); w = text('#dlg')
+        pg.click('text=Lägg till din första uppgift'); wait_js(pg, "document.getElementById('dlg').open", 5000)
+        w = text('#dlg') + ' | ' + pg.evaluate("[...document.querySelectorAll('#dlg option')].map(o => o.textContent).join(' | ')")   # Firefox and WebKit leave the choices of a list out of innerText
         check('T2 the window of a task', all(x in w for x in ('Lägg till uppgift', 'Förfallodatum', 'Upprepas inte', 'Spara uppgift')) and not re.search('Due Date|Save|Repeat|Every|Remind', w), w)
         pg.fill('#e-name', 'Save Task'); pg.fill('#e-due', '2030-01-14'); pg.fill('#e-price', '250'); pg.click('#e-save'); said = until(lambda: (lambda t: t if '2030' in t and 'Save Task' in t else None)(pg.evaluate("document.querySelector('#list').innerText")), 8000) or ''
         check('T3 the new task keeps its name; the month and the weekday are Swedish', 'Save Task' in said and re.search('januari 2030', said, re.I) and 'jan. 2030' in said.lower(), said)
@@ -173,7 +174,7 @@ try:
 
         # ---- a visitor ----
         v = b.new_context(viewport={'width': 390, 'height': 800}, locale='de-CH'); q = v.new_page(); page_errors(q, errs)
-        q.goto(s.base + '/web/tasks/'); wait_js(q, "/prywatna/.test((document.querySelector('#ix-private') || {}).textContent || '')", 15000)
+        visit(q, s.base + '/web/tasks/'); wait_js(q, "/prywatna/.test((document.querySelector('#ix-private') || {}).textContent || '')", 15000)
         check('G10 a visitor gets the private page and the login in the language of the site', q.evaluate("document.querySelector('#ix-private h1').textContent") == 'Zadania', q.evaluate("document.querySelector('#ix-private').textContent"))
         q.click('#ix-private button'); wait_js(q, "!!document.querySelector('#ix-pw')", 8000); q.fill('#ix-pw', 'wrong password'); q.keyboard.press('Enter')
         wrong = until(lambda: (lambda t: t if 'Błędne hasło' in t else None)(q.evaluate("document.body.innerText")), 10000)
@@ -193,7 +194,7 @@ try:
         SECTS = {'general': 'Name der Website', 'appearance': 'Aussehen', 'features': 'Funktionen', 'security': 'Sicherheit', 'backup': 'Sichern & Wiederherstellen', 'notifications': 'Benachrichtigungen', 'logs': 'Protokolle', 'updates': 'Alle Versionen', 'health': 'Zustand'}
         ENGLISH = r'\b(Save|Turn (On|Off)|Choose|Your site|What You Get|Show|Never|Backup Now|Check (Now|Again)|Set Up|Last|Your Site|Password|Nothing|Open|Every)\b'
         def settings(q, sec, lang):
-            q.goto('about:blank'); q.goto(s.base + '/web/settings/#' + sec); wait_js(q, "!!(window.HUB && HUB.lang === '%s') && !!document.querySelector('main .ix-sect, main .ix-rc, main .ix-lgsum')" % lang, 20000); settle(q)
+            q.goto('about:blank'); visit(q, s.base + '/web/settings/#' + sec); wait_js(q, "!!(window.HUB && HUB.lang === '%s') && !!document.querySelector('main .ix-sect, main .ix-rc, main .ix-lgsum')" % lang, 20000); settle(q)
         odd = []
         for sec, word in SECTS.items():
             settings(pg, sec, 'de'); w = pg.evaluate("[...document.querySelectorAll('.ix-snav, main')].map(e => { const c = e.cloneNode(true); c.querySelectorAll('.ix-tl, .ix-cl, .ix-cg, .ix-lgm, code, pre, svg').forEach(x => x.remove()); return c.textContent; }).join(' ')").replace('Keep Only the Last Version', '').replace('Any Bank Save Limit', '').replace('Save Link', '').replace('Save Task', '')   # what Backblaze calls it; names somebody typed
@@ -229,7 +230,7 @@ try:
                 settings(m, sec, code)
                 cut = m.evaluate("[...document.querySelectorAll('main button, main b, main small, main .ix-pill')].filter(e => e.offsetParent && (e.getBoundingClientRect().right > 321 || e.clientWidth && getComputedStyle(e).display !== 'inline' && getComputedStyle(e).overflowX === 'visible' && e.scrollWidth > e.clientWidth + 2)).map(e => e.innerText.slice(0, 40))")
                 if cut: off.append((code, sec, cut))
-            m.goto(s.base + '/web/home/'); wait_js(m, "!!(window.HUB && HUB.lang === '%s') && !!document.querySelector('[data-hub=item][data-open=bgSheet]')" % code, 15000); sheet(m, 'bgSheet', 'bgSheet')
+            visit(m, s.base + '/web/home/'); wait_js(m, "!!(window.HUB && HUB.lang === '%s') && !!document.querySelector('[data-hub=item][data-open=bgSheet]')" % code, 15000); sheet(m, 'bgSheet', 'bgSheet')
             for t in ('main', 'animated', 'sources', 'uploads'):
                 m.evaluate("t => document.getElementById('bgt-' + t).click()", t)
                 cut = m.evaluate("[...document.querySelectorAll('#bgSheet button, #bgSheet .switch')].filter(e => e.offsetParent && (e.getBoundingClientRect().right > 320 || e.getBoundingClientRect().left < 0 || e.tagName === 'BUTTON' && e.scrollWidth > e.clientWidth + 2)).map(e => (e.innerText || e.id || e.dataset.src || '').trim()).slice(0, 5)")

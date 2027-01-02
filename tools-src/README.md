@@ -3,9 +3,9 @@
 The source of the Tools page (`web/tools`). Plain JavaScript modules, bundled by esbuild; no framework.
 
 ```
-python3 scripts/build-tools.py --install    # builds into src/web/tools and refreshes the fingerprint; commit the result
-python3 scripts/build.py && python3 tests/browser/tools_test.py build/site-update-X.Y.Z.zip
-python3 scripts/build-tools.py              # or: a staging copy in build/tools-new, tested with  tests/browser/tools_test.py ZIP build/tools-new
+python3 scripts/app/build-tools.py --install    # builds into src/web/tools and refreshes the fingerprint; commit the result
+python3 scripts/app/build.py && python3 tests/browser/tools_test.py build/site-update-X.Y.Z.zip
+python3 scripts/app/build-tools.py              # or: a staging copy in build/tools-new, tested with  tests/browser/tools_test.py ZIP build/tools-new
 ```
 
 - `src/tools.json`: the one list of tools (id, name, section, description, search words, icon, popular order). The app, the website's
@@ -26,15 +26,15 @@ python3 scripts/build-tools.py              # or: a staging copy in build/tools-
 ## Adding a tool (1.60)
 
 ```
-python3 scripts/new-tool.py loan-emi "EMI Calculator" calculators calc "Monthly payment, interest and a schedule." emi loan
+python3 scripts/app/new-tool.py loan-emi "EMI Calculator" calculators calc "Monthly payment, interest and a schedule." emi loan
 ```
 
 It writes the tool's line in `tools.json` and a working starter `src/tools/<id>.js`. Write the tool, add its checks to
-`tests/browser/tools_test.py` (`tests/repo/tools_list_test.py` fails until its id is named there), then `python3 scripts/build-tools.py --install`.
+`tests/browser/tools_test.py` (`tests/repo/tools_list_test.py` fails until its id is named there), then `python3 scripts/app/build-tools.py --install`.
 A new section needs its line in `tools.json` `categories`, its colours `--c-<id>` (dark and light) and `.c-<id>` / `.view[data-cat=<id>]` in `styles.css`.
 
 ## What is in Tools
 
 `src/tools.json` is the one list: every tool with its section, icon and description (the Tools page, the side menu, the search and the website's tool finder all read it). Never keep a second list or a count in a document; `tests/repo/tools_list_test.py` checks that a document names no tool that was removed.
 
-Never edit `src/web/tools/assets` by hand: change `tools-src/` and run `python3 scripts/build-tools.py --install`.
+Never edit `src/web/tools/assets` by hand: change `tools-src/` and run `python3 scripts/app/build-tools.py --install`.

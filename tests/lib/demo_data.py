@@ -1,4 +1,4 @@
-"""The invented example data (demo_data.json) for the website pictures (scripts/screenshots.py) and the live demo (scripts/make-demo.py)."""
+"""The invented example data (demo_data.json) for the website pictures (scripts/website/screenshots.py) and the live demo (scripts/website/make-demo.py)."""
 import datetime
 import json
 import os

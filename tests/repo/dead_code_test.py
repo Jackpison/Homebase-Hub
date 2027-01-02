@@ -102,11 +102,11 @@ check('D7c Links and Info check a hex color with HUB.isHex, not their own patter
 # A page names a light picture through its dark one (site_pages.py adds "-light"), so a "-light" picture counts as used when its dark one is.
 pics = {f[:-5] for f in os.listdir(ROOT + '/website/img') if f.endswith('.webp')}
 users = ''.join(read(f) for f in glob.glob(ROOT + '/website/**/*.*', recursive=True) if f.endswith(('.html', '.css', '.js', '.json')))
-users += ''.join(read(ROOT + '/' + f) for f in ('README.md', 'scripts/site_pages.py', 'scripts/make-guide.py', 'scripts/make-site.py'))
+users += ''.join(read(ROOT + '/' + f) for f in ('README.md', 'scripts/website/site_pages.py', 'scripts/website/make-guide.py', 'scripts/website/make-site.py'))
 named = lambda n: re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", users) is not None
 unused = sorted(n for n in pics if not named(n) and not (n.endswith('-light') and named(n[:-6])))
 check('D8 every picture in website/img is shown somewhere (a page, README.md or the guide)', not unused, unused)
-wanted = set(re.findall(r'website/img/([\w-]+)\.webp', read(ROOT + '/README.md'))) | set(re.findall(r"\bshot\('([\w-]+)'", read(ROOT + '/scripts/make-guide.py')))
+wanted = set(re.findall(r'website/img/([\w-]+)\.webp', read(ROOT + '/README.md'))) | set(re.findall(r"\bshot\('([\w-]+)'", read(ROOT + '/scripts/website/make-guide.py')))
 missing = sorted(wanted - pics)
 check('D8b every picture README.md and the guide show exists', not missing, missing)
 check('D8c ...and the rules see a made-up unused picture', not named('zz-nothing-uses-this'), '')

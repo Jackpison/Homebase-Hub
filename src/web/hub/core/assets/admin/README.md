@@ -24,8 +24,8 @@ files. This folder holds it cut into labelled parts, **in the order they are joi
 ## How to change it
 
 1. Edit the part.
-2. Run `python3 scripts/make-admin.py`. It writes `../shell-admin.js` by joining the parts as they are.
-3. Commit the parts and `shell-admin.js` together. `python3 scripts/make-admin.py --check` (and `tests/repo/build_test.py`) fails when they differ.
+2. Run `python3 scripts/app/make-admin.py`. It writes `../shell-admin.js` by joining the parts as they are.
+3. Commit the parts and `shell-admin.js` together. `python3 scripts/app/make-admin.py --check` (and `tests/repo/build_test.py`) fails when they differ.
 
 The parts are not shipped: the build leaves this folder out of the zip. ESLint reads `shell-admin.js`, not the parts. Cut a new part
 only at a top-level statement (two spaces of indent), and name it so the sort order is the join order.

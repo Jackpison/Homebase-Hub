@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The live demo on the website (scripts/make-demo.py, website/demo): the app from the zip, run in the browser by a service worker.
+"""The live demo on the website (scripts/website/make-demo.py, website/demo): the app from the zip, run in the browser by a service worker.
   * it starts, from its front page and from an address inside it, and shows how far it is;
   * every page opens with the example data and without an error; nothing is asked from another site;
   * a change is kept over a new page and over a restart of the service worker; Start Over brings the example back;
@@ -18,7 +18,7 @@ if len(sys.argv) < 2: sys.exit(__doc__)
 check, tmp = Checks(), tempfile.mkdtemp(prefix='hub-demo-')
 SITE = os.path.join(tmp, 'Homebase-Hub'); os.makedirs(SITE)
 for d in ('brand', 'fonts'): shutil.copytree(os.path.join(ROOT, 'website', d), os.path.join(SITE, d))
-subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'make-demo.py'), sys.argv[1], SITE], check=True)
+subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'website', 'make-demo.py'), sys.argv[1], SITE], check=True)
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -37,7 +37,7 @@ def started(pg, ms=60000): pg.wait_for_selector('#hh-demo', timeout=ms)
 
 try:
     with sync_playwright() as p:
-        b = launch(p, BROWSER); c = b.new_context(viewport={'width': 1360, 'height': 820}, timezone_id='Asia/Tokyo'); pg = c.new_page(); errs, out = [], []
+        b = launch(p, BROWSER, tz='Asia/Tokyo', worker=True); c = b.new_context(viewport={'width': 1360, 'height': 820}, timezone_id='Asia/Tokyo'); pg = c.new_page(); errs, out = [], []
         c.on('request', lambda r: out.append(r.url) if not r.url.startswith((B.split('/Home')[0], 'data:', 'blob:', 'about:')) else None)
         steps = []; pg.expose_function('saw', lambda t: steps.append(t))
         pg.add_init_script("addEventListener('DOMContentLoaded', () => { const s = document.getElementById('step'); if (s) new MutationObserver(() => saw(s.textContent)).observe(s, { childList: true }); })")

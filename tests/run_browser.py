@@ -8,7 +8,7 @@ new test is added in one place (GROUPS below; tests/repo/browser_groups_test.py 
       -j 3                        how many at once (default 3; WebKit and Firefox 2: with three they missed timings on a busy machine)
       --retry                     a failed test runs once more, alone; passing then, it is named as shaky (CI does this)
   python3 tests/run_browser.py --groups push|full        the groups of a push, or all of them, as JSON (for CI's job list)
-The website test needs the built website: python3 scripts/make-site.py --no-guide."""
+The website test needs the built website: python3 scripts/website/make-site.py --no-guide."""
 import json, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

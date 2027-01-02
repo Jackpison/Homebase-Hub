@@ -290,14 +290,14 @@ The readable source is in `src/`. To build the update zip you need Python 3 and 
 
 ```
 npm ci
-python3 scripts/build.py
+python3 scripts/app/build.py
 ```
 
-This writes `build/site-update-X.Y.Z.zip` and its `.sha256`. `python3 scripts/make-site.py` builds the website and the PDF guide into `build/site`. The tests are described in [tests/README.md](tests/README.md).
+This writes `build/site-update-X.Y.Z.zip` and its `.sha256`. `python3 scripts/website/make-site.py` builds the website and the PDF guide into `build/site`. The tests are described in [tests/README.md](tests/README.md).
 
 ### Releases
 
-`python3 scripts/release.py X.Y.Z` raises the version everywhere, and `python3 scripts/release.py --check` checks that it agrees. A release is made by pushing a tag `vX.Y.Z` that matches the version in `src/web/hub/core/lib/boot.php`. The release workflow builds the zip, publishes the release and updates the website.
+`python3 scripts/release/release.py X.Y.Z` raises the version everywhere, and `python3 scripts/release/release.py --check` checks that it agrees. A release is made by pushing a tag `vX.Y.Z` that matches the version in `src/web/hub/core/lib/boot.php`. The release workflow builds the zip, publishes the release and updates the website.
 
 ## Changelog
 

@@ -1,5 +1,5 @@
 {
- "about": "Invented example data: the website pictures (scripts/screenshots.py) and the live demo (scripts/make-demo.py) use it. A task is due that many days from today.",
+ "about": "Invented example data: the website pictures (scripts/website/screenshots.py) and the live demo (scripts/website/make-demo.py) use it. A task is due that many days from today.",
  "links": {
   "tabs": [
    {

@@ -6,7 +6,7 @@ show it locked on), the shorter Colors tab, the four Backup tabs (Files off by d
     python3 tests/browser/settings_ui_test.py build/site-update-X.Y.Z.zip [--browser chromium|firefox|webkit]   (port 8981)"""
 import json, os, subprocess, sys, tempfile, urllib.request
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-from helpers import SEED, page_errors
+from helpers import SEED, page_errors, settle
 from helpers import Site, Checks, stop_all, browser_login, wait_js, browser_name, launch, until, CSP_REPORTER
 from playwright.sync_api import sync_playwright
 
@@ -211,6 +211,11 @@ try:
             pg.unroute('**/api.php?action=logo')
         check('U17kf a refused logo upload says why in one short line (406: the host blocked it; 413: larger than the host accepts)',
               'Your host blocked it' in said.get(406, '') and 'larger than this host accepts' in said.get(413, '') and all(len(v) < 260 and 'Not Acceptable' not in v for v in said.values()), said)
+        # (1.90.3) the file with the Settings windows does not arrive: one short message, and no script error beside it
+        lc = b.new_context(viewport={'width': 1280, 'height': 900}, storage_state=ctx.storage_state()); lp = lc.new_page()   # its own context: Firefox keeps a script it has run in memory
+        lost = []; page_errors(lp, lost); lp.route('**/shell-admin.js*', lambda r: r.abort()); lp.goto(s.base + '/web/settings/')
+        told = until(lambda: lp.evaluate("/load Settings/.test((document.getElementById('ix-toast') || {}).textContent || '')"), 10000); settle(lp); lc.close()
+        check('U17kh Settings that cannot load says so, without a script error', bool(told) and not lost, (told, lost))
         # (1.86.20) every page's save says the same plain reason when a host answers with its own page instead of the site (one helper in the shell)
         HOSTPAGE = '<html><body><h1>Server Error</h1>' + 'x' * 300 + '</body></html>'
         def refused(url, code, run, read, timeout=10000, prep=None):
@@ -360,6 +365,7 @@ try:
             for _ in range(n):
                 pg.keyboard.press('Tab'); f = pg.evaluate(FOC)
                 if _re.search(rx, f): return f
+                if f == 'BODY': pg.evaluate("getSelection().collapse(document.body, 0)")   # past the last button: on from the top (Playwright's Firefox has no toolbar to pass through, and starts anywhere)
             return None
         def gear_edit():
             pg.mouse.move(1, 1); tab_to(r'^Edit and Settings'); pg.keyboard.press('Enter'); until(lambda: not _re.match(r'^Edit and Settings', pg.evaluate(FOC) or ''), 5000); pg.keyboard.press('Enter')

@@ -3,7 +3,7 @@
 settings, the carry-over from the old Tools, light and dark) and every tool built so far, in a real browser, plus axe.
 1.60: the Calculators, Documents and new Utilities (C1-C34), and saved presets while logged in (R1-R9).
     python3 tests/browser/tools_test.py build/site-update-X.Y.Z.zip [build/tools-new] [--browser ...]
-With a second argument (python3 scripts/build-tools.py makes build/tools-new) that staging copy is swapped in first.
+With a second argument (python3 scripts/app/build-tools.py makes build/tools-new) that staging copy is swapped in first.
 Needs PHP, Playwright and axe-core (npm ci). Port 8960."""
 import base64, io, json, os, re, shutil, sys, zipfile
 
@@ -506,7 +506,7 @@ try:
         pg.reload(); wait_js(pg, "!!document.querySelector('.tnav .ni')", 20000)
         check('N33 ...and the order is kept after a reload', secs() == ['images', 'photos', 'pdf', 'utilities', 'documents', 'calculators'], secs())
         pg.evaluate("(() => { const v = JSON.parse(localStorage.getItem('tools.v3')); v.secOrder = []; localStorage.setItem('tools.v3', JSON.stringify(v)); })()")
-        # N26 (1.60): every tool in tools.json opens: its heading shows and nothing fails (a tool added with scripts/new-tool.py is covered at once)
+        # N26 (1.60): every tool in tools.json opens: its heading shows and nothing fails (a tool added with scripts/app/new-tool.py is covered at once)
         broken = []
         for t in DATA['tools']:
             pg.goto(U + '#/tool/' + t['id'])

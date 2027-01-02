@@ -88,7 +88,7 @@ if(window.HUB&&HUB.findHook)HUB.findHook(()=>{const out=[];if(!KEY)return out;
 async function load(){
   renderPage(); // default title and icon right away, even on a first visit
   lsSet("info3-tok",null);   // an old per-page login token (before the one site login): no longer used (1.59)
-  let local=null;
+  let local=/** @type {any} */ (null);
   try{
     const l=JSON.parse(lsGet(LS)||"null");
     if(l&&Array.isArray(l.tabs)){local=l;if(local.page&&!local.page.icon)local.page.icon=savedIcon=lsGet(ICONK)||""}

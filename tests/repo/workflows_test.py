@@ -49,8 +49,8 @@ check('W1 every outside Action is pinned to a 40-character commit SHA', not unpi
 check('W2 every checkout has persist-credentials: false (no step needs the token kept in git)', not nocred, nocred)
 check('W3 every job has a time limit (timeout-minutes)', not notime, notime)
 check('W4 every npm ci has --ignore-scripts (no package runs its own install script)', not scripts, scripts)
-bt = open(os.path.join(ROOT, 'scripts', 'build-tools.py'), encoding='utf-8').read()
-check('W5 scripts/build-tools.py installs with --ignore-scripts too', "'--ignore-scripts'" in bt and not re.search(r"\['npm', 'ci'(?![^\]]*--ignore-scripts)", bt))
+bt = open(os.path.join(ROOT, 'scripts', 'app', 'build-tools.py'), encoding='utf-8').read()
+check('W5 scripts/app/build-tools.py installs with --ignore-scripts too', "'--ignore-scripts'" in bt and not re.search(r"\['npm', 'ci'(?![^\]]*--ignore-scripts)", bt))
 ci, br, wk, mt, rel, cs, pages = (flow(x) for x in ('ci.yml', 'browsers.yml', 'scheduled.yml', 'maintenance.yml', 'release.yml', 'code-scanning.yml', 'pages.yml'))
 setup, db = read('.github', 'actions', 'setup', 'action.yml'), read('.github', 'dependabot.yml')
 cij, brj, wkj, mtj, rj = (jobs(x) for x in (ci, br, wk, mt, rel))
@@ -60,7 +60,7 @@ def key(j, name, k):   # one line of a job, such as its if: or runs-on:
     return m.group(1) if m else ''
 
 # ---- CI ----
-check('W6 CI checks the committed Tools against a fresh build', 'scripts/build-tools.py --check' in ci)
+check('W6 CI checks the committed Tools against a fresh build', 'scripts/app/build-tools.py --check' in ci)
 others = [j for j in cij if j != 'ci-ok']
 check('W8 ci-ok needs every other CI job and runs even when one failed; it is green only when each passed or was not needed',
       sorted(x.strip() for x in key(cij, 'ci-ok', 'needs').strip('[]').split(',')) == sorted(others) and key(cij, 'ci-ok', 'if') == 'always()'
@@ -88,7 +88,7 @@ sh = read('tests', 'lib', 'ci_build.sh')
 check('W10c the browser installs with a time limit and new tries, and a failed browser or build stops the job', "limits='45 90 120'" in sh and 'Acquire::http::Timeout' in sh and 'Dir::Cache::archives' in sh and '~/.cache/apt-packages' in setup and 'timeout -k 10 "$limit"' in sh and sh.count('exit 1') == 2 and '--with-deps' not in sh)
 
 # ---- the release ----
-check('W7 the release waits for the tests and refuses unless every job passed, before it builds the zip', 'scripts/ci_status.py "$GITHUB_SHA"' in rel and rel.index('scripts/ci_status.py') < rel.index('scripts/build.py'))
+check('W7 the release waits for the tests and refuses unless every job passed, before it builds the zip', 'scripts/ci/ci_status.py "$GITHUB_SHA"' in rel and rel.index('scripts/ci/ci_status.py') < rel.index('scripts/app/build.py'))
 dk, dt = text(rj, 'docker'), text(rj, 'docker-tags')
 check('W25 the Docker image: amd64 and arm64 each built on its own machine (no emulation) from the checked release zip, pushed by digest; docker-tags needs both, tags X.Y.Z, X.Y and latest, and alone may sign',
       'needs: release' in dk and 'sha256sum -c' in dk and 'push-by-digest=true' in dk and 'platforms: linux/${{ matrix.arch }}' in dk and 'qemu' not in rel.lower()
@@ -98,7 +98,7 @@ other = ''.join(open(f, encoding='utf-8').read() for f in FILES if not f.endswit
 check('W23 the release gives the zip a signed build note (attestation), in a step that cannot stop the release, and no other workflow can write attestations (the website needs id-token for its own deploy)',
       re.search(r'attest-build-provenance@[0-9a-f]{40}[^\n]*\n\s+with:\s*\n\s+subject-path: build/site-update-\*\.zip', rel) and re.search(r'continue-on-error: true\n\s+uses: actions/attest-build-provenance', rel)
       and 'id-token: write' in rel and 'attestations: write' in rel and 'attestations' not in other)
-notes = read('scripts', 'release-notes.py')
+notes = read('scripts', 'release', 'release-notes.py')
 extra = rel.split('Add the PDF guide to the release', 1)[-1].split('\n  docker:', 1)[0]
 check('W29 a release carries compose.yaml and install.sh next to the zip, then the PDF guide in a step that cannot stop it, the notes say which file is for whom, and the list shows a name while each file keeps its own (sites look for site-update-X.Y.Z.zip)',
       rel.count('"${FILES[@]}"') == 2 and all('"%s#Homebase-Hub' % f in rel for f in ('build/site-update-$V.zip', 'build/site-update-$V.zip.sha256', 'deploy/docker/compose.yaml', 'deploy/vps/install.sh')) and 'continue-on-error: true' in extra and 'Homebase-Hub-Guide.pdf#Homebase-Hub-Guide (PDF)" --clobber' in extra
@@ -119,7 +119,7 @@ reports = {'browsers.yml': brj, 'scheduled.yml': wkj, 'maintenance.yml': mtj}
 writers = [(f, j) for f, js in reports.items() for j in js if 'issues: write' in text(js, j)]
 check('W29 each calendar workflow ends with one report job that runs even when a check failed; besides the yearly reminder only that job may write issues, and it runs none of the tests',
       sorted(writers) == [('browsers.yml', 'report'), ('maintenance.yml', 'report'), ('scheduled.yml', 'remind'), ('scheduled.yml', 'report')]
-      and all('always()' in key(js, 'report', 'if') and 'scripts/ci_issue.py' in text(js, 'report') and sorted(key(js, 'report', 'needs').strip('[]').split(', ')) == sorted(j for j in js if j not in ('report', 'remind')) for js in reports.values()), writers)
+      and all('always()' in key(js, 'report', 'if') and 'scripts/ci/ci_issue.py' in text(js, 'report') and sorted(key(js, 'report', 'needs').strip('[]').split(', ')) == sorted(j for j in js if j not in ('report', 'remind')) for js in reports.values()), writers)
 names = {f: [re.sub(r'\$\{\{.*', '', key(js, j, 'name')) for j in js] for f, js in reports.items()}
 wanted = [(f, x) for f, js in reports.items() for x in re.findall(r'--jobs "([^"]+)"', text(js, 'report'))]
 check('W30 every name a report looks for is a job of that workflow (a renamed job would never be reported)', len(wanted) == 6 and all(any(n and (n.startswith(x) or x.startswith(n)) for n in names[f]) for f, x in wanted), (wanted, names))
@@ -128,8 +128,8 @@ trig = mt[mt.index('\non:'):mt.index('\npermissions:')]
 check('W11 the monthly maintenance runs only on its schedule or by hand, and pushes only a maintenance/ branch (never main)',
       'schedule:' in trig and 'workflow_dispatch:' in trig and not any(x in trig for x in ('push:', 'pull_request', 'workflow_run', 'issue')) and 'permissions: {}' in mt
       and len(pushes) == 1 and 'refs/heads/${BRANCH}' in pushes[0] and 'BRANCH="maintenance/' in mt and 'case "$BRANCH" in maintenance/*)' in mt and 'main' not in pushes[0], pushes)
-check('W13 CodeQL and Semgrep run on every push to main and every pull request, and weekly; a finding of either fails the run', all(x in cs for x in ('python3 scripts/ci_codeql.py "$SARIF"', 'steps.analyze.outputs.sarif-output', 'push:', 'pull_request:', 'schedule:', 'github/codeql-action/analyze@', 'semgrep scan', '--error', 'security-events: write')))
-sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+check('W13 CodeQL and Semgrep run on every push to main and every pull request, and weekly; a finding of either fails the run', all(x in cs for x in ('python3 scripts/ci/ci_codeql.py "$SARIF"', 'steps.analyze.outputs.sarif-output', 'push:', 'pull_request:', 'schedule:', 'github/codeql-action/analyze@', 'semgrep scan', '--error', 'security-events: write')))
+sys.path.insert(0, os.path.join(ROOT, 'scripts', 'app'))
 cfg = open(os.path.join(ROOT, '.github/codeql/codeql-config.yml'), encoding='utf-8').read(); skip = cfg[cfg.index('paths-ignore:'):].split('\n')
 import importlib   # noqa: E402
 parts = [os.path.relpath(d, ROOT) for d in importlib.import_module('make-parts').part_dirs()] + ['src/web/hub/core/assets/admin']

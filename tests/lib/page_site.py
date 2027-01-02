@@ -55,7 +55,7 @@ def page_site(doc, port):
                 resp = r.fetch(); h = dict(resp.headers); h['content-security-policy'] = CSP[path]; return r.fulfill(response=resp, headers=h)
             r.continue_()
         with sync_playwright() as p:
-            b = launch(p, BROWSER); print('browser: %s %s' % (BROWSER, b.version))
+            b = launch(p, BROWSER, ua=UA); print('browser: %s %s' % (BROWSER, b.version))
             yield types.SimpleNamespace(BROWSER=BROWSER, B=B, D=D, b=b, call=call, check=check, finish=finish, cookies=cookies, ver=ver, CSP=CSP, handle=handle)
             b.close()
     finally:

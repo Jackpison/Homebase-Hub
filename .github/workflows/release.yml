@@ -34,13 +34,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: python3 scripts/ci_status.py "$GITHUB_SHA" --wait 15
+        run: python3 scripts/ci/ci_status.py "$GITHUB_SHA" --wait 15
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '24', package-manager-cache: false }   # no download cache: the release builds from a clean npm ci --ignore-scripts
       - name: Version agrees everywhere (HUB, ?v=, changelog, Version Map, root copy, no TODO)
-        run: python3 scripts/release.py --check
+        run: python3 scripts/release/release.py --check
       - name: Build
-        run: npm ci --ignore-scripts && python3 scripts/build.py
+        run: npm ci --ignore-scripts && python3 scripts/app/build.py
       - name: The zip carries the same version
         run: |
           set -- build/site-update-*.zip
@@ -55,7 +55,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 scripts/release-notes.py "${GITHUB_REF_NAME}" > /tmp/notes.md
+          python3 scripts/release/release-notes.py "${GITHUB_REF_NAME}" > /tmp/notes.md
           # file#name: the name after # is only what the release page shows. The files keep their own names: every site looks for
           # site-update-X.Y.Z.zip and its .sha256 when it updates, and Docker looks for compose.yaml.
           V=${GITHUB_REF_NAME#v}
@@ -86,7 +86,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           grep -E '^(reportlab|pillow)==' tests/requirements.txt > /tmp/guide.txt && pip install -q -r /tmp/guide.txt
-          python3 scripts/make-guide.py build/Homebase-Hub-Guide.pdf
+          python3 scripts/website/make-guide.py build/Homebase-Hub-Guide.pdf
           gh release upload "${GITHUB_REF_NAME}" "build/Homebase-Hub-Guide.pdf#Homebase-Hub-Guide (PDF)" --clobber
 
   docker:

@@ -20,7 +20,7 @@ LOCK = json.load(open(os.path.join(ROOT, 'tools-src', 'package-lock.json'), enco
 pv = LOCK['packages'].get('node_modules/pdfjs-dist', {}).get('version', '?')
 print('pdf.js:', pv)
 if pv == '?' or ver(pv) < (6, 2, 108): bad.append('pdf.js is %s; it must be 6.2.108 or newer' % pv)
-if not os.path.isfile(os.path.join(T, 'pdf.worker.min.mjs')): bad.append('the pdf.js worker is missing from Tools: run python3 scripts/build-tools.py --install')
+if not os.path.isfile(os.path.join(T, 'pdf.worker.min.mjs')): bad.append('the pdf.js worker is missing from Tools: run python3 scripts/app/build-tools.py --install')
 old = [os.path.basename(f) for f in glob.glob(os.path.join(T, 'pdfjs6')) + glob.glob(os.path.join(T, 'pdf.worker.min-*.js')) + glob.glob(os.path.join(T, 'index-ToolsAll*.js'))]
 if old: bad.append('an old Tools file is still in web/tools/assets: ' + ', '.join(old))
 for f in glob.glob(os.path.join(ROOT, 'tools-src', 'src', '**', '*.js'), recursive=True):
@@ -29,8 +29,8 @@ for f in glob.glob(os.path.join(ROOT, 'tools-src', 'src', '**', '*.js'), recursi
 
 # 1b. (1.80.2) Files draws PDF thumbnails with a copy of the same pdf.js: it must be that exact file, and open PDFs with eval off
 FP = os.path.join(W, 'files', 'assets', 'vendor', 'pdf.min.mjs'); TP = os.path.join(ROOT, 'tools-src', 'node_modules', 'pdfjs-dist', 'legacy', 'build', 'pdf.min.mjs')
-if not os.path.isfile(FP): bad.append('Files has no pdf.js copy (web/files/assets/vendor/pdf.min.mjs): run python3 scripts/build-tools.py --install')
-elif os.path.isfile(TP) and open(FP, 'rb').read() != open(TP, 'rb').read(): bad.append('the pdf.js copy in Files is not the one Tools is built with: run python3 scripts/build-tools.py --install')
+if not os.path.isfile(FP): bad.append('Files has no pdf.js copy (web/files/assets/vendor/pdf.min.mjs): run python3 scripts/app/build-tools.py --install')
+elif os.path.isfile(TP) and open(FP, 'rb').read() != open(TP, 'rb').read(): bad.append('the pdf.js copy in Files is not the one Tools is built with: run python3 scripts/app/build-tools.py --install')
 if 'getDocument(' in open(os.path.join(W, 'files', 'assets', 'files.js'), encoding='utf-8').read() and 'isEvalSupported: false' not in open(os.path.join(W, 'files', 'assets', 'files.js'), encoding='utf-8').read(): bad.append('Files opens a PDF without isEvalSupported: false')
 
 # 2. SheetJS gone and not loaded

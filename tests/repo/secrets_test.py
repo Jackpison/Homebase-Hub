@@ -22,7 +22,7 @@ PATTERNS = {
 }
 RX = {k: re.compile(v) for k, v in PATTERNS.items()}
 # Files that are not ours or are not text: libraries bundled into Tools, pictures, fonts, zips.
-SKIP = ('src/web/tools/assets/', 'website/img/', 'website/fonts/', 'scripts/fonts/')
+SKIP = ('src/web/tools/assets/', 'website/img/', 'website/fonts/', 'scripts/website/fonts/')
 SKIP_EXT = ('.png', '.webp', '.jpg', '.jpeg', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.zip', '.pdf', '.wasm', '.heic', '.mjs.map', '.map')
 
 

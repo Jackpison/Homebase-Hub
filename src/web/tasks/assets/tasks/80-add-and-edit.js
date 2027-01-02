@@ -1,5 +1,5 @@
 /* ---------- add and edit ---------- */
-let editing=null,eMode="";
+let editing=/** @type {any} */ (null),eMode="";
 document.querySelectorAll("#e-wd label").forEach(l=>{/** @type {any} */ (l.lastElementChild).textContent=cap(DSHORT[+(/** @type {any} */ (l.firstElementChild)).value])});
 const REP_PRESETS=[.../** @type {NodeListOf<HTMLOptionElement>} */ (document.querySelectorAll("#e-rep option"))].map(o=>o.value);
 function nthOf(due){const d=+due.slice(8,10),y=+due.slice(0,4),m=+due.slice(5,7)-1;return{nth:Math.min(4,Math.ceil(d/7)),last:d+7>dim(y,m),dow:parse(due).getDay()}}
@@ -41,7 +41,7 @@ function openEditor(t,copy,day){
   $("e-price").value=x.price??"";
   $("e-cur").innerHTML='<option value="">'+esc(tr("Default ({name})",{name:SET.currency||tr("None")}))+'</option>'+CURS.map(c=>'<option value="'+c[0]+'">'+c[0]+'</option>').join("");
   $("e-cur").value=x.cur&&CURS.some(c=>c[0]===x.cur)?x.cur:"";
-  eMode=x.mode||"";document.querySelectorAll("#e-mode button").forEach((/** @type {HTMLElement} */ b)=>b.setAttribute("aria-pressed",String(b.dataset.m===eMode)));
+  eMode=x.mode||"";document.querySelectorAll("#e-mode button").forEach((/** @type {any} */ b)=>b.setAttribute("aria-pressed",String(b.dataset.m===eMode)));
   $("e-cat").value=x.cat;
   $("e-remind").value=String([-1,0,1,3,7,14,30,60].includes(x.remind)?x.remind:-1);
   $("e-url").value=x.url;$("e-notes").value=x.notes;$("e-err").textContent="";
@@ -78,7 +78,7 @@ $("e-att").onclick=async()=>{try{const f=await HubSite.pickFile();if(f){$("e-url
 $("e-del").onclick=()=>{
   const t=editing;$("dlg").close();act.del(t);
 };
-document.querySelectorAll("#dlg,#sdlg,#ydlg").forEach((/** @type {HTMLDialogElement} */ d)=>d.addEventListener("click",e=>{if(/** @type {any} */ (e.target).closest("[data-close]")||e.target===d)d.close()}));
+document.querySelectorAll("#dlg,#sdlg,#ydlg").forEach((/** @type {any} */ d)=>d.addEventListener("click",e=>{if(/** @type {any} */ (e.target).closest("[data-close]")||e.target===d)d.close()}));
 
 /* a link from the site search or Telegram: #task=<id> opens that task */
 function fromHash(){

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The animated Home backgrounds (1.74.0): React Bits components run without React, built by scripts/build-designs.py.
+"""The animated Home backgrounds (1.74.0): React Bits components run without React, built by scripts/app/build-designs.py.
   * the built files are what the sources make (no source changed after the last build), nothing built without a source or a list entry
   * every file keeps the React Bits licence banner, and none of them can reach another server or run text as code (the security policy)
   * each is small enough to load on its own; the zip carries the built files and the list, never the sources
@@ -13,8 +13,8 @@ SRC = os.path.join(ROOT, 'src/web/home/designs-src'); OUT = os.path.join(ROOT, '
 reg = json.load(open(os.path.join(OUT, 'designs.json')))
 srcs = sorted(d for d in os.listdir(SRC) if os.path.isdir(os.path.join(SRC, d)))
 built = sorted(f[:-3] for f in os.listdir(OUT) if f.endswith('.js'))
-mk = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'build-designs.py'), '--check'], capture_output=True, text=True)
-check('D1 the built designs are what their sources make (run scripts/build-designs.py after a change)', mk.returncode == 0, (mk.stderr or mk.stdout).strip())
+mk = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'app', 'build-designs.py'), '--check'], capture_output=True, text=True)
+check('D1 the built designs are what their sources make (run scripts/app/build-designs.py after a change)', mk.returncode == 0, (mk.stderr or mk.stdout).strip())
 check('D2 the list, the sources and the built files name the same %d designs' % len(reg), sorted(reg) == srcs == built, (sorted(reg), srcs, built))
 bad = [i for i in built if not open(os.path.join(OUT, i + '.js'), encoding='utf-8').read().startswith('/*! From React Bits by David Haz')]
 check('D3 every built file keeps the React Bits banner (its licence is not the GPL)', not bad, bad)

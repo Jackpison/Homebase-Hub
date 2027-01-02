@@ -30,7 +30,7 @@ When there is no maintenance pull request, everything was already current. Nothi
 
 **Once, after the first release with Docker (1.73.0):** GitHub makes a new image private. On github.com open your profile › **Packages › homebase-hub › Package settings**, and under *Danger Zone* choose **Change visibility › Public**. Without this nobody else can download the image.
 
-**A Dependabot pull request for `ogl`, `three` or `vgpu` fails the designs check** (the Home Animated Designs are built into the site from those): close it and run `python3 scripts/build-designs.py` yourself (or ask for it), then commit the rebuilt `src/web/home/designs/`.
+**A Dependabot pull request for `ogl`, `three` or `vgpu` fails the designs check** (the Home Animated Designs are built into the site from those): close it and run `python3 scripts/app/build-designs.py` yourself (or ask for it), then commit the rebuilt `src/web/home/designs/`.
 
 **Dependabot pull requests:** open each one. When its checks are green, press **Merge**. They change only the build and test tools, never your sites.
 
@@ -49,7 +49,7 @@ The calendar checks open one issue each. It names the tests that failed, and it 
 
 ## The app stores (Unraid, CasaOS, Umbrel, YunoHost)
 
-The ready files are in `deploy/`, and people can use them from there. A listing in each store's own catalogue is a pull request or form to that project, which only you can send, and which they review. After a release, `python3 scripts/make-stores.py` makes the folders the stores ask for in `build/stores`:
+The ready files are in `deploy/`, and people can use them from there. A listing in each store's own catalogue is a pull request or form to that project, which only you can send, and which they review. After a release, `python3 scripts/release/make-stores.py` makes the folders the stores ask for in `build/stores`:
 
 - **Unraid:** make a public repository named `unraid-templates` with the content of `build/stores/unraid`, then fill in the form at ca.unraid.net/submit/new.
 - **CasaOS:** a pull request to github.com/IceWhaleTech/CasaOS-AppStore that adds `build/stores/casaos/Apps/HomebaseHub`.
@@ -76,7 +76,7 @@ Change a line here and in the README's App Stores table when something moves: su
 
 The maintenance pull request lists them under "Waiting for a person to decide":
 
-- **A new major version of a library** (for example pdf.js 6 → 7). It can change how the library works, so someone must try it and run all the tests. Follow `AGENTS.md`: change `tools-src/package.json`, run `python3 scripts/build-tools.py --install`, run every check, commit.
+- **A new major version of a library** (for example pdf.js 6 → 7). It can change how the library works, so someone must try it and run all the tests. Follow `AGENTS.md`: change `tools-src/package.json`, run `python3 scripts/app/build-tools.py --install`, run every check, commit.
 - **PDF writer:** since 1.60 Tools uses `@cantoo/pdf-lib`, the maintained copy of pdf-lib (the original is no longer updated). The monthly maintenance updates it like the other libraries.
 - **PHP versions:** when a PHP version stops getting security fixes (the dates are in `hub_php_eol()` in `src/web/hub/core/lib/boot.php`), raise `HUB_MIN_PHP` and the CI versions together.
 

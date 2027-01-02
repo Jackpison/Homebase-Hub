@@ -74,7 +74,7 @@ async function convertTab(t,encrypt,say){
 
 
 /* passphrase: unlock. The passphrase is set (and removed) in Settings › Security › Encryption; this page only opens the tabs with it. */
-const uldlg=$("uldlg");let ulDone=null;
+const uldlg=$("uldlg");let ulDone=/** @type {((opened: boolean) => void) | null} */ (null);
 // Makes sure the key is available: unlocks it. Resolves true when ready.
 function ensureKey(say){
   if(KEY)return Promise.resolve(true);

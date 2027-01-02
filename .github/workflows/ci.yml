@@ -18,7 +18,7 @@ permissions:
   contents: read
 jobs:
   changes:
-    # Decides what this run does (scripts/ci_changes.py); any doubt runs everything.
+    # Decides what this run does (scripts/ci/ci_changes.py); any doubt runs everything.
     name: changes
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -34,11 +34,11 @@ jobs:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: python3 scripts/ci_changes.py >> "$GITHUB_OUTPUT"
+        run: python3 scripts/ci/ci_changes.py >> "$GITHUB_OUTPUT"
 
   quick:
     # Lint, types, unit tests and the checks of the repository itself: about a minute, and the first to turn red.
-    # scripts/precheck.py runs the same on your own computer before you push.
+    # scripts/ci/precheck.py runs the same on your own computer before you push.
     name: quick checks
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -56,7 +56,7 @@ jobs:
       - name: PHP unit tests
         run: php tests/unit/run.php
       - name: The version agrees everywhere
-        run: python3 scripts/release.py --check
+        run: python3 scripts/release/release.py --check
       - name: JavaScript lint and types
         run: npm run --silent lint && npm run --silent types
       - name: Python lint
@@ -93,12 +93,12 @@ jobs:
           ./actionlint -color -ignore 'specifying action "\$/\.github/actions/setup" in invalid format'
       - name: Build the zip, and check its name and changelog
         run: |
-          npm ci --ignore-scripts && python3 scripts/build.py
+          npm ci --ignore-scripts && python3 scripts/app/build.py
           set -- build/site-update-*.zip
           unzip -l "$1" web/hub/docs/CHANGELOG.md > /dev/null || { echo "the zip has no changelog"; exit 1; }
           case "$1" in *_*) echo "the zip's name has an underscore"; exit 1 ;; esac
       - name: Tools is exactly what tools-src builds
-        run: python3 scripts/build-tools.py --check
+        run: python3 scripts/app/build-tools.py --check
       - name: Every supported PHP (worked out each time, so a new PHP joins by itself)
         run: python3 tests/repo/php_matrix.py --install
 

@@ -41,7 +41,7 @@ jobs:
       # CodeQL itself only shows what it found under Security and leaves the job green: an alert stayed open there from 1.89.1 to 1.89.6
       - name: Fail when CodeQL found something, and say what
         env: { SARIF: '${{ steps.analyze.outputs.sarif-output }}' }
-        run: python3 scripts/ci_codeql.py "$SARIF"
+        run: python3 scripts/ci/ci_codeql.py "$SARIF"
 
   semgrep:
     name: Semgrep (PHP and JavaScript)

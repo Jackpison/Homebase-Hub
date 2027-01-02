@@ -4,6 +4,10 @@
   try {
     var t = localStorage.getItem('hh-theme'); if (t === 'light' || t === 'dark') r.dataset.theme = t;
   } catch (e) {}
+  /* the glide between pages (@view-transition in style.css) is skipped in a tab you don't see, and the browser reports that as an error: nothing is wrong */
+  ['pagereveal', 'pageswap'].forEach(function (ev) {
+    addEventListener(ev, function (e) { var vt = e.viewTransition; if (vt) [vt.ready, vt.finished, vt.updateCallbackDone].forEach(function (p) { if (p && p.catch) p.catch(function () {}); }); });
+  });
 })();
 document.addEventListener('click', function (ev) {
   if (!ev.target.closest || !ev.target.closest('.mode')) return;
